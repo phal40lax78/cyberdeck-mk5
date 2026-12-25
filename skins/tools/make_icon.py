@@ -1,6 +1,7 @@
 """Make the extension's icon and the built-in tray still.
 
-Writes extension/icon.png, the Marketplace icon, at 256 px, scaled from
+Writes extension/icon.png, the icon of Join alerts and of the Claude
+Desktop pack (the Marketplace's is store-icon.png), at 256 px, scaled from
 icon-master.png beside this script: a circuit blade in a steel plate,
 standing in a cradle. The master was generated with Higgsfield from the
 older icon; it holds no logo, no lettering and no game art.

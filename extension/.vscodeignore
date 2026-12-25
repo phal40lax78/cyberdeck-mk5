@@ -1,4 +1,5 @@
 build.js
+icon.png
 *.vsix
 node_modules/**
 .gitignore

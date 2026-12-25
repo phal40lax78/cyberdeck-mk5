@@ -1314,7 +1314,7 @@ $sc['tray-icon-private-pack.1'] = @{ What = 'S23.21: a pack with its own stills/
         $ic = [System.Drawing.Bitmap]::FromFile((Join-Path $script:Repo 'extension\icon.png'))
         $sz = "$($ic.Width)x$($ic.Height)"
         $ic.Dispose()
-        Check $id ($sz -eq '256x256') "extension/icon.png, the Marketplace icon, is the repo's file ($sz), no pack touches it"
+        Check $id ($sz -eq '256x256') "extension/icon.png, the Join alerts' icon, is the repo's file ($sz), no pack touches it"
         Hand $id 'not run here: the tray icon itself. The exe makes none under the harness (CHATQ_NOTRAY), so trayicon::still_of and its "skin <id>: stills/tray.png: <rule>; the tray''s still is its crop" line cannot be seen live. Tier 0 covers it: trayicon.rs tests a_packs_tray_png_wins_over_its_crop and a_bad_tray_png_gives_the_crop_in_one_note (square, 1024 a side, not a PNG, cut short). By hand: the pack''s still in the real taskbar tray and in Alt+Tab, and VS Code''s Marketplace listing keeping the shard' } }
 
 $sc['shard-icon.1'] = @{ What = 'S23.19: the shard icon - skins/default/stills/tray.png and extension/icon.png are the red shard with a cyan core on clear, square, and keep the cyan and the clear corners when shrunk to 48, 32 and 16 px'; Run = {

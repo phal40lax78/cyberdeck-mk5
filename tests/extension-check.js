@@ -7252,9 +7252,9 @@ check('an old chatManagerReload setting is read where the new one is unset, and 
         cmds.includes('chatManager.watchRun') && !!wr['chatManager.watchRuns'] && wr['chatManager.watchRuns'].type === 'boolean' && wr['chatManager.watchRuns'].default === true &&
         (pkg.activationEvents || []).includes('onWebviewPanel:chatManager.watch'), ignored.join() + ' / ' + JSON.stringify(pkg.activationEvents));
     // the package's files, as vsce takes them: every file under extension/
-    // that no .vscodeignore line names. icon.png among them, the one
-    // package.json names, a 256 px PNG (scaled from its master by
-    // skins/tools/make_icon.py); nothing from a data/ folder or a skin pack -
+    // that no .vscodeignore line names. store-icon.png among them, the one
+    // package.json names, a 512 px PNG; not icon.png, which Join alerts and
+    // the Claude Desktop pack take; nothing from a data/ folder or a skin pack -
     // a pack picked on this PC stays in data/skins, never in the package
     const extDir = path.join(__dirname, '..', 'extension');
     const ignRx = ignored.map(p => new RegExp('^' + p.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*\*/g, '\0').replace(/\*/g, '[^/]*').replace(/\0/g, '.*') + '(/.*)?$'));
@@ -7263,12 +7263,12 @@ check('an old chatManagerReload setting is read where the new one is unset, and 
         return e.isDirectory() ? walkExt(path.join(d, e.name), r) : [r];
     });
     const packed = walkExt(extDir, '').filter(r => !ignRx.some(rx => rx.test(r)));
-    const iconBuf = fs.readFileSync(path.join(extDir, 'icon.png'));
+    const iconBuf = fs.readFileSync(path.join(extDir, 'store-icon.png'));
     const iconPng = iconBuf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) && iconBuf.toString('latin1', 12, 16) === 'IHDR';
     const iconWH = iconPng ? iconBuf.readUInt32BE(16) + 'x' + iconBuf.readUInt32BE(20) : 'not a PNG';
     const strays = packed.filter(r => /(^|\/)(data|skins|design)\//i.test(r));
-    check('package: icon.png packed - the file package.json names, a 256x256 PNG - and nothing from a data/ folder or a skin pack',
-        pkg.icon === 'icon.png' && packed.includes('icon.png') && iconWH === '256x256' && packed.includes('package.json') && strays.length === 0,
+    check('package: store-icon.png packed - the file package.json names, a 512x512 PNG - and not icon.png, nor anything from a data/ folder or a skin pack',
+        pkg.icon === 'store-icon.png' && packed.includes('store-icon.png') && !packed.includes('icon.png') && iconWH === '512x512' && packed.includes('package.json') && strays.length === 0,
         pkg.icon + ' / ' + iconWH + ' / ' + packed.length + ' files / ' + strays.join());
     // the hook VS Code runs once the extension is gone: plain Node, so no
     // vscode module, and the note it reads is never packed

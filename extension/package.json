@@ -5,7 +5,7 @@
     "version": "1.6.46",
     "publisher": "redaechan",
     "license": "MIT",
-    "icon": "icon.png",
+    "icon": "store-icon.png",
     "repository": {
         "type": "git",
         "url": "https://github.com/phal40lax78/cyberdeck-mk5"
