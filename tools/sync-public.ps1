@@ -172,7 +172,7 @@ try {
     Invoke-Git fetch -q --no-prune $Url "+main:$pubRef" | Out-Null
     $paths = @('.gitattributes', 'CHANGELOG.md', 'Chat-Session-Agent-Mk5.ps1', 'LICENSE', 'README.md', 'install.ps1',
         'SECURITY.md', 'CONTRIBUTING.md', '.github/ISSUE_TEMPLATE/*', '.github/workflows/build.yml',
-        'docs/.nojekyll', 'docs/reply.html', 'docs/demo-*',
+        'docs/.nojekyll', 'docs/reply.html', 'docs/hero.png', 'docs/demo-*',
         'docs/skin-pack.md', 'docs/guide-*.md', 'src/*.ps1')
     # the source: every file under these, at any depth, but the specs and
     # the tests' notes

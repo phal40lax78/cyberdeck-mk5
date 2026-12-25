@@ -1,5 +1,7 @@
 # Cyberdeck Mk.5 - Command Every AI Agent
 
+![A character with a red data shard for a head, deadpan, tapping its temple. Beside it a HUD reads RAM 0/24, reset in 4h 59m, queued](https://raw.githubusercontent.com/phal40lax78/cyberdeck-mk5/main/docs/hero.png)
+
 Every AI agent you run, on one board that stays on top of your desktop.
 Usage meters for Claude Code, Codex and Copilot fill as you spend, and each
 open Claude Code chat has a clock: how long it has worked, waited on you or
