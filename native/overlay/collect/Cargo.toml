@@ -7,7 +7,7 @@
 # the overlay's, bumped with it.
 [package]
 name = "chatq-overlay-collect"
-version = "1.6.46"
+version = "1.6.47"
 edition = "2024"
 publish = false
 

@@ -1,6 +1,6 @@
 # Cyberdeck Mk.5 - Command Every AI Agent
 
-![A bald grey figure taps their temple and holds a red data shard in a small dock up to the camera. The quickhack SH*T YOUR PANTS is locked: insufficient tokens available, cyberdeck RAM 0/24](https://raw.githubusercontent.com/phal40lax78/cyberdeck-mk5/main/docs/hero.png)
+![A blank grey mannequin taps its temple and holds a red data shard in a dock up to the camera. The quickhack SH*T YOUR PANTS is locked: insufficient tokens available, 5h usage left 0%. It is queued to run at the reset, with MAKE NO MISTAKES and SAY THANK YOU behind it.](https://raw.githubusercontent.com/phal40lax78/cyberdeck-mk5/main/docs/hero.png)
 
 Every AI agent you run, on one board that stays on top of your desktop.
 Usage meters for Claude Code, Codex and Copilot fill as you spend, and each

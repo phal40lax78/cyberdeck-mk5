@@ -2,7 +2,7 @@
     "name": "chat-session-agent-mk5",
     "displayName": "Cyberdeck Mk.5 - Command Every AI Agent",
     "description": "Usage meters, prompt queue and one live board for your AI chats: Claude Code, Codex, Copilot and more. On your desktop and your phone.",
-    "version": "1.6.46",
+    "version": "1.6.47",
     "publisher": "redaechan",
     "license": "MIT",
     "icon": "store-icon.png",

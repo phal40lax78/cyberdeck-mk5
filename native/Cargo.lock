@@ -124,7 +124,7 @@ checksum = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
 
 [[package]]
 name = "chatq-core"
-version = "1.6.46"
+version = "1.6.47"
 dependencies = [
  "base64 0.22.1",
  "chrono",
@@ -141,7 +141,7 @@ dependencies = [
 
 [[package]]
 name = "chatq-send"
-version = "1.6.46"
+version = "1.6.47"
 dependencies = [
  "aes",
  "base64 0.22.1",
@@ -159,7 +159,7 @@ dependencies = [
 
 [[package]]
 name = "chatqd"
-version = "1.6.46"
+version = "1.6.47"
 dependencies = [
  "chatq-core",
  "chatq-send",
@@ -308,7 +308,7 @@ dependencies = [
 
 [[package]]
 name = "fake-cli"
-version = "1.6.46"
+version = "1.6.47"
 dependencies = [
  "windows",
 ]

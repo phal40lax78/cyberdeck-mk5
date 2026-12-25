@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.6.47 — A new picture and Marketplace icon
+
+The extension has a new icon on the Marketplace, and a new picture opens
+its page and the README. The tool itself is as in 1.6.46.
+
 ## 1.6.46 — A new GitHub home, cyberdeck-mk5
 
 The project's public repo is now github.com/phal40lax78/cyberdeck-mk5, a

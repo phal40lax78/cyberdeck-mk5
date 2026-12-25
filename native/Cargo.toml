@@ -8,7 +8,7 @@ members = ["crates/chatq-core", "crates/chatq-send", "crates/chatqd", "crates/fa
 default-members = ["crates/chatq-core", "crates/chatqd"]
 
 [workspace.package]
-version = "1.6.46"
+version = "1.6.47"
 edition = "2024"
 publish = false
 
