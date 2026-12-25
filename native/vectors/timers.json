@@ -1,0 +1,1309 @@
+{
+  "about": "Invoke-ChatqWatchLoop (src/watcher.ps1) on a scripted clock: which of its timers fire on which pass. Every action the loop takes is stubbed by a recorder, so each pass answers with the recorders that fired in order - auto scan (5 min), stray sweep (6 h), a lane's block rescan (10 min per lane), the ask-landed check (20 s), the board and state writes (at most every 30 s while listening), keep-awake, the run, and how long each wait asked for. The pass marker is the Test-ChatqHeldWaiting stub, which moves the clock and writes data/stop on the last scripted pass. A case with input.kind inrun is the run's tick instead (the $onTick of Invoke-ChatqJobProcess, called on a scripted clock by a stub of Invoke-ChatqProcess): input {ticks (seconds from start), permit, askingTicks, hotTicks (counted from 1), asks, stopTick, cancelTick} -> {ticks: [{at, fired, end}]}, the recorders state, permit, poll <min seconds> and ask in the order the tick calls them, and whether it ended the run.",
+  "cases": [
+    {
+      "name": "pass 1 runs the auto scan and the stray sweep",
+      "input": {
+        "start": "2026-10-15T09:00:00.0000000Z",
+        "utcOffsetMinutes": 0,
+        "pollSeconds": 20,
+        "passes": [0, 120],
+        "jobs": [
+          {
+            "id": "j1",
+            "seq": 1,
+            "state": "queued",
+            "kind": "prompt",
+            "title": "chat 1",
+            "createdAt": "2026-10-15T08:01:00.0000000Z",
+            "provider": "claude",
+            "notBefore": "2026-10-15T21:00:00.0000000Z"
+          }
+        ]
+      },
+      "expect": {
+        "before": ["repair"],
+        "passes": [
+          {
+            "at": 0,
+            "fired": [
+              "auto",
+              "stray",
+              "block claude",
+              "log: #1 waits: for the time it was set for",
+              "soon",
+              "awake on",
+              "state",
+              "board",
+              "wait 900"
+            ]
+          },
+          {"at": 120, "fired": ["soon", "awake on", "state", "board", "wait 900"]}
+        ],
+        "after": ["log: stop requested", "awake off", "state"]
+      }
+    },
+    {
+      "name": "the auto scan every 5 minutes",
+      "input": {
+        "start": "2026-10-15T09:00:00.0000000Z",
+        "utcOffsetMinutes": 0,
+        "pollSeconds": 20,
+        "passes": [0, 240, 300, 301, 600],
+        "jobs": [
+          {
+            "id": "j1",
+            "seq": 1,
+            "state": "queued",
+            "kind": "prompt",
+            "title": "chat 1",
+            "createdAt": "2026-10-15T08:01:00.0000000Z",
+            "provider": "claude",
+            "notBefore": "2026-10-15T21:00:00.0000000Z"
+          }
+        ]
+      },
+      "expect": {
+        "before": ["repair"],
+        "passes": [
+          {
+            "at": 0,
+            "fired": [
+              "auto",
+              "stray",
+              "block claude",
+              "log: #1 waits: for the time it was set for",
+              "soon",
+              "awake on",
+              "state",
+              "board",
+              "wait 900"
+            ]
+          },
+          {"at": 240, "fired": ["soon", "awake on", "state", "board", "wait 900"]},
+          {"at": 300, "fired": ["auto", "soon", "awake on", "state", "board", "wait 900"]},
+          {"at": 301, "fired": ["soon", "awake on", "state", "board", "wait 900"]},
+          {
+            "at": 600,
+            "fired": ["auto", "block claude", "soon", "awake on", "state", "board", "wait 900"]
+          }
+        ],
+        "after": ["log: stop requested", "awake off", "state"]
+      }
+    },
+    {
+      "name": "the stray sweep every 6 hours",
+      "input": {
+        "start": "2026-10-15T09:00:00.0000000Z",
+        "utcOffsetMinutes": 0,
+        "pollSeconds": 20,
+        "passes": [0, 21599, 21600, 43200],
+        "jobs": [
+          {
+            "id": "j1",
+            "seq": 1,
+            "state": "queued",
+            "kind": "prompt",
+            "title": "chat 1",
+            "createdAt": "2026-10-15T08:01:00.0000000Z",
+            "provider": "claude",
+            "notBefore": "2026-10-16T21:00:00.0000000Z"
+          }
+        ]
+      },
+      "expect": {
+        "before": ["repair"],
+        "passes": [
+          {
+            "at": 0,
+            "fired": [
+              "auto",
+              "stray",
+              "block claude",
+              "log: #1 waits: for the time it was set for",
+              "soon",
+              "awake on",
+              "state",
+              "board",
+              "wait 900"
+            ]
+          },
+          {
+            "at": 21599,
+            "fired": ["auto", "block claude", "soon", "awake on", "state", "board", "wait 900"]
+          },
+          {"at": 21600, "fired": ["stray", "soon", "awake on", "state", "board", "wait 900"]},
+          {
+            "at": 43200,
+            "fired": ["auto", "stray", "block claude", "soon", "awake on", "state", "board", "wait 900"]
+          }
+        ],
+        "after": ["log: stop requested", "awake off", "state"]
+      }
+    },
+    {
+      "name": "a sweep that took something says so",
+      "input": {
+        "start": "2026-10-15T09:00:00.0000000Z",
+        "utcOffsetMinutes": 0,
+        "pollSeconds": 20,
+        "passes": [0],
+        "jobs": [
+          {
+            "id": "j1",
+            "seq": 1,
+            "state": "queued",
+            "kind": "prompt",
+            "title": "chat 1",
+            "createdAt": "2026-10-15T08:01:00.0000000Z",
+            "provider": "claude",
+            "notBefore": "2026-10-15T21:00:00.0000000Z"
+          }
+        ],
+        "strayFiles": ["one.png", "two.png"]
+      },
+      "expect": {
+        "before": ["repair"],
+        "passes": [
+          {
+            "at": 0,
+            "fired": [
+              "auto",
+              "stray",
+              "log: removed 2 stray file(s) and folder(s) from data/queue",
+              "block claude",
+              "log: #1 waits: for the time it was set for",
+              "soon",
+              "awake on",
+              "state",
+              "board",
+              "wait 900"
+            ]
+          }
+        ],
+        "after": ["log: stop requested", "awake off", "state"]
+      }
+    },
+    {
+      "name": "a lane is re-read at most every 10 minutes",
+      "input": {
+        "start": "2026-10-15T09:00:00.0000000Z",
+        "utcOffsetMinutes": 0,
+        "pollSeconds": 20,
+        "passes": [0, 300, 600, 900],
+        "jobs": [
+          {
+            "id": "j1",
+            "seq": 1,
+            "state": "queued",
+            "kind": "prompt",
+            "title": "chat 1",
+            "createdAt": "2026-10-15T08:01:00.0000000Z",
+            "provider": "claude",
+            "notBefore": "2026-10-15T21:00:00.0000000Z"
+          },
+          {
+            "id": "j2",
+            "seq": 2,
+            "state": "queued",
+            "kind": "prompt",
+            "title": "chat 2",
+            "createdAt": "2026-10-15T08:02:00.0000000Z",
+            "provider": "claude",
+            "home": "work",
+            "notBefore": "2026-10-15T21:00:00.0000000Z"
+          },
+          {
+            "id": "j3",
+            "seq": 3,
+            "state": "queued",
+            "kind": "prompt",
+            "title": "chat 3",
+            "createdAt": "2026-10-15T08:03:00.0000000Z",
+            "provider": "claude",
+            "notBefore": "2026-10-15T21:00:00.0000000Z"
+          }
+        ]
+      },
+      "expect": {
+        "before": ["repair"],
+        "passes": [
+          {
+            "at": 0,
+            "fired": [
+              "auto",
+              "stray",
+              "block claude",
+              "log: #1 waits: for the time it was set for",
+              "block claude|work",
+              "log: #2 waits: for the time it was set for",
+              "log: #3 waits: for the time it was set for",
+              "soon",
+              "awake on",
+              "state",
+              "board",
+              "wait 900"
+            ]
+          },
+          {"at": 300, "fired": ["auto", "soon", "awake on", "state", "board", "wait 900"]},
+          {
+            "at": 600,
+            "fired": [
+              "auto",
+              "block claude",
+              "block claude|work",
+              "soon",
+              "awake on",
+              "state",
+              "board",
+              "wait 900"
+            ]
+          },
+          {"at": 900, "fired": ["auto", "soon", "awake on", "state", "board", "wait 900"]}
+        ],
+        "after": ["log: stop requested", "awake off", "state"]
+      }
+    },
+    {
+      "name": "a codex lane is read on its own",
+      "input": {
+        "start": "2026-10-15T09:00:00.0000000Z",
+        "utcOffsetMinutes": 0,
+        "pollSeconds": 20,
+        "passes": [0, 660],
+        "jobs": [
+          {
+            "id": "j1",
+            "seq": 1,
+            "state": "queued",
+            "kind": "prompt",
+            "title": "chat 1",
+            "createdAt": "2026-10-15T08:01:00.0000000Z",
+            "provider": "codex",
+            "notBefore": "2026-10-15T21:00:00.0000000Z"
+          },
+          {
+            "id": "j2",
+            "seq": 2,
+            "state": "queued",
+            "kind": "prompt",
+            "title": "chat 2",
+            "createdAt": "2026-10-15T08:02:00.0000000Z",
+            "provider": "claude",
+            "notBefore": "2026-10-15T21:00:00.0000000Z"
+          }
+        ]
+      },
+      "expect": {
+        "before": ["repair"],
+        "passes": [
+          {
+            "at": 0,
+            "fired": [
+              "auto",
+              "stray",
+              "block codex",
+              "log: #1 waits: for the time it was set for",
+              "block claude",
+              "log: #2 waits: for the time it was set for",
+              "soon",
+              "awake on",
+              "state",
+              "board",
+              "wait 900"
+            ]
+          },
+          {
+            "at": 660,
+            "fired": [
+              "auto",
+              "block codex",
+              "block claude",
+              "soon",
+              "awake on",
+              "state",
+              "board",
+              "wait 900"
+            ]
+          }
+        ],
+        "after": ["log: stop requested", "awake off", "state"]
+      }
+    },
+    {
+      "name": "the wait ends at the nearest due time",
+      "input": {
+        "start": "2026-10-15T09:00:00.0000000Z",
+        "utcOffsetMinutes": 0,
+        "pollSeconds": 20,
+        "passes": [0],
+        "jobs": [
+          {
+            "id": "j1",
+            "seq": 1,
+            "state": "queued",
+            "kind": "prompt",
+            "title": "chat 1",
+            "createdAt": "2026-10-15T08:01:00.0000000Z",
+            "provider": "claude",
+            "notBefore": "2026-10-15T09:05:00.0000000Z"
+          }
+        ]
+      },
+      "expect": {
+        "before": ["repair"],
+        "passes": [
+          {
+            "at": 0,
+            "fired": [
+              "auto",
+              "stray",
+              "block claude",
+              "log: #1 waits: for the time it was set for",
+              "soon",
+              "awake on",
+              "state",
+              "board",
+              "wait 300"
+            ]
+          }
+        ],
+        "after": ["log: stop requested", "awake off", "state"]
+      }
+    },
+    {
+      "name": "a soon alert shortens the wait",
+      "input": {
+        "start": "2026-10-15T09:00:00.0000000Z",
+        "utcOffsetMinutes": 0,
+        "pollSeconds": 20,
+        "passes": [0],
+        "jobs": [
+          {
+            "id": "j1",
+            "seq": 1,
+            "state": "queued",
+            "kind": "prompt",
+            "title": "chat 1",
+            "createdAt": "2026-10-15T08:01:00.0000000Z",
+            "provider": "claude",
+            "notBefore": "2026-10-15T09:05:00.0000000Z"
+          }
+        ],
+        "soonSeconds": 200
+      },
+      "expect": {
+        "before": ["repair"],
+        "passes": [
+          {
+            "at": 0,
+            "fired": [
+              "auto",
+              "stray",
+              "block claude",
+              "log: #1 waits: for the time it was set for",
+              "soon",
+              "awake on",
+              "state",
+              "board",
+              "wait 200"
+            ]
+          }
+        ],
+        "after": ["log: stop requested", "awake off", "state"]
+      }
+    },
+    {
+      "name": "a wait 6 hours out holds the machine awake",
+      "input": {
+        "start": "2026-10-15T09:00:00.0000000Z",
+        "utcOffsetMinutes": 0,
+        "pollSeconds": 20,
+        "passes": [0],
+        "jobs": [
+          {
+            "id": "j1",
+            "seq": 1,
+            "state": "queued",
+            "kind": "prompt",
+            "title": "chat 1",
+            "createdAt": "2026-10-15T08:01:00.0000000Z",
+            "provider": "claude",
+            "deferUntil": "2026-10-15T15:00:00.0000000Z"
+          }
+        ]
+      },
+      "expect": {
+        "before": ["repair"],
+        "passes": [
+          {
+            "at": 0,
+            "fired": [
+              "auto",
+              "stray",
+              "block claude",
+              "log: #1 waits: for its chat, which is busy",
+              "soon",
+              "awake on",
+              "state",
+              "board",
+              "wait 900"
+            ]
+          }
+        ],
+        "after": ["log: stop requested", "awake off", "state"]
+      }
+    },
+    {
+      "name": "a wait 7 hours out lets it sleep",
+      "input": {
+        "start": "2026-10-15T09:00:00.0000000Z",
+        "utcOffsetMinutes": 0,
+        "pollSeconds": 20,
+        "passes": [0],
+        "jobs": [
+          {
+            "id": "j1",
+            "seq": 1,
+            "state": "queued",
+            "kind": "prompt",
+            "title": "chat 1",
+            "createdAt": "2026-10-15T08:01:00.0000000Z",
+            "provider": "claude",
+            "deferUntil": "2026-10-15T16:00:00.0000000Z"
+          }
+        ]
+      },
+      "expect": {
+        "before": ["repair"],
+        "passes": [
+          {
+            "at": 0,
+            "fired": [
+              "auto",
+              "stray",
+              "block claude",
+              "log: #1 waits: for its chat, which is busy",
+              "soon",
+              "awake off",
+              "state",
+              "board",
+              "wait 900"
+            ]
+          }
+        ],
+        "after": ["log: stop requested", "awake off", "state"]
+      }
+    },
+    {
+      "name": "an -At 7 hours out holds it awake",
+      "input": {
+        "start": "2026-10-15T09:00:00.0000000Z",
+        "utcOffsetMinutes": 0,
+        "pollSeconds": 20,
+        "passes": [0],
+        "jobs": [
+          {
+            "id": "j1",
+            "seq": 1,
+            "state": "queued",
+            "kind": "prompt",
+            "title": "chat 1",
+            "createdAt": "2026-10-15T08:01:00.0000000Z",
+            "provider": "claude",
+            "notBefore": "2026-10-15T16:00:00.0000000Z"
+          }
+        ]
+      },
+      "expect": {
+        "before": ["repair"],
+        "passes": [
+          {
+            "at": 0,
+            "fired": [
+              "auto",
+              "stray",
+              "block claude",
+              "log: #1 waits: for the time it was set for",
+              "soon",
+              "awake on",
+              "state",
+              "board",
+              "wait 900"
+            ]
+          }
+        ],
+        "after": ["log: stop requested", "awake off", "state"]
+      }
+    },
+    {
+      "name": "an -At a later wait passes lets it sleep",
+      "input": {
+        "start": "2026-10-15T09:00:00.0000000Z",
+        "utcOffsetMinutes": 0,
+        "pollSeconds": 20,
+        "passes": [0],
+        "jobs": [
+          {
+            "id": "j1",
+            "seq": 1,
+            "state": "queued",
+            "kind": "prompt",
+            "title": "chat 1",
+            "createdAt": "2026-10-15T08:01:00.0000000Z",
+            "provider": "claude",
+            "notBefore": "2026-10-15T10:00:00.0000000Z",
+            "deferUntil": "2026-10-15T16:00:00.0000000Z"
+          }
+        ]
+      },
+      "expect": {
+        "before": ["repair"],
+        "passes": [
+          {
+            "at": 0,
+            "fired": [
+              "auto",
+              "stray",
+              "block claude",
+              "log: #1 waits: for its chat, which is busy",
+              "soon",
+              "awake off",
+              "state",
+              "board",
+              "wait 900"
+            ]
+          }
+        ],
+        "after": ["log: stop requested", "awake off", "state"]
+      }
+    },
+    {
+      "name": "a soon alert within 6 hours holds it awake",
+      "input": {
+        "start": "2026-10-15T09:00:00.0000000Z",
+        "utcOffsetMinutes": 0,
+        "pollSeconds": 20,
+        "passes": [0],
+        "jobs": [
+          {
+            "id": "j1",
+            "seq": 1,
+            "state": "queued",
+            "kind": "prompt",
+            "title": "chat 1",
+            "createdAt": "2026-10-15T08:01:00.0000000Z",
+            "provider": "claude",
+            "deferUntil": "2026-10-15T21:00:00.0000000Z"
+          }
+        ],
+        "soonSeconds": 18000
+      },
+      "expect": {
+        "before": ["repair"],
+        "passes": [
+          {
+            "at": 0,
+            "fired": [
+              "auto",
+              "stray",
+              "block claude",
+              "log: #1 waits: for its chat, which is busy",
+              "soon",
+              "awake on",
+              "state",
+              "board",
+              "wait 900"
+            ]
+          }
+        ],
+        "after": ["log: stop requested", "awake off", "state"]
+      }
+    },
+    {
+      "name": "the soonest of two jobs decides",
+      "input": {
+        "start": "2026-10-15T09:00:00.0000000Z",
+        "utcOffsetMinutes": 0,
+        "pollSeconds": 20,
+        "passes": [0],
+        "jobs": [
+          {
+            "id": "j1",
+            "seq": 1,
+            "state": "queued",
+            "kind": "prompt",
+            "title": "chat 1",
+            "createdAt": "2026-10-15T08:01:00.0000000Z",
+            "provider": "codex",
+            "deferUntil": "2026-10-15T14:00:00.0000000Z"
+          },
+          {
+            "id": "j2",
+            "seq": 2,
+            "state": "queued",
+            "kind": "prompt",
+            "title": "chat 2",
+            "createdAt": "2026-10-15T08:02:00.0000000Z",
+            "provider": "claude",
+            "deferUntil": "2026-10-15T21:00:00.0000000Z"
+          }
+        ]
+      },
+      "expect": {
+        "before": ["repair"],
+        "passes": [
+          {
+            "at": 0,
+            "fired": [
+              "auto",
+              "stray",
+              "block codex",
+              "log: #1 waits: for its chat, which is busy",
+              "block claude",
+              "log: #2 waits: for its chat, which is busy",
+              "soon",
+              "awake on",
+              "state",
+              "board",
+              "wait 900"
+            ]
+          }
+        ],
+        "after": ["log: stop requested", "awake off", "state"]
+      }
+    },
+    {
+      "name": "the board at most every 30 s while listening",
+      "input": {
+        "start": "2026-10-15T09:00:00.0000000Z",
+        "utcOffsetMinutes": 0,
+        "pollSeconds": 20,
+        "passes": [0, 20, 40, 75],
+        "jobs": [
+          {
+            "id": "j1",
+            "seq": 1,
+            "state": "queued",
+            "kind": "prompt",
+            "title": "chat 1",
+            "createdAt": "2026-10-15T08:01:00.0000000Z",
+            "provider": "claude",
+            "notBefore": "2026-10-15T21:00:00.0000000Z"
+          }
+        ],
+        "openPasses": [1, 2, 3, 4]
+      },
+      "expect": {
+        "before": ["repair"],
+        "passes": [
+          {
+            "at": 0,
+            "fired": [
+              "poll 20",
+              "auto",
+              "stray",
+              "block claude",
+              "log: #1 waits: for the time it was set for",
+              "soon",
+              "awake on",
+              "state",
+              "board",
+              "wait 20"
+            ]
+          },
+          {"at": 20, "fired": ["poll 20", "soon", "awake on", "wait 20"]},
+          {"at": 40, "fired": ["poll 20", "soon", "awake on", "state", "board", "wait 20"]},
+          {"at": 75, "fired": ["poll 20", "soon", "awake on", "state", "board", "wait 20"]}
+        ],
+        "after": ["log: stop requested", "awake off", "state"]
+      }
+    },
+    {
+      "name": "a poll that did something writes the board",
+      "input": {
+        "start": "2026-10-15T09:00:00.0000000Z",
+        "utcOffsetMinutes": 0,
+        "pollSeconds": 20,
+        "passes": [0, 10, 20],
+        "jobs": [
+          {
+            "id": "j1",
+            "seq": 1,
+            "state": "queued",
+            "kind": "prompt",
+            "title": "chat 1",
+            "createdAt": "2026-10-15T08:01:00.0000000Z",
+            "provider": "claude",
+            "notBefore": "2026-10-15T21:00:00.0000000Z"
+          }
+        ],
+        "openPasses": [1, 2, 3],
+        "polledPasses": [2]
+      },
+      "expect": {
+        "before": ["repair"],
+        "passes": [
+          {
+            "at": 0,
+            "fired": [
+              "poll 20",
+              "auto",
+              "stray",
+              "block claude",
+              "log: #1 waits: for the time it was set for",
+              "soon",
+              "awake on",
+              "state",
+              "board",
+              "wait 20"
+            ]
+          },
+          {"at": 10, "fired": ["poll 20", "soon", "awake on", "state", "board", "wait 20"]},
+          {"at": 20, "fired": ["poll 20", "soon", "awake on", "wait 20"]}
+        ],
+        "after": ["log: stop requested", "awake off", "state"]
+      }
+    },
+    {
+      "name": "a due time sooner than the poll interval",
+      "input": {
+        "start": "2026-10-15T09:00:00.0000000Z",
+        "utcOffsetMinutes": 0,
+        "pollSeconds": 20,
+        "passes": [0],
+        "jobs": [
+          {
+            "id": "j1",
+            "seq": 1,
+            "state": "queued",
+            "kind": "prompt",
+            "title": "chat 1",
+            "createdAt": "2026-10-15T08:01:00.0000000Z",
+            "provider": "claude",
+            "notBefore": "2026-10-15T09:00:10.0000000Z"
+          }
+        ],
+        "openPasses": [1]
+      },
+      "expect": {
+        "before": ["repair"],
+        "passes": [
+          {
+            "at": 0,
+            "fired": [
+              "poll 20",
+              "auto",
+              "stray",
+              "block claude",
+              "log: #1 waits: for the time it was set for",
+              "soon",
+              "awake on",
+              "state",
+              "board",
+              "wait 10"
+            ]
+          }
+        ],
+        "after": ["log: stop requested", "awake off", "state"]
+      }
+    },
+    {
+      "name": "nothing queued, only listening",
+      "input": {
+        "start": "2026-10-15T09:00:00.0000000Z",
+        "utcOffsetMinutes": 0,
+        "pollSeconds": 20,
+        "passes": [0, 20, 40],
+        "openPasses": [1, 2, 3],
+        "polledPasses": [2]
+      },
+      "expect": {
+        "before": ["repair"],
+        "passes": [
+          {
+            "at": 0,
+            "fired": [
+              "poll 20",
+              "auto",
+              "stray",
+              "awake off",
+              "state",
+              "board",
+              "log: listening for phone replies until",
+              "wait 20"
+            ]
+          },
+          {"at": 20, "fired": ["poll 20", "awake off", "state", "board"]},
+          {"at": 40, "fired": ["poll 20", "wait 20"]}
+        ],
+        "after": ["log: stop requested", "awake off", "state"]
+      }
+    },
+    {
+      "name": "the queue empties and the watcher stops",
+      "input": {
+        "start": "2026-10-15T09:00:00.0000000Z",
+        "utcOffsetMinutes": 0,
+        "pollSeconds": 20,
+        "passes": [0]
+      },
+      "expect": {
+        "before": ["repair"],
+        "passes": [{"at": 0, "fired": ["auto", "stray", "awake off", "state", "board", "log: queue empty"]}],
+        "after": ["awake off", "state"]
+      }
+    },
+    {
+      "name": "the held summary goes out every pass",
+      "input": {
+        "start": "2026-10-15T09:00:00.0000000Z",
+        "utcOffsetMinutes": 0,
+        "pollSeconds": 20,
+        "passes": [0, 10],
+        "jobs": [
+          {
+            "id": "j1",
+            "seq": 1,
+            "state": "queued",
+            "kind": "prompt",
+            "title": "chat 1",
+            "createdAt": "2026-10-15T08:01:00.0000000Z",
+            "provider": "claude",
+            "notBefore": "2026-10-15T21:00:00.0000000Z"
+          }
+        ],
+        "held": true
+      },
+      "expect": {
+        "before": ["repair"],
+        "passes": [
+          {
+            "at": 0,
+            "fired": [
+              "held summary",
+              "auto",
+              "stray",
+              "block claude",
+              "log: #1 waits: for the time it was set for",
+              "soon",
+              "awake on",
+              "state",
+              "board",
+              "wait 900"
+            ]
+          },
+          {"at": 10, "fired": ["held summary", "soon", "awake on", "state", "board", "wait 900"]}
+        ],
+        "after": ["log: stop requested", "awake off", "state"]
+      }
+    },
+    {
+      "name": "an answer from the phone lands 20 s on",
+      "input": {
+        "start": "2026-10-15T09:00:00.0000000Z",
+        "utcOffsetMinutes": 0,
+        "pollSeconds": 20,
+        "passes": [0, 10, 25, 30],
+        "jobs": [
+          {
+            "id": "j1",
+            "seq": 1,
+            "state": "queued",
+            "kind": "prompt",
+            "title": "chat 1",
+            "createdAt": "2026-10-15T08:01:00.0000000Z",
+            "provider": "claude",
+            "notBefore": "2026-10-15T21:00:00.0000000Z"
+          }
+        ],
+        "asks": [{"rid": "r1", "ageSeconds": 0, "title": "a chat"}, {"rid": "r2", "ageSeconds": 15}]
+      },
+      "expect": {
+        "before": ["repair"],
+        "passes": [
+          {
+            "at": 0,
+            "fired": [
+              "auto",
+              "stray",
+              "block claude",
+              "log: #1 waits: for the time it was set for",
+              "soon",
+              "awake on",
+              "state",
+              "board",
+              "wait 900"
+            ]
+          },
+          {
+            "at": 10,
+            "fired": ["reply log: ask r2 the chat: landed", "soon", "awake on", "state", "board", "wait 900"]
+          },
+          {
+            "at": 25,
+            "fired": ["reply log: ask r1 a chat: landed", "soon", "awake on", "state", "board", "wait 900"]
+          },
+          {"at": 30, "fired": ["soon", "awake on", "state", "board", "wait 900"]}
+        ],
+        "after": ["log: stop requested", "awake off", "state"]
+      }
+    },
+    {
+      "name": "a job picked runs, and that pass does not wait",
+      "input": {
+        "start": "2026-10-15T09:00:00.0000000Z",
+        "utcOffsetMinutes": 0,
+        "pollSeconds": 20,
+        "passes": [0, 5],
+        "jobs": [
+          {
+            "id": "j1",
+            "seq": 1,
+            "state": "queued",
+            "kind": "prompt",
+            "title": "chat 1",
+            "createdAt": "2026-10-15T08:01:00.0000000Z",
+            "provider": "claude"
+          },
+          {
+            "id": "j2",
+            "seq": 2,
+            "state": "queued",
+            "kind": "prompt",
+            "title": "chat 2",
+            "createdAt": "2026-10-15T08:02:00.0000000Z",
+            "provider": "codex",
+            "notBefore": "2026-10-15T21:00:00.0000000Z"
+          }
+        ]
+      },
+      "expect": {
+        "before": ["repair"],
+        "passes": [
+          {
+            "at": 0,
+            "fired": ["auto", "stray", "block claude", "awake on", "run #1", "state", "board"]
+          },
+          {
+            "at": 5,
+            "fired": [
+              "block codex",
+              "log: #2 waits: for the time it was set for",
+              "soon",
+              "awake on",
+              "state",
+              "board",
+              "wait 900"
+            ]
+          }
+        ],
+        "after": ["log: stop requested", "awake off", "state"]
+      }
+    },
+    {
+      "name": "the window closing is logged once",
+      "input": {
+        "start": "2026-10-15T09:00:00.0000000Z",
+        "utcOffsetMinutes": 0,
+        "pollSeconds": 20,
+        "passes": [0, 10, 20],
+        "jobs": [
+          {
+            "id": "j1",
+            "seq": 1,
+            "state": "queued",
+            "kind": "prompt",
+            "title": "chat 1",
+            "createdAt": "2026-10-15T08:01:00.0000000Z",
+            "provider": "claude",
+            "notBefore": "2026-10-15T21:00:00.0000000Z"
+          }
+        ],
+        "openPasses": [1]
+      },
+      "expect": {
+        "before": ["repair"],
+        "passes": [
+          {
+            "at": 0,
+            "fired": [
+              "poll 20",
+              "auto",
+              "stray",
+              "block claude",
+              "log: #1 waits: for the time it was set for",
+              "soon",
+              "awake on",
+              "state",
+              "board",
+              "wait 20"
+            ]
+          },
+          {
+            "at": 10,
+            "fired": ["log: replies closed", "soon", "awake on", "state", "board", "wait 900"]
+          },
+          {"at": 20, "fired": ["soon", "awake on", "state", "board", "wait 900"]}
+        ],
+        "after": ["log: stop requested", "awake off", "state"]
+      }
+    },
+    {
+      "name": "in-run: a quiet run: the heartbeat every 60 s, a poll every 30 s",
+      "input": {
+        "kind": "inrun",
+        "start": "2026-10-15T09:00:00.0000000Z",
+        "utcOffsetMinutes": 0,
+        "ticks": [5, 10, 25, 30, 35, 55, 60, 65, 90, 95, 120, 125],
+        "permit": false,
+        "askingTicks": [],
+        "hotTicks": [],
+        "asks": false,
+        "stopTick": null,
+        "cancelTick": null
+      },
+      "expect": {
+        "ticks": [
+          {"at": 5, "fired": [], "end": false},
+          {"at": 10, "fired": [], "end": false},
+          {"at": 25, "fired": [], "end": false},
+          {"at": 30, "fired": ["poll 30"], "end": false},
+          {"at": 35, "fired": [], "end": false},
+          {"at": 55, "fired": [], "end": false},
+          {"at": 60, "fired": ["state", "poll 30"], "end": false},
+          {"at": 65, "fired": [], "end": false},
+          {"at": 90, "fired": ["poll 30"], "end": false},
+          {"at": 95, "fired": [], "end": false},
+          {"at": 120, "fired": ["state", "poll 30"], "end": false},
+          {"at": 125, "fired": [], "end": false}
+        ]
+      }
+    },
+    {
+      "name": "in-run: a plan with a permit asks its function every tick",
+      "input": {
+        "kind": "inrun",
+        "start": "2026-10-15T09:00:00.0000000Z",
+        "utcOffsetMinutes": 0,
+        "ticks": [5, 30, 35, 60, 65],
+        "permit": true,
+        "askingTicks": [],
+        "hotTicks": [],
+        "asks": false,
+        "stopTick": null,
+        "cancelTick": null
+      },
+      "expect": {
+        "ticks": [
+          {"at": 5, "fired": ["permit"], "end": false},
+          {"at": 30, "fired": ["permit", "poll 30"], "end": false},
+          {"at": 35, "fired": ["permit"], "end": false},
+          {"at": 60, "fired": ["state", "permit", "poll 30"], "end": false},
+          {"at": 65, "fired": ["permit"], "end": false}
+        ]
+      }
+    },
+    {
+      "name": "in-run: a request open polls every 5 s",
+      "input": {
+        "kind": "inrun",
+        "start": "2026-10-15T09:00:00.0000000Z",
+        "utcOffsetMinutes": 0,
+        "ticks": [5, 10, 15, 20, 25, 30, 35, 40, 45],
+        "permit": true,
+        "askingTicks": [2, 3, 4, 5, 6, 7],
+        "hotTicks": [],
+        "asks": false,
+        "stopTick": null,
+        "cancelTick": null
+      },
+      "expect": {
+        "ticks": [
+          {"at": 5, "fired": ["permit"], "end": false},
+          {"at": 10, "fired": ["permit", "poll 5"], "end": false},
+          {"at": 15, "fired": ["permit", "poll 5"], "end": false},
+          {"at": 20, "fired": ["permit", "poll 5"], "end": false},
+          {"at": 25, "fired": ["permit", "poll 5"], "end": false},
+          {"at": 30, "fired": ["permit", "poll 5"], "end": false},
+          {"at": 35, "fired": ["permit", "poll 5"], "end": false},
+          {"at": 40, "fired": ["permit"], "end": false},
+          {"at": 45, "fired": ["permit"], "end": false}
+        ]
+      }
+    },
+    {
+      "name": "in-run: a request that closes goes back to the poll it was on",
+      "input": {
+        "kind": "inrun",
+        "start": "2026-10-15T09:00:00.0000000Z",
+        "utcOffsetMinutes": 0,
+        "ticks": [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 60, 70],
+        "permit": true,
+        "askingTicks": [2, 3, 4],
+        "hotTicks": [],
+        "asks": false,
+        "stopTick": null,
+        "cancelTick": null
+      },
+      "expect": {
+        "ticks": [
+          {"at": 5, "fired": ["permit"], "end": false},
+          {"at": 10, "fired": ["permit", "poll 5"], "end": false},
+          {"at": 15, "fired": ["permit", "poll 5"], "end": false},
+          {"at": 20, "fired": ["permit", "poll 5"], "end": false},
+          {"at": 25, "fired": ["permit"], "end": false},
+          {"at": 30, "fired": ["permit"], "end": false},
+          {"at": 35, "fired": ["permit"], "end": false},
+          {"at": 40, "fired": ["permit"], "end": false},
+          {"at": 45, "fired": ["permit"], "end": false},
+          {"at": 50, "fired": ["permit", "poll 30"], "end": false},
+          {"at": 60, "fired": ["state", "permit"], "end": false},
+          {"at": 70, "fired": ["permit"], "end": false}
+        ]
+      }
+    },
+    {
+      "name": "in-run: the phone asked for the board: every 10 s",
+      "input": {
+        "kind": "inrun",
+        "start": "2026-10-15T09:00:00.0000000Z",
+        "utcOffsetMinutes": 0,
+        "ticks": [5, 10, 30, 35, 40, 45, 50, 55, 60, 65, 70],
+        "permit": false,
+        "askingTicks": [],
+        "hotTicks": [3, 4, 5, 6, 7, 8, 9],
+        "asks": false,
+        "stopTick": null,
+        "cancelTick": null
+      },
+      "expect": {
+        "ticks": [
+          {"at": 5, "fired": [], "end": false},
+          {"at": 10, "fired": [], "end": false},
+          {"at": 30, "fired": ["poll 30"], "end": false},
+          {"at": 35, "fired": [], "end": false},
+          {"at": 40, "fired": ["poll 10"], "end": false},
+          {"at": 45, "fired": [], "end": false},
+          {"at": 50, "fired": ["poll 10"], "end": false},
+          {"at": 55, "fired": [], "end": false},
+          {"at": 60, "fired": ["state", "poll 10"], "end": false},
+          {"at": 65, "fired": [], "end": false},
+          {"at": 70, "fired": ["poll 10"], "end": false}
+        ]
+      }
+    },
+    {
+      "name": "in-run: a tick that comes late",
+      "input": {
+        "kind": "inrun",
+        "start": "2026-10-15T09:00:00.0000000Z",
+        "utcOffsetMinutes": 0,
+        "ticks": [5, 50, 52, 61, 62, 100, 130, 131],
+        "permit": true,
+        "askingTicks": [],
+        "hotTicks": [],
+        "asks": false,
+        "stopTick": null,
+        "cancelTick": null
+      },
+      "expect": {
+        "ticks": [
+          {"at": 5, "fired": ["permit"], "end": false},
+          {"at": 50, "fired": ["permit", "poll 30"], "end": false},
+          {"at": 52, "fired": ["permit"], "end": false},
+          {"at": 61, "fired": ["state", "permit"], "end": false},
+          {"at": 62, "fired": ["permit"], "end": false},
+          {"at": 100, "fired": ["permit", "poll 30"], "end": false},
+          {"at": 130, "fired": ["state", "permit", "poll 30"], "end": false},
+          {"at": 131, "fired": ["permit"], "end": false}
+        ]
+      }
+    },
+    {
+      "name": "in-run: an answer waiting is looked at every tick",
+      "input": {
+        "kind": "inrun",
+        "start": "2026-10-15T09:00:00.0000000Z",
+        "utcOffsetMinutes": 0,
+        "ticks": [5, 10, 15, 20],
+        "permit": false,
+        "askingTicks": [],
+        "hotTicks": [],
+        "asks": true,
+        "stopTick": null,
+        "cancelTick": null
+      },
+      "expect": {
+        "ticks": [
+          {"at": 5, "fired": ["ask"], "end": false},
+          {"at": 10, "fired": ["ask"], "end": false},
+          {"at": 15, "fired": ["ask"], "end": false},
+          {"at": 20, "fired": ["ask"], "end": false}
+        ]
+      }
+    },
+    {
+      "name": "in-run: data/stop ends the run at its tick",
+      "input": {
+        "kind": "inrun",
+        "start": "2026-10-15T09:00:00.0000000Z",
+        "utcOffsetMinutes": 0,
+        "ticks": [5, 10, 15, 20, 25],
+        "permit": true,
+        "askingTicks": [],
+        "hotTicks": [],
+        "asks": false,
+        "stopTick": 3,
+        "cancelTick": null
+      },
+      "expect": {
+        "ticks": [
+          {"at": 5, "fired": ["permit"], "end": false},
+          {"at": 10, "fired": ["permit"], "end": false},
+          {"at": 15, "fired": ["permit"], "end": true}
+        ]
+      }
+    },
+    {
+      "name": "in-run: the cancel file ends the run at its tick",
+      "input": {
+        "kind": "inrun",
+        "start": "2026-10-15T09:00:00.0000000Z",
+        "utcOffsetMinutes": 0,
+        "ticks": [5, 10, 15, 20, 25],
+        "permit": false,
+        "askingTicks": [],
+        "hotTicks": [],
+        "asks": false,
+        "stopTick": null,
+        "cancelTick": 2
+      },
+      "expect": {"ticks": [{"at": 5, "fired": [], "end": false}, {"at": 10, "fired": [], "end": true}]}
+    },
+    {
+      "name": "in-run: the heartbeat is the first tick 60 s on",
+      "input": {
+        "kind": "inrun",
+        "start": "2026-10-15T09:00:00.0000000Z",
+        "utcOffsetMinutes": 0,
+        "ticks": [59, 60, 61, 119, 120],
+        "permit": false,
+        "askingTicks": [],
+        "hotTicks": [],
+        "asks": false,
+        "stopTick": null,
+        "cancelTick": null
+      },
+      "expect": {
+        "ticks": [
+          {"at": 59, "fired": ["poll 30"], "end": false},
+          {"at": 60, "fired": ["state"], "end": false},
+          {"at": 61, "fired": [], "end": false},
+          {"at": 119, "fired": ["poll 30"], "end": false},
+          {"at": 120, "fired": ["state"], "end": false}
+        ]
+      }
+    }
+  ]
+}

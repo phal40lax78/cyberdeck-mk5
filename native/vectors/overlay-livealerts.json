@@ -1,0 +1,3103 @@
+{
+  "about": "Update-ChatqLiveAlerts (src/phone.ps1) over scripted passes: each pass's alerts handed on and what it logged; times are seconds after 2026-03-01T00:00:00Z, in Korea Standard Time",
+  "cases": [
+    {
+      "name": "the first pass only notes; waiting 20 s is needs input, busy to idle held 5 s done; each once",
+      "input": {
+        "config": {"ntfy": "topic"},
+        "passes": [
+          {
+            "atSec": 0,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "busy",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "w",
+                "status": "waiting",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 1,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "waiting",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "w",
+                "status": "waiting",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 5,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "waiting",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "w",
+                "status": "waiting",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 6,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "waiting",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "w",
+                "status": "waiting",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 20,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "waiting",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "w",
+                "status": "waiting",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 21,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "waiting",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "w",
+                "status": "waiting",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 60,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "waiting",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "w",
+                "status": "waiting",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {"alerts": [], "logs": []},
+        {"alerts": [], "logs": []},
+        {"alerts": [], "logs": []},
+        {"alerts": [{"event": "done", "sessionId": "a", "jobId": null}], "logs": []},
+        {"alerts": [], "logs": []},
+        {"alerts": [{"event": "needs input", "sessionId": "b", "jobId": null}], "logs": []},
+        {"alerts": [], "logs": []}
+      ]
+    },
+    {
+      "name": "at the PC nothing goes and nothing settles; away later sends it while news; a done past quietMinutes plus 30 s settled",
+      "input": {
+        "config": {"ntfy": "topic", "quietMinutes": 1},
+        "passes": [
+          {
+            "atSec": 0,
+            "idle": 0,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "busy",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "c",
+                "status": "busy",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 1,
+            "idle": 0,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "c",
+                "status": "busy",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 10,
+            "idle": 59.9,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "c",
+                "status": "busy",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 50,
+            "idle": 60,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "c",
+                "status": "busy",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 60,
+            "idle": 0,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "c",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 150,
+            "idle": 0,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "c",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 151,
+            "idle": 0,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "c",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 152,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "c",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {"alerts": [], "logs": []},
+        {"alerts": [], "logs": []},
+        {"alerts": [], "logs": ["phone: no done alert for a yet - you are at the PC"]},
+        {"alerts": [{"event": "done", "sessionId": "a", "jobId": null}], "logs": []},
+        {"alerts": [], "logs": []},
+        {"alerts": [], "logs": ["phone: no done alert for c yet - you are at the PC"]},
+        {"alerts": [], "logs": []},
+        {"alerts": [], "logs": []}
+      ]
+    },
+    {
+      "name": "a done held back by the 3 minutes is sent as they end, though quietMinutes is shorter; one with no 3 minutes left to wait is news for quietMinutes alone",
+      "input": {
+        "config": {"ntfy": "topic", "quietMinutes": 1, "phoneWhilePresent": true},
+        "passes": [
+          {
+            "atSec": 0,
+            "idle": 0,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "busy",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "busy",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 1,
+            "idle": 0,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 6,
+            "idle": 0,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 7,
+            "idle": 0,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "busy",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "busy",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 67,
+            "idle": 0,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 72,
+            "idle": 0,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 160,
+            "idle": 0,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 185,
+            "idle": 0,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "busy",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 186,
+            "idle": 0,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "busy",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 190,
+            "idle": 0,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 281,
+            "idle": 0,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {"alerts": [], "logs": []},
+        {"alerts": [], "logs": []},
+        {
+          "alerts": [
+            {"event": "done", "sessionId": "a", "jobId": null},
+            {"event": "done", "sessionId": "b", "jobId": null}
+          ],
+          "logs": []
+        },
+        {"alerts": [], "logs": []},
+        {"alerts": [], "logs": []},
+        {"alerts": [], "logs": []},
+        {"alerts": [], "logs": []},
+        {"alerts": [], "logs": []},
+        {"alerts": [{"event": "done", "sessionId": "a", "jobId": null}], "logs": []},
+        {"alerts": [], "logs": []},
+        {"alerts": [], "logs": []}
+      ]
+    },
+    {
+      "name": "a done held back by the 3 minutes and first looked at 30 s after they end is settled",
+      "input": {
+        "config": {"ntfy": "topic", "quietMinutes": 1, "phoneWhilePresent": true},
+        "passes": [
+          {
+            "atSec": 0,
+            "idle": 0,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "busy",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 1,
+            "idle": 0,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 6,
+            "idle": 0,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 7,
+            "idle": 0,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "busy",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 67,
+            "idle": 0,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 72,
+            "idle": 0,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 217,
+            "idle": 0,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 218,
+            "idle": 0,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {"alerts": [], "logs": []},
+        {"alerts": [], "logs": []},
+        {"alerts": [{"event": "done", "sessionId": "a", "jobId": null}], "logs": []},
+        {"alerts": [], "logs": []},
+        {"alerts": [], "logs": []},
+        {"alerts": [], "logs": []},
+        {"alerts": [], "logs": []},
+        {"alerts": [], "logs": []}
+      ]
+    },
+    {
+      "name": "phoneEvents lets done alone through, the rest settled; 3 minutes between two of one event; phoneWhilePresent is away",
+      "input": {
+        "config": {"ntfy": "topic", "phoneEvents": ["DONE"], "phoneWhilePresent": true},
+        "passes": [
+          {
+            "atSec": 0,
+            "idle": 0,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "busy",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 1,
+            "idle": 0,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "waiting",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 6,
+            "idle": 0,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "waiting",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 7,
+            "idle": 0,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "busy",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "waiting",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 8,
+            "idle": 0,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "waiting",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 13,
+            "idle": 0,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "waiting",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 185,
+            "idle": 0,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "waiting",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 186,
+            "idle": 0,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "waiting",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {"alerts": [], "logs": []},
+        {"alerts": [], "logs": []},
+        {"alerts": [{"event": "done", "sessionId": "a", "jobId": null}], "logs": []},
+        {"alerts": [], "logs": []},
+        {"alerts": [], "logs": []},
+        {"alerts": [], "logs": []},
+        {"alerts": [], "logs": []},
+        {"alerts": [{"event": "done", "sessionId": "a", "jobId": null}], "logs": []}
+      ]
+    },
+    {
+      "name": "limited where auto-continue is armed or due with a job; with none, or another state, done",
+      "input": {
+        "config": {"ntfy": "topic"},
+        "passes": [
+          {
+            "atSec": 0,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "busy",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "busy",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "c",
+                "status": "busy",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "d",
+                "status": "busy",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 1,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "c",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "d",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 6,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "c",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "d",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ],
+            "auto": {
+              "a": {"state": "armed", "jobId": "j1"},
+              "b": {"state": "DUE", "jobId": "j2"},
+              "c": {"state": "due", "jobId": ""},
+              "d": {"state": "ask", "jobId": "j4"}
+            }
+          }
+        ]
+      },
+      "expect": [
+        {"alerts": [], "logs": []},
+        {"alerts": [], "logs": []},
+        {
+          "alerts": [
+            {"event": "limited", "sessionId": "a", "jobId": "j1"},
+            {"event": "limited", "sessionId": "b", "jobId": "j2"},
+            {"event": "done", "sessionId": "c", "jobId": null},
+            {"event": "done", "sessionId": "d", "jobId": null}
+          ],
+          "logs": []
+        }
+      ]
+    },
+    {
+      "name": "a chat the watcher runs a job in, or state.json's current job is in: settled, logged",
+      "input": {
+        "config": {"ntfy": "topic"},
+        "state": "J2",
+        "passes": [
+          {
+            "atSec": 0,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "busy",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "busy",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "c",
+                "status": "busy",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 1,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "c",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 6,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "c",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ],
+            "jobs": [
+              {"id": "J1", "state": "running", "sessionId": "a"},
+              {"id": "j2", "state": "queued", "sessionId": "b"},
+              {"id": "J3", "state": "queued", "sessionId": "c"}
+            ]
+          },
+          {
+            "atSec": 7,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "c",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {"alerts": [], "logs": []},
+        {"alerts": [], "logs": []},
+        {
+          "alerts": [{"event": "done", "sessionId": "c", "jobId": null}],
+          "logs": [
+            "phone: no done alert for a - the watcher is running a job in it",
+            "phone: no done alert for b - the watcher is running a job in it"
+          ]
+        },
+        {"alerts": [], "logs": []}
+      ]
+    },
+    {
+      "name": "state.json's runs: the chat of each job in the set settled, current or not; a job of the set the queue lacks, nothing",
+      "input": {
+        "config": {"ntfy": "topic"},
+        "state": {"current": "J3", "runs": ["J2", "J3", "J9"]},
+        "passes": [
+          {
+            "atSec": 0,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "busy",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "busy",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "c",
+                "status": "busy",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "d",
+                "status": "busy",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 1,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "c",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "d",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 6,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "c",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "d",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ],
+            "jobs": [
+              {"id": "J1", "state": "queued", "sessionId": "a"},
+              {"id": "j2", "state": "queued", "sessionId": "b"},
+              {"id": "J3", "state": "queued", "sessionId": "c"},
+              {"id": "J4", "state": "done", "sessionId": "d"}
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {"alerts": [], "logs": []},
+        {"alerts": [], "logs": []},
+        {
+          "alerts": [
+            {"event": "done", "sessionId": "a", "jobId": null},
+            {"event": "done", "sessionId": "d", "jobId": null}
+          ],
+          "logs": [
+            "phone: no done alert for b - the watcher is running a job in it",
+            "phone: no done alert for c - the watcher is running a job in it"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "state.json's runs: a current that is in no run of the set counts for nothing",
+      "input": {
+        "config": {"ntfy": "topic"},
+        "state": {"current": "J1", "runs": ["J2"]},
+        "passes": [
+          {
+            "atSec": 0,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "busy",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "busy",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "c",
+                "status": "busy",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "d",
+                "status": "busy",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 1,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "c",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "d",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 6,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "c",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "d",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ],
+            "jobs": [
+              {"id": "J1", "state": "queued", "sessionId": "a"},
+              {"id": "j2", "state": "queued", "sessionId": "b"},
+              {"id": "J3", "state": "queued", "sessionId": "c"},
+              {"id": "J4", "state": "done", "sessionId": "d"}
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {"alerts": [], "logs": []},
+        {"alerts": [], "logs": []},
+        {
+          "alerts": [
+            {"event": "done", "sessionId": "a", "jobId": null},
+            {"event": "done", "sessionId": "c", "jobId": null},
+            {"event": "done", "sessionId": "d", "jobId": null}
+          ],
+          "logs": ["phone: no done alert for b - the watcher is running a job in it"]
+        }
+      ]
+    },
+    {
+      "name": "state.json with no runs in it: current, as a watcher before the set wrote it",
+      "input": {
+        "config": {"ntfy": "topic"},
+        "state": {"current": "J2", "runs": []},
+        "passes": [
+          {
+            "atSec": 0,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "busy",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "busy",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "c",
+                "status": "busy",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "d",
+                "status": "busy",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 1,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "c",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "d",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 6,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "c",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "d",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ],
+            "jobs": [
+              {"id": "J1", "state": "queued", "sessionId": "a"},
+              {"id": "j2", "state": "queued", "sessionId": "b"},
+              {"id": "J3", "state": "queued", "sessionId": "c"},
+              {"id": "J4", "state": "done", "sessionId": "d"}
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {"alerts": [], "logs": []},
+        {"alerts": [], "logs": []},
+        {
+          "alerts": [
+            {"event": "done", "sessionId": "a", "jobId": null},
+            {"event": "done", "sessionId": "c", "jobId": null},
+            {"event": "done", "sessionId": "d", "jobId": null}
+          ],
+          "logs": ["phone: no done alert for b - the watcher is running a job in it"]
+        }
+      ]
+    },
+    {
+      "name": "off with liveAlerts false or no channel, forgotten; config.json looked at every 10 s; on again starts quiet",
+      "input": {
+        "config": {"ntfy": "topic"},
+        "passes": [
+          {
+            "atSec": 0,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "busy",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "busy",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 1,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "busy",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ],
+            "config": {"ntfy": "topic", "liveAlerts": "false"}
+          },
+          {
+            "atSec": 6,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "busy",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 10,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 11,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ],
+            "config": {"join": {"key": "k"}}
+          },
+          {
+            "atSec": 20,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 21,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "busy",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 22,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 27,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ],
+            "config": {"command": "x", "commandLinks": false}
+          },
+          {
+            "atSec": 30,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "busy",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 31,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 36,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {"alerts": [], "logs": []},
+        {"alerts": [], "logs": []},
+        {"alerts": [{"event": "done", "sessionId": "a", "jobId": null}], "logs": []},
+        {"alerts": [], "logs": []},
+        {"alerts": [], "logs": []},
+        {"alerts": [], "logs": []},
+        {"alerts": [], "logs": []},
+        {"alerts": [], "logs": []},
+        {"alerts": [], "logs": []},
+        {"alerts": [], "logs": []},
+        {"alerts": [], "logs": []},
+        {"alerts": [], "logs": []}
+      ]
+    },
+    {
+      "name": "print runs and SDK entrypoints left out; a chat in two windows at its more urgent; states and ids in any case",
+      "input": {
+        "config": {"ntfy": "topic"},
+        "passes": [
+          {
+            "atSec": 0,
+            "idle": 1000,
+            "live": [
+              {"sessionId": "p", "status": "busy", "kind": "print", "entrypoint": "claude-vscode"},
+              {"sessionId": "s", "status": "busy", "kind": "interactive", "entrypoint": "sdk-cli"},
+              {"sessionId": "u", "status": "busy", "kind": "interactive", "entrypoint": "SDK-CLI"},
+              {"sessionId": "x", "status": "BUSY", "kind": "", "entrypoint": "claude-vscode"},
+              {
+                "sessionId": "two",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "two",
+                "status": "busy",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 1,
+            "idle": 1000,
+            "live": [
+              {"sessionId": "p", "status": "idle", "kind": "print", "entrypoint": "claude-vscode"},
+              {"sessionId": "s", "status": "idle", "kind": "interactive", "entrypoint": "sdk-cli"},
+              {"sessionId": "u", "status": "idle", "kind": "interactive", "entrypoint": "SDK-CLI"},
+              {"sessionId": "X", "status": "Idle", "kind": "", "entrypoint": "claude-vscode"},
+              {
+                "sessionId": "two",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "TWO",
+                "status": "waiting",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 6,
+            "idle": 1000,
+            "live": [
+              {"sessionId": "p", "status": "idle", "kind": "print", "entrypoint": "claude-vscode"},
+              {"sessionId": "s", "status": "idle", "kind": "interactive", "entrypoint": "sdk-cli"},
+              {"sessionId": "u", "status": "idle", "kind": "interactive", "entrypoint": "SDK-CLI"},
+              {"sessionId": "x", "status": "gone?", "kind": "", "entrypoint": "claude-vscode"},
+              {
+                "sessionId": "two",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "two",
+                "status": "Waiting",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 21,
+            "idle": 1000,
+            "live": [
+              {"sessionId": "x", "status": "idle", "kind": "", "entrypoint": "claude-vscode"},
+              {
+                "sessionId": "two",
+                "status": "waiting",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {"alerts": [], "logs": []},
+        {"alerts": [], "logs": []},
+        {
+          "alerts": [
+            {"event": "done", "sessionId": "u", "jobId": null},
+            {"event": "done", "sessionId": "x", "jobId": null}
+          ],
+          "logs": []
+        },
+        {"alerts": [{"event": "needs input", "sessionId": "two", "jobId": null}], "logs": []}
+      ]
+    },
+    {
+      "name": "gate on after off arms a waiting chat; a busy and an idle one stay unarmed; the armed wait still needs 20 s and away, the at-the-PC skip logged once",
+      "input": {
+        "config": {"ntfy": "topic", "liveAlerts": "false"},
+        "passes": [
+          {
+            "atSec": 0,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "w",
+                "status": "waiting",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "busy",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "i",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 10,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "w",
+                "status": "waiting",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "busy",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "i",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ],
+            "config": {"ntfy": "topic"}
+          },
+          {
+            "atSec": 29,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "w",
+                "status": "waiting",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "busy",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "i",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 30,
+            "idle": 0,
+            "live": [
+              {
+                "sessionId": "w",
+                "status": "waiting",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "busy",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "i",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 31,
+            "idle": 0,
+            "live": [
+              {
+                "sessionId": "w",
+                "status": "waiting",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "busy",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "i",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 32,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "w",
+                "status": "waiting",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "busy",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "i",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 90,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "w",
+                "status": "waiting",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "busy",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "i",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {"alerts": [], "logs": []},
+        {"alerts": [], "logs": []},
+        {"alerts": [], "logs": []},
+        {"alerts": [], "logs": ["phone: no needs input alert for w yet - you are at the PC"]},
+        {"alerts": [], "logs": []},
+        {"alerts": [{"event": "needs input", "sessionId": "w", "jobId": null}], "logs": []},
+        {"alerts": [], "logs": []}
+      ]
+    },
+    {
+      "name": "the same after a restart (the gate on from the first pass) does not arm a waiting chat",
+      "input": {
+        "config": {"ntfy": "topic"},
+        "passes": [
+          {
+            "atSec": 0,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "w",
+                "status": "waiting",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 10,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "w",
+                "status": "waiting",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 30,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "w",
+                "status": "waiting",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 90,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "w",
+                "status": "waiting",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {"alerts": [], "logs": []},
+        {"alerts": [], "logs": []},
+        {"alerts": [], "logs": []},
+        {"alerts": [], "logs": []}
+      ]
+    },
+    {
+      "name": "a busy chat at turn-on is not armed; it arms itself on its next change",
+      "input": {
+        "config": {"ntfy": "topic", "liveAlerts": "false"},
+        "passes": [
+          {
+            "atSec": 0,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "b",
+                "status": "busy",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 10,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "b",
+                "status": "busy",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ],
+            "config": {"ntfy": "topic"}
+          },
+          {
+            "atSec": 30,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "b",
+                "status": "busy",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 31,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "b",
+                "status": "waiting",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 50,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "b",
+                "status": "waiting",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 51,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "b",
+                "status": "waiting",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {"alerts": [], "logs": []},
+        {"alerts": [], "logs": []},
+        {"alerts": [], "logs": []},
+        {"alerts": [], "logs": []},
+        {"alerts": [], "logs": []},
+        {"alerts": [{"event": "needs input", "sessionId": "b", "jobId": null}], "logs": []}
+      ]
+    },
+    {
+      "name": "an off and on flap within 3 minutes does not alert twice: the memory outlives the gate",
+      "input": {
+        "config": {"ntfy": "topic"},
+        "passes": [
+          {
+            "atSec": 0,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "w",
+                "status": "busy",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 1,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "w",
+                "status": "waiting",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 21,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "w",
+                "status": "waiting",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 32,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "w",
+                "status": "waiting",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ],
+            "config": {"ntfy": "topic", "liveAlerts": "false"}
+          },
+          {
+            "atSec": 43,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "w",
+                "status": "waiting",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ],
+            "config": {"ntfy": "topic"}
+          },
+          {
+            "atSec": 64,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "w",
+                "status": "waiting",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 100,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "w",
+                "status": "waiting",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 202,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "w",
+                "status": "waiting",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {"alerts": [], "logs": []},
+        {"alerts": [], "logs": []},
+        {"alerts": [{"event": "needs input", "sessionId": "w", "jobId": null}], "logs": []},
+        {"alerts": [], "logs": []},
+        {"alerts": [], "logs": []},
+        {"alerts": [], "logs": []},
+        {"alerts": [], "logs": []},
+        {"alerts": [{"event": "needs input", "sessionId": "w", "jobId": null}], "logs": []}
+      ]
+    },
+    {
+      "name": "at the PC logs once per wait; a new wait logs again",
+      "input": {
+        "config": {"ntfy": "topic"},
+        "passes": [
+          {
+            "atSec": 0,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "w",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 1,
+            "idle": 0,
+            "live": [
+              {
+                "sessionId": "w",
+                "status": "waiting",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 21,
+            "idle": 0,
+            "live": [
+              {
+                "sessionId": "w",
+                "status": "waiting",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 22,
+            "idle": 0,
+            "live": [
+              {
+                "sessionId": "w",
+                "status": "waiting",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 23,
+            "idle": 0,
+            "live": [
+              {
+                "sessionId": "w",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 24,
+            "idle": 0,
+            "live": [
+              {
+                "sessionId": "w",
+                "status": "waiting",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 44,
+            "idle": 0,
+            "live": [
+              {
+                "sessionId": "w",
+                "status": "waiting",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 45,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "w",
+                "status": "waiting",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {"alerts": [], "logs": []},
+        {"alerts": [], "logs": []},
+        {"alerts": [], "logs": ["phone: no needs input alert for w yet - you are at the PC"]},
+        {"alerts": [], "logs": []},
+        {"alerts": [], "logs": []},
+        {"alerts": [], "logs": []},
+        {"alerts": [], "logs": ["phone: no needs input alert for w yet - you are at the PC"]},
+        {"alerts": [{"event": "needs input", "sessionId": "w", "jobId": null}], "logs": []}
+      ]
+    },
+    {
+      "name": "background work out holds done, logged once; it goes 5 s after the work ends; a chat that wakes for it goes after that turn",
+      "input": {
+        "config": {"ntfy": "topic"},
+        "passes": [
+          {
+            "atSec": 0,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "busy",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "busy",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 1,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ],
+            "background": {
+              "a": {"count": 1, "shells": 1, "sinceSec": 0},
+              "b": {"count": 2, "shells": 1, "sinceSec": 0}
+            }
+          },
+          {
+            "atSec": 6,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ],
+            "background": {
+              "a": {"count": 1, "shells": 1, "sinceSec": 0},
+              "b": {"count": 2, "shells": 1, "sinceSec": 0}
+            }
+          },
+          {
+            "atSec": 7,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ],
+            "background": {
+              "a": {"count": 1, "shells": 1, "sinceSec": 0},
+              "b": {"count": 2, "shells": 1, "sinceSec": 0}
+            }
+          },
+          {
+            "atSec": 600,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ],
+            "background": {
+              "a": {"count": 1, "shells": 1, "sinceSec": 0},
+              "b": {"count": 2, "shells": 1, "sinceSec": 0}
+            }
+          },
+          {
+            "atSec": 604,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 605,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "busy",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 620,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 625,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {"alerts": [], "logs": []},
+        {"alerts": [], "logs": []},
+        {
+          "alerts": [],
+          "logs": [
+            "phone: no done alert for a yet - its background work still runs",
+            "phone: no done alert for b yet - its background work still runs"
+          ]
+        },
+        {"alerts": [], "logs": []},
+        {"alerts": [], "logs": []},
+        {"alerts": [], "logs": []},
+        {"alerts": [{"event": "done", "sessionId": "a", "jobId": null}], "logs": []},
+        {"alerts": [], "logs": []},
+        {"alerts": [{"event": "done", "sessionId": "b", "jobId": null}], "logs": []}
+      ]
+    },
+    {
+      "name": "shells alone hold done 20 minutes from the oldest start, a workflow or an agent past it; a shell with no start known does not",
+      "input": {
+        "config": {"ntfy": "topic"},
+        "passes": [
+          {
+            "atSec": 0,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "busy",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "busy",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "c",
+                "status": "busy",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 1,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "c",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ],
+            "background": {
+              "a": {"count": 1, "shells": 1, "sinceSec": 0},
+              "b": {"count": 1, "shells": 0, "sinceSec": 0},
+              "c": {"count": 1, "shells": 1, "sinceSec": null}
+            }
+          },
+          {
+            "atSec": 6,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "c",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ],
+            "background": {
+              "a": {"count": 1, "shells": 1, "sinceSec": 0},
+              "b": {"count": 1, "shells": 0, "sinceSec": 0},
+              "c": {"count": 1, "shells": 1, "sinceSec": null}
+            }
+          },
+          {
+            "atSec": 1199,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "c",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ],
+            "background": {
+              "a": {"count": 1, "shells": 1, "sinceSec": 0},
+              "b": {"count": 1, "shells": 0, "sinceSec": 0}
+            }
+          },
+          {
+            "atSec": 1200,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "c",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ],
+            "background": {
+              "a": {"count": 1, "shells": 1, "sinceSec": 0},
+              "b": {"count": 1, "shells": 0, "sinceSec": 0}
+            }
+          },
+          {
+            "atSec": 1204,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "b",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "c",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ],
+            "background": {
+              "a": {"count": 1, "shells": 1, "sinceSec": 0},
+              "b": {"count": 1, "shells": 0, "sinceSec": 0}
+            }
+          }
+        ]
+      },
+      "expect": [
+        {"alerts": [], "logs": []},
+        {"alerts": [], "logs": []},
+        {
+          "alerts": [{"event": "done", "sessionId": "c", "jobId": null}],
+          "logs": [
+            "phone: no done alert for a yet - its background work still runs",
+            "phone: no done alert for b yet - its background work still runs"
+          ]
+        },
+        {"alerts": [], "logs": []},
+        {"alerts": [], "logs": []},
+        {"alerts": [{"event": "done", "sessionId": "a", "jobId": null}], "logs": []}
+      ]
+    },
+    {
+      "name": "a turn that ends on a question, or that auto-continue goes on with, waits for no background work; needs input neither",
+      "input": {
+        "config": {"ntfy": "topic"},
+        "replies": {"q": "Built. Ship it?", "s": "Build started."},
+        "passes": [
+          {
+            "atSec": 0,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "q",
+                "status": "busy",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "s",
+                "status": "busy",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "l",
+                "status": "busy",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "w",
+                "status": "busy",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 1,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "q",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "s",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "l",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "w",
+                "status": "waiting",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ],
+            "background": {
+              "q": {"count": 1, "shells": 0, "sinceSec": 0},
+              "s": {"count": 1, "shells": 0, "sinceSec": 0},
+              "l": {"count": 1, "shells": 0, "sinceSec": 0},
+              "w": {"count": 1, "shells": 0, "sinceSec": 0}
+            }
+          },
+          {
+            "atSec": 21,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "q",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "s",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "l",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              },
+              {
+                "sessionId": "w",
+                "status": "waiting",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ],
+            "auto": {"l": {"state": "armed", "jobId": "j1"}},
+            "background": {
+              "q": {"count": 1, "shells": 0, "sinceSec": 0},
+              "s": {"count": 1, "shells": 0, "sinceSec": 0},
+              "l": {"count": 1, "shells": 0, "sinceSec": 0},
+              "w": {"count": 1, "shells": 0, "sinceSec": 0}
+            }
+          }
+        ]
+      },
+      "expect": [
+        {"alerts": [], "logs": []},
+        {"alerts": [], "logs": []},
+        {
+          "alerts": [
+            {"event": "limited", "sessionId": "l", "jobId": "j1"},
+            {"event": "done", "sessionId": "q", "jobId": null},
+            {"event": "needs input", "sessionId": "w", "jobId": null}
+          ],
+          "logs": ["phone: no done alert for s yet - its background work still runs"]
+        }
+      ]
+    },
+    {
+      "name": "a turn you stopped waits for no background work either",
+      "input": {
+        "config": {"ntfy": "topic", "phoneEvents": ["needs input"]},
+        "replies": {"h": "[Request interrupted by user]"},
+        "passes": [
+          {
+            "atSec": 0,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "h",
+                "status": "busy",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 1,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "h",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ],
+            "background": {"h": {"count": 1, "shells": 0, "sinceSec": 0}}
+          },
+          {
+            "atSec": 6,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "h",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ],
+            "background": {"h": {"count": 1, "shells": 0, "sinceSec": 0}}
+          }
+        ]
+      },
+      "expect": [{"alerts": [], "logs": []}, {"alerts": [], "logs": []}, {"alerts": [], "logs": []}]
+    },
+    {
+      "name": "held past quietMinutes, at the PC: still news once the work ends",
+      "input": {
+        "config": {"ntfy": "topic", "quietMinutes": 1},
+        "passes": [
+          {
+            "atSec": 0,
+            "idle": 0,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "busy",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 1,
+            "idle": 0,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ],
+            "background": {"a": {"count": 1, "shells": 0, "sinceSec": 0}}
+          },
+          {
+            "atSec": 6,
+            "idle": 0,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ],
+            "background": {"a": {"count": 1, "shells": 0, "sinceSec": 0}}
+          },
+          {
+            "atSec": 300,
+            "idle": 0,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ],
+            "background": {"a": {"count": 1, "shells": 0, "sinceSec": 0}}
+          },
+          {
+            "atSec": 306,
+            "idle": 0,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 360,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {"alerts": [], "logs": []},
+        {"alerts": [], "logs": []},
+        {"alerts": [], "logs": ["phone: no done alert for a yet - its background work still runs"]},
+        {"alerts": [], "logs": []},
+        {"alerts": [], "logs": ["phone: no done alert for a yet - you are at the PC"]},
+        {"alerts": [{"event": "done", "sessionId": "a", "jobId": null}], "logs": []}
+      ]
+    },
+    {
+      "name": "a quietMinutes that is no number: logged each pass, nothing sent",
+      "input": {
+        "config": {"ntfy": "topic", "quietMinutes": "abc", "phoneWhilePresent": true},
+        "passes": [
+          {
+            "atSec": 0,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "busy",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 1,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          },
+          {
+            "atSec": 6,
+            "idle": 1000,
+            "live": [
+              {
+                "sessionId": "a",
+                "status": "idle",
+                "kind": "interactive",
+                "entrypoint": "claude-vscode"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {"alerts": [], "logs": []},
+        {"alerts": [], "logs": ["phone: Cannot convert value \"abc\" to type \"System.Double\"."]},
+        {"alerts": [], "logs": ["phone: Cannot convert value \"abc\" to type \"System.Double\"."]}
+      ]
+    }
+  ]
+}

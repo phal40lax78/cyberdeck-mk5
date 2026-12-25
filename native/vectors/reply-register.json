@@ -1,0 +1,4150 @@
+{
+  "about": "An alert that can be answered, registered: New-ChatqReplyAlert (src/phone.ps1) over config.json and data/replies.json with the random bytes it draws fixed (random, hex: the alert's name, then the card's IV) - its answer (aid, link, usageKind, card, status; null where replies are off, no phone is paired or the registry cannot be written) and the file left - Get-ChatqReplyLink alone (op link) and Open-ChatqReplyWindow (op window, a since a minute before the real clock written now-60). Each case is KST at now. transcript {kind file|dir|missing, bytes} makes the chat file data/chat.jsonl the job's path, shown as <data>/chat.jsonl. The link is by edition where its text holds !*'(): 5.1 keeps them.",
+  "cases": [
+    {
+      "name": "a done alert for a chat, its transcript 1200 bytes long",
+      "input": {
+        "op": "new",
+        "utcOffsetMinutes": 540,
+        "now": "2026-10-15T12:00:00Z",
+        "random": "00011f20215fff80c8e0a0a1a2a3a4a5a6a7a8a9aaabacadaeaf",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false}
+          }
+        },
+        "file": null,
+        "event": "done",
+        "job": {
+          "id": "j-0001",
+          "seq": 3,
+          "sessionId": "s-0001",
+          "provider": "claude",
+          "title": "fix the build",
+          "state": "done",
+          "attempts": 2,
+          "endedAt": "2026-10-15T11:00:00.0000000Z",
+          "cwd": "C:\\work\\proj"
+        },
+        "transcript": {"kind": "file", "bytes": 1200}
+      },
+      "expect": {
+        "returned": {
+          "aid": "ab7ab77aia",
+          "link": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html#v=2&a=ab7ab77aia&i=hx6jyjkk&e=done&n=3&c=fix%20the%20build&p=claude&j=done",
+          "usageKind": null,
+          "card": "",
+          "status": null
+        },
+        "file": {
+          "openUntil": null,
+          "since": null,
+          "lastId": null,
+          "lastPolledAt": null,
+          "lastReplyAt": null,
+          "alerts": {
+            "ab7ab77aia": {
+              "at": "2026-10-15T12:00:00.0000000Z",
+              "expires": "2026-10-16T00:00:00.0000000Z",
+              "event": "done",
+              "jobId": "j-0001",
+              "seq": 3,
+              "sessionId": "s-0001",
+              "provider": "claude",
+              "title": "fix the build",
+              "uses": 0,
+              "path": "<data>/chat.jsonl",
+              "cwd": "C:\\work\\proj",
+              "home": null,
+              "mark": "2|done|1792062000000",
+              "len": 1200
+            }
+          },
+          "seen": {},
+          "refused": {},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "a failed alert for a job with no chat",
+      "input": {
+        "op": "new",
+        "utcOffsetMinutes": 540,
+        "now": "2026-10-15T12:00:00Z",
+        "random": "00011f20215fff80c8e0a0a1a2a3a4a5a6a7a8a9aaabacadaeaf",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false}
+          }
+        },
+        "file": null,
+        "event": "failed",
+        "job": {
+          "id": "j-0001",
+          "seq": 5,
+          "provider": "codex",
+          "title": "fix the build",
+          "state": "failed",
+          "attempts": 2,
+          "endedAt": "2026-10-15T11:00:00.0000000Z",
+          "cwd": "C:\\work\\proj"
+        }
+      },
+      "expect": {
+        "returned": {
+          "aid": "ab7ab77aia",
+          "link": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html#v=2&a=ab7ab77aia&i=hx6jyjkk&e=failed&n=5&c=fix%20the%20build&p=codex&j=failed&x=1",
+          "usageKind": null,
+          "card": "",
+          "status": null
+        },
+        "file": {
+          "openUntil": null,
+          "since": null,
+          "lastId": null,
+          "lastPolledAt": null,
+          "lastReplyAt": null,
+          "alerts": {
+            "ab7ab77aia": {
+              "at": "2026-10-15T12:00:00.0000000Z",
+              "expires": "2026-10-16T00:00:00.0000000Z",
+              "event": "failed",
+              "jobId": "j-0001",
+              "seq": 5,
+              "sessionId": null,
+              "provider": "codex",
+              "title": "fix the build",
+              "uses": 0,
+              "path": null,
+              "cwd": "C:\\work\\proj",
+              "mark": "2|failed|1792062000000"
+            }
+          },
+          "seen": {},
+          "refused": {},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "no job",
+      "input": {
+        "op": "new",
+        "utcOffsetMinutes": 540,
+        "now": "2026-10-15T12:00:00Z",
+        "random": "00011f20215fff80c8e0a0a1a2a3a4a5a6a7a8a9aaabacadaeaf",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false}
+          }
+        },
+        "file": null,
+        "event": "test",
+        "job": null
+      },
+      "expect": {
+        "returned": {
+          "aid": "ab7ab77aia",
+          "link": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html#v=2&a=ab7ab77aia&i=hx6jyjkk&e=test&n=&c=&p=&j=&x=1",
+          "usageKind": null,
+          "card": "",
+          "status": null
+        },
+        "file": {
+          "openUntil": null,
+          "since": null,
+          "lastId": null,
+          "lastPolledAt": null,
+          "lastReplyAt": null,
+          "alerts": {
+            "ab7ab77aia": {
+              "at": "2026-10-15T12:00:00.0000000Z",
+              "expires": "2026-10-16T00:00:00.0000000Z",
+              "event": "test",
+              "jobId": null,
+              "seq": null,
+              "sessionId": null,
+              "provider": null,
+              "title": null,
+              "uses": 0,
+              "path": null,
+              "cwd": null
+            }
+          },
+          "seen": {},
+          "refused": {},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "a chat of its own: no job id, live",
+      "input": {
+        "op": "new",
+        "utcOffsetMinutes": 540,
+        "now": "2026-10-15T12:00:00Z",
+        "random": "00011f20215fff80c8e0a0a1a2a3a4a5a6a7a8a9aaabacadaeaf",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false}
+          }
+        },
+        "file": null,
+        "event": "needs input",
+        "job": {
+          "sessionId": "s-live",
+          "provider": "claude",
+          "title": "a live chat",
+          "cwd": "C:\\work\\proj",
+          "live": true
+        },
+        "transcript": {"kind": "file", "bytes": 1200}
+      },
+      "expect": {
+        "returned": {
+          "aid": "ab7ab77aia",
+          "link": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html#v=2&a=ab7ab77aia&i=hx6jyjkk&e=needs%20input&n=&c=a%20live%20chat&p=claude&j=",
+          "usageKind": null,
+          "card": "",
+          "status": null
+        },
+        "file": {
+          "openUntil": null,
+          "since": null,
+          "lastId": null,
+          "lastPolledAt": null,
+          "lastReplyAt": null,
+          "alerts": {
+            "ab7ab77aia": {
+              "at": "2026-10-15T12:00:00.0000000Z",
+              "expires": "2026-10-16T00:00:00.0000000Z",
+              "event": "needs input",
+              "jobId": null,
+              "seq": null,
+              "sessionId": "s-live",
+              "provider": "claude",
+              "title": "a live chat",
+              "uses": 0,
+              "path": "<data>/chat.jsonl",
+              "cwd": "C:\\work\\proj",
+              "home": null,
+              "live": true,
+              "len": 1200
+            }
+          },
+          "seen": {},
+          "refused": {},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "a chat with its config dir",
+      "input": {
+        "op": "new",
+        "utcOffsetMinutes": 540,
+        "now": "2026-10-15T12:00:00Z",
+        "random": "00011f20215fff80c8e0a0a1a2a3a4a5a6a7a8a9aaabacadaeaf",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false}
+          }
+        },
+        "file": null,
+        "event": "done",
+        "job": {
+          "id": "j-0001",
+          "seq": 3,
+          "sessionId": "s-0001",
+          "provider": "claude",
+          "title": "fix the build",
+          "state": "done",
+          "attempts": 2,
+          "endedAt": "2026-10-15T11:00:00.0000000Z",
+          "cwd": "C:\\work\\proj",
+          "home": "C:\\Users\\x\\.claude-b"
+        },
+        "transcript": {"kind": "file", "bytes": 1200}
+      },
+      "expect": {
+        "returned": {
+          "aid": "ab7ab77aia",
+          "link": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html#v=2&a=ab7ab77aia&i=hx6jyjkk&e=done&n=3&c=fix%20the%20build&p=claude&j=done",
+          "usageKind": null,
+          "card": "",
+          "status": null
+        },
+        "file": {
+          "openUntil": null,
+          "since": null,
+          "lastId": null,
+          "lastPolledAt": null,
+          "lastReplyAt": null,
+          "alerts": {
+            "ab7ab77aia": {
+              "at": "2026-10-15T12:00:00.0000000Z",
+              "expires": "2026-10-16T00:00:00.0000000Z",
+              "event": "done",
+              "jobId": "j-0001",
+              "seq": 3,
+              "sessionId": "s-0001",
+              "provider": "claude",
+              "title": "fix the build",
+              "uses": 0,
+              "path": "<data>/chat.jsonl",
+              "cwd": "C:\\work\\proj",
+              "home": "C:\\Users\\x\\.claude-b",
+              "mark": "2|done|1792062000000",
+              "len": 1200
+            }
+          },
+          "seen": {},
+          "refused": {},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "a chat with an empty home",
+      "input": {
+        "op": "new",
+        "utcOffsetMinutes": 540,
+        "now": "2026-10-15T12:00:00Z",
+        "random": "00011f20215fff80c8e0a0a1a2a3a4a5a6a7a8a9aaabacadaeaf",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false}
+          }
+        },
+        "file": null,
+        "event": "done",
+        "job": {
+          "id": "j-0001",
+          "seq": 3,
+          "sessionId": "s-0001",
+          "provider": "claude",
+          "title": "fix the build",
+          "state": "done",
+          "attempts": 2,
+          "endedAt": "2026-10-15T11:00:00.0000000Z",
+          "cwd": "C:\\work\\proj",
+          "home": ""
+        }
+      },
+      "expect": {
+        "returned": {
+          "aid": "ab7ab77aia",
+          "link": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html#v=2&a=ab7ab77aia&i=hx6jyjkk&e=done&n=3&c=fix%20the%20build&p=claude&j=done",
+          "usageKind": null,
+          "card": "",
+          "status": null
+        },
+        "file": {
+          "openUntil": null,
+          "since": null,
+          "lastId": null,
+          "lastPolledAt": null,
+          "lastReplyAt": null,
+          "alerts": {
+            "ab7ab77aia": {
+              "at": "2026-10-15T12:00:00.0000000Z",
+              "expires": "2026-10-16T00:00:00.0000000Z",
+              "event": "done",
+              "jobId": "j-0001",
+              "seq": 3,
+              "sessionId": "s-0001",
+              "provider": "claude",
+              "title": "fix the build",
+              "uses": 0,
+              "path": null,
+              "cwd": "C:\\work\\proj",
+              "home": null,
+              "mark": "2|done|1792062000000"
+            }
+          },
+          "seen": {},
+          "refused": {},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "a seq written as text",
+      "input": {
+        "op": "new",
+        "utcOffsetMinutes": 540,
+        "now": "2026-10-15T12:00:00Z",
+        "random": "00011f20215fff80c8e0a0a1a2a3a4a5a6a7a8a9aaabacadaeaf",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false}
+          }
+        },
+        "file": null,
+        "event": "done",
+        "job": {
+          "id": "j-0001",
+          "seq": "7",
+          "sessionId": "s-0001",
+          "provider": "claude",
+          "title": "fix the build",
+          "state": "done",
+          "attempts": 2,
+          "endedAt": "2026-10-15T11:00:00.0000000Z",
+          "cwd": "C:\\work\\proj"
+        }
+      },
+      "expect": {
+        "returned": {
+          "aid": "ab7ab77aia",
+          "link": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html#v=2&a=ab7ab77aia&i=hx6jyjkk&e=done&n=7&c=fix%20the%20build&p=claude&j=done",
+          "usageKind": null,
+          "card": "",
+          "status": null
+        },
+        "file": {
+          "openUntil": null,
+          "since": null,
+          "lastId": null,
+          "lastPolledAt": null,
+          "lastReplyAt": null,
+          "alerts": {
+            "ab7ab77aia": {
+              "at": "2026-10-15T12:00:00.0000000Z",
+              "expires": "2026-10-16T00:00:00.0000000Z",
+              "event": "done",
+              "jobId": "j-0001",
+              "seq": 7,
+              "sessionId": "s-0001",
+              "provider": "claude",
+              "title": "fix the build",
+              "uses": 0,
+              "path": null,
+              "cwd": "C:\\work\\proj",
+              "home": null,
+              "mark": "2|done|1792062000000"
+            }
+          },
+          "seen": {},
+          "refused": {},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "a seq of 0 is none",
+      "input": {
+        "op": "new",
+        "utcOffsetMinutes": 540,
+        "now": "2026-10-15T12:00:00Z",
+        "random": "00011f20215fff80c8e0a0a1a2a3a4a5a6a7a8a9aaabacadaeaf",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false}
+          }
+        },
+        "file": null,
+        "event": "done",
+        "job": {
+          "id": "j-0001",
+          "seq": 0,
+          "sessionId": "s-0001",
+          "provider": "claude",
+          "title": "fix the build",
+          "state": "done",
+          "attempts": 2,
+          "endedAt": "2026-10-15T11:00:00.0000000Z",
+          "cwd": "C:\\work\\proj"
+        }
+      },
+      "expect": {
+        "returned": {
+          "aid": "ab7ab77aia",
+          "link": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html#v=2&a=ab7ab77aia&i=hx6jyjkk&e=done&n=&c=fix%20the%20build&p=claude&j=done",
+          "usageKind": null,
+          "card": "",
+          "status": null
+        },
+        "file": {
+          "openUntil": null,
+          "since": null,
+          "lastId": null,
+          "lastPolledAt": null,
+          "lastReplyAt": null,
+          "alerts": {
+            "ab7ab77aia": {
+              "at": "2026-10-15T12:00:00.0000000Z",
+              "expires": "2026-10-16T00:00:00.0000000Z",
+              "event": "done",
+              "jobId": "j-0001",
+              "seq": null,
+              "sessionId": "s-0001",
+              "provider": "claude",
+              "title": "fix the build",
+              "uses": 0,
+              "path": null,
+              "cwd": "C:\\work\\proj",
+              "home": null,
+              "mark": "2|done|1792062000000"
+            }
+          },
+          "seen": {},
+          "refused": {},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "a seq of 2.5 rounds to even",
+      "input": {
+        "op": "new",
+        "utcOffsetMinutes": 540,
+        "now": "2026-10-15T12:00:00Z",
+        "random": "00011f20215fff80c8e0a0a1a2a3a4a5a6a7a8a9aaabacadaeaf",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false}
+          }
+        },
+        "file": null,
+        "event": "done",
+        "job": {
+          "id": "j-0001",
+          "seq": 2.5,
+          "sessionId": "s-0001",
+          "provider": "claude",
+          "title": "fix the build",
+          "state": "done",
+          "attempts": 2,
+          "endedAt": "2026-10-15T11:00:00.0000000Z",
+          "cwd": "C:\\work\\proj"
+        }
+      },
+      "expect": {
+        "returned": {
+          "aid": "ab7ab77aia",
+          "link": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html#v=2&a=ab7ab77aia&i=hx6jyjkk&e=done&n=2.5&c=fix%20the%20build&p=claude&j=done",
+          "usageKind": null,
+          "card": "",
+          "status": null
+        },
+        "file": {
+          "openUntil": null,
+          "since": null,
+          "lastId": null,
+          "lastPolledAt": null,
+          "lastReplyAt": null,
+          "alerts": {
+            "ab7ab77aia": {
+              "at": "2026-10-15T12:00:00.0000000Z",
+              "expires": "2026-10-16T00:00:00.0000000Z",
+              "event": "done",
+              "jobId": "j-0001",
+              "seq": 2,
+              "sessionId": "s-0001",
+              "provider": "claude",
+              "title": "fix the build",
+              "uses": 0,
+              "path": null,
+              "cwd": "C:\\work\\proj",
+              "home": null,
+              "mark": "2|done|1792062000000"
+            }
+          },
+          "seen": {},
+          "refused": {},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "a seq of 3.5 rounds to even",
+      "input": {
+        "op": "new",
+        "utcOffsetMinutes": 540,
+        "now": "2026-10-15T12:00:00Z",
+        "random": "00011f20215fff80c8e0a0a1a2a3a4a5a6a7a8a9aaabacadaeaf",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false}
+          }
+        },
+        "file": null,
+        "event": "done",
+        "job": {
+          "id": "j-0001",
+          "seq": 3.5,
+          "sessionId": "s-0001",
+          "provider": "claude",
+          "title": "fix the build",
+          "state": "done",
+          "attempts": 2,
+          "endedAt": "2026-10-15T11:00:00.0000000Z",
+          "cwd": "C:\\work\\proj"
+        }
+      },
+      "expect": {
+        "returned": {
+          "aid": "ab7ab77aia",
+          "link": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html#v=2&a=ab7ab77aia&i=hx6jyjkk&e=done&n=3.5&c=fix%20the%20build&p=claude&j=done",
+          "usageKind": null,
+          "card": "",
+          "status": null
+        },
+        "file": {
+          "openUntil": null,
+          "since": null,
+          "lastId": null,
+          "lastPolledAt": null,
+          "lastReplyAt": null,
+          "alerts": {
+            "ab7ab77aia": {
+              "at": "2026-10-15T12:00:00.0000000Z",
+              "expires": "2026-10-16T00:00:00.0000000Z",
+              "event": "done",
+              "jobId": "j-0001",
+              "seq": 4,
+              "sessionId": "s-0001",
+              "provider": "claude",
+              "title": "fix the build",
+              "uses": 0,
+              "path": null,
+              "cwd": "C:\\work\\proj",
+              "home": null,
+              "mark": "2|done|1792062000000"
+            }
+          },
+          "seen": {},
+          "refused": {},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "a seq that is no number is no registration",
+      "input": {
+        "op": "new",
+        "utcOffsetMinutes": 540,
+        "now": "2026-10-15T12:00:00Z",
+        "random": "00011f20215fff80c8e0a0a1a2a3a4a5a6a7a8a9aaabacadaeaf",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false}
+          }
+        },
+        "file": null,
+        "event": "done",
+        "job": {
+          "id": "j-0001",
+          "seq": "abc",
+          "sessionId": "s-0001",
+          "provider": "claude",
+          "title": "fix the build",
+          "state": "done",
+          "attempts": 2,
+          "endedAt": "2026-10-15T11:00:00.0000000Z",
+          "cwd": "C:\\work\\proj"
+        }
+      },
+      "expect": {"returned": null, "file": null}
+    },
+    {
+      "name": "attempts as a list is no registration",
+      "input": {
+        "op": "new",
+        "utcOffsetMinutes": 540,
+        "now": "2026-10-15T12:00:00Z",
+        "random": "00011f20215fff80c8e0a0a1a2a3a4a5a6a7a8a9aaabacadaeaf",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false}
+          }
+        },
+        "file": null,
+        "event": "done",
+        "job": {
+          "id": "j-0001",
+          "seq": 3,
+          "sessionId": "s-0001",
+          "provider": "claude",
+          "title": "fix the build",
+          "state": "done",
+          "attempts": [1, 2],
+          "endedAt": "2026-10-15T11:00:00.0000000Z",
+          "cwd": "C:\\work\\proj"
+        }
+      },
+      "expect": {"returned": null, "file": null}
+    },
+    {
+      "name": "attempts as text",
+      "input": {
+        "op": "new",
+        "utcOffsetMinutes": 540,
+        "now": "2026-10-15T12:00:00Z",
+        "random": "00011f20215fff80c8e0a0a1a2a3a4a5a6a7a8a9aaabacadaeaf",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false}
+          }
+        },
+        "file": null,
+        "event": "done",
+        "job": {
+          "id": "j-0001",
+          "seq": 3,
+          "sessionId": "s-0001",
+          "provider": "claude",
+          "title": "fix the build",
+          "state": "done",
+          "attempts": "4",
+          "endedAt": "2026-10-15T11:00:00.0000000Z",
+          "cwd": "C:\\work\\proj"
+        }
+      },
+      "expect": {
+        "returned": {
+          "aid": "ab7ab77aia",
+          "link": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html#v=2&a=ab7ab77aia&i=hx6jyjkk&e=done&n=3&c=fix%20the%20build&p=claude&j=done",
+          "usageKind": null,
+          "card": "",
+          "status": null
+        },
+        "file": {
+          "openUntil": null,
+          "since": null,
+          "lastId": null,
+          "lastPolledAt": null,
+          "lastReplyAt": null,
+          "alerts": {
+            "ab7ab77aia": {
+              "at": "2026-10-15T12:00:00.0000000Z",
+              "expires": "2026-10-16T00:00:00.0000000Z",
+              "event": "done",
+              "jobId": "j-0001",
+              "seq": 3,
+              "sessionId": "s-0001",
+              "provider": "claude",
+              "title": "fix the build",
+              "uses": 0,
+              "path": null,
+              "cwd": "C:\\work\\proj",
+              "home": null,
+              "mark": "4|done|1792062000000"
+            }
+          },
+          "seen": {},
+          "refused": {},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "no attempts, no end: a queued job",
+      "input": {
+        "op": "new",
+        "utcOffsetMinutes": 540,
+        "now": "2026-10-15T12:00:00Z",
+        "random": "00011f20215fff80c8e0a0a1a2a3a4a5a6a7a8a9aaabacadaeaf",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false}
+          }
+        },
+        "file": null,
+        "event": "done",
+        "job": {
+          "id": "j-0001",
+          "seq": 3,
+          "sessionId": "s-0001",
+          "provider": "claude",
+          "title": "fix the build",
+          "state": "queued",
+          "cwd": "C:\\work\\proj"
+        }
+      },
+      "expect": {
+        "returned": {
+          "aid": "ab7ab77aia",
+          "link": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html#v=2&a=ab7ab77aia&i=hx6jyjkk&e=done&n=3&c=fix%20the%20build&p=claude&j=queued",
+          "usageKind": null,
+          "card": "",
+          "status": null
+        },
+        "file": {
+          "openUntil": null,
+          "since": null,
+          "lastId": null,
+          "lastPolledAt": null,
+          "lastReplyAt": null,
+          "alerts": {
+            "ab7ab77aia": {
+              "at": "2026-10-15T12:00:00.0000000Z",
+              "expires": "2026-10-16T00:00:00.0000000Z",
+              "event": "done",
+              "jobId": "j-0001",
+              "seq": 3,
+              "sessionId": "s-0001",
+              "provider": "claude",
+              "title": "fix the build",
+              "uses": 0,
+              "path": null,
+              "cwd": "C:\\work\\proj",
+              "home": null,
+              "mark": "0|queued|"
+            }
+          },
+          "seen": {},
+          "refused": {},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "an end time with an offset and milliseconds",
+      "input": {
+        "op": "new",
+        "utcOffsetMinutes": 540,
+        "now": "2026-10-15T12:00:00Z",
+        "random": "00011f20215fff80c8e0a0a1a2a3a4a5a6a7a8a9aaabacadaeaf",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false}
+          }
+        },
+        "file": null,
+        "event": "done",
+        "job": {
+          "id": "j-0001",
+          "seq": 3,
+          "sessionId": "s-0001",
+          "provider": "claude",
+          "title": "fix the build",
+          "state": "done",
+          "attempts": 2,
+          "endedAt": "2026-10-15T20:30:15.1239999+09:00",
+          "cwd": "C:\\work\\proj"
+        }
+      },
+      "expect": {
+        "returned": {
+          "aid": "ab7ab77aia",
+          "link": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html#v=2&a=ab7ab77aia&i=hx6jyjkk&e=done&n=3&c=fix%20the%20build&p=claude&j=done",
+          "usageKind": null,
+          "card": "",
+          "status": null
+        },
+        "file": {
+          "openUntil": null,
+          "since": null,
+          "lastId": null,
+          "lastPolledAt": null,
+          "lastReplyAt": null,
+          "alerts": {
+            "ab7ab77aia": {
+              "at": "2026-10-15T12:00:00.0000000Z",
+              "expires": "2026-10-16T00:00:00.0000000Z",
+              "event": "done",
+              "jobId": "j-0001",
+              "seq": 3,
+              "sessionId": "s-0001",
+              "provider": "claude",
+              "title": "fix the build",
+              "uses": 0,
+              "path": null,
+              "cwd": "C:\\work\\proj",
+              "home": null,
+              "mark": "2|done|1792063815123"
+            }
+          },
+          "seen": {},
+          "refused": {},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "an end time that is no date",
+      "input": {
+        "op": "new",
+        "utcOffsetMinutes": 540,
+        "now": "2026-10-15T12:00:00Z",
+        "random": "00011f20215fff80c8e0a0a1a2a3a4a5a6a7a8a9aaabacadaeaf",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false}
+          }
+        },
+        "file": null,
+        "event": "done",
+        "job": {
+          "id": "j-0001",
+          "seq": 3,
+          "sessionId": "s-0001",
+          "provider": "claude",
+          "title": "fix the build",
+          "state": "done",
+          "attempts": 2,
+          "endedAt": "later",
+          "cwd": "C:\\work\\proj"
+        }
+      },
+      "expect": {
+        "returned": {
+          "aid": "ab7ab77aia",
+          "link": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html#v=2&a=ab7ab77aia&i=hx6jyjkk&e=done&n=3&c=fix%20the%20build&p=claude&j=done",
+          "usageKind": null,
+          "card": "",
+          "status": null
+        },
+        "file": {
+          "openUntil": null,
+          "since": null,
+          "lastId": null,
+          "lastPolledAt": null,
+          "lastReplyAt": null,
+          "alerts": {
+            "ab7ab77aia": {
+              "at": "2026-10-15T12:00:00.0000000Z",
+              "expires": "2026-10-16T00:00:00.0000000Z",
+              "event": "done",
+              "jobId": "j-0001",
+              "seq": 3,
+              "sessionId": "s-0001",
+              "provider": "claude",
+              "title": "fix the build",
+              "uses": 0,
+              "path": null,
+              "cwd": "C:\\work\\proj",
+              "home": null,
+              "mark": "2|done|"
+            }
+          },
+          "seen": {},
+          "refused": {},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "a title in Hangul and an emoji",
+      "input": {
+        "op": "new",
+        "utcOffsetMinutes": 540,
+        "now": "2026-10-15T12:00:00Z",
+        "random": "00011f20215fff80c8e0a0a1a2a3a4a5a6a7a8a9aaabacadaeaf",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false}
+          }
+        },
+        "file": null,
+        "event": "done",
+        "job": {
+          "id": "j-0001",
+          "seq": 3,
+          "sessionId": "s-0001",
+          "provider": "claude",
+          "title": "\ud55c\uae00 \ud83d\ude00",
+          "state": "done",
+          "attempts": 2,
+          "endedAt": "2026-10-15T11:00:00.0000000Z",
+          "cwd": "C:\\work\\proj"
+        }
+      },
+      "expect": {
+        "returned": {
+          "aid": "ab7ab77aia",
+          "link": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html#v=2&a=ab7ab77aia&i=hx6jyjkk&e=done&n=3&c=%ED%95%9C%EA%B8%80%20%F0%9F%98%80&p=claude&j=done",
+          "usageKind": null,
+          "card": "",
+          "status": null
+        },
+        "file": {
+          "openUntil": null,
+          "since": null,
+          "lastId": null,
+          "lastPolledAt": null,
+          "lastReplyAt": null,
+          "alerts": {
+            "ab7ab77aia": {
+              "at": "2026-10-15T12:00:00.0000000Z",
+              "expires": "2026-10-16T00:00:00.0000000Z",
+              "event": "done",
+              "jobId": "j-0001",
+              "seq": 3,
+              "sessionId": "s-0001",
+              "provider": "claude",
+              "title": "\ud55c\uae00 \ud83d\ude00",
+              "uses": 0,
+              "path": null,
+              "cwd": "C:\\work\\proj",
+              "home": null,
+              "mark": "2|done|1792062000000"
+            }
+          },
+          "seen": {},
+          "refused": {},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "a title of 61 characters is cut to 60 and marked",
+      "input": {
+        "op": "new",
+        "utcOffsetMinutes": 540,
+        "now": "2026-10-15T12:00:00Z",
+        "random": "00011f20215fff80c8e0a0a1a2a3a4a5a6a7a8a9aaabacadaeaf",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false}
+          }
+        },
+        "file": null,
+        "event": "done",
+        "job": {
+          "id": "j-0001",
+          "seq": 3,
+          "sessionId": "s-0001",
+          "provider": "claude",
+          "title": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "state": "done",
+          "attempts": 2,
+          "endedAt": "2026-10-15T11:00:00.0000000Z",
+          "cwd": "C:\\work\\proj"
+        }
+      },
+      "expect": {
+        "returned": {
+          "aid": "ab7ab77aia",
+          "link": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html#v=2&a=ab7ab77aia&i=hx6jyjkk&e=done&n=3&c=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx%E2%80%A6&p=claude&j=done",
+          "usageKind": null,
+          "card": "",
+          "status": null
+        },
+        "file": {
+          "openUntil": null,
+          "since": null,
+          "lastId": null,
+          "lastPolledAt": null,
+          "lastReplyAt": null,
+          "alerts": {
+            "ab7ab77aia": {
+              "at": "2026-10-15T12:00:00.0000000Z",
+              "expires": "2026-10-16T00:00:00.0000000Z",
+              "event": "done",
+              "jobId": "j-0001",
+              "seq": 3,
+              "sessionId": "s-0001",
+              "provider": "claude",
+              "title": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+              "uses": 0,
+              "path": null,
+              "cwd": "C:\\work\\proj",
+              "home": null,
+              "mark": "2|done|1792062000000"
+            }
+          },
+          "seen": {},
+          "refused": {},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "a title of 60 characters is not cut",
+      "input": {
+        "op": "new",
+        "utcOffsetMinutes": 540,
+        "now": "2026-10-15T12:00:00Z",
+        "random": "00011f20215fff80c8e0a0a1a2a3a4a5a6a7a8a9aaabacadaeaf",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false}
+          }
+        },
+        "file": null,
+        "event": "done",
+        "job": {
+          "id": "j-0001",
+          "seq": 3,
+          "sessionId": "s-0001",
+          "provider": "claude",
+          "title": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "state": "done",
+          "attempts": 2,
+          "endedAt": "2026-10-15T11:00:00.0000000Z",
+          "cwd": "C:\\work\\proj"
+        }
+      },
+      "expect": {
+        "returned": {
+          "aid": "ab7ab77aia",
+          "link": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html#v=2&a=ab7ab77aia&i=hx6jyjkk&e=done&n=3&c=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx&p=claude&j=done",
+          "usageKind": null,
+          "card": "",
+          "status": null
+        },
+        "file": {
+          "openUntil": null,
+          "since": null,
+          "lastId": null,
+          "lastPolledAt": null,
+          "lastReplyAt": null,
+          "alerts": {
+            "ab7ab77aia": {
+              "at": "2026-10-15T12:00:00.0000000Z",
+              "expires": "2026-10-16T00:00:00.0000000Z",
+              "event": "done",
+              "jobId": "j-0001",
+              "seq": 3,
+              "sessionId": "s-0001",
+              "provider": "claude",
+              "title": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+              "uses": 0,
+              "path": null,
+              "cwd": "C:\\work\\proj",
+              "home": null,
+              "mark": "2|done|1792062000000"
+            }
+          },
+          "seen": {},
+          "refused": {},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "a title cut inside an emoji drops the emoji",
+      "input": {
+        "op": "new",
+        "utcOffsetMinutes": 540,
+        "now": "2026-10-15T12:00:00Z",
+        "random": "00011f20215fff80c8e0a0a1a2a3a4a5a6a7a8a9aaabacadaeaf",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false}
+          }
+        },
+        "file": null,
+        "event": "done",
+        "job": {
+          "id": "j-0001",
+          "seq": 3,
+          "sessionId": "s-0001",
+          "provider": "claude",
+          "title": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\ud83d\ude00yy",
+          "state": "done",
+          "attempts": 2,
+          "endedAt": "2026-10-15T11:00:00.0000000Z",
+          "cwd": "C:\\work\\proj"
+        }
+      },
+      "expect": {
+        "returned": {
+          "aid": "ab7ab77aia",
+          "link": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html#v=2&a=ab7ab77aia&i=hx6jyjkk&e=done&n=3&c=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx%E2%80%A6&p=claude&j=done",
+          "usageKind": null,
+          "card": "",
+          "status": null
+        },
+        "file": {
+          "openUntil": null,
+          "since": null,
+          "lastId": null,
+          "lastPolledAt": null,
+          "lastReplyAt": null,
+          "alerts": {
+            "ab7ab77aia": {
+              "at": "2026-10-15T12:00:00.0000000Z",
+              "expires": "2026-10-16T00:00:00.0000000Z",
+              "event": "done",
+              "jobId": "j-0001",
+              "seq": 3,
+              "sessionId": "s-0001",
+              "provider": "claude",
+              "title": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\ud83d\ude00yy",
+              "uses": 0,
+              "path": null,
+              "cwd": "C:\\work\\proj",
+              "home": null,
+              "mark": "2|done|1792062000000"
+            }
+          },
+          "seen": {},
+          "refused": {},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "a title with a space where it is cut",
+      "input": {
+        "op": "new",
+        "utcOffsetMinutes": 540,
+        "now": "2026-10-15T12:00:00Z",
+        "random": "00011f20215fff80c8e0a0a1a2a3a4a5a6a7a8a9aaabacadaeaf",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false}
+          }
+        },
+        "file": null,
+        "event": "done",
+        "job": {
+          "id": "j-0001",
+          "seq": 3,
+          "sessionId": "s-0001",
+          "provider": "claude",
+          "title": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx   yyyy",
+          "state": "done",
+          "attempts": 2,
+          "endedAt": "2026-10-15T11:00:00.0000000Z",
+          "cwd": "C:\\work\\proj"
+        }
+      },
+      "expect": {
+        "returned": {
+          "aid": "ab7ab77aia",
+          "link": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html#v=2&a=ab7ab77aia&i=hx6jyjkk&e=done&n=3&c=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx%E2%80%A6&p=claude&j=done",
+          "usageKind": null,
+          "card": "",
+          "status": null
+        },
+        "file": {
+          "openUntil": null,
+          "since": null,
+          "lastId": null,
+          "lastPolledAt": null,
+          "lastReplyAt": null,
+          "alerts": {
+            "ab7ab77aia": {
+              "at": "2026-10-15T12:00:00.0000000Z",
+              "expires": "2026-10-16T00:00:00.0000000Z",
+              "event": "done",
+              "jobId": "j-0001",
+              "seq": 3,
+              "sessionId": "s-0001",
+              "provider": "claude",
+              "title": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx   yyyy",
+              "uses": 0,
+              "path": null,
+              "cwd": "C:\\work\\proj",
+              "home": null,
+              "mark": "2|done|1792062000000"
+            }
+          },
+          "seen": {},
+          "refused": {},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "a title with the marks 5.1 leaves alone",
+      "input": {
+        "op": "new",
+        "utcOffsetMinutes": 540,
+        "now": "2026-10-15T12:00:00Z",
+        "random": "00011f20215fff80c8e0a0a1a2a3a4a5a6a7a8a9aaabacadaeaf",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false}
+          }
+        },
+        "file": null,
+        "event": "done",
+        "job": {
+          "id": "j-0001",
+          "seq": 3,
+          "sessionId": "s-0001",
+          "provider": "claude",
+          "title": "fix (the) build! it's *done*",
+          "state": "done",
+          "attempts": 2,
+          "endedAt": "2026-10-15T11:00:00.0000000Z",
+          "cwd": "C:\\work\\proj"
+        }
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "returned": {
+            "aid": "ab7ab77aia",
+            "link": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html#v=2&a=ab7ab77aia&i=hx6jyjkk&e=done&n=3&c=fix%20(the)%20build!%20it's%20*done*&p=claude&j=done",
+            "usageKind": null,
+            "card": "",
+            "status": null
+          },
+          "file": {
+            "openUntil": null,
+            "since": null,
+            "lastId": null,
+            "lastPolledAt": null,
+            "lastReplyAt": null,
+            "alerts": {
+              "ab7ab77aia": {
+                "at": "2026-10-15T12:00:00.0000000Z",
+                "expires": "2026-10-16T00:00:00.0000000Z",
+                "event": "done",
+                "jobId": "j-0001",
+                "seq": 3,
+                "sessionId": "s-0001",
+                "provider": "claude",
+                "title": "fix (the) build! it's *done*",
+                "uses": 0,
+                "path": null,
+                "cwd": "C:\\work\\proj",
+                "home": null,
+                "mark": "2|done|1792062000000"
+              }
+            },
+            "seen": {},
+            "refused": {},
+            "pairCandidates": [],
+            "picks": {},
+            "standing": false,
+            "compose": [],
+            "down": null,
+            "downSent": {},
+            "composeRefusedAt": null,
+            "hotUntil": null
+          }
+        },
+        "Core": {
+          "returned": {
+            "aid": "ab7ab77aia",
+            "link": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html#v=2&a=ab7ab77aia&i=hx6jyjkk&e=done&n=3&c=fix%20%28the%29%20build%21%20it%27s%20%2Adone%2A&p=claude&j=done",
+            "usageKind": null,
+            "card": "",
+            "status": null
+          },
+          "file": {
+            "openUntil": null,
+            "since": null,
+            "lastId": null,
+            "lastPolledAt": null,
+            "lastReplyAt": null,
+            "alerts": {
+              "ab7ab77aia": {
+                "at": "2026-10-15T12:00:00.0000000Z",
+                "expires": "2026-10-16T00:00:00.0000000Z",
+                "event": "done",
+                "jobId": "j-0001",
+                "seq": 3,
+                "sessionId": "s-0001",
+                "provider": "claude",
+                "title": "fix (the) build! it's *done*",
+                "uses": 0,
+                "path": null,
+                "cwd": "C:\\work\\proj",
+                "home": null,
+                "mark": "2|done|1792062000000"
+              }
+            },
+            "seen": {},
+            "refused": {},
+            "pairCandidates": [],
+            "picks": {},
+            "standing": false,
+            "compose": [],
+            "down": null,
+            "downSent": {},
+            "composeRefusedAt": null,
+            "hotUntil": null
+          }
+        }
+      }
+    },
+    {
+      "name": "a title with & = # and a percent",
+      "input": {
+        "op": "new",
+        "utcOffsetMinutes": 540,
+        "now": "2026-10-15T12:00:00Z",
+        "random": "00011f20215fff80c8e0a0a1a2a3a4a5a6a7a8a9aaabacadaeaf",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false}
+          }
+        },
+        "file": null,
+        "event": "done",
+        "job": {
+          "id": "j-0001",
+          "seq": 3,
+          "sessionId": "s-0001",
+          "provider": "claude",
+          "title": "a&b=c#d 100%",
+          "state": "done",
+          "attempts": 2,
+          "endedAt": "2026-10-15T11:00:00.0000000Z",
+          "cwd": "C:\\work\\proj"
+        }
+      },
+      "expect": {
+        "returned": {
+          "aid": "ab7ab77aia",
+          "link": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html#v=2&a=ab7ab77aia&i=hx6jyjkk&e=done&n=3&c=a%26b%3Dc%23d%20100%25&p=claude&j=done",
+          "usageKind": null,
+          "card": "",
+          "status": null
+        },
+        "file": {
+          "openUntil": null,
+          "since": null,
+          "lastId": null,
+          "lastPolledAt": null,
+          "lastReplyAt": null,
+          "alerts": {
+            "ab7ab77aia": {
+              "at": "2026-10-15T12:00:00.0000000Z",
+              "expires": "2026-10-16T00:00:00.0000000Z",
+              "event": "done",
+              "jobId": "j-0001",
+              "seq": 3,
+              "sessionId": "s-0001",
+              "provider": "claude",
+              "title": "a&b=c#d 100%",
+              "uses": 0,
+              "path": null,
+              "cwd": "C:\\work\\proj",
+              "home": null,
+              "mark": "2|done|1792062000000"
+            }
+          },
+          "seen": {},
+          "refused": {},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "no title",
+      "input": {
+        "op": "new",
+        "utcOffsetMinutes": 540,
+        "now": "2026-10-15T12:00:00Z",
+        "random": "00011f20215fff80c8e0a0a1a2a3a4a5a6a7a8a9aaabacadaeaf",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false}
+          }
+        },
+        "file": null,
+        "event": "done",
+        "job": {
+          "id": "j-0001",
+          "seq": 3,
+          "sessionId": "s-0001",
+          "provider": "claude",
+          "state": "done",
+          "attempts": 2,
+          "endedAt": "2026-10-15T11:00:00.0000000Z",
+          "cwd": "C:\\work\\proj"
+        }
+      },
+      "expect": {
+        "returned": {
+          "aid": "ab7ab77aia",
+          "link": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html#v=2&a=ab7ab77aia&i=hx6jyjkk&e=done&n=3&c=&p=claude&j=done",
+          "usageKind": null,
+          "card": "",
+          "status": null
+        },
+        "file": {
+          "openUntil": null,
+          "since": null,
+          "lastId": null,
+          "lastPolledAt": null,
+          "lastReplyAt": null,
+          "alerts": {
+            "ab7ab77aia": {
+              "at": "2026-10-15T12:00:00.0000000Z",
+              "expires": "2026-10-16T00:00:00.0000000Z",
+              "event": "done",
+              "jobId": "j-0001",
+              "seq": 3,
+              "sessionId": "s-0001",
+              "provider": "claude",
+              "title": null,
+              "uses": 0,
+              "path": null,
+              "cwd": "C:\\work\\proj",
+              "home": null,
+              "mark": "2|done|1792062000000"
+            }
+          },
+          "seen": {},
+          "refused": {},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "a transcript that is not there",
+      "input": {
+        "op": "new",
+        "utcOffsetMinutes": 540,
+        "now": "2026-10-15T12:00:00Z",
+        "random": "00011f20215fff80c8e0a0a1a2a3a4a5a6a7a8a9aaabacadaeaf",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false}
+          }
+        },
+        "file": null,
+        "event": "done",
+        "job": {
+          "id": "j-0001",
+          "seq": 3,
+          "sessionId": "s-0001",
+          "provider": "claude",
+          "title": "fix the build",
+          "state": "done",
+          "attempts": 2,
+          "endedAt": "2026-10-15T11:00:00.0000000Z",
+          "cwd": "C:\\work\\proj"
+        },
+        "transcript": {"kind": "missing"}
+      },
+      "expect": {
+        "returned": {
+          "aid": "ab7ab77aia",
+          "link": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html#v=2&a=ab7ab77aia&i=hx6jyjkk&e=done&n=3&c=fix%20the%20build&p=claude&j=done",
+          "usageKind": null,
+          "card": "",
+          "status": null
+        },
+        "file": {
+          "openUntil": null,
+          "since": null,
+          "lastId": null,
+          "lastPolledAt": null,
+          "lastReplyAt": null,
+          "alerts": {
+            "ab7ab77aia": {
+              "at": "2026-10-15T12:00:00.0000000Z",
+              "expires": "2026-10-16T00:00:00.0000000Z",
+              "event": "done",
+              "jobId": "j-0001",
+              "seq": 3,
+              "sessionId": "s-0001",
+              "provider": "claude",
+              "title": "fix the build",
+              "uses": 0,
+              "path": "<data>/chat.jsonl",
+              "cwd": "C:\\work\\proj",
+              "home": null,
+              "mark": "2|done|1792062000000"
+            }
+          },
+          "seen": {},
+          "refused": {},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "a transcript that is a folder",
+      "input": {
+        "op": "new",
+        "utcOffsetMinutes": 540,
+        "now": "2026-10-15T12:00:00Z",
+        "random": "00011f20215fff80c8e0a0a1a2a3a4a5a6a7a8a9aaabacadaeaf",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false}
+          }
+        },
+        "file": null,
+        "event": "done",
+        "job": {
+          "id": "j-0001",
+          "seq": 3,
+          "sessionId": "s-0001",
+          "provider": "claude",
+          "title": "fix the build",
+          "state": "done",
+          "attempts": 2,
+          "endedAt": "2026-10-15T11:00:00.0000000Z",
+          "cwd": "C:\\work\\proj"
+        },
+        "transcript": {"kind": "dir"}
+      },
+      "expect": {
+        "returned": {
+          "aid": "ab7ab77aia",
+          "link": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html#v=2&a=ab7ab77aia&i=hx6jyjkk&e=done&n=3&c=fix%20the%20build&p=claude&j=done",
+          "usageKind": null,
+          "card": "",
+          "status": null
+        },
+        "file": {
+          "openUntil": null,
+          "since": null,
+          "lastId": null,
+          "lastPolledAt": null,
+          "lastReplyAt": null,
+          "alerts": {
+            "ab7ab77aia": {
+              "at": "2026-10-15T12:00:00.0000000Z",
+              "expires": "2026-10-16T00:00:00.0000000Z",
+              "event": "done",
+              "jobId": "j-0001",
+              "seq": 3,
+              "sessionId": "s-0001",
+              "provider": "claude",
+              "title": "fix the build",
+              "uses": 0,
+              "path": "<data>/chat.jsonl",
+              "cwd": "C:\\work\\proj",
+              "home": null,
+              "mark": "2|done|1792062000000"
+            }
+          },
+          "seen": {},
+          "refused": {},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "an empty transcript",
+      "input": {
+        "op": "new",
+        "utcOffsetMinutes": 540,
+        "now": "2026-10-15T12:00:00Z",
+        "random": "00011f20215fff80c8e0a0a1a2a3a4a5a6a7a8a9aaabacadaeaf",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false}
+          }
+        },
+        "file": null,
+        "event": "done",
+        "job": {
+          "id": "j-0001",
+          "seq": 3,
+          "sessionId": "s-0001",
+          "provider": "claude",
+          "title": "fix the build",
+          "state": "done",
+          "attempts": 2,
+          "endedAt": "2026-10-15T11:00:00.0000000Z",
+          "cwd": "C:\\work\\proj"
+        },
+        "transcript": {"kind": "file", "bytes": 0}
+      },
+      "expect": {
+        "returned": {
+          "aid": "ab7ab77aia",
+          "link": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html#v=2&a=ab7ab77aia&i=hx6jyjkk&e=done&n=3&c=fix%20the%20build&p=claude&j=done",
+          "usageKind": null,
+          "card": "",
+          "status": null
+        },
+        "file": {
+          "openUntil": null,
+          "since": null,
+          "lastId": null,
+          "lastPolledAt": null,
+          "lastReplyAt": null,
+          "alerts": {
+            "ab7ab77aia": {
+              "at": "2026-10-15T12:00:00.0000000Z",
+              "expires": "2026-10-16T00:00:00.0000000Z",
+              "event": "done",
+              "jobId": "j-0001",
+              "seq": 3,
+              "sessionId": "s-0001",
+              "provider": "claude",
+              "title": "fix the build",
+              "uses": 0,
+              "path": "<data>/chat.jsonl",
+              "cwd": "C:\\work\\proj",
+              "home": null,
+              "mark": "2|done|1792062000000",
+              "len": 0
+            }
+          },
+          "seen": {},
+          "refused": {},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "words older than the push: seen, and no length",
+      "input": {
+        "op": "new",
+        "utcOffsetMinutes": 540,
+        "now": "2026-10-15T12:00:00Z",
+        "random": "00011f20215fff80c8e0a0a1a2a3a4a5a6a7a8a9aaabacadaeaf",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false}
+          }
+        },
+        "file": null,
+        "event": "done",
+        "job": {
+          "id": "j-0001",
+          "seq": 3,
+          "sessionId": "s-0001",
+          "provider": "claude",
+          "title": "fix the build",
+          "state": "done",
+          "attempts": 2,
+          "endedAt": "2026-10-15T11:00:00.0000000Z",
+          "cwd": "C:\\work\\proj"
+        },
+        "transcript": {"kind": "file", "bytes": 1200},
+        "seenAt": "2026-10-15T11:30:00.0000000Z"
+      },
+      "expect": {
+        "returned": {
+          "aid": "ab7ab77aia",
+          "link": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html#v=2&a=ab7ab77aia&i=hx6jyjkk&e=done&n=3&c=fix%20the%20build&p=claude&j=done",
+          "usageKind": null,
+          "card": "",
+          "status": null
+        },
+        "file": {
+          "openUntil": null,
+          "since": null,
+          "lastId": null,
+          "lastPolledAt": null,
+          "lastReplyAt": null,
+          "alerts": {
+            "ab7ab77aia": {
+              "at": "2026-10-15T12:00:00.0000000Z",
+              "expires": "2026-10-16T00:00:00.0000000Z",
+              "event": "done",
+              "jobId": "j-0001",
+              "seq": 3,
+              "sessionId": "s-0001",
+              "provider": "claude",
+              "title": "fix the build",
+              "uses": 0,
+              "path": "<data>/chat.jsonl",
+              "cwd": "C:\\work\\proj",
+              "home": null,
+              "mark": "2|done|1792062000000",
+              "seen": "2026-10-15T11:30:00.0000000Z"
+            }
+          },
+          "seen": {},
+          "refused": {},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "seen at the push itself: the length",
+      "input": {
+        "op": "new",
+        "utcOffsetMinutes": 540,
+        "now": "2026-10-15T12:00:00Z",
+        "random": "00011f20215fff80c8e0a0a1a2a3a4a5a6a7a8a9aaabacadaeaf",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false}
+          }
+        },
+        "file": null,
+        "event": "done",
+        "job": {
+          "id": "j-0001",
+          "seq": 3,
+          "sessionId": "s-0001",
+          "provider": "claude",
+          "title": "fix the build",
+          "state": "done",
+          "attempts": 2,
+          "endedAt": "2026-10-15T11:00:00.0000000Z",
+          "cwd": "C:\\work\\proj"
+        },
+        "transcript": {"kind": "file", "bytes": 1200},
+        "seenAt": "2026-10-15T12:00:00.0000000Z"
+      },
+      "expect": {
+        "returned": {
+          "aid": "ab7ab77aia",
+          "link": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html#v=2&a=ab7ab77aia&i=hx6jyjkk&e=done&n=3&c=fix%20the%20build&p=claude&j=done",
+          "usageKind": null,
+          "card": "",
+          "status": null
+        },
+        "file": {
+          "openUntil": null,
+          "since": null,
+          "lastId": null,
+          "lastPolledAt": null,
+          "lastReplyAt": null,
+          "alerts": {
+            "ab7ab77aia": {
+              "at": "2026-10-15T12:00:00.0000000Z",
+              "expires": "2026-10-16T00:00:00.0000000Z",
+              "event": "done",
+              "jobId": "j-0001",
+              "seq": 3,
+              "sessionId": "s-0001",
+              "provider": "claude",
+              "title": "fix the build",
+              "uses": 0,
+              "path": "<data>/chat.jsonl",
+              "cwd": "C:\\work\\proj",
+              "home": null,
+              "mark": "2|done|1792062000000",
+              "len": 1200
+            }
+          },
+          "seen": {},
+          "refused": {},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "seen after the push: the length",
+      "input": {
+        "op": "new",
+        "utcOffsetMinutes": 540,
+        "now": "2026-10-15T12:00:00Z",
+        "random": "00011f20215fff80c8e0a0a1a2a3a4a5a6a7a8a9aaabacadaeaf",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false}
+          }
+        },
+        "file": null,
+        "event": "done",
+        "job": {
+          "id": "j-0001",
+          "seq": 3,
+          "sessionId": "s-0001",
+          "provider": "claude",
+          "title": "fix the build",
+          "state": "done",
+          "attempts": 2,
+          "endedAt": "2026-10-15T11:00:00.0000000Z",
+          "cwd": "C:\\work\\proj"
+        },
+        "transcript": {"kind": "file", "bytes": 1200},
+        "seenAt": "2026-10-15T12:05:00.0000000Z"
+      },
+      "expect": {
+        "returned": {
+          "aid": "ab7ab77aia",
+          "link": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html#v=2&a=ab7ab77aia&i=hx6jyjkk&e=done&n=3&c=fix%20the%20build&p=claude&j=done",
+          "usageKind": null,
+          "card": "",
+          "status": null
+        },
+        "file": {
+          "openUntil": null,
+          "since": null,
+          "lastId": null,
+          "lastPolledAt": null,
+          "lastReplyAt": null,
+          "alerts": {
+            "ab7ab77aia": {
+              "at": "2026-10-15T12:00:00.0000000Z",
+              "expires": "2026-10-16T00:00:00.0000000Z",
+              "event": "done",
+              "jobId": "j-0001",
+              "seq": 3,
+              "sessionId": "s-0001",
+              "provider": "claude",
+              "title": "fix the build",
+              "uses": 0,
+              "path": "<data>/chat.jsonl",
+              "cwd": "C:\\work\\proj",
+              "home": null,
+              "mark": "2|done|1792062000000",
+              "len": 1200
+            }
+          },
+          "seen": {},
+          "refused": {},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "seen written in another zone",
+      "input": {
+        "op": "new",
+        "utcOffsetMinutes": 540,
+        "now": "2026-10-15T12:00:00Z",
+        "random": "00011f20215fff80c8e0a0a1a2a3a4a5a6a7a8a9aaabacadaeaf",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false}
+          }
+        },
+        "file": null,
+        "event": "done",
+        "job": {
+          "id": "j-0001",
+          "seq": 3,
+          "sessionId": "s-0001",
+          "provider": "claude",
+          "title": "fix the build",
+          "state": "done",
+          "attempts": 2,
+          "endedAt": "2026-10-15T11:00:00.0000000Z",
+          "cwd": "C:\\work\\proj"
+        },
+        "transcript": {"kind": "file", "bytes": 1200},
+        "seenAt": "2026-10-15T20:30:00.0000000+09:00"
+      },
+      "expect": {
+        "returned": {
+          "aid": "ab7ab77aia",
+          "link": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html#v=2&a=ab7ab77aia&i=hx6jyjkk&e=done&n=3&c=fix%20the%20build&p=claude&j=done",
+          "usageKind": null,
+          "card": "",
+          "status": null
+        },
+        "file": {
+          "openUntil": null,
+          "since": null,
+          "lastId": null,
+          "lastPolledAt": null,
+          "lastReplyAt": null,
+          "alerts": {
+            "ab7ab77aia": {
+              "at": "2026-10-15T12:00:00.0000000Z",
+              "expires": "2026-10-16T00:00:00.0000000Z",
+              "event": "done",
+              "jobId": "j-0001",
+              "seq": 3,
+              "sessionId": "s-0001",
+              "provider": "claude",
+              "title": "fix the build",
+              "uses": 0,
+              "path": "<data>/chat.jsonl",
+              "cwd": "C:\\work\\proj",
+              "home": null,
+              "mark": "2|done|1792062000000",
+              "seen": "2026-10-15T11:30:00.0000000Z"
+            }
+          },
+          "seen": {},
+          "refused": {},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "a usage alert about a reset coming",
+      "input": {
+        "op": "new",
+        "utcOffsetMinutes": 540,
+        "now": "2026-10-15T12:00:00Z",
+        "random": "00011f20215fff80c8e0a0a1a2a3a4a5a6a7a8a9aaabacadaeaf",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false}
+          }
+        },
+        "file": null,
+        "event": "usage",
+        "job": null,
+        "usageKind": "soon",
+        "status": "5h 42% resets 14:00"
+      },
+      "expect": {
+        "returned": {
+          "aid": "ab7ab77aia",
+          "link": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html#v=2&a=ab7ab77aia&i=hx6jyjkk&e=usage&n=&c=&p=&j=&x=1&w=1&s=5h%2042%25%20resets%2014%3A00",
+          "usageKind": "soon",
+          "card": "",
+          "status": "5h 42% resets 14:00"
+        },
+        "file": {
+          "openUntil": null,
+          "since": null,
+          "lastId": null,
+          "lastPolledAt": null,
+          "lastReplyAt": null,
+          "alerts": {
+            "ab7ab77aia": {
+              "at": "2026-10-15T12:00:00.0000000Z",
+              "expires": "2026-10-16T00:00:00.0000000Z",
+              "event": "usage",
+              "jobId": null,
+              "seq": null,
+              "sessionId": null,
+              "provider": null,
+              "title": null,
+              "uses": 0,
+              "path": null,
+              "cwd": null,
+              "usage": "soon"
+            }
+          },
+          "seen": {},
+          "refused": {},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "a usage alert about a reset that came",
+      "input": {
+        "op": "new",
+        "utcOffsetMinutes": 540,
+        "now": "2026-10-15T12:00:00Z",
+        "random": "00011f20215fff80c8e0a0a1a2a3a4a5a6a7a8a9aaabacadaeaf",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false}
+          }
+        },
+        "file": null,
+        "event": "usage",
+        "job": {
+          "id": "j-0001",
+          "seq": 3,
+          "sessionId": "s-0001",
+          "provider": "claude",
+          "title": "fix the build",
+          "state": "queued",
+          "attempts": 0,
+          "cwd": "C:\\work\\proj"
+        },
+        "usageKind": "reset"
+      },
+      "expect": {
+        "returned": {
+          "aid": "ab7ab77aia",
+          "link": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html#v=2&a=ab7ab77aia&i=hx6jyjkk&e=usage&n=3&c=fix%20the%20build&p=claude&j=queued",
+          "usageKind": "reset",
+          "card": "",
+          "status": null
+        },
+        "file": {
+          "openUntil": null,
+          "since": null,
+          "lastId": null,
+          "lastPolledAt": null,
+          "lastReplyAt": null,
+          "alerts": {
+            "ab7ab77aia": {
+              "at": "2026-10-15T12:00:00.0000000Z",
+              "expires": "2026-10-16T00:00:00.0000000Z",
+              "event": "usage",
+              "jobId": "j-0001",
+              "seq": 3,
+              "sessionId": "s-0001",
+              "provider": "claude",
+              "title": "fix the build",
+              "uses": 0,
+              "path": null,
+              "cwd": "C:\\work\\proj",
+              "home": null,
+              "usage": "reset",
+              "mark": "0|queued|"
+            }
+          },
+          "seen": {},
+          "refused": {},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "a usage kind in capitals",
+      "input": {
+        "op": "new",
+        "utcOffsetMinutes": 540,
+        "now": "2026-10-15T12:00:00Z",
+        "random": "00011f20215fff80c8e0a0a1a2a3a4a5a6a7a8a9aaabacadaeaf",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false}
+          }
+        },
+        "file": null,
+        "event": "usage",
+        "job": null,
+        "usageKind": "SOON"
+      },
+      "expect": {
+        "returned": {
+          "aid": "ab7ab77aia",
+          "link": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html#v=2&a=ab7ab77aia&i=hx6jyjkk&e=usage&n=&c=&p=&j=&x=1&w=1",
+          "usageKind": "SOON",
+          "card": "",
+          "status": null
+        },
+        "file": {
+          "openUntil": null,
+          "since": null,
+          "lastId": null,
+          "lastPolledAt": null,
+          "lastReplyAt": null,
+          "alerts": {
+            "ab7ab77aia": {
+              "at": "2026-10-15T12:00:00.0000000Z",
+              "expires": "2026-10-16T00:00:00.0000000Z",
+              "event": "usage",
+              "jobId": null,
+              "seq": null,
+              "sessionId": null,
+              "provider": null,
+              "title": null,
+              "uses": 0,
+              "path": null,
+              "cwd": null,
+              "usage": "SOON"
+            }
+          },
+          "seen": {},
+          "refused": {},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "a footer with a middle dot and a percent",
+      "input": {
+        "op": "new",
+        "utcOffsetMinutes": 540,
+        "now": "2026-10-15T12:00:00Z",
+        "random": "00011f20215fff80c8e0a0a1a2a3a4a5a6a7a8a9aaabacadaeaf",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false}
+          }
+        },
+        "file": null,
+        "event": "done",
+        "job": {
+          "id": "j-0001",
+          "seq": 3,
+          "sessionId": "s-0001",
+          "provider": "claude",
+          "title": "fix the build",
+          "state": "done",
+          "attempts": 2,
+          "endedAt": "2026-10-15T11:00:00.0000000Z",
+          "cwd": "C:\\work\\proj"
+        },
+        "status": "5h 42% \u00b7 2 chats at work"
+      },
+      "expect": {
+        "returned": {
+          "aid": "ab7ab77aia",
+          "link": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html#v=2&a=ab7ab77aia&i=hx6jyjkk&e=done&n=3&c=fix%20the%20build&p=claude&j=done&s=5h%2042%25%20%C2%B7%202%20chats%20at%20work",
+          "usageKind": null,
+          "card": "",
+          "status": "5h 42% \u00b7 2 chats at work"
+        },
+        "file": {
+          "openUntil": null,
+          "since": null,
+          "lastId": null,
+          "lastPolledAt": null,
+          "lastReplyAt": null,
+          "alerts": {
+            "ab7ab77aia": {
+              "at": "2026-10-15T12:00:00.0000000Z",
+              "expires": "2026-10-16T00:00:00.0000000Z",
+              "event": "done",
+              "jobId": "j-0001",
+              "seq": 3,
+              "sessionId": "s-0001",
+              "provider": "claude",
+              "title": "fix the build",
+              "uses": 0,
+              "path": null,
+              "cwd": "C:\\work\\proj",
+              "home": null,
+              "mark": "2|done|1792062000000"
+            }
+          },
+          "seen": {},
+          "refused": {},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "an event with a space",
+      "input": {
+        "op": "new",
+        "utcOffsetMinutes": 540,
+        "now": "2026-10-15T12:00:00Z",
+        "random": "00011f20215fff80c8e0a0a1a2a3a4a5a6a7a8a9aaabacadaeaf",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false}
+          }
+        },
+        "file": null,
+        "event": "needs input",
+        "job": {
+          "id": "j-0001",
+          "seq": 3,
+          "sessionId": "s-0001",
+          "provider": "claude",
+          "title": "fix the build",
+          "state": "done",
+          "attempts": 2,
+          "endedAt": "2026-10-15T11:00:00.0000000Z",
+          "cwd": "C:\\work\\proj"
+        }
+      },
+      "expect": {
+        "returned": {
+          "aid": "ab7ab77aia",
+          "link": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html#v=2&a=ab7ab77aia&i=hx6jyjkk&e=needs%20input&n=3&c=fix%20the%20build&p=claude&j=done",
+          "usageKind": null,
+          "card": "",
+          "status": null
+        },
+        "file": {
+          "openUntil": null,
+          "since": null,
+          "lastId": null,
+          "lastPolledAt": null,
+          "lastReplyAt": null,
+          "alerts": {
+            "ab7ab77aia": {
+              "at": "2026-10-15T12:00:00.0000000Z",
+              "expires": "2026-10-16T00:00:00.0000000Z",
+              "event": "needs input",
+              "jobId": "j-0001",
+              "seq": 3,
+              "sessionId": "s-0001",
+              "provider": "claude",
+              "title": "fix the build",
+              "uses": 0,
+              "path": null,
+              "cwd": "C:\\work\\proj",
+              "home": null,
+              "mark": "2|done|1792062000000"
+            }
+          },
+          "seen": {},
+          "refused": {},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "a permission request: card and permit",
+      "input": {
+        "op": "new",
+        "utcOffsetMinutes": 540,
+        "now": "2026-10-15T12:00:00Z",
+        "random": "00011f20215fff80c8e0a0a1a2a3a4a5a6a7a8a9aaabacadaeaf",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false}
+          }
+        },
+        "file": null,
+        "event": "permission",
+        "job": {
+          "id": "j-0001",
+          "seq": 3,
+          "sessionId": "s-0001",
+          "provider": "claude",
+          "title": "fix the build",
+          "state": "done",
+          "attempts": 2,
+          "endedAt": "2026-10-15T11:00:00.0000000Z",
+          "cwd": "C:\\work\\proj"
+        },
+        "card": "{\"v\":1,\"t\":\"Bash\",\"w\":\"git status\",\"d\":\"\",\"f\":\"proj\",\"c\":\"docs\",\"n\":3,\"h\":\"Ab3_Ab3_Ab3_Ab3_Ab3_Ab\",\"u\":1790000000000}",
+        "permit": {
+          "run": "r-1",
+          "rid": "q-1",
+          "digest": "abc",
+          "until": "2026-10-15T12:30:00.0000000Z",
+          "state": "pending",
+          "tool": "Bash",
+          "toolUseId": "tu-1",
+          "asked": "2026-10-15T12:00:00.0000000Z",
+          "answeredAt": null
+        },
+        "usageKind": null
+      },
+      "expect": {
+        "returned": {
+          "aid": "ab7ab77aia",
+          "link": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html#v=2&a=ab7ab77aia&i=hx6jyjkk&e=permission&n=3&c=fix%20the%20build&p=claude&j=done&r=chatq1c.ab7ab77aia.oKGio6SlpqeoqaqrrK2urw.fgGmGl1Ha1pw6t__wEV9yjGxh9voLqRCSR6pAcbiNNwYVQSR3QjK7alZj3lvuQgpNb1Pi1MBjRXXK3L1Yikgpnd0VsNMxDN8KLpedZItgtFChOu2OxWQtOLBwxIEUMHM-OAYa8iwR_h1o2etu--CFHKYfx49bYzWQqPNsuy98QY.U2s_U1hOlAtGhHaBbE5uRSU9kqaNY0qu4WDtWkCOhks",
+          "usageKind": null,
+          "card": "chatq1c.ab7ab77aia.oKGio6SlpqeoqaqrrK2urw.fgGmGl1Ha1pw6t__wEV9yjGxh9voLqRCSR6pAcbiNNwYVQSR3QjK7alZj3lvuQgpNb1Pi1MBjRXXK3L1Yikgpnd0VsNMxDN8KLpedZItgtFChOu2OxWQtOLBwxIEUMHM-OAYa8iwR_h1o2etu--CFHKYfx49bYzWQqPNsuy98QY.U2s_U1hOlAtGhHaBbE5uRSU9kqaNY0qu4WDtWkCOhks",
+          "status": null
+        },
+        "file": {
+          "openUntil": null,
+          "since": null,
+          "lastId": null,
+          "lastPolledAt": null,
+          "lastReplyAt": null,
+          "alerts": {
+            "ab7ab77aia": {
+              "at": "2026-10-15T12:00:00.0000000Z",
+              "expires": "2026-10-16T00:00:00.0000000Z",
+              "event": "permission",
+              "jobId": "j-0001",
+              "seq": 3,
+              "sessionId": "s-0001",
+              "provider": "claude",
+              "title": "fix the build",
+              "uses": 0,
+              "path": null,
+              "cwd": "C:\\work\\proj",
+              "home": null,
+              "permit": {
+                "run": "r-1",
+                "rid": "q-1",
+                "digest": "abc",
+                "until": "2026-10-15T12:30:00.0000000Z",
+                "state": "pending",
+                "tool": "Bash",
+                "toolUseId": "tu-1",
+                "asked": "2026-10-15T12:00:00.0000000Z",
+                "answeredAt": null
+              },
+              "mark": "2|done|1792062000000"
+            }
+          },
+          "seen": {},
+          "refused": {},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "a card in Hangul",
+      "input": {
+        "op": "new",
+        "utcOffsetMinutes": 540,
+        "now": "2026-10-15T12:00:00Z",
+        "random": "00011f20215fff80c8e0a0a1a2a3a4a5a6a7a8a9aaabacadaeaf",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false}
+          }
+        },
+        "file": null,
+        "event": "permission",
+        "job": null,
+        "card": "{\"v\":1,\"t\":\"Bash\",\"w\":\"echo \ud55c\uae00\",\"u\":1790000000000}"
+      },
+      "expect": {
+        "returned": {
+          "aid": "ab7ab77aia",
+          "link": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html#v=2&a=ab7ab77aia&i=hx6jyjkk&e=permission&n=&c=&p=&j=&x=1&r=chatq1c.ab7ab77aia.oKGio6SlpqeoqaqrrK2urw.fgGmGl1Ha1pw6t__wEV9yjyX3C4GrwCJot-Q_lcJw2UYFjC-UnOFcObfg7IDRR7UARqQTUyf4A9sgvcL3lVqtA.IaLtoR8bX-cXRi7cXsQGXLADLYQ5QF1rlftG65F4Bho",
+          "usageKind": null,
+          "card": "chatq1c.ab7ab77aia.oKGio6SlpqeoqaqrrK2urw.fgGmGl1Ha1pw6t__wEV9yjyX3C4GrwCJot-Q_lcJw2UYFjC-UnOFcObfg7IDRR7UARqQTUyf4A9sgvcL3lVqtA.IaLtoR8bX-cXRi7cXsQGXLADLYQ5QF1rlftG65F4Bho",
+          "status": null
+        },
+        "file": {
+          "openUntil": null,
+          "since": null,
+          "lastId": null,
+          "lastPolledAt": null,
+          "lastReplyAt": null,
+          "alerts": {
+            "ab7ab77aia": {
+              "at": "2026-10-15T12:00:00.0000000Z",
+              "expires": "2026-10-16T00:00:00.0000000Z",
+              "event": "permission",
+              "jobId": null,
+              "seq": null,
+              "sessionId": null,
+              "provider": null,
+              "title": null,
+              "uses": 0,
+              "path": null,
+              "cwd": null
+            }
+          },
+          "seen": {},
+          "refused": {},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "a permit with no card",
+      "input": {
+        "op": "new",
+        "utcOffsetMinutes": 540,
+        "now": "2026-10-15T12:00:00Z",
+        "random": "00011f20215fff80c8e0a0a1a2a3a4a5a6a7a8a9aaabacadaeaf",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false}
+          }
+        },
+        "file": null,
+        "event": "permission",
+        "job": null,
+        "permit": {
+          "run": "r-1",
+          "rid": "q-1",
+          "digest": "abc",
+          "until": "2026-10-15T12:30:00.0000000Z",
+          "state": "pending",
+          "tool": "Bash",
+          "toolUseId": "tu-1",
+          "asked": "2026-10-15T12:00:00.0000000Z",
+          "answeredAt": null
+        }
+      },
+      "expect": {
+        "returned": {
+          "aid": "ab7ab77aia",
+          "link": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html#v=2&a=ab7ab77aia&i=hx6jyjkk&e=permission&n=&c=&p=&j=&x=1",
+          "usageKind": null,
+          "card": "",
+          "status": null
+        },
+        "file": {
+          "openUntil": null,
+          "since": null,
+          "lastId": null,
+          "lastPolledAt": null,
+          "lastReplyAt": null,
+          "alerts": {
+            "ab7ab77aia": {
+              "at": "2026-10-15T12:00:00.0000000Z",
+              "expires": "2026-10-16T00:00:00.0000000Z",
+              "event": "permission",
+              "jobId": null,
+              "seq": null,
+              "sessionId": null,
+              "provider": null,
+              "title": null,
+              "uses": 0,
+              "path": null,
+              "cwd": null,
+              "permit": {
+                "run": "r-1",
+                "rid": "q-1",
+                "digest": "abc",
+                "until": "2026-10-15T12:30:00.0000000Z",
+                "state": "pending",
+                "tool": "Bash",
+                "toolUseId": "tu-1",
+                "asked": "2026-10-15T12:00:00.0000000Z",
+                "answeredAt": null
+              }
+            }
+          },
+          "seen": {},
+          "refused": {},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "replies off",
+      "input": {
+        "op": "new",
+        "utcOffsetMinutes": 540,
+        "now": "2026-10-15T12:00:00Z",
+        "random": "00011f20215fff80c8e0a0a1a2a3a4a5a6a7a8a9aaabacadaeaf",
+        "config": {
+          "reply": {
+            "on": false,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false}
+          }
+        },
+        "file": null,
+        "event": "done",
+        "job": {
+          "id": "j-0001",
+          "seq": 3,
+          "sessionId": "s-0001",
+          "provider": "claude",
+          "title": "fix the build",
+          "state": "done",
+          "attempts": 2,
+          "endedAt": "2026-10-15T11:00:00.0000000Z",
+          "cwd": "C:\\work\\proj"
+        }
+      },
+      "expect": {"returned": null, "file": null}
+    },
+    {
+      "name": "no reply block",
+      "input": {
+        "op": "new",
+        "utcOffsetMinutes": 540,
+        "now": "2026-10-15T12:00:00Z",
+        "random": "00011f20215fff80c8e0a0a1a2a3a4a5a6a7a8a9aaabacadaeaf",
+        "config": {},
+        "file": null,
+        "event": "done",
+        "job": {
+          "id": "j-0001",
+          "seq": 3,
+          "sessionId": "s-0001",
+          "provider": "claude",
+          "title": "fix the build",
+          "state": "done",
+          "attempts": 2,
+          "endedAt": "2026-10-15T11:00:00.0000000Z",
+          "cwd": "C:\\work\\proj"
+        }
+      },
+      "expect": {"returned": null, "file": null}
+    },
+    {
+      "name": "no phone paired: no key",
+      "input": {
+        "op": "new",
+        "utcOffsetMinutes": 540,
+        "now": "2026-10-15T12:00:00Z",
+        "random": "00011f20215fff80c8e0a0a1a2a3a4a5a6a7a8a9aaabacadaeaf",
+        "config": {"reply": {"on": true, "topic": {"value": "topic-one", "protected": false}}},
+        "file": null,
+        "event": "done",
+        "job": {
+          "id": "j-0001",
+          "seq": 3,
+          "sessionId": "s-0001",
+          "provider": "claude",
+          "title": "fix the build",
+          "state": "done",
+          "attempts": 2,
+          "endedAt": "2026-10-15T11:00:00.0000000Z",
+          "cwd": "C:\\work\\proj"
+        }
+      },
+      "expect": {"returned": null, "file": null}
+    },
+    {
+      "name": "no topic",
+      "input": {
+        "op": "new",
+        "utcOffsetMinutes": 540,
+        "now": "2026-10-15T12:00:00Z",
+        "random": "00011f20215fff80c8e0a0a1a2a3a4a5a6a7a8a9aaabacadaeaf",
+        "config": {
+          "reply": {
+            "on": true,
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false}
+          }
+        },
+        "file": null,
+        "event": "done",
+        "job": {
+          "id": "j-0001",
+          "seq": 3,
+          "sessionId": "s-0001",
+          "provider": "claude",
+          "title": "fix the build",
+          "state": "done",
+          "attempts": 2,
+          "endedAt": "2026-10-15T11:00:00.0000000Z",
+          "cwd": "C:\\work\\proj"
+        }
+      },
+      "expect": {"returned": null, "file": null}
+    },
+    {
+      "name": "reply hours 1.5",
+      "input": {
+        "op": "new",
+        "utcOffsetMinutes": 540,
+        "now": "2026-10-15T12:00:00Z",
+        "random": "00011f20215fff80c8e0a0a1a2a3a4a5a6a7a8a9aaabacadaeaf",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "hours": 1.5
+          }
+        },
+        "file": null,
+        "event": "done",
+        "job": {
+          "id": "j-0001",
+          "seq": 3,
+          "sessionId": "s-0001",
+          "provider": "claude",
+          "title": "fix the build",
+          "state": "done",
+          "attempts": 2,
+          "endedAt": "2026-10-15T11:00:00.0000000Z",
+          "cwd": "C:\\work\\proj"
+        }
+      },
+      "expect": {
+        "returned": {
+          "aid": "ab7ab77aia",
+          "link": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html#v=2&a=ab7ab77aia&i=hx6jyjkk&e=done&n=3&c=fix%20the%20build&p=claude&j=done",
+          "usageKind": null,
+          "card": "",
+          "status": null
+        },
+        "file": {
+          "openUntil": null,
+          "since": null,
+          "lastId": null,
+          "lastPolledAt": null,
+          "lastReplyAt": null,
+          "alerts": {
+            "ab7ab77aia": {
+              "at": "2026-10-15T12:00:00.0000000Z",
+              "expires": "2026-10-15T13:30:00.0000000Z",
+              "event": "done",
+              "jobId": "j-0001",
+              "seq": 3,
+              "sessionId": "s-0001",
+              "provider": "claude",
+              "title": "fix the build",
+              "uses": 0,
+              "path": null,
+              "cwd": "C:\\work\\proj",
+              "home": null,
+              "mark": "2|done|1792062000000"
+            }
+          },
+          "seen": {},
+          "refused": {},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "reply hours 36",
+      "input": {
+        "op": "new",
+        "utcOffsetMinutes": 540,
+        "now": "2026-10-15T12:00:00Z",
+        "random": "00011f20215fff80c8e0a0a1a2a3a4a5a6a7a8a9aaabacadaeaf",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "hours": 36
+          }
+        },
+        "file": null,
+        "event": "done",
+        "job": {
+          "id": "j-0001",
+          "seq": 3,
+          "sessionId": "s-0001",
+          "provider": "claude",
+          "title": "fix the build",
+          "state": "done",
+          "attempts": 2,
+          "endedAt": "2026-10-15T11:00:00.0000000Z",
+          "cwd": "C:\\work\\proj"
+        }
+      },
+      "expect": {
+        "returned": {
+          "aid": "ab7ab77aia",
+          "link": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html#v=2&a=ab7ab77aia&i=hx6jyjkk&e=done&n=3&c=fix%20the%20build&p=claude&j=done",
+          "usageKind": null,
+          "card": "",
+          "status": null
+        },
+        "file": {
+          "openUntil": null,
+          "since": null,
+          "lastId": null,
+          "lastPolledAt": null,
+          "lastReplyAt": null,
+          "alerts": {
+            "ab7ab77aia": {
+              "at": "2026-10-15T12:00:00.0000000Z",
+              "expires": "2026-10-17T00:00:00.0000000Z",
+              "event": "done",
+              "jobId": "j-0001",
+              "seq": 3,
+              "sessionId": "s-0001",
+              "provider": "claude",
+              "title": "fix the build",
+              "uses": 0,
+              "path": null,
+              "cwd": "C:\\work\\proj",
+              "home": null,
+              "mark": "2|done|1792062000000"
+            }
+          },
+          "seen": {},
+          "refused": {},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "a page of its own",
+      "input": {
+        "op": "new",
+        "utcOffsetMinutes": 540,
+        "now": "2026-10-15T12:00:00Z",
+        "random": "00011f20215fff80c8e0a0a1a2a3a4a5a6a7a8a9aaabacadaeaf",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "page": "https://pages.example/chatq/reply.html"
+          }
+        },
+        "file": null,
+        "event": "done",
+        "job": {
+          "id": "j-0001",
+          "seq": 3,
+          "sessionId": "s-0001",
+          "provider": "claude",
+          "title": "fix the build",
+          "state": "done",
+          "attempts": 2,
+          "endedAt": "2026-10-15T11:00:00.0000000Z",
+          "cwd": "C:\\work\\proj"
+        }
+      },
+      "expect": {
+        "returned": {
+          "aid": "ab7ab77aia",
+          "link": "https://pages.example/chatq/reply.html#v=2&a=ab7ab77aia&i=hx6jyjkk&e=done&n=3&c=fix%20the%20build&p=claude&j=done",
+          "usageKind": null,
+          "card": "",
+          "status": null
+        },
+        "file": {
+          "openUntil": null,
+          "since": null,
+          "lastId": null,
+          "lastPolledAt": null,
+          "lastReplyAt": null,
+          "alerts": {
+            "ab7ab77aia": {
+              "at": "2026-10-15T12:00:00.0000000Z",
+              "expires": "2026-10-16T00:00:00.0000000Z",
+              "event": "done",
+              "jobId": "j-0001",
+              "seq": 3,
+              "sessionId": "s-0001",
+              "provider": "claude",
+              "title": "fix the build",
+              "uses": 0,
+              "path": null,
+              "cwd": "C:\\work\\proj",
+              "home": null,
+              "mark": "2|done|1792062000000"
+            }
+          },
+          "seen": {},
+          "refused": {},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "an old alert goes, a live one stays, a window is kept",
+      "input": {
+        "op": "new",
+        "utcOffsetMinutes": 540,
+        "now": "2026-10-15T12:00:00Z",
+        "random": "00011f20215fff80c8e0a0a1a2a3a4a5a6a7a8a9aaabacadaeaf",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false}
+          }
+        },
+        "file": {
+          "json": {
+            "openUntil": "2026-10-15T20:00:00.0000000Z",
+            "since": 1760529600,
+            "lastId": "m-9",
+            "alerts": {
+              "oldaid": {
+                "at": "2026-10-15T09:00:00.0000000Z",
+                "expires": "2026-10-15T11:00:00.0000000Z",
+                "event": "done",
+                "jobId": "j-old",
+                "seq": 1,
+                "sessionId": null,
+                "provider": "claude",
+                "title": "old",
+                "uses": 0,
+                "path": null,
+                "cwd": null
+              },
+              "keepaid": {
+                "at": "2026-10-15T10:00:00.0000000Z",
+                "expires": "2026-10-15T22:00:00.0000000Z",
+                "event": "failed",
+                "jobId": "j-keep",
+                "seq": 2,
+                "sessionId": "s-2",
+                "provider": "codex",
+                "title": "kept",
+                "uses": 1,
+                "path": "C:\\t.jsonl",
+                "cwd": "C:\\w",
+                "home": null,
+                "mark": "1|failed|1",
+                "len": 5
+              }
+            }
+          }
+        },
+        "event": "done",
+        "job": {
+          "id": "j-0001",
+          "seq": 3,
+          "sessionId": "s-0001",
+          "provider": "claude",
+          "title": "fix the build",
+          "state": "done",
+          "attempts": 2,
+          "endedAt": "2026-10-15T11:00:00.0000000Z",
+          "cwd": "C:\\work\\proj"
+        }
+      },
+      "expect": {
+        "returned": {
+          "aid": "ab7ab77aia",
+          "link": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html#v=2&a=ab7ab77aia&i=hx6jyjkk&e=done&n=3&c=fix%20the%20build&p=claude&j=done",
+          "usageKind": null,
+          "card": "",
+          "status": null
+        },
+        "file": {
+          "openUntil": "2026-10-15T20:00:00.0000000Z",
+          "since": 1760529600,
+          "lastId": "m-9",
+          "lastPolledAt": null,
+          "lastReplyAt": null,
+          "alerts": {
+            "keepaid": {
+              "at": "2026-10-15T10:00:00.0000000Z",
+              "expires": "2026-10-15T22:00:00.0000000Z",
+              "event": "failed",
+              "jobId": "j-keep",
+              "seq": 2,
+              "sessionId": "s-2",
+              "provider": "codex",
+              "title": "kept",
+              "uses": 1,
+              "path": "C:\\t.jsonl",
+              "cwd": "C:\\w",
+              "home": null,
+              "mark": "1|failed|1",
+              "len": 5
+            },
+            "ab7ab77aia": {
+              "at": "2026-10-15T12:00:00.0000000Z",
+              "expires": "2026-10-16T00:00:00.0000000Z",
+              "event": "done",
+              "jobId": "j-0001",
+              "seq": 3,
+              "sessionId": "s-0001",
+              "provider": "claude",
+              "title": "fix the build",
+              "uses": 0,
+              "path": null,
+              "cwd": "C:\\work\\proj",
+              "home": null,
+              "mark": "2|done|1792062000000"
+            }
+          },
+          "seen": {},
+          "refused": {},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "a registry of the same name in capitals is replaced",
+      "input": {
+        "op": "new",
+        "utcOffsetMinutes": 540,
+        "now": "2026-10-15T12:00:00Z",
+        "random": "00011f20215fff80c8e0a0a1a2a3a4a5a6a7a8a9aaabacadaeaf",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false}
+          }
+        },
+        "file": {
+          "json": {
+            "alerts": {
+              "ABCDEFGHIJ": {
+                "at": "2026-10-15T10:00:00.0000000Z",
+                "expires": "2026-10-15T22:00:00.0000000Z",
+                "event": "failed",
+                "jobId": "j-keep",
+                "seq": 2,
+                "sessionId": "s-2",
+                "provider": "codex",
+                "title": "kept",
+                "uses": 1,
+                "path": "C:\\t.jsonl",
+                "cwd": "C:\\w",
+                "home": null,
+                "mark": "1|failed|1",
+                "len": 5
+              }
+            }
+          }
+        },
+        "event": "done",
+        "job": {
+          "id": "j-0001",
+          "seq": 3,
+          "sessionId": "s-0001",
+          "provider": "claude",
+          "title": "fix the build",
+          "state": "done",
+          "attempts": 2,
+          "endedAt": "2026-10-15T11:00:00.0000000Z",
+          "cwd": "C:\\work\\proj"
+        }
+      },
+      "expect": {
+        "returned": {
+          "aid": "ab7ab77aia",
+          "link": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html#v=2&a=ab7ab77aia&i=hx6jyjkk&e=done&n=3&c=fix%20the%20build&p=claude&j=done",
+          "usageKind": null,
+          "card": "",
+          "status": null
+        },
+        "file": {
+          "openUntil": null,
+          "since": null,
+          "lastId": null,
+          "lastPolledAt": null,
+          "lastReplyAt": null,
+          "alerts": {
+            "ABCDEFGHIJ": {
+              "at": "2026-10-15T10:00:00.0000000Z",
+              "expires": "2026-10-15T22:00:00.0000000Z",
+              "event": "failed",
+              "jobId": "j-keep",
+              "seq": 2,
+              "sessionId": "s-2",
+              "provider": "codex",
+              "title": "kept",
+              "uses": 1,
+              "path": "C:\\t.jsonl",
+              "cwd": "C:\\w",
+              "home": null,
+              "mark": "1|failed|1",
+              "len": 5
+            },
+            "ab7ab77aia": {
+              "at": "2026-10-15T12:00:00.0000000Z",
+              "expires": "2026-10-16T00:00:00.0000000Z",
+              "event": "done",
+              "jobId": "j-0001",
+              "seq": 3,
+              "sessionId": "s-0001",
+              "provider": "claude",
+              "title": "fix the build",
+              "uses": 0,
+              "path": null,
+              "cwd": "C:\\work\\proj",
+              "home": null,
+              "mark": "2|done|1792062000000"
+            }
+          },
+          "seen": {},
+          "refused": {},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "a registry that is not JSON is left as it is",
+      "input": {
+        "op": "new",
+        "utcOffsetMinutes": 540,
+        "now": "2026-10-15T12:00:00Z",
+        "random": "00011f20215fff80c8e0a0a1a2a3a4a5a6a7a8a9aaabacadaeaf",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false}
+          }
+        },
+        "file": {"text": "{not json"},
+        "event": "done",
+        "job": {
+          "id": "j-0001",
+          "seq": 3,
+          "sessionId": "s-0001",
+          "provider": "claude",
+          "title": "fix the build",
+          "state": "done",
+          "attempts": 2,
+          "endedAt": "2026-10-15T11:00:00.0000000Z",
+          "cwd": "C:\\work\\proj"
+        }
+      },
+      "expect": {"returned": null, "file": {"raw": "{not json"}}
+    },
+    {
+      "name": "a registry that is empty",
+      "input": {
+        "op": "new",
+        "utcOffsetMinutes": 540,
+        "now": "2026-10-15T12:00:00Z",
+        "random": "00011f20215fff80c8e0a0a1a2a3a4a5a6a7a8a9aaabacadaeaf",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false}
+          }
+        },
+        "file": {"text": ""},
+        "event": "done",
+        "job": {
+          "id": "j-0001",
+          "seq": 3,
+          "sessionId": "s-0001",
+          "provider": "claude",
+          "title": "fix the build",
+          "state": "done",
+          "attempts": 2,
+          "endedAt": "2026-10-15T11:00:00.0000000Z",
+          "cwd": "C:\\work\\proj"
+        }
+      },
+      "expect": {
+        "returned": {
+          "aid": "ab7ab77aia",
+          "link": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html#v=2&a=ab7ab77aia&i=hx6jyjkk&e=done&n=3&c=fix%20the%20build&p=claude&j=done",
+          "usageKind": null,
+          "card": "",
+          "status": null
+        },
+        "file": {
+          "openUntil": null,
+          "since": null,
+          "lastId": null,
+          "lastPolledAt": null,
+          "lastReplyAt": null,
+          "alerts": {
+            "ab7ab77aia": {
+              "at": "2026-10-15T12:00:00.0000000Z",
+              "expires": "2026-10-16T00:00:00.0000000Z",
+              "event": "done",
+              "jobId": "j-0001",
+              "seq": 3,
+              "sessionId": "s-0001",
+              "provider": "claude",
+              "title": "fix the build",
+              "uses": 0,
+              "path": null,
+              "cwd": "C:\\work\\proj",
+              "home": null,
+              "mark": "2|done|1792062000000"
+            }
+          },
+          "seen": {},
+          "refused": {},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "a link for a chat",
+      "input": {
+        "op": "link",
+        "utcOffsetMinutes": 540,
+        "now": "2026-10-15T12:00:00Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false}
+          }
+        },
+        "file": null,
+        "aid": "abcdefghij",
+        "event": "done",
+        "job": {
+          "id": "j-0001",
+          "seq": 3,
+          "sessionId": "s-0001",
+          "provider": "claude",
+          "title": "fix the build",
+          "state": "done",
+          "attempts": 2,
+          "endedAt": "2026-10-15T11:00:00.0000000Z",
+          "cwd": "C:\\work\\proj"
+        }
+      },
+      "expect": {
+        "link": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html#v=2&a=abcdefghij&i=dwjppe3s&e=done&n=3&c=fix%20the%20build&p=claude&j=done"
+      }
+    },
+    {
+      "name": "a link for a job with no chat: x=1",
+      "input": {
+        "op": "link",
+        "utcOffsetMinutes": 540,
+        "now": "2026-10-15T12:00:00Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false}
+          }
+        },
+        "file": null,
+        "aid": "abcdefghij",
+        "event": "done",
+        "job": {
+          "id": "j-0001",
+          "seq": 3,
+          "provider": "claude",
+          "title": "fix the build",
+          "state": "done",
+          "attempts": 2,
+          "endedAt": "2026-10-15T11:00:00.0000000Z",
+          "cwd": "C:\\work\\proj"
+        }
+      },
+      "expect": {
+        "link": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html#v=2&a=abcdefghij&i=dwjppe3s&e=done&n=3&c=fix%20the%20build&p=claude&j=done&x=1"
+      }
+    },
+    {
+      "name": "a link for no job",
+      "input": {
+        "op": "link",
+        "utcOffsetMinutes": 540,
+        "now": "2026-10-15T12:00:00Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false}
+          }
+        },
+        "file": null,
+        "aid": "abcdefghij",
+        "event": "test",
+        "job": null
+      },
+      "expect": {
+        "link": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html#v=2&a=abcdefghij&i=dwjppe3s&e=test&n=&c=&p=&j=&x=1"
+      }
+    },
+    {
+      "name": "a link, the whole answer went at a time",
+      "input": {
+        "op": "link",
+        "utcOffsetMinutes": 540,
+        "now": "2026-10-15T12:00:00Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false}
+          }
+        },
+        "file": null,
+        "aid": "abcdefghij",
+        "event": "done",
+        "job": {
+          "id": "j-0001",
+          "seq": 3,
+          "sessionId": "s-0001",
+          "provider": "claude",
+          "title": "fix the build",
+          "state": "done",
+          "attempts": 2,
+          "endedAt": "2026-10-15T11:00:00.0000000Z",
+          "cwd": "C:\\work\\proj"
+        },
+        "full": true,
+        "at": 1790000000
+      },
+      "expect": {
+        "link": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html#v=2&a=abcdefghij&i=dwjppe3s&e=done&n=3&c=fix%20the%20build&p=claude&j=done&f=1&o=1790000000"
+      }
+    },
+    {
+      "name": "a link, the whole answer went, no time",
+      "input": {
+        "op": "link",
+        "utcOffsetMinutes": 540,
+        "now": "2026-10-15T12:00:00Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false}
+          }
+        },
+        "file": null,
+        "aid": "abcdefghij",
+        "event": "done",
+        "job": {
+          "id": "j-0001",
+          "seq": 3,
+          "sessionId": "s-0001",
+          "provider": "claude",
+          "title": "fix the build",
+          "state": "done",
+          "attempts": 2,
+          "endedAt": "2026-10-15T11:00:00.0000000Z",
+          "cwd": "C:\\work\\proj"
+        },
+        "full": true,
+        "at": 0
+      },
+      "expect": {
+        "link": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html#v=2&a=abcdefghij&i=dwjppe3s&e=done&n=3&c=fix%20the%20build&p=claude&j=done&f=1"
+      }
+    },
+    {
+      "name": "a link, a time but no whole answer",
+      "input": {
+        "op": "link",
+        "utcOffsetMinutes": 540,
+        "now": "2026-10-15T12:00:00Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false}
+          }
+        },
+        "file": null,
+        "aid": "abcdefghij",
+        "event": "done",
+        "job": {
+          "id": "j-0001",
+          "seq": 3,
+          "sessionId": "s-0001",
+          "provider": "claude",
+          "title": "fix the build",
+          "state": "done",
+          "attempts": 2,
+          "endedAt": "2026-10-15T11:00:00.0000000Z",
+          "cwd": "C:\\work\\proj"
+        },
+        "at": 1790000000
+      },
+      "expect": {
+        "link": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html#v=2&a=abcdefghij&i=dwjppe3s&e=done&n=3&c=fix%20the%20build&p=claude&j=done"
+      }
+    },
+    {
+      "name": "a link for a usage alert about a reset coming",
+      "input": {
+        "op": "link",
+        "utcOffsetMinutes": 540,
+        "now": "2026-10-15T12:00:00Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false}
+          }
+        },
+        "file": null,
+        "aid": "abcdefghij",
+        "event": "usage",
+        "job": null,
+        "usageKind": "soon"
+      },
+      "expect": {
+        "link": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html#v=2&a=abcdefghij&i=dwjppe3s&e=usage&n=&c=&p=&j=&x=1&w=1"
+      }
+    },
+    {
+      "name": "a link for a usage alert about a reset that came",
+      "input": {
+        "op": "link",
+        "utcOffsetMinutes": 540,
+        "now": "2026-10-15T12:00:00Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false}
+          }
+        },
+        "file": null,
+        "aid": "abcdefghij",
+        "event": "usage",
+        "job": null,
+        "usageKind": "reset"
+      },
+      "expect": {
+        "link": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html#v=2&a=abcdefghij&i=dwjppe3s&e=usage&n=&c=&p=&j=&x=1"
+      }
+    },
+    {
+      "name": "a link with a card and a footer",
+      "input": {
+        "op": "link",
+        "utcOffsetMinutes": 540,
+        "now": "2026-10-15T12:00:00Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false}
+          }
+        },
+        "file": null,
+        "aid": "abcdefghij",
+        "event": "done",
+        "job": {
+          "id": "j-0001",
+          "seq": 3,
+          "sessionId": "s-0001",
+          "provider": "claude",
+          "title": "fix the build",
+          "state": "done",
+          "attempts": 2,
+          "endedAt": "2026-10-15T11:00:00.0000000Z",
+          "cwd": "C:\\work\\proj"
+        },
+        "card": "chatq1c.abcdefghij.AAAA.BBBB.CCCC",
+        "status": "a b"
+      },
+      "expect": {
+        "link": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html#v=2&a=abcdefghij&i=dwjppe3s&e=done&n=3&c=fix%20the%20build&p=claude&j=done&r=chatq1c.abcdefghij.AAAA.BBBB.CCCC&s=a%20b"
+      }
+    },
+    {
+      "name": "a link whose name is not ten letters of a-z2-7: no i=",
+      "input": {
+        "op": "link",
+        "utcOffsetMinutes": 540,
+        "now": "2026-10-15T12:00:00Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false}
+          }
+        },
+        "file": null,
+        "aid": "ABCDEFGHIJ",
+        "event": "done",
+        "job": {
+          "id": "j-0001",
+          "seq": 3,
+          "sessionId": "s-0001",
+          "provider": "claude",
+          "title": "fix the build",
+          "state": "done",
+          "attempts": 2,
+          "endedAt": "2026-10-15T11:00:00.0000000Z",
+          "cwd": "C:\\work\\proj"
+        }
+      },
+      "expect": {
+        "link": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html#v=2&a=ABCDEFGHIJ&e=done&n=3&c=fix%20the%20build&p=claude&j=done"
+      }
+    },
+    {
+      "name": "a link whose name has a final line feed: no i=",
+      "input": {
+        "op": "link",
+        "utcOffsetMinutes": 540,
+        "now": "2026-10-15T12:00:00Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false}
+          }
+        },
+        "file": null,
+        "aid": "abcdefghij\n",
+        "event": "done",
+        "job": {
+          "id": "j-0001",
+          "seq": 3,
+          "sessionId": "s-0001",
+          "provider": "claude",
+          "title": "fix the build",
+          "state": "done",
+          "attempts": 2,
+          "endedAt": "2026-10-15T11:00:00.0000000Z",
+          "cwd": "C:\\work\\proj"
+        }
+      },
+      "expect": {
+        "link": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html#v=2&a=abcdefghij%0A&i=ioyrz3ly&e=done&n=3&c=fix%20the%20build&p=claude&j=done"
+      }
+    },
+    {
+      "name": "a link with no phone key: no i=",
+      "input": {
+        "op": "link",
+        "utcOffsetMinutes": 540,
+        "now": "2026-10-15T12:00:00Z",
+        "config": {"reply": {"on": true, "topic": {"value": "topic-one", "protected": false}}},
+        "file": null,
+        "aid": "abcdefghij",
+        "event": "done",
+        "job": {
+          "id": "j-0001",
+          "seq": 3,
+          "sessionId": "s-0001",
+          "provider": "claude",
+          "title": "fix the build",
+          "state": "done",
+          "attempts": 2,
+          "endedAt": "2026-10-15T11:00:00.0000000Z",
+          "cwd": "C:\\work\\proj"
+        }
+      },
+      "expect": {
+        "link": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html#v=2&a=abcdefghij&e=done&n=3&c=fix%20the%20build&p=claude&j=done"
+      }
+    },
+    {
+      "name": "a link, Hangul in the title and the footer",
+      "input": {
+        "op": "link",
+        "utcOffsetMinutes": 540,
+        "now": "2026-10-15T12:00:00Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false}
+          }
+        },
+        "file": null,
+        "aid": "abcdefghij",
+        "event": "done",
+        "job": {
+          "id": "j-0001",
+          "seq": 3,
+          "sessionId": "s-0001",
+          "provider": "claude",
+          "title": "\ud55c\uae00 \ud55c\uae00 \ud83d\ude00",
+          "state": "done",
+          "attempts": 2,
+          "endedAt": "2026-10-15T11:00:00.0000000Z",
+          "cwd": "C:\\work\\proj"
+        },
+        "status": "\ud55c\uae00 42%"
+      },
+      "expect": {
+        "link": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html#v=2&a=abcdefghij&i=dwjppe3s&e=done&n=3&c=%ED%95%9C%EA%B8%80%20%ED%95%9C%EA%B8%80%20%F0%9F%98%80&p=claude&j=done&s=%ED%95%9C%EA%B8%80%2042%25"
+      }
+    },
+    {
+      "name": "a link, a seq and provider that are numbers and text",
+      "input": {
+        "op": "link",
+        "utcOffsetMinutes": 540,
+        "now": "2026-10-15T12:00:00Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false}
+          }
+        },
+        "file": null,
+        "aid": "abcdefghij",
+        "event": "done",
+        "job": {
+          "id": "j-0001",
+          "seq": 12,
+          "sessionId": "s-0001",
+          "provider": "codex",
+          "title": "fix the build",
+          "state": "running",
+          "attempts": 2,
+          "endedAt": "2026-10-15T11:00:00.0000000Z",
+          "cwd": "C:\\work\\proj"
+        }
+      },
+      "expect": {
+        "link": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html#v=2&a=abcdefghij&i=dwjppe3s&e=done&n=12&c=fix%20the%20build&p=codex&j=running"
+      }
+    },
+    {
+      "name": "a window opened, no file",
+      "input": {
+        "op": "window",
+        "utcOffsetMinutes": 540,
+        "now": "2026-10-15T12:00:00Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false}
+          }
+        },
+        "file": null
+      },
+      "expect": {
+        "opened": true,
+        "file": {
+          "openUntil": "2026-10-16T00:00:00.0000000Z",
+          "since": "now-60",
+          "lastId": null,
+          "lastPolledAt": null,
+          "lastReplyAt": null,
+          "alerts": {},
+          "seen": {},
+          "refused": {},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "a window opened, one open that ends sooner",
+      "input": {
+        "op": "window",
+        "utcOffsetMinutes": 540,
+        "now": "2026-10-15T12:00:00Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false}
+          }
+        },
+        "file": {
+          "json": {"openUntil": "2026-10-15T13:00:00.0000000Z", "since": 1760529600, "lastId": "m-41"}
+        }
+      },
+      "expect": {
+        "opened": true,
+        "file": {
+          "openUntil": "2026-10-16T00:00:00.0000000Z",
+          "since": 1760529600,
+          "lastId": "m-41",
+          "lastPolledAt": null,
+          "lastReplyAt": null,
+          "alerts": {},
+          "seen": {},
+          "refused": {},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "a window opened, one open that ends later",
+      "input": {
+        "op": "window",
+        "utcOffsetMinutes": 540,
+        "now": "2026-10-15T12:00:00Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false}
+          }
+        },
+        "file": {
+          "json": {"openUntil": "2026-10-17T00:00:00.0000000Z", "since": 1760529600, "lastId": "m-41"}
+        }
+      },
+      "expect": {
+        "opened": true,
+        "file": {
+          "openUntil": "2026-10-17T00:00:00.0000000Z",
+          "since": 1760529600,
+          "lastId": "m-41",
+          "lastPolledAt": null,
+          "lastReplyAt": null,
+          "alerts": {},
+          "seen": {},
+          "refused": {},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "a window opened, one that ended an hour ago",
+      "input": {
+        "op": "window",
+        "utcOffsetMinutes": 540,
+        "now": "2026-10-15T12:00:00Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false}
+          }
+        },
+        "file": {
+          "json": {"openUntil": "2026-10-15T11:00:00.0000000Z", "since": 1760529600, "lastId": "m-41"}
+        }
+      },
+      "expect": {
+        "opened": true,
+        "file": {
+          "openUntil": "2026-10-16T00:00:00.0000000Z",
+          "since": "now-60",
+          "lastId": null,
+          "lastPolledAt": null,
+          "lastReplyAt": null,
+          "alerts": {},
+          "seen": {},
+          "refused": {},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "a window opened for an hour and a half",
+      "input": {
+        "op": "window",
+        "utcOffsetMinutes": 540,
+        "now": "2026-10-15T12:00:00Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "hours": 1.5
+          }
+        },
+        "file": null
+      },
+      "expect": {
+        "opened": true,
+        "file": {
+          "openUntil": "2026-10-15T13:30:00.0000000Z",
+          "since": "now-60",
+          "lastId": null,
+          "lastPolledAt": null,
+          "lastReplyAt": null,
+          "alerts": {},
+          "seen": {},
+          "refused": {},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "a window opened, an alert in the file stays",
+      "input": {
+        "op": "window",
+        "utcOffsetMinutes": 540,
+        "now": "2026-10-15T12:00:00Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false}
+          }
+        },
+        "file": {
+          "json": {
+            "alerts": {
+              "keepaid": {
+                "at": "2026-10-15T10:00:00.0000000Z",
+                "expires": "2026-10-15T22:00:00.0000000Z",
+                "event": "failed",
+                "jobId": "j-keep",
+                "seq": 2,
+                "sessionId": "s-2",
+                "provider": "codex",
+                "title": "kept",
+                "uses": 1,
+                "path": "C:\\t.jsonl",
+                "cwd": "C:\\w",
+                "home": null,
+                "mark": "1|failed|1",
+                "len": 5
+              }
+            }
+          }
+        }
+      },
+      "expect": {
+        "opened": true,
+        "file": {
+          "openUntil": "2026-10-16T00:00:00.0000000Z",
+          "since": "now-60",
+          "lastId": null,
+          "lastPolledAt": null,
+          "lastReplyAt": null,
+          "alerts": {
+            "keepaid": {
+              "at": "2026-10-15T10:00:00.0000000Z",
+              "expires": "2026-10-15T22:00:00.0000000Z",
+              "event": "failed",
+              "jobId": "j-keep",
+              "seq": 2,
+              "sessionId": "s-2",
+              "provider": "codex",
+              "title": "kept",
+              "uses": 1,
+              "path": "C:\\t.jsonl",
+              "cwd": "C:\\w",
+              "home": null,
+              "mark": "1|failed|1",
+              "len": 5
+            }
+          },
+          "seen": {},
+          "refused": {},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "a window opened, the file not JSON",
+      "input": {
+        "op": "window",
+        "utcOffsetMinutes": 540,
+        "now": "2026-10-15T12:00:00Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false}
+          }
+        },
+        "file": {"text": "{not json"}
+      },
+      "expect": {"opened": false, "file": {"raw": "{not json"}}
+    }
+  ]
+}

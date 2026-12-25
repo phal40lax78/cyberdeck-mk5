@@ -1,0 +1,1115 @@
+{
+  "about": "ConvertFrom-ChatqWhen (src/commands.ps1) called directly: -In (the regex and unit rule, sub-ms rounding, the end of 9999), -At (the TryParse forms a person types in en-US, the day added once a bare time has passed, the ISO T joiner, a fraction of a second of any length) and the cases of neither or both, under a fixed clock and culture en-US",
+  "cases": [
+    {
+      "name": "neither left out",
+      "input": {"now": "10:00:00.000"},
+      "expect": {"kind": "none", "error": null, "days": null, "time": null}
+    },
+    {
+      "name": "neither null",
+      "input": {"at": null, "in": null, "now": "10:00:00.000"},
+      "expect": {"kind": "none", "error": null, "days": null, "time": null}
+    },
+    {
+      "name": "neither empty",
+      "input": {"at": "", "in": "", "now": "10:00:00.000"},
+      "expect": {"kind": "none", "error": null, "days": null, "time": null}
+    },
+    {
+      "name": "in wins over at",
+      "input": {"at": "13:00", "in": "30m", "now": "10:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 0, "time": "10:30:00.000"}
+    },
+    {
+      "name": "in wins over a bad at",
+      "input": {"at": "abc", "in": "30m", "now": "10:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 0, "time": "10:30:00.000"}
+    },
+    {
+      "name": "a bad in is not saved by at",
+      "input": {"at": "13:00", "in": "abc", "now": "10:00:00.000"},
+      "expect": {"kind": "use", "error": "-In 'abc': use 90m, 2h or 1d", "days": null, "time": null}
+    },
+    {
+      "name": "empty in falls to at",
+      "input": {"at": "13:00", "in": "", "now": "10:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 0, "time": "13:00:00.000"}
+    },
+    {
+      "name": "null in falls to at",
+      "input": {"at": "13:00", "in": null, "now": "10:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 0, "time": "13:00:00.000"}
+    },
+    {
+      "name": "empty at, in given",
+      "input": {"at": "", "in": "45m", "now": "10:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 0, "time": "10:45:00.000"}
+    },
+    {
+      "name": "at alone, in left out",
+      "input": {"at": "13:00", "now": "10:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 0, "time": "13:00:00.000"}
+    },
+    {
+      "name": "in alone, at left out",
+      "input": {"in": "2h", "now": "10:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 0, "time": "12:00:00.000"}
+    },
+    {
+      "name": "blanks in are given, and not a time",
+      "input": {"at": "13:00", "in": "   ", "now": "10:00:00.000"},
+      "expect": {"kind": "use", "error": "-In '   ': use 90m, 2h or 1d", "days": null, "time": null}
+    },
+    {
+      "name": "blanks at are given, and not a time",
+      "input": {"at": "   ", "in": null, "now": "10:00:00.000"},
+      "expect": {"kind": "use", "error": "-At '   ': use a time like 13:00", "days": null, "time": null}
+    },
+    {
+      "name": "in 90m",
+      "input": {"at": null, "in": "90m", "now": "10:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 0, "time": "11:30:00.000"}
+    },
+    {
+      "name": "in 2h",
+      "input": {"at": null, "in": "2h", "now": "10:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 0, "time": "12:00:00.000"}
+    },
+    {
+      "name": "in 1d",
+      "input": {"at": null, "in": "1d", "now": "10:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 1, "time": "10:00:00.000"}
+    },
+    {
+      "name": "in 90",
+      "input": {"at": null, "in": "90", "now": "10:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 0, "time": "11:30:00.000"}
+    },
+    {
+      "name": "in 45min",
+      "input": {"at": null, "in": "45min", "now": "10:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 0, "time": "10:45:00.000"}
+    },
+    {
+      "name": "in 3hr",
+      "input": {"at": null, "in": "3hr", "now": "10:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 0, "time": "13:00:00.000"}
+    },
+    {
+      "name": "in 2H",
+      "input": {"at": null, "in": "2H", "now": "10:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 0, "time": "12:00:00.000"}
+    },
+    {
+      "name": "in 1D",
+      "input": {"at": null, "in": "1D", "now": "10:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 1, "time": "10:00:00.000"}
+    },
+    {
+      "name": "in 5MIN",
+      "input": {"at": null, "in": "5MIN", "now": "10:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 0, "time": "10:05:00.000"}
+    },
+    {
+      "name": "in 3HR",
+      "input": {"at": null, "in": "3HR", "now": "10:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 0, "time": "13:00:00.000"}
+    },
+    {
+      "name": "in 1.5h",
+      "input": {"at": null, "in": "1.5h", "now": "10:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 0, "time": "11:30:00.000"}
+    },
+    {
+      "name": "in 0.5d",
+      "input": {"at": null, "in": "0.5d", "now": "10:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 0, "time": "22:00:00.000"}
+    },
+    {
+      "name": "in 2.25m",
+      "input": {"at": null, "in": "2.25m", "now": "10:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 0, "time": "10:02:15.000"}
+    },
+    {
+      "name": "in 0",
+      "input": {"at": null, "in": "0", "now": "10:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 0, "time": "10:00:00.000"}
+    },
+    {
+      "name": "in 0m",
+      "input": {"at": null, "in": "0m", "now": "10:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 0, "time": "10:00:00.000"}
+    },
+    {
+      "name": "in 0.0h",
+      "input": {"at": null, "in": "0.0h", "now": "10:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 0, "time": "10:00:00.000"}
+    },
+    {
+      "name": "in 007m",
+      "input": {"at": null, "in": "007m", "now": "10:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 0, "time": "10:07:00.000"}
+    },
+    {
+      "name": "in   45m  ",
+      "input": {"at": null, "in": "  45m  ", "now": "10:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 0, "time": "10:45:00.000"}
+    },
+    {
+      "name": "in 2 h",
+      "input": {"at": null, "in": "2 h", "now": "10:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 0, "time": "12:00:00.000"}
+    },
+    {
+      "name": "in 1  d",
+      "input": {"at": null, "in": "1  d", "now": "10:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 1, "time": "10:00:00.000"}
+    },
+    {
+      "name": "in 10 min",
+      "input": {"at": null, "in": "10 min", "now": "10:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 0, "time": "10:10:00.000"}
+    },
+    {
+      "name": "in 1.5 hr",
+      "input": {"at": null, "in": "1.5 hr", "now": "10:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 0, "time": "11:30:00.000"}
+    },
+    {
+      "name": "in with an ideographic space around",
+      "input": {"at": null, "in": "\u300030m\u3000", "now": "10:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 0, "time": "10:30:00.000"}
+    },
+    {
+      "name": "in a trailing new line",
+      "input": {"at": null, "in": "30m\n", "now": "10:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 0, "time": "10:30:00.000"}
+    },
+    {
+      "name": "in across midnight",
+      "input": {"at": null, "in": "45m", "now": "23:30:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 1, "time": "00:15:00.000"}
+    },
+    {
+      "name": "in to the last millisecond of the day",
+      "input": {"at": null, "in": "1m", "now": "23:58:59.999"},
+      "expect": {"kind": "time", "error": null, "days": 0, "time": "23:59:59.999"}
+    },
+    {
+      "name": "in 2m across the year",
+      "input": {"at": null, "in": "2m", "now": "23:59:00.000", "date": "2026-12-31"},
+      "expect": {"kind": "time", "error": null, "days": 1, "time": "00:01:00.000"}
+    },
+    {
+      "name": "in 24h is a day on",
+      "input": {"at": null, "in": "24h", "now": "10:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 1, "time": "10:00:00.000"}
+    },
+    {
+      "name": "in 1440m is a day on",
+      "input": {"at": null, "in": "1440m", "now": "10:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 1, "time": "10:00:00.000"}
+    },
+    {
+      "name": "in 2900000d, near the end of 9999",
+      "input": {"at": null, "in": "2900000d", "now": "10:00:00.000", "date": "2026-11-30"},
+      "expect": {"kind": "time", "error": null, "days": 2900000, "time": "10:00:00.000"}
+    },
+    {
+      "name": "in 3000000d, past the end of 9999",
+      "input": {"at": null, "in": "3000000d", "now": "10:00:00.000", "date": "2026-11-30"},
+      "expect": {"kind": "net", "error": null, "days": null, "time": null}
+    },
+    {
+      "name": "in 99999999999d overflows",
+      "input": {"at": null, "in": "99999999999d", "now": "10:00:00.000", "date": "2026-11-30"},
+      "expect": {"kind": "net", "error": null, "days": null, "time": null}
+    },
+    {
+      "name": "in 4000000000000m overflows",
+      "input": {"at": null, "in": "4000000000000m", "now": "10:00:00.000", "date": "2026-11-30"},
+      "expect": {"kind": "net", "error": null, "days": null, "time": null}
+    },
+    {
+      "name": "in the end of 9999 by a minute",
+      "input": {"at": null, "in": "1m", "now": "23:59:00.000", "date": "9999-12-31"},
+      "expect": {"kind": "net", "error": null, "days": null, "time": null}
+    },
+    {
+      "name": "in 0 at the end of 9999",
+      "input": {"at": null, "in": "0", "now": "23:59:59.999", "date": "9999-12-31"},
+      "expect": {"kind": "time", "error": null, "days": 0, "time": "23:59:59.999"}
+    },
+    {
+      "name": "in not a time: abc",
+      "input": {"at": null, "in": "abc", "now": "10:00:00.000"},
+      "expect": {"kind": "use", "error": "-In 'abc': use 90m, 2h or 1d", "days": null, "time": null}
+    },
+    {
+      "name": "in not a time: -5m",
+      "input": {"at": null, "in": "-5m", "now": "10:00:00.000"},
+      "expect": {"kind": "use", "error": "-In '-5m': use 90m, 2h or 1d", "days": null, "time": null}
+    },
+    {
+      "name": "in not a time: +5m",
+      "input": {"at": null, "in": "+5m", "now": "10:00:00.000"},
+      "expect": {"kind": "use", "error": "-In '+5m': use 90m, 2h or 1d", "days": null, "time": null}
+    },
+    {
+      "name": "in not a time: 1,5h",
+      "input": {"at": null, "in": "1,5h", "now": "10:00:00.000"},
+      "expect": {"kind": "use", "error": "-In '1,5h': use 90m, 2h or 1d", "days": null, "time": null}
+    },
+    {
+      "name": "in not a time: 1h30m",
+      "input": {"at": null, "in": "1h30m", "now": "10:00:00.000"},
+      "expect": {"kind": "use", "error": "-In '1h30m': use 90m, 2h or 1d", "days": null, "time": null}
+    },
+    {
+      "name": "in not a time: h",
+      "input": {"at": null, "in": "h", "now": "10:00:00.000"},
+      "expect": {"kind": "use", "error": "-In 'h': use 90m, 2h or 1d", "days": null, "time": null}
+    },
+    {
+      "name": "in not a time: 5x",
+      "input": {"at": null, "in": "5x", "now": "10:00:00.000"},
+      "expect": {"kind": "use", "error": "-In '5x': use 90m, 2h or 1d", "days": null, "time": null}
+    },
+    {
+      "name": "in not a time: 5 minutes",
+      "input": {"at": null, "in": "5 minutes", "now": "10:00:00.000"},
+      "expect": {"kind": "use", "error": "-In '5 minutes': use 90m, 2h or 1d", "days": null, "time": null}
+    },
+    {
+      "name": "in not a time: 1e3",
+      "input": {"at": null, "in": "1e3", "now": "10:00:00.000"},
+      "expect": {"kind": "use", "error": "-In '1e3': use 90m, 2h or 1d", "days": null, "time": null}
+    },
+    {
+      "name": "in not a time: .5h",
+      "input": {"at": null, "in": ".5h", "now": "10:00:00.000"},
+      "expect": {"kind": "use", "error": "-In '.5h': use 90m, 2h or 1d", "days": null, "time": null}
+    },
+    {
+      "name": "in not a time: 5.h",
+      "input": {"at": null, "in": "5.h", "now": "10:00:00.000"},
+      "expect": {"kind": "use", "error": "-In '5.h': use 90m, 2h or 1d", "days": null, "time": null}
+    },
+    {
+      "name": "in not a time: 1.2.3h",
+      "input": {"at": null, "in": "1.2.3h", "now": "10:00:00.000"},
+      "expect": {"kind": "use", "error": "-In '1.2.3h': use 90m, 2h or 1d", "days": null, "time": null}
+    },
+    {
+      "name": "in not a time: 13:00",
+      "input": {"at": null, "in": "13:00", "now": "10:00:00.000"},
+      "expect": {"kind": "use", "error": "-In '13:00': use 90m, 2h or 1d", "days": null, "time": null}
+    },
+    {
+      "name": "in not a time: 2m3",
+      "input": {"at": null, "in": "2m3", "now": "10:00:00.000"},
+      "expect": {"kind": "use", "error": "-In '2m3': use 90m, 2h or 1d", "days": null, "time": null}
+    },
+    {
+      "name": "in not a time: 2\th",
+      "input": {"at": null, "in": "2\th", "now": "10:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 0, "time": "12:00:00.000"}
+    },
+    {
+      "name": "in not a time: 0x10",
+      "input": {"at": null, "in": "0x10", "now": "10:00:00.000"},
+      "expect": {"kind": "use", "error": "-In '0x10': use 90m, 2h or 1d", "days": null, "time": null}
+    },
+    {
+      "name": "in not a time: Infinity",
+      "input": {"at": null, "in": "Infinity", "now": "10:00:00.000"},
+      "expect": {"kind": "use", "error": "-In 'Infinity': use 90m, 2h or 1d", "days": null, "time": null}
+    },
+    {
+      "name": "in not a time: 1_000",
+      "input": {"at": null, "in": "1_000", "now": "10:00:00.000"},
+      "expect": {"kind": "use", "error": "-In '1_000': use 90m, 2h or 1d", "days": null, "time": null}
+    },
+    {
+      "name": "in Hangul",
+      "input": {"at": null, "in": "\ud55c\uae00", "now": "10:00:00.000"},
+      "expect": {"kind": "use", "error": "-In '\ud55c\uae00': use 90m, 2h or 1d", "days": null, "time": null}
+    },
+    {
+      "name": "in Hangul and an astral",
+      "input": {"at": null, "in": "30\ubd84 \ud83d\ude00", "now": "10:00:00.000"},
+      "expect": {
+        "kind": "use",
+        "error": "-In '30\ubd84 \ud83d\ude00': use 90m, 2h or 1d",
+        "days": null,
+        "time": null
+      }
+    },
+    {
+      "name": "in an astral alone",
+      "input": {"at": null, "in": "\ud83d\ude00", "now": "10:00:00.000"},
+      "expect": {"kind": "use", "error": "-In '\ud83d\ude00': use 90m, 2h or 1d", "days": null, "time": null}
+    },
+    {
+      "name": "in a unit after Hangul digits",
+      "input": {"at": null, "in": "\uc77c\uc774h", "now": "10:00:00.000"},
+      "expect": {"kind": "use", "error": "-In '\uc77c\uc774h': use 90m, 2h or 1d", "days": null, "time": null}
+    },
+    {
+      "name": "in an Arabic-Indic digit, a number the regex takes and the cast cannot",
+      "input": {"at": null, "in": "\u0661h", "now": "10:00:00.000"},
+      "expect": {"kind": "net", "error": null, "days": null, "time": null}
+    },
+    {
+      "name": "at 13:00",
+      "input": {"at": "13:00", "in": null, "now": "10:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 0, "time": "13:00:00.000"}
+    },
+    {
+      "name": "at 09:59",
+      "input": {"at": "09:59", "in": null, "now": "10:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 1, "time": "09:59:00.000"}
+    },
+    {
+      "name": "at 10:00",
+      "input": {"at": "10:00", "in": null, "now": "10:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 0, "time": "10:00:00.000"}
+    },
+    {
+      "name": "at 9:00",
+      "input": {"at": "9:00", "in": null, "now": "10:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 1, "time": "09:00:00.000"}
+    },
+    {
+      "name": "at 0:00",
+      "input": {"at": "0:00", "in": null, "now": "10:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 1, "time": "00:00:00.000"}
+    },
+    {
+      "name": "at 00:00",
+      "input": {"at": "00:00", "in": null, "now": "10:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 1, "time": "00:00:00.000"}
+    },
+    {
+      "name": "at 23:59",
+      "input": {"at": "23:59", "in": null, "now": "10:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 0, "time": "23:59:00.000"}
+    },
+    {
+      "name": "at 13:00:30",
+      "input": {"at": "13:00:30", "in": null, "now": "10:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 0, "time": "13:00:30.000"}
+    },
+    {
+      "name": "at 10:00:00.5",
+      "input": {"at": "10:00:00.5", "in": null, "now": "10:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 0, "time": "10:00:00.500"}
+    },
+    {
+      "name": "at 09:00:00.1230",
+      "input": {"at": "09:00:00.1230", "in": null, "now": "10:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 0, "time": "09:00:00.123"}
+    },
+    {
+      "name": "at 9:00:00.999",
+      "input": {"at": "9:00:00.999", "in": null, "now": "10:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 1, "time": "09:00:00.999"}
+    },
+    {
+      "name": "at 1:00 PM",
+      "input": {"at": "1:00 PM", "in": null, "now": "10:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 0, "time": "13:00:00.000"}
+    },
+    {
+      "name": "at 1:00PM",
+      "input": {"at": "1:00PM", "in": null, "now": "10:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 0, "time": "13:00:00.000"}
+    },
+    {
+      "name": "at 1:00 pm",
+      "input": {"at": "1:00 pm", "in": null, "now": "10:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 0, "time": "13:00:00.000"}
+    },
+    {
+      "name": "at 12:00 AM",
+      "input": {"at": "12:00 AM", "in": null, "now": "10:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 1, "time": "00:00:00.000"}
+    },
+    {
+      "name": "at 12:30 AM",
+      "input": {"at": "12:30 AM", "in": null, "now": "10:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 1, "time": "00:30:00.000"}
+    },
+    {
+      "name": "at 12:00 PM",
+      "input": {"at": "12:00 PM", "in": null, "now": "10:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 0, "time": "12:00:00.000"}
+    },
+    {
+      "name": "at 11:59 PM",
+      "input": {"at": "11:59 PM", "in": null, "now": "10:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 0, "time": "23:59:00.000"}
+    },
+    {
+      "name": "at 9:15:20 AM",
+      "input": {"at": "9:15:20 AM", "in": null, "now": "10:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 1, "time": "09:15:20.000"}
+    },
+    {
+      "name": "at 1 PM",
+      "input": {"at": "1 PM", "in": null, "now": "10:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 0, "time": "13:00:00.000"}
+    },
+    {
+      "name": "at 12 AM",
+      "input": {"at": "12 AM", "in": null, "now": "10:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 1, "time": "00:00:00.000"}
+    },
+    {
+      "name": "at 0:30 AM",
+      "input": {"at": "0:30 AM", "in": null, "now": "10:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 1, "time": "00:30:00.000"}
+    },
+    {
+      "name": "at 13:00 PM",
+      "input": {"at": "13:00 PM", "in": null, "now": "10:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 0, "time": "13:00:00.000"}
+    },
+    {
+      "name": "at 13:00 AM",
+      "input": {"at": "13:00 AM", "in": null, "now": "10:00:00.000"},
+      "expect": {"kind": "use", "error": "-At '13:00 AM': use a time like 13:00", "days": null, "time": null}
+    },
+    {
+      "name": "at 0:30 PM",
+      "input": {"at": "0:30 PM", "in": null, "now": "10:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 0, "time": "12:30:00.000"}
+    },
+    {
+      "name": "at 25:00 PM",
+      "input": {"at": "25:00 PM", "in": null, "now": "10:00:00.000"},
+      "expect": {"kind": "use", "error": "-At '25:00 PM': use a time like 13:00", "days": null, "time": null}
+    },
+    {
+      "name": "at   13:00  ",
+      "input": {"at": "  13:00  ", "in": null, "now": "10:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 0, "time": "13:00:00.000"}
+    },
+    {
+      "name": "at 13:00\n",
+      "input": {"at": "13:00\n", "in": null, "now": "10:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 0, "time": "13:00:00.000"}
+    },
+    {
+      "name": "at 10:00 when the clock is half a second on",
+      "input": {"at": "10:00", "in": null, "now": "10:00:00.500"},
+      "expect": {"kind": "time", "error": null, "days": 1, "time": "10:00:00.000"}
+    },
+    {
+      "name": "at 10:00 when the clock is a ms before",
+      "input": {"at": "10:00", "in": null, "now": "09:59:59.999"},
+      "expect": {"kind": "time", "error": null, "days": 0, "time": "10:00:00.000"}
+    },
+    {
+      "name": "at 00:05 after midnight, clock 23:59:30",
+      "input": {"at": "00:05", "in": null, "now": "23:59:30.000"},
+      "expect": {"kind": "time", "error": null, "days": 1, "time": "00:05:00.000"}
+    },
+    {
+      "name": "at 23:59:45, clock 23:59:30",
+      "input": {"at": "23:59:45", "in": null, "now": "23:59:30.000"},
+      "expect": {"kind": "time", "error": null, "days": 0, "time": "23:59:45.000"}
+    },
+    {
+      "name": "at 23:59:30, equal",
+      "input": {"at": "23:59:30", "in": null, "now": "23:59:30.000"},
+      "expect": {"kind": "time", "error": null, "days": 0, "time": "23:59:30.000"}
+    },
+    {
+      "name": "at 00:00, clock 00:00:00",
+      "input": {"at": "00:00", "in": null, "now": "00:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 0, "time": "00:00:00.000"}
+    },
+    {
+      "name": "at 00:00, clock 00:00:00.001",
+      "input": {"at": "00:00", "in": null, "now": "00:00:00.001"},
+      "expect": {"kind": "time", "error": null, "days": 1, "time": "00:00:00.000"}
+    },
+    {
+      "name": "at 08:00, clock at the end of the day",
+      "input": {"at": "08:00", "in": null, "now": "23:59:59.999"},
+      "expect": {"kind": "time", "error": null, "days": 1, "time": "08:00:00.000"}
+    },
+    {
+      "name": "at 2026-12-01 09:00",
+      "input": {"at": "2026-12-01 09:00", "in": null, "now": "10:00:00.000", "date": "2026-11-30"},
+      "expect": {"kind": "time", "error": null, "days": 1, "time": "09:00:00.000"}
+    },
+    {
+      "name": "at 2026-11-29 09:00",
+      "input": {"at": "2026-11-29 09:00", "in": null, "now": "10:00:00.000", "date": "2026-11-30"},
+      "expect": {"kind": "time", "error": null, "days": -1, "time": "09:00:00.000"}
+    },
+    {
+      "name": "at 2026-11-30 09:00",
+      "input": {"at": "2026-11-30 09:00", "in": null, "now": "10:00:00.000", "date": "2026-11-30"},
+      "expect": {"kind": "time", "error": null, "days": 0, "time": "09:00:00.000"}
+    },
+    {
+      "name": "at 2026-12-01",
+      "input": {"at": "2026-12-01", "in": null, "now": "10:00:00.000", "date": "2026-11-30"},
+      "expect": {"kind": "time", "error": null, "days": 1, "time": "00:00:00.000"}
+    },
+    {
+      "name": "at 2026-12-01T09:30",
+      "input": {"at": "2026-12-01T09:30", "in": null, "now": "10:00:00.000", "date": "2026-11-30"},
+      "expect": {"kind": "time", "error": null, "days": 1, "time": "09:30:00.000"}
+    },
+    {
+      "name": "at 2026-12-01T09:30:15",
+      "input": {"at": "2026-12-01T09:30:15", "in": null, "now": "10:00:00.000", "date": "2026-11-30"},
+      "expect": {"kind": "time", "error": null, "days": 1, "time": "09:30:15.000"}
+    },
+    {
+      "name": "at 12/1/2026 9:00 PM",
+      "input": {"at": "12/1/2026 9:00 PM", "in": null, "now": "10:00:00.000", "date": "2026-11-30"},
+      "expect": {"kind": "time", "error": null, "days": 1, "time": "21:00:00.000"}
+    },
+    {
+      "name": "at 12/25/2026",
+      "input": {"at": "12/25/2026", "in": null, "now": "10:00:00.000", "date": "2026-11-30"},
+      "expect": {"kind": "time", "error": null, "days": 25, "time": "00:00:00.000"}
+    },
+    {
+      "name": "at 1/2/2027 23:45",
+      "input": {"at": "1/2/2027 23:45", "in": null, "now": "10:00:00.000", "date": "2026-11-30"},
+      "expect": {"kind": "time", "error": null, "days": 33, "time": "23:45:00.000"}
+    },
+    {
+      "name": "at 2026-1-5 08:00",
+      "input": {"at": "2026-1-5 08:00", "in": null, "now": "10:00:00.000", "date": "2026-11-30"},
+      "expect": {"kind": "time", "error": null, "days": -329, "time": "08:00:00.000"}
+    },
+    {
+      "name": "at 2028-02-29 12:00",
+      "input": {"at": "2028-02-29 12:00", "in": null, "now": "10:00:00.000", "date": "2026-11-30"},
+      "expect": {"kind": "time", "error": null, "days": 456, "time": "12:00:00.000"}
+    },
+    {
+      "name": "at 2027-02-29 12:00",
+      "input": {"at": "2027-02-29 12:00", "in": null, "now": "10:00:00.000", "date": "2026-11-30"},
+      "expect": {
+        "kind": "use",
+        "error": "-At '2027-02-29 12:00': use a time like 13:00",
+        "days": null,
+        "time": null
+      }
+    },
+    {
+      "name": "at 2026-12-31 23:59:59",
+      "input": {"at": "2026-12-31 23:59:59", "in": null, "now": "10:00:00.000", "date": "2026-11-30"},
+      "expect": {"kind": "time", "error": null, "days": 31, "time": "23:59:59.000"}
+    },
+    {
+      "name": "at 9999-12-31 23:59:59",
+      "input": {"at": "9999-12-31 23:59:59", "in": null, "now": "10:00:00.000", "date": "2026-11-30"},
+      "expect": {"kind": "time", "error": null, "days": 2912109, "time": "23:59:59.000"}
+    },
+    {
+      "name": "at 9999-12-31",
+      "input": {"at": "9999-12-31", "in": null, "now": "10:00:00.000", "date": "2026-11-30"},
+      "expect": {"kind": "time", "error": null, "days": 2912109, "time": "00:00:00.000"}
+    },
+    {
+      "name": "at 2026-11-31 09:00",
+      "input": {"at": "2026-11-31 09:00", "in": null, "now": "10:00:00.000", "date": "2026-11-30"},
+      "expect": {
+        "kind": "use",
+        "error": "-At '2026-11-31 09:00': use a time like 13:00",
+        "days": null,
+        "time": null
+      }
+    },
+    {
+      "name": "at 2026-13-01 09:00",
+      "input": {"at": "2026-13-01 09:00", "in": null, "now": "10:00:00.000", "date": "2026-11-30"},
+      "expect": {
+        "kind": "use",
+        "error": "-At '2026-13-01 09:00': use a time like 13:00",
+        "days": null,
+        "time": null
+      }
+    },
+    {
+      "name": "at 2026-00-10",
+      "input": {"at": "2026-00-10", "in": null, "now": "10:00:00.000", "date": "2026-11-30"},
+      "expect": {
+        "kind": "use",
+        "error": "-At '2026-00-10': use a time like 13:00",
+        "days": null,
+        "time": null
+      }
+    },
+    {
+      "name": "at 0000-01-01",
+      "input": {"at": "0000-01-01", "in": null, "now": "10:00:00.000", "date": "2026-11-30"},
+      "expect": {
+        "kind": "use",
+        "error": "-At '0000-01-01': use a time like 13:00",
+        "days": null,
+        "time": null
+      }
+    },
+    {
+      "name": "at 0001-01-01",
+      "input": {"at": "0001-01-01", "in": null, "now": "10:00:00.000", "date": "2026-11-30"},
+      "expect": {"kind": "time", "error": null, "days": -739949, "time": "00:00:00.000"}
+    },
+    {
+      "name": "at 2026-12-01 25:00",
+      "input": {"at": "2026-12-01 25:00", "in": null, "now": "10:00:00.000", "date": "2026-11-30"},
+      "expect": {
+        "kind": "use",
+        "error": "-At '2026-12-01 25:00': use a time like 13:00",
+        "days": null,
+        "time": null
+      }
+    },
+    {
+      "name": "at   2026-12-01 09:00  ",
+      "input": {"at": "  2026-12-01 09:00  ", "in": null, "now": "10:00:00.000", "date": "2026-11-30"},
+      "expect": {"kind": "time", "error": null, "days": 1, "time": "09:00:00.000"}
+    },
+    {
+      "name": "at 2026-12-01 09:00:00.1234567",
+      "input": {"at": "2026-12-01 09:00:00.1234567", "in": null, "now": "10:00:00.000", "date": "2026-11-30"},
+      "expect": {"kind": "time", "error": null, "days": 1, "time": "09:00:00.123"}
+    },
+    {
+      "name": "at not a time: noon",
+      "input": {"at": "noon", "in": null, "now": "10:00:00.000"},
+      "expect": {"kind": "use", "error": "-At 'noon': use a time like 13:00", "days": null, "time": null}
+    },
+    {
+      "name": "at not a time: 25:00",
+      "input": {"at": "25:00", "in": null, "now": "10:00:00.000"},
+      "expect": {"kind": "use", "error": "-At '25:00': use a time like 13:00", "days": null, "time": null}
+    },
+    {
+      "name": "at not a time: 13:60",
+      "input": {"at": "13:60", "in": null, "now": "10:00:00.000"},
+      "expect": {"kind": "use", "error": "-At '13:60': use a time like 13:00", "days": null, "time": null}
+    },
+    {
+      "name": "at not a time: 13:00:60",
+      "input": {"at": "13:00:60", "in": null, "now": "10:00:00.000"},
+      "expect": {"kind": "use", "error": "-At '13:00:60': use a time like 13:00", "days": null, "time": null}
+    },
+    {
+      "name": "at not a time: 13",
+      "input": {"at": "13", "in": null, "now": "10:00:00.000"},
+      "expect": {"kind": "use", "error": "-At '13': use a time like 13:00", "days": null, "time": null}
+    },
+    {
+      "name": "at not a time: abc",
+      "input": {"at": "abc", "in": null, "now": "10:00:00.000"},
+      "expect": {"kind": "use", "error": "-At 'abc': use a time like 13:00", "days": null, "time": null}
+    },
+    {
+      "name": "at not a time: 2h",
+      "input": {"at": "2h", "in": null, "now": "10:00:00.000"},
+      "expect": {"kind": "use", "error": "-At '2h': use a time like 13:00", "days": null, "time": null}
+    },
+    {
+      "name": "at not a time: :",
+      "input": {"at": ":", "in": null, "now": "10:00:00.000"},
+      "expect": {"kind": "use", "error": "-At ':': use a time like 13:00", "days": null, "time": null}
+    },
+    {
+      "name": "at not a time: 13:",
+      "input": {"at": "13:", "in": null, "now": "10:00:00.000"},
+      "expect": {"kind": "use", "error": "-At '13:': use a time like 13:00", "days": null, "time": null}
+    },
+    {
+      "name": "at not a time: 13:00:",
+      "input": {"at": "13:00:", "in": null, "now": "10:00:00.000"},
+      "expect": {"kind": "use", "error": "-At '13:00:': use a time like 13:00", "days": null, "time": null}
+    },
+    {
+      "name": "at not a time: -1:00",
+      "input": {"at": "-1:00", "in": null, "now": "10:00:00.000"},
+      "expect": {"kind": "use", "error": "-At '-1:00': use a time like 13:00", "days": null, "time": null}
+    },
+    {
+      "name": "at not a time: 13:00 sharp",
+      "input": {"at": "13:00 sharp", "in": null, "now": "10:00:00.000"},
+      "expect": {
+        "kind": "use",
+        "error": "-At '13:00 sharp': use a time like 13:00",
+        "days": null,
+        "time": null
+      }
+    },
+    {
+      "name": "at Hangul",
+      "input": {"at": "\uc624\ud6c4 3\uc2dc", "in": null, "now": "10:00:00.000"},
+      "expect": {
+        "kind": "use",
+        "error": "-At '\uc624\ud6c4 3\uc2dc': use a time like 13:00",
+        "days": null,
+        "time": null
+      }
+    },
+    {
+      "name": "at an astral",
+      "input": {"at": "\ud83d\ude00 13:00", "in": null, "now": "10:00:00.000"},
+      "expect": {
+        "kind": "use",
+        "error": "-At '\ud83d\ude00 13:00': use a time like 13:00",
+        "days": null,
+        "time": null
+      }
+    },
+    {
+      "name": "at Hangul and astral",
+      "input": {"at": "\ud55c\uae00 \ud83d\ude00", "in": null, "now": "10:00:00.000"},
+      "expect": {
+        "kind": "use",
+        "error": "-At '\ud55c\uae00 \ud83d\ude00': use a time like 13:00",
+        "days": null,
+        "time": null
+      }
+    },
+    {
+      "name": "at 12/1/2026T09:00",
+      "input": {"at": "12/1/2026T09:00", "in": null, "now": "10:00:00.000", "date": "2026-11-30"},
+      "expect": {
+        "kind": "use",
+        "error": "-At '12/1/2026T09:00': use a time like 13:00",
+        "days": null,
+        "time": null
+      }
+    },
+    {
+      "name": "at 12/1/2026t09:00",
+      "input": {"at": "12/1/2026t09:00", "in": null, "now": "10:00:00.000", "date": "2026-11-30"},
+      "expect": {
+        "kind": "use",
+        "error": "-At '12/1/2026t09:00': use a time like 13:00",
+        "days": null,
+        "time": null
+      }
+    },
+    {
+      "name": "at 12/1/2026 T09:00",
+      "input": {"at": "12/1/2026 T09:00", "in": null, "now": "10:00:00.000", "date": "2026-11-30"},
+      "expect": {
+        "kind": "use",
+        "error": "-At '12/1/2026 T09:00': use a time like 13:00",
+        "days": null,
+        "time": null
+      }
+    },
+    {
+      "name": "at 2026-12-01t09:00",
+      "input": {"at": "2026-12-01t09:00", "in": null, "now": "10:00:00.000", "date": "2026-11-30"},
+      "expect": {"kind": "time", "error": null, "days": 1, "time": "09:00:00.000"}
+    },
+    {
+      "name": "at 2026-12-01T 09:00",
+      "input": {"at": "2026-12-01T 09:00", "in": null, "now": "10:00:00.000", "date": "2026-11-30"},
+      "expect": {"kind": "time", "error": null, "days": 1, "time": "09:00:00.000"}
+    },
+    {
+      "name": "at 2026-12-01 T09:00",
+      "input": {"at": "2026-12-01 T09:00", "in": null, "now": "10:00:00.000", "date": "2026-11-30"},
+      "expect": {"kind": "time", "error": null, "days": 1, "time": "09:00:00.000"}
+    },
+    {
+      "name": "at 2026-12-01 t09:00",
+      "input": {"at": "2026-12-01 t09:00", "in": null, "now": "10:00:00.000", "date": "2026-11-30"},
+      "expect": {"kind": "time", "error": null, "days": 1, "time": "09:00:00.000"}
+    },
+    {
+      "name": "at 2026-12-01T9:00",
+      "input": {"at": "2026-12-01T9:00", "in": null, "now": "10:00:00.000", "date": "2026-11-30"},
+      "expect": {
+        "kind": "use",
+        "error": "-At '2026-12-01T9:00': use a time like 13:00",
+        "days": null,
+        "time": null
+      }
+    },
+    {
+      "name": "at 2026-12-01T09:00 PM",
+      "input": {"at": "2026-12-01T09:00 PM", "in": null, "now": "10:00:00.000", "date": "2026-11-30"},
+      "expect": {
+        "kind": "use",
+        "error": "-At '2026-12-01T09:00 PM': use a time like 13:00",
+        "days": null,
+        "time": null
+      }
+    },
+    {
+      "name": "at 2026-12-01T09:00:00.5",
+      "input": {"at": "2026-12-01T09:00:00.5", "in": null, "now": "10:00:00.000", "date": "2026-11-30"},
+      "expect": {"kind": "time", "error": null, "days": 1, "time": "09:00:00.500"}
+    },
+    {
+      "name": "at 2026-12-01T09:00:00.",
+      "input": {"at": "2026-12-01T09:00:00.", "in": null, "now": "10:00:00.000", "date": "2026-11-30"},
+      "expect": {
+        "kind": "use",
+        "error": "-At '2026-12-01T09:00:00.': use a time like 13:00",
+        "days": null,
+        "time": null
+      }
+    },
+    {
+      "name": "at 2026-12-01t09:00:00.",
+      "input": {"at": "2026-12-01t09:00:00.", "in": null, "now": "10:00:00.000", "date": "2026-11-30"},
+      "expect": {
+        "kind": "use",
+        "error": "-At '2026-12-01t09:00:00.': use a time like 13:00",
+        "days": null,
+        "time": null
+      }
+    },
+    {
+      "name": "at 2026-12-01T09:00.",
+      "input": {"at": "2026-12-01T09:00.", "in": null, "now": "10:00:00.000", "date": "2026-11-30"},
+      "expect": {
+        "kind": "use",
+        "error": "-At '2026-12-01T09:00.': use a time like 13:00",
+        "days": null,
+        "time": null
+      }
+    },
+    {
+      "name": "at 2026-12-01T09:00:00.5 PM",
+      "input": {"at": "2026-12-01T09:00:00.5 PM", "in": null, "now": "10:00:00.000", "date": "2026-11-30"},
+      "expect": {
+        "kind": "use",
+        "error": "-At '2026-12-01T09:00:00.5 PM': use a time like 13:00",
+        "days": null,
+        "time": null
+      }
+    },
+    {
+      "name": "at 2026-12-01T09:00:00. PM",
+      "input": {"at": "2026-12-01T09:00:00. PM", "in": null, "now": "10:00:00.000", "date": "2026-11-30"},
+      "expect": {
+        "kind": "use",
+        "error": "-At '2026-12-01T09:00:00. PM': use a time like 13:00",
+        "days": null,
+        "time": null
+      }
+    },
+    {
+      "name": "at 2026-12-01T09:00:5",
+      "input": {"at": "2026-12-01T09:00:5", "in": null, "now": "10:00:00.000", "date": "2026-11-30"},
+      "expect": {
+        "kind": "use",
+        "error": "-At '2026-12-01T09:00:5': use a time like 13:00",
+        "days": null,
+        "time": null
+      }
+    },
+    {
+      "name": "at 2026-12-01T09:5",
+      "input": {"at": "2026-12-01T09:5", "in": null, "now": "10:00:00.000", "date": "2026-11-30"},
+      "expect": {
+        "kind": "use",
+        "error": "-At '2026-12-01T09:5': use a time like 13:00",
+        "days": null,
+        "time": null
+      }
+    },
+    {
+      "name": "at 2026-12-01T",
+      "input": {"at": "2026-12-01T", "in": null, "now": "10:00:00.000", "date": "2026-11-30"},
+      "expect": {
+        "kind": "use",
+        "error": "-At '2026-12-01T': use a time like 13:00",
+        "days": null,
+        "time": null
+      }
+    },
+    {
+      "name": "at 2026-12-01TT09:00",
+      "input": {"at": "2026-12-01TT09:00", "in": null, "now": "10:00:00.000", "date": "2026-11-30"},
+      "expect": {
+        "kind": "use",
+        "error": "-At '2026-12-01TT09:00': use a time like 13:00",
+        "days": null,
+        "time": null
+      }
+    },
+    {
+      "name": "at 2026-1-5T08:00",
+      "input": {"at": "2026-1-5T08:00", "in": null, "now": "10:00:00.000", "date": "2026-11-30"},
+      "expect": {"kind": "time", "error": null, "days": -329, "time": "08:00:00.000"}
+    },
+    {
+      "name": "at 2026-12-01T09:00t",
+      "input": {"at": "2026-12-01T09:00t", "in": null, "now": "10:00:00.000", "date": "2026-11-30"},
+      "expect": {
+        "kind": "use",
+        "error": "-At '2026-12-01T09:00t': use a time like 13:00",
+        "days": null,
+        "time": null
+      }
+    },
+    {
+      "name": "at 2026-12-01 9:00",
+      "input": {"at": "2026-12-01 9:00", "in": null, "now": "10:00:00.000", "date": "2026-11-30"},
+      "expect": {"kind": "time", "error": null, "days": 1, "time": "09:00:00.000"}
+    },
+    {
+      "name": "at 2026-12-01 09:00:00.5",
+      "input": {"at": "2026-12-01 09:00:00.5", "in": null, "now": "10:00:00.000", "date": "2026-11-30"},
+      "expect": {"kind": "time", "error": null, "days": 1, "time": "09:00:00.500"}
+    },
+    {
+      "name": "at 1:5",
+      "input": {"at": "1:5", "in": null, "now": "10:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 1, "time": "01:05:00.000"}
+    },
+    {
+      "name": "at 1:5 PM",
+      "input": {"at": "1:5 PM", "in": null, "now": "10:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 0, "time": "13:05:00.000"}
+    },
+    {
+      "name": "at 1:5:3",
+      "input": {"at": "1:5:3", "in": null, "now": "10:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 1, "time": "01:05:03.000"}
+    },
+    {
+      "name": "at 1:05:3",
+      "input": {"at": "1:05:3", "in": null, "now": "10:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 1, "time": "01:05:03.000"}
+    },
+    {
+      "name": "at 13:00:5.5",
+      "input": {"at": "13:00:5.5", "in": null, "now": "10:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 0, "time": "13:00:05.500"}
+    },
+    {
+      "name": "at 09:00:00.",
+      "input": {"at": "09:00:00.", "in": null, "now": "10:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 1, "time": "09:00:00.000"}
+    },
+    {
+      "name": "at 9:00:00. PM",
+      "input": {"at": "9:00:00. PM", "in": null, "now": "10:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 0, "time": "21:00:00.000"}
+    },
+    {
+      "name": "at 1:00:00.1234567",
+      "input": {"at": "1:00:00.1234567", "in": null, "now": "10:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 0, "time": "01:00:00.123"}
+    },
+    {
+      "name": "at 1:00:00.12345678",
+      "input": {"at": "1:00:00.12345678", "in": null, "now": "10:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 0, "time": "01:00:00.123"}
+    },
+    {
+      "name": "at 1:00:00.12345674",
+      "input": {"at": "1:00:00.12345674", "in": null, "now": "10:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 0, "time": "01:00:00.123"}
+    },
+    {
+      "name": "at 1:00:00.12345675",
+      "input": {"at": "1:00:00.12345675", "in": null, "now": "10:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 0, "time": "01:00:00.123"}
+    },
+    {
+      "name": "at 1:00:00.99999995",
+      "input": {"at": "1:00:00.99999995", "in": null, "now": "10:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 0, "time": "01:00:01.000"}
+    },
+    {
+      "name": "at 1:00:59.99999995",
+      "input": {"at": "1:00:59.99999995", "in": null, "now": "10:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 0, "time": "01:01:00.000"}
+    },
+    {
+      "name": "at 23:59:59.99999995",
+      "input": {"at": "23:59:59.99999995", "in": null, "now": "10:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 1, "time": "00:00:00.000"}
+    },
+    {
+      "name": "at 1:00:00.0000000001",
+      "input": {"at": "1:00:00.0000000001", "in": null, "now": "10:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 0, "time": "01:00:00.000"}
+    },
+    {
+      "name": "at 1:00:00.1234567890123",
+      "input": {"at": "1:00:00.1234567890123", "in": null, "now": "10:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 0, "time": "01:00:00.123"}
+    },
+    {
+      "name": "at 1:60",
+      "input": {"at": "1:60", "in": null, "now": "10:00:00.000"},
+      "expect": {"kind": "use", "error": "-At '1:60': use a time like 13:00", "days": null, "time": null}
+    },
+    {
+      "name": "at 001:00",
+      "input": {"at": "001:00", "in": null, "now": "10:00:00.000"},
+      "expect": {"kind": "use", "error": "-At '001:00': use a time like 13:00", "days": null, "time": null}
+    },
+    {
+      "name": "at 1:005",
+      "input": {"at": "1:005", "in": null, "now": "10:00:00.000"},
+      "expect": {"kind": "use", "error": "-At '1:005': use a time like 13:00", "days": null, "time": null}
+    },
+    {
+      "name": "at 1:00:005",
+      "input": {"at": "1:00:005", "in": null, "now": "10:00:00.000"},
+      "expect": {"kind": "use", "error": "-At '1:00:005': use a time like 13:00", "days": null, "time": null}
+    },
+    {
+      "name": "at 1:00 P",
+      "input": {"at": "1:00 P", "in": null, "now": "10:00:00.000"},
+      "expect": {"kind": "use", "error": "-At '1:00 P': use a time like 13:00", "days": null, "time": null}
+    },
+    {
+      "name": "at 1:00  pm",
+      "input": {"at": "1:00  pm", "in": null, "now": "10:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 0, "time": "13:00:00.000"}
+    },
+    {
+      "name": "at 1:00 Pm",
+      "input": {"at": "1:00 Pm", "in": null, "now": "10:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 0, "time": "13:00:00.000"}
+    },
+    {
+      "name": "in 0.00000833m, under half a ms",
+      "input": {"at": null, "in": "0.00000833m", "now": "10:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 0, "time": "10:00:00.000"}
+    },
+    {
+      "name": "in 0.0000125h, under half a ms",
+      "input": {"at": null, "in": "0.0000125h", "now": "10:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 0, "time": "10:00:00.045"}
+    },
+    {
+      "name": "in 0.0000000083h, under half a ms",
+      "input": {"at": null, "in": "0.0000000083h", "now": "10:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 0, "time": "10:00:00.000"}
+    },
+    {
+      "name": "in 0.00000000578d, under half a ms",
+      "input": {"at": null, "in": "0.00000000578d", "now": "10:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 0, "time": "10:00:00.000"}
+    },
+    {
+      "name": "in 1.0000083m, under half a ms",
+      "input": {"at": null, "in": "1.0000083m", "now": "10:00:00.000"},
+      "expect": {"kind": "time", "error": null, "days": 0, "time": "10:01:00.000"}
+    }
+  ]
+}

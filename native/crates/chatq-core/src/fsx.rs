@@ -1,0 +1,547 @@
+//! The file primitives of [src/queue.ps1](src/queue.ps1) (SPEC 2.1), and the
+//! watcher lock (SPEC 4.3). Every handle here is std's default, never
+//! inheritable, so no child chatqd starts can hold watcher.lock.
+
+use crate::json::Tolerant;
+use crate::time::Flavour;
+use serde_json::Value;
+use std::fs::{self, File, OpenOptions};
+use std::io::{self, Read, Write};
+use std::path::Path;
+use std::thread::sleep;
+use std::time::Duration;
+
+/// [Save-ChatqText](src/queue.ps1): UTF-8 without a BOM, written aside and
+/// swapped in, so a reader never sees half a file. Up to 5 tries, 100·n ms
+/// apart, as a reader holding the file open is waited out there.
+pub fn save_text(path: &Path, text: &str) -> io::Result<()> {
+    if let Some(dir) = path.parent() {
+        fs::create_dir_all(dir)?;
+    }
+    let mut tmp = path.as_os_str().to_owned();
+    tmp.push(".tmp");
+    let tmp = Path::new(&tmp);
+    let mut tries = 1;
+    loop {
+        let r = fs::write(tmp, text.as_bytes()).and_then(|()| {
+            if path.exists() {
+                replace(tmp, path)
+            } else {
+                fs::rename(tmp, path)
+            }
+        });
+        match r {
+            Ok(()) => return Ok(()),
+            Err(e) if tries == 5 => return Err(e),
+            Err(_) => {
+                sleep(Duration::from_millis(100 * tries));
+                tries += 1;
+            }
+        }
+    }
+}
+
+/// [Update-ChatqText](src/queue.ps1): [save_text] over a file that must
+/// still be there, by the replace alone, so a file deleted meanwhile stays
+/// deleted: false then, and the copy aside dropped. A failure with the file
+/// still there is tried again as in [save_text].
+pub fn update_text(path: &Path, text: &str) -> io::Result<bool> {
+    let mut tmp = path.as_os_str().to_owned();
+    tmp.push(".tmp");
+    let tmp = Path::new(&tmp);
+    let mut tries = 1;
+    loop {
+        match fs::write(tmp, text.as_bytes()).and_then(|()| replace(tmp, path)) {
+            Ok(()) => return Ok(true),
+            Err(_) if !path.exists() => {
+                let _ = fs::remove_file(tmp);
+                return Ok(false);
+            }
+            Err(e) if tries == 5 => return Err(e),
+            Err(_) => {
+                sleep(Duration::from_millis(100 * tries));
+                tries += 1;
+            }
+        }
+    }
+}
+
+/// `File.Replace(tmp, path, null)`.
+#[cfg(windows)]
+fn replace(tmp: &Path, path: &Path) -> io::Result<()> {
+    win::replace(tmp, path)
+}
+
+/// .NET's Unix File.Replace: the target must be there, then a rename.
+#[cfg(not(windows))]
+fn replace(tmp: &Path, path: &Path) -> io::Result<()> {
+    fs::metadata(path)?;
+    fs::rename(tmp, path)
+}
+
+/// std has no ReplaceFileW, so this calls it directly: a plain rename would
+/// not keep the target's identity as .NET's File.Replace does. Nor has it a
+/// way to ask who holds a file, which Restart Manager answers. secret.rs's
+/// CryptUnprotectData is the crate's other Win32 call.
+#[cfg(windows)]
+#[allow(unsafe_code)]
+mod win {
+    use std::io;
+    use std::path::Path;
+    use windows::Win32::Foundation::{ERROR_MORE_DATA, ERROR_SUCCESS};
+    use windows::Win32::Storage::FileSystem::{GetLongPathNameW, REPLACE_FILE_FLAGS, ReplaceFileW};
+    use windows::Win32::System::RestartManager::{
+        CCH_RM_SESSION_KEY, RM_PROCESS_INFO, RmEndSession, RmGetList, RmRegisterResources,
+        RmStartSession,
+    };
+    use windows::core::{HSTRING, PCWSTR, PWSTR};
+
+    /// The pids Restart Manager lists for one file.
+    pub fn holders(path: &Path) -> Vec<u32> {
+        let file = HSTRING::from(path.as_os_str());
+        let mut session = 0;
+        let mut key = [0u16; CCH_RM_SESSION_KEY as usize + 1];
+        // SAFETY: the key's buffer is as long as the call asks.
+        if unsafe { RmStartSession(&mut session, None, PWSTR(key.as_mut_ptr())) } != ERROR_SUCCESS {
+            return Vec::new();
+        }
+        let mut pids = Vec::new();
+        // SAFETY: the name outlives the calls, and `list` is `n` long as told.
+        unsafe {
+            let names = [PCWSTR(file.as_ptr())];
+            if RmRegisterResources(session, Some(&names), None, None) == ERROR_SUCCESS {
+                let mut list = vec![RM_PROCESS_INFO::default(); 8];
+                // the list can grow between two asks
+                for _ in 0..3 {
+                    let (mut needed, mut n, mut reasons) = (0, list.len() as u32, 0);
+                    let at = Some(list.as_mut_ptr());
+                    let got = RmGetList(session, &mut needed, &mut n, at, &mut reasons);
+                    if got == ERROR_SUCCESS {
+                        pids.extend(list[..n as usize].iter().map(|p| p.Process.dwProcessId));
+                    }
+                    if got != ERROR_MORE_DATA {
+                        break;
+                    }
+                    list.resize(needed as usize, RM_PROCESS_INFO::default());
+                }
+            }
+            let _ = RmEndSession(session);
+        }
+        pids
+    }
+
+    /// GetLongPathNameW: None when the path is not there.
+    pub fn long(path: &str) -> Option<String> {
+        let h = HSTRING::from(path);
+        let mut buf = vec![0u16; 1024];
+        // SAFETY: both strings are valid for the call.
+        let mut n = unsafe { GetLongPathNameW(&h, Some(&mut buf)) } as usize;
+        if n > buf.len() {
+            buf = vec![0u16; n];
+            // SAFETY: as above.
+            n = unsafe { GetLongPathNameW(&h, Some(&mut buf)) } as usize;
+        }
+        (n > 0 && n <= buf.len()).then(|| String::from_utf16_lossy(&buf[..n]))
+    }
+
+    pub fn replace(tmp: &Path, path: &Path) -> io::Result<()> {
+        let target = HSTRING::from(path.as_os_str());
+        let source = HSTRING::from(tmp.as_os_str());
+        // No flags, as .NET passes for ignoreMetadataErrors = false: a merge
+        // error fails the try, and save_text retries as Save-ChatqText does.
+        // SAFETY: both strings are NUL-terminated and outlive the call; the
+        // backup name, exclude and reserved pointers are null as allowed.
+        unsafe {
+            ReplaceFileW(
+                &target,
+                &source,
+                PCWSTR::null(),
+                REPLACE_FILE_FLAGS(0),
+                None,
+                None,
+            )
+        }
+        .map_err(|e| io::Error::from_raw_os_error(e.code().0 & 0xFFFF))
+    }
+}
+
+/// An 8.3 short name in `p` expanded where the path, or a folder above it, is
+/// there: what .NET's GetFullPath does. Off Windows, the path as it is.
+#[cfg(windows)]
+pub(crate) fn long_form(p: &str) -> String {
+    if !p.contains('~') {
+        return p.to_string();
+    }
+    let mut head = p;
+    let mut tail = String::new();
+    loop {
+        if let Some(l) = win::long(head) {
+            return format!("{l}{tail}");
+        }
+        match head.rfind('\\') {
+            Some(i) if i > 2 => {
+                tail = format!("{}{tail}", &head[i..]);
+                head = &head[..i];
+            }
+            _ => return p.to_string(),
+        }
+    }
+}
+
+#[cfg(not(windows))]
+pub(crate) fn long_form(p: &str) -> String {
+    p.to_string()
+}
+
+/// [Read-ChatqJson](src/queue.ps1) as the PowerShell `fl` runs it
+/// ([json::parse_tolerant_in](crate::json::parse_tolerant_in)): None for a
+/// missing file at once; a file that does not read or parse is tried 3
+/// times, 100 ms apart, then None. The top level is not unrolled.
+pub fn read_json(path: &Path, fl: Flavour) -> Option<Value> {
+    read_json_raw(path, fl).and_then(|(_, t)| t.value)
+}
+
+/// [read_json], keeping the bytes read and whether the read was `repaired`
+/// or `lossy` (SPEC 2.2), for a caller that may write the file back. The
+/// value is always Some.
+pub fn read_json_raw(path: &Path, fl: Flavour) -> Option<(Vec<u8>, Tolerant)> {
+    for _ in 0..3 {
+        match fs::read(path) {
+            Err(e) if e.kind() == io::ErrorKind::NotFound => return None,
+            Ok(b) => {
+                let t = crate::json::parse_tolerant_in(&b, fl);
+                if t.value.is_some() {
+                    return Some((b, t));
+                }
+            }
+            Err(_) => {}
+        }
+        sleep(Duration::from_millis(100));
+    }
+    None
+}
+
+/// `Set-Content -Encoding ASCII -Value <text>`: the text and the platform's
+/// newline. Not atomic, as Set-Content is not.
+pub fn write_ascii_line(path: &Path, text: &str) -> io::Result<()> {
+    let ascii: String = text
+        .chars()
+        .map(|c| if c.is_ascii() { c } else { '?' })
+        .collect();
+    fs::write(path, format!("{ascii}{}", crate::paths::NEWLINE))
+}
+
+/// One try at the watcher lock, as the PS loop opens it:
+/// `[IO.File]::Open(path, OpenOrCreate, ReadWrite, None)`. Held for as long
+/// as the returned file lives.
+pub fn try_lock(path: &Path) -> io::Result<File> {
+    let f = open_none(path, true)?;
+    #[cfg(unix)]
+    unix_lock(&f)?;
+    Ok(f)
+}
+
+/// [Open-ChatqLock](src/queue.ps1): the lock file opened with no sharing, or
+/// None when `wait` runs out (PowerShell's is 3 s). The lock's folder is made
+/// first (`New-ChatqDir $script:ChatqData`). Each wait between tries is 15 to
+/// 60 ms of its own, so two writers retrying in step do not take turns
+/// forever. Held for as long as the returned file lives, as [try_lock]'s is.
+pub fn lock_for(path: &Path, wait: Duration) -> Option<File> {
+    if let Some(dir) = path.parent() {
+        let _ = fs::create_dir_all(dir);
+    }
+    let until = std::time::Instant::now() + wait;
+    loop {
+        match try_lock(path) {
+            Ok(f) => return Some(f),
+            Err(_) if std::time::Instant::now() > until => return None,
+            Err(_) => {
+                use std::hash::{BuildHasher, RandomState};
+                // std's hasher keys are the OS's, so each call is a new word
+                let ms = 15 + RandomState::new().hash_one(until) % 45;
+                sleep(Duration::from_millis(ms));
+            }
+        }
+    }
+}
+
+/// [Test-ChatqLockHeld](src/shell.ps1): a missing file is not held, nor a
+/// directory (`File.Exists` is false for one); one that opens with no
+/// sharing is not held; any failure to open means held, a read-only one
+/// too (native/vectors/overlay-watcher.json).
+pub fn lock_held(path: &Path) -> bool {
+    if !file_exists(path) {
+        return false;
+    }
+    match open_none(path, false) {
+        Ok(f) => {
+            #[cfg(unix)]
+            return unix_lock(&f).is_err();
+            #[cfg(not(unix))]
+            {
+                drop(f);
+                false
+            }
+        }
+        Err(_) => true,
+    }
+}
+
+/// `[IO.File]::Exists` on Windows: the attributes of the path itself, a
+/// link not followed, and not a directory. A file symlink whose target is
+/// gone exists, so it is held, as the open then fails; a directory
+/// symlink does not (both PowerShells, native/vectors/overlay-watcher.json).
+#[cfg(windows)]
+fn file_exists(path: &Path) -> bool {
+    use std::os::windows::fs::MetadataExt;
+    const FILE_ATTRIBUTE_DIRECTORY: u32 = 0x10;
+    fs::symlink_metadata(path).is_ok_and(|m| m.file_attributes() & FILE_ATTRIBUTE_DIRECTORY == 0)
+}
+
+#[cfg(not(windows))]
+fn file_exists(path: &Path) -> bool {
+    fs::metadata(path).is_ok_and(|m| m.is_file())
+}
+
+#[cfg(windows)]
+fn open_none(path: &Path, create: bool) -> io::Result<File> {
+    use std::os::windows::fs::OpenOptionsExt;
+    OpenOptions::new()
+        .read(true)
+        .write(true)
+        .create(create)
+        .share_mode(0)
+        .open(path)
+}
+
+#[cfg(not(windows))]
+fn open_none(path: &Path, create: bool) -> io::Result<File> {
+    OpenOptions::new()
+        .read(true)
+        .write(true)
+        .create(create)
+        .open(path)
+}
+
+/// [Test-ChatCodexWriteHeld](src/codex-appserver.ps1): another process holds
+/// the file open for writing - opening it for reading while asking that no
+/// writer stays fails with a sharing violation. A missing file or any other
+/// error is not held; so is every file off Windows.
+/// Deferred: DEFERRED.md "Codex sidebar delivery is Windows-only"
+#[cfg(windows)]
+pub fn write_held(path: &Path) -> bool {
+    use std::os::windows::fs::OpenOptionsExt;
+    const FILE_SHARE_READ: u32 = 1;
+    const ERROR_SHARING_VIOLATION: i32 = 32;
+    OpenOptions::new()
+        .read(true)
+        .share_mode(FILE_SHARE_READ)
+        .open(path)
+        .is_err_and(|e| e.raw_os_error() == Some(ERROR_SHARING_VIOLATION))
+}
+
+#[cfg(not(windows))]
+pub fn write_held(_path: &Path) -> bool {
+    false
+}
+
+/// The processes that have `path` open, by Windows' Restart Manager, this
+/// one left out: who runs the chat behind a rollout or a presence lock.
+/// Empty where it will not say, and off Windows.
+#[cfg(windows)]
+pub fn holders(path: &Path) -> Vec<u32> {
+    let mut pids = win::holders(path);
+    pids.retain(|&p| p != std::process::id());
+    pids
+}
+
+#[cfg(not(windows))]
+pub fn holders(_path: &Path) -> Vec<u32> {
+    Vec::new()
+}
+
+/// .NET's FileShare.None on Unix is `flock(LOCK_EX|LOCK_NB)`; std's
+/// try_lock is that call.
+#[cfg(unix)]
+fn unix_lock(f: &File) -> io::Result<()> {
+    f.try_lock().map_err(|e| match e {
+        fs::TryLockError::WouldBlock => io::Error::from(io::ErrorKind::WouldBlock),
+        fs::TryLockError::Error(e) => e,
+    })
+}
+
+/// Appends once, the file opened for append and closed again, so another
+/// appender between two lines never interleaves within one.
+pub fn append(path: &Path, text: &str) -> io::Result<()> {
+    let mut f = OpenOptions::new().create(true).append(true).open(path)?;
+    f.write_all(text.as_bytes())
+}
+
+/// The SHA-256 of a file as 64 lowercase hex digits, read in 64 KB pieces:
+/// what the setup export shows for its zip, for the user to compare by eye
+/// with the one the import shows (docs/maintenance-spec.md 5.1.3).
+pub fn sha256_file(path: &Path) -> io::Result<String> {
+    use sha2::{Digest, Sha256};
+    let mut f = File::open(path)?;
+    let mut h = Sha256::new();
+    let mut buf = vec![0u8; 64 * 1024];
+    loop {
+        let n = f.read(&mut buf)?;
+        if n == 0 {
+            break;
+        }
+        h.update(&buf[..n]);
+    }
+    Ok(h.finalize().iter().map(|b| format!("{b:02x}")).collect())
+}
+
+/// The SHA-256 of bytes in memory as 64 lowercase hex digits: the setup
+/// export's plan id is the first 16 of it over the plan's text
+/// (docs/maintenance-spec.md 4.3).
+pub fn sha256_hex(bytes: &[u8]) -> String {
+    use sha2::{Digest, Sha256};
+    Sha256::digest(bytes)
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sha256_hex_is_the_known_digest_in_lowercase_hex() {
+        assert_eq!(
+            sha256_hex(b"abc"),
+            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+        );
+    }
+
+    #[test]
+    fn sha256_file_is_the_known_digest_in_lowercase_hex() {
+        let d = dir("sha256");
+        let p = d.join("abc.txt");
+        fs::write(&p, b"abc").unwrap();
+        assert_eq!(
+            sha256_file(&p).unwrap(),
+            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+        );
+        fs::write(&p, b"").unwrap();
+        assert_eq!(
+            sha256_file(&p).unwrap(),
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        );
+        assert!(sha256_file(&d.join("missing")).is_err());
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_rollout_another_process_writes_is_write_held_and_a_free_or_missing_one_is_not() {
+        use std::os::windows::fs::OpenOptionsExt;
+        let d = dir("write-held");
+        let p = d.join("rollout.jsonl");
+        fs::write(&p, b"x").unwrap();
+        assert!(!write_held(&p));
+        let w = OpenOptions::new()
+            .write(true)
+            .share_mode(1 | 2)
+            .open(&p)
+            .unwrap();
+        assert!(write_held(&p));
+        drop(w);
+        assert!(!write_held(&p));
+        assert!(!write_held(&d.join("missing")));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn the_holders_of_a_file_are_the_other_processes_that_have_it_open() {
+        use std::process::{Command, Stdio};
+        let d = dir("holders");
+        let p = d.join("held file.jsonl");
+        fs::write(&p, b"x").unwrap();
+        // this process is left out
+        let mine = File::open(&p).unwrap();
+        assert!(holders(&p).is_empty());
+        drop(mine);
+        // a child that keeps the file as its stdin until it is ended
+        let mut child = Command::new("ping")
+            .args(["-n", "60", "127.0.0.1"])
+            .stdin(File::open(&p).unwrap())
+            .stdout(Stdio::null())
+            .spawn()
+            .unwrap();
+        let got = holders(&p);
+        let _ = child.kill();
+        let _ = child.wait();
+        assert!(got.contains(&child.id()), "{got:?}");
+        assert!(holders(&p).is_empty());
+        assert!(holders(&d.join("missing")).is_empty());
+    }
+
+    fn dir(name: &str) -> std::path::PathBuf {
+        let d = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../target/test-data/core-fsx")
+            .join(name);
+        let _ = fs::remove_dir_all(&d);
+        fs::create_dir_all(&d).unwrap();
+        d
+    }
+
+    #[test]
+    fn save_replaces_and_leaves_no_tmp() {
+        let d = dir("save");
+        let p = d.join("a.json");
+        save_text(&p, "one").unwrap();
+        save_text(&p, "two ·").unwrap();
+        assert_eq!(fs::read(&p).unwrap(), "two ·".as_bytes());
+        assert!(!d.join("a.json.tmp").exists());
+    }
+
+    #[test]
+    fn update_never_brings_a_file_back() {
+        let d = dir("update");
+        let p = d.join("a.json");
+        assert!(!update_text(&p, "one").unwrap());
+        assert!(!p.exists());
+        assert!(!d.join("a.json.tmp").exists());
+        fs::write(&p, "one").unwrap();
+        assert!(update_text(&p, "two").unwrap());
+        assert_eq!(fs::read(&p).unwrap(), b"two");
+        assert!(!d.join("a.json.tmp").exists());
+    }
+
+    #[test]
+    fn lock_excludes_and_probes() {
+        let d = dir("lock");
+        let p = d.join("watcher.lock");
+        assert!(!lock_held(&p));
+        let held = try_lock(&p).unwrap();
+        assert!(lock_held(&p));
+        assert!(try_lock(&p).is_err());
+        drop(held);
+        assert!(!lock_held(&p));
+    }
+
+    #[test]
+    fn lock_for_makes_its_folder_and_gives_up_when_held() {
+        let d = dir("lock-for");
+        let p = d.join("deeper").join("signal.lock");
+        let held = lock_for(&p, Duration::from_millis(200)).expect("a lock in a new folder");
+        let t = std::time::Instant::now();
+        assert!(lock_for(&p, Duration::from_millis(150)).is_none());
+        assert!(t.elapsed() >= Duration::from_millis(150));
+        drop(held);
+        assert!(lock_for(&p, Duration::from_millis(200)).is_some());
+    }
+
+    #[test]
+    fn json_read_with_a_bom() {
+        let d = dir("read");
+        let p = d.join("x.json");
+        fs::write(&p, b"\xEF\xBB\xBF{\"id\":\"a\"}").unwrap();
+        assert_eq!(read_json(&p, Flavour::Core).unwrap()["id"], "a");
+        assert!(read_json(&d.join("missing.json"), Flavour::Core).is_none());
+    }
+}

@@ -1,0 +1,83 @@
+{
+  "about": "docs/skin-pack.md, 'A pack as a .zip': what packzip::import (native/overlay/src/packzip.rs) makes of a zip - packs that import (junk skipped silently, the rest listed as left out), and each way a zip or pack is refused, with the exact text. Written by hand: no PowerShell reads a skin pack zip, so no generator makes it (tests/vectors/common.ps1, NvHandMade); cargo test in native/overlay runs it. Synthetic packs only. A case's zip: `pack` adds the minimal pack of skin-manifest.json's base (skin.json, moods/idle and ready; id and version 0.1.0) with options prefix (its wrapper folder), prefixHex (more name bytes after it), id, skin (keys laid on skin.json, null drops one), content (file -> content, null drops it), upper and backslash (the names' form), and, for every entry of the pack, the entry options below; `entries` adds more, each with name or nameHex, content, repeat (n copies, {i} in the name is the count), nameLen (the name padded with x to this many bytes). Entry options: method (stored, deflate or a number - a number other than 0 and 8 keeps the data as it is), flags, madeBy, mode (unix mode, in the high half of the attributes), descriptor (sig or nosig: a data descriptor after the data), localName and localSuffix (the local header's name differs), badCrc, usize and csize (the sizes both headers state). `content` is {png:[w,h]}, {bytes:n}, {text:t}, {regexes:n} (a moodmap of n regexes), or any other JSON value, written as pretty JSON. Zip-wide: comment, trailing (bytes after the comment), eocd (end record fields disk, cdDisk, onDisk, entries, cdSize, cdOffset: a number, or {add:n}), zip64Locator, and raw (the whole file as a content). `have` is what data/skins/ holds first: pack (a pack folder of that id), extra (more files in it), file (a plain file of that name). `replace` is the answer to the replace question. `expect`: outcome (imported, refused, exists) and the keys named; an imported case that names no skipped, skippedCount or notes expects none; {skins} in an error is the data folder's skins path.",
+  "cases": [
+    {"name": "ok: minimal pack at the root, stored", "zip": {"pack": {}}, "expect": {"outcome": "imported", "id": "mini", "name": "Mini", "version": "0.1.0", "replaced": ""}},
+    {"name": "ok: full pack in a wrapper, deflate", "zip": {"pack": {"prefix": "mini/", "method": "deflate"}, "entries": [
+      {"name": "mini/lines.json", "method": "deflate", "content": {"events": [{"id": "done", "killer": ["Done."]}]}},
+      {"name": "mini/moodmap.json", "method": "deflate", "content": {"phrases": [{"mood": "angry", "match": ["Stop"]}]}},
+      {"name": "mini/voice.md", "method": "deflate", "content": {"text": "A voice.\n"}},
+      {"name": "mini/LICENSE", "method": "deflate", "content": {"text": "MIT\n"}},
+      {"name": "mini/NOTICE", "method": "deflate", "content": {"text": "Notice.\n"}},
+      {"name": "mini/stills/tray.png", "method": "deflate", "content": {"png": [64, 64]}}
+    ]}, "expect": {"outcome": "imported", "id": "mini"}},
+    {"name": "ok: root at depth 2", "zip": {"pack": {"prefix": "a/b/"}}, "expect": {"outcome": "imported", "id": "mini"}},
+    {"name": "ok: macOS __MACOSX, ._skin.json and .DS_Store skipped silently", "zip": {"pack": {"prefix": "mini/"}, "entries": [
+      {"name": "__MACOSX/mini/._skin.json", "content": {"bytes": 8}},
+      {"name": "mini/.DS_Store", "content": {"bytes": 8}},
+      {"name": "__MACOSX/._mini", "content": {"bytes": 8}}
+    ]}, "expect": {"outcome": "imported", "id": "mini"}},
+    {"name": "ok: Thumbs.db and desktop.ini skipped silently", "zip": {"pack": {"prefix": "mini/"}, "entries": [
+      {"name": "mini/Thumbs.db", "content": {"bytes": 8}},
+      {"name": "mini/moods/desktop.ini", "content": {"bytes": 8}},
+      {"name": "Desktop.ini", "content": {"bytes": 8}}
+    ]}, "expect": {"outcome": "imported", "id": "mini"}},
+    {"name": "ok: a working copy zipped: .git silent, README.md, drafts/a.txt and moods/idle.webm left out", "zip": {"pack": {"prefix": "mini/"}, "entries": [
+      {"name": "mini/.git/config", "content": {"text": "[core]"}},
+      {"name": "mini/README.md", "content": {"text": "hello"}},
+      {"name": "mini/drafts/a.txt", "content": {"text": "draft"}},
+      {"name": "mini/moods/idle.webm", "content": {"bytes": 64}}
+    ]}, "expect": {"outcome": "imported", "id": "mini", "skipped": ["mini/README.md", "mini/drafts/a.txt", "mini/moods/idle.webm"], "skippedCount": 3}},
+    {"name": "ok: backslashes and mixed-case names", "zip": {"pack": {"prefix": "Pack\\", "backslash": true, "upper": true}}, "expect": {"outcome": "imported", "id": "mini"}},
+    {"name": "ok: a UTF-8 Korean wrapper with bit 11", "zip": {"pack": {"prefix": "스킨/", "flags": 2048}}, "expect": {"outcome": "imported", "id": "mini"}},
+    {"name": "ok: a wrapper in CP949 bytes, no bit 11", "zip": {"pack": {"prefixHex": "bdbac5b02f"}}, "expect": {"outcome": "imported", "id": "mini"}},
+    {"name": "ok: a wrapper in CP437 bytes, no bit 11", "zip": {"pack": {"prefixHex": "636166822f"}}, "expect": {"outcome": "imported", "id": "mini"}},
+    {"name": "ok: a data descriptor with its signature", "zip": {"pack": {"method": "deflate", "descriptor": "sig"}}, "expect": {"outcome": "imported", "id": "mini"}},
+    {"name": "ok: a data descriptor without its signature", "zip": {"pack": {"method": "deflate", "descriptor": "nosig"}}, "expect": {"outcome": "imported", "id": "mini"}},
+    {"name": "ok: directory entries", "zip": {"pack": {"prefix": "mini/"}, "entries": [
+      {"name": "mini/"}, {"name": "mini/moods/"}, {"name": "mini/stills/"}
+    ]}, "expect": {"outcome": "imported", "id": "mini"}},
+    {"name": "ok: a broken lines.json gives a note", "zip": {"pack": {}, "entries": [
+      {"name": "lines.json", "content": {"text": "{\"events\": ["}}
+    ]}, "expect": {"outcome": "imported", "id": "mini", "notes": ["skin mini: lines.json: does not parse: EOF while parsing a list at line 1 column 12; using the default lines"]}},
+    {"name": "ok: a bad moodmap regex gives a note", "zip": {"pack": {}, "entries": [
+      {"name": "moodmap.json", "content": {"phrases": [{"mood": "angry", "regex": ["(xyzzy"]}]}}
+    ]}, "expect": {"outcome": "imported", "id": "mini", "notes": ["skin mini: moodmap.json: a regex for angry does not compile: unclosed group; skipped"]}},
+    {"name": "ok: made by unix (3), mode 0o100644", "zip": {"pack": {"madeBy": 798, "mode": 33188}}, "expect": {"outcome": "imported", "id": "mini"}},
+    {"name": "not a zip", "zip": {"raw": {"bytes": 100}}, "expect": {"outcome": "refused", "help": true, "error": "This file is not a .zip, or it is damaged."}},
+    {"name": "an empty file", "zip": {"raw": {"bytes": 0}}, "expect": {"outcome": "refused", "help": true, "error": "This file is not a .zip, or it is damaged."}},
+    {"name": "trailing bytes after the comment", "zip": {"pack": {}, "trailing": 5}, "expect": {"outcome": "refused", "help": true, "error": "This file is not a .zip, or it is damaged."}},
+    {"name": "split", "zip": {"pack": {}, "eocd": {"disk": 1}}, "expect": {"outcome": "refused", "help": true, "error": "This .zip is split into parts. Join it into one .zip first."}},
+    {"name": "a ZIP64 locator", "zip": {"pack": {}, "zip64Locator": true}, "expect": {"outcome": "refused", "help": true, "error": "This .zip is ZIP64, made for archives over 4 GB; a skin pack is far smaller. Zip the pack folder alone."}},
+    {"name": "a size of 0xFFFFFFFF", "zip": {"pack": {"usize": 4294967295}}, "expect": {"outcome": "refused", "help": true, "error": "This .zip is ZIP64, made for archives over 4 GB; a skin pack is far smaller. Zip the pack folder alone."}},
+    {"name": "4,097 entries", "zip": {"entries": [{"name": "junk/{i}.txt", "repeat": 4097}]}, "expect": {"outcome": "refused", "help": true, "error": "The .zip holds more than 4,096 entries. Zip the pack folder alone."}},
+    {"name": "encrypted", "zip": {"pack": {"flags": 1}}, "expect": {"outcome": "refused", "help": true, "error": "skin.json is password-protected. Zip the pack again without a password."}},
+    {"name": "Deflate64", "zip": {"pack": {"method": 9}}, "expect": {"outcome": "refused", "help": true, "error": "skin.json is packed with Deflate64, which import does not read. Zip the pack folder again with Deflate (Windows: right-click > Compress to ZIP file; 7-Zip: method Deflate)."}},
+    {"name": "method 14", "zip": {"pack": {"method": 14}}, "expect": {"outcome": "refused", "help": true, "error": "skin.json is packed with method 14; import reads only Stored and Deflate. Zip the pack folder again with Deflate."}},
+    {"name": "no skin.json", "zip": {"entries": [{"name": "readme.txt", "content": {"text": "hi"}}]}, "expect": {"outcome": "refused", "help": true, "error": "No skin.json in this .zip. A pack's .zip holds skin.json, with moods\\ beside it."}},
+    {"name": "two skin.json", "zip": {"pack": {}, "entries": [{"name": "other/skin.json", "content": {"text": "{}"}}]}, "expect": {"outcome": "refused", "help": true, "error": "This .zip holds more than one pack (skin.json and other/skin.json). Import one pack per .zip."}},
+    {"name": "moods/idle.png twice, by case", "zip": {"pack": {}, "entries": [{"name": "Moods/IDLE.png", "content": {"bytes": 10}}]}, "expect": {"outcome": "refused", "help": true, "error": "The .zip holds moods/idle.png twice."}},
+    {"name": "the local header's name differs", "zip": {"pack": {"localSuffix": "x"}}, "expect": {"outcome": "refused", "help": true, "error": "The .zip is damaged: skin.json does not match its entry. Zip the pack folder again."}},
+    {"name": "a bad CRC", "zip": {"pack": {"badCrc": true}}, "expect": {"outcome": "refused", "help": true, "error": "The .zip is damaged: skin.json fails its checksum. Zip the pack folder again."}},
+    {"name": "inflates past its size", "zip": {"pack": {"method": "deflate", "usize": 10}}, "expect": {"outcome": "refused", "help": true, "error": "The .zip is damaged: skin.json is not the size its entry says. Zip the pack folder again."}},
+    {"name": "moods/idle.json of 65,537 bytes", "zip": {"pack": {"content": {"moods/idle.json": {"bytes": 65537}}}}, "expect": {"outcome": "refused", "help": true, "error": "moods/idle.json is over 64 KB, the most import takes for it."}},
+    {"name": "overlapping entries", "zip": {"pack": {"usize": 5000, "csize": 5000}}, "expect": {"outcome": "refused", "help": true, "error": "The .zip is damaged: its entries overlap. Zip the pack folder again."}},
+    {"name": "a symlink skin.json", "zip": {"pack": {"madeBy": 798, "mode": 41471}}, "expect": {"outcome": "refused", "help": true, "error": "skin.json is a link, not a file. Zip the pack's real files."}},
+    {"name": "the id default", "zip": {"pack": {"id": "default"}}, "expect": {"outcome": "refused", "help": true, "error": "This pack has the built-in Default's id. To start a pack of your own, export Default as a new pack (Settings > Skin > Export pack in the overlay, or \"Skin pack: export as a .zip...\" in VS Code)."}},
+    {"name": "the id My Pack", "zip": {"pack": {"id": "My Pack"}}, "expect": {"outcome": "refused", "help": true, "error": "This pack does not load: skin.json: id must be [a-z0-9-]+. The pack's author needs to fix that file."}},
+    {"name": "the id con", "zip": {"pack": {"id": "con"}}, "expect": {"outcome": "refused", "help": true, "error": "skin.json's id con is a name Windows keeps for devices. Pick another id."}},
+    {"name": "moods without idle: a load error", "zip": {"pack": {"skin": {"moods": ["ready"], "fallback": null}}}, "expect": {"outcome": "refused", "help": true, "error": "This pack does not load: skin.json: moods must list idle, and ready unless fallback.ready is idle. The pack's author needs to fix that file."}},
+    {"name": "a stored entry whose csize is not its usize", "zip": {"pack": {"usize": 5}}, "expect": {"outcome": "refused", "help": true, "error": "The .zip is damaged: skin.json is not the size its entry says. Zip the pack folder again."}},
+    {"name": "a pack there already, no replace: exists", "zip": {"pack": {}}, "have": {"pack": "mini"}, "expect": {"outcome": "exists", "id": "mini", "oldName": "Mini"}},
+    {"name": "a pack there with a .git: a working folder", "zip": {"pack": {}}, "have": {"pack": "mini", "extra": [".git/config"]}, "replace": true, "expect": {"outcome": "refused", "help": false, "error": "{skins}\\mini holds .git\\, which a pack does not hold, so it looks like an author's working folder. Import will not replace it: rename or move that folder, then import again."}},
+    {"name": "a central directory over 4 MiB: 70 junk entries with 60,000-byte names", "zip": {"entries": [{"name": ".junk{i}", "nameLen": 60000, "repeat": 70}]}, "expect": {"outcome": "refused", "help": true, "error": "The .zip's list of entries is over 4 MB. Zip the pack folder alone."}},
+    {"name": "the directory does not end at the end record", "zip": {"pack": {}, "eocd": {"cdOffset": {"add": 1}}}, "expect": {"outcome": "refused", "help": true, "error": "The .zip is damaged: its entry list does not read. Zip the pack folder again."}},
+    {"name": "an id of 65 characters", "zip": {"pack": {"id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}, "expect": {"outcome": "refused", "help": true, "error": "skin.json's id is longer than 64 characters; import takes ids of up to 64."}},
+    {"name": "the id lpt0", "zip": {"pack": {"id": "lpt0"}}, "expect": {"outcome": "refused", "help": true, "error": "skin.json's id lpt0 is a name Windows keeps for devices. Pick another id."}},
+    {"name": "a file named like the id", "zip": {"pack": {}}, "have": {"file": "mini"}, "replace": true, "expect": {"outcome": "refused", "help": false, "error": "{skins}\\mini is a file, not a pack folder. Move it away and import again."}},
+    {"name": "moodmap.json of 65,537 bytes", "zip": {"pack": {}, "entries": [{"name": "moodmap.json", "content": {"bytes": 65537}}]}, "expect": {"outcome": "refused", "help": true, "error": "moodmap.json is over 64 KB, the most import takes for it."}},
+    {"name": "ok: a moodmap of 300 regexes gives the over-256 note", "zip": {"pack": {}, "entries": [{"name": "moodmap.json", "content": {"regexes": 300}}]}, "expect": {"outcome": "imported", "id": "mini", "notes": ["skin mini: moodmap.json: over 256 regexes; the rest skipped"]}},
+    {"name": "ok: a name with a newline and U+202E comes back cleaned", "zip": {"pack": {"skin": {"name": "Evil\nName\u202eX"}}}, "expect": {"outcome": "imported", "id": "mini", "name": "Evil?Name?X"}},
+    {"name": "a pack of format 2: a newer Mk5 reads it", "zip": {"pack": {"skin": {"format": 2}}}, "expect": {"outcome": "refused", "help": true, "error": "This pack is made for a newer skin pack format (2); this overlay reads 1. Update Mk5 (Chat Manager: Install terminal commands), then import again."}},
+    {"name": "a pack of format \"2.0\": a newer Mk5 reads it", "zip": {"pack": {"skin": {"format": "2.0"}}}, "expect": {"outcome": "refused", "help": true, "error": "This pack is made for a newer skin pack format (2); this overlay reads 1. Update Mk5 (Chat Manager: Install terminal commands), then import again."}}
+  ]
+}

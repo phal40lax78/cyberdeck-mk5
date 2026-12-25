@@ -1,0 +1,1564 @@
+{
+  "about": "overlay-cmd's verbs as the PowerShell host takes them: each line's stamp, verb and words (Receive-ChatOverlayCommands, Test-ChatOverlayVerbArg), and per pass the stretch of Invoke-ChatOverlayCycle from Invoke-ChatOverlayAutoVerbs to the commands' prune, cut from its text, with Update-ChatOverlayCommands and the hotkey's Send-ChatOverlayPanelVerb after; in Korea Standard Time, now 2026-10-28T01:10:00Z where a case gives none; the row menu's archive, read, unread, snooze and unsnooze, and the Slint console's continue, are the Rust host's own, with no PowerShell twin, so their cases are answers Test-ChatOverlayVerbArg would refuse",
+  "cases": [
+    {
+      "name": "lines: Get-ChatqStamp's 7 digits and the panel's 6, Z",
+      "input": {
+        "kind": "lines",
+        "now": "2026-10-28T01:10:00Z",
+        "text": "2026-10-28T01:09:59.1234567Z stop\n2026-10-28T01:09:59.123456Z lock\n2026-10-28T01:09:59Z show\n2026-10-28T01:09Z hide\n"
+      },
+      "expect": ["stop", "lock", "show", "hide"]
+    },
+    {
+      "name": "lines: offsets, a fraction with one",
+      "input": {
+        "kind": "lines",
+        "now": "2026-10-28T01:10:00Z",
+        "text": "2026-10-28T10:09:59+09:00 a\n2026-10-27T20:09:59-05:00 b\n2026-10-28T10:09:59.5+09:00 c\n2026-10-28T01:09:59-00:00 d\n2026-10-28T10:04:59+09:00 e\n"
+      },
+      "expect": ["a", "b", "c", "d"]
+    },
+    {
+      "name": "lines: offsets with no colon, or hours alone",
+      "input": {
+        "kind": "lines",
+        "now": "2026-10-28T01:10:00Z",
+        "text": "2026-10-28T10:09:59+0900 a\n2026-10-28T10:09:59+09 b\n2026-10-28T10:04:59+0900 c\n"
+      },
+      "expect": ["a", "b"]
+    },
+    {
+      "name": "lines: a stamp with no zone is UTC, not local",
+      "input": {
+        "kind": "lines",
+        "now": "2026-10-28T01:10:00Z",
+        "text": "2026-10-28T01:09:00 utc\n2026-10-28T01:04:00 old\n2026-10-28T10:09:00 later\n2026-10-28T01:09 minutes\n"
+      },
+      "expect": ["utc", "later", "minutes"]
+    },
+    {
+      "name": "lines: a date alone is midnight UTC",
+      "input": {
+        "kind": "lines",
+        "now": "2026-10-28T00:03:00Z",
+        "text": "2026-10-28 a\n2026-10-27 b\n2026-10-29 c\n"
+      },
+      "expect": ["a", "c"]
+    },
+    {
+      "name": "lines: the 5 minutes: on the cut kept, a tick before it dropped, the future kept",
+      "input": {
+        "kind": "lines",
+        "now": "2026-10-28T01:10:00Z",
+        "text": "2026-10-28T01:05:00Z a\n2026-10-28T01:04:59.9999999Z b\n2026-10-28T01:05:00.0000001Z c\n2027-01-01T00:00:00Z d\n2026-10-28T01:05:00.000Z e\n"
+      },
+      "expect": ["a", "c", "d", "e"]
+    },
+    {
+      "name": "lines: stamps that do not read",
+      "input": {
+        "kind": "lines",
+        "now": "2026-10-28T01:10:00Z",
+        "text": "not-a-date a\n2026-02-30T01:09:00Z b\n2026-10-28T24:00:00Z c\n2026-10-28T01:09:00.Z d\n2026-10-28T1:09:00Z e\n2026-10-28T01:09:00ZZ f\n20261028T010900Z g\n-5 h\n"
+      },
+      "expect": []
+    },
+    {
+      "name": "lines: lower-case t and z",
+      "input": {
+        "kind": "lines",
+        "now": "2026-10-28T01:10:00Z",
+        "text": "2026-10-28t01:09:00z a\n2026-10-28T01:09:00z b\n"
+      },
+      "expect": ["a", "b"]
+    },
+    {
+      "name": "lines: one-digit month and day",
+      "input": {
+        "kind": "lines",
+        "now": "2026-10-08T01:10:00Z",
+        "text": "2026-10-8T01:09:00Z a\n2026-10-08T01:09:00Z b\n"
+      },
+      "expect": ["a", "b"]
+    },
+    {
+      "name": "lines: an offset past 14 hours, a comma before the fraction",
+      "input": {
+        "kind": "lines",
+        "now": "2026-10-28T01:10:00Z",
+        "text": "2026-10-28T16:09:00+15:00 a\n2026-10-28T01:09:00,5Z b\n"
+      },
+      "expectByEdition": {"Desktop": ["a"], "Core": ["b"]}
+    },
+    {
+      "name": "lines: a verb in any case; words in one",
+      "input": {
+        "kind": "lines",
+        "now": "2026-10-28T01:10:00Z",
+        "text": "2026-10-28T01:09:59Z Stop\n2026-10-28T01:09:59Z STOP\n2026-10-28T01:09:59Z Delete s:a\n2026-10-28T01:09:59Z delete S:A\n2026-10-28T01:09:59Z Ask-Go\n2026-10-28T01:09:59Z Ask-Go k1\n2026-10-28T01:09:59Z ask-go K1,k2\n2026-10-28T01:09:59Z Config theme dark\n"
+      },
+      "expect": ["Stop", "STOP", "delete S:A", "Ask-Go", "ask-go K1,k2"]
+    },
+    {
+      "name": "lines: white space: tabs, ideographic and no-break spaces, runs of them",
+      "input": {
+        "kind": "lines",
+        "now": "2026-10-28T01:10:00Z",
+        "text": "2026-10-28T01:09:59Z\tlock\t\n2026-10-28T01:09:59Z\u3000config\u3000theme\u00a0\u00a0dark\u3000\n2026-10-28T01:09:59Z   delete    s:abc   \n2026-10-28T01:09:59Z opened\ts:a  0\t front\n"
+      },
+      "expect": ["lock", "config theme dark", "delete s:abc", "opened s:a 0 front"]
+    },
+    {
+      "name": "lines: line ends: CRLF, a lone CR, blank lines, a byte-order mark, none at the end",
+      "input": {
+        "kind": "lines",
+        "now": "2026-10-28T01:10:00Z",
+        "text": "\ufeff2026-10-28T01:09:59Z lock\r\n2026-10-28T01:09:59Z show\r2026-10-28T01:09:59Z hide\n\n\r\n2026-10-28T01:09:59Z toggle"
+      },
+      "expect": ["lock", "show", "hide", "toggle"]
+    },
+    {
+      "name": "lines: words on a verb that takes none drop the line; disguise on and off are none",
+      "input": {
+        "kind": "lines",
+        "now": "2026-10-28T01:10:00Z",
+        "text": "2026-10-28T01:09:59Z stop now\n2026-10-28T01:09:59Z lock x\n2026-10-28T01:09:59Z disguise on\n2026-10-28T01:09:59Z disguise off\n2026-10-28T01:09:59Z disguise\n2026-10-28T01:09:59Z restart  \n"
+      },
+      "expect": ["disguise", "restart"]
+    },
+    {
+      "name": "lines: verbs of no kind are read; a verb is letters and dashes alone",
+      "input": {
+        "kind": "lines",
+        "now": "2026-10-28T01:10:00Z",
+        "text": "2026-10-28T01:09:59Z frobnicate\n2026-10-28T01:09:59Z x-y-\n2026-10-28T01:09:59Z -\n2026-10-28T01:09:59Z a1\n2026-10-28T01:09:59Z under_score\n2026-10-28T01:09:59Z stop!\n2026-10-28T01:09:59Z 2026-10-28T01:09:59Z stop\n"
+      },
+      "expect": ["frobnicate", "x-y-", "-"]
+    },
+    {
+      "name": "lines: a Kelvin sign and a dotted I are letters, a dotless i is not",
+      "input": {
+        "kind": "lines",
+        "now": "2026-10-28T01:10:00Z",
+        "text": "2026-10-28T01:09:59Z loc\u212a\n2026-10-28T01:09:59Z \u0130\n2026-10-28T01:09:59Z \u0131\n2026-10-28T01:09:59Z as\u212a-go k1\n"
+      },
+      "expect": ["loc\u212a", "\u0130"]
+    },
+    {
+      "name": "lines: no verb, or a line that starts with white space",
+      "input": {
+        "kind": "lines",
+        "now": "2026-10-28T01:10:00Z",
+        "text": "2026-10-28T01:09:59Z\n2026-10-28T01:09:59Z   \n 2026-10-28T01:09:59Z lock\n\n"
+      },
+      "expect": []
+    },
+    {
+      "name": "lines: the panel's clicks with their words",
+      "input": {
+        "kind": "lines",
+        "now": "2026-10-28T01:10:00Z",
+        "text": "2026-10-28T01:09:59Z opened s:a 0 front\n2026-10-28T01:09:59Z opened s:a -1\n2026-10-28T01:09:59Z opened s:a late\n2026-10-28T01:09:59Z opened s:a 0 Front\n2026-10-28T01:09:59Z delete c:1\n2026-10-28T01:09:59Z card j:x.y\n2026-10-28T01:09:59Z reload-answer 12:ab later\n2026-10-28T01:09:59Z auto-chip s:a dont\n2026-10-28T01:09:59Z config opacity 0.85\n2026-10-28T01:09:59Z config maxRows 12\n2026-10-28T01:09:59Z config recent 3\n2026-10-28T01:09:59Z config theme Dark\n2026-10-28T01:09:59Z ask-leave k_1,k-2\n2026-10-28T01:09:59Z ask-go k1 k2\n"
+      },
+      "expect": [
+        "opened s:a 0 front",
+        "opened s:a -1",
+        "opened s:a late",
+        "delete c:1",
+        "card j:x.y",
+        "reload-answer 12:ab later",
+        "auto-chip s:a dont",
+        "config opacity 0.85",
+        "config maxRows 12",
+        "config recent 3",
+        "ask-leave k_1,k-2"
+      ]
+    },
+    {
+      "name": "lines: skin with an id passes, with two words is dropped",
+      "input": {
+        "kind": "lines",
+        "now": "2026-10-28T01:10:00Z",
+        "text": "2026-10-28T01:09:59Z skin my-pack\n2026-10-28T01:09:59Z skin My Pack\n2026-10-28T01:09:59Z skin\n"
+      },
+      "expect": ["skin my-pack", "skin"]
+    },
+    {
+      "name": "lines: the row menu's clicks with their words",
+      "input": {
+        "kind": "lines",
+        "now": "2026-10-28T01:10:00Z",
+        "text": "2026-10-28T01:09:59Z archive s:a\n2026-10-28T01:09:59Z read recent:x\n2026-10-28T01:09:59Z unread s:a\n2026-10-28T01:09:59Z snooze s:a tomorrow\n2026-10-28T01:09:59Z unsnooze s:a\n2026-10-28T01:09:59Z snooze s:a 90\n2026-10-28T01:09:59Z snooze s:a\n2026-10-28T01:09:59Z Read s:a\n2026-10-28T01:09:59Z read s:a b\n2026-10-28T01:09:59Z read\n"
+      },
+      "expect": [
+        "archive s:a",
+        "read recent:x",
+        "unread s:a",
+        "snooze s:a tomorrow",
+        "unsnooze s:a",
+        "read"
+      ]
+    },
+    {
+      "name": "lines: the Slint console's continue with its keys",
+      "input": {
+        "kind": "lines",
+        "now": "2026-10-28T01:10:00Z",
+        "text": "2026-10-28T01:09:59Z continue c:a1,c:b2\n2026-10-28T01:09:59Z continue a1_u1\n2026-10-28T01:09:59Z continue c:a1 c:b2\n2026-10-28T01:09:59Z continue\n2026-10-28T01:09:59Z Continue c:a1\n2026-10-28T01:09:59Z continue c:a\"b\n"
+      },
+      "expect": [
+        "continue c:a1,c:b2",
+        "continue a1_u1",
+        "continue"
+      ]
+    },
+    {
+      "name": "lines: an empty file",
+      "input": {"kind": "lines", "now": "2026-10-28T01:10:00Z", "text": ""},
+      "expect": []
+    },
+    {
+      "name": "lines: new lines alone",
+      "input": {"kind": "lines", "now": "2026-10-28T01:10:00Z", "text": "\n\r\n\r"},
+      "expect": []
+    },
+    {
+      "name": "arg: ask-go: keys, commas, up to 8000",
+      "input": {
+        "kind": "arg",
+        "verb": "ask-go",
+        "args": [
+          "k1",
+          "k1,k2",
+          "a_b-c",
+          ",",
+          "",
+          "k 1",
+          "k.1",
+          "K1",
+          "k1;k2",
+          {"pre": "", "fill": "a", "count": 8000},
+          {"pre": "", "fill": "a", "count": 8001}
+        ]
+      },
+      "expect": [true, true, true, true, false, false, false, true, false, true, false]
+    },
+    {
+      "name": "arg: ask-leave as ask-go",
+      "input": {
+        "kind": "arg",
+        "verb": "ask-leave",
+        "args": ["k1,,k2", ",k", "x:y", {"pre": "", "fill": "z", "count": 7999}]
+      },
+      "expect": [true, true, false, true]
+    },
+    {
+      "name": "arg: a verb is its case",
+      "input": {"kind": "arg", "verb": "Ask-Go", "args": ["k1"]},
+      "expect": [false]
+    },
+    {
+      "name": "arg: opened: an exit code and how it looks, or a word",
+      "input": {
+        "kind": "arg",
+        "verb": "opened",
+        "args": [
+          "s:a 0",
+          "s:a -12345 front",
+          "s:a 123456",
+          "s:a 0 Front",
+          "s:a nostart",
+          "s:a behind",
+          "s:a late",
+          "s:a",
+          "s:a -",
+          "s:a 0 ",
+          "s:a 1 looking",
+          "s:a 1 none",
+          "s:a --1",
+          "s:a +1",
+          "s:a 1 behind",
+          "s:a later",
+          "a b 1",
+          "0"
+        ]
+      },
+      "expect": [
+        true,
+        true,
+        false,
+        false,
+        true,
+        true,
+        true,
+        false,
+        false,
+        false,
+        true,
+        true,
+        false,
+        false,
+        true,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "name": "arg: delete: a key up to 400",
+      "input": {
+        "kind": "arg",
+        "verb": "delete",
+        "args": [
+          "s:a",
+          "S:A",
+          "recent:x",
+          "a.b_c-d:e",
+          "",
+          "s:a b",
+          "s/a",
+          "s:a\"b",
+          "s:a\t",
+          {"pre": "s:", "fill": "x", "count": 398},
+          {"pre": "s:", "fill": "x", "count": 399}
+        ]
+      },
+      "expect": [true, true, true, true, false, false, false, false, false, true, false]
+    },
+    {
+      "name": "arg: card as delete, and the pages of earlier talk",
+      "input": {"kind": "arg", "verb": "card", "args": ["j:1", "c:2 3", "c:2 999", "c:2 1234", "c:2 x", "c:2 ", "c:2 1 2"]},
+      "expect": [true, true, true, false, false, false, false]
+    },
+    {
+      "name": "arg: skin: a pack's id",
+      "input": {"kind": "arg", "verb": "skin", "args": ["my-pack", "a b", "My.Pack", ""]},
+      "expect": [true, false, true, false]
+    },
+    {
+      "name": "arg: archive, read, unread and unsnooze as delete",
+      "input": {
+        "kind": "arg",
+        "verb": "archive",
+        "args": ["s:a", "recent:x", "", "s:a b", "s:a\"b", {"pre": "s:", "fill": "x", "count": 398}, {"pre": "s:", "fill": "x", "count": 399}]
+      },
+      "expect": [true, true, false, false, false, true, false]
+    },
+    {
+      "name": "arg: read as delete",
+      "input": {"kind": "arg", "verb": "read", "args": ["s:a", "c:2 3", ""]},
+      "expect": [true, false, false]
+    },
+    {
+      "name": "arg: unread as delete",
+      "input": {"kind": "arg", "verb": "unread", "args": ["s:a", "c:2 3", ""]},
+      "expect": [true, false, false]
+    },
+    {
+      "name": "arg: unsnooze as delete",
+      "input": {"kind": "arg", "verb": "unsnooze", "args": ["s:a", "c:2 3", ""]},
+      "expect": [true, false, false]
+    },
+    {
+      "name": "arg: continue: row keys and ask keys, comma-joined, 1 to 8000",
+      "input": {
+        "kind": "arg",
+        "verb": "continue",
+        "args": [
+          "c:a1,c:b2",
+          "a1_u1,a2_12345",
+          "c:a1 c:b2",
+          "c:a\"b",
+          "",
+          {"pre": "", "fill": "a", "count": 8000},
+          {"pre": "", "fill": "a", "count": 8001}
+        ]
+      },
+      "expect": [true, true, false, false, false, true, false]
+    },
+    {
+      "name": "arg: snooze: a key and 1h, 4h or tomorrow",
+      "input": {
+        "kind": "arg",
+        "verb": "snooze",
+        "args": [
+          "s:a 1h",
+          "s:a 4h",
+          "recent:x tomorrow",
+          "s:a 2h",
+          "s:a 60",
+          "s:a 1H",
+          "s:a Tomorrow",
+          "s:a tomorrow 1h",
+          "s:a",
+          "1h",
+          "",
+          "s:a\"b 1h",
+          {"pre": "s:", "fill": "x", "count": 398},
+          {"pre": "s:", "fill": "x", "count": 399}
+        ]
+      },
+      "expect": [true, true, true, false, false, false, false, false, false, false, false, false, false, false]
+    },
+    {
+      "name": "arg: not these verbs in another case",
+      "input": {"kind": "arg", "verb": "Read", "args": ["s:a"]},
+      "expect": [false]
+    },
+    {
+      "name": "arg: reload-answer: a key and reload or later",
+      "input": {
+        "kind": "arg",
+        "verb": "reload-answer",
+        "args": ["12:a later", "12:a reload", "12:a", "12:a Later", "12:a later x", " later"]
+      },
+      "expect": [true, true, false, false, false, false]
+    },
+    {
+      "name": "arg: auto-chip: a key and dont or continue",
+      "input": {"kind": "arg", "verb": "auto-chip", "args": ["s:a dont", "s:a continue", "s:a do", "s:a"]},
+      "expect": [true, true, false, false]
+    },
+    {
+      "name": "arg: config: four settings and their values",
+      "input": {
+        "kind": "arg",
+        "verb": "config",
+        "args": [
+          "opacity 0.85",
+          "opacity 1.2.3",
+          "opacity 0.85555",
+          "opacity .",
+          "opacity",
+          "maxRows 12",
+          "maxRows 123",
+          "maxRows x",
+          "theme dark",
+          "theme light",
+          "theme system",
+          "theme blue",
+          "recent 3",
+          "recent 03",
+          "Opacity 1",
+          "width 300",
+          "theme dark "
+        ]
+      },
+      "expect": [
+        true,
+        true,
+        false,
+        true,
+        false,
+        true,
+        false,
+        false,
+        true,
+        true,
+        true,
+        false,
+        true,
+        true,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "name": "arg: config: hudSize the menu's four, animations on, off or windows",
+      "input": {
+        "kind": "arg",
+        "verb": "config",
+        "args": [
+          "hudSize 50",
+          "hudSize 100",
+          "hudSize 150",
+          "hudSize 200",
+          "hudSize 120",
+          "hudSize 0150",
+          "hudsize 150",
+          "animations on",
+          "animations off",
+          "animations windows",
+          "animations On",
+          "animations yes",
+          "animations"
+        ]
+      },
+      "expect": [true, true, true, true, false, false, false, true, true, true, false, false, false]
+    },
+    {
+      "name": "arg: config: panelLines on or off",
+      "input": {
+        "kind": "arg",
+        "verb": "config",
+        "args": [
+          "panelLines on",
+          "panelLines off",
+          "panelLines On",
+          "panelLines yes",
+          "panelLines",
+          "panellines on"
+        ]
+      },
+      "expect": [true, true, false, false, false, false]
+    },
+    {
+      "name": "arg: config: characterSize the menu's four",
+      "input": {
+        "kind": "arg",
+        "verb": "config",
+        "args": [
+          "characterSize 50",
+          "characterSize 100",
+          "characterSize 150",
+          "characterSize 200",
+          "characterSize 120",
+          "characterSize 0150",
+          "charactersize 150"
+        ]
+      },
+      "expect": [true, true, true, true, false, false, false]
+    },
+    {
+      "name": "arg: no other verb takes any",
+      "input": {"kind": "arg", "verb": "stop", "args": ["now", ""]},
+      "expect": [false, false]
+    },
+    {
+      "name": "arg: not lock",
+      "input": {"kind": "arg", "verb": "lock", "args": ["x"]},
+      "expect": [false]
+    },
+    {
+      "name": "arg: not disguise",
+      "input": {"kind": "arg", "verb": "disguise", "args": ["on", "off"]},
+      "expect": [false, false]
+    },
+    {
+      "name": "arg: not a verb in another case",
+      "input": {"kind": "arg", "verb": "Config", "args": ["theme dark"]},
+      "expect": [false]
+    },
+    {
+      "name": "passes: the panel's verbs by id from 1, at the pass's now",
+      "input": {
+        "kind": "passes",
+        "passes": [
+          {"now": "2026-10-28T01:10:00Z", "verbs": ["lock", "show"]},
+          {"now": "2026-10-28T01:10:02.5Z", "verbs": ["hide"]},
+          {"now": "2026-10-28T01:10:04Z", "verbs": []}
+        ]
+      },
+      "expect": [
+        {
+          "read": ["lock", "show"],
+          "stop": false,
+          "restart": false,
+          "auto": null,
+          "set": null,
+          "reload": false,
+          "refresh": false,
+          "ask": null,
+          "commands": [
+            {"id": 1, "verb": "lock", "at": 1793149800000},
+            {"id": 2, "verb": "show", "at": 1793149800000}
+          ],
+          "after": [
+            {"id": 1, "verb": "lock", "at": 1793149800000},
+            {"id": 2, "verb": "show", "at": 1793149800000}
+          ],
+          "passNow": false
+        },
+        {
+          "read": ["hide"],
+          "stop": false,
+          "restart": false,
+          "auto": null,
+          "set": null,
+          "reload": false,
+          "refresh": false,
+          "ask": null,
+          "commands": [
+            {"id": 1, "verb": "lock", "at": 1793149800000},
+            {"id": 2, "verb": "show", "at": 1793149800000},
+            {"id": 3, "verb": "hide", "at": 1793149802500}
+          ],
+          "after": [
+            {"id": 1, "verb": "lock", "at": 1793149800000},
+            {"id": 2, "verb": "show", "at": 1793149800000},
+            {"id": 3, "verb": "hide", "at": 1793149802500}
+          ],
+          "passNow": false
+        },
+        {
+          "read": [],
+          "stop": false,
+          "restart": false,
+          "auto": null,
+          "set": null,
+          "reload": false,
+          "refresh": false,
+          "ask": null,
+          "commands": [
+            {"id": 1, "verb": "lock", "at": 1793149800000},
+            {"id": 2, "verb": "show", "at": 1793149800000},
+            {"id": 3, "verb": "hide", "at": 1793149802500}
+          ],
+          "after": [
+            {"id": 1, "verb": "lock", "at": 1793149800000},
+            {"id": 2, "verb": "show", "at": 1793149800000},
+            {"id": 3, "verb": "hide", "at": 1793149802500}
+          ],
+          "passNow": false
+        }
+      ]
+    },
+    {
+      "name": "passes: the host's own and the clicks are not the panel's; a bare delete is",
+      "input": {
+        "kind": "passes",
+        "passes": [
+          {
+            "now": "2026-10-28T01:10:00Z",
+            "verbs": [
+              "close",
+              "phone",
+              "crash-on",
+              "crash-off",
+              "console",
+              "console-key",
+              "console-back",
+              "console-ui",
+              "Close",
+              "delete s:a",
+              "card j:1",
+              "opened s:a 0",
+              "reload-answer 1:a later",
+              "auto-chip s:a dont",
+              "config theme light",
+              "delete",
+              "card",
+              "opened",
+              "config",
+              "lock"
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "read": [
+            "close",
+            "phone",
+            "crash-on",
+            "crash-off",
+            "console",
+            "console-key",
+            "console-back",
+            "console-ui",
+            "Close",
+            "delete s:a",
+            "card j:1",
+            "opened s:a 0",
+            "reload-answer 1:a later",
+            "auto-chip s:a dont",
+            "config theme light",
+            "delete",
+            "card",
+            "opened",
+            "config",
+            "lock"
+          ],
+          "stop": false,
+          "restart": false,
+          "auto": null,
+          "set": null,
+          "reload": false,
+          "refresh": false,
+          "ask": null,
+          "commands": [
+            {"id": 1, "verb": "delete", "at": 1793149800000},
+            {"id": 2, "verb": "card", "at": 1793149800000},
+            {"id": 3, "verb": "opened", "at": 1793149800000},
+            {"id": 4, "verb": "config", "at": 1793149800000},
+            {"id": 5, "verb": "lock", "at": 1793149800000}
+          ],
+          "after": [
+            {"id": 1, "verb": "delete", "at": 1793149800000},
+            {"id": 2, "verb": "card", "at": 1793149800000},
+            {"id": 3, "verb": "opened", "at": 1793149800000},
+            {"id": 4, "verb": "config", "at": 1793149800000},
+            {"id": 5, "verb": "lock", "at": 1793149800000}
+          ],
+          "passNow": false
+        }
+      ]
+    },
+    {
+      "name": "passes: the row menu's verbs are the host's, a bare read the panel's",
+      "input": {
+        "kind": "passes",
+        "passes": [
+          {
+            "now": "2026-10-28T01:10:00Z",
+            "verbs": [
+              "archive s:a",
+              "read s:a",
+              "unread s:a",
+              "snooze s:a 1h",
+              "unsnooze s:a",
+              "Read s:a",
+              "snooze s:a 90",
+              "read",
+              "snooze"
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "read": [
+            "archive s:a",
+            "read s:a",
+            "unread s:a",
+            "snooze s:a 1h",
+            "unsnooze s:a",
+            "read",
+            "snooze"
+          ],
+          "stop": false,
+          "restart": false,
+          "auto": null,
+          "set": null,
+          "reload": false,
+          "refresh": false,
+          "ask": null,
+          "commands": [
+            {"id": 1, "verb": "read", "at": 1793149800000},
+            {"id": 2, "verb": "snooze", "at": 1793149800000}
+          ],
+          "after": [
+            {"id": 1, "verb": "read", "at": 1793149800000},
+            {"id": 2, "verb": "snooze", "at": 1793149800000}
+          ],
+          "passNow": false
+        }
+      ]
+    },
+    {
+      "name": "passes: stop, restart, reload and refresh are taken, in any case, and not handed on",
+      "input": {
+        "kind": "passes",
+        "passes": [
+          {"now": "2026-10-28T01:10:00Z", "verbs": ["Stop", "lock"]},
+          {"now": "2026-10-28T01:10:02Z", "verbs": ["RESTART"]},
+          {"now": "2026-10-28T01:10:04Z", "verbs": ["reload", "Refresh"]},
+          {"now": "2026-10-28T01:10:06Z", "verbs": ["stop", "restart"]}
+        ]
+      },
+      "expect": [
+        {
+          "read": ["Stop", "lock"],
+          "stop": true,
+          "restart": false,
+          "auto": null,
+          "set": null,
+          "reload": false,
+          "refresh": false,
+          "ask": null,
+          "commands": [{"id": 1, "verb": "lock", "at": 1793149800000}],
+          "after": [{"id": 1, "verb": "lock", "at": 1793149800000}],
+          "passNow": false
+        },
+        {
+          "read": ["RESTART"],
+          "stop": false,
+          "restart": true,
+          "auto": null,
+          "set": null,
+          "reload": false,
+          "refresh": false,
+          "ask": null,
+          "commands": [{"id": 1, "verb": "lock", "at": 1793149800000}],
+          "after": [{"id": 1, "verb": "lock", "at": 1793149800000}],
+          "passNow": false
+        },
+        {
+          "read": ["reload", "Refresh"],
+          "stop": false,
+          "restart": false,
+          "auto": null,
+          "set": null,
+          "reload": true,
+          "refresh": true,
+          "ask": null,
+          "commands": [{"id": 1, "verb": "lock", "at": 1793149800000}],
+          "after": [{"id": 1, "verb": "lock", "at": 1793149800000}],
+          "passNow": false
+        },
+        {
+          "read": ["stop", "restart"],
+          "stop": true,
+          "restart": true,
+          "auto": null,
+          "set": null,
+          "reload": false,
+          "refresh": false,
+          "ask": null,
+          "commands": [{"id": 1, "verb": "lock", "at": 1793149800000}],
+          "after": [{"id": 1, "verb": "lock", "at": 1793149800000}],
+          "passNow": false
+        }
+      ]
+    },
+    {
+      "name": "passes: the switch: the last one set, as written past auto-, all taken out, a reload once",
+      "input": {
+        "kind": "passes",
+        "passes": [
+          {"now": "2026-10-28T01:10:00Z", "verbs": ["auto-on", "lock", "Auto-Ask"]},
+          {"now": "2026-10-28T01:10:02Z", "verbs": ["auto-off", "reload"]},
+          {"now": "2026-10-28T01:10:04Z", "verbs": ["AUTO-ON"]},
+          {"now": "2026-10-28T01:10:06Z", "verbs": ["auto-maybe"]}
+        ]
+      },
+      "expect": [
+        {
+          "read": ["auto-on", "lock", "Auto-Ask"],
+          "stop": false,
+          "restart": false,
+          "auto": "Ask",
+          "set": "Ask",
+          "reload": true,
+          "refresh": false,
+          "ask": null,
+          "commands": [{"id": 1, "verb": "lock", "at": 1793149800000}],
+          "after": [{"id": 1, "verb": "lock", "at": 1793149800000}],
+          "passNow": false
+        },
+        {
+          "read": ["auto-off", "reload"],
+          "stop": false,
+          "restart": false,
+          "auto": "off",
+          "set": "off",
+          "reload": true,
+          "refresh": false,
+          "ask": null,
+          "commands": [{"id": 1, "verb": "lock", "at": 1793149800000}],
+          "after": [{"id": 1, "verb": "lock", "at": 1793149800000}],
+          "passNow": false
+        },
+        {
+          "read": ["AUTO-ON"],
+          "stop": false,
+          "restart": false,
+          "auto": "ON",
+          "set": "ON",
+          "reload": true,
+          "refresh": false,
+          "ask": null,
+          "commands": [{"id": 1, "verb": "lock", "at": 1793149800000}],
+          "after": [{"id": 1, "verb": "lock", "at": 1793149800000}],
+          "passNow": false
+        },
+        {
+          "read": ["auto-maybe"],
+          "stop": false,
+          "restart": false,
+          "auto": null,
+          "set": null,
+          "reload": false,
+          "refresh": false,
+          "ask": null,
+          "commands": [
+            {"id": 1, "verb": "lock", "at": 1793149800000},
+            {"id": 2, "verb": "auto-maybe", "at": 1793149806000}
+          ],
+          "after": [
+            {"id": 1, "verb": "lock", "at": 1793149800000},
+            {"id": 2, "verb": "auto-maybe", "at": 1793149806000}
+          ],
+          "passNow": false
+        }
+      ]
+    },
+    {
+      "name": "passes: the reset ask: the first answer, its keys or the saved ones; the rest taken out",
+      "input": {
+        "kind": "passes",
+        "passes": [
+          {"now": "2026-10-28T01:10:00Z", "verbs": ["ask-leave k1,,k2", "ask-go", "lock"]},
+          {"now": "2026-10-28T01:10:02Z", "verbs": ["ask-go"]},
+          {"now": "2026-10-28T01:10:04Z", "verbs": ["Ask-Leave", "ask-go k9"]},
+          {"now": "2026-10-28T01:10:06Z", "verbs": ["ask-gox", "ask-", "ask-go,"]}
+        ]
+      },
+      "expect": [
+        {
+          "read": ["ask-leave k1,,k2", "ask-go", "lock"],
+          "stop": false,
+          "restart": false,
+          "auto": null,
+          "set": null,
+          "reload": false,
+          "refresh": false,
+          "ask": {"answer": "leave", "keys": ["k1", "k2"]},
+          "commands": [{"id": 1, "verb": "lock", "at": 1793149800000}],
+          "after": [{"id": 1, "verb": "lock", "at": 1793149800000}],
+          "passNow": false
+        },
+        {
+          "read": ["ask-go"],
+          "stop": false,
+          "restart": false,
+          "auto": null,
+          "set": null,
+          "reload": false,
+          "refresh": false,
+          "ask": {"answer": "continue", "keys": ["saved"]},
+          "commands": [{"id": 1, "verb": "lock", "at": 1793149800000}],
+          "after": [{"id": 1, "verb": "lock", "at": 1793149800000}],
+          "passNow": false
+        },
+        {
+          "read": ["Ask-Leave", "ask-go k9"],
+          "stop": false,
+          "restart": false,
+          "auto": null,
+          "set": null,
+          "reload": false,
+          "refresh": false,
+          "ask": {"answer": "leave", "keys": ["saved"]},
+          "commands": [{"id": 1, "verb": "lock", "at": 1793149800000}],
+          "after": [{"id": 1, "verb": "lock", "at": 1793149800000}],
+          "passNow": false
+        },
+        {
+          "read": ["ask-gox", "ask-"],
+          "stop": false,
+          "restart": false,
+          "auto": null,
+          "set": null,
+          "reload": false,
+          "refresh": false,
+          "ask": null,
+          "commands": [
+            {"id": 1, "verb": "lock", "at": 1793149800000},
+            {"id": 2, "verb": "ask-gox", "at": 1793149806000},
+            {"id": 3, "verb": "ask-", "at": 1793149806000}
+          ],
+          "after": [
+            {"id": 1, "verb": "lock", "at": 1793149800000},
+            {"id": 2, "verb": "ask-gox", "at": 1793149806000},
+            {"id": 3, "verb": "ask-", "at": 1793149806000}
+          ],
+          "passNow": false
+        }
+      ]
+    },
+    {
+      "name": "passes: the hotkey: the panel's, after the pass, with the next at once",
+      "input": {
+        "kind": "passes",
+        "passes": [
+          {"now": "2026-10-28T01:10:00Z", "verbs": ["hotkey", "lock", "HotKey"]},
+          {"now": "2026-10-28T01:10:01Z", "verbs": ["show"]}
+        ]
+      },
+      "expect": [
+        {
+          "read": ["hotkey", "lock", "HotKey"],
+          "stop": false,
+          "restart": false,
+          "auto": null,
+          "set": null,
+          "reload": false,
+          "refresh": false,
+          "ask": null,
+          "commands": [{"id": 1, "verb": "lock", "at": 1793149800000}],
+          "after": [
+            {"id": 1, "verb": "lock", "at": 1793149800000},
+            {"id": 2, "verb": "hotkey", "at": 1793149800000},
+            {"id": 3, "verb": "hotkey", "at": 1793149800000}
+          ],
+          "passNow": true
+        },
+        {
+          "read": ["show"],
+          "stop": false,
+          "restart": false,
+          "auto": null,
+          "set": null,
+          "reload": false,
+          "refresh": false,
+          "ask": null,
+          "commands": [
+            {"id": 1, "verb": "lock", "at": 1793149800000},
+            {"id": 2, "verb": "hotkey", "at": 1793149800000},
+            {"id": 3, "verb": "hotkey", "at": 1793149800000},
+            {"id": 4, "verb": "show", "at": 1793149801000}
+          ],
+          "after": [
+            {"id": 1, "verb": "lock", "at": 1793149800000},
+            {"id": 2, "verb": "hotkey", "at": 1793149800000},
+            {"id": 3, "verb": "hotkey", "at": 1793149800000},
+            {"id": 4, "verb": "show", "at": 1793149801000}
+          ],
+          "passNow": false
+        }
+      ]
+    },
+    {
+      "name": "passes: commands kept 5 minutes: on the cut kept, a millisecond past gone",
+      "input": {
+        "kind": "passes",
+        "passes": [
+          {"now": "2026-10-28T01:10:00Z", "verbs": ["lock"]},
+          {"now": "2026-10-28T01:14:59Z", "verbs": ["show"]},
+          {"now": "2026-10-28T01:15:00Z", "verbs": []},
+          {"now": "2026-10-28T01:15:00.001Z", "verbs": []},
+          {"now": "2026-10-28T01:19:59.999Z", "verbs": []},
+          {"now": "2026-10-28T01:20:00Z", "verbs": []}
+        ]
+      },
+      "expect": [
+        {
+          "read": ["lock"],
+          "stop": false,
+          "restart": false,
+          "auto": null,
+          "set": null,
+          "reload": false,
+          "refresh": false,
+          "ask": null,
+          "commands": [{"id": 1, "verb": "lock", "at": 1793149800000}],
+          "after": [{"id": 1, "verb": "lock", "at": 1793149800000}],
+          "passNow": false
+        },
+        {
+          "read": ["show"],
+          "stop": false,
+          "restart": false,
+          "auto": null,
+          "set": null,
+          "reload": false,
+          "refresh": false,
+          "ask": null,
+          "commands": [
+            {"id": 1, "verb": "lock", "at": 1793149800000},
+            {"id": 2, "verb": "show", "at": 1793150099000}
+          ],
+          "after": [
+            {"id": 1, "verb": "lock", "at": 1793149800000},
+            {"id": 2, "verb": "show", "at": 1793150099000}
+          ],
+          "passNow": false
+        },
+        {
+          "read": [],
+          "stop": false,
+          "restart": false,
+          "auto": null,
+          "set": null,
+          "reload": false,
+          "refresh": false,
+          "ask": null,
+          "commands": [
+            {"id": 1, "verb": "lock", "at": 1793149800000},
+            {"id": 2, "verb": "show", "at": 1793150099000}
+          ],
+          "after": [
+            {"id": 1, "verb": "lock", "at": 1793149800000},
+            {"id": 2, "verb": "show", "at": 1793150099000}
+          ],
+          "passNow": false
+        },
+        {
+          "read": [],
+          "stop": false,
+          "restart": false,
+          "auto": null,
+          "set": null,
+          "reload": false,
+          "refresh": false,
+          "ask": null,
+          "commands": [{"id": 2, "verb": "show", "at": 1793150099000}],
+          "after": [{"id": 2, "verb": "show", "at": 1793150099000}],
+          "passNow": false
+        },
+        {
+          "read": [],
+          "stop": false,
+          "restart": false,
+          "auto": null,
+          "set": null,
+          "reload": false,
+          "refresh": false,
+          "ask": null,
+          "commands": [],
+          "after": [],
+          "passNow": false
+        },
+        {
+          "read": [],
+          "stop": false,
+          "restart": false,
+          "auto": null,
+          "set": null,
+          "reload": false,
+          "refresh": false,
+          "ask": null,
+          "commands": [],
+          "after": [],
+          "passNow": false
+        }
+      ]
+    },
+    {
+      "name": "passes: the panel's done: a list or one, any case of the name, numbers as [int64] casts them",
+      "input": {
+        "kind": "passes",
+        "passes": [
+          {"now": "2026-10-28T01:10:00Z", "verbs": ["a", "b", "c", "d", "e", "f"]},
+          {"now": "2026-10-28T01:10:01Z", "verbs": [], "ui": "{\"done\":[1,3]}"},
+          {"now": "2026-10-28T01:10:02Z", "verbs": [], "ui": "{\"DONE\":2}"},
+          {"now": "2026-10-28T01:10:03Z", "verbs": [], "ui": "{\"done\":[4.5,5.5]}"},
+          {"now": "2026-10-28T01:10:04Z", "verbs": ["g"], "ui": "{\"done\":[7, null]}"},
+          {"now": "2026-10-28T01:10:05Z", "verbs": [], "ui": "{\"done\":[]}"}
+        ]
+      },
+      "expect": [
+        {
+          "read": ["a", "b", "c", "d", "e", "f"],
+          "stop": false,
+          "restart": false,
+          "auto": null,
+          "set": null,
+          "reload": false,
+          "refresh": false,
+          "ask": null,
+          "commands": [
+            {"id": 1, "verb": "a", "at": 1793149800000},
+            {"id": 2, "verb": "b", "at": 1793149800000},
+            {"id": 3, "verb": "c", "at": 1793149800000},
+            {"id": 4, "verb": "d", "at": 1793149800000},
+            {"id": 5, "verb": "e", "at": 1793149800000},
+            {"id": 6, "verb": "f", "at": 1793149800000}
+          ],
+          "after": [
+            {"id": 1, "verb": "a", "at": 1793149800000},
+            {"id": 2, "verb": "b", "at": 1793149800000},
+            {"id": 3, "verb": "c", "at": 1793149800000},
+            {"id": 4, "verb": "d", "at": 1793149800000},
+            {"id": 5, "verb": "e", "at": 1793149800000},
+            {"id": 6, "verb": "f", "at": 1793149800000}
+          ],
+          "passNow": false
+        },
+        {
+          "read": [],
+          "stop": false,
+          "restart": false,
+          "auto": null,
+          "set": null,
+          "reload": false,
+          "refresh": false,
+          "ask": null,
+          "commands": [
+            {"id": 1, "verb": "a", "at": 1793149800000},
+            {"id": 2, "verb": "b", "at": 1793149800000},
+            {"id": 3, "verb": "c", "at": 1793149800000},
+            {"id": 4, "verb": "d", "at": 1793149800000},
+            {"id": 5, "verb": "e", "at": 1793149800000},
+            {"id": 6, "verb": "f", "at": 1793149800000}
+          ],
+          "after": [
+            {"id": 2, "verb": "b", "at": 1793149800000},
+            {"id": 4, "verb": "d", "at": 1793149800000},
+            {"id": 5, "verb": "e", "at": 1793149800000},
+            {"id": 6, "verb": "f", "at": 1793149800000}
+          ],
+          "passNow": false
+        },
+        {
+          "read": [],
+          "stop": false,
+          "restart": false,
+          "auto": null,
+          "set": null,
+          "reload": false,
+          "refresh": false,
+          "ask": null,
+          "commands": [
+            {"id": 2, "verb": "b", "at": 1793149800000},
+            {"id": 4, "verb": "d", "at": 1793149800000},
+            {"id": 5, "verb": "e", "at": 1793149800000},
+            {"id": 6, "verb": "f", "at": 1793149800000}
+          ],
+          "after": [
+            {"id": 4, "verb": "d", "at": 1793149800000},
+            {"id": 5, "verb": "e", "at": 1793149800000},
+            {"id": 6, "verb": "f", "at": 1793149800000}
+          ],
+          "passNow": false
+        },
+        {
+          "read": [],
+          "stop": false,
+          "restart": false,
+          "auto": null,
+          "set": null,
+          "reload": false,
+          "refresh": false,
+          "ask": null,
+          "commands": [
+            {"id": 4, "verb": "d", "at": 1793149800000},
+            {"id": 5, "verb": "e", "at": 1793149800000},
+            {"id": 6, "verb": "f", "at": 1793149800000}
+          ],
+          "after": [{"id": 5, "verb": "e", "at": 1793149800000}],
+          "passNow": false
+        },
+        {
+          "read": ["g"],
+          "stop": false,
+          "restart": false,
+          "auto": null,
+          "set": null,
+          "reload": false,
+          "refresh": false,
+          "ask": null,
+          "commands": [{"id": 5, "verb": "e", "at": 1793149800000}, {"id": 7, "verb": "g", "at": 1793149804000}],
+          "after": [{"id": 5, "verb": "e", "at": 1793149800000}],
+          "passNow": false
+        },
+        {
+          "read": [],
+          "stop": false,
+          "restart": false,
+          "auto": null,
+          "set": null,
+          "reload": false,
+          "refresh": false,
+          "ask": null,
+          "commands": [{"id": 5, "verb": "e", "at": 1793149800000}],
+          "after": [{"id": 5, "verb": "e", "at": 1793149800000}],
+          "passNow": false
+        }
+      ]
+    },
+    {
+      "name": "passes: the panel's done: texts and bools as [int64] casts them",
+      "input": {
+        "kind": "passes",
+        "passes": [
+          {"now": "2026-10-28T01:10:00Z", "verbs": ["a", "b", "c", "d", "e", "f", "g"]},
+          {"now": "2026-10-28T01:10:01Z", "verbs": [], "ui": "{\"done\":[\"2\",\" 3 \",true]}"},
+          {"now": "2026-10-28T01:10:02Z", "verbs": [], "ui": "{\"done\":\"4.5\"}"},
+          {
+            "now": "2026-10-28T01:10:03Z",
+            "verbs": [],
+            "ui": "{\"done\":[\"0x5\",false,\"\",\"5.5\",\"+7\"]}"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "read": ["a", "b", "c", "d", "e", "f", "g"],
+          "stop": false,
+          "restart": false,
+          "auto": null,
+          "set": null,
+          "reload": false,
+          "refresh": false,
+          "ask": null,
+          "commands": [
+            {"id": 1, "verb": "a", "at": 1793149800000},
+            {"id": 2, "verb": "b", "at": 1793149800000},
+            {"id": 3, "verb": "c", "at": 1793149800000},
+            {"id": 4, "verb": "d", "at": 1793149800000},
+            {"id": 5, "verb": "e", "at": 1793149800000},
+            {"id": 6, "verb": "f", "at": 1793149800000},
+            {"id": 7, "verb": "g", "at": 1793149800000}
+          ],
+          "after": [
+            {"id": 1, "verb": "a", "at": 1793149800000},
+            {"id": 2, "verb": "b", "at": 1793149800000},
+            {"id": 3, "verb": "c", "at": 1793149800000},
+            {"id": 4, "verb": "d", "at": 1793149800000},
+            {"id": 5, "verb": "e", "at": 1793149800000},
+            {"id": 6, "verb": "f", "at": 1793149800000},
+            {"id": 7, "verb": "g", "at": 1793149800000}
+          ],
+          "passNow": false
+        },
+        {
+          "read": [],
+          "stop": false,
+          "restart": false,
+          "auto": null,
+          "set": null,
+          "reload": false,
+          "refresh": false,
+          "ask": null,
+          "commands": [
+            {"id": 1, "verb": "a", "at": 1793149800000},
+            {"id": 2, "verb": "b", "at": 1793149800000},
+            {"id": 3, "verb": "c", "at": 1793149800000},
+            {"id": 4, "verb": "d", "at": 1793149800000},
+            {"id": 5, "verb": "e", "at": 1793149800000},
+            {"id": 6, "verb": "f", "at": 1793149800000},
+            {"id": 7, "verb": "g", "at": 1793149800000}
+          ],
+          "after": [
+            {"id": 4, "verb": "d", "at": 1793149800000},
+            {"id": 5, "verb": "e", "at": 1793149800000},
+            {"id": 6, "verb": "f", "at": 1793149800000},
+            {"id": 7, "verb": "g", "at": 1793149800000}
+          ],
+          "passNow": false
+        },
+        {
+          "read": [],
+          "stop": false,
+          "restart": false,
+          "auto": null,
+          "set": null,
+          "reload": false,
+          "refresh": false,
+          "ask": null,
+          "commands": [
+            {"id": 4, "verb": "d", "at": 1793149800000},
+            {"id": 5, "verb": "e", "at": 1793149800000},
+            {"id": 6, "verb": "f", "at": 1793149800000},
+            {"id": 7, "verb": "g", "at": 1793149800000}
+          ],
+          "after": [
+            {"id": 5, "verb": "e", "at": 1793149800000},
+            {"id": 6, "verb": "f", "at": 1793149800000},
+            {"id": 7, "verb": "g", "at": 1793149800000}
+          ],
+          "passNow": false
+        },
+        {
+          "read": [],
+          "stop": false,
+          "restart": false,
+          "auto": null,
+          "set": null,
+          "reload": false,
+          "refresh": false,
+          "ask": null,
+          "commands": [
+            {"id": 5, "verb": "e", "at": 1793149800000},
+            {"id": 6, "verb": "f", "at": 1793149800000},
+            {"id": 7, "verb": "g", "at": 1793149800000}
+          ],
+          "after": [],
+          "passNow": false
+        }
+      ]
+    },
+    {
+      "name": "passes: the panel's done: no file, none in it, a file in no shape",
+      "input": {
+        "kind": "passes",
+        "passes": [
+          {"now": "2026-10-28T01:10:00Z", "verbs": ["a", "b"]},
+          {"now": "2026-10-28T01:10:01Z", "verbs": []},
+          {"now": "2026-10-28T01:10:02Z", "verbs": [], "ui": "{\"at\":1}"},
+          {"now": "2026-10-28T01:10:03Z", "verbs": [], "ui": "{\"done\":[1"},
+          {"now": "2026-10-28T01:10:04Z", "verbs": [], "ui": "{\"done\":null}"},
+          {"now": "2026-10-28T01:10:05Z", "verbs": [], "ui": "{\"done\":[2]}"}
+        ]
+      },
+      "expect": [
+        {
+          "read": ["a", "b"],
+          "stop": false,
+          "restart": false,
+          "auto": null,
+          "set": null,
+          "reload": false,
+          "refresh": false,
+          "ask": null,
+          "commands": [{"id": 1, "verb": "a", "at": 1793149800000}, {"id": 2, "verb": "b", "at": 1793149800000}],
+          "after": [{"id": 1, "verb": "a", "at": 1793149800000}, {"id": 2, "verb": "b", "at": 1793149800000}],
+          "passNow": false
+        },
+        {
+          "read": [],
+          "stop": false,
+          "restart": false,
+          "auto": null,
+          "set": null,
+          "reload": false,
+          "refresh": false,
+          "ask": null,
+          "commands": [{"id": 1, "verb": "a", "at": 1793149800000}, {"id": 2, "verb": "b", "at": 1793149800000}],
+          "after": [{"id": 1, "verb": "a", "at": 1793149800000}, {"id": 2, "verb": "b", "at": 1793149800000}],
+          "passNow": false
+        },
+        {
+          "read": [],
+          "stop": false,
+          "restart": false,
+          "auto": null,
+          "set": null,
+          "reload": false,
+          "refresh": false,
+          "ask": null,
+          "commands": [{"id": 1, "verb": "a", "at": 1793149800000}, {"id": 2, "verb": "b", "at": 1793149800000}],
+          "after": [{"id": 1, "verb": "a", "at": 1793149800000}, {"id": 2, "verb": "b", "at": 1793149800000}],
+          "passNow": false
+        },
+        {
+          "read": [],
+          "stop": false,
+          "restart": false,
+          "auto": null,
+          "set": null,
+          "reload": false,
+          "refresh": false,
+          "ask": null,
+          "commands": [{"id": 1, "verb": "a", "at": 1793149800000}, {"id": 2, "verb": "b", "at": 1793149800000}],
+          "after": [{"id": 1, "verb": "a", "at": 1793149800000}, {"id": 2, "verb": "b", "at": 1793149800000}],
+          "passNow": false
+        },
+        {
+          "read": [],
+          "stop": false,
+          "restart": false,
+          "auto": null,
+          "set": null,
+          "reload": false,
+          "refresh": false,
+          "ask": null,
+          "commands": [{"id": 1, "verb": "a", "at": 1793149800000}, {"id": 2, "verb": "b", "at": 1793149800000}],
+          "after": [{"id": 1, "verb": "a", "at": 1793149800000}, {"id": 2, "verb": "b", "at": 1793149800000}],
+          "passNow": false
+        },
+        {
+          "read": [],
+          "stop": false,
+          "restart": false,
+          "auto": null,
+          "set": null,
+          "reload": false,
+          "refresh": false,
+          "ask": null,
+          "commands": [{"id": 1, "verb": "a", "at": 1793149800000}, {"id": 2, "verb": "b", "at": 1793149800000}],
+          "after": [{"id": 1, "verb": "a", "at": 1793149800000}],
+          "passNow": false
+        }
+      ]
+    },
+    {
+      "name": "passes: done before the hotkey: a hotkey's id named in its own pass is not dropped",
+      "input": {
+        "kind": "passes",
+        "passes": [
+          {"now": "2026-10-28T01:10:00Z", "verbs": ["hotkey"], "ui": "{\"done\":[1]}"},
+          {"now": "2026-10-28T01:10:01Z", "verbs": [], "ui": "{\"done\":[1]}"}
+        ]
+      },
+      "expect": [
+        {
+          "read": ["hotkey"],
+          "stop": false,
+          "restart": false,
+          "auto": null,
+          "set": null,
+          "reload": false,
+          "refresh": false,
+          "ask": null,
+          "commands": [],
+          "after": [{"id": 1, "verb": "hotkey", "at": 1793149800000}],
+          "passNow": true
+        },
+        {
+          "read": [],
+          "stop": false,
+          "restart": false,
+          "auto": null,
+          "set": null,
+          "reload": false,
+          "refresh": false,
+          "ask": null,
+          "commands": [{"id": 1, "verb": "hotkey", "at": 1793149800000}],
+          "after": [],
+          "passNow": false
+        }
+      ]
+    },
+    {
+      "name": "passes: verbs of no kind handed on as written",
+      "input": {
+        "kind": "passes",
+        "passes": [{"now": "2026-10-28T01:10:00Z", "verbs": ["frobnicate", "Lock", "disguise", "x-y-"]}]
+      },
+      "expect": [
+        {
+          "read": ["frobnicate", "Lock", "disguise", "x-y-"],
+          "stop": false,
+          "restart": false,
+          "auto": null,
+          "set": null,
+          "reload": false,
+          "refresh": false,
+          "ask": null,
+          "commands": [
+            {"id": 1, "verb": "frobnicate", "at": 1793149800000},
+            {"id": 2, "verb": "Lock", "at": 1793149800000},
+            {"id": 3, "verb": "disguise", "at": 1793149800000},
+            {"id": 4, "verb": "x-y-", "at": 1793149800000}
+          ],
+          "after": [
+            {"id": 1, "verb": "frobnicate", "at": 1793149800000},
+            {"id": 2, "verb": "Lock", "at": 1793149800000},
+            {"id": 3, "verb": "disguise", "at": 1793149800000},
+            {"id": 4, "verb": "x-y-", "at": 1793149800000}
+          ],
+          "passNow": false
+        }
+      ]
+    },
+    {
+      "name": "passes: a Kelvin sign is a k to every test: the hotkey, the ask; a dotted I is the panel's",
+      "input": {
+        "kind": "passes",
+        "passes": [
+          {
+            "now": "2026-10-28T01:10:00Z",
+            "verbs": ["hot\u212aey", "loc\u212a", "as\u212a-go", "\u0130", "console-\u212aey"]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "read": ["hot\u212aey", "loc\u212a", "as\u212a-go", "\u0130", "console-\u212aey"],
+          "stop": false,
+          "restart": false,
+          "auto": null,
+          "set": null,
+          "reload": false,
+          "refresh": false,
+          "ask": {"answer": "continue", "keys": ["saved"]},
+          "commands": [
+            {"id": 1, "verb": "loc\u212a", "at": 1793149800000},
+            {"id": 2, "verb": "\u0130", "at": 1793149800000}
+          ],
+          "after": [
+            {"id": 1, "verb": "loc\u212a", "at": 1793149800000},
+            {"id": 2, "verb": "\u0130", "at": 1793149800000},
+            {"id": 3, "verb": "hotkey", "at": 1793149800000}
+          ],
+          "passNow": true
+        }
+      ]
+    }
+  ]
+}

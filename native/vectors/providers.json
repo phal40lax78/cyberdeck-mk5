@@ -1,0 +1,84 @@
+{
+  "about": "the providers as data ($script:ChatProviders): their keys in order, and for each its CLI name, the variables that name the CLI and move its home, its mode words with the CLI argument for each, and the words of a chat held open elsewhere",
+  "cases": [
+    {
+      "name": "the keys, in order",
+      "input": {},
+      "expect": ["claude", "copilot", "codex", "gemini", "antigravity", "copilotcli"]
+    },
+    {
+      "name": "claude",
+      "input": {"key": "claude"},
+      "expect": {
+        "letter": "Cl",
+        "exe": "claude",
+        "exeEnv": "CHATQ_CLAUDE",
+        "homeEnv": "CLAUDE_CONFIG_DIR",
+        "modes": {},
+        "held": null
+      }
+    },
+    {
+      "name": "copilot",
+      "input": {"key": "copilot"},
+      "expect": {"letter": "Cp", "exe": null, "exeEnv": null, "homeEnv": null, "modes": {}, "held": null}
+    },
+    {
+      "name": "codex",
+      "input": {"key": "codex"},
+      "expect": {
+        "letter": "Cx",
+        "exe": "codex",
+        "exeEnv": "CHATQ_CODEX",
+        "homeEnv": "CODEX_HOME",
+        "modes": {
+          "read-only": "read-only",
+          "workspace-write": "workspace-write",
+          "danger-full-access": "danger-full-access"
+        },
+        "held": {
+          "why": "codex-held",
+          "said": "held by VS Code's Codex extension - reload its window",
+          "gaveUp": "VS Code's Codex extension held it for 24 h"
+        }
+      }
+    },
+    {
+      "name": "gemini",
+      "input": {"key": "gemini"},
+      "expect": {"letter": null, "exe": null, "exeEnv": null, "homeEnv": null, "modes": {}, "held": null}
+    },
+    {
+      "name": "antigravity",
+      "input": {"key": "antigravity"},
+      "expect": {
+        "letter": "Ag",
+        "exe": "agy",
+        "exeEnv": "CHATQ_ANTIGRAVITY",
+        "homeEnv": null,
+        "modes": {"default": "", "plan": "plan", "acceptEdits": "accept-edits"},
+        "held": {
+          "why": "antigravity-held",
+          "said": "open in another Antigravity session - close it there",
+          "gaveUp": "an open Antigravity session held it for 24 h"
+        }
+      }
+    },
+    {
+      "name": "copilotcli",
+      "input": {"key": "copilotcli"},
+      "expect": {
+        "letter": "Co",
+        "exe": "copilot",
+        "exeEnv": "CHATQ_COPILOTCLI",
+        "homeEnv": "COPILOT_HOME",
+        "modes": {"default": "", "plan": "--plan", "bypassPermissions": "--allow-all-tools"},
+        "held": {
+          "why": "copilotcli-held",
+          "said": "the chat is open in Copilot CLI",
+          "gaveUp": "an open Copilot CLI held it for 24 h"
+        }
+      }
+    }
+  ]
+}

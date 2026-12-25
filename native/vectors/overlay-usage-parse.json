@@ -1,0 +1,336 @@
+{
+  "about": "Usage's parsers (native/overlay/collect/src/usage.rs), golden. util: ConvertFrom-ChatqUtilization of u read by ConvertFrom-Json, its windows {label, percent, resetsAt, severity}, and entry, the windows ConvertTo-ChatOverlayUsage Claude cache makes of them a minute after (label, percent, resetsAt as epoch ms, severity, limited). codex: ConvertFrom-ChatqCodexLimits of r, {label, type, percent, resetsAt}. reset: ConvertTo-ChatqResetDate of v. Korea Standard Time, now 2026-10-20T03:00:00Z; a stamp with no zone is UTC to 5.1 and the zone's wall clock to pwsh 7. Times are UTC o; a throw is {error: true}.",
+  "cases": [
+    {
+      "name": "util: labels, a server colour, and banker's rounding",
+      "input": {
+        "do": "util",
+        "u": {
+          "limits": [
+            {
+              "kind": "session",
+              "percent": 0.5,
+              "resets_at": "2026-10-20T07:00:00Z",
+              "severity": "normal"
+            },
+            {"kind": "weekly_all", "percent": 1.5, "resets_at": "2026-10-24T00:00:00Z"},
+            {"kind": "five_hour", "percent": 99.5},
+            {"kind": "seven_day", "percent": 99.6},
+            {"kind": "weekly", "percent": 74.5, "severity": null},
+            {"kind": "SESSION", "percent": 2.5, "resets_at": "2026-10-20T02:59:59Z"}
+          ]
+        }
+      },
+      "expect": {
+        "windows": [
+          {
+            "label": "5h",
+            "percent": 0.5,
+            "resetsAt": "2026-10-20T07:00:00.0000000Z",
+            "severity": "normal"
+          },
+          {
+            "label": "week",
+            "percent": 1.5,
+            "resetsAt": "2026-10-24T00:00:00.0000000Z",
+            "severity": ""
+          },
+          {"label": "5h", "percent": 99.5, "resetsAt": null, "severity": ""},
+          {"label": "week", "percent": 99.6, "resetsAt": null, "severity": ""},
+          {"label": "week", "percent": 74.5, "resetsAt": null, "severity": ""},
+          {
+            "label": "5h",
+            "percent": 2.5,
+            "resetsAt": "2026-10-20T03:00:00.0000000Z",
+            "severity": ""
+          }
+        ],
+        "entry": [
+          {
+            "label": "5h",
+            "percent": 0,
+            "resetsAt": 1792479600000,
+            "severity": "normal",
+            "limited": false
+          },
+          {
+            "label": "week",
+            "percent": 2,
+            "resetsAt": 1792800000000,
+            "severity": "normal",
+            "limited": false
+          },
+          {
+            "label": "5h",
+            "percent": 100,
+            "resetsAt": null,
+            "severity": "critical",
+            "limited": false
+          },
+          {
+            "label": "week",
+            "percent": 100,
+            "resetsAt": null,
+            "severity": "critical",
+            "limited": false
+          },
+          {"label": "week", "percent": 74, "resetsAt": null, "severity": "normal", "limited": false},
+          {"label": "5h", "percent": 0, "resetsAt": null, "severity": "normal", "limited": false}
+        ]
+      }
+    },
+    {
+      "name": "util: a passed reset takes its server colour with it",
+      "input": {
+        "do": "util",
+        "u": {
+          "limits": [
+            {
+              "kind": "session",
+              "percent": 100,
+              "resets_at": "2026-10-20T02:00:00Z",
+              "severity": "critical"
+            },
+            {
+              "kind": "weekly_all",
+              "percent": 80,
+              "resets_at": "2026-10-24T00:00:00Z",
+              "severity": "warning"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "windows": [
+          {
+            "label": "5h",
+            "percent": 100,
+            "resetsAt": "2026-10-20T02:00:00.0000000Z",
+            "severity": "critical"
+          },
+          {
+            "label": "week",
+            "percent": 80,
+            "resetsAt": "2026-10-24T00:00:00.0000000Z",
+            "severity": "warning"
+          }
+        ],
+        "entry": [
+          {"label": "5h", "percent": 0, "resetsAt": null, "severity": "normal", "limited": false},
+          {
+            "label": "week",
+            "percent": 80,
+            "resetsAt": 1792800000000,
+            "severity": "warning",
+            "limited": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "util: a model's week once used",
+      "input": {
+        "do": "util",
+        "u": {
+          "limits": [
+            {"kind": "weekly_scoped", "percent": 3, "scope": {"model": {"display_name": "Opus"}}},
+            {"kind": "weekly_scoped", "percent": 0, "scope": {"model": {"display_name": "Sonnet"}}},
+            {"kind": "weekly_scoped", "percent": 9, "scope": {"model": null}},
+            {"kind": "overage", "percent": 50}
+          ]
+        }
+      },
+      "expect": {
+        "windows": [{"label": "Opus week", "percent": 3, "resetsAt": null, "severity": ""}],
+        "entry": [
+          {
+            "label": "Opus week",
+            "percent": 3,
+            "resetsAt": null,
+            "severity": "normal",
+            "limited": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "util: percents as strings, null and missing",
+      "input": {
+        "do": "util",
+        "u": {
+          "limits": [
+            {"kind": "session", "percent": "42.5"},
+            {"kind": "weekly_all", "percent": null},
+            {"kind": "five_hour"}
+          ]
+        }
+      },
+      "expect": {
+        "windows": [
+          {"label": "5h", "percent": 42.5, "resetsAt": null, "severity": ""},
+          {"label": "week", "percent": 0, "resetsAt": null, "severity": ""},
+          {"label": "5h", "percent": 0, "resetsAt": null, "severity": ""}
+        ],
+        "entry": [
+          {"label": "5h", "percent": 42, "resetsAt": null, "severity": "normal", "limited": false},
+          {"label": "week", "percent": 0, "resetsAt": null, "severity": "normal", "limited": false},
+          {"label": "5h", "percent": 0, "resetsAt": null, "severity": "normal", "limited": false}
+        ]
+      }
+    },
+    {
+      "name": "util: a percent that will not cast",
+      "input": {"do": "util", "u": {"limits": [{"kind": "session", "percent": "lots"}]}},
+      "expect": {"error": true}
+    },
+    {
+      "name": "util: the older fields",
+      "input": {
+        "do": "util",
+        "u": {
+          "five_hour": {"utilization": 30, "resets_at": "2026-10-20T05:59:59.855Z"},
+          "seven_day": {"utilization": null, "resets_at": "2026-10-24T00:00:00Z"}
+        }
+      },
+      "expect": {
+        "windows": [{"label": "5h", "percent": 30, "resetsAt": "2026-10-20T06:00:00.0000000Z", "severity": ""}],
+        "entry": [
+          {
+            "label": "5h",
+            "percent": 30,
+            "resetsAt": 1792476000000,
+            "severity": "normal",
+            "limited": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "util: an empty list falls back, a list of nothing does not",
+      "input": {"do": "util", "u": {"limits": [], "five_hour": {"utilization": 5}}},
+      "expect": {
+        "windows": [{"label": "5h", "percent": 5, "resetsAt": null, "severity": ""}],
+        "entry": [{"label": "5h", "percent": 5, "resetsAt": null, "severity": "normal", "limited": false}]
+      }
+    },
+    {
+      "name": "util: items that are nothing",
+      "input": {"do": "util", "u": {"limits": [null, 0, ""], "five_hour": {"utilization": 5}}},
+      "expect": {"windows": [], "entry": []}
+    },
+    {
+      "name": "codex: snake case",
+      "input": {
+        "do": "codex",
+        "r": {
+          "primary": {"used_percent": 12.5, "window_minutes": 300, "resets_at": 1792476000},
+          "secondary": {"used_percent": 40, "window_minutes": 10080, "resets_at": 1792800000}
+        }
+      },
+      "expect": [
+        {
+          "label": "5h",
+          "type": "five_hour",
+          "percent": 12.5,
+          "resetsAt": "2026-10-20T06:00:00.0000000Z"
+        },
+        {
+          "label": "week",
+          "type": "weekly",
+          "percent": 40,
+          "resetsAt": "2026-10-24T00:00:00.0000000Z"
+        }
+      ]
+    },
+    {
+      "name": "codex: camel case, a month",
+      "input": {
+        "do": "codex",
+        "r": {"primary": {"usedPercent": 3, "windowDurationMins": 43200, "resetsAt": 1794000000}}
+      },
+      "expect": [
+        {
+          "label": "month",
+          "type": "monthly",
+          "percent": 3,
+          "resetsAt": "2026-11-06T21:20:00.0000000Z"
+        }
+      ]
+    },
+    {
+      "name": "codex: no length: by place",
+      "input": {"do": "codex", "r": {"primary": {"used_percent": 1}, "secondary": {"used_percent": 2}}},
+      "expect": [
+        {"label": "5h", "type": "five_hour", "percent": 1, "resetsAt": null},
+        {"label": "week", "type": "weekly", "percent": 2, "resetsAt": null}
+      ]
+    },
+    {
+      "name": "codex: lengths at the edges",
+      "input": {
+        "do": "codex",
+        "r": {
+          "primary": {"used_percent": 5, "window_minutes": 300.5},
+          "secondary": {"used_percent": 6, "window_minutes": 10081}
+        }
+      },
+      "expect": [
+        {"label": "5h", "type": "five_hour", "percent": 5, "resetsAt": null},
+        {"label": "month", "type": "monthly", "percent": 6, "resetsAt": null}
+      ]
+    },
+    {
+      "name": "codex: no used percent, no window, resets of nothing",
+      "input": {
+        "do": "codex",
+        "r": {"primary": {"window_minutes": 300}, "secondary": {"used_percent": "7", "resets_at": 0}}
+      },
+      "expect": [{"label": "week", "type": "weekly", "percent": 7, "resetsAt": null}]
+    },
+    {
+      "name": "codex: a reset past the calendar",
+      "input": {
+        "do": "codex",
+        "r": {"primary": {"used_percent": 8, "resets_at": 999999999999999}, "secondary": null}
+      },
+      "expect": [{"label": "5h", "type": "five_hour", "percent": 8, "resetsAt": null}]
+    },
+    {
+      "name": "codex: a length that will not cast",
+      "input": {"do": "codex", "r": {"primary": {"used_percent": 5, "window_minutes": "long"}}},
+      "expect": {"error": true}
+    },
+    {
+      "name": "reset: :29.5 down",
+      "input": {"do": "reset", "v": "2026-10-20T04:59:29.500Z"},
+      "expect": "2026-10-20T04:59:00.0000000Z"
+    },
+    {
+      "name": "reset: :29.9999999 down",
+      "input": {"do": "reset", "v": "2026-10-20T04:59:29.9999999Z"},
+      "expect": "2026-10-20T04:59:00.0000000Z"
+    },
+    {
+      "name": "reset: :30 up",
+      "input": {"do": "reset", "v": "2026-10-20T04:59:30Z"},
+      "expect": "2026-10-20T05:00:00.0000000Z"
+    },
+    {
+      "name": "reset: :30.5 up",
+      "input": {"do": "reset", "v": "2026-10-20T04:59:30.500Z"},
+      "expect": "2026-10-20T05:00:00.0000000Z"
+    },
+    {
+      "name": "reset: an offset",
+      "input": {"do": "reset", "v": "2026-10-20T13:59:45+09:00"},
+      "expect": "2026-10-20T05:00:00.0000000Z"
+    },
+    {
+      "name": "reset: no zone",
+      "input": {"do": "reset", "v": "2026-10-20T13:59:45"},
+      "expectByEdition": {"Desktop": "2026-10-20T14:00:00.0000000Z", "Core": "2026-10-20T05:00:00.0000000Z"}
+    },
+    {"name": "reset: not a date", "input": {"do": "reset", "v": "soon"}, "expect": null},
+    {"name": "reset: a number", "input": {"do": "reset", "v": 1792476000}, "expect": null}
+  ]
+}

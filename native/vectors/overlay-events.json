@@ -1,0 +1,194 @@
+{
+  "about": "Written by hand. What the native panel's lines are said about: each case is two passes of Get-ChatOverlayRows (src/overlay-data.ps1), before and after, on the inputs given (epoch ms; Sessions as the registry, CutOff as Get-ChatqCutOffChats and Get-ChatHostCutOffs, Jobs as {Job, First}), the rows each pass makes - key, status, since, a waiting row's detail, a cut-off's stop and resetsAt, a job's seq - and the events the panel derives from the two (native/overlay/src/events.rs, Watch.diff): the first pass is its baseline, the second at after.now. An event is its id, *n when n coalesced. tests/sections/overlay.ps1 holds the rows to PowerShell; cargo test in native/overlay/ holds the events to Rust.",
+  "cases": [
+    {
+      "name": "a chat starts work",
+      "input": {
+        "before": { "now": 1800000000000, "sessions": [{ "SessionId": "s1", "Pid": 11, "Status": "idle", "Cwd": "C:\\p\\one", "StatusUpdatedAt": 1799996400000, "Name": "one" }] },
+        "after": { "now": 1800000030000, "sessions": [{ "SessionId": "s1", "Pid": 11, "Status": "busy", "Cwd": "C:\\p\\one", "StatusUpdatedAt": 1800000030000, "Name": "one" }] }
+      },
+      "expect": {
+        "before": [{ "key": "s:s1", "status": "idle", "since": 1799996400000, "stop": null, "seq": null }],
+        "after": [{ "key": "s:s1", "status": "busy", "since": 1800000030000, "stop": null, "seq": null }],
+        "events": ["start"]
+      }
+    },
+    {
+      "name": "a chat finishes",
+      "input": {
+        "before": { "now": 1800000000000, "sessions": [{ "SessionId": "s1", "Pid": 11, "Status": "busy", "Cwd": "C:\\p\\one", "StatusUpdatedAt": 1799999400000, "Name": "one" }] },
+        "after": { "now": 1800000030000, "sessions": [{ "SessionId": "s1", "Pid": 11, "Status": "idle", "Cwd": "C:\\p\\one", "StatusUpdatedAt": 1800000030000, "Name": "one" }] }
+      },
+      "expect": {
+        "before": [{ "key": "s:s1", "status": "busy", "since": 1799999400000, "stop": null, "seq": null }],
+        "after": [{ "key": "s:s1", "status": "idle", "since": 1800000030000, "stop": null, "seq": null }],
+        "events": ["done"]
+      }
+    },
+    {
+      "name": "a chat asks for permission",
+      "input": {
+        "before": { "now": 1800000000000, "sessions": [{ "SessionId": "s1", "Pid": 11, "Status": "busy", "Cwd": "C:\\p\\one", "StatusUpdatedAt": 1799999940000, "Name": "one" }] },
+        "after": { "now": 1800000030000, "sessions": [{ "SessionId": "s1", "Pid": 11, "Status": "waiting", "WaitingFor": "permission", "Cwd": "C:\\p\\one", "StatusUpdatedAt": 1800000030000, "Name": "one" }] }
+      },
+      "expect": {
+        "before": [{ "key": "s:s1", "status": "busy", "since": 1799999940000, "stop": null, "seq": null }],
+        "after": [{ "key": "s:s1", "status": "waiting", "since": 1800000030000, "detail": "permission", "stop": null, "seq": null }],
+        "events": ["perm"]
+      }
+    },
+    {
+      "name": "a chat waits for input",
+      "input": {
+        "before": { "now": 1800000000000, "sessions": [{ "SessionId": "s1", "Pid": 11, "Status": "busy", "Cwd": "C:\\p\\one", "StatusUpdatedAt": 1799999940000, "Name": "one" }] },
+        "after": { "now": 1800000030000, "sessions": [{ "SessionId": "s1", "Pid": 11, "Status": "waiting", "WaitingFor": "input needed", "Cwd": "C:\\p\\one", "StatusUpdatedAt": 1800000030000, "Name": "one" }] }
+      },
+      "expect": {
+        "before": [{ "key": "s:s1", "status": "busy", "since": 1799999940000, "stop": null, "seq": null }],
+        "after": [{ "key": "s:s1", "status": "waiting", "since": 1800000030000, "detail": "input needed", "stop": null, "seq": null }],
+        "events": ["wait"]
+      }
+    },
+    {
+      "name": "the limit cuts an open chat off",
+      "input": {
+        "before": { "now": 1800000000000, "sessions": [{ "SessionId": "s1", "Pid": 11, "Status": "busy", "Cwd": "C:\\p\\one", "StatusUpdatedAt": 1799999880000, "Name": "one" }] },
+        "after": {
+          "now": 1800000030000,
+          "sessions": [{ "SessionId": "s1", "Pid": 11, "Status": "idle", "Cwd": "C:\\p\\one", "StatusUpdatedAt": 1800000025000, "Name": "one" }],
+          "cutOff": [{ "Id": "s1", "Title": "one", "Why": "limit", "At": 1800000025000, "ResetsAt": 1800003630000, "Cwd": "C:\\p\\one" }]
+        }
+      },
+      "expect": {
+        "before": [{ "key": "s:s1", "status": "busy", "since": 1799999880000, "stop": null, "seq": null }],
+        "after": [{ "key": "s:s1", "status": "cutoff", "since": 1800000025000, "stop": "limit", "resetsAt": 1800003630000, "seq": null }],
+        "events": ["cut"]
+      }
+    },
+    {
+      "name": "a 529 stops a chat",
+      "input": {
+        "before": { "now": 1800000000000 },
+        "after": { "now": 1800000030000, "cutOff": [{ "Id": "g2", "Title": "two", "Why": "overloaded", "At": 1800000020000, "Cwd": "C:\\p\\two" }] }
+      },
+      "expect": {
+        "before": [],
+        "after": [{ "key": "c:g2", "status": "cutoff", "since": 1800000020000, "stop": "overloaded", "resetsAt": null, "seq": null }],
+        "events": ["o529"]
+      }
+    },
+    {
+      "name": "VS Code crashed under a chat",
+      "input": {
+        "before": { "now": 1800000000000 },
+        "after": { "now": 1800000030000, "cutOff": [{ "Id": "h3", "Title": "three", "Why": "restart", "Cause": "crash", "At": 1800000020000, "Cwd": "C:\\p\\three" }] }
+      },
+      "expect": {
+        "before": [],
+        "after": [{ "key": "c:h3", "status": "cutoff", "since": 1800000020000, "stop": "crash", "resetsAt": null, "seq": null }],
+        "events": ["crash"]
+      }
+    },
+    {
+      "name": "VS Code ran out of memory under a chat",
+      "input": {
+        "before": { "now": 1800000000000 },
+        "after": { "now": 1800000030000, "cutOff": [{ "Id": "h4", "Title": "four", "Why": "restart", "Cause": "oom", "At": 1800000020000, "Cwd": "C:\\p\\four" }] }
+      },
+      "expect": {
+        "before": [],
+        "after": [{ "key": "c:h4", "status": "cutoff", "since": 1800000020000, "stop": "oom", "resetsAt": null, "seq": null }],
+        "events": ["crash"]
+      }
+    },
+    {
+      "name": "VS Code restarted under a chat",
+      "input": {
+        "before": { "now": 1800000000000 },
+        "after": { "now": 1800000030000, "cutOff": [{ "Id": "h5", "Title": "five", "Why": "restart", "Cause": "", "At": 1800000020000, "Cwd": "C:\\p\\five" }] }
+      },
+      "expect": {
+        "before": [],
+        "after": [{ "key": "c:h5", "status": "cutoff", "since": 1800000020000, "stop": "restart", "resetsAt": null, "seq": null }],
+        "events": ["restart"]
+      }
+    },
+    {
+      "name": "a cut-off three hours old is not news",
+      "input": {
+        "before": { "now": 1800000000000 },
+        "after": { "now": 1800000030000, "cutOff": [{ "Id": "old", "Title": "old", "Why": "limit", "At": 1799989230000, "ResetsAt": 1799992830000, "Cwd": "C:\\p\\old" }] }
+      },
+      "expect": {
+        "before": [],
+        "after": [{ "key": "c:old", "status": "cutoff", "since": 1799989230000, "stop": "limit", "resetsAt": 1799992830000, "seq": null }],
+        "events": []
+      }
+    },
+    {
+      "name": "a cut-off chat resumes",
+      "input": {
+        "before": {
+          "now": 1800000000000,
+          "sessions": [{ "SessionId": "s1", "Pid": 11, "Status": "idle", "Cwd": "C:\\p\\one", "StatusUpdatedAt": 1799999700000, "Name": "one" }],
+          "cutOff": [{ "Id": "s1", "Title": "one", "Why": "limit", "At": 1799999700000, "ResetsAt": 1799999940000, "Cwd": "C:\\p\\one" }]
+        },
+        "after": { "now": 1800000030000, "sessions": [{ "SessionId": "s1", "Pid": 11, "Status": "busy", "Cwd": "C:\\p\\one", "StatusUpdatedAt": 1800000030000, "Name": "one" }] }
+      },
+      "expect": {
+        "before": [{ "key": "s:s1", "status": "cutoff", "since": 1799999700000, "stop": "limit", "resetsAt": 1799999940000, "seq": null }],
+        "after": [{ "key": "s:s1", "status": "busy", "since": 1800000030000, "stop": null, "seq": null }],
+        "events": ["resume"]
+      }
+    },
+    {
+      "name": "a queued prompt sends",
+      "input": {
+        "before": {
+          "now": 1800000000000,
+          "jobs": [{ "Job": { "id": "j1", "seq": 7, "state": "queued", "provider": "claude", "sessionId": "x1", "cwd": "C:\\p\\six", "title": "queued one", "createdAt": 1799999940000 }, "First": "do it" }]
+        },
+        "after": {
+          "now": 1800000030000,
+          "sessions": [{ "SessionId": "x1", "Pid": 21, "Status": "busy", "Cwd": "C:\\p\\six", "StatusUpdatedAt": 1800000030000, "Name": "six" }],
+          "jobs": [{ "Job": { "id": "j1", "seq": 7, "state": "running", "provider": "claude", "sessionId": "x1", "cwd": "C:\\p\\six", "title": "queued one", "createdAt": 1799999940000, "startedAt": 1800000030000 }, "First": "do it" }]
+        }
+      },
+      "expect": {
+        "before": [{ "key": "j:j1", "status": "queued", "since": 1799999940000, "stop": null, "seq": 7 }],
+        "after": [{ "key": "s:x1", "status": "busy", "since": 1800000030000, "stop": null, "seq": 7 }],
+        "events": ["queue"]
+      }
+    },
+    {
+      "name": "two chats start in one pass",
+      "input": {
+        "before": {
+          "now": 1800000000000,
+          "sessions": [
+            { "SessionId": "s1", "Pid": 11, "Status": "idle", "Cwd": "C:\\p\\one", "StatusUpdatedAt": 1799996400000, "Name": "one" },
+            { "SessionId": "s2", "Pid": 12, "Status": "idle", "Cwd": "C:\\p\\two", "StatusUpdatedAt": 1799996000000, "Name": "two" }
+          ]
+        },
+        "after": {
+          "now": 1800000030000,
+          "sessions": [
+            { "SessionId": "s1", "Pid": 11, "Status": "busy", "Cwd": "C:\\p\\one", "StatusUpdatedAt": 1800000030000, "Name": "one" },
+            { "SessionId": "s2", "Pid": 12, "Status": "busy", "Cwd": "C:\\p\\two", "StatusUpdatedAt": 1800000029000, "Name": "two" }
+          ]
+        }
+      },
+      "expect": {
+        "before": [
+          { "key": "s:s1", "status": "idle", "since": 1799996400000, "stop": null, "seq": null },
+          { "key": "s:s2", "status": "idle", "since": 1799996000000, "stop": null, "seq": null }
+        ],
+        "after": [
+          { "key": "s:s1", "status": "busy", "since": 1800000030000, "stop": null, "seq": null },
+          { "key": "s:s2", "status": "busy", "since": 1800000029000, "stop": null, "seq": null }
+        ],
+        "events": ["start*2"]
+      }
+    }
+  ]
+}

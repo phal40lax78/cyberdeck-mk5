@@ -1,0 +1,41 @@
+// The one palette global of the windows that use the kit: the union of the
+// slots the Settings window (its Phone alerts and Maintenance pages among
+// them) and the console read. Each window's own `slint!` makes its own `Pal` type from this
+// file. `kit::paint_pal!` paints every slot of it from a `kit::Palette`: a slot
+// it misses stays at the default below, which no look uses. The console paints
+// the slots it reads from look.rs instead (console/view.rs `paint`).
+export global Pal {
+    in property <bool> dark: true;
+    in property <color> window: black;
+    in property <color> panel: black;
+    in property <color> text: white;
+    in property <color> dim: white;
+    in property <color> faint: white;
+    in property <color> input: black;
+    in property <color> input-edge: white;
+    in property <color> edge: white;
+    in property <color> line: white;
+    in property <color> hover: white;
+    in property <color> accent: white;
+    in property <color> on-accent: black;
+    in property <color> fill: white;
+    in property <color> on-fill: black;
+    in property <color> select: white;
+    in property <color> ok: white;
+    in property <color> warn: white;
+    in property <color> error: white;
+    in property <color> link: white;
+    in property <color> bar: white;
+    in property <color> trim: white;
+    in property <string> head-font: "Segoe UI";
+    in property <int> head-weight: 400;
+    // a note's or a row's tone by its name; the hint style is `dim`, a name it
+    // does not know is the text's
+    public pure function tone(n: string) -> color {
+        if (n == "dim") { return Pal.dim; }
+        if (n == "warn") { return Pal.warn; }
+        if (n == "error") { return Pal.error; }
+        if (n == "ok") { return Pal.ok; }
+        return Pal.text;
+    }
+}

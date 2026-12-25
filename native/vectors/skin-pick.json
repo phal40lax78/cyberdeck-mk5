@@ -1,0 +1,2261 @@
+{
+ "about": "Hand-made: no PowerShell or repo tool writes it. The line picker (native/overlay/src/pick.rs, Engine): banks of synthetic lines (maxChars, moodmap sections and phrases, lines.json), and cases, each a bank, a seed for the dice (SplitMix64), skin-state.json as it starts, the snapshot as the lines read it (look; the file's own unless the case has one), and steps: at (ms after now, 2027-01-15 12:00 UTC unless the case says; the wall clock is UTC), the events emitted, what is on the slot (live: a rank, SYS for a host's said, null for none), and the line the pump gives - text, and where given its mood, rank, showMs and holdMs - or null. A line given ends as its step does (the 45 s gap counts from it). The session started an hour before now; small talk is due only from the state's nextTalk, never where the state has none. Expected lines the dice decide were worked out apart from the Rust (SplitMix64 and the prototype's shuffle, re-done). cargo test in native/overlay/ runs it.",
+ "look": {
+  "rows": [
+   {
+    "key": "s:1",
+    "provider": "claude",
+    "project": "alpha",
+    "title": "Fix the build",
+    "status": "waiting",
+    "since": 1800013800000
+   },
+   {
+    "key": "s:2",
+    "provider": "claude",
+    "project": "beta",
+    "title": "Ship it",
+    "status": "busy",
+    "since": 1800014280000
+   }
+  ],
+  "usage": [
+   {
+    "provider": "Claude",
+    "window": "5h",
+    "percent": 40,
+    "limited": false,
+    "resetsAt": 1800021600000
+   }
+  ],
+  "lastWork": 1800014400000
+ },
+ "banks": {
+  "mini": {
+   "maxChars": 95,
+   "sections": {
+    "events": "smug",
+    "talk": "sad"
+   },
+   "phrases": [
+    {
+     "mood": "angry",
+     "match": [
+      "overloaded"
+     ]
+    }
+   ],
+   "lines": {
+    "events": [
+     {
+      "id": "start",
+      "pri": "P3",
+      "mood": "ready",
+      "hold": "4s",
+      "killer": [
+       "{project} started.",
+       "Starting {project}."
+      ],
+      "extra": [
+       {
+        "lb": "COALESCED",
+        "killer": [
+         "{count} chats started."
+        ]
+       }
+      ]
+     },
+     {
+      "id": "m5",
+      "pri": "P3",
+      "mood": "ready",
+      "killer": [
+       "{project}: {minutes} minutes."
+      ]
+     },
+     {
+      "id": "perm",
+      "pri": "P1",
+      "mood": "ready",
+      "hold": "until handled",
+      "killer": [
+       "{project} needs permission.",
+       "Permission for {project}.",
+       "Status: {project} asks."
+      ],
+      "pacifist": [
+       "Please allow {project}."
+      ]
+     },
+     {
+      "id": "wait",
+      "pri": "P1",
+      "mood": "ready",
+      "killer": [
+       "{project} is waiting."
+      ],
+      "extra": [
+       {
+        "lb": "RE-NAG, 10 MIN",
+        "killer": [
+         "{project} is still waiting. {minutes} minutes."
+        ]
+       }
+      ]
+     },
+     {
+      "id": "done",
+      "pri": "P2",
+      "mood": "pleased",
+      "hold": "5s",
+      "killer": [
+       "{project} finished."
+      ],
+      "extra": [
+       {
+        "lb": "COALESCED",
+        "killer": [
+         "{count} chats finished."
+        ]
+       }
+      ]
+     },
+     {
+      "id": "allidle",
+      "pri": "P4",
+      "mood": "idle",
+      "killer": [
+       "All idle."
+      ]
+     },
+     {
+      "id": "u75",
+      "pri": "P3",
+      "mood": "ready",
+      "hold": "3s",
+      "killer": [
+       "{provider}: {percent}% of {window}."
+      ]
+     },
+     {
+      "id": "u90",
+      "pri": "P2",
+      "mood": "sad",
+      "killer": [
+       "{provider} at {percent}%, {order} queued.",
+       "{provider} at {percent}%."
+      ]
+     },
+     {
+      "id": "cut",
+      "pri": "P1",
+      "mood": "sad",
+      "hold": "6s",
+      "killer": [
+       "{chat} cut off. Resets at {reset_time}."
+      ],
+      "extra": [
+       {
+        "lb": "COALESCED",
+        "killer": [
+         "{count} chats cut off. Resets at {reset_time}."
+        ]
+       }
+      ]
+     },
+     {
+      "id": "reset",
+      "pri": "P2",
+      "mood": "pleased",
+      "killer": [
+       "{provider} {window} reset after {hours} hours."
+      ]
+     },
+     {
+      "id": "resume",
+      "pri": "P2",
+      "killer": [
+       "Back: {project}."
+      ],
+      "extra": [
+       {
+        "lb": "COALESCED",
+        "killer": [
+         "{count} chats resumed."
+        ]
+       }
+      ]
+     },
+     {
+      "id": "reload",
+      "pri": "P1",
+      "mood": "sad",
+      "killer": [
+       "Reload needed. {minutes} minutes ago."
+      ]
+     },
+     {
+      "id": "crash",
+      "pri": "P1",
+      "mood": "sad",
+      "hold": "8s",
+      "killer": [
+       "{project} stopped at {time}."
+      ]
+     },
+     {
+      "id": "o529",
+      "pri": "P2",
+      "mood": "sad",
+      "killer": [
+       "{provider} is overloaded."
+      ]
+     },
+     {
+      "id": "unmask",
+      "pri": "P2",
+      "mood": "smug",
+      "killer": [
+       "Back after {minutes} minutes."
+      ]
+     }
+    ],
+    "talk": [
+     {
+      "mode": "killer",
+      "topic": "musing",
+      "when": "any",
+      "text": "Thinking."
+     },
+     {
+      "mode": "both",
+      "topic": "time",
+      "when": "afternoon",
+      "text": "Afternoon already."
+     },
+     {
+      "mode": "pacifist",
+      "topic": "musing",
+      "when": "any",
+      "text": "Peace."
+     },
+     {
+      "mode": "killer",
+      "topic": "desk",
+      "when": "many-chats-working",
+      "text": "{n_working} chats busy."
+     },
+     {
+      "mode": "killer",
+      "topic": "night",
+      "when": "late-night",
+      "text": "Late."
+     }
+    ],
+    "talkMood": {
+     "musing": "idle",
+     "time": "ready"
+    }
+   }
+  },
+  "tight": {
+   "maxChars": 30,
+   "sections": {},
+   "phrases": [],
+   "lines": {
+    "events": [
+     {
+      "id": "done",
+      "pri": "P2",
+      "mood": "pleased",
+      "killer": [
+       "{project} finished after a long, long day of work.",
+       "{project} done."
+      ]
+     },
+     {
+      "id": "crash",
+      "pri": "P1",
+      "mood": "sad",
+      "killer": [
+       "{project} stopped. It was a long day. Sorry."
+      ]
+     }
+    ]
+   }
+  },
+  "tokens": {
+   "maxChars": 95,
+   "sections": {
+    "events": "smug",
+    "talk": "sad"
+   },
+   "phrases": [
+    {
+     "mood": "angry",
+     "match": [
+      "overloaded"
+     ]
+    }
+   ],
+   "lines": {
+    "events": [
+     {
+      "id": "tokheavy",
+      "pri": "P3",
+      "mood": "ready",
+      "killer": [
+       "{tokens_today} today, {times} times a usual day, {cost_today} at list price."
+      ]
+     },
+     {
+      "id": "tokday",
+      "pri": "P3",
+      "mood": "ready",
+      "killer": [
+       "Day done: {tokens_day} in {turns_day} turns, {cost_day} at list price."
+      ]
+     }
+    ],
+    "talk": [],
+    "talkMood": {}
+   }
+  },
+  "tokens-nocost": {
+   "maxChars": 95,
+   "sections": {
+    "events": "smug",
+    "talk": "sad"
+   },
+   "phrases": [
+    {
+     "mood": "angry",
+     "match": [
+      "overloaded"
+     ]
+    }
+   ],
+   "lines": {
+    "events": [
+     {
+      "id": "tokheavy",
+      "pri": "P3",
+      "mood": "ready",
+      "killer": [
+       "{tokens_today} today, {times} times a usual day, {cost_today} at list price.",
+       "{tokens_today} today, {times} times a usual day."
+      ]
+     }
+    ],
+    "talk": [],
+    "talkMood": {}
+   }
+  }
+ },
+ "cases": [
+  {
+   "name": "an event's line, filled, in the bank's mood, held its hold",
+   "bank": "mini",
+   "seed": 1,
+   "state": {},
+   "steps": [
+    {
+     "at": 0,
+     "emit": [
+      {
+       "id": "done",
+       "chat": {
+        "key": "s:1",
+        "provider": "claude",
+        "project": "alpha",
+        "title": "Fix the build",
+        "status": "waiting",
+        "since": 1800013800000
+       }
+      }
+     ],
+     "live": null,
+     "expect": {
+      "text": "alpha finished.",
+      "mood": "pleased",
+      "pri": "P2",
+      "showMs": 3670,
+      "holdMs": 5000
+     }
+    }
+   ]
+  },
+  {
+   "name": "a phrase in the line wins the mood",
+   "bank": "mini",
+   "seed": 1,
+   "state": {},
+   "steps": [
+    {
+     "at": 0,
+     "emit": [
+      {
+       "id": "o529"
+      }
+     ],
+     "live": null,
+     "expect": {
+      "text": "Claude is overloaded.",
+      "mood": "angry",
+      "pri": "P2"
+     }
+    }
+   ]
+  },
+  {
+   "name": "an event with no mood wears the events section's",
+   "bank": "mini",
+   "seed": 1,
+   "state": {},
+   "steps": [
+    {
+     "at": 0,
+     "emit": [
+      {
+       "id": "resume",
+       "chat": {
+        "key": "s:2",
+        "provider": "claude",
+        "project": "beta",
+        "title": "Ship it",
+        "status": "busy",
+        "since": 1800014280000
+       }
+      }
+     ],
+     "live": null,
+     "expect": {
+      "text": "Back: beta.",
+      "mood": "smug",
+      "pri": "P2"
+     }
+    }
+   ]
+  },
+  {
+   "name": "a coalesced count takes the COALESCED pool",
+   "bank": "mini",
+   "seed": 1,
+   "state": {},
+   "steps": [
+    {
+     "at": 0,
+     "emit": [
+      {
+       "id": "done",
+       "chat": {
+        "key": "s:1",
+        "provider": "claude",
+        "project": "alpha",
+        "title": "Fix the build",
+        "status": "waiting",
+        "since": 1800013800000
+       },
+       "count": 3
+      }
+     ],
+     "live": null,
+     "expect": {
+      "text": "3 chats finished."
+     }
+    }
+   ]
+  },
+  {
+   "name": "a re-nag takes the RE-NAG pool, its minutes the event's",
+   "bank": "mini",
+   "seed": 1,
+   "state": {},
+   "steps": [
+    {
+     "at": 0,
+     "emit": [
+      {
+       "id": "wait",
+       "chat": {
+        "key": "s:1",
+        "provider": "claude",
+        "project": "alpha",
+        "title": "Fix the build",
+        "status": "waiting",
+        "since": 1800013800000
+       },
+       "renag": true,
+       "minutes": 10
+      }
+     ],
+     "live": null,
+     "expect": {
+      "text": "alpha is still waiting. 10 minutes.",
+      "mood": "ready",
+      "pri": "P1",
+      "showMs": 43200000
+     }
+    }
+   ]
+  },
+  {
+   "name": "an event the bank has not is silent",
+   "bank": "mini",
+   "seed": 1,
+   "state": {},
+   "steps": [
+    {
+     "at": 0,
+     "emit": [
+      {
+       "id": "m20",
+       "chat": {
+        "key": "s:1",
+        "provider": "claude",
+        "project": "alpha",
+        "title": "Fix the build",
+        "status": "waiting",
+        "since": 1800013800000
+       },
+       "minutes": 20
+      }
+     ],
+     "live": null,
+     "expect": null
+    }
+   ]
+  },
+  {
+   "name": "a line whose slot does not fill is out of the draw",
+   "bank": "mini",
+   "seed": 1,
+   "state": {},
+   "steps": [
+    {
+     "at": 0,
+     "emit": [
+      {
+       "id": "u90",
+       "usage": {
+        "provider": "Claude",
+        "window": "5h",
+        "percent": 91,
+        "limited": false,
+        "resetsAt": 1800021600000
+       }
+      }
+     ],
+     "live": null,
+     "expect": {
+      "text": "Claude at 91%.",
+      "mood": "sad"
+     }
+    }
+   ]
+  },
+  {
+   "name": "the reset time is the chat's own",
+   "bank": "mini",
+   "seed": 1,
+   "state": {},
+   "steps": [
+    {
+     "at": 0,
+     "emit": [
+      {
+       "id": "cut",
+       "chat": {
+        "key": "s:1",
+        "provider": "claude",
+        "project": "alpha",
+        "title": "Fix the build",
+        "status": "cutoff",
+        "since": 1800013800000,
+        "resetsAt": 1800025200000
+       }
+      }
+     ],
+     "live": null,
+     "expect": {
+      "text": "Fix the build cut off. Resets at 15:00.",
+      "mood": "sad",
+      "pri": "P1",
+      "holdMs": 6000
+     }
+    }
+   ]
+  },
+  {
+   "name": "cuts coalesced say their count",
+   "bank": "mini",
+   "seed": 1,
+   "state": {},
+   "steps": [
+    {
+     "at": 0,
+     "emit": [
+      {
+       "id": "cut",
+       "chat": {
+        "key": "s:1",
+        "provider": "claude",
+        "project": "alpha",
+        "title": "Fix the build",
+        "status": "cutoff",
+        "since": 1800013800000,
+        "resetsAt": 1800025200000
+       },
+       "count": 2
+      }
+     ],
+     "live": null,
+     "expect": {
+      "text": "2 chats cut off. Resets at 15:00."
+     }
+    }
+   ]
+  },
+  {
+   "name": "a name over 24 chars is cut, its ellipsis taking the full stop's place",
+   "bank": "mini",
+   "seed": 1,
+   "state": {},
+   "steps": [
+    {
+     "at": 0,
+     "emit": [
+      {
+       "id": "resume",
+       "chat": {
+        "key": "s:3",
+        "provider": "claude",
+        "project": "a-very-long-project-name-indeed",
+        "title": "x",
+        "status": "busy",
+        "since": 1800014340000
+       }
+      }
+     ],
+     "live": null,
+     "expect": {
+      "text": "Back: a-very-long-project-nam\u2026"
+     }
+    }
+   ]
+  },
+  {
+   "name": "the time slot is now, a crash held 8 s and shown till its chat moves on",
+   "bank": "mini",
+   "seed": 1,
+   "state": {},
+   "steps": [
+    {
+     "at": 0,
+     "emit": [
+      {
+       "id": "crash",
+       "chat": {
+        "key": "s:1",
+        "provider": "claude",
+        "project": "alpha",
+        "title": "Fix the build",
+        "status": "waiting",
+        "since": 1800013800000
+       }
+      }
+     ],
+     "live": null,
+     "expect": {
+      "text": "alpha stopped at 12:00.",
+      "mood": "sad",
+      "pri": "P1",
+      "showMs": 43200000,
+      "holdMs": 8000
+     }
+    }
+   ]
+  },
+  {
+   "name": "a window's reset says its hours",
+   "bank": "mini",
+   "seed": 1,
+   "state": {},
+   "steps": [
+    {
+     "at": 0,
+     "emit": [
+      {
+       "id": "reset",
+       "usage": {
+        "provider": "Claude",
+        "window": "5h",
+        "percent": 40,
+        "limited": false,
+        "resetsAt": 1800021600000
+       },
+       "hours": 5
+      }
+     ],
+     "live": null,
+     "expect": {
+      "text": "Claude 5h reset after 5 hours.",
+      "mood": "pleased"
+     }
+    }
+   ]
+  },
+  {
+   "name": "a usage line fills provider, percent and window",
+   "bank": "mini",
+   "seed": 1,
+   "state": {},
+   "steps": [
+    {
+     "at": 0,
+     "emit": [
+      {
+       "id": "u75",
+       "usage": {
+        "provider": "Claude",
+        "window": "5h",
+        "percent": 76,
+        "limited": false,
+        "resetsAt": 1800021600000
+       }
+      }
+     ],
+     "live": null,
+     "expect": {
+      "text": "Claude: 76% of 5h.",
+      "mood": "ready",
+      "pri": "P3",
+      "holdMs": 3000
+     }
+    }
+   ]
+  },
+  {
+   "name": "minutes with no chat count from the session's start",
+   "bank": "mini",
+   "seed": 1,
+   "state": {},
+   "steps": [
+    {
+     "at": 0,
+     "emit": [
+      {
+       "id": "reload"
+      }
+     ],
+     "live": null,
+     "expect": {
+      "text": "Reload needed. 60 minutes ago."
+     }
+    }
+   ]
+  },
+  {
+   "name": "no hour is quiet: at 23:30 a P2 is said, then a P1",
+   "bank": "mini",
+   "seed": 1,
+   "state": {
+    "bags": {
+     "perm/killer": [
+      "{project} needs permission."
+     ]
+    }
+   },
+   "steps": [
+    {
+     "at": 0,
+     "emit": [
+      {
+       "id": "done",
+       "chat": {
+        "key": "s:1",
+        "provider": "claude",
+        "project": "alpha",
+        "title": "Fix the build",
+        "status": "waiting",
+        "since": 1800013800000
+       }
+      }
+     ],
+     "live": null,
+     "expect": {
+      "text": "alpha finished.",
+      "pri": "P2"
+     }
+    },
+    {
+     "at": 1000,
+     "emit": [
+      {
+       "id": "perm",
+       "chat": {
+        "key": "s:1",
+        "provider": "claude",
+        "project": "alpha",
+        "title": "Fix the build",
+        "status": "waiting",
+        "since": 1800013800000
+       }
+      }
+     ],
+     "live": null,
+     "expect": {
+      "text": "alpha needs permission."
+     }
+    }
+   ],
+   "now": 1800055800000
+  },
+  {
+   "name": "chatter off drops P3 and P4, not P2",
+   "bank": "mini",
+   "seed": 1,
+   "state": {
+    "chatter": "off"
+   },
+   "steps": [
+    {
+     "at": 0,
+     "emit": [
+      {
+       "id": "u75",
+       "usage": {
+        "provider": "Claude",
+        "window": "5h",
+        "percent": 76,
+        "limited": false,
+        "resetsAt": 1800021600000
+       }
+      }
+     ],
+     "live": null,
+     "expect": null
+    },
+    {
+     "at": 1000,
+     "emit": [
+      {
+       "id": "done",
+       "chat": {
+        "key": "s:1",
+        "provider": "claude",
+        "project": "alpha",
+        "title": "Fix the build",
+        "status": "waiting",
+        "since": 1800013800000
+       }
+      }
+     ],
+     "live": null,
+     "expect": {
+      "text": "alpha finished."
+     }
+    }
+   ]
+  },
+  {
+   "name": "a P1 takes small talk's place; a P2 waits for it",
+   "bank": "mini",
+   "seed": 1,
+   "state": {
+    "bags": {
+     "perm/killer": [
+      "{project} needs permission."
+     ]
+    }
+   },
+   "steps": [
+    {
+     "at": 0,
+     "emit": [
+      {
+       "id": "done",
+       "chat": {
+        "key": "s:1",
+        "provider": "claude",
+        "project": "alpha",
+        "title": "Fix the build",
+        "status": "waiting",
+        "since": 1800013800000
+       }
+      }
+     ],
+     "live": "P4",
+     "expect": null
+    },
+    {
+     "at": 1000,
+     "emit": [
+      {
+       "id": "perm",
+       "chat": {
+        "key": "s:1",
+        "provider": "claude",
+        "project": "alpha",
+        "title": "Fix the build",
+        "status": "waiting",
+        "since": 1800013800000
+       }
+      }
+     ],
+     "live": "P4",
+     "expect": {
+      "text": "alpha needs permission."
+     }
+    },
+    {
+     "at": 2000,
+     "emit": [],
+     "live": "P1",
+     "expect": null
+    }
+   ]
+  },
+  {
+   "name": "a host's said on show holds even a P1 back",
+   "bank": "mini",
+   "seed": 1,
+   "state": {
+    "bags": {
+     "perm/killer": [
+      "{project} needs permission."
+     ]
+    }
+   },
+   "steps": [
+    {
+     "at": 0,
+     "emit": [
+      {
+       "id": "perm",
+       "chat": {
+        "key": "s:1",
+        "provider": "claude",
+        "project": "alpha",
+        "title": "Fix the build",
+        "status": "waiting",
+        "since": 1800013800000
+       }
+      }
+     ],
+     "live": "SYS",
+     "expect": null
+    },
+    {
+     "at": 1000,
+     "emit": [],
+     "live": null,
+     "expect": {
+      "text": "alpha needs permission."
+     }
+    }
+   ]
+  },
+  {
+   "name": "45 s between lines below P1",
+   "bank": "mini",
+   "seed": 1,
+   "state": {
+    "lastEnd": 1800014390000
+   },
+   "steps": [
+    {
+     "at": 0,
+     "emit": [
+      {
+       "id": "done",
+       "chat": {
+        "key": "s:1",
+        "provider": "claude",
+        "project": "alpha",
+        "title": "Fix the build",
+        "status": "waiting",
+        "since": 1800013800000
+       }
+      }
+     ],
+     "live": null,
+     "expect": null
+    },
+    {
+     "at": 34999,
+     "emit": [],
+     "live": null,
+     "expect": null
+    },
+    {
+     "at": 35000,
+     "emit": [],
+     "live": null,
+     "expect": {
+      "text": "alpha finished."
+     }
+    }
+   ]
+  },
+  {
+   "name": "the event just said is not said again",
+   "bank": "mini",
+   "seed": 1,
+   "state": {
+    "lastEv": "done"
+   },
+   "steps": [
+    {
+     "at": 0,
+     "emit": [
+      {
+       "id": "done",
+       "chat": {
+        "key": "s:1",
+        "provider": "claude",
+        "project": "alpha",
+        "title": "Fix the build",
+        "status": "waiting",
+        "since": 1800013800000
+       }
+      }
+     ],
+     "live": null,
+     "expect": null
+    },
+    {
+     "at": 1000,
+     "emit": [],
+     "live": null,
+     "expect": null
+    }
+   ]
+  },
+  {
+   "name": "but its re-nag is",
+   "bank": "mini",
+   "seed": 1,
+   "state": {
+    "lastEv": "wait"
+   },
+   "steps": [
+    {
+     "at": 0,
+     "emit": [
+      {
+       "id": "wait",
+       "chat": {
+        "key": "s:1",
+        "provider": "claude",
+        "project": "alpha",
+        "title": "Fix the build",
+        "status": "waiting",
+        "since": 1800013800000
+       },
+       "renag": true,
+       "minutes": 11
+      }
+     ],
+     "live": null,
+     "expect": {
+      "text": "alpha is still waiting. 11 minutes."
+     }
+    }
+   ]
+  },
+  {
+   "name": "eight P3 and P4 lines in the hour: no more",
+   "bank": "mini",
+   "seed": 1,
+   "state": {
+    "hist": [
+     {
+      "text": "x0",
+      "id": "u75",
+      "pri": "P3",
+      "at": 1800014340000
+     },
+     {
+      "text": "x1",
+      "id": "u75",
+      "pri": "P3",
+      "at": 1800014280000
+     },
+     {
+      "text": "x2",
+      "id": "u75",
+      "pri": "P3",
+      "at": 1800014220000
+     },
+     {
+      "text": "x3",
+      "id": "u75",
+      "pri": "P3",
+      "at": 1800014160000
+     },
+     {
+      "text": "x4",
+      "id": "u75",
+      "pri": "P3",
+      "at": 1800014100000
+     },
+     {
+      "text": "x5",
+      "id": "u75",
+      "pri": "P3",
+      "at": 1800014040000
+     },
+     {
+      "text": "x6",
+      "id": "u75",
+      "pri": "P3",
+      "at": 1800013980000
+     },
+     {
+      "text": "x7",
+      "id": "u75",
+      "pri": "P3",
+      "at": 1800013920000
+     }
+    ]
+   },
+   "steps": [
+    {
+     "at": 0,
+     "emit": [
+      {
+       "id": "u75",
+       "usage": {
+        "provider": "Claude",
+        "window": "5h",
+        "percent": 76,
+        "limited": false,
+        "resetsAt": 1800021600000
+       }
+      }
+     ],
+     "live": null,
+     "expect": null
+    },
+    {
+     "at": 50000,
+     "emit": [],
+     "live": null,
+     "expect": null
+    }
+   ]
+  },
+  {
+   "name": "seven leave room for one",
+   "bank": "mini",
+   "seed": 1,
+   "state": {
+    "hist": [
+     {
+      "text": "x0",
+      "id": "u75",
+      "pri": "P3",
+      "at": 1800014340000
+     },
+     {
+      "text": "x1",
+      "id": "u75",
+      "pri": "P3",
+      "at": 1800014280000
+     },
+     {
+      "text": "x2",
+      "id": "u75",
+      "pri": "P3",
+      "at": 1800014220000
+     },
+     {
+      "text": "x3",
+      "id": "u75",
+      "pri": "P3",
+      "at": 1800014160000
+     },
+     {
+      "text": "x4",
+      "id": "u75",
+      "pri": "P3",
+      "at": 1800014100000
+     },
+     {
+      "text": "x5",
+      "id": "u75",
+      "pri": "P3",
+      "at": 1800014040000
+     },
+     {
+      "text": "x6",
+      "id": "u75",
+      "pri": "P3",
+      "at": 1800013980000
+     }
+    ]
+   },
+   "steps": [
+    {
+     "at": 0,
+     "emit": [
+      {
+       "id": "u75",
+       "usage": {
+        "provider": "Claude",
+        "window": "5h",
+        "percent": 76,
+        "limited": false,
+        "resetsAt": 1800021600000
+       }
+      }
+     ],
+     "live": null,
+     "expect": {
+      "text": "Claude: 76% of 5h."
+     }
+    }
+   ]
+  },
+  {
+   "name": "a backoff day halves the caps",
+   "bank": "mini",
+   "seed": 1,
+   "state": {
+    "backoffDay": "2027-01-15",
+    "hist": [
+     {
+      "text": "x0",
+      "id": "u75",
+      "pri": "P3",
+      "at": 1800014340000
+     },
+     {
+      "text": "x1",
+      "id": "u75",
+      "pri": "P3",
+      "at": 1800014280000
+     },
+     {
+      "text": "x2",
+      "id": "u75",
+      "pri": "P3",
+      "at": 1800014220000
+     },
+     {
+      "text": "x3",
+      "id": "u75",
+      "pri": "P3",
+      "at": 1800014160000
+     }
+    ]
+   },
+   "steps": [
+    {
+     "at": 0,
+     "emit": [
+      {
+       "id": "u75",
+       "usage": {
+        "provider": "Claude",
+        "window": "5h",
+        "percent": 76,
+        "limited": false,
+        "resetsAt": 1800021600000
+       }
+      }
+     ],
+     "live": null,
+     "expect": null
+    }
+   ]
+  },
+  {
+   "name": "a global cooldown",
+   "bank": "mini",
+   "seed": 1,
+   "state": {
+    "cool": {
+     "done": 1800014340000
+    }
+   },
+   "steps": [
+    {
+     "at": 0,
+     "emit": [
+      {
+       "id": "done",
+       "chat": {
+        "key": "s:1",
+        "provider": "claude",
+        "project": "alpha",
+        "title": "Fix the build",
+        "status": "waiting",
+        "since": 1800013800000
+       }
+      }
+     ],
+     "live": null,
+     "expect": null
+    },
+    {
+     "at": 60000,
+     "emit": [
+      {
+       "id": "done",
+       "chat": {
+        "key": "s:1",
+        "provider": "claude",
+        "project": "alpha",
+        "title": "Fix the build",
+        "status": "waiting",
+        "since": 1800013800000
+       }
+      }
+     ],
+     "live": null,
+     "expect": {
+      "text": "alpha finished."
+     }
+    }
+   ]
+  },
+  {
+   "name": "all idle six times a day at most",
+   "bank": "mini",
+   "seed": 1,
+   "state": {
+    "dayN": {
+     "allidle@2027-01-15": 6
+    }
+   },
+   "steps": [
+    {
+     "at": 0,
+     "emit": [
+      {
+       "id": "allidle"
+      }
+     ],
+     "live": null,
+     "expect": null
+    }
+   ]
+  },
+  {
+   "name": "all idle the first time",
+   "bank": "mini",
+   "seed": 1,
+   "state": {
+    "dayN": {
+     "allidle@2027-01-14": 6
+    }
+   },
+   "steps": [
+    {
+     "at": 0,
+     "emit": [
+      {
+       "id": "allidle"
+      }
+     ],
+     "live": null,
+     "expect": {
+      "text": "All idle.",
+      "mood": "idle",
+      "pri": "P4"
+     }
+    }
+   ]
+  },
+  {
+   "name": "the same coalescing event within 45 s takes the count",
+   "bank": "mini",
+   "seed": 1,
+   "state": {},
+   "steps": [
+    {
+     "at": 0,
+     "emit": [
+      {
+       "id": "resume",
+       "chat": {
+        "key": "s:1",
+        "provider": "claude",
+        "project": "alpha",
+        "title": "Fix the build",
+        "status": "waiting",
+        "since": 1800013800000
+       }
+      }
+     ],
+     "live": "SYS",
+     "expect": null
+    },
+    {
+     "at": 10000,
+     "emit": [
+      {
+       "id": "resume",
+       "chat": {
+        "key": "s:2",
+        "provider": "claude",
+        "project": "beta",
+        "title": "Ship it",
+        "status": "busy",
+        "since": 1800014280000
+       }
+      }
+     ],
+     "live": "SYS",
+     "expect": null
+    },
+    {
+     "at": 20000,
+     "emit": [],
+     "live": null,
+     "expect": {
+      "text": "2 chats resumed."
+     }
+    }
+   ]
+  },
+  {
+   "name": "a P3 waiting over 60 s is old news",
+   "bank": "mini",
+   "seed": 1,
+   "state": {},
+   "steps": [
+    {
+     "at": 0,
+     "emit": [
+      {
+       "id": "u75",
+       "usage": {
+        "provider": "Claude",
+        "window": "5h",
+        "percent": 76,
+        "limited": false,
+        "resetsAt": 1800021600000
+       }
+      }
+     ],
+     "live": "SYS",
+     "expect": null
+    },
+    {
+     "at": 60001,
+     "emit": [],
+     "live": null,
+     "expect": null
+    }
+   ]
+  },
+  {
+   "name": "a P2 waits 10 minutes",
+   "bank": "mini",
+   "seed": 1,
+   "state": {},
+   "steps": [
+    {
+     "at": 0,
+     "emit": [
+      {
+       "id": "done",
+       "chat": {
+        "key": "s:1",
+        "provider": "claude",
+        "project": "alpha",
+        "title": "Fix the build",
+        "status": "waiting",
+        "since": 1800013800000
+       }
+      }
+     ],
+     "live": "SYS",
+     "expect": null
+    },
+    {
+     "at": 600000,
+     "emit": [],
+     "live": null,
+     "expect": {
+      "text": "alpha finished."
+     }
+    }
+   ]
+  },
+  {
+   "name": "muted, nothing is said",
+   "bank": "mini",
+   "seed": 1,
+   "state": {
+    "muteUntil": 1800018000000
+   },
+   "steps": [
+    {
+     "at": 0,
+     "emit": [
+      {
+       "id": "perm",
+       "chat": {
+        "key": "s:1",
+        "provider": "claude",
+        "project": "alpha",
+        "title": "Fix the build",
+        "status": "waiting",
+        "since": 1800013800000
+       }
+      },
+      {
+       "id": "done",
+       "chat": {
+        "key": "s:1",
+        "provider": "claude",
+        "project": "alpha",
+        "title": "Fix the build",
+        "status": "waiting",
+        "since": 1800013800000
+       }
+      }
+     ],
+     "live": null,
+     "expect": null
+    }
+   ]
+  },
+  {
+   "name": "a line said in the last 48 hours waits its turn in the bag",
+   "bank": "mini",
+   "seed": 1,
+   "state": {
+    "bags": {
+     "perm/killer": [
+      "{project} needs permission.",
+      "Permission for {project}."
+     ]
+    },
+    "hist": [
+     {
+      "text": "{project} needs permission.",
+      "id": "perm",
+      "pri": "P1",
+      "at": 1799845200000
+     }
+    ]
+   },
+   "steps": [
+    {
+     "at": 0,
+     "emit": [
+      {
+       "id": "perm",
+       "chat": {
+        "key": "s:1",
+        "provider": "claude",
+        "project": "alpha",
+        "title": "Fix the build",
+        "status": "waiting",
+        "since": 1800013800000
+       }
+      }
+     ],
+     "live": null,
+     "expect": {
+      "text": "Permission for alpha."
+     }
+    }
+   ]
+  },
+  {
+   "name": "a line that opens with the label just said waits its turn",
+   "bank": "mini",
+   "seed": 1,
+   "state": {
+    "bags": {
+     "perm/killer": [
+      "Status: {project} asks.",
+      "{project} needs permission."
+     ]
+    },
+    "lastLabel": "status"
+   },
+   "steps": [
+    {
+     "at": 0,
+     "emit": [
+      {
+       "id": "perm",
+       "chat": {
+        "key": "s:1",
+        "provider": "claude",
+        "project": "alpha",
+        "title": "Fix the build",
+        "status": "waiting",
+        "since": 1800013800000
+       }
+      }
+     ],
+     "live": null,
+     "expect": {
+      "text": "alpha needs permission."
+     }
+    }
+   ]
+  },
+  {
+   "name": "with nothing else, the label's line is said",
+   "bank": "mini",
+   "seed": 1,
+   "state": {
+    "bags": {
+     "perm/killer": [
+      "Status: {project} asks."
+     ]
+    },
+    "lastLabel": "status"
+   },
+   "steps": [
+    {
+     "at": 0,
+     "emit": [
+      {
+       "id": "perm",
+       "chat": {
+        "key": "s:1",
+        "provider": "claude",
+        "project": "alpha",
+        "title": "Fix the build",
+        "status": "waiting",
+        "since": 1800013800000
+       }
+      }
+     ],
+     "live": null,
+     "expect": {
+      "text": "Status: alpha asks."
+     }
+    }
+   ]
+  },
+  {
+   "name": "the pacifist's own pool; a bank with none for an event is silent",
+   "bank": "mini",
+   "seed": 1,
+   "state": {
+    "mode": "pacifist"
+   },
+   "steps": [
+    {
+     "at": 0,
+     "emit": [
+      {
+       "id": "perm",
+       "chat": {
+        "key": "s:1",
+        "provider": "claude",
+        "project": "alpha",
+        "title": "Fix the build",
+        "status": "waiting",
+        "since": 1800013800000
+       }
+      }
+     ],
+     "live": null,
+     "expect": {
+      "text": "Please allow alpha."
+     }
+    },
+    {
+     "at": 60000,
+     "emit": [
+      {
+       "id": "done",
+       "chat": {
+        "key": "s:1",
+        "provider": "claude",
+        "project": "alpha",
+        "title": "Fix the build",
+        "status": "waiting",
+        "since": 1800013800000
+       }
+      }
+     ],
+     "live": null,
+     "expect": null
+    }
+   ]
+  },
+  {
+   "name": "a long line is out while a short one fits",
+   "bank": "tight",
+   "seed": 1,
+   "state": {},
+   "steps": [
+    {
+     "at": 0,
+     "emit": [
+      {
+       "id": "done",
+       "chat": {
+        "key": "s:1",
+        "provider": "claude",
+        "project": "alpha",
+        "title": "Fix the build",
+        "status": "waiting",
+        "since": 1800013800000
+       }
+      }
+     ],
+     "live": null,
+     "expect": {
+      "text": "alpha done."
+     }
+    }
+   ]
+  },
+  {
+   "name": "with none that fits, trim2 cuts after a sentence",
+   "bank": "tight",
+   "seed": 1,
+   "state": {},
+   "steps": [
+    {
+     "at": 0,
+     "emit": [
+      {
+       "id": "crash",
+       "chat": {
+        "key": "s:1",
+        "provider": "claude",
+        "project": "alpha",
+        "title": "Fix the build",
+        "status": "waiting",
+        "since": 1800013800000
+       }
+      }
+     ],
+     "live": null,
+     "expect": {
+      "text": "alpha stopped."
+     }
+    }
+   ]
+  },
+  {
+   "name": "no small talk 10 minutes after a P1",
+   "bank": "mini",
+   "seed": 1,
+   "state": {
+    "nextTalk": 1800014400000,
+    "lastP1": 1800013860000
+   },
+   "steps": [
+    {
+     "at": 0,
+     "emit": [],
+     "live": null,
+     "expect": null
+    }
+   ]
+  },
+  {
+   "name": "nor 3 minutes after a P2",
+   "bank": "mini",
+   "seed": 1,
+   "state": {
+    "nextTalk": 1800014400000,
+    "lastP2": 1800014280000
+   },
+   "steps": [
+    {
+     "at": 0,
+     "emit": [],
+     "live": null,
+     "expect": null
+    }
+   ]
+  },
+  {
+   "name": "nor before its gap",
+   "bank": "mini",
+   "seed": 1,
+   "state": {
+    "nextTalk": 1800014460000
+   },
+   "steps": [
+    {
+     "at": 0,
+     "emit": [],
+     "live": null,
+     "expect": null
+    }
+   ]
+  },
+  {
+   "name": "nor at the P4 cap",
+   "bank": "mini",
+   "seed": 1,
+   "state": {
+    "nextTalk": 1800014400000,
+    "hist": [
+     {
+      "text": "t0",
+      "id": "talk",
+      "pri": "P4",
+      "at": 1800014340000
+     },
+     {
+      "text": "t1",
+      "id": "talk",
+      "pri": "P4",
+      "at": 1800014280000
+     },
+     {
+      "text": "t2",
+      "id": "talk",
+      "pri": "P4",
+      "at": 1800014220000
+     }
+    ]
+   },
+   "steps": [
+    {
+     "at": 0,
+     "emit": [],
+     "live": null,
+     "expect": null
+    }
+   ]
+  },
+  {
+   "name": "the start's dice can say no",
+   "bank": "mini",
+   "seed": 1,
+   "state": {},
+   "steps": [
+    {
+     "at": 0,
+     "emit": [
+      {
+       "id": "start",
+       "chat": {
+        "key": "s:2",
+        "provider": "claude",
+        "project": "beta",
+        "title": "Ship it",
+        "status": "busy",
+        "since": 1800014280000
+       }
+      }
+     ],
+     "live": null,
+     "expect": null
+    }
+   ]
+  },
+  {
+   "name": "the start's per-chat cooldown, then another chat's start",
+   "bank": "mini",
+   "seed": 11,
+   "state": {
+    "cool": {
+     "start#s:1": 1800014340000
+    }
+   },
+   "steps": [
+    {
+     "at": 0,
+     "emit": [
+      {
+       "id": "start",
+       "chat": {
+        "key": "s:1",
+        "provider": "claude",
+        "project": "beta",
+        "title": "Ship it",
+        "status": "busy",
+        "since": 1800014280000
+       }
+      }
+     ],
+     "live": null,
+     "expect": null
+    },
+    {
+     "at": 1000,
+     "emit": [
+      {
+       "id": "start",
+       "chat": {
+        "key": "s:2",
+        "provider": "claude",
+        "project": "beta",
+        "title": "Ship it",
+        "status": "busy",
+        "since": 1800014280000
+       }
+      }
+     ],
+     "live": null,
+     "expect": {
+      "text": "beta started.",
+      "mood": "ready",
+      "pri": "P3",
+      "holdMs": 4000
+     }
+    }
+   ]
+  },
+  {
+   "name": "the shuffle bag: every line once, then a new shuffle",
+   "bank": "mini",
+   "seed": 7,
+   "state": {},
+   "steps": [
+    {
+     "at": 0,
+     "emit": [
+      {
+       "id": "perm",
+       "chat": {
+        "key": "s:1",
+        "provider": "claude",
+        "project": "alpha",
+        "title": "Fix the build",
+        "status": "waiting",
+        "since": 1800013800000
+       }
+      }
+     ],
+     "live": null,
+     "expect": {
+      "text": "Status: alpha asks."
+     }
+    },
+    {
+     "at": 60000,
+     "emit": [
+      {
+       "id": "perm",
+       "chat": {
+        "key": "s:1",
+        "provider": "claude",
+        "project": "alpha",
+        "title": "Fix the build",
+        "status": "waiting",
+        "since": 1800013800000
+       }
+      }
+     ],
+     "live": null,
+     "expect": {
+      "text": "alpha needs permission."
+     }
+    },
+    {
+     "at": 120000,
+     "emit": [
+      {
+       "id": "perm",
+       "chat": {
+        "key": "s:1",
+        "provider": "claude",
+        "project": "alpha",
+        "title": "Fix the build",
+        "status": "waiting",
+        "since": 1800013800000
+       }
+      }
+     ],
+     "live": null,
+     "expect": {
+      "text": "Permission for alpha."
+     }
+    },
+    {
+     "at": 180000,
+     "emit": [
+      {
+       "id": "perm",
+       "chat": {
+        "key": "s:1",
+        "provider": "claude",
+        "project": "alpha",
+        "title": "Fix the build",
+        "status": "waiting",
+        "since": 1800013800000
+       }
+      }
+     ],
+     "live": null,
+     "expect": {
+      "text": "alpha needs permission."
+     }
+    }
+   ]
+  },
+  {
+   "name": "a bag with no line of the pool is shuffled again",
+   "bank": "mini",
+   "seed": 11,
+   "state": {
+    "bags": {
+     "perm/killer": [
+      "A line no longer written."
+     ]
+    }
+   },
+   "steps": [
+    {
+     "at": 0,
+     "emit": [
+      {
+       "id": "perm",
+       "chat": {
+        "key": "s:1",
+        "provider": "claude",
+        "project": "alpha",
+        "title": "Fix the build",
+        "status": "waiting",
+        "since": 1800013800000
+       }
+      }
+     ],
+     "live": null,
+     "expect": {
+      "text": "Permission for alpha."
+     }
+    }
+   ]
+  },
+  {
+   "name": "small talk into silence, of the hour, in its topic's mood",
+   "bank": "mini",
+   "seed": 3,
+   "state": {
+    "nextTalk": 1800014400000
+   },
+   "steps": [
+    {
+     "at": -1,
+     "emit": [],
+     "live": null,
+     "expect": null
+    },
+    {
+     "at": 0,
+     "emit": [],
+     "live": null,
+     "expect": {
+      "text": "Afternoon already.",
+      "mood": "ready",
+      "pri": "P4",
+      "holdMs": 4000
+     }
+    },
+    {
+     "at": 60000,
+     "emit": [],
+     "live": null,
+     "expect": null
+    }
+   ]
+  },
+  {
+   "name": "three chats at work open the desk's line; the last topic is out",
+   "bank": "mini",
+   "seed": 5,
+   "state": {
+    "nextTalk": 1800014400000,
+    "lastTopic": "musing"
+   },
+   "steps": [
+    {
+     "at": 0,
+     "emit": [],
+     "live": null,
+     "expect": {
+      "text": "Afternoon already.",
+      "mood": "ready",
+      "pri": "P4"
+     }
+    }
+   ],
+   "look": {
+    "rows": [
+     {
+      "key": "s:0",
+      "provider": "claude",
+      "project": "beta",
+      "title": "Ship it",
+      "status": "busy",
+      "since": 1800014280000
+     },
+     {
+      "key": "s:1",
+      "provider": "claude",
+      "project": "beta",
+      "title": "Ship it",
+      "status": "busy",
+      "since": 1800014280000
+     },
+     {
+      "key": "s:2",
+      "provider": "claude",
+      "project": "beta",
+      "title": "Ship it",
+      "status": "busy",
+      "since": 1800014280000
+     }
+    ],
+    "usage": [
+     {
+      "provider": "Claude",
+      "window": "5h",
+      "percent": 40,
+      "limited": false,
+      "resetsAt": 1800021600000
+     }
+    ],
+    "lastWork": 1800014400000
+   }
+  },
+  {
+   "name": "the disguise off: unmask forced past small talk at midnight, its minutes the disguise's",
+   "bank": "mini",
+   "seed": 1,
+   "now": 1800057600000,
+   "state": {},
+   "steps": [
+    {
+     "at": 0,
+     "emit": [
+      {
+       "id": "unmask",
+       "n": 25,
+       "minutes": 25,
+       "user": true,
+       "force": true
+      }
+     ],
+     "live": "P4",
+     "expect": {
+      "text": "Back after 25 minutes.",
+      "mood": "smug",
+      "pri": "P2",
+      "showMs": 4216,
+      "holdMs": 4216
+     }
+    }
+   ]
+  },
+  {
+   "name": "unmask four times a day at most, forced or not",
+   "bank": "mini",
+   "seed": 1,
+   "state": {
+    "dayN": {
+     "unmask@2027-01-15": 4
+    }
+   },
+   "steps": [
+    {
+     "at": 0,
+     "emit": [
+      {
+       "id": "unmask",
+       "n": 25,
+       "minutes": 25,
+       "user": true,
+       "force": true
+      }
+     ],
+     "live": null,
+     "expect": null
+    }
+   ]
+  },
+  {
+   "name": "tokheavy says its figures, the cost at list price",
+   "bank": "tokens",
+   "seed": 1,
+   "state": {},
+   "steps": [
+    {
+     "at": 0,
+     "emit": [
+      {
+       "id": "tokheavy",
+       "slots": {
+        "tokens_today": "2.4M",
+        "cost_today": "$14",
+        "times": "2.4"
+       }
+      }
+     ],
+     "live": null,
+     "expect": {
+      "text": "2.4M today, 2.4 times a usual day, $14 at list price.",
+      "mood": "ready",
+      "pri": "P3"
+     }
+    }
+   ]
+  },
+  {
+   "name": "tokheavy with no cost: the line naming {cost_today} is out of the draw, the no-cost line is said",
+   "bank": "tokens-nocost",
+   "seed": 1,
+   "state": {},
+   "steps": [
+    {
+     "at": 0,
+     "emit": [
+      {
+       "id": "tokheavy",
+       "slots": {
+        "tokens_today": "2.4M",
+        "times": "2.4"
+       }
+      }
+     ],
+     "live": null,
+     "expect": {
+      "text": "2.4M today, 2.4 times a usual day.",
+      "mood": "ready",
+      "pri": "P3"
+     }
+    }
+   ]
+  },
+  {
+   "name": "tokday says the day gone",
+   "bank": "tokens",
+   "seed": 1,
+   "state": {},
+   "steps": [
+    {
+     "at": 0,
+     "emit": [
+      {
+       "id": "tokday",
+       "slots": {
+        "tokens_day": "1.8M",
+        "turns_day": "42",
+        "cost_day": "$9.40"
+       }
+      }
+     ],
+     "live": null,
+     "expect": {
+      "text": "Day done: 1.8M in 42 turns, $9.40 at list price.",
+      "mood": "ready",
+      "pri": "P3"
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,4958 @@
+{
+  "about": "The auto-continue streak a run's end steps (src/auto-continue.ps1). input.kind: streak (Step-ChatqAutoStreak of job, over data/auto-continue.json holding auto and data/config.json holding config, null for no file; Get-ChatqLastTurn stood in for by last {kind none, throws or turn, limit, overloaded, uuid, at}, Write-ChatqWatchLog recorded; hold keeps data/auto-continue.lock open) -> {returned, calls, written (the file's text changed), file (read back, as plain values), chatNames, streakNames (in the file's order)}; text (Get-ChatqAutoStopText of job) -> {value}. The zone is Korea Standard Time. Rust: autostreak",
+  "cases": [
+    {
+      "name": "streak: a job that is not auto",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": false,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"s1\":{\"n\":1,\"uuid\":\"cut-1\"}}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": false,
+        "calls": [],
+        "written": false,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 1, "uuid": "cut-1"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: a job with no auto field",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"s1\":{\"n\":1,\"uuid\":\"cut-1\"}}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": false,
+        "calls": [],
+        "written": false,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 1, "uuid": "cut-1"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: auto as null",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": null,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"s1\":{\"n\":1,\"uuid\":\"cut-1\"}}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": false,
+        "calls": [],
+        "written": false,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 1, "uuid": "cut-1"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: auto as empty text",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": "",
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"s1\":{\"n\":1,\"uuid\":\"cut-1\"}}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": false,
+        "calls": [],
+        "written": false,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 1, "uuid": "cut-1"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: auto as zero",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": 0,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"s1\":{\"n\":1,\"uuid\":\"cut-1\"}}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": false,
+        "calls": [],
+        "written": false,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 1, "uuid": "cut-1"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: auto as text counts",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": "yes",
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"s1\":{\"n\":1,\"uuid\":\"cut-1\"}}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": true,
+        "calls": [
+          {"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"},
+          {"call": "Write-ChatqWatchLog", "text": "auto-continue stopped for s1: 2 in a row failed"}
+        ],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 2, "uuid": "u-9"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: auto as the text false counts",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": "false",
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"s1\":{\"n\":1,\"uuid\":\"cut-1\"}}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": true,
+        "calls": [
+          {"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"},
+          {"call": "Write-ChatqWatchLog", "text": "auto-continue stopped for s1: 2 in a row failed"}
+        ],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 2, "uuid": "u-9"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: auto as 1 counts",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": 1,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"s1\":{\"n\":1,\"uuid\":\"cut-1\"}}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": true,
+        "calls": [
+          {"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"},
+          {"call": "Write-ChatqWatchLog", "text": "auto-continue stopped for s1: 2 in a row failed"}
+        ],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 2, "uuid": "u-9"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: no session",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": null,
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"s1\":{\"n\":1,\"uuid\":\"cut-1\"}}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": false,
+        "calls": [],
+        "written": false,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 1, "uuid": "cut-1"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: an empty session",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"s1\":{\"n\":1,\"uuid\":\"cut-1\"}}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": false,
+        "calls": [],
+        "written": false,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 1, "uuid": "cut-1"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: no session field",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"s1\":{\"n\":1,\"uuid\":\"cut-1\"}}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": false,
+        "calls": [],
+        "written": false,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 1, "uuid": "cut-1"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: state 'queued' does nothing",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "queued",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"s1\":{\"n\":1,\"uuid\":\"cut-1\"}}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": false,
+        "calls": [],
+        "written": false,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 1, "uuid": "cut-1"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: state 'running' does nothing",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "running",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"s1\":{\"n\":1,\"uuid\":\"cut-1\"}}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": false,
+        "calls": [],
+        "written": false,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 1, "uuid": "cut-1"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: state 'needs-input' does nothing",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "needs-input",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"s1\":{\"n\":1,\"uuid\":\"cut-1\"}}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": false,
+        "calls": [],
+        "written": false,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 1, "uuid": "cut-1"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: state 'cancelled' does nothing",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "cancelled",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"s1\":{\"n\":1,\"uuid\":\"cut-1\"}}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": false,
+        "calls": [],
+        "written": false,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 1, "uuid": "cut-1"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: state 'waiting' does nothing",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "waiting",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"s1\":{\"n\":1,\"uuid\":\"cut-1\"}}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": false,
+        "calls": [],
+        "written": false,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 1, "uuid": "cut-1"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: state '' does nothing",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"s1\":{\"n\":1,\"uuid\":\"cut-1\"}}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": false,
+        "calls": [],
+        "written": false,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 1, "uuid": "cut-1"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: no state",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"s1\":{\"n\":1,\"uuid\":\"cut-1\"}}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": false,
+        "calls": [],
+        "written": false,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 1, "uuid": "cut-1"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: done, a streak to clear",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "done",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"s1\":{\"n\":1,\"uuid\":\"cut-1\"}}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": false,
+        "calls": [],
+        "written": true,
+        "file": {"v": 1, "since": null, "noticed": false, "told": false, "chats": {}, "streak": {}},
+        "chatNames": [],
+        "streakNames": []
+      }
+    },
+    {
+      "name": "streak: done in capitals",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "DONE",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"s1\":{\"n\":1,\"uuid\":\"cut-1\"}}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": false,
+        "calls": [],
+        "written": true,
+        "file": {"v": 1, "since": null, "noticed": false, "told": false, "chats": {}, "streak": {}},
+        "chatNames": [],
+        "streakNames": []
+      }
+    },
+    {
+      "name": "streak: done, no file",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "done",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": null,
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": false,
+        "calls": [],
+        "written": false,
+        "file": null,
+        "chatNames": [],
+        "streakNames": []
+      }
+    },
+    {
+      "name": "streak: done, no streak for the chat: not written",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "done",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"other\":{\"n\":2,\"uuid\":\"x\"}}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": false,
+        "calls": [],
+        "written": false,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"other": {"n": 2, "uuid": "x"}}
+        },
+        "chatNames": [],
+        "streakNames": ["other"]
+      }
+    },
+    {
+      "name": "streak: done, the file as a person laid it out: not written",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "done",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\n  \"streak\": {},\n  \"v\": 1\n}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": false,
+        "calls": [],
+        "written": false,
+        "file": {"streak": {}, "v": 1},
+        "chatNames": [],
+        "streakNames": []
+      }
+    },
+    {
+      "name": "streak: done clears one of three and keeps the rest of the file",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "b",
+          "auto": true,
+          "state": "done",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":\"2026-10-14T00:00:00.0000000Z\",\"noticed\":true,\"told\":true,\"chats\":{\"k\":{\"auto\":\"always\",\"at\":\"yesterday\",\"title\":\"Keep me\"},\"j\":{\"auto\":\"never\",\"at\":\"\",\"title\":\"\"}},\"streak\":{\"c\":{\"n\":1,\"uuid\":\"x\"},\"b\":{\"n\":2,\"uuid\":\"y\"},\"a\":{\"n\":1,\"uuid\":null}}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": false,
+        "calls": [],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": "2026-10-14T00:00:00.0000000Z",
+          "noticed": true,
+          "told": true,
+          "chats": {
+            "j": {"auto": "never", "at": "", "title": ""},
+            "k": {"auto": "always", "at": "yesterday", "title": "Keep me"}
+          },
+          "streak": {"a": {"n": 1, "uuid": null}, "c": {"n": 1, "uuid": "x"}}
+        },
+        "chatNames": ["j", "k"],
+        "streakNames": ["a", "c"]
+      }
+    },
+    {
+      "name": "streak: done, the chat in another case",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "S1",
+          "auto": true,
+          "state": "done",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"s1\":{\"n\":1,\"uuid\":\"cut-1\"}}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": false,
+        "calls": [],
+        "written": true,
+        "file": {"v": 1, "since": null, "noticed": false, "told": false, "chats": {}, "streak": {}},
+        "chatNames": [],
+        "streakNames": []
+      }
+    },
+    {
+      "name": "streak: done, a bare number streak",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "done",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"s1\":2}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": false,
+        "calls": [],
+        "written": true,
+        "file": {"v": 1, "since": null, "noticed": false, "told": false, "chats": {}, "streak": {}},
+        "chatNames": [],
+        "streakNames": []
+      }
+    },
+    {
+      "name": "streak: done, a streak that will not cast: nothing happens",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "done",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"s1\":{\"n\":\"abc\",\"uuid\":\"x\"}}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": false,
+        "calls": [],
+        "written": false,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": "abc", "uuid": "x"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: done, held lock",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "done",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"s1\":{\"n\":1,\"uuid\":\"cut-1\"}}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": true
+      },
+      "expect": {
+        "returned": false,
+        "calls": [],
+        "written": false,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 1, "uuid": "cut-1"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: a first failure, no file",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": null,
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": false,
+        "calls": [{"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"}],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 1, "uuid": "u-9"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: a first failure, the file is not JSON",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "not json at all",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": false,
+        "calls": [{"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"}],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 1, "uuid": "u-9"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: a first failure, an empty file",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": false,
+        "calls": [{"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"}],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 1, "uuid": "u-9"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: a first failure, an empty object",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": false,
+        "calls": [{"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"}],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 1, "uuid": "u-9"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: a first failure, a list for a file",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "[1,2]",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": false,
+        "calls": [{"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"}],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 1, "uuid": "u-9"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: a second failure for the same cut-off stops it",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"s1\":{\"n\":1,\"uuid\":\"cut-1\"}}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": true,
+        "calls": [
+          {"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"},
+          {"call": "Write-ChatqWatchLog", "text": "auto-continue stopped for s1: 2 in a row failed"}
+        ],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 2, "uuid": "u-9"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: a third failure still says stopped",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"s1\":{\"n\":2,\"uuid\":\"cut-1\"}}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": true,
+        "calls": [
+          {"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"},
+          {"call": "Write-ChatqWatchLog", "text": "auto-continue stopped for s1: 3 in a row failed"}
+        ],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 3, "uuid": "u-9"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: a failure for another cut-off starts over",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-2"
+        },
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"s1\":{\"n\":1,\"uuid\":\"cut-1\"}}}",
+        "config": null,
+        "last": {"kind": "none", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": false,
+        "calls": [{"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"}],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 1, "uuid": "cut-2"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: a failure after the streak was 5 for another cut-off",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-2"
+        },
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"s1\":{\"n\":5,\"uuid\":\"cut-1\"}}}",
+        "config": null,
+        "last": {"kind": "none", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": false,
+        "calls": [{"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"}],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 1, "uuid": "cut-2"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: the cut-off in other case counts the same",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "CUT-1"
+        },
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"s1\":{\"n\":1,\"uuid\":\"cut-1\"}}}",
+        "config": null,
+        "last": {"kind": "none", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": true,
+        "calls": [
+          {"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"},
+          {"call": "Write-ChatqWatchLog", "text": "auto-continue stopped for s1: 2 in a row failed"}
+        ],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 2, "uuid": "CUT-1"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: a streak with no uuid counts on",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"s1\":{\"n\":1,\"uuid\":null}}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": true,
+        "calls": [
+          {"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"},
+          {"call": "Write-ChatqWatchLog", "text": "auto-continue stopped for s1: 2 in a row failed"}
+        ],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 2, "uuid": "u-9"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: a bare number streak counts on",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"s1\":1}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": true,
+        "calls": [
+          {"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"},
+          {"call": "Write-ChatqWatchLog", "text": "auto-continue stopped for s1: 2 in a row failed"}
+        ],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 2, "uuid": "u-9"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: a bare number streak of 0 counts on to 1",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"s1\":0}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": false,
+        "calls": [{"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"}],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 1, "uuid": "u-9"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: a streak with no n",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"s1\":{\"uuid\":\"cut-1\"}}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": false,
+        "calls": [{"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"}],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 1, "uuid": "u-9"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: a streak of the text",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"s1\":\"text\"}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": false,
+        "calls": [{"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"}],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 1, "uuid": "u-9"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: a streak of true",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"s1\":true}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": true,
+        "calls": [
+          {"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"},
+          {"call": "Write-ChatqWatchLog", "text": "auto-continue stopped for s1: 2 in a row failed"}
+        ],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 2, "uuid": "u-9"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: a streak of false",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"s1\":false}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": false,
+        "calls": [{"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"}],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 1, "uuid": "u-9"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: a streak of null is none",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"s1\":null}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": false,
+        "calls": [{"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"}],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 1, "uuid": "u-9"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: a streak of empty text is none",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"s1\":\"\"}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": false,
+        "calls": [{"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"}],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 1, "uuid": "u-9"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: n as text",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"s1\":{\"n\":\"1\",\"uuid\":\"cut-1\"}}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": true,
+        "calls": [
+          {"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"},
+          {"call": "Write-ChatqWatchLog", "text": "auto-continue stopped for s1: 2 in a row failed"}
+        ],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 2, "uuid": "u-9"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: n as a fraction rounds",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"s1\":{\"n\":0.5,\"uuid\":\"cut-1\"}}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": false,
+        "calls": [{"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"}],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 1, "uuid": "u-9"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: n as 1.5 rounds to 2",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"s1\":{\"n\":1.5,\"uuid\":\"cut-1\"}}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": true,
+        "calls": [
+          {"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"},
+          {"call": "Write-ChatqWatchLog", "text": "auto-continue stopped for s1: 3 in a row failed"}
+        ],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 3, "uuid": "u-9"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: n as 2.5 rounds to 2",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"s1\":{\"n\":2.5,\"uuid\":\"cut-1\"}}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": true,
+        "calls": [
+          {"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"},
+          {"call": "Write-ChatqWatchLog", "text": "auto-continue stopped for s1: 3 in a row failed"}
+        ],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 3, "uuid": "u-9"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: n as text that is no number: the file is left",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"s1\":{\"n\":\"abc\",\"uuid\":\"cut-1\"}}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": false,
+        "calls": [{"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"}],
+        "written": false,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": "abc", "uuid": "cut-1"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: n as a list: the file is left",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"s1\":{\"n\":[1],\"uuid\":\"cut-1\"}}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": true,
+        "calls": [
+          {"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"},
+          {"call": "Write-ChatqWatchLog", "text": "auto-continue stopped for s1: 2 in a row failed"}
+        ],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 2, "uuid": "u-9"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: n past an int: the file is left",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"s1\":{\"n\":99999999999,\"uuid\":\"cut-1\"}}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": false,
+        "calls": [{"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"}],
+        "written": false,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 99999999999, "uuid": "cut-1"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: n as an empty list is 0",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"s1\":{\"n\":[],\"uuid\":\"cut-1\"}}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": false,
+        "calls": [{"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"}],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 1, "uuid": "u-9"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: n as a list of two: the file is left",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"s1\":{\"n\":[1,2],\"uuid\":\"cut-1\"}}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": false,
+        "calls": [{"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"}],
+        "written": false,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": [1, 2], "uuid": "cut-1"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: a uuid as a list of one",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"s1\":{\"n\":1,\"uuid\":[\"cut-1\"]}}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": true,
+        "calls": [
+          {"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"},
+          {"call": "Write-ChatqWatchLog", "text": "auto-continue stopped for s1: 2 in a row failed"}
+        ],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 2, "uuid": "u-9"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: a streak that is an empty object",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"s1\":{}}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": false,
+        "calls": [{"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"}],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 1, "uuid": "u-9"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: a streak that is an empty list is none",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"s1\":[]}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": false,
+        "calls": [{"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"}],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 1, "uuid": "u-9"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: the streak of the file a number",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"streak\":5}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": false,
+        "calls": [{"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"}],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 1, "uuid": "u-9"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: n negative",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"s1\":{\"n\":-3,\"uuid\":\"cut-1\"}}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": false,
+        "calls": [{"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"}],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": -2, "uuid": "u-9"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: another chat's bad streak stops the read too",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"s1\":{\"n\":1,\"uuid\":\"cut-1\"},\"s2\":{\"n\":\"abc\"}}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": false,
+        "calls": [{"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"}],
+        "written": false,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 1, "uuid": "cut-1"}, "s2": {"n": "abc"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1", "s2"]
+      }
+    },
+    {
+      "name": "streak: a uuid that is a number",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "7"
+        },
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"s1\":{\"n\":1,\"uuid\":7}}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": true,
+        "calls": [
+          {"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"},
+          {"call": "Write-ChatqWatchLog", "text": "auto-continue stopped for s1: 2 in a row failed"}
+        ],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 2, "uuid": "u-9"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: the streak key in capitals",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"S1\":{\"n\":1,\"uuid\":\"cut-1\"}}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": true,
+        "calls": [
+          {"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"},
+          {"call": "Write-ChatqWatchLog", "text": "auto-continue stopped for s1: 2 in a row failed"}
+        ],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"S1": {"n": 2, "uuid": "u-9"}}
+        },
+        "chatNames": [],
+        "streakNames": ["S1"]
+      }
+    },
+    {
+      "name": "streak: the limit turn names the cut-off",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": null,
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": false,
+        "calls": [{"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"}],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 1, "uuid": "u-9"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: the 529 turn names it too",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": null,
+        "config": null,
+        "last": {"kind": "turn", "limit": false, "overloaded": true, "uuid": "u-529", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": false,
+        "calls": [{"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"}],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 1, "uuid": "u-529"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: a turn that is neither leaves the job's cut-off",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": null,
+        "config": null,
+        "last": {"kind": "turn", "limit": false, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": false,
+        "calls": [{"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"}],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 1, "uuid": "cut-1"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: no turn leaves the job's cut-off",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": null,
+        "config": null,
+        "last": {"kind": "none", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": false,
+        "calls": [{"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"}],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 1, "uuid": "cut-1"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: a turn that throws leaves the job's cut-off",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": null,
+        "config": null,
+        "last": {"kind": "throws", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": false,
+        "calls": [{"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"}],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 1, "uuid": "cut-1"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: no path: no turn is looked for",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": null,
+          "cutUuid": "cut-1"
+        },
+        "auto": null,
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": false,
+        "calls": [],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 1, "uuid": "cut-1"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: an empty path",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "",
+          "cutUuid": "cut-1"
+        },
+        "auto": null,
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": false,
+        "calls": [],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 1, "uuid": "cut-1"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: no path field",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "cutUuid": "cut-1"
+        },
+        "auto": null,
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": false,
+        "calls": [],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 1, "uuid": "cut-1"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: a path with Hangul",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\\ucc44\ud305\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": null,
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": false,
+        "calls": [{"call": "Get-ChatqLastTurn", "path": "C:\\\ucc44\ud305\\s1.jsonl"}],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 1, "uuid": "u-9"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: no cutUuid and no turn: the cut-off is none",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl"
+        },
+        "auto": null,
+        "config": null,
+        "last": {"kind": "none", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": false,
+        "calls": [{"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"}],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 1, "uuid": null}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: an empty cutUuid and a turn",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": ""
+        },
+        "auto": null,
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": false,
+        "calls": [{"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"}],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 1, "uuid": "u-9"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: the limit turn has no uuid: its time stands in",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": null,
+        "config": null,
+        "last": {
+          "kind": "turn",
+          "limit": true,
+          "overloaded": false,
+          "uuid": "",
+          "at": "2026-10-15T01:02:03.1234567Z"
+        },
+        "hold": false
+      },
+      "expect": {
+        "returned": false,
+        "calls": [{"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"}],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 1, "uuid": "639276229231234567"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: its time with an offset",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": null,
+        "config": null,
+        "last": {
+          "kind": "turn",
+          "limit": true,
+          "overloaded": false,
+          "uuid": "",
+          "at": "2026-10-15T10:02:03.5+09:00"
+        },
+        "hold": false
+      },
+      "expect": {
+        "returned": false,
+        "calls": [{"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"}],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 1, "uuid": "639276229235000000"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: no uuid and no time: the job's cut-off",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": null,
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": false,
+        "calls": [{"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"}],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 1, "uuid": "cut-1"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: a null uuid",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": null,
+        "config": null,
+        "last": {
+          "kind": "turn",
+          "limit": true,
+          "overloaded": false,
+          "uuid": null,
+          "at": "2026-10-15T01:02:03.0000000Z"
+        },
+        "hold": false
+      },
+      "expect": {
+        "returned": false,
+        "calls": [{"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"}],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 1, "uuid": "639276229230000000"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: a uuid that makes no file name",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": null,
+        "config": null,
+        "last": {
+          "kind": "turn",
+          "limit": true,
+          "overloaded": false,
+          "uuid": "a b",
+          "at": "2026-10-15T01:02:03.0000000Z"
+        },
+        "hold": false
+      },
+      "expect": {
+        "returned": false,
+        "calls": [{"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"}],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 1, "uuid": "cut-1"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: a uuid with an underscore",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": null,
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "a_b", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": false,
+        "calls": [{"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"}],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 1, "uuid": "cut-1"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: a uuid in capitals",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": null,
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "U-9-ABC", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": false,
+        "calls": [{"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"}],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 1, "uuid": "U-9-ABC"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: a uuid with a Hangul letter",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": null,
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-\ud55c", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": false,
+        "calls": [{"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"}],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 1, "uuid": "cut-1"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: a session with an underscore makes no key",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "a_b",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": null,
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": false,
+        "calls": [{"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"}],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"a_b": {"n": 1, "uuid": "cut-1"}}
+        },
+        "chatNames": [],
+        "streakNames": ["a_b"]
+      }
+    },
+    {
+      "name": "streak: a session with a space makes no key",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "a b",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": null,
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": false,
+        "calls": [{"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"}],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"a b": {"n": 1, "uuid": "cut-1"}}
+        },
+        "chatNames": [],
+        "streakNames": ["a b"]
+      }
+    },
+    {
+      "name": "streak: a session id of a uuid",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "0f8fad5b-d9cb-469f-a165-70867728950e",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": null,
+        "config": null,
+        "last": {
+          "kind": "turn",
+          "limit": true,
+          "overloaded": false,
+          "uuid": "6b29fc40-ca47-1067-b31d-00dd010662da",
+          "at": null
+        },
+        "hold": false
+      },
+      "expect": {
+        "returned": false,
+        "calls": [{"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"}],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {
+            "0f8fad5b-d9cb-469f-a165-70867728950e": {"n": 1, "uuid": "6b29fc40-ca47-1067-b31d-00dd010662da"}
+          }
+        },
+        "chatNames": [],
+        "streakNames": ["0f8fad5b-d9cb-469f-a165-70867728950e"]
+      }
+    },
+    {
+      "name": "streak: the chat was left on a new cut-off and fails again",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"s1\":{\"n\":1,\"uuid\":\"u-9\"}}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": false,
+        "calls": [{"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"}],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 1, "uuid": "u-9"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: the job's cut-off is not the one the streak is on, the turn is",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-0"
+        },
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"s1\":{\"n\":1,\"uuid\":\"u-9\"}}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": false,
+        "calls": [{"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"}],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 1, "uuid": "u-9"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: a short session id in the line",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "abc",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"abc\":{\"n\":1,\"uuid\":\"cut-1\"}}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": true,
+        "calls": [
+          {"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"},
+          {
+            "call": "Write-ChatqWatchLog",
+            "text": "auto-continue stopped for abc: 2 in a row failed"
+          }
+        ],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"abc": {"n": 2, "uuid": "u-9"}}
+        },
+        "chatNames": [],
+        "streakNames": ["abc"]
+      }
+    },
+    {
+      "name": "streak: a session id of exactly eight",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "abcdefgh",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"abcdefgh\":{\"n\":1,\"uuid\":\"cut-1\"}}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": true,
+        "calls": [
+          {"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"},
+          {
+            "call": "Write-ChatqWatchLog",
+            "text": "auto-continue stopped for abcdefgh: 2 in a row failed"
+          }
+        ],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"abcdefgh": {"n": 2, "uuid": "u-9"}}
+        },
+        "chatNames": [],
+        "streakNames": ["abcdefgh"]
+      }
+    },
+    {
+      "name": "streak: a long session id in the line",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "0f8fad5b-d9cb-469f-a165-70867728950e",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"0f8fad5b-d9cb-469f-a165-70867728950e\":{\"n\":1,\"uuid\":\"cut-1\"}}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": true,
+        "calls": [
+          {"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"},
+          {
+            "call": "Write-ChatqWatchLog",
+            "text": "auto-continue stopped for 0f8fad5b: 2 in a row failed"
+          }
+        ],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"0f8fad5b-d9cb-469f-a165-70867728950e": {"n": 2, "uuid": "u-9"}}
+        },
+        "chatNames": [],
+        "streakNames": ["0f8fad5b-d9cb-469f-a165-70867728950e"]
+      }
+    },
+    {
+      "name": "streak: a session id as a number",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": 123456789,
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"123456789\":{\"n\":1,\"uuid\":\"cut-1\"}}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": true,
+        "calls": [
+          {"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"},
+          {
+            "call": "Write-ChatqWatchLog",
+            "text": "auto-continue stopped for 12345678: 2 in a row failed"
+          }
+        ],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"123456789": {"n": 2, "uuid": "u-9"}}
+        },
+        "chatNames": [],
+        "streakNames": ["123456789"]
+      }
+    },
+    {
+      "name": "streak: chats are kept, sorted, and those that are neither always nor never go",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":\"2026-10-14T00:00:00.0000000Z\",\"noticed\":true,\"told\":true,\"chats\":{\"k\":{\"auto\":\"always\",\"at\":\"yesterday\",\"title\":\"Keep me\"},\"J\":{\"auto\":\"Never\",\"at\":\"x\",\"title\":\"Hangul \ud55c\uae00\"},\"m\":{\"auto\":\"maybe\",\"at\":\"\",\"title\":\"dropped\"},\"n\":{\"auto\":\"always\"},\"o\":null,\"p\":\"text\"},\"streak\":{\"s1\":{\"n\":1,\"uuid\":\"cut-1\"}}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": true,
+        "calls": [
+          {"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"},
+          {"call": "Write-ChatqWatchLog", "text": "auto-continue stopped for s1: 2 in a row failed"}
+        ],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": "2026-10-14T00:00:00.0000000Z",
+          "noticed": true,
+          "told": true,
+          "chats": {
+            "J": {"auto": "Never", "at": "x", "title": "Hangul \ud55c\uae00"},
+            "k": {"auto": "always", "at": "yesterday", "title": "Keep me"},
+            "n": {"auto": "always", "at": "", "title": ""}
+          },
+          "streak": {"s1": {"n": 2, "uuid": "u-9"}}
+        },
+        "chatNames": ["J", "k", "n"],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: streak names sorted without regard to case",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "b",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"c\":{\"n\":1,\"uuid\":\"x\"},\"B\":{\"n\":1,\"uuid\":\"cut-1\"},\"a\":{\"n\":3,\"uuid\":\"y\"},\"A2\":{\"n\":1,\"uuid\":null},\"10\":2,\"9\":1}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": true,
+        "calls": [
+          {"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"},
+          {"call": "Write-ChatqWatchLog", "text": "auto-continue stopped for b: 2 in a row failed"}
+        ],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {
+            "10": {"n": 2, "uuid": null},
+            "9": {"n": 1, "uuid": null},
+            "a": {"n": 3, "uuid": "y"},
+            "A2": {"n": 1, "uuid": null},
+            "B": {"n": 2, "uuid": "u-9"},
+            "c": {"n": 1, "uuid": "x"}
+          }
+        },
+        "chatNames": [],
+        "streakNames": ["10", "9", "a", "A2", "B", "c"]
+      }
+    },
+    {
+      "name": "streak: since \"2026-10-14T00:00:00.0000000Z\"",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":\"2026-10-14T00:00:00.0000000Z\",\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"s1\":{\"n\":1,\"uuid\":\"cut-1\"}}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": true,
+        "calls": [
+          {"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"},
+          {"call": "Write-ChatqWatchLog", "text": "auto-continue stopped for s1: 2 in a row failed"}
+        ],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": "2026-10-14T00:00:00.0000000Z",
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 2, "uuid": "u-9"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: since \"2026-10-14T09:00:00+09:00\"",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":\"2026-10-14T09:00:00+09:00\",\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"s1\":{\"n\":1,\"uuid\":\"cut-1\"}}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": true,
+        "calls": [
+          {"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"},
+          {"call": "Write-ChatqWatchLog", "text": "auto-continue stopped for s1: 2 in a row failed"}
+        ],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": "2026-10-14T00:00:00.0000000Z",
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 2, "uuid": "u-9"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: since \"2026-10-14T09:00:00\"",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":\"2026-10-14T09:00:00\",\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"s1\":{\"n\":1,\"uuid\":\"cut-1\"}}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "returned": true,
+          "calls": [
+            {"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"},
+            {
+              "call": "Write-ChatqWatchLog",
+              "text": "auto-continue stopped for s1: 2 in a row failed"
+            }
+          ],
+          "written": true,
+          "file": {
+            "v": 1,
+            "since": "2026-10-14T09:00:00.0000000Z",
+            "noticed": false,
+            "told": false,
+            "chats": {},
+            "streak": {"s1": {"n": 2, "uuid": "u-9"}}
+          },
+          "chatNames": [],
+          "streakNames": ["s1"]
+        },
+        "Core": {
+          "returned": true,
+          "calls": [
+            {"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"},
+            {
+              "call": "Write-ChatqWatchLog",
+              "text": "auto-continue stopped for s1: 2 in a row failed"
+            }
+          ],
+          "written": true,
+          "file": {
+            "v": 1,
+            "since": "2026-10-14T00:00:00.0000000Z",
+            "noticed": false,
+            "told": false,
+            "chats": {},
+            "streak": {"s1": {"n": 2, "uuid": "u-9"}}
+          },
+          "chatNames": [],
+          "streakNames": ["s1"]
+        }
+      }
+    },
+    {
+      "name": "streak: since \"2026-10-14\"",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":\"2026-10-14\",\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"s1\":{\"n\":1,\"uuid\":\"cut-1\"}}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": true,
+        "calls": [
+          {"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"},
+          {"call": "Write-ChatqWatchLog", "text": "auto-continue stopped for s1: 2 in a row failed"}
+        ],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": "2026-10-14T00:00:00.0000000Z",
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 2, "uuid": "u-9"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: since \"2026-10-14T00:00:00.1234567Z\"",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":\"2026-10-14T00:00:00.1234567Z\",\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"s1\":{\"n\":1,\"uuid\":\"cut-1\"}}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": true,
+        "calls": [
+          {"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"},
+          {"call": "Write-ChatqWatchLog", "text": "auto-continue stopped for s1: 2 in a row failed"}
+        ],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": "2026-10-14T00:00:00.1234567Z",
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 2, "uuid": "u-9"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: since \"not a date\"",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":\"not a date\",\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"s1\":{\"n\":1,\"uuid\":\"cut-1\"}}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": true,
+        "calls": [
+          {"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"},
+          {"call": "Write-ChatqWatchLog", "text": "auto-continue stopped for s1: 2 in a row failed"}
+        ],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 2, "uuid": "u-9"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: since \"\"",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":\"\",\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"s1\":{\"n\":1,\"uuid\":\"cut-1\"}}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": true,
+        "calls": [
+          {"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"},
+          {"call": "Write-ChatqWatchLog", "text": "auto-continue stopped for s1: 2 in a row failed"}
+        ],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 2, "uuid": "u-9"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: since 12345",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":12345,\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"s1\":{\"n\":1,\"uuid\":\"cut-1\"}}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": true,
+        "calls": [
+          {"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"},
+          {"call": "Write-ChatqWatchLog", "text": "auto-continue stopped for s1: 2 in a row failed"}
+        ],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 2, "uuid": "u-9"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: since null",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"s1\":{\"n\":1,\"uuid\":\"cut-1\"}}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": true,
+        "calls": [
+          {"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"},
+          {"call": "Write-ChatqWatchLog", "text": "auto-continue stopped for s1: 2 in a row failed"}
+        ],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 2, "uuid": "u-9"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: since true",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":true,\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"s1\":{\"n\":1,\"uuid\":\"cut-1\"}}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": true,
+        "calls": [
+          {"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"},
+          {"call": "Write-ChatqWatchLog", "text": "auto-continue stopped for s1: 2 in a row failed"}
+        ],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 2, "uuid": "u-9"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: since [\"2026-10-14T00:00:00Z\"]",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":[\"2026-10-14T00:00:00Z\"],\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"s1\":{\"n\":1,\"uuid\":\"cut-1\"}}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": true,
+        "calls": [
+          {"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"},
+          {"call": "Write-ChatqWatchLog", "text": "auto-continue stopped for s1: 2 in a row failed"}
+        ],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": "2026-10-14T00:00:00.0000000Z",
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 2, "uuid": "u-9"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: noticed and told as \"yes\"",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":\"yes\",\"told\":\"yes\",\"chats\":{},\"streak\":{}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": false,
+        "calls": [{"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"}],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": true,
+          "told": true,
+          "chats": {},
+          "streak": {"s1": {"n": 1, "uuid": "u-9"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: noticed and told as \"false\"",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":\"false\",\"told\":\"false\",\"chats\":{},\"streak\":{}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": false,
+        "calls": [{"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"}],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": true,
+          "told": true,
+          "chats": {},
+          "streak": {"s1": {"n": 1, "uuid": "u-9"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: noticed and told as \"\"",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":\"\",\"told\":\"\",\"chats\":{},\"streak\":{}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": false,
+        "calls": [{"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"}],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 1, "uuid": "u-9"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: noticed and told as 0",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":0,\"told\":0,\"chats\":{},\"streak\":{}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": false,
+        "calls": [{"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"}],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 1, "uuid": "u-9"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: noticed and told as 1",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":1,\"told\":1,\"chats\":{},\"streak\":{}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": false,
+        "calls": [{"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"}],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": true,
+          "told": true,
+          "chats": {},
+          "streak": {"s1": {"n": 1, "uuid": "u-9"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: noticed and told as []",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":[],\"told\":[],\"chats\":{},\"streak\":{}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": false,
+        "calls": [{"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"}],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 1, "uuid": "u-9"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: noticed and told as [0]",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":[0],\"told\":[0],\"chats\":{},\"streak\":{}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": false,
+        "calls": [{"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"}],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 1, "uuid": "u-9"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: noticed and told as {}",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":{},\"told\":{},\"chats\":{},\"streak\":{}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": false,
+        "calls": [{"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"}],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": true,
+          "told": true,
+          "chats": {},
+          "streak": {"s1": {"n": 1, "uuid": "u-9"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: noticed and told as null",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":null,\"told\":null,\"chats\":{},\"streak\":{}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": false,
+        "calls": [{"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"}],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 1, "uuid": "u-9"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: a file with other keys: they are not kept",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":2,\"extra\":{\"a\":1},\"streak\":{\"s1\":{\"n\":1,\"uuid\":\"cut-1\"}},\"noticed\":true}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": true,
+        "calls": [
+          {"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"},
+          {"call": "Write-ChatqWatchLog", "text": "auto-continue stopped for s1: 2 in a row failed"}
+        ],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": true,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 2, "uuid": "u-9"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: a file with comments and a trailing comma",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\n  // a note\n  \"streak\": {\"s1\": {\"n\": 1, \"uuid\": \"cut-1\"},},\n}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "returned": false,
+          "calls": [{"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"}],
+          "written": true,
+          "file": {
+            "v": 1,
+            "since": null,
+            "noticed": false,
+            "told": false,
+            "chats": {},
+            "streak": {"s1": {"n": 1, "uuid": "u-9"}}
+          },
+          "chatNames": [],
+          "streakNames": ["s1"]
+        },
+        "Core": {
+          "returned": true,
+          "calls": [
+            {"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"},
+            {
+              "call": "Write-ChatqWatchLog",
+              "text": "auto-continue stopped for s1: 2 in a row failed"
+            }
+          ],
+          "written": true,
+          "file": {
+            "v": 1,
+            "since": null,
+            "noticed": false,
+            "told": false,
+            "chats": {},
+            "streak": {"s1": {"n": 2, "uuid": "u-9"}}
+          },
+          "chatNames": [],
+          "streakNames": ["s1"]
+        }
+      }
+    },
+    {
+      "name": "streak: a file with a BOM",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "\ufeff{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"s1\":{\"n\":1,\"uuid\":\"cut-1\"}}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": true,
+        "calls": [
+          {"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"},
+          {"call": "Write-ChatqWatchLog", "text": "auto-continue stopped for s1: 2 in a row failed"}
+        ],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 2, "uuid": "u-9"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: a title with Hangul in a chat survives",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{\"k\":{\"auto\":\"always\",\"at\":\"\",\"title\":\"\ud55c\uae00 \ud83d\ude00\"}},\"streak\":{}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": false,
+        "calls": [{"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"}],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {"k": {"auto": "always", "at": "", "title": "\ud55c\uae00 \ud83d\ude00"}},
+          "streak": {"s1": {"n": 1, "uuid": "u-9"}}
+        },
+        "chatNames": ["k"],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: config.json with the switch on",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"s1\":{\"n\":1,\"uuid\":\"cut-1\"}}}",
+        "config": "{\"autoContinue\":\"on\"}",
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": true,
+        "calls": [
+          {"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"},
+          {"call": "Write-ChatqWatchLog", "text": "auto-continue stopped for s1: 2 in a row failed"}
+        ],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 2, "uuid": "u-9"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: config.json that is not JSON",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"s1\":{\"n\":1,\"uuid\":\"cut-1\"}}}",
+        "config": "not json",
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": true,
+        "calls": [
+          {"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"},
+          {"call": "Write-ChatqWatchLog", "text": "auto-continue stopped for s1: 2 in a row failed"}
+        ],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 2, "uuid": "u-9"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: config.json with an empty list for the switch",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"s1\":{\"n\":1,\"uuid\":\"cut-1\"}}}",
+        "config": "{\"autoContinue\":[]}",
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": false,
+        "calls": [{"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"}],
+        "written": false,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 1, "uuid": "cut-1"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: config.json with an empty list for the switch, done",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "done",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"s1\":{\"n\":1,\"uuid\":\"cut-1\"}}}",
+        "config": "{\"autoContinue\":[]}",
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": false,
+        "calls": [],
+        "written": false,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 1, "uuid": "cut-1"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: config.json with a list of one for the switch",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"s1\":{\"n\":1,\"uuid\":\"cut-1\"}}}",
+        "config": "{\"autoContinue\":[\"on\"]}",
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": true,
+        "calls": [
+          {"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"},
+          {"call": "Write-ChatqWatchLog", "text": "auto-continue stopped for s1: 2 in a row failed"}
+        ],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 2, "uuid": "u-9"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: config.json with a list of two for the switch",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"s1\":{\"n\":1,\"uuid\":\"cut-1\"}}}",
+        "config": "{\"autoContinue\":[\"on\",\"off\"]}",
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": true,
+        "calls": [
+          {"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"},
+          {"call": "Write-ChatqWatchLog", "text": "auto-continue stopped for s1: 2 in a row failed"}
+        ],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 2, "uuid": "u-9"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: config.json with an object for the switch",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"s1\":{\"n\":1,\"uuid\":\"cut-1\"}}}",
+        "config": "{\"autoContinue\":{\"a\":1}}",
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": true,
+        "calls": [
+          {"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"},
+          {"call": "Write-ChatqWatchLog", "text": "auto-continue stopped for s1: 2 in a row failed"}
+        ],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 2, "uuid": "u-9"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: config.json with null for the switch",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"s1\":{\"n\":1,\"uuid\":\"cut-1\"}}}",
+        "config": "{\"autoContinue\":null}",
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": true,
+        "calls": [
+          {"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"},
+          {"call": "Write-ChatqWatchLog", "text": "auto-continue stopped for s1: 2 in a row failed"}
+        ],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 2, "uuid": "u-9"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: config.json that is an empty list",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"s1\":{\"n\":1,\"uuid\":\"cut-1\"}}}",
+        "config": "[]",
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": false
+      },
+      "expect": {
+        "returned": true,
+        "calls": [
+          {"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"},
+          {"call": "Write-ChatqWatchLog", "text": "auto-continue stopped for s1: 2 in a row failed"}
+        ],
+        "written": true,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 2, "uuid": "u-9"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "streak: the lock held: the step gives up and the file is left",
+      "input": {
+        "kind": "streak",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        },
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"s1\":{\"n\":1,\"uuid\":\"cut-1\"}}}",
+        "config": null,
+        "last": {"kind": "turn", "limit": true, "overloaded": false, "uuid": "u-9", "at": null},
+        "hold": true
+      },
+      "expect": {
+        "returned": false,
+        "calls": [{"call": "Get-ChatqLastTurn", "path": "C:\\chats\\s1.jsonl"}],
+        "written": false,
+        "file": {
+          "v": 1,
+          "since": null,
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {"s1": {"n": 1, "uuid": "cut-1"}}
+        },
+        "chatNames": [],
+        "streakNames": ["s1"]
+      }
+    },
+    {
+      "name": "text: a title",
+      "input": {
+        "kind": "text",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix the build",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        }
+      },
+      "expect": {
+        "value": "Fix the build \u00b7 auto-continue stopped: 2 tries in a row got no reply - continue it yourself"
+      }
+    },
+    {
+      "name": "text: no title",
+      "input": {
+        "kind": "text",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        }
+      },
+      "expect": {
+        "value": " \u00b7 auto-continue stopped: 2 tries in a row got no reply - continue it yourself"
+      }
+    },
+    {
+      "name": "text: a null title",
+      "input": {
+        "kind": "text",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": null,
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        }
+      },
+      "expect": {
+        "value": " \u00b7 auto-continue stopped: 2 tries in a row got no reply - continue it yourself"
+      }
+    },
+    {
+      "name": "text: an empty title",
+      "input": {
+        "kind": "text",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        }
+      },
+      "expect": {
+        "value": " \u00b7 auto-continue stopped: 2 tries in a row got no reply - continue it yourself"
+      }
+    },
+    {
+      "name": "text: a number for a title",
+      "input": {
+        "kind": "text",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": 7,
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        }
+      },
+      "expect": {
+        "value": "7 \u00b7 auto-continue stopped: 2 tries in a row got no reply - continue it yourself"
+      }
+    },
+    {
+      "name": "text: a title with markup and quotes",
+      "input": {
+        "kind": "text",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "Fix <b>it</b> & \"that\" 'now'",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        }
+      },
+      "expect": {
+        "value": "Fix <b>it</b> & \"that\" 'now' \u00b7 auto-continue stopped: 2 tries in a row got no reply - continue it yourself"
+      }
+    },
+    {
+      "name": "text: a title with Hangul and an emoji",
+      "input": {
+        "kind": "text",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "\ud55c\uae00 \ud83d\ude00",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        }
+      },
+      "expect": {
+        "value": "\ud55c\uae00 \ud83d\ude00 \u00b7 auto-continue stopped: 2 tries in a row got no reply - continue it yourself"
+      }
+    },
+    {
+      "name": "text: a title with a newline",
+      "input": {
+        "kind": "text",
+        "job": {
+          "id": "20261015-120000-ab12",
+          "seq": 7,
+          "kind": "continue",
+          "title": "one\ntwo",
+          "sessionId": "s1",
+          "auto": true,
+          "state": "failed",
+          "path": "C:\\chats\\s1.jsonl",
+          "cutUuid": "cut-1"
+        }
+      },
+      "expect": {
+        "value": "one\ntwo \u00b7 auto-continue stopped: 2 tries in a row got no reply - continue it yourself"
+      }
+    }
+  ]
+}

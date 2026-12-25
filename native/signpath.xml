@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What SignPath signs in the zip .github/workflows/build.yml uploads, and
+     what the exe must say of itself first (native/overlay/build.rs embeds it).
+     SignPath reads its own copy: paste this into the project's artifact
+     configuration after a change. -->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <parameters>
+    <parameter name="version" required="true" />
+  </parameters>
+  <zip-file>
+    <pe-file-set product-name="Cyberdeck Mk.5" product-version="${version}" file-version="${version}">
+      <include path="chatq-overlay.exe" />
+      <for-each>
+        <authenticode-sign />
+      </for-each>
+    </pe-file-set>
+  </zip-file>
+</artifact-configuration>

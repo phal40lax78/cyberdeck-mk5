@@ -1,0 +1,197 @@
+{
+  "about": "Test-ChatqLockHeld (src/shell.ps1) on data/watcher.lock: {lock: none|file|directory|deleted|symlink|symlink-dangling|symlink-dir, text, readOnly, hidden, holder: none|exclusive|shared|released, pidFile} -> whether it is held. Test-ChatqWatcherAlive (src/alerts.ps1) answers the same.",
+  "cases": [
+    {
+      "name": "no lock file",
+      "input": {
+        "lock": "none",
+        "text": "",
+        "readOnly": false,
+        "hidden": false,
+        "holder": "none",
+        "pidFile": false
+      },
+      "expect": false
+    },
+    {
+      "name": "an empty file, free",
+      "input": {
+        "lock": "file",
+        "text": "",
+        "readOnly": false,
+        "hidden": false,
+        "holder": "none",
+        "pidFile": false
+      },
+      "expect": false
+    },
+    {
+      "name": "a file with text, free",
+      "input": {
+        "lock": "file",
+        "text": "x",
+        "readOnly": false,
+        "hidden": false,
+        "holder": "none",
+        "pidFile": false
+      },
+      "expect": false
+    },
+    {
+      "name": "free, a stale pid file",
+      "input": {
+        "lock": "file",
+        "text": "",
+        "readOnly": false,
+        "hidden": false,
+        "holder": "none",
+        "pidFile": true
+      },
+      "expect": false
+    },
+    {
+      "name": "held with no sharing",
+      "input": {
+        "lock": "file",
+        "text": "",
+        "readOnly": false,
+        "hidden": false,
+        "holder": "exclusive",
+        "pidFile": false
+      },
+      "expect": true
+    },
+    {
+      "name": "held with no sharing, the pid file there",
+      "input": {
+        "lock": "file",
+        "text": "",
+        "readOnly": false,
+        "hidden": false,
+        "holder": "exclusive",
+        "pidFile": true
+      },
+      "expect": true
+    },
+    {
+      "name": "held with sharing",
+      "input": {
+        "lock": "file",
+        "text": "",
+        "readOnly": false,
+        "hidden": false,
+        "holder": "shared",
+        "pidFile": false
+      },
+      "expect": true
+    },
+    {
+      "name": "the holder gone",
+      "input": {
+        "lock": "file",
+        "text": "",
+        "readOnly": false,
+        "hidden": false,
+        "holder": "released",
+        "pidFile": true
+      },
+      "expect": false
+    },
+    {
+      "name": "read-only",
+      "input": {
+        "lock": "file",
+        "text": "",
+        "readOnly": true,
+        "hidden": false,
+        "holder": "none",
+        "pidFile": false
+      },
+      "expect": true
+    },
+    {
+      "name": "hidden, free",
+      "input": {
+        "lock": "file",
+        "text": "",
+        "readOnly": false,
+        "hidden": true,
+        "holder": "none",
+        "pidFile": false
+      },
+      "expect": false
+    },
+    {
+      "name": "a directory named watcher.lock",
+      "input": {
+        "lock": "directory",
+        "text": "",
+        "readOnly": false,
+        "hidden": false,
+        "holder": "none",
+        "pidFile": false
+      },
+      "expect": false
+    },
+    {
+      "name": "deleted after being made",
+      "input": {
+        "lock": "deleted",
+        "text": "",
+        "readOnly": false,
+        "hidden": false,
+        "holder": "none",
+        "pidFile": false
+      },
+      "expect": false
+    },
+    {
+      "name": "a file symlink, its file free",
+      "input": {
+        "lock": "symlink",
+        "text": "",
+        "readOnly": false,
+        "hidden": false,
+        "holder": "none",
+        "pidFile": false
+      },
+      "expect": false
+    },
+    {
+      "name": "a file symlink, its file held",
+      "input": {
+        "lock": "symlink",
+        "text": "",
+        "readOnly": false,
+        "hidden": false,
+        "holder": "exclusive",
+        "pidFile": false
+      },
+      "expect": true
+    },
+    {
+      "name": "a file symlink, its file gone",
+      "input": {
+        "lock": "symlink-dangling",
+        "text": "",
+        "readOnly": false,
+        "hidden": false,
+        "holder": "none",
+        "pidFile": false
+      },
+      "expect": true
+    },
+    {
+      "name": "a directory symlink",
+      "input": {
+        "lock": "symlink-dir",
+        "text": "",
+        "readOnly": false,
+        "hidden": false,
+        "holder": "none",
+        "pidFile": false
+      },
+      "expect": false
+    }
+  ]
+}

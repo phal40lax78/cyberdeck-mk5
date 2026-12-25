@@ -1,0 +1,6160 @@
+{
+  "about": "The reply block as the poll reads it: Get-ChatqReplyConfig (src/phone.ps1) of data/config.json at the clock - on, wanted, paired, topic and key as opened, master in hex, server, relay (reply.relay as ConvertTo-ChatqRelayUrl takes it, else null), keep (relay, unless reply.pairedRelay differs), pairId, pairUntil, hours, page, links, full, fullMax, downPerDay and downTopic (Get-ChatqDownSettings, src/phone-down.ps1) - and Get-ChatqPairKey (src/phone.ps1) of its answer as pairKey. A secret is {value, protected: false}, a protected text that is no DPAPI blob (it never opens), or {seal: <text>}, which each side seals by DPAPI for this user before it writes config.json: the vector holds no blob. A file is read as the tool reads it, so a zoneless stamp is UTC to 5.1 and the zone's wall clock to pwsh 7.",
+  "cases": [
+    {
+      "name": "no reply block",
+      "input": {"zone": "UTC", "utcOffsetMinutes": 0, "now": "2026-10-15T09:00:00.0000000Z", "config": {}},
+      "expect": {
+        "on": false,
+        "wanted": false,
+        "paired": false,
+        "topic": null,
+        "key": null,
+        "master": null,
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": false,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": null
+      }
+    },
+    {
+      "name": "on, a topic and a paired key",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false}
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "switched off",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": false,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false}
+          }
+        }
+      },
+      "expect": {
+        "on": false,
+        "wanted": false,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": false,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "no on",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false}
+          }
+        }
+      },
+      "expect": {
+        "on": false,
+        "wanted": false,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": false,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "on as the string true",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": "true",
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false}
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "on as the number 1",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": 1,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false}
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "on as yes",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": "yes",
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false}
+          }
+        }
+      },
+      "expect": {
+        "on": false,
+        "wanted": false,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": false,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "a reply block as a string",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {"reply": "on"}
+      },
+      "expect": {
+        "on": false,
+        "wanted": false,
+        "paired": false,
+        "topic": null,
+        "key": null,
+        "master": null,
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": false,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": null
+      }
+    },
+    {
+      "name": "a reply block as a list of one",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": [
+            {
+              "on": true,
+              "topic": {"value": "topic-one", "protected": false},
+              "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+              "hours": 3
+            }
+          ]
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 3,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "REPLY and its fields in capitals",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "REPLY": {
+            "ON": true,
+            "TOPIC": {"value": "topic-one", "protected": false},
+            "KEY": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "SERVER": "https://up.example/"
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://up.example",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "a topic and key sealed by DPAPI",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-sealed"},
+            "key": {"seal": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8"}
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-sealed",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "a key that will not open",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "414243", "protected": true}
+          }
+        }
+      },
+      "expect": {
+        "on": false,
+        "wanted": true,
+        "paired": false,
+        "topic": "topic-one",
+        "key": null,
+        "master": null,
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": false,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": null
+      }
+    },
+    {
+      "name": "a key that will not open, no DPAPI blob at all",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "zz", "protected": true}
+          }
+        }
+      },
+      "expect": {
+        "on": false,
+        "wanted": true,
+        "paired": false,
+        "topic": "topic-one",
+        "key": null,
+        "master": null,
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": false,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": null
+      }
+    },
+    {
+      "name": "a key that will not open, a pairing waiting",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "414243", "protected": true},
+            "pairing": {
+              "id": "pairidabcd",
+              "expires": "2026-10-15T09:05:00.0000000Z",
+              "key": {"seal": "{\"Modulus\":\"AQAB\"}"}
+            }
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": false,
+        "topic": "topic-one",
+        "key": null,
+        "master": null,
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": "pairidabcd",
+        "pairUntil": "2026-10-15T09:05:00.0000000Z",
+        "hours": 12,
+        "pairKey": "{\"Modulus\":\"AQAB\"}",
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": false,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": null
+      }
+    },
+    {
+      "name": "a topic that will not open",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "414243", "protected": true},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false}
+          }
+        }
+      },
+      "expect": {
+        "on": false,
+        "wanted": true,
+        "paired": true,
+        "topic": null,
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": false,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "a topic sealed, a key that will not open",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-sealed"},
+            "key": {"value": "414243", "protected": true}
+          }
+        }
+      },
+      "expect": {
+        "on": false,
+        "wanted": true,
+        "paired": false,
+        "topic": "topic-sealed",
+        "key": null,
+        "master": null,
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": false,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": null
+      }
+    },
+    {
+      "name": "no topic",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false}
+          }
+        }
+      },
+      "expect": {
+        "on": false,
+        "wanted": true,
+        "paired": true,
+        "topic": null,
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": false,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "a topic as a plain string",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": "topic-one",
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false}
+          }
+        }
+      },
+      "expect": {
+        "on": false,
+        "wanted": true,
+        "paired": true,
+        "topic": null,
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": false,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "an empty topic",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false}
+          }
+        }
+      },
+      "expect": {
+        "on": false,
+        "wanted": true,
+        "paired": true,
+        "topic": null,
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": false,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "a topic marked protected by the string false",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": "false"},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false}
+          }
+        }
+      },
+      "expect": {
+        "on": false,
+        "wanted": true,
+        "paired": true,
+        "topic": null,
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": false,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "no key",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {"reply": {"on": true, "topic": {"value": "topic-one", "protected": false}}}
+      },
+      "expect": {
+        "on": false,
+        "wanted": true,
+        "paired": false,
+        "topic": "topic-one",
+        "key": null,
+        "master": null,
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": false,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": null
+      }
+    },
+    {
+      "name": "a key as a plain string",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8"
+          }
+        }
+      },
+      "expect": {
+        "on": false,
+        "wanted": true,
+        "paired": false,
+        "topic": "topic-one",
+        "key": null,
+        "master": null,
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": false,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": null
+      }
+    },
+    {
+      "name": "a key of 31 bytes",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHg", "protected": false}
+          }
+        }
+      },
+      "expect": {
+        "on": false,
+        "wanted": true,
+        "paired": false,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHg",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": false,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": null
+      }
+    },
+    {
+      "name": "a key of 33 bytes",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8A", "protected": false}
+          }
+        }
+      },
+      "expect": {
+        "on": false,
+        "wanted": true,
+        "paired": false,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8A",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f00",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": false,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": null
+      }
+    },
+    {
+      "name": "a key of 4n+1 characters",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8AA", "protected": false}
+          }
+        }
+      },
+      "expect": {
+        "on": false,
+        "wanted": true,
+        "paired": false,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8AA",
+        "master": null,
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": false,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": null
+      }
+    },
+    {
+      "name": "a key in plain base64",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "+AECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false}
+          }
+        }
+      },
+      "expect": {
+        "on": false,
+        "wanted": true,
+        "paired": false,
+        "topic": "topic-one",
+        "key": "+AECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": null,
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": false,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": null
+      }
+    },
+    {
+      "name": "a key padded with =",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=", "protected": false}
+          }
+        }
+      },
+      "expect": {
+        "on": false,
+        "wanted": true,
+        "paired": false,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+        "master": null,
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": false,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": null
+      }
+    },
+    {
+      "name": "a key ending in a newline",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8\n", "protected": false}
+          }
+        }
+      },
+      "expect": {
+        "on": false,
+        "wanted": true,
+        "paired": false,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8\n",
+        "master": null,
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": false,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": null
+      }
+    },
+    {
+      "name": "a server of its own",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "server": "https://ntfy.example:8443"
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.example:8443",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "a server with final slashes",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "server": "https://ntfy.example/x///"
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.example/x",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "a server of one slash",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "server": "/"
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "an empty server",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "server": ""
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "a server of null",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "server": null
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "a server as a list of one",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "server": ["https://ntfy.example/"]
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.example",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "a relay plain",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "relay": "https://relay.example.workers.dev"
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": "https://relay.example.workers.dev",
+        "keep": "https://relay.example.workers.dev",
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "a relay with final slashes",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "relay": "https://relay.example.workers.dev///"
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": "https://relay.example.workers.dev",
+        "keep": "https://relay.example.workers.dev",
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "a relay with a path",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "relay": "https://relay.example/x/y/"
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": "https://relay.example/x/y",
+        "keep": "https://relay.example/x/y",
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "a relay with a path in capitals, kept",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "relay": "https://relay.example/ChatQ"
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": "https://relay.example/ChatQ",
+        "keep": "https://relay.example/ChatQ",
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "a relay with scheme and host in capitals",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "relay": "HTTPS://Relay.Example.WORKERS.dev"
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": "https://relay.example.workers.dev",
+        "keep": "https://relay.example.workers.dev",
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "a relay with port 443, dropped",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "relay": "https://relay.example:443/x"
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": "https://relay.example/x",
+        "keep": "https://relay.example/x",
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "a relay with another port",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "relay": "https://relay.example:8443"
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": "https://relay.example:8443",
+        "keep": "https://relay.example:8443",
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "a relay with no digits after the colon",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "relay": "https://relay.example:"
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": "https://relay.example",
+        "keep": "https://relay.example",
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "a relay with a port too large",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "relay": "https://relay.example:65536"
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "a relay with a port that is no number",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "relay": "https://relay.example:abc"
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "a relay with spaces around",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "relay": "  https://relay.example  "
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": "https://relay.example",
+        "keep": "https://relay.example",
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "a relay with a space in the host",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "relay": "https://relay example"
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "a relay with a space in the path",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "relay": "https://relay.example/a b"
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": "https://relay.example/a%20b",
+        "keep": "https://relay.example/a%20b",
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "a relay with backslashes",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "relay": "https:\\\\relay.example\\x"
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "a relay with dot segments",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "relay": "https://relay.example/a/./b/../c"
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": "https://relay.example/a/c",
+        "keep": "https://relay.example/a/c",
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "a relay with an IPv6 host",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "relay": "https://[::1]:8443/x"
+          }
+        }
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "on": true,
+          "wanted": true,
+          "paired": true,
+          "topic": "topic-one",
+          "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+          "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+          "server": "https://ntfy.sh",
+          "relay": "https://[0000:0000:0000:0000:0000:0000:0000:0001]:8443/x",
+          "keep": "https://[0000:0000:0000:0000:0000:0000:0000:0001]:8443/x",
+          "pairId": null,
+          "pairUntil": null,
+          "hours": 12,
+          "pairKey": null,
+          "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+          "links": true,
+          "full": true,
+          "fullMax": 30000,
+          "downPerDay": 150,
+          "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+        },
+        "Core": {
+          "on": true,
+          "wanted": true,
+          "paired": true,
+          "topic": "topic-one",
+          "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+          "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+          "server": "https://ntfy.sh",
+          "relay": "https://[::1]:8443/x",
+          "keep": "https://[::1]:8443/x",
+          "pairId": null,
+          "pairUntil": null,
+          "hours": 12,
+          "pairKey": null,
+          "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+          "links": true,
+          "full": true,
+          "fullMax": 30000,
+          "downPerDay": 150,
+          "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+        }
+      }
+    },
+    {
+      "name": "a relay by http",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "relay": "http://relay.example"
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "a relay with no scheme",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "relay": "relay.example"
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "a relay with a user",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "relay": "https://user:pw@relay.example"
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "a relay with a query",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "relay": "https://relay.example/?a=1"
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "a relay with a fragment",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "relay": "https://relay.example/#a"
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "a relay with a bare question mark",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "relay": "https://relay.example?"
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "a relay with a bare hash",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "relay": "https://relay.example#"
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "a relay with no host",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "relay": "https://"
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "a relay of one slash",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "relay": "/"
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "a relay empty",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "relay": ""
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "a relay blank",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "relay": "   "
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "a relay as a number",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "relay": 7
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "a relay of null",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "relay": null
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "a relay as a list of one",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "relay": ["https://relay.example/"]
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": "https://relay.example",
+        "keep": "https://relay.example",
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "a relay beside a server of its own",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "relay": "https://relay.example",
+            "server": "https://ntfy.example/"
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.example",
+        "relay": "https://relay.example",
+        "keep": "https://relay.example",
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "a relay, the pairing's the same",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "relay": "https://relay.example",
+            "pairedRelay": "https://relay.example"
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": "https://relay.example",
+        "keep": "https://relay.example",
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "a relay, the pairing's the same, written longer",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "relay": "https://relay.example",
+            "pairedRelay": "https://Relay.Example:443/"
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": "https://relay.example",
+        "keep": "https://relay.example",
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "a relay, the pairing's another",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "relay": "https://relay.example",
+            "pairedRelay": "https://old.example"
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": "https://relay.example",
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "a relay, the pairing's none",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "relay": "https://relay.example",
+            "pairedRelay": ""
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": "https://relay.example",
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "no relay, the pairing's another",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "pairedRelay": "https://old.example"
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "hours 3",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "hours": 3
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 3,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "hours 1.5 as a string",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "hours": "1.5"
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 1.5,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "hours 0 is 12",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "hours": 0
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "hours -2 is 12",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "hours": -2
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "hours abc is 12",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "hours": "abc"
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "hours true is 1",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "hours": true
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 1,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "a page of its own",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "page": "https://pages.example/reply.html"
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://pages.example/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "an empty page",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "page": ""
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "a page of null",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "page": null
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "a page as a number",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "page": 7
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "7",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "links, paired but switched off",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": false,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false}
+          }
+        }
+      },
+      "expect": {
+        "on": false,
+        "wanted": false,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": false,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "links, a pairing waiting and no key",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "pairing": {
+              "id": "pairidabcd",
+              "expires": "2026-10-15T09:05:00.0000000Z",
+              "key": {"seal": "{\"Modulus\":\"AQAB\"}"}
+            }
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": false,
+        "topic": "topic-one",
+        "key": null,
+        "master": null,
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": "pairidabcd",
+        "pairUntil": "2026-10-15T09:05:00.0000000Z",
+        "hours": 12,
+        "pairKey": "{\"Modulus\":\"AQAB\"}",
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": false,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": null
+      }
+    },
+    {
+      "name": "links, on with a key that will not open",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "414243", "protected": true}
+          }
+        }
+      },
+      "expect": {
+        "on": false,
+        "wanted": true,
+        "paired": false,
+        "topic": "topic-one",
+        "key": null,
+        "master": null,
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": false,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": null
+      }
+    },
+    {
+      "name": "full as Boolean 'False'",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "full": false
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": false,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "full as String 'false'",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "full": "false"
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": false,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "full as String 'FALSE'",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "full": "FALSE"
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": false,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "full as Int32 '0'",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "full": 0
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": false,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "full as String '0'",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "full": "0"
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "full as Boolean 'True'",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "full": true
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "full as String 'true'",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "full": "true"
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "full as Int32 '1'",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "full": 1
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "full as String 'no'",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "full": "no"
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "full as String ''",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "full": ""
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "full as [False]",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "full": [false]
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "full as [True]",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "full": [true]
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "full as [True,False]",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "full": [true, false]
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "full as String 'x'",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "full": "x"
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "full of null",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "full": null
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "fullMax as Int32 '1999'",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "fullMax": 1999
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "fullMax as Int32 '2000'",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "fullMax": 2000
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 2000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "fullMax as Int32 '2001'",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "fullMax": 2001
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 2001,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "fullMax as Int32 '199999'",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "fullMax": 199999
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 199999,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "fullMax as Int32 '200000'",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "fullMax": 200000
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 200000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "fullMax as Int32 '200001'",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "fullMax": 200001
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "fullMax as Int32 '0'",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "fullMax": 0
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "fullMax as Int32 '-5'",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "fullMax": -5
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "fullMax as String '5000'",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "fullMax": "5000"
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 5000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "fullMax as String ' 5000 '",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "fullMax": " 5000 "
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 5000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "fullMax as String '1e4'",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "fullMax": "1e4"
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 10000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "fullMax as String '0x1388'",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "fullMax": "0x1388"
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 5000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "fullMax as String '2000.4'",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "fullMax": "2000.4"
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 2000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "fullMax as Double '2500.5'",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "fullMax": 2500.5
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 2500,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "fullMax as Double '3500.5'",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "fullMax": 3500.5
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 3500,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "fullMax as Double '12345.678'",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "fullMax": 12345.678
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 12346,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "fullMax as String 'abc'",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "fullMax": "abc"
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "fullMax as Boolean 'True'",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "fullMax": true
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "fullMax as [5000]",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "fullMax": [5000]
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "fullMax as String ''",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "fullMax": ""
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "fullMax as Double '10000000000'",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "fullMax": 10000000000
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "fullMax as an object",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "fullMax": {"n": 5000}
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "downPerDay as Int32 '0'",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "downPerDay": 0
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "downPerDay as Int32 '1'",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "downPerDay": 1
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 1,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "downPerDay as Int32 '2'",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "downPerDay": 2
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 2,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "downPerDay as Int32 '149'",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "downPerDay": 149
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 149,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "downPerDay as Int32 '150'",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "downPerDay": 150
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "downPerDay as Int32 '151'",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "downPerDay": 151
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 151,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "downPerDay as Int32 '199'",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "downPerDay": 199
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 199,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "downPerDay as Int32 '200'",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "downPerDay": 200
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 200,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "downPerDay as Int32 '201'",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "downPerDay": 201
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 200,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "downPerDay as Int32 '500'",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "downPerDay": 500
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 200,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "downPerDay as Int32 '-5'",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "downPerDay": -5
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "downPerDay as String '50'",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "downPerDay": "50"
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 50,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "downPerDay as String '999'",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "downPerDay": "999"
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 200,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "downPerDay as String ' 7 '",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "downPerDay": " 7 "
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 7,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "downPerDay as String '1e2'",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "downPerDay": "1e2"
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 100,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "downPerDay as String '0x20'",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "downPerDay": "0x20"
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 32,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "downPerDay as String 'abc'",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "downPerDay": "abc"
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "downPerDay as Double '2.5'",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "downPerDay": 2.5
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 2,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "downPerDay as Double '3.5'",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "downPerDay": 3.5
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 4,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "downPerDay as Double '0.4'",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "downPerDay": 0.4
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "downPerDay as Double '0.6'",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "downPerDay": 0.6
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 1,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "downPerDay as Boolean 'True'",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "downPerDay": true
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 1,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "downPerDay as [50]",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "downPerDay": [50]
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "downPerDay as String ''",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "downPerDay": ""
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "downPerDay as an object",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "downPerDay": {"n": 5}
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "the down settings in capitals",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "REPLY": {
+            "ON": true,
+            "TOPIC": {"value": "topic-one", "protected": false},
+            "KEY": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "FULL": false,
+            "FULLMAX": 5000,
+            "DOWNPERDAY": 20,
+            "PAGE": "https://pages.example/"
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://pages.example/",
+        "links": true,
+        "full": false,
+        "fullMax": 5000,
+        "downPerDay": 20,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "no key, a pairing waiting, its key sealed",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "pairing": {
+              "id": "pairidabcd",
+              "expires": "2026-10-15T09:05:00.0000000Z",
+              "key": {"seal": "{\"Modulus\":\"AQAB\"}"}
+            }
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": false,
+        "topic": "topic-one",
+        "key": null,
+        "master": null,
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": "pairidabcd",
+        "pairUntil": "2026-10-15T09:05:00.0000000Z",
+        "hours": 12,
+        "pairKey": "{\"Modulus\":\"AQAB\"}",
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": false,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": null
+      }
+    },
+    {
+      "name": "paired, and a pairing waiting",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "pairing": {
+              "id": "pairidabcd",
+              "expires": "2026-10-15T09:05:00.0000000Z",
+              "key": {"value": "pair-key-json", "protected": false}
+            }
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": "pairidabcd",
+        "pairUntil": "2026-10-15T09:05:00.0000000Z",
+        "hours": 12,
+        "pairKey": "pair-key-json",
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "no key, the pairing expired",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "pairing": {
+              "id": "pairidabcd",
+              "expires": "2026-10-15T08:55:00.0000000Z",
+              "key": {"value": "pair-key-json", "protected": false}
+            }
+          }
+        }
+      },
+      "expect": {
+        "on": false,
+        "wanted": true,
+        "paired": false,
+        "topic": "topic-one",
+        "key": null,
+        "master": null,
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": false,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": null
+      }
+    },
+    {
+      "name": "no key, the pairing expiring now",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "pairing": {
+              "id": "pairidabcd",
+              "expires": "2026-10-15T09:00:00.0000000Z",
+              "key": {"value": "pair-key-json", "protected": false}
+            }
+          }
+        }
+      },
+      "expect": {
+        "on": false,
+        "wanted": true,
+        "paired": false,
+        "topic": "topic-one",
+        "key": null,
+        "master": null,
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": false,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": null
+      }
+    },
+    {
+      "name": "no key, a pairing with no id",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "pairing": {
+              "expires": "2026-10-15T09:05:00.0000000Z",
+              "key": {"value": "pair-key-json", "protected": false}
+            }
+          }
+        }
+      },
+      "expect": {
+        "on": false,
+        "wanted": true,
+        "paired": false,
+        "topic": "topic-one",
+        "key": null,
+        "master": null,
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": false,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": null
+      }
+    },
+    {
+      "name": "no key, a pairing with an empty id",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "pairing": {
+              "id": "",
+              "expires": "2026-10-15T09:05:00.0000000Z",
+              "key": {"value": "pair-key-json", "protected": false}
+            }
+          }
+        }
+      },
+      "expect": {
+        "on": false,
+        "wanted": true,
+        "paired": false,
+        "topic": "topic-one",
+        "key": null,
+        "master": null,
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": false,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": null
+      }
+    },
+    {
+      "name": "no key, a pairing with no expiry",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "pairing": {"id": "pairidabcd", "key": {"value": "pair-key-json", "protected": false}}
+          }
+        }
+      },
+      "expect": {
+        "on": false,
+        "wanted": true,
+        "paired": false,
+        "topic": "topic-one",
+        "key": null,
+        "master": null,
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": false,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": null
+      }
+    },
+    {
+      "name": "no key, an expiry that is no date",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "pairing": {
+              "id": "pairidabcd",
+              "expires": "soon",
+              "key": {"value": "pair-key-json", "protected": false}
+            }
+          }
+        }
+      },
+      "expect": {
+        "on": false,
+        "wanted": true,
+        "paired": false,
+        "topic": "topic-one",
+        "key": null,
+        "master": null,
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": false,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": null
+      }
+    },
+    {
+      "name": "no key, a pairing id as a number",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "pairing": {
+              "id": 7,
+              "expires": "2026-10-15T09:05:00.0000000Z",
+              "key": {"value": "pair-key-json", "protected": false}
+            }
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": false,
+        "topic": "topic-one",
+        "key": null,
+        "master": null,
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": "7",
+        "pairUntil": "2026-10-15T09:05:00.0000000Z",
+        "hours": 12,
+        "pairKey": "pair-key-json",
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": false,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": null
+      }
+    },
+    {
+      "name": "no key, ID and KEY in capitals",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "pairing": {
+              "ID": "PairIdAbcd",
+              "EXPIRES": "2026-10-15T09:05:00.0000000Z",
+              "KEY": {"value": "pair-key-json", "protected": false}
+            }
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": false,
+        "topic": "topic-one",
+        "key": null,
+        "master": null,
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": "PairIdAbcd",
+        "pairUntil": "2026-10-15T09:05:00.0000000Z",
+        "hours": 12,
+        "pairKey": "pair-key-json",
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": false,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": null
+      }
+    },
+    {
+      "name": "no key, a pairing whose key will not open",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "pairing": {
+              "id": "pairidabcd",
+              "expires": "2026-10-15T09:05:00.0000000Z",
+              "key": {"value": "414243", "protected": true}
+            }
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": false,
+        "topic": "topic-one",
+        "key": null,
+        "master": null,
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": "pairidabcd",
+        "pairUntil": "2026-10-15T09:05:00.0000000Z",
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": false,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": null
+      }
+    },
+    {
+      "name": "no key, a pairing with no key",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "pairing": {"id": "pairidabcd", "expires": "2026-10-15T09:05:00.0000000Z"}
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": false,
+        "topic": "topic-one",
+        "key": null,
+        "master": null,
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": "pairidabcd",
+        "pairUntil": "2026-10-15T09:05:00.0000000Z",
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": false,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": null
+      }
+    },
+    {
+      "name": "no key, a pairing key as a plain string",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "pairing": {"id": "pairidabcd", "expires": "2026-10-15T09:05:00.0000000Z", "key": "pair-key-json"}
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": false,
+        "topic": "topic-one",
+        "key": null,
+        "master": null,
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": "pairidabcd",
+        "pairUntil": "2026-10-15T09:05:00.0000000Z",
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": false,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": null
+      }
+    },
+    {
+      "name": "no key, a pairing as a string",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {"on": true, "topic": {"value": "topic-one", "protected": false}, "pairing": "pairidabcd"}
+        }
+      },
+      "expect": {
+        "on": false,
+        "wanted": true,
+        "paired": false,
+        "topic": "topic-one",
+        "key": null,
+        "master": null,
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": false,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": null
+      }
+    },
+    {
+      "name": "no key, a pairing waiting, switched off",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": false,
+            "topic": {"value": "topic-one", "protected": false},
+            "pairing": {
+              "id": "pairidabcd",
+              "expires": "2026-10-15T09:05:00.0000000Z",
+              "key": {"seal": "{\"Modulus\":\"AQAB\"}"}
+            }
+          }
+        }
+      },
+      "expect": {
+        "on": false,
+        "wanted": false,
+        "paired": false,
+        "topic": "topic-one",
+        "key": null,
+        "master": null,
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": "pairidabcd",
+        "pairUntil": "2026-10-15T09:05:00.0000000Z",
+        "hours": 12,
+        "pairKey": "{\"Modulus\":\"AQAB\"}",
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": false,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": null
+      }
+    },
+    {
+      "name": "no key, a pairing waiting, no topic",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "pairing": {
+              "id": "pairidabcd",
+              "expires": "2026-10-15T09:05:00.0000000Z",
+              "key": {"seal": "{\"Modulus\":\"AQAB\"}"}
+            }
+          }
+        }
+      },
+      "expect": {
+        "on": false,
+        "wanted": true,
+        "paired": false,
+        "topic": null,
+        "key": null,
+        "master": null,
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": "pairidabcd",
+        "pairUntil": "2026-10-15T09:05:00.0000000Z",
+        "hours": 12,
+        "pairKey": "{\"Modulus\":\"AQAB\"}",
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": false,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": null
+      }
+    },
+    {
+      "name": "no key, a zoneless pairing expiry east of UTC",
+      "input": {
+        "zone": "India Standard Time",
+        "utcOffsetMinutes": 330,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "pairing": {
+              "id": "pairidabcd",
+              "expires": "2026-10-15T14:00:00",
+              "key": {"value": "pair-key-json", "protected": false}
+            }
+          }
+        }
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "on": true,
+          "wanted": true,
+          "paired": false,
+          "topic": "topic-one",
+          "key": null,
+          "master": null,
+          "server": "https://ntfy.sh",
+          "relay": null,
+          "keep": null,
+          "pairId": "pairidabcd",
+          "pairUntil": "2026-10-15T14:00:00.0000000Z",
+          "hours": 12,
+          "pairKey": "pair-key-json",
+          "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+          "links": false,
+          "full": true,
+          "fullMax": 30000,
+          "downPerDay": 150,
+          "downTopic": null
+        },
+        "Core": {
+          "on": false,
+          "wanted": true,
+          "paired": false,
+          "topic": "topic-one",
+          "key": null,
+          "master": null,
+          "server": "https://ntfy.sh",
+          "relay": null,
+          "keep": null,
+          "pairId": null,
+          "pairUntil": null,
+          "hours": 12,
+          "pairKey": null,
+          "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+          "links": false,
+          "full": true,
+          "fullMax": 30000,
+          "downPerDay": 150,
+          "downTopic": null
+        }
+      }
+    },
+    {
+      "name": "config.json with a comment and trailing commas",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "configText": "{\n  // the phone\n  \"reply\": {\"on\": true, \"topic\": {\"value\": \"topic-one\", \"protected\": false}, \"key\": {\"value\": \"AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8\", \"protected\": false},},\n}"
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "on": false,
+          "wanted": false,
+          "paired": false,
+          "topic": null,
+          "key": null,
+          "master": null,
+          "server": "https://ntfy.sh",
+          "relay": null,
+          "keep": null,
+          "pairId": null,
+          "pairUntil": null,
+          "hours": 12,
+          "pairKey": null,
+          "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+          "links": false,
+          "full": true,
+          "fullMax": 30000,
+          "downPerDay": 150,
+          "downTopic": null
+        },
+        "Core": {
+          "on": true,
+          "wanted": true,
+          "paired": true,
+          "topic": "topic-one",
+          "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+          "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+          "server": "https://ntfy.sh",
+          "relay": null,
+          "keep": null,
+          "pairId": null,
+          "pairUntil": null,
+          "hours": 12,
+          "pairKey": null,
+          "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+          "links": true,
+          "full": true,
+          "fullMax": 30000,
+          "downPerDay": 150,
+          "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+        }
+      }
+    },
+    {
+      "name": "config.json a list of one",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "configText": "[{\"reply\": {\"on\": true, \"topic\": {\"value\": \"topic-one\", \"protected\": false}, \"key\": {\"value\": \"AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8\", \"protected\": false}}}]"
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    }
+  ]
+}

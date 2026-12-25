@@ -1,0 +1,205 @@
+{
+    "name": "chat-session-agent-mk5",
+    "displayName": "Cyberdeck Mk.5 - Command Every AI Agent",
+    "description": "Usage meters, prompt queue and one live board for your AI chats: Claude Code, Codex, Copilot and more. On your desktop and your phone.",
+    "version": "1.6.46",
+    "publisher": "redaechan",
+    "license": "MIT",
+    "icon": "icon.png",
+    "repository": {
+        "type": "git",
+        "url": "https://github.com/phal40lax78/cyberdeck-mk5"
+    },
+    "homepage": "https://github.com/phal40lax78/cyberdeck-mk5#readme",
+    "bugs": {
+        "url": "https://github.com/phal40lax78/cyberdeck-mk5/issues"
+    },
+    "engines": {
+        "vscode": "^1.75.0"
+    },
+    "categories": [
+        "AI",
+        "Chat"
+    ],
+    "keywords": [
+        "claude",
+        "claude code",
+        "codex",
+        "copilot",
+        "chat",
+        "queue",
+        "usage limit",
+        "overlay",
+        "powershell",
+        "phone alerts",
+        "notifications",
+        "dashboard",
+        "gemini cli",
+        "antigravity",
+        "agy",
+        "chat history",
+        "prompt queue",
+        "ai agent",
+        "usage meter",
+        "token usage",
+        "cyberpunk"
+    ],
+    "extensionKind": [
+        "ui"
+    ],
+    "capabilities": {
+        "untrustedWorkspaces": {
+            "supported": true
+        },
+        "virtualWorkspaces": true
+    },
+    "activationEvents": [
+        "onStartupFinished",
+        "onWebviewPanel:chatManager.watch"
+    ],
+    "main": "./extension.js",
+    "scripts": {
+        "vscode:prepublish": "node build.js",
+        "vscode:uninstall": "node uninstall.js"
+    },
+    "contributes": {
+        "commands": [
+            {
+                "command": "chatManager.installTerminal",
+                "title": "Install terminal commands",
+                "category": "Chat Manager"
+            },
+            {
+                "command": "chatManager.showLog",
+                "title": "Show log",
+                "category": "Chat Manager"
+            },
+            {
+                "command": "chatManager.openChat",
+                "title": "Open chat...",
+                "category": "Chat Manager"
+            },
+            {
+                "command": "chatManager.overlayAutoStart",
+                "title": "Overlay: start by itself...",
+                "category": "Chat Manager"
+            },
+            {
+                "command": "chatManager.phoneAlerts",
+                "title": "Phone alerts...",
+                "category": "Chat Manager"
+            },
+            {
+                "command": "chatManager.autoContinue",
+                "title": "Auto-continue cut-off chats...",
+                "category": "Chat Manager"
+            },
+            {
+                "command": "chatManager.watchRun",
+                "title": "Watch the running queued prompt",
+                "category": "Chat Manager"
+            },
+            {
+                "command": "chatManager.showQueue",
+                "title": "Show the queue",
+                "category": "Chat Manager"
+            },
+            {
+                "command": "chatManager.queueTask",
+                "title": "Queue a task...",
+                "category": "Chat Manager"
+            },
+            {
+                "command": "chatManager.skinImport",
+                "title": "Skin pack: import a .zip...",
+                "category": "Chat Manager"
+            },
+            {
+                "command": "chatManager.skinExport",
+                "title": "Skin pack: export as a .zip...",
+                "category": "Chat Manager"
+            },
+            {
+                "command": "chatManager.maintenance",
+                "title": "Maintenance",
+                "category": "Chat Manager"
+            },
+            {
+                "command": "chatManager.exportSetup",
+                "title": "Export setup",
+                "category": "Chat Manager"
+            },
+            {
+                "command": "chatManager.importSetup",
+                "title": "Import setup",
+                "category": "Chat Manager"
+            },
+            {
+                "command": "chatManager.checkSetup",
+                "title": "Check setup",
+                "category": "Chat Manager"
+            },
+            {
+                "command": "chatManager.setupView",
+                "title": "Setup view",
+                "category": "Chat Manager"
+            },
+            {
+                "command": "chatManager.backupHistory",
+                "title": "Back up chat history now",
+                "category": "Chat Manager"
+            },
+            {
+                "command": "chatManager.chatHistory",
+                "title": "Chat history",
+                "category": "Chat Manager"
+            },
+            {
+                "command": "chatManager.tokenSaver",
+                "title": "Token saver",
+                "category": "Chat Manager"
+            },
+            {
+                "command": "chatManager.uninstallAll",
+                "title": "Uninstall everything...",
+                "category": "Chat Manager"
+            }
+        ],
+        "configuration": {
+            "title": "Cyberdeck Mk.5 - Command Every AI Agent",
+            "properties": {
+                "chatManager.folder": {
+                    "type": "string",
+                    "default": "",
+                    "scope": "machine",
+                    "markdownDescription": "The tool folder: `Chat-Session-Agent-Mk5.ps1`, its `src/`, and `data/` beside them. Empty means `~/Tools/Chat-Session-Agent-Mk5`. The extension installs and updates the scripts there - never in a git checkout, never in a folder holding other files - and reads its requests from `data/`. A full path; `~` stands for your home folder. A change takes effect after a window reload. `chatinstall` prints the line to set when the script lives elsewhere."
+                },
+                "chatManager.autoReload": {
+                    "type": "boolean",
+                    "default": false,
+                    "markdownDescription": "Reload without asking after a delete. Off by default: a reload restarts every extension in the window, so one taken mid-answer loses that answer. Never applies while a chat in the workspace is still working (a turn, a permission prompt, a workflow or background agent). A queued run has its own setting, `autoReloadAfterRun`."
+                },
+                "chatManager.autoReloadAfterRun": {
+                    "type": "boolean",
+                    "default": true,
+                    "markdownDescription": "Show the chat fresh without asking after a queued prompt ran into a chat this window has open, while the run's judgement is at most 20 seconds old. A chat open here on an idle process gets Show it - its tab closed, that process ended if it outlives the close, and the tab opened again - at the PC too and while other chats work, since that touches it alone. Otherwise only in a window whose one folder is that chat's, when nobody had used the PC for `quietMinutes` (5 by default, see `chatnotify -QuietMinutes`; 0 means never away): a tab whatever else works, or - with `showFresh` off, or where only a reload shows it - a window reload while no other chat in the folder was working or written in that time. Otherwise the window asks, as with this off. A window opened after the run already shows it, and neither asks nor acts."
+                },
+                "chatManager.showFresh": {
+                    "type": "boolean",
+                    "default": true,
+                    "markdownDescription": "After a queued run, show the chat fresh instead of reloading the window: a tab already showing it is closed, the chat's old idle process ended if it outlives the close, and the chat opens in an editor tab of its own, loaded from disk, which touches no other chat. Terminals, editors, other chats and other extensions keep running. Off brings back the window reload of 0.5.0. Needs the Claude Code extension. The overlay's open chip always opens its chat in a tab, whatever this is set to."
+                },
+                "chatManager.watchRuns": {
+                    "type": "boolean",
+                    "default": true,
+                    "markdownDescription": "A queued prompt going into a chat open in a tab here takes the tab's place with its live view, and turns back into the chat when it ends. The tab in front of you too - a draft in it is lost; only a turn under way makes it wait. Off, the run goes in beside the tab, whose view is stale until the run ends."
+                },
+                "chatManager.keepSessionSettings": {
+                    "type": "boolean",
+                    "default": true,
+                    "markdownDescription": "Carry Ultracode, and an effort level set for the session only (`max`, or one `/effort` set \"this session only\"), into a chat chatq closes and opens again - Show it, a chat put back after a queued run, the live view's `Open chat`: the new tab's claude process starts with them, and nothing is to be typed. Where they did not go in within a minute - a tab only revealed, not started again, or a Claude Code that starts claude another way - you are told what to type. Off, or in a remote window (claude starts on the other machine, out of reach), the new tab's input box holds `/effort ultracode` or `/effort <level>` to send, as before."
+                }
+            }
+        }
+    }
+}

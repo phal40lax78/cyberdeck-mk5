@@ -1,0 +1,1274 @@
+// The widgets of the phone, Maintenance and settings windows and of the
+// console (the kit, docs/settings-window-spec.md 5.1): written once, in the
+// colours of `Pal`. Where the console's metrics differ, it passes its own at
+// the place of use; the defaults are the other windows'.
+// A window's own `slint!` imports what it draws and re-exports the globals and
+// structs Rust reaches (`Pal`, `FocusAsk`, `Icons`, `Line`, `PageItem`,
+// `Stops`).
+import { Tipped } from "tipped.slint";
+import { DdRow, Dropdown } from "dropdown.slint";
+import { Pal } from "pal.slint";
+
+// which box is asked for the keys (`focus-id`, and the drive file's
+// `focus`): a box made later (the other channels') cannot be named from
+// outside, so each one hears the ask and answers to its own id
+export global FocusAsk {
+    in-out property <string> want;
+    in-out property <int> n;
+    // a box has the keys now, however it came by them
+    callback boxed();
+}
+
+// the accent ring of a focused check or button (5.1), 1.5 px wide, the
+// console's 2 px
+export component FocusRing inherits Rectangle {
+    in property <bool> shown;
+    in property <color> ring: Pal.accent;
+    in property <length> ring-width: 1.5px;
+    visible: root.shown;
+    border-width: root.ring-width;
+    border-color: root.ring;
+    border-radius: 4px;
+    background: transparent;
+}
+
+// A thin line across, and one down: whole pixels of the screen, and as many
+// wherever it falls. A plain `1px` at 125 % is drawn one pixel thick in one
+// row and two in the next.
+export component Across inherits Rectangle {
+    height: max(1, Math.round(1px / 1phx)) * 1phx;
+}
+export component Down inherits Rectangle {
+    width: max(1, Math.round(1px / 1phx)) * 1phx;
+}
+
+// the icons the buttons draw, as Path commands copied from art.rs (the
+// bin is `art::bin_glyph().svg()`, a test holds it to that; the close x is
+// the "close" shape of `art::button_raw`; the plus is `art::plus_glyph()`),
+// and the rows' own, drawn here in the same hand
+export global Icons {
+    out property <string> bin: "M 1.5 2.5 L 8.5 2.5 M 3.75 2.5 L 3.75 1.25 L 6.25 1.25 L 6.25 2.5 M 2.5 2.5 L 2.5 8.5 Q 2.5 9.5 3.5 9.5 L 6.5 9.5 Q 7.5 9.5 7.5 8.5 L 7.5 2.5 M 4.25 4.5 L 4.25 7.5 M 5.75 4.5 L 5.75 7.5";
+    // the chain link and the QR mark are `art::pair_glyph().svg()` and
+    // `art::qr_glyph().svg()`, held to them by the same test
+    out property <string> pair: "M 3.6021 8.8021 L 5.8021 6.6021 A 1.7 1.7 0 0 0 3.3979 4.1979 L 1.1979 6.3979 A 1.7 1.7 0 0 0 3.6021 8.8021 Z M 6.6021 5.8021 L 8.8021 3.6021 A 1.7 1.7 0 0 0 6.3979 1.1979 L 4.1979 3.3979 A 1.7 1.7 0 0 0 6.6021 5.8021 Z";
+    out property <string> qr: "M 0.7 0.7 L 4.3 0.7 L 4.3 4.3 L 0.7 4.3 Z M 2.2 2.5 L 2.8 2.5 M 5.7 0.7 L 9.3 0.7 L 9.3 4.3 L 5.7 4.3 Z M 7.2 2.5 L 7.8 2.5 M 0.7 5.7 L 4.3 5.7 L 4.3 9.3 L 0.7 9.3 Z M 2.2 7.5 L 2.8 7.5 M 5.8 6 L 6.9 6 M 8.6 7 L 9.2 7 M 6.3 8.9 L 9.2 8.9";
+    // the plus of the "Usage at" row's add button and of the Skin page's
+    // Import, `art::plus_glyph().svg()`
+    out property <string> plus: "M 5 1.5 L 5 8.5 M 1.5 5 L 8.5 5";
+    // the Skin page's: a tray with an arrow out of it, an arrow down in a
+    // ring (a download), a folder and a turn
+    out property <string> export: "M 1.5 6.5 L 1.5 8.8 L 8.5 8.8 L 8.5 6.5 M 5 6.3 L 5 1.2 M 2.9 3.3 L 5 1.2 L 7.1 3.3";
+    out property <string> get: "M 9.2 5 A 4.2 4.2 0 1 1 0.8 5 A 4.2 4.2 0 1 1 9.2 5 Z M 5 2.7 L 5 7.1 M 3.1 5.2 L 5 7.1 L 6.9 5.2";
+    out property <string> folder: "M 1 8.6 L 1 1.8 L 3.9 1.8 L 4.9 3.1 L 9 3.1 L 9 8.6 Z";
+    out property <string> refresh: "M 8.7 5.6 A 3.8 3.8 0 1 1 8 2.7 M 8.4 0.9 L 8.4 3.2 L 6.1 3.2";
+    // the rows' own, each in a 10x10 viewbox: the x of `close` in that box, a
+    // turn to the left, a paper plane, a magnifier, an i in a ring, an arrow
+    // out of a square's corner and a pencil
+    out property <string> cross: "M 2 2 L 8 8 M 8 2 L 2 8";
+    out property <string> undo: "M 3.5 1.5 L 1.3 3.7 L 3.5 5.9 M 1.3 3.7 L 6.2 3.7 A 2.55 2.55 0 0 1 6.2 8.8 L 3.5 8.8";
+    out property <string> send: "M 9 1 L 1 4.2 L 4.2 5.8 L 5.8 9 Z M 9 1 L 4.2 5.8";
+    out property <string> search: "M 7.2 4.2 A 3 3 0 1 1 1.2 4.2 A 3 3 0 1 1 7.2 4.2 Z M 6.4 6.4 L 9 9";
+    out property <string> info: "M 9.2 5 A 4.2 4.2 0 1 1 0.8 5 A 4.2 4.2 0 1 1 9.2 5 Z M 5 4.6 L 5 7.2 M 5 2.8 L 5 2.9";
+    out property <string> open: "M 4 2 L 1.5 2 L 1.5 8.5 L 8 8.5 L 8 6 M 5.8 1.2 L 8.8 1.2 L 8.8 4.2 M 8.8 1.2 L 4.6 5.4";
+    out property <string> edit: "M 6.8 1.4 L 8.6 3.2 L 3.5 8.3 L 1.2 8.8 L 1.7 6.5 Z M 5.6 2.6 L 7.4 4.4";
+    // a row's icon by the name Rust gives it (maint/pages.rs Act); an
+    // unknown name draws the refresh turn
+    public pure function named(name: string) -> string {
+        if (name == "export") { return self.export; }
+        if (name == "get") { return self.get; }
+        if (name == "folder") { return self.folder; }
+        if (name == "bin") { return self.bin; }
+        if (name == "plus") { return self.plus; }
+        if (name == "pair") { return self.pair; }
+        if (name == "close") { return self.cross; }
+        if (name == "undo") { return self.undo; }
+        if (name == "send") { return self.send; }
+        if (name == "search") { return self.search; }
+        if (name == "info") { return self.info; }
+        if (name == "open") { return self.open; }
+        if (name == "edit") { return self.edit; }
+        return self.refresh;
+    }
+    out property <string> close: "M0.5,0.5 L8.5,8.5 M8.5,0.5 L0.5,8.5";
+    // the overlay bar's gear, `art::button_raw("gear")`, filled around its hole
+    out property <string> gear: "M 6 2 L 5.75 0.72 L 5.25 0.72 L 5 2 L 3.38 2.67 L 2.3 1.94 L 1.94 2.3 L 2.67 3.38 L 2 5 L 0.72 5.25 L 0.72 5.75 L 2 6 L 2.67 7.62 L 1.94 8.7 L 2.3 9.06 L 3.38 8.33 L 5 9 L 5.25 10.28 L 5.75 10.28 L 6 9 L 7.62 8.33 L 8.7 9.06 L 9.06 8.7 L 8.33 7.62 L 9 6 L 10.28 5.75 L 10.28 5.25 L 9 5 L 8.33 3.38 L 9.06 2.3 L 8.7 1.94 L 7.62 2.67 Z M 8.2 5.5 A 2.7 2.7 0 0 1 2.8 5.5 A 2.7 2.7 0 0 1 8.2 5.5 Z";
+}
+
+// Button and Primary of the XAML: a flat button, the primary one filled
+export component Button inherits Tipped {
+    in property <string> label;
+    // Path commands: with them the button is a 26 px square drawing the
+    // icon (its viewbox below) and not its label, which stays set because
+    // the drive and the Tab order still know the button by it
+    in property <string> icon;
+    in property <float> icon-w: 10;
+    in property <float> icon-h: 10;
+    // how many px a viewbox unit is drawn: the bin and the x are small
+    // shapes; the link and the QR mark have more in them and are bigger
+    in property <float> icon-scale: 1.4;
+    // the inside of the icon's closed shapes (the gear)
+    in property <color> icon-fill: transparent;
+    in property <bool> primary;
+    in property <bool> enabled: true;
+    // the face of the label, "" for the window's own
+    in property <string> face;
+    // the focus ring's width, and how far inside the button it is drawn
+    in property <length> ring-width: 1.5px;
+    in property <length> ring-inset;
+    // false where a click presses and leaves the keys where they are
+    in property <bool> click-takes-keys: true;
+    // a button that is made when it is asked for (the bar's) takes the
+    // keys on its making, or when the ask comes after
+    // each rise of the count is one ask, so a second ask is heard when
+    // the first one's focus has since moved away
+    in property <int> focus-ask;
+    callback clicked();
+    out property <bool> has-focus: keys-scope.has-focus;
+    public function take-keys() { keys-scope.focus(); }
+    init => {
+        if (root.focus-ask > 0) { keys-scope.focus(); }
+    }
+    changed focus-ask => {
+        if (root.focus-ask > 0) { keys-scope.focus(); }
+    }
+    height: 26px;
+    width: root.icon != "" ? 26px : t.preferred-width + 28px;
+    border-radius: 4px;
+    border-width: 1px;
+    border-color: root.primary ? Pal.fill : Pal.edge;
+    background: root.primary ? Pal.fill : (area.has-hover && root.enabled ? Pal.hover : transparent);
+    opacity: root.enabled ? 1.0 : 0.5;
+    t := Text {
+        visible: root.icon == "";
+        text: root.label;
+        font-family: root.face;
+        color: root.primary ? Pal.on-fill : Pal.text;
+        font-size: 12px;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    // the icon is drawn `icon-scale` times its viewbox, centred; the dim of a
+    // disabled button is the whole button's opacity above
+    Path {
+        visible: root.icon != "";
+        width: root.icon-w * root.icon-scale * 1px;
+        height: root.icon-h * root.icon-scale * 1px;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        viewbox-width: root.icon-w;
+        viewbox-height: root.icon-h;
+        commands: root.icon;
+        stroke: Pal.text;
+        stroke-width: 1.3px;
+        stroke-line-cap: round;
+        stroke-line-join: round;
+        fill: root.icon-fill;
+    }
+    keys-scope := FocusScope {
+        enabled: root.enabled;
+        key-pressed(e) => {
+            if (e.text == Key.Return || e.text == " ") {
+                root.clicked();
+                return accept;
+            }
+            return reject;
+        }
+    }
+    FocusRing {
+        x: root.ring-inset;
+        y: root.ring-inset;
+        width: parent.width - 2 * root.ring-inset;
+        height: parent.height - 2 * root.ring-inset;
+        ring-width: root.ring-width;
+        shown: keys-scope.has-focus;
+        ring: root.primary ? Pal.on-fill : Pal.accent;
+    }
+    area := TouchArea {
+        enabled: root.enabled;
+        clicked => {
+            if (root.click-takes-keys) { keys-scope.focus(); }
+            root.clicked();
+        }
+    }
+}
+
+// Field and SecretField: a one-line box with a ghost while it is empty. A
+// secret one masks its text and offers no copy out (password input)
+export component Field inherits Tipped {
+    in-out property <string> text;
+    in property <string> ghost;
+    in property <bool> enabled: true;
+    in property <bool> secret;
+    in property <bool> centered;
+    in property <string> box-id;
+    // the box's look: its border while it has the keys and while it has
+    // not, its ground, and the room beside its words
+    in property <length> focus-width: 1.5px;
+    in property <color> edge: Pal.edge;
+    in property <color> fill: Pal.input;
+    in property <length> pad: 7px;
+    callback edited(string);
+    callback accepted();
+    out property <bool> has-focus: input.has-focus;
+    public function take-keys() { input.focus(); }
+    property <int> asked: FocusAsk.n;
+    changed asked => {
+        if (root.box-id != "" && FocusAsk.want == root.box-id) { input.focus(); }
+    }
+    height: 26px;
+    border-radius: 4px;
+    border-width: input.has-focus ? root.focus-width : 1px;
+    border-color: input.has-focus ? Pal.accent : root.edge;
+    background: root.fill;
+    opacity: root.enabled ? 1.0 : 0.5;
+    HorizontalLayout {
+        padding-left: root.pad;
+        padding-right: root.pad;
+        input := TextInput {
+            text <=> root.text;
+            color: Pal.text;
+            font-size: 12px;
+            vertical-alignment: center;
+            horizontal-alignment: root.centered ? TextHorizontalAlignment.center : TextHorizontalAlignment.left;
+            single-line: true;
+            read-only: !root.enabled;
+            enabled: root.enabled;
+            input-type: root.secret ? InputType.password : InputType.text;
+            edited => { root.edited(self.text); }
+            accepted => { root.accepted(); }
+            changed has-focus => { if (self.has-focus) { FocusAsk.boxed(); } }
+        }
+    }
+    Text {
+        x: 8px;
+        width: parent.width - 16px;
+        height: parent.height;
+        visible: root.text == "" && root.ghost != "";
+        text: root.ghost;
+        color: Pal.faint;
+        font-size: 12px;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+}
+
+// Tick: a 16 px box, radius 3, a tick path when on, filled when on, the
+// accent border on hover, half opacity disabled; Space toggles, the ring
+// shows on focus, a click on the label toggles too
+export component Tick inherits Tipped {
+    in property <string> label;
+    in property <bool> on;
+    in property <bool> enabled: true;
+    callback toggled(bool);
+    out property <bool> has-focus: keys-scope.has-focus;
+    public function take-keys() { keys-scope.focus(); }
+    height: 24px;
+    opacity: root.enabled ? 1.0 : 0.5;
+    Rectangle {
+        x: 1px;
+        y: 4px;
+        width: 16px;
+        height: 16px;
+        border-radius: 3px;
+        border-width: 1px;
+        border-color: (root.on || (area.has-hover && root.enabled)) ? Pal.accent : Pal.edge;
+        background: root.on ? Pal.fill : Pal.input;
+        Path {
+            visible: root.on;
+            width: parent.width;
+            height: parent.height;
+            viewbox-width: 16;
+            viewbox-height: 16;
+            commands: "M 3.5 8.5 L 6.5 11.5 L 12.5 4.5";
+            stroke: Pal.on-fill;
+            stroke-width: 1.8px;
+            fill: transparent;
+        }
+    }
+    Text {
+        x: 24px;
+        width: parent.width - 24px;
+        height: parent.height;
+        text: root.label;
+        color: Pal.text;
+        font-size: 12px;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    keys-scope := FocusScope {
+        enabled: root.enabled;
+        key-pressed(e) => {
+            if (e.text == " ") {
+                root.toggled(!root.on);
+                return accept;
+            }
+            return reject;
+        }
+    }
+    FocusRing {
+        x: 0px;
+        y: 2px;
+        width: parent.width;
+        height: parent.height - 4px;
+        shown: keys-scope.has-focus;
+    }
+    area := TouchArea {
+        enabled: root.enabled;
+        clicked => {
+            keys-scope.focus();
+            root.toggled(!root.on);
+        }
+    }
+}
+
+// Note: words in a tone; a hint note collapses when empty, `keep` one
+// does not; its tooltip is its whole text unless it is a fixed hint
+export component Note inherits Tipped {
+    in property <string> text;
+    in property <string> tone: "dim";
+    in property <bool> keep;
+    in property <bool> fixed;
+    in property <length> size: 11.5px;
+    tip: root.fixed ? "" : root.text;
+    visible: root.keep || root.text != "";
+    height: (root.keep || root.text != "") ? max(note-text.preferred-height, 16px) : 0px;
+    note-text := Text {
+        width: parent.width;
+        text: root.text;
+        color: Pal.tone(root.tone);
+        font-size: root.size;
+        wrap: word-wrap;
+    }
+}
+
+// C4: the site as a link, a hand over it; Enter or a click opens it
+export component Link inherits Tipped {
+    in property <string> text;
+    callback open();
+    out property <bool> has-focus: keys-scope.has-focus;
+    height: t.preferred-height;
+    width: t.preferred-width;
+    t := Text {
+        text: root.text;
+        color: Pal.link;
+        font-size: 11.5px;
+    }
+    keys-scope := FocusScope {
+        key-pressed(e) => {
+            if (e.text == Key.Return) {
+                root.open();
+                return accept;
+            }
+            return reject;
+        }
+    }
+    Across {
+        y: parent.height - self.height;
+        background: Pal.link;
+    }
+    FocusRing { shown: keys-scope.has-focus; }
+    TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            keys-scope.focus();
+            root.open();
+        }
+    }
+}
+
+// the shared dropdown in this window's look: the buttons' border, radius
+// and wash, and the window's colour for its list
+export component Pick inherits Dropdown {
+    text-c: Pal.text;
+    dim-c: Pal.dim;
+    edge-c: Pal.edge;
+    hover-c: Pal.hover;
+    accent-c: Pal.accent;
+    panel-c: Pal.window;
+}
+
+// the stop under a place on a slider's track: `x` from the track's start,
+// `len` long, with `stops` of them spread over it; pure, so a test holds it
+export global Stops {
+    public pure function at(x: length, len: length, stops: int) -> int {
+        return stops < 2 || len <= 0px ? 0 : Math.round(max(0, min(1, x / len)) * (stops - 1));
+    }
+}
+
+// a slider over `stops` stops: a flat 1 px track, the part before the knob in
+// the accent. The knob follows the pointer while it is held, and only letting
+// go or a key says `moved`, and only for another stop than the one that is on.
+// `stop` is the one under the knob, for the readout beside it
+export component Slider inherits Rectangle {
+    in property <int> stops;
+    in property <int> at;
+    in property <bool> enabled: true;
+    callback moved(int);
+    out property <int> stop: root.held ? root.under : root.at;
+    out property <bool> has-focus: keys-scope.has-focus;
+    public function take-keys() { keys-scope.focus(); }
+    property <bool> held;
+    property <int> under;
+    // the knob's middle runs this far, half a knob in from each end
+    property <length> knob: 12px;
+    property <length> run: root.width - root.knob;
+    property <length> here: root.stops < 2 ? 0px : root.run * root.stop / (root.stops - 1);
+    // what PageUp and PageDown go by: a tenth of the stops
+    property <int> leap: max(1, Math.round(root.stops / 10));
+    height: 26px;
+    opacity: root.enabled ? 1.0 : 0.5;
+
+    function go(to: int) {
+        if (max(0, min(to, root.stops - 1)) != root.at) {
+            root.moved(max(0, min(to, root.stops - 1)));
+        }
+    }
+
+    Across {
+        x: root.knob / 2;
+        y: 12px;
+        width: root.run;
+        background: Pal.input-edge;
+    }
+    Across {
+        x: root.knob / 2;
+        y: 12px;
+        width: root.here;
+        background: Pal.accent;
+    }
+    // a mark a stop, where there are few enough to tell apart
+    for i in root.stops > 1 && root.stops <= 5 ? root.stops : 0 : Down {
+        x: root.knob / 2 + root.run * i / (root.stops - 1) - 0.5px;
+        y: 9px;
+        height: 7px;
+        background: Pal.input-edge;
+    }
+    Rectangle {
+        x: root.here;
+        y: (parent.height - self.height) / 2;
+        width: root.knob;
+        height: root.knob;
+        border-radius: root.knob / 2;
+        background: Pal.accent;
+    }
+    keys-scope := FocusScope {
+        enabled: root.enabled;
+        key-pressed(e) => {
+            if (e.modifiers.control || e.modifiers.alt || e.modifiers.meta) { return reject; }
+            if (e.text == Key.LeftArrow || e.text == Key.DownArrow) { root.go(root.at - 1); return accept; }
+            if (e.text == Key.RightArrow || e.text == Key.UpArrow) { root.go(root.at + 1); return accept; }
+            if (e.text == Key.Home) { root.go(0); return accept; }
+            if (e.text == Key.End) { root.go(root.stops - 1); return accept; }
+            if (e.text == Key.PageDown) { root.go(root.at - root.leap); return accept; }
+            if (e.text == Key.PageUp) { root.go(root.at + root.leap); return accept; }
+            return reject;
+        }
+    }
+    FocusRing { shown: keys-scope.has-focus; }
+    area := TouchArea {
+        enabled: root.enabled;
+        pointer-event(e) => {
+            if (e.kind == PointerEventKind.down && e.button == PointerEventButton.left) {
+                keys-scope.focus();
+                root.under = Stops.at(self.mouse-x - root.knob / 2, root.run, root.stops);
+                root.held = true;
+            } else if (e.kind == PointerEventKind.up && e.button == PointerEventButton.left && root.held) {
+                root.held = false;
+                root.go(root.under);
+            } else if (e.kind == PointerEventKind.cancel) {
+                root.held = false;
+            }
+        }
+        moved => {
+            if (root.held) {
+                root.under = Stops.at(self.mouse-x - root.knob / 2, root.run, root.stops);
+            }
+        }
+    }
+}
+
+// an icon button at the right end of a row; `id` is what a press tells Rust
+export struct RowAct {
+    id: string,
+    icon: string,
+    tip: string,
+    enabled: bool,
+}
+
+// the head of a block of a page, one look for every page: its name, an
+// optional dim hint after it, and a hairline to the right edge or to the
+// block's icon buttons. `before` is the gap above it, `size` the name's: 13 px,
+// and 15 px for one of the two halves of a page
+export component Head inherits VerticalLayout {
+    in property <string> text;
+    in property <string> hint;
+    in property <string> tip;
+    in property <length> before: 0px;
+    in property <length> size: 13px;
+    in property <[RowAct]> acts;
+    callback press(string);
+    padding-top: root.before;
+    HorizontalLayout {
+        spacing: 8px;
+        Text {
+            horizontal-stretch: 0;
+            text: root.text;
+            color: Pal.text;
+            font-size: root.size;
+            font-weight: 600;
+            wrap: word-wrap;
+            vertical-alignment: center;
+            Tipped { tip: root.tip; }
+        }
+        if root.hint != "" : Text {
+            horizontal-stretch: 0;
+            text: root.hint;
+            color: Pal.dim;
+            font-size: 11.5px;
+            vertical-alignment: center;
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            min-width: 8px;
+            alignment: center;
+            Across { background: Pal.line; }
+        }
+        for a in root.acts : Button {
+            icon: Icons.named(a.icon);
+            tip: a.tip;
+            enabled: a.enabled;
+            clicked => { root.press(a.id); }
+        }
+    }
+}
+
+// a header chip as New-ChatOverlayChips draws it: filled with the accent
+// while it is the one on
+export component Chip inherits Tipped {
+    in property <string> label;
+    in property <bool> on;
+    in property <length> ring-width: 1.5px;
+    callback clicked();
+    // a stop of the Tab ring (K55): Enter and Space press it, a mark
+    // shows it has the keys
+    out property <bool> has-focus: keys-scope.has-focus;
+    public function take-keys() { keys-scope.focus(); }
+    border-radius: 4px;
+    border-width: 1px;
+    border-color: root.on ? Pal.accent : Pal.input-edge;
+    background: root.on ? Pal.accent : area.has-hover ? Pal.hover : transparent;
+    width: label-text.preferred-width + 16px;
+    label-text := Text {
+        text: root.label;
+        color: root.on ? Pal.on-accent : Pal.text;
+        font-size: 11.5px;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    keys-scope := FocusScope {
+        key-pressed(e) => {
+            if (e.text == Key.Return || e.text == " ") {
+                root.clicked();
+                return accept;
+            }
+            return reject;
+        }
+    }
+    FocusRing { shown: keys-scope.has-focus; ring: root.on ? Pal.on-accent : Pal.accent; ring-width: root.ring-width; }
+    // over the scope, so a click is the pointer's, not a focus
+    area := TouchArea { clicked => { root.clicked(); } }
+}
+
+// an entry of the page list, and a tab of a group: `dot` marks something going
+// on in it (a write runs, an edit is unsaved)
+export struct PageItem {
+    id: string,
+    label: string,
+    tip: string,
+    on: bool,
+    dot: bool,
+    // its top and its height in the list, in logical pixels; a tab has neither
+    y: int,
+    h: int,
+}
+
+// the sidebar: a list of pages, the one on washed with the select colour. A
+// click gives it the keys, and Up, Down, Home and End say `step`. A list
+// longer than the window scrolls, and follows the entry kept in view.
+export component Side inherits Rectangle {
+    in property <[PageItem]> pages;
+    // the index in `pages` of the entry kept in view; -1 for none
+    in property <int> current: -1;
+    callback pick(string);
+    callback step(string);
+    // how far down the list is scrolled, read by the tests
+    out property <length> scrolled: -list.content-y;
+    // the list's length, and where the entry kept in view is in it
+    property <length> end: root.pages.length > 0 ? (root.pages[root.pages.length - 1].y + root.pages[root.pages.length - 1].h + 8) * 1px : 0px;
+    property <length> at: root.current >= 0 ? root.pages[root.current].y * 1px : 0px;
+    property <length> at-h: root.current >= 0 ? root.pages[root.current].h * 1px : 0px;
+    // the list moved so that entry is on view, never past either of its ends
+    function keep() {
+        if (root.current >= 0) {
+            list.content-y = max(min(list.content-y, root.height - 8px - root.at-h - root.at), 8px - root.at);
+        }
+        list.content-y = min(0px, max(list.content-y, root.height - root.end));
+    }
+    changed at => { root.keep(); }
+    changed end => { root.keep(); }
+    changed height => { root.keep(); }
+    width: 160px;
+    background: Pal.panel;
+    keys := FocusScope {
+        width: root.width;
+        height: root.height;
+        key-pressed(e) => {
+            if (e.modifiers.control || e.modifiers.alt || e.modifiers.meta) { return reject; }
+            if (e.text == Key.UpArrow) { root.step("up"); return accept; }
+            if (e.text == Key.DownArrow) { root.step("down"); return accept; }
+            if (e.text == Key.Home) { root.step("home"); return accept; }
+            if (e.text == Key.End) { root.step("end"); return accept; }
+            return reject;
+        }
+        list := Flickable {
+            width: parent.width;
+            height: parent.height;
+            content-width: self.width;
+            content-height: root.end;
+            for p in root.pages : Tipped {
+                tip: p.tip;
+                x: 8px;
+                y: p.y * 1px;
+                width: root.width - 16px;
+                height: p.h * 1px;
+                border-radius: 4px;
+                background: p.on ? Pal.select : page-area.has-hover ? Pal.hover : transparent;
+                Text {
+                    x: 10px;
+                    width: parent.width - self.x - 18px;
+                    height: parent.height;
+                    text: p.label;
+                    color: p.on ? Pal.accent : Pal.text;
+                    font-size: 13px;
+                    font-weight: 600;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+                if p.dot : Rectangle {
+                    x: parent.width - 14px;
+                    y: (parent.height - 6px) / 2;
+                    width: 6px;
+                    height: 6px;
+                    border-radius: 3px;
+                    background: Pal.warn;
+                }
+                page-area := TouchArea {
+                    clicked => {
+                        keys.focus();
+                        root.pick(p.id);
+                    }
+                }
+            }
+        }
+        // where the list is in its length, when it is longer than the window
+        Rectangle {
+            x: parent.width - 4px;
+            width: 3px;
+            border-radius: 2px;
+            background: Pal.faint;
+            visible: root.end > root.height;
+            height: root.height * (root.height / max(root.end, root.height));
+            y: -list.content-y * (root.height / max(root.end, root.height));
+        }
+    }
+}
+
+// the pages of a group as tabs over the page: the one on has the accent under
+// its words. A click gives the strip the keys, and Left, Right, Home and End
+// say `step`
+export component Tabs inherits Rectangle {
+    in property <[PageItem]> tabs;
+    callback pick(string);
+    callback step(string);
+    height: 30px;
+    keys := FocusScope {
+        key-pressed(e) => {
+            if (e.modifiers.control || e.modifiers.alt || e.modifiers.meta) { return reject; }
+            if (e.text == Key.LeftArrow) { root.step("up"); return accept; }
+            if (e.text == Key.RightArrow) { root.step("down"); return accept; }
+            if (e.text == Key.Home) { root.step("home"); return accept; }
+            if (e.text == Key.End) { root.step("end"); return accept; }
+            return reject;
+        }
+    }
+    Across {
+        y: parent.height - self.height;
+        background: Pal.line;
+    }
+    HorizontalLayout {
+        alignment: start;
+        spacing: 10px;
+        for t in root.tabs : Tipped {
+            tip: t.tip;
+            // the dot's place is kept, so the tabs after it stand still
+            width: words.preferred-width + 12px;
+            words := Text {
+                x: 0px;
+                height: parent.height - 2px;
+                text: t.label;
+                color: t.on || tab-area.has-hover ? Pal.text : Pal.dim;
+                font-size: 13px;
+                vertical-alignment: center;
+            }
+            if t.dot : Rectangle {
+                x: words.preferred-width + 4px;
+                y: 8px;
+                width: 6px;
+                height: 6px;
+                border-radius: 3px;
+                background: Pal.warn;
+            }
+            if t.on : Rectangle {
+                x: 0px;
+                y: parent.height - 2px;
+                width: words.preferred-width;
+                height: 2px;
+                background: Pal.accent;
+            }
+            FocusRing {
+                x: -4px;
+                y: 2px;
+                width: words.preferred-width + 8px;
+                height: parent.height - 6px;
+                shown: t.on && keys.has-focus;
+            }
+            tab-area := TouchArea {
+                clicked => {
+                    keys.focus();
+                    root.pick(t.id);
+                }
+            }
+        }
+    }
+}
+
+// one row of a page: `kind` is text, head, part, fold, tick, radio, field,
+// button, gap, choice, slider, cols or cells; `id` is what a press, a tick or
+// an edit tells Rust. A choice row is a dropdown showing `value`, a slider row
+// a slider over its choices with the knob at `at`; both have their choices'
+// ids beside them. A fold is a head whose rows are shown while `on`, `detail`
+// how many they are. A cells row is a table's: a tick, `text`, then `value` and
+// `detail` in their columns, and cols is the head of those columns
+export struct Line {
+    kind: string,
+    id: string,
+    text: string,
+    detail: string,
+    on: bool,
+    value: string,
+    tone: string,
+    enabled: bool,
+    // a field whose text is masked
+    secret: bool,
+    choices: [DdRow],
+    ids: [string],
+    // the row's icon buttons: after its control, or at the right edge
+    acts: [RowAct],
+    // a radio's picture before its words; `faced` alone keeps its place
+    faced: bool,
+    face: image,
+    // the tooltip of the row's words
+    tip: string,
+    // a choice row that is a checklist: a pick ticks the choice's id
+    multi: bool,
+    // a choice row whose box takes the row's width, as a checklist's does
+    wide: bool,
+    // the stop a slider's knob is at
+    at: int,
+}
+
+// the label of a row with a control after it, the row's tip over it
+component RowLabel inherits Text {
+    in property <string> tip;
+    // the control after it starts 8 px on, at 176 px, as a field's box and the
+    // phone pages' controls do
+    preferred-width: 168px;
+    max-width: 168px;
+    min-width: 150px;
+    color: Pal.text;
+    font-size: 12px;
+    wrap: word-wrap;
+    vertical-alignment: center;
+    Tipped { tip: root.tip; }
+}
+
+// the box of a tick row and of a table's row, with `Tick`'s mark
+component TickBox inherits Rectangle {
+    in property <bool> on;
+    in property <bool> enabled: true;
+    callback toggled(bool);
+    // a click on the box, or on the words beside it
+    public function flip() {
+        if (root.enabled) {
+            tick-keys.focus();
+            root.toggled(!root.on);
+        }
+    }
+    width: 16px;
+    height: 16px;
+    border-width: 1px;
+    border-radius: 3px;
+    border-color: root.on ? Pal.accent : Pal.input-edge;
+    background: root.on ? Pal.accent : box-area.has-hover && root.enabled ? Pal.hover : transparent;
+    opacity: root.enabled ? 1.0 : 0.45;
+    Path {
+        visible: root.on;
+        width: parent.width;
+        height: parent.height;
+        viewbox-width: 16;
+        viewbox-height: 16;
+        commands: "M 3.5 8.5 L 6.5 11.5 L 12.5 4.5";
+        stroke: Pal.on-accent;
+        stroke-width: 1.8px;
+        fill: transparent;
+    }
+    tick-keys := FocusScope {
+        enabled: root.enabled;
+        key-pressed(e) => {
+            if (e.text == " ") {
+                root.toggled(!root.on);
+                return accept;
+            }
+            return reject;
+        }
+    }
+    FocusRing {
+        x: -3px;
+        y: -3px;
+        width: parent.width + 6px;
+        height: parent.height + 6px;
+        shown: tick-keys.has-focus;
+    }
+    box-area := TouchArea { clicked => { root.flip(); } }
+}
+
+// a cell of a table's row: `share` is its column's part of the width, the same
+// in every row since a cell asks for no width of its own
+component Cell inherits Text {
+    in property <float> share;
+    horizontal-stretch: root.share;
+    min-width: 0px;
+    preferred-width: 0px;
+    font-size: 12px;
+    wrap: word-wrap;
+}
+
+export component LineView inherits VerticalLayout {
+    in property <Line> r;
+    // the page's first row, which a part's title draws no line above
+    in property <bool> first;
+    // the window's height, for a row's dropdown with no room under it
+    in property <length> win-h: 100000px;
+    // not 0 while the window holds its view at this row, one number a hold:
+    // the row then says where its top is, once a hold and again when it moves
+    in property <int> held;
+    callback placed(length);
+    property <int> told-held;
+    property <length> told-y;
+    Timer {
+        interval: 1ms;
+        running: root.held != 0 && (root.told-held != root.held || root.told-y != root.y);
+        triggered => {
+            root.told-held = root.held;
+            root.told-y = root.y;
+            root.placed(root.y);
+        }
+    }
+    callback press(string);
+    callback tick(string, bool);
+    callback edited(string, string);
+    callback accepted(string, string);
+
+    if root.r.kind == "gap" : Rectangle { height: 10px; }
+    if root.r.kind == "head" : Head {
+        text: root.r.text;
+        tip: root.r.tip;
+        acts: root.r.acts;
+        press(id) => { root.press(id); }
+    }
+    // the title of one of the two halves of a page
+    if root.r.kind == "part" : Head {
+        before: root.first ? 0px : 14px;
+        size: 15px;
+        text: root.r.text;
+        tip: root.r.tip;
+        acts: root.r.acts;
+        press(id) => { root.press(id); }
+    }
+    if root.r.kind == "fold" : Rectangle {
+        HorizontalLayout {
+            spacing: 8px;
+            VerticalLayout {
+                alignment: center;
+                Path {
+                    width: 9px;
+                    height: 9px;
+                    viewbox-width: 9;
+                    viewbox-height: 9;
+                    commands: root.r.on ? "M 0.5 2.5 L 4.5 6.5 L 8.5 2.5" : "M 2.5 0.5 L 6.5 4.5 L 2.5 8.5";
+                    stroke: fold-area.has-hover ? Pal.text : Pal.dim;
+                    stroke-width: 1.4px;
+                    stroke-line-cap: round;
+                    stroke-line-join: round;
+                    fill: transparent;
+                }
+            }
+            Head {
+                horizontal-stretch: 1;
+                text: root.r.text;
+                hint: root.r.detail;
+            }
+        }
+        fold-keys := FocusScope {
+            key-pressed(e) => {
+                if (e.text == " " || e.text == Key.Return) {
+                    root.press(root.r.id);
+                    return accept;
+                }
+                return reject;
+            }
+        }
+        FocusRing {
+            x: -4px;
+            y: -2px;
+            width: parent.width + 8px;
+            height: parent.height + 4px;
+            shown: fold-keys.has-focus;
+        }
+        fold-area := TouchArea {
+            clicked => {
+                fold-keys.focus();
+                root.press(root.r.id);
+            }
+        }
+    }
+    if root.r.kind == "cols" : VerticalLayout {
+        spacing: 3px;
+        HorizontalLayout {
+            // past the boxes
+            padding-left: 24px;
+            spacing: 8px;
+            Cell { share: 5; text: root.r.text; color: Pal.dim; font-size: 11.5px; }
+            Cell { share: 3; text: root.r.value; color: Pal.dim; font-size: 11.5px; }
+            Cell { share: 3; text: root.r.detail; color: Pal.dim; font-size: 11.5px; }
+        }
+        Across { background: Pal.line; }
+    }
+    if root.r.kind == "cells" : HorizontalLayout {
+        spacing: 8px;
+        VerticalLayout {
+            alignment: start;
+            cell-box := TickBox {
+                on: root.r.on;
+                enabled: root.r.enabled;
+                toggled(on) => { root.tick(root.r.id, on); }
+            }
+        }
+        Cell {
+            share: 5;
+            text: root.r.text;
+            color: root.r.on ? Pal.text : Pal.dim;
+            Tipped {
+                tip: root.r.tip;
+                TouchArea { clicked => { cell-box.flip(); } }
+            }
+        }
+        Cell { share: 3; text: root.r.value; color: Pal.tone(root.r.tone); }
+        Cell { share: 3; text: root.r.detail; color: Pal.dim; }
+    }
+    if root.r.kind == "text" : HorizontalLayout {
+        spacing: 10px;
+        Text {
+            horizontal-stretch: 1;
+            text: root.r.text;
+            color: Pal.tone(root.r.tone);
+            font-size: 12px;
+            wrap: word-wrap;
+            vertical-alignment: root.r.acts.length > 0 ? center : top;
+            Tipped { tip: root.r.tip; }
+        }
+        if root.r.detail != "" : Text {
+            horizontal-stretch: 0;
+            max-width: 320px;
+            text: root.r.detail;
+            color: Pal.dim;
+            font-size: 12px;
+            wrap: word-wrap;
+            vertical-alignment: root.r.acts.length > 0 ? center : top;
+        }
+        for a in root.r.acts : Button {
+            icon: Icons.named(a.icon);
+            tip: a.tip;
+            enabled: a.enabled;
+            clicked => { root.press(a.id); }
+        }
+    }
+    if root.r.kind == "tick" : HorizontalLayout {
+        // beside a 26 px icon the row's words and its box are centred
+        property <bool> tall: root.r.acts.length > 0;
+        spacing: 8px;
+        VerticalLayout {
+            alignment: parent.tall ? center : start;
+            row-box := TickBox {
+                on: root.r.on;
+                enabled: root.r.enabled;
+                toggled(on) => { root.tick(root.r.id, on); }
+            }
+        }
+        Text {
+            horizontal-stretch: 1;
+            text: root.r.text;
+            color: root.r.enabled ? Pal.text : Pal.faint;
+            font-size: 12px;
+            wrap: word-wrap;
+            vertical-alignment: parent.tall ? center : top;
+            Tipped {
+                tip: root.r.tip;
+                TouchArea { clicked => { row-box.flip(); } }
+            }
+        }
+        if root.r.detail != "" : Text {
+            horizontal-stretch: 0;
+            max-width: 320px;
+            text: root.r.detail;
+            color: Pal.dim;
+            font-size: 12px;
+            wrap: word-wrap;
+            vertical-alignment: parent.tall ? center : top;
+        }
+        for a in root.r.acts : Button {
+            icon: Icons.named(a.icon);
+            tip: a.tip;
+            enabled: a.enabled;
+            clicked => { root.press(a.id); }
+        }
+    }
+    if root.r.kind == "radio" : HorizontalLayout {
+        // beside a 26 px icon the row's words and its dot are centred
+        property <bool> tall: root.r.acts.length > 0;
+        spacing: 8px;
+        VerticalLayout {
+            alignment: parent.tall ? center : start;
+            Rectangle {
+                width: 16px;
+                height: 16px;
+                border-width: 1px;
+                border-radius: 8px;
+                border-color: root.r.on ? Pal.accent : Pal.input-edge;
+                background: dot-area.has-hover && root.r.enabled ? Pal.hover : transparent;
+                opacity: root.r.enabled ? 1.0 : 0.45;
+                Rectangle {
+                    visible: root.r.on;
+                    x: 4px;
+                    y: 4px;
+                    width: 8px;
+                    height: 8px;
+                    border-radius: 4px;
+                    background: Pal.accent;
+                }
+                radio-keys := FocusScope {
+                    enabled: root.r.enabled;
+                    key-pressed(e) => {
+                        if (e.text == " " || e.text == Key.Return) {
+                            root.tick(root.r.id, true);
+                            return accept;
+                        }
+                        return reject;
+                    }
+                }
+                FocusRing {
+                    x: -3px;
+                    y: -3px;
+                    width: parent.width + 6px;
+                    height: parent.height + 6px;
+                    shown: radio-keys.has-focus;
+                }
+                dot-area := TouchArea {
+                    clicked => {
+                        if (root.r.enabled) {
+                            radio-keys.focus();
+                            root.tick(root.r.id, true);
+                        }
+                    }
+                }
+            }
+        }
+        if root.r.faced : Rectangle {
+            width: 24px;
+            Image {
+                width: 24px;
+                height: 24px;
+                source: root.r.face;
+                image-fit: contain;
+            }
+        }
+        Text {
+            horizontal-stretch: 1;
+            text: root.r.text;
+            color: root.r.enabled ? Pal.text : Pal.faint;
+            font-size: 12px;
+            wrap: word-wrap;
+            vertical-alignment: parent.tall ? center : top;
+            Tipped {
+                tip: root.r.tip;
+                TouchArea {
+                    clicked => {
+                        if (root.r.enabled) {
+                            radio-keys.focus();
+                            root.tick(root.r.id, true);
+                        }
+                    }
+                }
+            }
+        }
+        if root.r.detail != "" : Text {
+            horizontal-stretch: 0;
+            max-width: 320px;
+            text: root.r.detail;
+            color: Pal.dim;
+            font-size: 12px;
+            wrap: word-wrap;
+            vertical-alignment: root.r.acts.length > 0 ? center : top;
+        }
+        for a in root.r.acts : Button {
+            icon: Icons.named(a.icon);
+            tip: a.tip;
+            enabled: a.enabled;
+            clicked => { root.press(a.id); }
+        }
+    }
+    if root.r.kind == "field" : HorizontalLayout {
+        spacing: 8px;
+        if root.r.text != "" : Text {
+            horizontal-stretch: 0;
+            // so the box starts where a dropdown does, after a `RowLabel`;
+            // a longer label (a project's folder) takes more
+            min-width: 168px;
+            max-width: 300px;
+            text: root.r.text;
+            color: Pal.text;
+            font-size: 12px;
+            wrap: word-wrap;
+            vertical-alignment: center;
+            Tipped { tip: root.r.tip; }
+        }
+        Field {
+            // typing ends the binding of `text`, so a box the page empties (a
+            // password once it is used) is emptied here. Only that: Import's
+            // folder boxes keep a trimmed value, and following it would take
+            // a space out from under the typing
+            property <string> kept: root.r.value;
+            changed kept => { if (self.kept == "") { self.text = ""; } }
+            horizontal-stretch: 1;
+            text: root.r.value;
+            secret: root.r.secret;
+            ghost: root.r.detail;
+            enabled: root.r.enabled;
+            edited(t) => { root.edited(root.r.id, t); }
+            accepted => { root.accepted(root.r.id, self.text); }
+        }
+        for a in root.r.acts : Button {
+            icon: Icons.named(a.icon);
+            tip: a.tip;
+            enabled: a.enabled;
+            clicked => { root.press(a.id); }
+        }
+    }
+    if root.r.kind == "button" : HorizontalLayout {
+        alignment: start;
+        spacing: 10px;
+        Button {
+            label: root.r.text;
+            enabled: root.r.enabled;
+            clicked => { root.press(root.r.id); }
+        }
+        for a in root.r.acts : Button {
+            icon: Icons.named(a.icon);
+            tip: a.tip;
+            enabled: a.enabled;
+            clicked => { root.press(a.id); }
+        }
+        if root.r.detail != "" : Text {
+            text: root.r.detail;
+            color: Pal.dim;
+            font-size: 12px;
+            wrap: word-wrap;
+            vertical-alignment: center;
+        }
+    }
+    if root.r.kind == "choice" : HorizontalLayout {
+        // a checklist, and a list of long words, takes the row's width, so
+        // they can be read
+        property <bool> wide: root.r.multi || root.r.wide;
+        alignment: self.wide ? LayoutAlignment.stretch : LayoutAlignment.start;
+        spacing: 8px;
+        RowLabel {
+            text: root.r.text;
+            tip: root.r.tip;
+        }
+        Pick {
+            horizontal-stretch: 1;
+            preferred-width: 240px;
+            max-width: parent.wide ? 100000px : 240px;
+            min-width: 160px;
+            multi: root.r.multi;
+            enabled: root.r.enabled;
+            summary: root.r.value;
+            rows: root.r.choices;
+            win-h: root.win-h;
+            chosen(i, on) => {
+                if (root.r.multi) {
+                    root.tick(root.r.ids[i], on);
+                } else {
+                    root.press(root.r.ids[i]);
+                }
+            }
+        }
+        for a in root.r.acts : Button {
+            icon: Icons.named(a.icon);
+            tip: a.tip;
+            enabled: a.enabled;
+            clicked => { root.press(a.id); }
+        }
+    }
+    if root.r.kind == "slider" : HorizontalLayout {
+        alignment: start;
+        spacing: 8px;
+        RowLabel {
+            text: root.r.text;
+            tip: root.r.tip;
+        }
+        slide := Slider {
+            preferred-width: 240px;
+            max-width: 240px;
+            min-width: 140px;
+            stops: root.r.choices.length;
+            at: root.r.at;
+            enabled: root.r.enabled;
+            moved(i) => { root.press(root.r.ids[i]); }
+        }
+        Text {
+            min-width: 48px;
+            text: root.r.choices[slide.stop].text;
+            color: root.r.enabled ? Pal.text : Pal.faint;
+            font-size: 12px;
+            vertical-alignment: center;
+        }
+        for a in root.r.acts : Button {
+            icon: Icons.named(a.icon);
+            tip: a.tip;
+            enabled: a.enabled;
+            clicked => { root.press(a.id); }
+        }
+    }
+}

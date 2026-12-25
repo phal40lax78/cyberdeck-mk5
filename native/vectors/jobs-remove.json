@@ -1,0 +1,1770 @@
+{
+  "about": "Remove-ChatqJob (src/commands.ps1) over a data/ folder: the job found again by its id (Get-ChatqJobsById), the twin and running refusals, the job file in 3 tries 100 ms apart, then its prompt, data/logs/<id>.jsonl, data/run-settings/<id>.json (files only) and its folder, and the jobs.log line. input: now, files {path under data/, text, readOnly}, dirs, hold (paths held open with no sharing for the call), job (the caller's copy {id, seq, state, title, promptFile}) and by. expect: {removed: the bool; left: every path left in data/ but jobs.log, a folder with a slash after it, sorted ordinally; log: jobs.log's lines, the stamp cut off}. Rust: jobstore::remove_job",
+  "cases": [
+    {
+      "name": "a queued job with everything it has",
+      "input": {
+        "now": "2026-10-19T20:30:15.2500000Z",
+        "files": [
+          {
+            "path": "queue/20261019-203015-0c0c.json",
+            "text": "{\"id\":\"20261019-203015-0c0c\",\"seq\":4,\"state\":\"queued\",\"title\":\"Fix the build\",\"promptFile\":\"#4 Fix the build.md\"}"
+          },
+          {"path": "queue/#4 Fix the build.md", "text": "Fix it."},
+          {"path": "logs/20261019-203015-0c0c.jsonl", "text": "{\"type\":\"result\"}"},
+          {"path": "run-settings/20261019-203015-0c0c.json", "text": "{\"model\":\"x\"}"},
+          {"path": "queue/20261019-203015-0c0c/shot.png", "text": "png"},
+          {"path": "queue/20261019-203015-0c0c/notes/b.txt", "text": "b"}
+        ],
+        "job": {
+          "id": "20261019-203015-0c0c",
+          "seq": 4,
+          "state": "queued",
+          "title": "Fix the build",
+          "promptFile": "#4 Fix the build.md"
+        }
+      },
+      "expect": {
+        "removed": true,
+        "left": ["logs/", "queue/", "run-settings/"],
+        "log": ["#4 removed by chatqrm (was queued) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a done job with everything it has",
+      "input": {
+        "now": "2026-10-19T20:30:15.2500000Z",
+        "files": [
+          {
+            "path": "queue/20261019-203015-0c0c.json",
+            "text": "{\"id\":\"20261019-203015-0c0c\",\"seq\":4,\"state\":\"done\",\"title\":\"Fix the build\",\"promptFile\":\"#4 Fix the build.md\"}"
+          },
+          {"path": "queue/#4 Fix the build.md", "text": "Fix it."},
+          {"path": "logs/20261019-203015-0c0c.jsonl", "text": "{\"type\":\"result\"}"},
+          {"path": "run-settings/20261019-203015-0c0c.json", "text": "{\"model\":\"x\"}"},
+          {"path": "queue/20261019-203015-0c0c/shot.png", "text": "png"},
+          {"path": "queue/20261019-203015-0c0c/notes/b.txt", "text": "b"}
+        ],
+        "job": {
+          "id": "20261019-203015-0c0c",
+          "seq": 4,
+          "state": "done",
+          "title": "Fix the build",
+          "promptFile": "#4 Fix the build.md"
+        }
+      },
+      "expect": {
+        "removed": true,
+        "left": ["logs/", "queue/", "run-settings/"],
+        "log": ["#4 removed by chatqrm (was done) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a failed job with everything it has",
+      "input": {
+        "now": "2026-10-19T20:30:15.2500000Z",
+        "files": [
+          {
+            "path": "queue/20261019-203015-0c0c.json",
+            "text": "{\"id\":\"20261019-203015-0c0c\",\"seq\":4,\"state\":\"failed\",\"title\":\"Fix the build\",\"promptFile\":\"#4 Fix the build.md\"}"
+          },
+          {"path": "queue/#4 Fix the build.md", "text": "Fix it."},
+          {"path": "logs/20261019-203015-0c0c.jsonl", "text": "{\"type\":\"result\"}"},
+          {"path": "run-settings/20261019-203015-0c0c.json", "text": "{\"model\":\"x\"}"},
+          {"path": "queue/20261019-203015-0c0c/shot.png", "text": "png"},
+          {"path": "queue/20261019-203015-0c0c/notes/b.txt", "text": "b"}
+        ],
+        "job": {
+          "id": "20261019-203015-0c0c",
+          "seq": 4,
+          "state": "failed",
+          "title": "Fix the build",
+          "promptFile": "#4 Fix the build.md"
+        }
+      },
+      "expect": {
+        "removed": true,
+        "left": ["logs/", "queue/", "run-settings/"],
+        "log": ["#4 removed by chatqrm (was failed) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a needs-input job with everything it has",
+      "input": {
+        "now": "2026-10-19T20:30:15.2500000Z",
+        "files": [
+          {
+            "path": "queue/20261019-203015-0c0c.json",
+            "text": "{\"id\":\"20261019-203015-0c0c\",\"seq\":4,\"state\":\"needs-input\",\"title\":\"Fix the build\",\"promptFile\":\"#4 Fix the build.md\"}"
+          },
+          {"path": "queue/#4 Fix the build.md", "text": "Fix it."},
+          {"path": "logs/20261019-203015-0c0c.jsonl", "text": "{\"type\":\"result\"}"},
+          {"path": "run-settings/20261019-203015-0c0c.json", "text": "{\"model\":\"x\"}"},
+          {"path": "queue/20261019-203015-0c0c/shot.png", "text": "png"},
+          {"path": "queue/20261019-203015-0c0c/notes/b.txt", "text": "b"}
+        ],
+        "job": {
+          "id": "20261019-203015-0c0c",
+          "seq": 4,
+          "state": "needs-input",
+          "title": "Fix the build",
+          "promptFile": "#4 Fix the build.md"
+        }
+      },
+      "expect": {
+        "removed": true,
+        "left": ["logs/", "queue/", "run-settings/"],
+        "log": ["#4 removed by chatqrm (was needs-input) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a skipped job with everything it has",
+      "input": {
+        "now": "2026-10-19T20:30:15.2500000Z",
+        "files": [
+          {
+            "path": "queue/20261019-203015-0c0c.json",
+            "text": "{\"id\":\"20261019-203015-0c0c\",\"seq\":4,\"state\":\"skipped\",\"title\":\"Fix the build\",\"promptFile\":\"#4 Fix the build.md\"}"
+          },
+          {"path": "queue/#4 Fix the build.md", "text": "Fix it."},
+          {"path": "logs/20261019-203015-0c0c.jsonl", "text": "{\"type\":\"result\"}"},
+          {"path": "run-settings/20261019-203015-0c0c.json", "text": "{\"model\":\"x\"}"},
+          {"path": "queue/20261019-203015-0c0c/shot.png", "text": "png"},
+          {"path": "queue/20261019-203015-0c0c/notes/b.txt", "text": "b"}
+        ],
+        "job": {
+          "id": "20261019-203015-0c0c",
+          "seq": 4,
+          "state": "skipped",
+          "title": "Fix the build",
+          "promptFile": "#4 Fix the build.md"
+        }
+      },
+      "expect": {
+        "removed": true,
+        "left": ["logs/", "queue/", "run-settings/"],
+        "log": ["#4 removed by chatqrm (was skipped) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a cancelling job with everything it has",
+      "input": {
+        "now": "2026-10-19T20:30:15.2500000Z",
+        "files": [
+          {
+            "path": "queue/20261019-203015-0c0c.json",
+            "text": "{\"id\":\"20261019-203015-0c0c\",\"seq\":4,\"state\":\"cancelling\",\"title\":\"Fix the build\",\"promptFile\":\"#4 Fix the build.md\"}"
+          },
+          {"path": "queue/#4 Fix the build.md", "text": "Fix it."},
+          {"path": "logs/20261019-203015-0c0c.jsonl", "text": "{\"type\":\"result\"}"},
+          {"path": "run-settings/20261019-203015-0c0c.json", "text": "{\"model\":\"x\"}"},
+          {"path": "queue/20261019-203015-0c0c/shot.png", "text": "png"},
+          {"path": "queue/20261019-203015-0c0c/notes/b.txt", "text": "b"}
+        ],
+        "job": {
+          "id": "20261019-203015-0c0c",
+          "seq": 4,
+          "state": "cancelling",
+          "title": "Fix the build",
+          "promptFile": "#4 Fix the build.md"
+        }
+      },
+      "expect": {
+        "removed": true,
+        "left": ["logs/", "queue/", "run-settings/"],
+        "log": ["#4 removed by chatqrm (was cancelling) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a running job is refused",
+      "input": {
+        "now": "2026-10-19T20:30:15.2500000Z",
+        "files": [
+          {
+            "path": "queue/20261019-203015-0c0c.json",
+            "text": "{\"id\":\"20261019-203015-0c0c\",\"seq\":4,\"state\":\"running\",\"title\":\"Fix the build\",\"promptFile\":\"#4 Fix the build.md\"}"
+          },
+          {"path": "queue/#4 Fix the build.md", "text": "Fix it."},
+          {"path": "logs/20261019-203015-0c0c.jsonl", "text": "{\"type\":\"result\"}"},
+          {"path": "run-settings/20261019-203015-0c0c.json", "text": "{\"model\":\"x\"}"},
+          {"path": "queue/20261019-203015-0c0c/shot.png", "text": "png"},
+          {"path": "queue/20261019-203015-0c0c/notes/b.txt", "text": "b"}
+        ],
+        "job": {
+          "id": "20261019-203015-0c0c",
+          "seq": 4,
+          "state": "running",
+          "title": "Fix the build",
+          "promptFile": "#4 Fix the build.md"
+        }
+      },
+      "expect": {
+        "removed": false,
+        "left": [
+          "logs/",
+          "logs/20261019-203015-0c0c.jsonl",
+          "queue/",
+          "queue/#4 Fix the build.md",
+          "queue/20261019-203015-0c0c.json",
+          "queue/20261019-203015-0c0c/",
+          "queue/20261019-203015-0c0c/notes/",
+          "queue/20261019-203015-0c0c/notes/b.txt",
+          "queue/20261019-203015-0c0c/shot.png",
+          "run-settings/",
+          "run-settings/20261019-203015-0c0c.json"
+        ],
+        "log": []
+      }
+    },
+    {
+      "name": "a running job in another case is refused",
+      "input": {
+        "now": "2026-10-19T20:30:15.2500000Z",
+        "files": [
+          {
+            "path": "queue/20261019-203015-0c0c.json",
+            "text": "{\"id\":\"20261019-203015-0c0c\",\"seq\":4,\"state\":\"Running\",\"title\":\"Fix the build\",\"promptFile\":\"#4 Fix the build.md\"}"
+          },
+          {"path": "queue/#4 Fix the build.md", "text": "Fix it."},
+          {"path": "logs/20261019-203015-0c0c.jsonl", "text": "{\"type\":\"result\"}"},
+          {"path": "run-settings/20261019-203015-0c0c.json", "text": "{\"model\":\"x\"}"},
+          {"path": "queue/20261019-203015-0c0c/shot.png", "text": "png"},
+          {"path": "queue/20261019-203015-0c0c/notes/b.txt", "text": "b"}
+        ],
+        "job": {
+          "id": "20261019-203015-0c0c",
+          "seq": 4,
+          "state": "Running",
+          "title": "Fix the build",
+          "promptFile": "#4 Fix the build.md"
+        }
+      },
+      "expect": {
+        "removed": false,
+        "left": [
+          "logs/",
+          "logs/20261019-203015-0c0c.jsonl",
+          "queue/",
+          "queue/#4 Fix the build.md",
+          "queue/20261019-203015-0c0c.json",
+          "queue/20261019-203015-0c0c/",
+          "queue/20261019-203015-0c0c/notes/",
+          "queue/20261019-203015-0c0c/notes/b.txt",
+          "queue/20261019-203015-0c0c/shot.png",
+          "run-settings/",
+          "run-settings/20261019-203015-0c0c.json"
+        ],
+        "log": []
+      }
+    },
+    {
+      "name": "the file says running, the caller says queued",
+      "input": {
+        "now": "2026-10-19T20:30:15.2500000Z",
+        "files": [
+          {
+            "path": "queue/20261019-203015-0c0c.json",
+            "text": "{\"id\":\"20261019-203015-0c0c\",\"seq\":4,\"state\":\"running\",\"title\":\"Fix the build\",\"promptFile\":\"#4 Fix the build.md\"}"
+          },
+          {"path": "queue/#4 Fix the build.md", "text": "Fix it."},
+          {"path": "logs/20261019-203015-0c0c.jsonl", "text": "{\"type\":\"result\"}"},
+          {"path": "run-settings/20261019-203015-0c0c.json", "text": "{\"model\":\"x\"}"},
+          {"path": "queue/20261019-203015-0c0c/shot.png", "text": "png"},
+          {"path": "queue/20261019-203015-0c0c/notes/b.txt", "text": "b"}
+        ],
+        "job": {
+          "id": "20261019-203015-0c0c",
+          "seq": 4,
+          "state": "queued",
+          "title": "Fix the build",
+          "promptFile": "#4 Fix the build.md"
+        }
+      },
+      "expect": {
+        "removed": false,
+        "left": [
+          "logs/",
+          "logs/20261019-203015-0c0c.jsonl",
+          "queue/",
+          "queue/#4 Fix the build.md",
+          "queue/20261019-203015-0c0c.json",
+          "queue/20261019-203015-0c0c/",
+          "queue/20261019-203015-0c0c/notes/",
+          "queue/20261019-203015-0c0c/notes/b.txt",
+          "queue/20261019-203015-0c0c/shot.png",
+          "run-settings/",
+          "run-settings/20261019-203015-0c0c.json"
+        ],
+        "log": []
+      }
+    },
+    {
+      "name": "the file says queued, the caller says running",
+      "input": {
+        "now": "2026-10-19T20:30:15.2500000Z",
+        "files": [
+          {
+            "path": "queue/20261019-203015-0c0c.json",
+            "text": "{\"id\":\"20261019-203015-0c0c\",\"seq\":4,\"state\":\"queued\",\"title\":\"Fix the build\",\"promptFile\":\"#4 Fix the build.md\"}"
+          },
+          {"path": "queue/#4 Fix the build.md", "text": "Fix it."},
+          {"path": "logs/20261019-203015-0c0c.jsonl", "text": "{\"type\":\"result\"}"},
+          {"path": "run-settings/20261019-203015-0c0c.json", "text": "{\"model\":\"x\"}"},
+          {"path": "queue/20261019-203015-0c0c/shot.png", "text": "png"},
+          {"path": "queue/20261019-203015-0c0c/notes/b.txt", "text": "b"}
+        ],
+        "job": {
+          "id": "20261019-203015-0c0c",
+          "seq": 4,
+          "state": "running",
+          "title": "Fix the build",
+          "promptFile": "#4 Fix the build.md"
+        }
+      },
+      "expect": {
+        "removed": true,
+        "left": ["logs/", "queue/", "run-settings/"],
+        "log": ["#4 removed by chatqrm (was queued) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "the file says done, the caller says queued",
+      "input": {
+        "now": "2026-10-19T20:30:15.2500000Z",
+        "files": [
+          {
+            "path": "queue/20261019-203015-0c0c.json",
+            "text": "{\"id\":\"20261019-203015-0c0c\",\"seq\":4,\"state\":\"done\",\"title\":\"Fix the build\",\"promptFile\":\"#4 Fix the build.md\"}"
+          },
+          {"path": "queue/#4 Fix the build.md", "text": "Fix it."},
+          {"path": "logs/20261019-203015-0c0c.jsonl", "text": "{\"type\":\"result\"}"},
+          {"path": "run-settings/20261019-203015-0c0c.json", "text": "{\"model\":\"x\"}"},
+          {"path": "queue/20261019-203015-0c0c/shot.png", "text": "png"},
+          {"path": "queue/20261019-203015-0c0c/notes/b.txt", "text": "b"}
+        ],
+        "job": {
+          "id": "20261019-203015-0c0c",
+          "seq": 4,
+          "state": "queued",
+          "title": "Fix the build",
+          "promptFile": "#4 Fix the build.md"
+        }
+      },
+      "expect": {
+        "removed": true,
+        "left": ["logs/", "queue/", "run-settings/"],
+        "log": ["#4 removed by chatqrm (was done) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a job file alone",
+      "input": {
+        "now": "2026-10-19T20:30:15.2500000Z",
+        "files": [
+          {
+            "path": "queue/20261019-203015-0c0c.json",
+            "text": "{\"id\":\"20261019-203015-0c0c\",\"seq\":4,\"state\":\"done\",\"title\":\"Fix the build\",\"promptFile\":\"#4 Fix the build.md\"}"
+          }
+        ],
+        "job": {
+          "id": "20261019-203015-0c0c",
+          "seq": 4,
+          "state": "done",
+          "title": "Fix the build",
+          "promptFile": "#4 Fix the build.md"
+        }
+      },
+      "expect": {
+        "removed": true,
+        "left": ["logs/", "queue/"],
+        "log": ["#4 removed by chatqrm (was done) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "no prompt file",
+      "input": {
+        "now": "2026-10-19T20:30:15.2500000Z",
+        "files": [
+          {
+            "path": "queue/20261019-203015-0c0c.json",
+            "text": "{\"id\":\"20261019-203015-0c0c\",\"seq\":4,\"state\":\"done\",\"title\":\"Fix the build\",\"promptFile\":\"#4 Fix the build.md\"}"
+          },
+          {"path": "logs/20261019-203015-0c0c.jsonl", "text": "{\"type\":\"result\"}"},
+          {"path": "run-settings/20261019-203015-0c0c.json", "text": "{\"model\":\"x\"}"},
+          {"path": "queue/20261019-203015-0c0c/shot.png", "text": "png"},
+          {"path": "queue/20261019-203015-0c0c/notes/b.txt", "text": "b"}
+        ],
+        "job": {
+          "id": "20261019-203015-0c0c",
+          "seq": 4,
+          "state": "done",
+          "title": "Fix the build",
+          "promptFile": "#4 Fix the build.md"
+        }
+      },
+      "expect": {
+        "removed": true,
+        "left": ["logs/", "queue/", "run-settings/"],
+        "log": ["#4 removed by chatqrm (was done) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "no log",
+      "input": {
+        "now": "2026-10-19T20:30:15.2500000Z",
+        "files": [
+          {
+            "path": "queue/20261019-203015-0c0c.json",
+            "text": "{\"id\":\"20261019-203015-0c0c\",\"seq\":4,\"state\":\"done\",\"title\":\"Fix the build\",\"promptFile\":\"#4 Fix the build.md\"}"
+          },
+          {"path": "queue/#4 Fix the build.md", "text": "Fix it."},
+          {"path": "run-settings/20261019-203015-0c0c.json", "text": "{\"model\":\"x\"}"},
+          {"path": "queue/20261019-203015-0c0c/shot.png", "text": "png"},
+          {"path": "queue/20261019-203015-0c0c/notes/b.txt", "text": "b"}
+        ],
+        "job": {
+          "id": "20261019-203015-0c0c",
+          "seq": 4,
+          "state": "done",
+          "title": "Fix the build",
+          "promptFile": "#4 Fix the build.md"
+        }
+      },
+      "expect": {
+        "removed": true,
+        "left": ["logs/", "queue/", "run-settings/"],
+        "log": ["#4 removed by chatqrm (was done) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "no run settings",
+      "input": {
+        "now": "2026-10-19T20:30:15.2500000Z",
+        "files": [
+          {
+            "path": "queue/20261019-203015-0c0c.json",
+            "text": "{\"id\":\"20261019-203015-0c0c\",\"seq\":4,\"state\":\"done\",\"title\":\"Fix the build\",\"promptFile\":\"#4 Fix the build.md\"}"
+          },
+          {"path": "queue/#4 Fix the build.md", "text": "Fix it."},
+          {"path": "logs/20261019-203015-0c0c.jsonl", "text": "{\"type\":\"result\"}"},
+          {"path": "queue/20261019-203015-0c0c/shot.png", "text": "png"},
+          {"path": "queue/20261019-203015-0c0c/notes/b.txt", "text": "b"}
+        ],
+        "job": {
+          "id": "20261019-203015-0c0c",
+          "seq": 4,
+          "state": "done",
+          "title": "Fix the build",
+          "promptFile": "#4 Fix the build.md"
+        }
+      },
+      "expect": {
+        "removed": true,
+        "left": ["logs/", "queue/"],
+        "log": ["#4 removed by chatqrm (was done) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "no folder",
+      "input": {
+        "now": "2026-10-19T20:30:15.2500000Z",
+        "files": [
+          {
+            "path": "queue/20261019-203015-0c0c.json",
+            "text": "{\"id\":\"20261019-203015-0c0c\",\"seq\":4,\"state\":\"done\",\"title\":\"Fix the build\",\"promptFile\":\"#4 Fix the build.md\"}"
+          },
+          {"path": "queue/#4 Fix the build.md", "text": "Fix it."},
+          {"path": "logs/20261019-203015-0c0c.jsonl", "text": "{\"type\":\"result\"}"},
+          {"path": "run-settings/20261019-203015-0c0c.json", "text": "{\"model\":\"x\"}"}
+        ],
+        "job": {
+          "id": "20261019-203015-0c0c",
+          "seq": 4,
+          "state": "done",
+          "title": "Fix the build",
+          "promptFile": "#4 Fix the build.md"
+        }
+      },
+      "expect": {
+        "removed": true,
+        "left": ["logs/", "queue/", "run-settings/"],
+        "log": ["#4 removed by chatqrm (was done) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "an empty folder",
+      "input": {
+        "now": "2026-10-19T20:30:15.2500000Z",
+        "files": [
+          {
+            "path": "queue/20261019-203015-0c0c.json",
+            "text": "{\"id\":\"20261019-203015-0c0c\",\"seq\":4,\"state\":\"done\",\"title\":\"Fix the build\",\"promptFile\":\"#4 Fix the build.md\"}"
+          },
+          {"path": "queue/#4 Fix the build.md", "text": "Fix it."},
+          {"path": "logs/20261019-203015-0c0c.jsonl", "text": "{\"type\":\"result\"}"},
+          {"path": "run-settings/20261019-203015-0c0c.json", "text": "{\"model\":\"x\"}"}
+        ],
+        "dirs": ["queue/20261019-203015-0c0c"],
+        "job": {
+          "id": "20261019-203015-0c0c",
+          "seq": 4,
+          "state": "done",
+          "title": "Fix the build",
+          "promptFile": "#4 Fix the build.md"
+        }
+      },
+      "expect": {
+        "removed": true,
+        "left": ["logs/", "queue/", "run-settings/"],
+        "log": ["#4 removed by chatqrm (was done) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "other jobs' files are left",
+      "input": {
+        "now": "2026-10-19T20:30:15.2500000Z",
+        "files": [
+          {
+            "path": "queue/20261019-203015-0c0c.json",
+            "text": "{\"id\":\"20261019-203015-0c0c\",\"seq\":4,\"state\":\"done\",\"title\":\"Fix the build\",\"promptFile\":\"#4 Fix the build.md\"}"
+          },
+          {"path": "queue/#4 Fix the build.md", "text": "Fix it."},
+          {"path": "logs/20261019-203015-0c0c.jsonl", "text": "{\"type\":\"result\"}"},
+          {"path": "run-settings/20261019-203015-0c0c.json", "text": "{\"model\":\"x\"}"},
+          {"path": "queue/20261019-203015-0c0c/shot.png", "text": "png"},
+          {"path": "queue/20261019-203015-0c0c/notes/b.txt", "text": "b"},
+          {
+            "path": "queue/20261019-203016-0c0d.json",
+            "text": "{\"id\":\"20261019-203016-0c0d\",\"seq\":4,\"state\":\"done\",\"title\":\"Fix the build\",\"promptFile\":\"#5 Another.md\"}"
+          },
+          {"path": "queue/#5 Another.md", "text": "Fix it."},
+          {"path": "logs/20261019-203016-0c0d.jsonl", "text": "{\"type\":\"result\"}"},
+          {"path": "run-settings/20261019-203016-0c0d.json", "text": "{\"model\":\"x\"}"},
+          {"path": "queue/20261019-203016-0c0d/shot.png", "text": "png"},
+          {"path": "queue/20261019-203016-0c0d/notes/b.txt", "text": "b"},
+          {"path": "queue/#9 orphan.md", "text": "x"},
+          {"path": "logs/jobs.log.1", "text": "old"},
+          {"path": "logs/watcher.log", "text": "w"},
+          {"path": "config.json", "text": "{}"}
+        ],
+        "job": {
+          "id": "20261019-203015-0c0c",
+          "seq": 4,
+          "state": "done",
+          "title": "Fix the build",
+          "promptFile": "#4 Fix the build.md"
+        }
+      },
+      "expect": {
+        "removed": true,
+        "left": [
+          "config.json",
+          "logs/",
+          "logs/20261019-203016-0c0d.jsonl",
+          "logs/jobs.log.1",
+          "logs/watcher.log",
+          "queue/",
+          "queue/#5 Another.md",
+          "queue/#9 orphan.md",
+          "queue/20261019-203016-0c0d.json",
+          "queue/20261019-203016-0c0d/",
+          "queue/20261019-203016-0c0d/notes/",
+          "queue/20261019-203016-0c0d/notes/b.txt",
+          "queue/20261019-203016-0c0d/shot.png",
+          "run-settings/",
+          "run-settings/20261019-203016-0c0d.json"
+        ],
+        "log": ["#4 removed by chatqrm (was done) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a job naming no prompt file",
+      "input": {
+        "now": "2026-10-19T20:30:15.2500000Z",
+        "files": [
+          {
+            "path": "queue/20261019-203015-0c0c.json",
+            "text": "{\"id\":\"20261019-203015-0c0c\",\"seq\":4,\"state\":\"done\",\"title\":\"Fix the build\"}"
+          },
+          {"path": "logs/20261019-203015-0c0c.jsonl", "text": "{\"type\":\"result\"}"},
+          {"path": "run-settings/20261019-203015-0c0c.json", "text": "{\"model\":\"x\"}"},
+          {"path": "queue/20261019-203015-0c0c/shot.png", "text": "png"},
+          {"path": "queue/20261019-203015-0c0c/notes/b.txt", "text": "b"},
+          {"path": "queue/#9 orphan.md", "text": "x"}
+        ],
+        "job": {"id": "20261019-203015-0c0c", "seq": 4, "state": "done", "title": "Fix the build"}
+      },
+      "expect": {
+        "removed": true,
+        "left": ["logs/", "queue/", "queue/#9 orphan.md", "run-settings/"],
+        "log": ["#4 removed by chatqrm (was done) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a job whose prompt file is null",
+      "input": {
+        "now": "2026-10-19T20:30:15.2500000Z",
+        "files": [
+          {
+            "path": "queue/20261019-203015-0c0c.json",
+            "text": "{\"id\":\"20261019-203015-0c0c\",\"seq\":4,\"state\":\"done\",\"title\":\"Fix the build\",\"promptFile\":null}"
+          },
+          {"path": "logs/20261019-203015-0c0c.jsonl", "text": "{\"type\":\"result\"}"},
+          {"path": "run-settings/20261019-203015-0c0c.json", "text": "{\"model\":\"x\"}"},
+          {"path": "queue/20261019-203015-0c0c/shot.png", "text": "png"},
+          {"path": "queue/20261019-203015-0c0c/notes/b.txt", "text": "b"},
+          {"path": "queue/#9 orphan.md", "text": "x"}
+        ],
+        "job": {
+          "id": "20261019-203015-0c0c",
+          "seq": 4,
+          "state": "done",
+          "title": "Fix the build",
+          "promptFile": null
+        }
+      },
+      "expect": {
+        "removed": true,
+        "left": ["logs/", "queue/", "queue/#9 orphan.md", "run-settings/"],
+        "log": ["#4 removed by chatqrm (was done) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a job whose prompt file is empty",
+      "input": {
+        "now": "2026-10-19T20:30:15.2500000Z",
+        "files": [
+          {
+            "path": "queue/20261019-203015-0c0c.json",
+            "text": "{\"id\":\"20261019-203015-0c0c\",\"seq\":4,\"state\":\"done\",\"title\":\"Fix the build\",\"promptFile\":\"\"}"
+          },
+          {"path": "logs/20261019-203015-0c0c.jsonl", "text": "{\"type\":\"result\"}"},
+          {"path": "run-settings/20261019-203015-0c0c.json", "text": "{\"model\":\"x\"}"},
+          {"path": "queue/20261019-203015-0c0c/shot.png", "text": "png"},
+          {"path": "queue/20261019-203015-0c0c/notes/b.txt", "text": "b"},
+          {"path": "queue/#9 orphan.md", "text": "x"}
+        ],
+        "job": {
+          "id": "20261019-203015-0c0c",
+          "seq": 4,
+          "state": "done",
+          "title": "Fix the build",
+          "promptFile": ""
+        }
+      },
+      "expect": {
+        "removed": true,
+        "left": ["logs/", "queue/", "queue/#9 orphan.md", "run-settings/"],
+        "log": ["#4 removed by chatqrm (was done) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a prompt file that is a folder",
+      "input": {
+        "now": "2026-10-19T20:30:15.2500000Z",
+        "files": [
+          {
+            "path": "queue/20261019-203015-0c0c.json",
+            "text": "{\"id\":\"20261019-203015-0c0c\",\"seq\":4,\"state\":\"done\",\"title\":\"Fix the build\",\"promptFile\":\"notes\"}"
+          },
+          {"path": "logs/20261019-203015-0c0c.jsonl", "text": "{\"type\":\"result\"}"},
+          {"path": "run-settings/20261019-203015-0c0c.json", "text": "{\"model\":\"x\"}"},
+          {"path": "queue/20261019-203015-0c0c/shot.png", "text": "png"},
+          {"path": "queue/20261019-203015-0c0c/notes/b.txt", "text": "b"},
+          {"path": "queue/notes/keep.txt", "text": "x"}
+        ],
+        "job": {
+          "id": "20261019-203015-0c0c",
+          "seq": 4,
+          "state": "done",
+          "title": "Fix the build",
+          "promptFile": "notes"
+        }
+      },
+      "expect": {
+        "removed": true,
+        "left": ["logs/", "queue/", "queue/notes/", "queue/notes/keep.txt", "run-settings/"],
+        "log": ["#4 removed by chatqrm (was done) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a log and run settings that are folders",
+      "input": {
+        "now": "2026-10-19T20:30:15.2500000Z",
+        "files": [
+          {
+            "path": "queue/20261019-203015-0c0c.json",
+            "text": "{\"id\":\"20261019-203015-0c0c\",\"seq\":4,\"state\":\"done\",\"title\":\"Fix the build\",\"promptFile\":\"#4 Fix the build.md\"}"
+          },
+          {"path": "queue/#4 Fix the build.md", "text": "Fix it."},
+          {"path": "queue/20261019-203015-0c0c/shot.png", "text": "png"},
+          {"path": "queue/20261019-203015-0c0c/notes/b.txt", "text": "b"}
+        ],
+        "dirs": ["logs/20261019-203015-0c0c.jsonl", "run-settings/20261019-203015-0c0c.json"],
+        "job": {
+          "id": "20261019-203015-0c0c",
+          "seq": 4,
+          "state": "done",
+          "title": "Fix the build",
+          "promptFile": "#4 Fix the build.md"
+        }
+      },
+      "expect": {
+        "removed": true,
+        "left": [
+          "logs/",
+          "logs/20261019-203015-0c0c.jsonl/",
+          "queue/",
+          "run-settings/",
+          "run-settings/20261019-203015-0c0c.json/"
+        ],
+        "log": ["#4 removed by chatqrm (was done) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "the prompt file, the caller's copy names another",
+      "input": {
+        "now": "2026-10-19T20:30:15.2500000Z",
+        "files": [
+          {
+            "path": "queue/20261019-203015-0c0c.json",
+            "text": "{\"id\":\"20261019-203015-0c0c\",\"seq\":4,\"state\":\"done\",\"title\":\"Fix the build\",\"promptFile\":\"#4 Fix the build.md\"}"
+          },
+          {"path": "queue/#4 Fix the build.md", "text": "Fix it."},
+          {"path": "logs/20261019-203015-0c0c.jsonl", "text": "{\"type\":\"result\"}"},
+          {"path": "run-settings/20261019-203015-0c0c.json", "text": "{\"model\":\"x\"}"},
+          {"path": "queue/20261019-203015-0c0c/shot.png", "text": "png"},
+          {"path": "queue/20261019-203015-0c0c/notes/b.txt", "text": "b"}
+        ],
+        "job": {
+          "id": "20261019-203015-0c0c",
+          "seq": 4,
+          "state": "done",
+          "title": "Fix the build",
+          "promptFile": "#7 Not it.md"
+        }
+      },
+      "expect": {
+        "removed": true,
+        "left": ["logs/", "queue/", "run-settings/"],
+        "log": ["#4 removed by chatqrm (was done) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a prompt file with a Korean name",
+      "input": {
+        "now": "2026-10-19T20:30:15.2500000Z",
+        "files": [
+          {
+            "path": "queue/20261019-203015-0c0c.json",
+            "text": "{\"id\":\"20261019-203015-0c0c\",\"seq\":4,\"state\":\"done\",\"title\":\"Fix the build\",\"promptFile\":\"#4 \\ud55c\\uae00.md\"}"
+          },
+          {"path": "queue/#4 \ud55c\uae00.md", "text": "Fix it."},
+          {"path": "logs/20261019-203015-0c0c.jsonl", "text": "{\"type\":\"result\"}"},
+          {"path": "run-settings/20261019-203015-0c0c.json", "text": "{\"model\":\"x\"}"},
+          {"path": "queue/20261019-203015-0c0c/shot.png", "text": "png"},
+          {"path": "queue/20261019-203015-0c0c/notes/b.txt", "text": "b"}
+        ],
+        "job": {
+          "id": "20261019-203015-0c0c",
+          "seq": 4,
+          "state": "done",
+          "title": "\ud55c\uae00 title",
+          "promptFile": "#4 \ud55c\uae00.md"
+        }
+      },
+      "expect": {
+        "removed": true,
+        "left": ["logs/", "queue/", "run-settings/"],
+        "log": ["#4 removed by chatqrm (was done) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a folder that is a file",
+      "input": {
+        "now": "2026-10-19T20:30:15.2500000Z",
+        "files": [
+          {
+            "path": "queue/20261019-203015-0c0c.json",
+            "text": "{\"id\":\"20261019-203015-0c0c\",\"seq\":4,\"state\":\"done\",\"title\":\"Fix the build\",\"promptFile\":\"#4 Fix the build.md\"}"
+          },
+          {"path": "queue/#4 Fix the build.md", "text": "Fix it."},
+          {"path": "logs/20261019-203015-0c0c.jsonl", "text": "{\"type\":\"result\"}"},
+          {"path": "run-settings/20261019-203015-0c0c.json", "text": "{\"model\":\"x\"}"},
+          {"path": "queue/20261019-203015-0c0c", "text": "not a folder"}
+        ],
+        "job": {
+          "id": "20261019-203015-0c0c",
+          "seq": 4,
+          "state": "done",
+          "title": "Fix the build",
+          "promptFile": "#4 Fix the build.md"
+        }
+      },
+      "expect": {
+        "removed": true,
+        "left": ["logs/", "queue/", "run-settings/"],
+        "log": ["#4 removed by chatqrm (was done) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "read-only files",
+      "input": {
+        "now": "2026-10-19T20:30:15.2500000Z",
+        "files": [
+          {
+            "path": "queue/20261019-203015-0c0c.json",
+            "text": "{\"id\":\"20261019-203015-0c0c\",\"seq\":4,\"state\":\"done\",\"title\":\"Fix the build\",\"promptFile\":\"#4 Fix the build.md\"}",
+            "readOnly": true
+          },
+          {"path": "queue/#4 Fix the build.md", "text": "Fix it.", "readOnly": true},
+          {"path": "logs/20261019-203015-0c0c.jsonl", "text": "x", "readOnly": true},
+          {"path": "run-settings/20261019-203015-0c0c.json", "text": "x", "readOnly": true},
+          {"path": "queue/20261019-203015-0c0c/shot.png", "text": "png", "readOnly": true},
+          {"path": "queue/20261019-203015-0c0c/notes/b.txt", "text": "b", "readOnly": true}
+        ],
+        "job": {
+          "id": "20261019-203015-0c0c",
+          "seq": 4,
+          "state": "done",
+          "title": "Fix the build",
+          "promptFile": "#4 Fix the build.md"
+        }
+      },
+      "expect": {
+        "removed": true,
+        "left": ["logs/", "queue/", "run-settings/"],
+        "log": ["#4 removed by chatqrm (was done) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "two job files hold the id",
+      "input": {
+        "now": "2026-10-19T20:30:15.2500000Z",
+        "files": [
+          {
+            "path": "queue/20261019-203015-0c0c.json",
+            "text": "{\"id\":\"20261019-203015-0c0c\",\"seq\":4,\"state\":\"done\",\"title\":\"Fix the build\",\"promptFile\":\"#4 Fix the build.md\"}"
+          },
+          {"path": "queue/#4 Fix the build.md", "text": "Fix it."},
+          {"path": "logs/20261019-203015-0c0c.jsonl", "text": "{\"type\":\"result\"}"},
+          {"path": "run-settings/20261019-203015-0c0c.json", "text": "{\"model\":\"x\"}"},
+          {"path": "queue/20261019-203015-0c0c/shot.png", "text": "png"},
+          {"path": "queue/20261019-203015-0c0c/notes/b.txt", "text": "b"},
+          {
+            "path": "queue/copy of the job.json",
+            "text": "{\"id\":\"20261019-203015-0c0c\",\"seq\":4,\"state\":\"done\",\"title\":\"Fix the build\",\"promptFile\":\"#4 Fix the build.md\"}"
+          }
+        ],
+        "job": {
+          "id": "20261019-203015-0c0c",
+          "seq": 7,
+          "state": "done",
+          "title": "The caller's title",
+          "promptFile": "#4 Fix the build.md"
+        }
+      },
+      "expect": {
+        "removed": false,
+        "left": [
+          "logs/",
+          "logs/20261019-203015-0c0c.jsonl",
+          "queue/",
+          "queue/#4 Fix the build.md",
+          "queue/20261019-203015-0c0c.json",
+          "queue/20261019-203015-0c0c/",
+          "queue/20261019-203015-0c0c/notes/",
+          "queue/20261019-203015-0c0c/notes/b.txt",
+          "queue/20261019-203015-0c0c/shot.png",
+          "queue/copy of the job.json",
+          "run-settings/",
+          "run-settings/20261019-203015-0c0c.json"
+        ],
+        "log": ["#7 not removed - its id is in 2 job files \u00b7 The caller's title"]
+      }
+    },
+    {
+      "name": "two job files hold the id, one running",
+      "input": {
+        "now": "2026-10-19T20:30:15.2500000Z",
+        "files": [
+          {
+            "path": "queue/20261019-203015-0c0c.json",
+            "text": "{\"id\":\"20261019-203015-0c0c\",\"seq\":4,\"state\":\"running\",\"title\":\"Fix the build\",\"promptFile\":\"#4 Fix the build.md\"}"
+          },
+          {"path": "queue/#4 Fix the build.md", "text": "Fix it."},
+          {"path": "logs/20261019-203015-0c0c.jsonl", "text": "{\"type\":\"result\"}"},
+          {"path": "run-settings/20261019-203015-0c0c.json", "text": "{\"model\":\"x\"}"},
+          {"path": "queue/20261019-203015-0c0c/shot.png", "text": "png"},
+          {"path": "queue/20261019-203015-0c0c/notes/b.txt", "text": "b"},
+          {
+            "path": "queue/copy of the job.json",
+            "text": "{\"id\":\"20261019-203015-0c0c\",\"seq\":4,\"state\":\"done\",\"title\":\"Fix the build\",\"promptFile\":\"#4 Fix the build.md\"}"
+          }
+        ],
+        "job": {
+          "id": "20261019-203015-0c0c",
+          "seq": 4,
+          "state": "done",
+          "title": "Fix the build",
+          "promptFile": "#4 Fix the build.md"
+        }
+      },
+      "expect": {
+        "removed": false,
+        "left": [
+          "logs/",
+          "logs/20261019-203015-0c0c.jsonl",
+          "queue/",
+          "queue/#4 Fix the build.md",
+          "queue/20261019-203015-0c0c.json",
+          "queue/20261019-203015-0c0c/",
+          "queue/20261019-203015-0c0c/notes/",
+          "queue/20261019-203015-0c0c/notes/b.txt",
+          "queue/20261019-203015-0c0c/shot.png",
+          "queue/copy of the job.json",
+          "run-settings/",
+          "run-settings/20261019-203015-0c0c.json"
+        ],
+        "log": ["#4 not removed - its id is in 2 job files \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "three job files hold the id",
+      "input": {
+        "now": "2026-10-19T20:30:15.2500000Z",
+        "files": [
+          {
+            "path": "queue/20261019-203015-0c0c.json",
+            "text": "{\"id\":\"20261019-203015-0c0c\",\"seq\":4,\"state\":\"done\",\"title\":\"Fix the build\",\"promptFile\":\"#4 Fix the build.md\"}"
+          },
+          {"path": "queue/#4 Fix the build.md", "text": "Fix it."},
+          {"path": "logs/20261019-203015-0c0c.jsonl", "text": "{\"type\":\"result\"}"},
+          {"path": "run-settings/20261019-203015-0c0c.json", "text": "{\"model\":\"x\"}"},
+          {"path": "queue/20261019-203015-0c0c/shot.png", "text": "png"},
+          {"path": "queue/20261019-203015-0c0c/notes/b.txt", "text": "b"},
+          {
+            "path": "queue/copy of the job.json",
+            "text": "{\"id\":\"20261019-203015-0c0c\",\"seq\":4,\"state\":\"done\",\"title\":\"Fix the build\",\"promptFile\":\"#4 Fix the build.md\"}"
+          },
+          {
+            "path": "queue/another copy.json",
+            "text": "{\"id\":\"20261019-203015-0c0c\",\"seq\":4,\"state\":\"done\",\"title\":\"Fix the build\",\"promptFile\":\"#4 Fix the build.md\"}"
+          }
+        ],
+        "job": {
+          "id": "20261019-203015-0c0c",
+          "seq": 4,
+          "state": "done",
+          "title": "Fix the build",
+          "promptFile": "#4 Fix the build.md"
+        }
+      },
+      "expect": {
+        "removed": false,
+        "left": [
+          "logs/",
+          "logs/20261019-203015-0c0c.jsonl",
+          "queue/",
+          "queue/#4 Fix the build.md",
+          "queue/20261019-203015-0c0c.json",
+          "queue/20261019-203015-0c0c/",
+          "queue/20261019-203015-0c0c/notes/",
+          "queue/20261019-203015-0c0c/notes/b.txt",
+          "queue/20261019-203015-0c0c/shot.png",
+          "queue/another copy.json",
+          "queue/copy of the job.json",
+          "run-settings/",
+          "run-settings/20261019-203015-0c0c.json"
+        ],
+        "log": ["#4 not removed - its id is in 3 job files \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "two job files hold the id in two cases",
+      "input": {
+        "now": "2026-10-19T20:30:15.2500000Z",
+        "files": [
+          {
+            "path": "queue/20261019-203015-0c0c.json",
+            "text": "{\"id\":\"20261019-203015-0c0c\",\"seq\":4,\"state\":\"done\",\"title\":\"Fix the build\",\"promptFile\":\"#4 Fix the build.md\"}"
+          },
+          {"path": "queue/#4 Fix the build.md", "text": "Fix it."},
+          {"path": "logs/20261019-203015-0c0c.jsonl", "text": "{\"type\":\"result\"}"},
+          {"path": "run-settings/20261019-203015-0c0c.json", "text": "{\"model\":\"x\"}"},
+          {"path": "queue/20261019-203015-0c0c/shot.png", "text": "png"},
+          {"path": "queue/20261019-203015-0c0c/notes/b.txt", "text": "b"},
+          {
+            "path": "queue/upper.json",
+            "text": "{\"id\":\"20261019-203015-0C0C\",\"seq\":4,\"state\":\"done\",\"title\":\"Fix the build\",\"promptFile\":\"#4 Fix the build.md\"}"
+          }
+        ],
+        "job": {
+          "id": "20261019-203015-0c0c",
+          "seq": 4,
+          "state": "done",
+          "title": "Fix the build",
+          "promptFile": "#4 Fix the build.md"
+        }
+      },
+      "expect": {
+        "removed": false,
+        "left": [
+          "logs/",
+          "logs/20261019-203015-0c0c.jsonl",
+          "queue/",
+          "queue/#4 Fix the build.md",
+          "queue/20261019-203015-0c0c.json",
+          "queue/20261019-203015-0c0c/",
+          "queue/20261019-203015-0c0c/notes/",
+          "queue/20261019-203015-0c0c/notes/b.txt",
+          "queue/20261019-203015-0c0c/shot.png",
+          "queue/upper.json",
+          "run-settings/",
+          "run-settings/20261019-203015-0c0c.json"
+        ],
+        "log": ["#4 not removed - its id is in 2 job files \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "two job files, the caller's copy is gone from both",
+      "input": {
+        "now": "2026-10-19T20:30:15.2500000Z",
+        "files": [
+          {
+            "path": "queue/copy of the job.json",
+            "text": "{\"id\":\"20261019-203015-0c0c\",\"seq\":4,\"state\":\"done\",\"title\":\"Fix the build\",\"promptFile\":\"#4 Fix the build.md\"}"
+          },
+          {
+            "path": "queue/other copy.json",
+            "text": "{\"id\":\"20261019-203015-0c0c\",\"seq\":4,\"state\":\"done\",\"title\":\"Fix the build\",\"promptFile\":\"#4 Fix the build.md\"}"
+          }
+        ],
+        "job": {
+          "id": "20261019-203015-0c0c",
+          "seq": 4,
+          "state": "done",
+          "title": "Fix the build",
+          "promptFile": "#4 Fix the build.md"
+        }
+      },
+      "expect": {
+        "removed": false,
+        "left": ["logs/", "queue/", "queue/copy of the job.json", "queue/other copy.json"],
+        "log": ["#4 not removed - its id is in 2 job files \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "another job with a like id is no twin",
+      "input": {
+        "now": "2026-10-19T20:30:15.2500000Z",
+        "files": [
+          {
+            "path": "queue/20261019-203015-0c0c.json",
+            "text": "{\"id\":\"20261019-203015-0c0c\",\"seq\":4,\"state\":\"done\",\"title\":\"Fix the build\",\"promptFile\":\"#4 Fix the build.md\"}"
+          },
+          {"path": "queue/#4 Fix the build.md", "text": "Fix it."},
+          {"path": "logs/20261019-203015-0c0c.jsonl", "text": "{\"type\":\"result\"}"},
+          {"path": "run-settings/20261019-203015-0c0c.json", "text": "{\"model\":\"x\"}"},
+          {"path": "queue/20261019-203015-0c0c/shot.png", "text": "png"},
+          {"path": "queue/20261019-203015-0c0c/notes/b.txt", "text": "b"},
+          {
+            "path": "queue/20261019-203015-0c0c-2.json",
+            "text": "{\"id\":\"20261019-203015-0c0c-2\",\"seq\":4,\"state\":\"done\",\"title\":\"Fix the build\",\"promptFile\":\"#4 Fix the build.md\"}"
+          }
+        ],
+        "job": {
+          "id": "20261019-203015-0c0c",
+          "seq": 4,
+          "state": "done",
+          "title": "Fix the build",
+          "promptFile": "#4 Fix the build.md"
+        }
+      },
+      "expect": {
+        "removed": true,
+        "left": ["logs/", "queue/", "queue/20261019-203015-0c0c-2.json", "run-settings/"],
+        "log": ["#4 removed by chatqrm (was done) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a twin with a Korean title",
+      "input": {
+        "now": "2026-10-19T20:30:15.2500000Z",
+        "files": [
+          {
+            "path": "queue/20261019-203015-0c0c.json",
+            "text": "{\"id\":\"20261019-203015-0c0c\",\"seq\":4,\"state\":\"done\",\"title\":\"Fix the build\",\"promptFile\":\"#4 Fix the build.md\"}"
+          },
+          {"path": "queue/#4 Fix the build.md", "text": "Fix it."},
+          {"path": "logs/20261019-203015-0c0c.jsonl", "text": "{\"type\":\"result\"}"},
+          {"path": "run-settings/20261019-203015-0c0c.json", "text": "{\"model\":\"x\"}"},
+          {"path": "queue/20261019-203015-0c0c/shot.png", "text": "png"},
+          {"path": "queue/20261019-203015-0c0c/notes/b.txt", "text": "b"},
+          {
+            "path": "queue/copy of the job.json",
+            "text": "{\"id\":\"20261019-203015-0c0c\",\"seq\":4,\"state\":\"done\",\"title\":\"Fix the build\",\"promptFile\":\"#4 Fix the build.md\"}"
+          }
+        ],
+        "job": {
+          "id": "20261019-203015-0c0c",
+          "seq": "12",
+          "state": "done",
+          "title": "\ud55c\uae00\n2",
+          "promptFile": "#4 Fix the build.md"
+        }
+      },
+      "expect": {
+        "removed": false,
+        "left": [
+          "logs/",
+          "logs/20261019-203015-0c0c.jsonl",
+          "queue/",
+          "queue/#4 Fix the build.md",
+          "queue/20261019-203015-0c0c.json",
+          "queue/20261019-203015-0c0c/",
+          "queue/20261019-203015-0c0c/notes/",
+          "queue/20261019-203015-0c0c/notes/b.txt",
+          "queue/20261019-203015-0c0c/shot.png",
+          "queue/copy of the job.json",
+          "run-settings/",
+          "run-settings/20261019-203015-0c0c.json"
+        ],
+        "log": ["#12 not removed - its id is in 2 job files \u00b7 \ud55c\uae00", "2"]
+      }
+    },
+    {
+      "name": "a job file named otherwise",
+      "input": {
+        "now": "2026-10-19T20:30:15.2500000Z",
+        "files": [
+          {"path": "queue/#4 Fix the build.md", "text": "Fix it."},
+          {"path": "logs/20261019-203015-0c0c.jsonl", "text": "{\"type\":\"result\"}"},
+          {"path": "run-settings/20261019-203015-0c0c.json", "text": "{\"model\":\"x\"}"},
+          {"path": "queue/20261019-203015-0c0c/shot.png", "text": "png"},
+          {"path": "queue/20261019-203015-0c0c/notes/b.txt", "text": "b"},
+          {
+            "path": "queue/misnamed.json",
+            "text": "{\"id\":\"20261019-203015-0c0c\",\"seq\":4,\"state\":\"done\",\"title\":\"Fix the build\",\"promptFile\":\"#4 Fix the build.md\"}"
+          }
+        ],
+        "job": {
+          "id": "20261019-203015-0c0c",
+          "seq": 4,
+          "state": "done",
+          "title": "Fix the build",
+          "promptFile": "#4 Fix the build.md"
+        }
+      },
+      "expect": {
+        "removed": true,
+        "left": ["logs/", "queue/", "run-settings/"],
+        "log": ["#4 removed by chatqrm (was done) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "the id's own name holds another job",
+      "input": {
+        "now": "2026-10-19T20:30:15.2500000Z",
+        "files": [
+          {"path": "queue/#4 Fix the build.md", "text": "Fix it."},
+          {"path": "logs/20261019-203015-0c0c.jsonl", "text": "{\"type\":\"result\"}"},
+          {"path": "run-settings/20261019-203015-0c0c.json", "text": "{\"model\":\"x\"}"},
+          {"path": "queue/20261019-203015-0c0c/shot.png", "text": "png"},
+          {"path": "queue/20261019-203015-0c0c/notes/b.txt", "text": "b"},
+          {
+            "path": "queue/20261019-203015-0c0c.json",
+            "text": "{\"id\":\"20261019-203016-0c0d\",\"seq\":4,\"state\":\"done\",\"title\":\"the other\",\"promptFile\":\"#4 Fix the build.md\"}"
+          },
+          {
+            "path": "queue/mine.json",
+            "text": "{\"id\":\"20261019-203015-0c0c\",\"seq\":4,\"state\":\"done\",\"title\":\"Fix the build\",\"promptFile\":\"#4 Fix the build.md\"}"
+          }
+        ],
+        "job": {
+          "id": "20261019-203015-0c0c",
+          "seq": 4,
+          "state": "done",
+          "title": "Fix the build",
+          "promptFile": "#4 Fix the build.md"
+        }
+      },
+      "expect": {
+        "removed": true,
+        "left": ["logs/", "queue/", "queue/20261019-203015-0c0c.json", "run-settings/"],
+        "log": ["#4 removed by chatqrm (was done) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a job file that is a list of one job",
+      "input": {
+        "now": "2026-10-19T20:30:15.2500000Z",
+        "files": [
+          {"path": "queue/#4 Fix the build.md", "text": "Fix it."},
+          {"path": "logs/20261019-203015-0c0c.jsonl", "text": "{\"type\":\"result\"}"},
+          {"path": "run-settings/20261019-203015-0c0c.json", "text": "{\"model\":\"x\"}"},
+          {"path": "queue/20261019-203015-0c0c/shot.png", "text": "png"},
+          {"path": "queue/20261019-203015-0c0c/notes/b.txt", "text": "b"},
+          {
+            "path": "queue/20261019-203015-0c0c.json",
+            "text": "[{\"id\":\"20261019-203015-0c0c\",\"seq\":4,\"state\":\"done\",\"title\":\"Fix the build\",\"promptFile\":\"#4 Fix the build.md\"}]"
+          }
+        ],
+        "job": {
+          "id": "20261019-203015-0c0c",
+          "seq": 4,
+          "state": "done",
+          "title": "Fix the build",
+          "promptFile": "#4 Fix the build.md"
+        }
+      },
+      "expect": {
+        "removed": true,
+        "left": ["logs/", "queue/", "run-settings/"],
+        "log": ["#4 removed by chatqrm (was done) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a job file that is a list of two jobs",
+      "input": {
+        "now": "2026-10-19T20:30:15.2500000Z",
+        "files": [
+          {"path": "queue/#4 Fix the build.md", "text": "Fix it."},
+          {"path": "logs/20261019-203015-0c0c.jsonl", "text": "{\"type\":\"result\"}"},
+          {"path": "run-settings/20261019-203015-0c0c.json", "text": "{\"model\":\"x\"}"},
+          {"path": "queue/20261019-203015-0c0c/shot.png", "text": "png"},
+          {"path": "queue/20261019-203015-0c0c/notes/b.txt", "text": "b"},
+          {
+            "path": "queue/list.json",
+            "text": "[{\"id\":\"20261019-203015-0c0c\",\"seq\":4,\"state\":\"done\",\"title\":\"Fix the build\",\"promptFile\":\"#4 Fix the build.md\"},{\"id\":\"20261019-203016-0c0d\",\"seq\":4,\"state\":\"done\",\"title\":\"Fix the build\",\"promptFile\":\"#4 Fix the build.md\"}]"
+          }
+        ],
+        "job": {
+          "id": "20261019-203015-0c0c",
+          "seq": 4,
+          "state": "done",
+          "title": "Fix the build",
+          "promptFile": "#4 Fix the build.md"
+        }
+      },
+      "expect": {
+        "removed": true,
+        "left": ["logs/", "queue/", "queue/list.json", "run-settings/"],
+        "log": ["#4 removed by chatqrm (was done) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a file that is no job in the queue",
+      "input": {
+        "now": "2026-10-19T20:30:15.2500000Z",
+        "files": [
+          {
+            "path": "queue/20261019-203015-0c0c.json",
+            "text": "{\"id\":\"20261019-203015-0c0c\",\"seq\":4,\"state\":\"done\",\"title\":\"Fix the build\",\"promptFile\":\"#4 Fix the build.md\"}"
+          },
+          {"path": "queue/#4 Fix the build.md", "text": "Fix it."},
+          {"path": "logs/20261019-203015-0c0c.jsonl", "text": "{\"type\":\"result\"}"},
+          {"path": "run-settings/20261019-203015-0c0c.json", "text": "{\"model\":\"x\"}"},
+          {"path": "queue/20261019-203015-0c0c/shot.png", "text": "png"},
+          {"path": "queue/20261019-203015-0c0c/notes/b.txt", "text": "b"},
+          {"path": "queue/broken.json", "text": "{\"id\":\"x\""},
+          {"path": "queue/note.txt", "text": "x"}
+        ],
+        "job": {
+          "id": "20261019-203015-0c0c",
+          "seq": 4,
+          "state": "done",
+          "title": "Fix the build",
+          "promptFile": "#4 Fix the build.md"
+        }
+      },
+      "expect": {
+        "removed": true,
+        "left": ["logs/", "queue/", "queue/broken.json", "queue/note.txt", "run-settings/"],
+        "log": ["#4 removed by chatqrm (was done) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a job gone from the queue, its files left",
+      "input": {
+        "now": "2026-10-19T20:30:15.2500000Z",
+        "files": [
+          {"path": "queue/#4 Fix the build.md", "text": "Fix it."},
+          {"path": "logs/20261019-203015-0c0c.jsonl", "text": "{\"type\":\"result\"}"},
+          {"path": "run-settings/20261019-203015-0c0c.json", "text": "{\"model\":\"x\"}"},
+          {"path": "queue/20261019-203015-0c0c/shot.png", "text": "png"},
+          {"path": "queue/20261019-203015-0c0c/notes/b.txt", "text": "b"}
+        ],
+        "job": {
+          "id": "20261019-203015-0c0c",
+          "seq": 4,
+          "state": "done",
+          "title": "Fix the build",
+          "promptFile": "#4 Fix the build.md"
+        }
+      },
+      "expect": {
+        "removed": true,
+        "left": ["logs/", "queue/", "run-settings/"],
+        "log": ["#4 removed by chatqrm (was done) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a job gone from the queue, nothing left",
+      "input": {
+        "now": "2026-10-19T20:30:15.2500000Z",
+        "files": [],
+        "job": {
+          "id": "20261019-203015-0c0c",
+          "seq": 4,
+          "state": "done",
+          "title": "Fix the build",
+          "promptFile": "#4 Fix the build.md"
+        }
+      },
+      "expect": {
+        "removed": true,
+        "left": ["logs/"],
+        "log": ["#4 removed by chatqrm (was done) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a job gone from the queue, the caller says running",
+      "input": {
+        "now": "2026-10-19T20:30:15.2500000Z",
+        "files": [
+          {"path": "queue/#4 Fix the build.md", "text": "Fix it."},
+          {"path": "logs/20261019-203015-0c0c.jsonl", "text": "{\"type\":\"result\"}"},
+          {"path": "run-settings/20261019-203015-0c0c.json", "text": "{\"model\":\"x\"}"},
+          {"path": "queue/20261019-203015-0c0c/shot.png", "text": "png"},
+          {"path": "queue/20261019-203015-0c0c/notes/b.txt", "text": "b"}
+        ],
+        "job": {
+          "id": "20261019-203015-0c0c",
+          "seq": 4,
+          "state": "running",
+          "title": "Fix the build",
+          "promptFile": "#4 Fix the build.md"
+        }
+      },
+      "expect": {
+        "removed": false,
+        "left": [
+          "logs/",
+          "logs/20261019-203015-0c0c.jsonl",
+          "queue/",
+          "queue/#4 Fix the build.md",
+          "queue/20261019-203015-0c0c/",
+          "queue/20261019-203015-0c0c/notes/",
+          "queue/20261019-203015-0c0c/notes/b.txt",
+          "queue/20261019-203015-0c0c/shot.png",
+          "run-settings/",
+          "run-settings/20261019-203015-0c0c.json"
+        ],
+        "log": []
+      }
+    },
+    {
+      "name": "removed by the chip",
+      "input": {
+        "now": "2026-10-19T20:30:15.2500000Z",
+        "files": [
+          {
+            "path": "queue/20261019-203015-0c0c.json",
+            "text": "{\"id\":\"20261019-203015-0c0c\",\"seq\":4,\"state\":\"queued\",\"title\":\"Fix the build\",\"promptFile\":\"#4 Fix the build.md\"}"
+          },
+          {"path": "queue/#4 Fix the build.md", "text": "Fix it."},
+          {"path": "logs/20261019-203015-0c0c.jsonl", "text": "{\"type\":\"result\"}"},
+          {"path": "run-settings/20261019-203015-0c0c.json", "text": "{\"model\":\"x\"}"},
+          {"path": "queue/20261019-203015-0c0c/shot.png", "text": "png"},
+          {"path": "queue/20261019-203015-0c0c/notes/b.txt", "text": "b"}
+        ],
+        "job": {
+          "id": "20261019-203015-0c0c",
+          "seq": 4,
+          "state": "queued",
+          "title": "Fix the build",
+          "promptFile": "#4 Fix the build.md"
+        },
+        "by": "chip"
+      },
+      "expect": {
+        "removed": true,
+        "left": ["logs/", "queue/", "run-settings/"],
+        "log": ["#4 removed by chip (was queued) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "removed by the console",
+      "input": {
+        "now": "2026-10-19T20:30:15.2500000Z",
+        "files": [
+          {
+            "path": "queue/20261019-203015-0c0c.json",
+            "text": "{\"id\":\"20261019-203015-0c0c\",\"seq\":4,\"state\":\"done\",\"title\":\"Fix the build\",\"promptFile\":\"#4 Fix the build.md\"}"
+          },
+          {"path": "queue/#4 Fix the build.md", "text": "Fix it."},
+          {"path": "logs/20261019-203015-0c0c.jsonl", "text": "{\"type\":\"result\"}"},
+          {"path": "run-settings/20261019-203015-0c0c.json", "text": "{\"model\":\"x\"}"},
+          {"path": "queue/20261019-203015-0c0c/shot.png", "text": "png"},
+          {"path": "queue/20261019-203015-0c0c/notes/b.txt", "text": "b"}
+        ],
+        "job": {
+          "id": "20261019-203015-0c0c",
+          "seq": 4,
+          "state": "done",
+          "title": "Fix the build",
+          "promptFile": "#4 Fix the build.md"
+        },
+        "by": "the console"
+      },
+      "expect": {
+        "removed": true,
+        "left": ["logs/", "queue/", "run-settings/"],
+        "log": ["#4 removed by the console (was done) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "removed by nobody named",
+      "input": {
+        "now": "2026-10-19T20:30:15.2500000Z",
+        "files": [
+          {
+            "path": "queue/20261019-203015-0c0c.json",
+            "text": "{\"id\":\"20261019-203015-0c0c\",\"seq\":4,\"state\":\"done\",\"title\":\"Fix the build\",\"promptFile\":\"#4 Fix the build.md\"}"
+          },
+          {"path": "queue/#4 Fix the build.md", "text": "Fix it."},
+          {"path": "logs/20261019-203015-0c0c.jsonl", "text": "{\"type\":\"result\"}"},
+          {"path": "run-settings/20261019-203015-0c0c.json", "text": "{\"model\":\"x\"}"},
+          {"path": "queue/20261019-203015-0c0c/shot.png", "text": "png"},
+          {"path": "queue/20261019-203015-0c0c/notes/b.txt", "text": "b"}
+        ],
+        "job": {
+          "id": "20261019-203015-0c0c",
+          "seq": 4,
+          "state": "done",
+          "title": "Fix the build",
+          "promptFile": "#4 Fix the build.md"
+        },
+        "by": ""
+      },
+      "expect": {
+        "removed": true,
+        "left": ["logs/", "queue/", "run-settings/"],
+        "log": ["#4 removed by  (was done) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a seq that is a string, a Korean title",
+      "input": {
+        "now": "2026-10-19T20:30:15.2500000Z",
+        "files": [
+          {"path": "queue/#4 Fix the build.md", "text": "Fix it."},
+          {"path": "logs/20261019-203015-0c0c.jsonl", "text": "{\"type\":\"result\"}"},
+          {"path": "run-settings/20261019-203015-0c0c.json", "text": "{\"model\":\"x\"}"},
+          {"path": "queue/20261019-203015-0c0c/shot.png", "text": "png"},
+          {"path": "queue/20261019-203015-0c0c/notes/b.txt", "text": "b"},
+          {
+            "path": "queue/20261019-203015-0c0c.json",
+            "text": "{\"id\":\"20261019-203015-0c0c\",\"seq\":\"12\",\"state\":\"done\",\"title\":\"\\ud55c\\uae00 \\u00b7 title\",\"promptFile\":\"#4 Fix the build.md\"}"
+          }
+        ],
+        "job": {
+          "id": "20261019-203015-0c0c",
+          "seq": 4,
+          "state": "done",
+          "title": "Fix the build",
+          "promptFile": "#4 Fix the build.md"
+        },
+        "by": "chip"
+      },
+      "expect": {
+        "removed": true,
+        "left": ["logs/", "queue/", "run-settings/"],
+        "log": ["#12 removed by chip (was done) \u00b7 \ud55c\uae00 \u00b7 title"]
+      }
+    },
+    {
+      "name": "the job file is held open",
+      "input": {
+        "now": "2026-10-19T20:30:15.2500000Z",
+        "files": [
+          {
+            "path": "queue/20261019-203015-0c0c.json",
+            "text": "{\"id\":\"20261019-203015-0c0c\",\"seq\":4,\"state\":\"done\",\"title\":\"Fix the build\",\"promptFile\":\"#4 Fix the build.md\"}"
+          },
+          {"path": "queue/#4 Fix the build.md", "text": "Fix it."},
+          {"path": "logs/20261019-203015-0c0c.jsonl", "text": "{\"type\":\"result\"}"},
+          {"path": "run-settings/20261019-203015-0c0c.json", "text": "{\"model\":\"x\"}"},
+          {"path": "queue/20261019-203015-0c0c/shot.png", "text": "png"},
+          {"path": "queue/20261019-203015-0c0c/notes/b.txt", "text": "b"}
+        ],
+        "hold": ["queue/20261019-203015-0c0c.json"],
+        "job": {
+          "id": "20261019-203015-0c0c",
+          "seq": 4,
+          "state": "done",
+          "title": "Fix the build",
+          "promptFile": "#4 Fix the build.md"
+        },
+        "by": "chip"
+      },
+      "expect": {
+        "removed": false,
+        "left": [
+          "logs/",
+          "logs/20261019-203015-0c0c.jsonl",
+          "queue/",
+          "queue/#4 Fix the build.md",
+          "queue/20261019-203015-0c0c.json",
+          "queue/20261019-203015-0c0c/",
+          "queue/20261019-203015-0c0c/notes/",
+          "queue/20261019-203015-0c0c/notes/b.txt",
+          "queue/20261019-203015-0c0c/shot.png",
+          "run-settings/",
+          "run-settings/20261019-203015-0c0c.json"
+        ],
+        "log": []
+      }
+    },
+    {
+      "name": "the job file is held open, the job queued",
+      "input": {
+        "now": "2026-10-19T20:30:15.2500000Z",
+        "files": [
+          {
+            "path": "queue/20261019-203015-0c0c.json",
+            "text": "{\"id\":\"20261019-203015-0c0c\",\"seq\":4,\"state\":\"queued\",\"title\":\"Fix the build\",\"promptFile\":\"#4 Fix the build.md\"}"
+          },
+          {"path": "queue/#4 Fix the build.md", "text": "Fix it."},
+          {"path": "logs/20261019-203015-0c0c.jsonl", "text": "{\"type\":\"result\"}"},
+          {"path": "run-settings/20261019-203015-0c0c.json", "text": "{\"model\":\"x\"}"},
+          {"path": "queue/20261019-203015-0c0c/shot.png", "text": "png"},
+          {"path": "queue/20261019-203015-0c0c/notes/b.txt", "text": "b"}
+        ],
+        "hold": ["queue/20261019-203015-0c0c.json"],
+        "job": {
+          "id": "20261019-203015-0c0c",
+          "seq": 4,
+          "state": "queued",
+          "title": "Fix the build",
+          "promptFile": "#4 Fix the build.md"
+        }
+      },
+      "expect": {
+        "removed": false,
+        "left": [
+          "logs/",
+          "logs/20261019-203015-0c0c.jsonl",
+          "queue/",
+          "queue/#4 Fix the build.md",
+          "queue/20261019-203015-0c0c.json",
+          "queue/20261019-203015-0c0c/",
+          "queue/20261019-203015-0c0c/notes/",
+          "queue/20261019-203015-0c0c/notes/b.txt",
+          "queue/20261019-203015-0c0c/shot.png",
+          "run-settings/",
+          "run-settings/20261019-203015-0c0c.json"
+        ],
+        "log": []
+      }
+    },
+    {
+      "name": "the prompt file is held open",
+      "input": {
+        "now": "2026-10-19T20:30:15.2500000Z",
+        "files": [
+          {
+            "path": "queue/20261019-203015-0c0c.json",
+            "text": "{\"id\":\"20261019-203015-0c0c\",\"seq\":4,\"state\":\"done\",\"title\":\"Fix the build\",\"promptFile\":\"#4 Fix the build.md\"}"
+          },
+          {"path": "queue/#4 Fix the build.md", "text": "Fix it."},
+          {"path": "logs/20261019-203015-0c0c.jsonl", "text": "{\"type\":\"result\"}"},
+          {"path": "run-settings/20261019-203015-0c0c.json", "text": "{\"model\":\"x\"}"},
+          {"path": "queue/20261019-203015-0c0c/shot.png", "text": "png"},
+          {"path": "queue/20261019-203015-0c0c/notes/b.txt", "text": "b"}
+        ],
+        "hold": ["queue/#4 Fix the build.md"],
+        "job": {
+          "id": "20261019-203015-0c0c",
+          "seq": 4,
+          "state": "done",
+          "title": "Fix the build",
+          "promptFile": "#4 Fix the build.md"
+        }
+      },
+      "expect": {
+        "removed": true,
+        "left": ["logs/", "queue/", "queue/#4 Fix the build.md", "run-settings/"],
+        "log": ["#4 removed by chatqrm (was done) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "the log is held open",
+      "input": {
+        "now": "2026-10-19T20:30:15.2500000Z",
+        "files": [
+          {
+            "path": "queue/20261019-203015-0c0c.json",
+            "text": "{\"id\":\"20261019-203015-0c0c\",\"seq\":4,\"state\":\"done\",\"title\":\"Fix the build\",\"promptFile\":\"#4 Fix the build.md\"}"
+          },
+          {"path": "queue/#4 Fix the build.md", "text": "Fix it."},
+          {"path": "logs/20261019-203015-0c0c.jsonl", "text": "{\"type\":\"result\"}"},
+          {"path": "run-settings/20261019-203015-0c0c.json", "text": "{\"model\":\"x\"}"},
+          {"path": "queue/20261019-203015-0c0c/shot.png", "text": "png"},
+          {"path": "queue/20261019-203015-0c0c/notes/b.txt", "text": "b"}
+        ],
+        "hold": ["logs/20261019-203015-0c0c.jsonl"],
+        "job": {
+          "id": "20261019-203015-0c0c",
+          "seq": 4,
+          "state": "done",
+          "title": "Fix the build",
+          "promptFile": "#4 Fix the build.md"
+        }
+      },
+      "expect": {
+        "removed": true,
+        "left": ["logs/", "logs/20261019-203015-0c0c.jsonl", "queue/", "run-settings/"],
+        "log": ["#4 removed by chatqrm (was done) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "the run settings are held open",
+      "input": {
+        "now": "2026-10-19T20:30:15.2500000Z",
+        "files": [
+          {
+            "path": "queue/20261019-203015-0c0c.json",
+            "text": "{\"id\":\"20261019-203015-0c0c\",\"seq\":4,\"state\":\"done\",\"title\":\"Fix the build\",\"promptFile\":\"#4 Fix the build.md\"}"
+          },
+          {"path": "queue/#4 Fix the build.md", "text": "Fix it."},
+          {"path": "logs/20261019-203015-0c0c.jsonl", "text": "{\"type\":\"result\"}"},
+          {"path": "run-settings/20261019-203015-0c0c.json", "text": "{\"model\":\"x\"}"},
+          {"path": "queue/20261019-203015-0c0c/shot.png", "text": "png"},
+          {"path": "queue/20261019-203015-0c0c/notes/b.txt", "text": "b"}
+        ],
+        "hold": ["run-settings/20261019-203015-0c0c.json"],
+        "job": {
+          "id": "20261019-203015-0c0c",
+          "seq": 4,
+          "state": "done",
+          "title": "Fix the build",
+          "promptFile": "#4 Fix the build.md"
+        }
+      },
+      "expect": {
+        "removed": true,
+        "left": ["logs/", "queue/", "run-settings/", "run-settings/20261019-203015-0c0c.json"],
+        "log": ["#4 removed by chatqrm (was done) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a file in the job's folder is held open",
+      "input": {
+        "now": "2026-10-19T20:30:15.2500000Z",
+        "files": [
+          {
+            "path": "queue/20261019-203015-0c0c.json",
+            "text": "{\"id\":\"20261019-203015-0c0c\",\"seq\":4,\"state\":\"done\",\"title\":\"Fix the build\",\"promptFile\":\"#4 Fix the build.md\"}"
+          },
+          {"path": "queue/#4 Fix the build.md", "text": "Fix it."},
+          {"path": "logs/20261019-203015-0c0c.jsonl", "text": "{\"type\":\"result\"}"},
+          {"path": "run-settings/20261019-203015-0c0c.json", "text": "{\"model\":\"x\"}"},
+          {"path": "queue/20261019-203015-0c0c/shot.png", "text": "png"},
+          {"path": "queue/20261019-203015-0c0c/notes/b.txt", "text": "b"}
+        ],
+        "hold": ["queue/20261019-203015-0c0c/shot.png"],
+        "job": {
+          "id": "20261019-203015-0c0c",
+          "seq": 4,
+          "state": "done",
+          "title": "Fix the build",
+          "promptFile": "#4 Fix the build.md"
+        }
+      },
+      "expect": {
+        "removed": true,
+        "left": [
+          "logs/",
+          "queue/",
+          "queue/20261019-203015-0c0c/",
+          "queue/20261019-203015-0c0c/shot.png",
+          "run-settings/"
+        ],
+        "log": ["#4 removed by chatqrm (was done) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a file in the job's folder is held open, a deeper one is not",
+      "input": {
+        "now": "2026-10-19T20:30:15.2500000Z",
+        "files": [
+          {
+            "path": "queue/20261019-203015-0c0c.json",
+            "text": "{\"id\":\"20261019-203015-0c0c\",\"seq\":4,\"state\":\"done\",\"title\":\"Fix the build\",\"promptFile\":\"#4 Fix the build.md\"}"
+          },
+          {"path": "queue/#4 Fix the build.md", "text": "Fix it."},
+          {"path": "logs/20261019-203015-0c0c.jsonl", "text": "{\"type\":\"result\"}"},
+          {"path": "run-settings/20261019-203015-0c0c.json", "text": "{\"model\":\"x\"}"},
+          {"path": "queue/20261019-203015-0c0c/shot.png", "text": "png"},
+          {"path": "queue/20261019-203015-0c0c/notes/b.txt", "text": "b"}
+        ],
+        "hold": ["queue/20261019-203015-0c0c/notes/b.txt"],
+        "job": {
+          "id": "20261019-203015-0c0c",
+          "seq": 4,
+          "state": "done",
+          "title": "Fix the build",
+          "promptFile": "#4 Fix the build.md"
+        }
+      },
+      "expect": {
+        "removed": true,
+        "left": [
+          "logs/",
+          "queue/",
+          "queue/20261019-203015-0c0c/",
+          "queue/20261019-203015-0c0c/notes/",
+          "queue/20261019-203015-0c0c/notes/b.txt",
+          "run-settings/"
+        ],
+        "log": ["#4 removed by chatqrm (was done) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a twin's file is held open",
+      "input": {
+        "now": "2026-10-19T20:30:15.2500000Z",
+        "files": [
+          {
+            "path": "queue/20261019-203015-0c0c.json",
+            "text": "{\"id\":\"20261019-203015-0c0c\",\"seq\":4,\"state\":\"done\",\"title\":\"Fix the build\",\"promptFile\":\"#4 Fix the build.md\"}"
+          },
+          {"path": "queue/#4 Fix the build.md", "text": "Fix it."},
+          {"path": "logs/20261019-203015-0c0c.jsonl", "text": "{\"type\":\"result\"}"},
+          {"path": "run-settings/20261019-203015-0c0c.json", "text": "{\"model\":\"x\"}"},
+          {"path": "queue/20261019-203015-0c0c/shot.png", "text": "png"},
+          {"path": "queue/20261019-203015-0c0c/notes/b.txt", "text": "b"},
+          {
+            "path": "queue/copy of the job.json",
+            "text": "{\"id\":\"20261019-203015-0c0c\",\"seq\":4,\"state\":\"done\",\"title\":\"Fix the build\",\"promptFile\":\"#4 Fix the build.md\"}"
+          }
+        ],
+        "hold": ["queue/copy of the job.json"],
+        "job": {
+          "id": "20261019-203015-0c0c",
+          "seq": 4,
+          "state": "done",
+          "title": "Fix the build",
+          "promptFile": "#4 Fix the build.md"
+        }
+      },
+      "expect": {
+        "removed": true,
+        "left": ["logs/", "queue/", "queue/copy of the job.json", "run-settings/"],
+        "log": ["#4 removed by chatqrm (was done) \u00b7 Fix the build"]
+      }
+    }
+  ]
+}

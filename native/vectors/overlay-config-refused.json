@@ -1,0 +1,30 @@
+{
+  "about": "What $Ctx.Config holds after Get-ChatOverlayConfig (src/overlay-data.ps1) fails on a config it refuses, called five ways, each in a runspace of its own: bare, in a try, in a function called from a try (a reload under Invoke-ChatOverlayCollectLoop), in New-ChatOverlayContext's hashtable literal, and that literal called from a try (the host's start). Each answer is new, null, old, threw (the catch ran, Config untouched) or none (no context made).",
+  "cases": [
+    {
+      "name": "a config it takes",
+      "input": {"text": "{\"overlay\": {\"width\": 500}}"},
+      "expect": {"bare": "new", "try": "new", "called": "new", "literal": "new", "hosted": "new"}
+    },
+    {
+      "name": "width as a word",
+      "input": {"text": "{\"overlay\": {\"width\": \"wide\"}}"},
+      "expect": {"bare": "null", "try": "threw", "called": "threw", "literal": "null", "hosted": "threw"}
+    },
+    {
+      "name": "opacity a list of two",
+      "input": {"text": "{\"overlay\": {\"opacity\": [0.5, 0.6]}}"},
+      "expect": {"bare": "null", "try": "threw", "called": "threw", "literal": "null", "hosted": "threw"}
+    },
+    {
+      "name": "theme an empty list",
+      "input": {"text": "{\"overlay\": {\"theme\": []}}"},
+      "expect": {"bare": "new", "try": "threw", "called": "threw", "literal": "new", "hosted": "threw"}
+    },
+    {
+      "name": "autoContinue an empty list",
+      "input": {"text": "{\"autoContinue\": []}"},
+      "expect": {"bare": "new", "try": "threw", "called": "threw", "literal": "new", "hosted": "threw"}
+    }
+  ]
+}

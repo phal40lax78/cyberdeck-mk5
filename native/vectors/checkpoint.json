@@ -1,0 +1,669 @@
+{
+  "about": "Get-ChatqContinuePrompt (src/queue.ps1) and the Get-ChatqCheckpointNote it reads, over input.file as input.job's transcript, at input.now, the zone Korea Standard Time: a continue's text with the checkpoint note quoted where the chat wrote one before it was cut off, else the plain text. -> {text, noteAt (HH:mm local or null)}. Rust: chatq_core::checkpoint",
+  "cases": [
+    {
+      "name": "a note the chat wrote",
+      "input": {
+        "job": {"provider": "claude", "path": "file:0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001"},
+        "file": {
+          "id": "0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001",
+          "lines": [
+            "{\"type\":\"user\",\"timestamp\":\"2026-10-15T03:00:10.000Z\",\"message\":{\"role\":\"user\",\"content\":\"fix the build\"}}",
+            "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T03:00:10.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"[chatq checkpoint]\\ntask: the build. next: run the tests\"}]}}"
+          ],
+          "mtime": "2026-10-15T01:00:00Z"
+        },
+        "now": "2026-10-15T09:00:00.000Z"
+      },
+      "expect": {
+        "text": "Continue from where you left off. The usage limit cut you off; this is the checkpoint note you wrote at 12:00, before the cut-off:\n\ntask: the build. next: run the tests\n\nWork after the note may be half done - check the files and commands it names before you go on.",
+        "noteAt": "12:00"
+      }
+    },
+    {
+      "name": "no note",
+      "input": {
+        "job": {"provider": "claude", "path": "file:0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001"},
+        "file": {
+          "id": "0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001",
+          "lines": [
+            "{\"type\":\"user\",\"timestamp\":\"2026-10-15T03:00:10.000Z\",\"message\":{\"role\":\"user\",\"content\":\"fix the build\"}}",
+            "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T03:00:10.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"done\"}]}}"
+          ],
+          "mtime": "2026-10-15T01:00:00Z"
+        },
+        "now": "2026-10-15T09:00:00.000Z"
+      },
+      "expect": {"text": "Continue from where you left off.", "noteAt": null}
+    },
+    {
+      "name": "an empty transcript",
+      "input": {
+        "job": {"provider": "claude", "path": "file:0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001"},
+        "file": {"id": "0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001", "lines": [], "mtime": "2026-10-15T01:00:00Z"},
+        "now": "2026-10-15T09:00:00.000Z"
+      },
+      "expect": {"text": "Continue from where you left off.", "noteAt": null}
+    },
+    {
+      "name": "a note from another day says the day",
+      "input": {
+        "job": {"provider": "claude", "path": "file:0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001"},
+        "file": {
+          "id": "0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001",
+          "lines": [
+            "{\"type\":\"user\",\"timestamp\":\"2026-10-15T03:00:10.000Z\",\"message\":{\"role\":\"user\",\"content\":\"x\"}}",
+            "{\"type\":\"assistant\",\"timestamp\":\"2026-10-13T03:00:10.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"[chatq checkpoint]\\non another day\"}]}}"
+          ],
+          "mtime": "2026-10-15T01:00:00Z"
+        },
+        "now": "2026-10-15T09:00:00.000Z"
+      },
+      "expect": {
+        "text": "Continue from where you left off. The usage limit cut you off; this is the checkpoint note you wrote at Tue 12:00, before the cut-off:\n\non another day\n\nWork after the note may be half done - check the files and commands it names before you go on.",
+        "noteAt": "12:00"
+      }
+    },
+    {
+      "name": "a note from the day before",
+      "input": {
+        "job": {"provider": "claude", "path": "file:0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001"},
+        "file": {
+          "id": "0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001",
+          "lines": [
+            "{\"type\":\"user\",\"timestamp\":\"2026-10-15T03:00:10.000Z\",\"message\":{\"role\":\"user\",\"content\":\"x\"}}",
+            "{\"type\":\"assistant\",\"timestamp\":\"2026-10-14T03:00:10.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"[chatq checkpoint]\\nyesterday\"}]}}"
+          ],
+          "mtime": "2026-10-15T01:00:00Z"
+        },
+        "now": "2026-10-15T09:00:00.000Z"
+      },
+      "expect": {
+        "text": "Continue from where you left off. The usage limit cut you off; this is the checkpoint note you wrote at Wed 12:00, before the cut-off:\n\nyesterday\n\nWork after the note may be half done - check the files and commands it names before you go on.",
+        "noteAt": "12:00"
+      }
+    },
+    {
+      "name": "a typed prompt after the note ends the walk",
+      "input": {
+        "job": {"provider": "claude", "path": "file:0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001"},
+        "file": {
+          "id": "0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001",
+          "lines": [
+            "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T03:00:10.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"[chatq checkpoint]\\nstale\"}]}}",
+            "{\"type\":\"user\",\"timestamp\":\"2026-10-15T03:00:10.000Z\",\"message\":{\"role\":\"user\",\"content\":\"carry on\"}}"
+          ],
+          "mtime": "2026-10-15T01:00:00Z"
+        },
+        "now": "2026-10-15T09:00:00.000Z"
+      },
+      "expect": {"text": "Continue from where you left off.", "noteAt": null}
+    },
+    {
+      "name": "a typed prompt in blocks after the note",
+      "input": {
+        "job": {"provider": "claude", "path": "file:0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001"},
+        "file": {
+          "id": "0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001",
+          "lines": [
+            "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T03:00:10.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"[chatq checkpoint]\\nstale\"}]}}",
+            "{\"type\":\"user\",\"timestamp\":\"2026-10-15T03:00:10.000Z\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"carry on\"}]}}"
+          ],
+          "mtime": "2026-10-15T01:00:00Z"
+        },
+        "now": "2026-10-15T09:00:00.000Z"
+      },
+      "expect": {"text": "Continue from where you left off.", "noteAt": null}
+    },
+    {
+      "name": "a tool result after the note is no prompt",
+      "input": {
+        "job": {"provider": "claude", "path": "file:0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001"},
+        "file": {
+          "id": "0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001",
+          "lines": [
+            "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T03:00:10.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"[chatq checkpoint]\\nstill good\"}]}}",
+            "{\"type\":\"user\",\"timestamp\":\"2026-10-15T03:00:10.000Z\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"content\":\"quoting [chatq checkpoint]\"}]}}"
+          ],
+          "mtime": "2026-10-15T01:00:00Z"
+        },
+        "now": "2026-10-15T09:00:00.000Z"
+      },
+      "expect": {
+        "text": "Continue from where you left off. The usage limit cut you off; this is the checkpoint note you wrote at 12:00, before the cut-off:\n\nstill good\n\nWork after the note may be half done - check the files and commands it names before you go on.",
+        "noteAt": "12:00"
+      }
+    },
+    {
+      "name": "a meta record after the note is no prompt",
+      "input": {
+        "job": {"provider": "claude", "path": "file:0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001"},
+        "file": {
+          "id": "0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001",
+          "lines": [
+            "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T03:00:10.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"[chatq checkpoint]\\nstill good\"}]}}",
+            "{\"type\":\"user\",\"timestamp\":\"2026-10-15T03:00:10.000Z\",\"isMeta\":true,\"message\":{\"role\":\"user\",\"content\":\"caveat\"}}"
+          ],
+          "mtime": "2026-10-15T01:00:00Z"
+        },
+        "now": "2026-10-15T09:00:00.000Z"
+      },
+      "expect": {
+        "text": "Continue from where you left off. The usage limit cut you off; this is the checkpoint note you wrote at 12:00, before the cut-off:\n\nstill good\n\nWork after the note may be half done - check the files and commands it names before you go on.",
+        "noteAt": "12:00"
+      }
+    },
+    {
+      "name": "a side chat's prompt after the note is no prompt",
+      "input": {
+        "job": {"provider": "claude", "path": "file:0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001"},
+        "file": {
+          "id": "0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001",
+          "lines": [
+            "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T03:00:10.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"[chatq checkpoint]\\nstill good\"}]}}",
+            "{\"type\":\"user\",\"timestamp\":\"2026-10-15T03:00:10.000Z\",\"isSidechain\":true,\"message\":{\"role\":\"user\",\"content\":\"aside\"}}"
+          ],
+          "mtime": "2026-10-15T01:00:00Z"
+        },
+        "now": "2026-10-15T09:00:00.000Z"
+      },
+      "expect": {
+        "text": "Continue from where you left off. The usage limit cut you off; this is the checkpoint note you wrote at 12:00, before the cut-off:\n\nstill good\n\nWork after the note may be half done - check the files and commands it names before you go on.",
+        "noteAt": "12:00"
+      }
+    },
+    {
+      "name": "a user record that holds the mark",
+      "input": {
+        "job": {"provider": "claude", "path": "file:0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001"},
+        "file": {
+          "id": "0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001",
+          "lines": [
+            "{\"type\":\"user\",\"timestamp\":\"2026-10-15T03:00:10.000Z\",\"message\":{\"role\":\"user\",\"content\":\"a [chatq checkpoint] in a user record\"}}"
+          ],
+          "mtime": "2026-10-15T01:00:00Z"
+        },
+        "now": "2026-10-15T09:00:00.000Z"
+      },
+      "expect": {"text": "Continue from where you left off.", "noteAt": null}
+    },
+    {
+      "name": "a side chat's note is passed over",
+      "input": {
+        "job": {"provider": "claude", "path": "file:0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001"},
+        "file": {
+          "id": "0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001",
+          "lines": [
+            "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T02:00:00.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"[chatq checkpoint]\\nthe chat's own\"}]}}",
+            "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T03:00:10.000Z\",\"isSidechain\":true,\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"[chatq checkpoint]\\na side chat\"}]}}"
+          ],
+          "mtime": "2026-10-15T01:00:00Z"
+        },
+        "now": "2026-10-15T09:00:00.000Z"
+      },
+      "expect": {
+        "text": "Continue from where you left off. The usage limit cut you off; this is the checkpoint note you wrote at 11:00, before the cut-off:\n\nthe chat's own\n\nWork after the note may be half done - check the files and commands it names before you go on.",
+        "noteAt": "11:00"
+      }
+    },
+    {
+      "name": "the last of two notes",
+      "input": {
+        "job": {"provider": "claude", "path": "file:0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001"},
+        "file": {
+          "id": "0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001",
+          "lines": [
+            "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T02:00:00.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"[chatq checkpoint]\\nfirst\"}]}}",
+            "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T03:00:10.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"work\"}]}}",
+            "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T03:00:10.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"[chatq checkpoint]\\nsecond\"}]}}"
+          ],
+          "mtime": "2026-10-15T01:00:00Z"
+        },
+        "now": "2026-10-15T09:00:00.000Z"
+      },
+      "expect": {
+        "text": "Continue from where you left off. The usage limit cut you off; this is the checkpoint note you wrote at 12:00, before the cut-off:\n\nsecond\n\nWork after the note may be half done - check the files and commands it names before you go on.",
+        "noteAt": "12:00"
+      }
+    },
+    {
+      "name": "a note of the mark alone is none",
+      "input": {
+        "job": {"provider": "claude", "path": "file:0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001"},
+        "file": {
+          "id": "0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001",
+          "lines": [
+            "{\"type\":\"user\",\"timestamp\":\"2026-10-15T03:00:10.000Z\",\"message\":{\"role\":\"user\",\"content\":\"x\"}}",
+            "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T03:00:10.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"[chatq checkpoint]\"}]}}"
+          ],
+          "mtime": "2026-10-15T01:00:00Z"
+        },
+        "now": "2026-10-15T09:00:00.000Z"
+      },
+      "expect": {"text": "Continue from where you left off.", "noteAt": null}
+    },
+    {
+      "name": "a note of the mark and white space is none",
+      "input": {
+        "job": {"provider": "claude", "path": "file:0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001"},
+        "file": {
+          "id": "0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001",
+          "lines": [
+            "{\"type\":\"user\",\"timestamp\":\"2026-10-15T03:00:10.000Z\",\"message\":{\"role\":\"user\",\"content\":\"x\"}}",
+            "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T03:00:10.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"[chatq checkpoint]\\n  \\n\"}]}}"
+          ],
+          "mtime": "2026-10-15T01:00:00Z"
+        },
+        "now": "2026-10-15T09:00:00.000Z"
+      },
+      "expect": {"text": "Continue from where you left off.", "noteAt": null}
+    },
+    {
+      "name": "the mark inside the text is no note",
+      "input": {
+        "job": {"provider": "claude", "path": "file:0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001"},
+        "file": {
+          "id": "0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001",
+          "lines": [
+            "{\"type\":\"user\",\"timestamp\":\"2026-10-15T03:00:10.000Z\",\"message\":{\"role\":\"user\",\"content\":\"x\"}}",
+            "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T03:00:10.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"see [chatq checkpoint] above\"}]}}"
+          ],
+          "mtime": "2026-10-15T01:00:00Z"
+        },
+        "now": "2026-10-15T09:00:00.000Z"
+      },
+      "expect": {"text": "Continue from where you left off.", "noteAt": null}
+    },
+    {
+      "name": "white space before the mark",
+      "input": {
+        "job": {"provider": "claude", "path": "file:0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001"},
+        "file": {
+          "id": "0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001",
+          "lines": [
+            "{\"type\":\"user\",\"timestamp\":\"2026-10-15T03:00:10.000Z\",\"message\":{\"role\":\"user\",\"content\":\"x\"}}",
+            "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T03:00:10.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"\\n  [chatq checkpoint]\\n the task \"}]}}"
+          ],
+          "mtime": "2026-10-15T01:00:00Z"
+        },
+        "now": "2026-10-15T09:00:00.000Z"
+      },
+      "expect": {
+        "text": "Continue from where you left off. The usage limit cut you off; this is the checkpoint note you wrote at 12:00, before the cut-off:\n\nthe task\n\nWork after the note may be half done - check the files and commands it names before you go on.",
+        "noteAt": "12:00"
+      }
+    },
+    {
+      "name": "the mark in capitals is no mark",
+      "input": {
+        "job": {"provider": "claude", "path": "file:0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001"},
+        "file": {
+          "id": "0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001",
+          "lines": [
+            "{\"type\":\"user\",\"timestamp\":\"2026-10-15T03:00:10.000Z\",\"message\":{\"role\":\"user\",\"content\":\"x\"}}",
+            "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T03:00:10.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"[CHATQ CHECKPOINT]\\nthe task\"}]}}"
+          ],
+          "mtime": "2026-10-15T01:00:00Z"
+        },
+        "now": "2026-10-15T09:00:00.000Z"
+      },
+      "expect": {"text": "Continue from where you left off.", "noteAt": null}
+    },
+    {
+      "name": "the text after a first block",
+      "input": {
+        "job": {"provider": "claude", "path": "file:0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001"},
+        "file": {
+          "id": "0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001",
+          "lines": [
+            "{\"type\":\"user\",\"timestamp\":\"2026-10-15T03:00:10.000Z\",\"message\":{\"role\":\"user\",\"content\":\"x\"}}",
+            "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T03:00:10.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"thinking\",\"thinking\":\"hm\"},{\"type\":\"text\",\"text\":\"intro\"},{\"type\":\"text\",\"text\":\"[chatq checkpoint]\\nthe second block\"}]}}"
+          ],
+          "mtime": "2026-10-15T01:00:00Z"
+        },
+        "now": "2026-10-15T09:00:00.000Z"
+      },
+      "expect": {
+        "text": "Continue from where you left off. The usage limit cut you off; this is the checkpoint note you wrote at 12:00, before the cut-off:\n\nthe second block\n\nWork after the note may be half done - check the files and commands it names before you go on.",
+        "noteAt": "12:00"
+      }
+    },
+    {
+      "name": "content that is a string",
+      "input": {
+        "job": {"provider": "claude", "path": "file:0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001"},
+        "file": {
+          "id": "0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001",
+          "lines": [
+            "{\"type\":\"user\",\"timestamp\":\"2026-10-15T03:00:10.000Z\",\"message\":{\"role\":\"user\",\"content\":\"x\"}}",
+            "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T03:00:10.000Z\",\"message\":{\"role\":\"assistant\",\"content\":\"[chatq checkpoint]\\nas a string\"}}"
+          ],
+          "mtime": "2026-10-15T01:00:00Z"
+        },
+        "now": "2026-10-15T09:00:00.000Z"
+      },
+      "expect": {"text": "Continue from where you left off.", "noteAt": null}
+    },
+    {
+      "name": "a record with no time",
+      "input": {
+        "job": {"provider": "claude", "path": "file:0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001"},
+        "file": {
+          "id": "0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001",
+          "lines": [
+            "{\"type\":\"user\",\"timestamp\":\"2026-10-15T03:00:10.000Z\",\"message\":{\"role\":\"user\",\"content\":\"x\"}}",
+            "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"[chatq checkpoint]\\nno time\"}]}}"
+          ],
+          "mtime": "2026-10-15T01:00:00Z"
+        },
+        "now": "2026-10-15T09:00:00.000Z"
+      },
+      "expect": {
+        "text": "Continue from where you left off. The usage limit cut you off; this is the checkpoint note you wrote, before the cut-off:\n\nno time\n\nWork after the note may be half done - check the files and commands it names before you go on.",
+        "noteAt": null
+      }
+    },
+    {
+      "name": "a time that is no time",
+      "input": {
+        "job": {"provider": "claude", "path": "file:0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001"},
+        "file": {
+          "id": "0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001",
+          "lines": [
+            "{\"type\":\"user\",\"timestamp\":\"2026-10-15T03:00:10.000Z\",\"message\":{\"role\":\"user\",\"content\":\"x\"}}",
+            "{\"type\":\"assistant\",\"timestamp\":\"never\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"[chatq checkpoint]\\nodd time\"}]}}"
+          ],
+          "mtime": "2026-10-15T01:00:00Z"
+        },
+        "now": "2026-10-15T09:00:00.000Z"
+      },
+      "expect": {
+        "text": "Continue from where you left off. The usage limit cut you off; this is the checkpoint note you wrote, before the cut-off:\n\nodd time\n\nWork after the note may be half done - check the files and commands it names before you go on.",
+        "noteAt": null
+      }
+    },
+    {
+      "name": "a record with no message",
+      "input": {
+        "job": {"provider": "claude", "path": "file:0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001"},
+        "file": {
+          "id": "0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001",
+          "lines": [
+            "{\"type\":\"user\",\"timestamp\":\"2026-10-15T03:00:10.000Z\",\"message\":{\"role\":\"user\",\"content\":\"x\"}}",
+            "{\"type\":\"assistant\",\"note\":\"[chatq checkpoint]\"}"
+          ],
+          "mtime": "2026-10-15T01:00:00Z"
+        },
+        "now": "2026-10-15T09:00:00.000Z"
+      },
+      "expect": {"text": "Continue from where you left off.", "noteAt": null}
+    },
+    {
+      "name": "a line that is not JSON",
+      "input": {
+        "job": {"provider": "claude", "path": "file:0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001"},
+        "file": {
+          "id": "0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001",
+          "lines": [
+            "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T03:00:10.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"[chatq checkpoint]\\nbefore\"}]}}",
+            "not json \"type\":\"assistant\" [chatq checkpoint]"
+          ],
+          "mtime": "2026-10-15T01:00:00Z"
+        },
+        "now": "2026-10-15T09:00:00.000Z"
+      },
+      "expect": {
+        "text": "Continue from where you left off. The usage limit cut you off; this is the checkpoint note you wrote at 12:00, before the cut-off:\n\nbefore\n\nWork after the note may be half done - check the files and commands it names before you go on.",
+        "noteAt": "12:00"
+      }
+    },
+    {
+      "name": "a note of 2000 characters",
+      "input": {
+        "job": {"provider": "claude", "path": "file:0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001"},
+        "file": {
+          "id": "0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001",
+          "lines": [
+            "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T03:00:10.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"[chatq checkpoint]\\nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn\"}]}}"
+          ],
+          "mtime": "2026-10-15T01:00:00Z"
+        },
+        "now": "2026-10-15T09:00:00.000Z"
+      },
+      "expect": {
+        "text": "Continue from where you left off. The usage limit cut you off; this is the checkpoint note you wrote at 12:00, before the cut-off:\n\nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn\n\nWork after the note may be half done - check the files and commands it names before you go on.",
+        "noteAt": "12:00"
+      }
+    },
+    {
+      "name": "a note of 2100 characters is cut",
+      "input": {
+        "job": {"provider": "claude", "path": "file:0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001"},
+        "file": {
+          "id": "0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001",
+          "lines": [
+            "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T03:00:10.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"[chatq checkpoint]\\nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn\"}]}}"
+          ],
+          "mtime": "2026-10-15T01:00:00Z"
+        },
+        "now": "2026-10-15T09:00:00.000Z"
+      },
+      "expect": {
+        "text": "Continue from where you left off. The usage limit cut you off; this is the checkpoint note you wrote at 12:00, before the cut-off:\n\nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn\u2026\n\nWork after the note may be half done - check the files and commands it names before you go on.",
+        "noteAt": "12:00"
+      }
+    },
+    {
+      "name": "a cut that would split an emoji",
+      "input": {
+        "job": {"provider": "claude", "path": "file:0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001"},
+        "file": {
+          "id": "0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001",
+          "lines": [
+            "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T03:00:10.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"[chatq checkpoint]\\nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn\ud83d\ude00mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm\"}]}}"
+          ],
+          "mtime": "2026-10-15T01:00:00Z"
+        },
+        "now": "2026-10-15T09:00:00.000Z"
+      },
+      "expect": {
+        "text": "Continue from where you left off. The usage limit cut you off; this is the checkpoint note you wrote at 12:00, before the cut-off:\n\nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn\u2026\n\nWork after the note may be half done - check the files and commands it names before you go on.",
+        "noteAt": "12:00"
+      }
+    },
+    {
+      "name": "a cut after white space",
+      "input": {
+        "job": {"provider": "claude", "path": "file:0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001"},
+        "file": {
+          "id": "0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001",
+          "lines": [
+            "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T03:00:10.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"[chatq checkpoint]\\nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn                              mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm\"}]}}"
+          ],
+          "mtime": "2026-10-15T01:00:00Z"
+        },
+        "now": "2026-10-15T09:00:00.000Z"
+      },
+      "expect": {
+        "text": "Continue from where you left off. The usage limit cut you off; this is the checkpoint note you wrote at 12:00, before the cut-off:\n\nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn\u2026\n\nWork after the note may be half done - check the files and commands it names before you go on.",
+        "noteAt": "12:00"
+      }
+    },
+    {
+      "name": "the spaced type key is not looked at",
+      "input": {
+        "job": {"provider": "claude", "path": "file:0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001"},
+        "file": {
+          "id": "0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001",
+          "lines": [
+            "{\"type\":\"user\",\"timestamp\":\"2026-10-15T03:00:10.000Z\",\"message\":{\"role\":\"user\",\"content\":\"x\"}}",
+            "{\"type\": \"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"[chatq checkpoint]\\nspaced\"}]}}"
+          ],
+          "mtime": "2026-10-15T01:00:00Z"
+        },
+        "now": "2026-10-15T09:00:00.000Z"
+      },
+      "expect": {"text": "Continue from where you left off.", "noteAt": null}
+    },
+    {
+      "name": "a Codex chat takes the plain text",
+      "input": {
+        "job": {"provider": "codex", "path": "file:0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001"},
+        "file": {
+          "id": "0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001",
+          "lines": [
+            "{\"type\":\"user\",\"timestamp\":\"2026-10-15T03:00:10.000Z\",\"message\":{\"role\":\"user\",\"content\":\"x\"}}",
+            "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T03:00:10.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"[chatq checkpoint]\\na note\"}]}}"
+          ],
+          "mtime": "2026-10-15T01:00:00Z"
+        },
+        "now": "2026-10-15T09:00:00.000Z"
+      },
+      "expect": {"text": "Continue from where you left off.", "noteAt": null}
+    },
+    {
+      "name": "a provider in capitals",
+      "input": {
+        "job": {"provider": "Claude", "path": "file:0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001"},
+        "file": {
+          "id": "0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001",
+          "lines": [
+            "{\"type\":\"user\",\"timestamp\":\"2026-10-15T03:00:10.000Z\",\"message\":{\"role\":\"user\",\"content\":\"x\"}}",
+            "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T03:00:10.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"[chatq checkpoint]\\na note\"}]}}"
+          ],
+          "mtime": "2026-10-15T01:00:00Z"
+        },
+        "now": "2026-10-15T09:00:00.000Z"
+      },
+      "expect": {
+        "text": "Continue from where you left off. The usage limit cut you off; this is the checkpoint note you wrote at 12:00, before the cut-off:\n\na note\n\nWork after the note may be half done - check the files and commands it names before you go on.",
+        "noteAt": "12:00"
+      }
+    },
+    {
+      "name": "no path",
+      "input": {
+        "job": {"provider": "claude", "path": null},
+        "file": {"id": "0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001", "lines": [], "mtime": "2026-10-15T01:00:00Z"},
+        "now": "2026-10-15T09:00:00.000Z"
+      },
+      "expect": {"text": "Continue from where you left off.", "noteAt": null}
+    },
+    {
+      "name": "a path with no file",
+      "input": {
+        "job": {"provider": "claude", "path": "missing"},
+        "file": {"id": "0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001", "lines": [], "mtime": "2026-10-15T01:00:00Z"},
+        "now": "2026-10-15T09:00:00.000Z"
+      },
+      "expect": {"text": "Continue from where you left off.", "noteAt": null}
+    },
+    {
+      "name": "CRLF line ends",
+      "input": {
+        "job": {"provider": "claude", "path": "file:0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001"},
+        "file": {
+          "id": "0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001",
+          "lines": [
+            "{\"type\":\"user\",\"timestamp\":\"2026-10-15T03:00:10.000Z\",\"message\":{\"role\":\"user\",\"content\":\"x\"}}",
+            "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T03:00:10.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"[chatq checkpoint]\\ncrlf\"}]}}"
+          ],
+          "mtime": "2026-10-15T01:00:00Z",
+          "eol": "\r\n"
+        },
+        "now": "2026-10-15T09:00:00.000Z"
+      },
+      "expect": {
+        "text": "Continue from where you left off. The usage limit cut you off; this is the checkpoint note you wrote at 12:00, before the cut-off:\n\ncrlf\n\nWork after the note may be half done - check the files and commands it names before you go on.",
+        "noteAt": "12:00"
+      }
+    },
+    {
+      "name": "no final line end",
+      "input": {
+        "job": {"provider": "claude", "path": "file:0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001"},
+        "file": {
+          "id": "0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001",
+          "lines": [
+            "{\"type\":\"user\",\"timestamp\":\"2026-10-15T03:00:10.000Z\",\"message\":{\"role\":\"user\",\"content\":\"x\"}}",
+            "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T03:00:10.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"[chatq checkpoint]\\nno end\"}]}}"
+          ],
+          "mtime": "2026-10-15T01:00:00Z",
+          "noFinalEol": true
+        },
+        "now": "2026-10-15T09:00:00.000Z"
+      },
+      "expect": {
+        "text": "Continue from where you left off. The usage limit cut you off; this is the checkpoint note you wrote at 12:00, before the cut-off:\n\nno end\n\nWork after the note may be half done - check the files and commands it names before you go on.",
+        "noteAt": "12:00"
+      }
+    },
+    {
+      "name": "a note inside the last 4 MB",
+      "input": {
+        "job": {"provider": "claude", "path": "file:0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001"},
+        "file": {
+          "id": "0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001",
+          "lines": [
+            "{\"type\":\"user\",\"timestamp\":\"2026-10-15T03:00:10.000Z\",\"message\":{\"role\":\"user\",\"content\":\"x\"}}",
+            "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T03:00:10.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"[chatq checkpoint]\\nnear\"}]}}",
+            {
+              "head": "{\"type\":\"progress\",\"data\":\"",
+              "repeat": "y",
+              "count": 1000000,
+              "tail": "\"}"
+            }
+          ],
+          "mtime": "2026-10-15T01:00:00Z"
+        },
+        "now": "2026-10-15T09:00:00.000Z"
+      },
+      "expect": {
+        "text": "Continue from where you left off. The usage limit cut you off; this is the checkpoint note you wrote at 12:00, before the cut-off:\n\nnear\n\nWork after the note may be half done - check the files and commands it names before you go on.",
+        "noteAt": "12:00"
+      }
+    },
+    {
+      "name": "a note past the last 4 MB",
+      "input": {
+        "job": {"provider": "claude", "path": "file:0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001"},
+        "file": {
+          "id": "0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001",
+          "lines": [
+            "{\"type\":\"user\",\"timestamp\":\"2026-10-15T03:00:10.000Z\",\"message\":{\"role\":\"user\",\"content\":\"x\"}}",
+            "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T03:00:10.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"[chatq checkpoint]\\nfar\"}]}}",
+            {
+              "head": "{\"type\":\"progress\",\"data\":\"",
+              "repeat": "y",
+              "count": 4500000,
+              "tail": "\"}"
+            }
+          ],
+          "mtime": "2026-10-15T01:00:00Z"
+        },
+        "now": "2026-10-15T09:00:00.000Z"
+      },
+      "expect": {"text": "Continue from where you left off.", "noteAt": null}
+    },
+    {
+      "name": "a note in the cut first line of the tail",
+      "input": {
+        "job": {"provider": "claude", "path": "file:0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001"},
+        "file": {
+          "id": "0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001",
+          "lines": [
+            {
+              "head": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"[chatq checkpoint]\\nbig ",
+              "repeat": "y",
+              "count": 4500000,
+              "tail": "\"}]}}"
+            }
+          ],
+          "mtime": "2026-10-15T01:00:00Z"
+        },
+        "now": "2026-10-15T09:00:00.000Z"
+      },
+      "expect": {"text": "Continue from where you left off.", "noteAt": null}
+    }
+  ]
+}

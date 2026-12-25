@@ -1,0 +1,639 @@
+{
+  "about": "the headless host's news for its panel: balloons and said markers as events (Show-ChatOverlayBalloon, Add-ChatOverlaySaid, Add-ChatOverlayEvent) and in overlay-events.json, the pass's memory and leak news in one balloon (Show-ChatOverlayMemory), the file read back at a start (Read-ChatOverlayEvents), and the seen and 10-minute-old dropped (Update-ChatOverlayEvents); a host started at 1000, in Korea Standard Time, now 2026-10-29T03:00:00Z",
+  "cases": [
+    {
+      "name": "add: a balloon by its defaults, then a said: ids run on",
+      "input": {
+        "kind": "add",
+        "calls": [
+          {"call": "balloon", "text": "hello"},
+          {
+            "call": "said",
+            "kind": "done",
+            "text": "opened 'x'",
+            "tone": "dim",
+            "keep": 5,
+            "about": "s:a"
+          }
+        ]
+      },
+      "expect": {
+        "events": [
+          {
+            "id": "1000-1",
+            "at": 1793242800000,
+            "kind": "balloon",
+            "click": "",
+            "icon": "None",
+            "keys": [],
+            "ms": 6000,
+            "text": "hello",
+            "title": "Mk.5"
+          },
+          {
+            "id": "1000-2",
+            "at": 1793242800000,
+            "kind": "said",
+            "about": "s:a",
+            "ms": 5000,
+            "said": "done",
+            "text": "opened 'x'",
+            "tone": "dim"
+          }
+        ],
+        "file": [
+          {
+            "id": "1000-1",
+            "at": 1793242800000,
+            "kind": "balloon",
+            "click": "",
+            "icon": "None",
+            "keys": [],
+            "ms": 6000,
+            "text": "hello",
+            "title": "Mk.5"
+          },
+          {
+            "id": "1000-2",
+            "at": 1793242800000,
+            "kind": "said",
+            "about": "s:a",
+            "ms": 5000,
+            "said": "done",
+            "text": "opened 'x'",
+            "tone": "dim"
+          }
+        ]
+      }
+    },
+    {
+      "name": "add: a balloon of every part; empty keys dropped",
+      "input": {
+        "kind": "add",
+        "calls": [
+          {
+            "call": "balloon",
+            "text": "ask",
+            "icon": "Warning",
+            "keys": ["k1", "", "k2"],
+            "kind": "ask",
+            "ms": 10000,
+            "title": "Mk.5 - cut off"
+          }
+        ]
+      },
+      "expect": {
+        "events": [
+          {
+            "id": "1000-1",
+            "at": 1793242800000,
+            "kind": "balloon",
+            "click": "ask",
+            "icon": "Warning",
+            "keys": ["k1", "k2"],
+            "ms": 10000,
+            "text": "ask",
+            "title": "Mk.5 - cut off"
+          }
+        ],
+        "file": [
+          {
+            "id": "1000-1",
+            "at": 1793242800000,
+            "kind": "balloon",
+            "click": "ask",
+            "icon": "Warning",
+            "keys": ["k1", "k2"],
+            "ms": 10000,
+            "text": "ask",
+            "title": "Mk.5 - cut off"
+          }
+        ]
+      }
+    },
+    {
+      "name": "add: no text, no event",
+      "input": {
+        "kind": "add",
+        "calls": [{"call": "balloon", "text": ""}, {"call": "balloon", "text": "one"}]
+      },
+      "expect": {
+        "events": [
+          {
+            "id": "1000-1",
+            "at": 1793242800000,
+            "kind": "balloon",
+            "click": "",
+            "icon": "None",
+            "keys": [],
+            "ms": 6000,
+            "text": "one",
+            "title": "Mk.5"
+          }
+        ],
+        "file": [
+          {
+            "id": "1000-1",
+            "at": 1793242800000,
+            "kind": "balloon",
+            "click": "",
+            "icon": "None",
+            "keys": [],
+            "ms": 6000,
+            "text": "one",
+            "title": "Mk.5"
+          }
+        ]
+      }
+    },
+    {
+      "name": "add: the cut: 250 kept, 251 is 249 and an ellipsis",
+      "input": {
+        "kind": "add",
+        "calls": [
+          {
+            "call": "balloon",
+            "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          {
+            "call": "balloon",
+            "text": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          },
+          {
+            "call": "balloon",
+            "text": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\u2026dd"
+          }
+        ]
+      },
+      "expect": {
+        "events": [
+          {
+            "id": "1000-1",
+            "at": 1793242800000,
+            "kind": "balloon",
+            "click": "",
+            "icon": "None",
+            "keys": [],
+            "ms": 6000,
+            "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "title": "Mk.5"
+          },
+          {
+            "id": "1000-2",
+            "at": 1793242800000,
+            "kind": "balloon",
+            "click": "",
+            "icon": "None",
+            "keys": [],
+            "ms": 6000,
+            "text": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\u2026",
+            "title": "Mk.5"
+          },
+          {
+            "id": "1000-3",
+            "at": 1793242800000,
+            "kind": "balloon",
+            "click": "",
+            "icon": "None",
+            "keys": [],
+            "ms": 6000,
+            "text": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\u2026\u2026",
+            "title": "Mk.5"
+          }
+        ],
+        "file": [
+          {
+            "id": "1000-1",
+            "at": 1793242800000,
+            "kind": "balloon",
+            "click": "",
+            "icon": "None",
+            "keys": [],
+            "ms": 6000,
+            "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "title": "Mk.5"
+          },
+          {
+            "id": "1000-2",
+            "at": 1793242800000,
+            "kind": "balloon",
+            "click": "",
+            "icon": "None",
+            "keys": [],
+            "ms": 6000,
+            "text": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\u2026",
+            "title": "Mk.5"
+          },
+          {
+            "id": "1000-3",
+            "at": 1793242800000,
+            "kind": "balloon",
+            "click": "",
+            "icon": "None",
+            "keys": [],
+            "ms": 6000,
+            "text": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\u2026\u2026",
+            "title": "Mk.5"
+          }
+        ]
+      }
+    },
+    {
+      "name": "add: text past ASCII, quotes, and what 5.1 escapes",
+      "input": {
+        "kind": "add",
+        "calls": [
+          {"call": "balloon", "text": "\ud55c\uae00 <a> & 'b' \"c\" \\ /"},
+          {
+            "call": "said",
+            "kind": "late",
+            "text": "\ud55c\uae00\ttab",
+            "tone": "warn",
+            "keep": 20,
+            "about": ""
+          }
+        ]
+      },
+      "expect": {
+        "events": [
+          {
+            "id": "1000-1",
+            "at": 1793242800000,
+            "kind": "balloon",
+            "click": "",
+            "icon": "None",
+            "keys": [],
+            "ms": 6000,
+            "text": "\ud55c\uae00 <a> & 'b' \"c\" \\ /",
+            "title": "Mk.5"
+          },
+          {
+            "id": "1000-2",
+            "at": 1793242800000,
+            "kind": "said",
+            "about": "",
+            "ms": 20000,
+            "said": "late",
+            "text": "\ud55c\uae00\ttab",
+            "tone": "warn"
+          }
+        ],
+        "file": [
+          {
+            "id": "1000-1",
+            "at": 1793242800000,
+            "kind": "balloon",
+            "click": "",
+            "icon": "None",
+            "keys": [],
+            "ms": 6000,
+            "text": "\ud55c\uae00 <a> & 'b' \"c\" \\ /",
+            "title": "Mk.5"
+          },
+          {
+            "id": "1000-2",
+            "at": 1793242800000,
+            "kind": "said",
+            "about": "",
+            "ms": 20000,
+            "said": "late",
+            "text": "\ud55c\uae00\ttab",
+            "tone": "warn"
+          }
+        ]
+      }
+    },
+    {
+      "name": "add: a said marker with no row",
+      "input": {
+        "kind": "add",
+        "calls": [
+          {
+            "call": "said",
+            "kind": "nostart",
+            "text": "could not open",
+            "tone": "warn",
+            "keep": 0,
+            "about": ""
+          }
+        ]
+      },
+      "expect": {
+        "events": [
+          {
+            "id": "1000-1",
+            "at": 1793242800000,
+            "kind": "said",
+            "about": "",
+            "ms": 0,
+            "said": "nostart",
+            "text": "could not open",
+            "tone": "warn"
+          }
+        ],
+        "file": [
+          {
+            "id": "1000-1",
+            "at": 1793242800000,
+            "kind": "said",
+            "about": "",
+            "ms": 0,
+            "said": "nostart",
+            "text": "could not open",
+            "tone": "warn"
+          }
+        ]
+      }
+    },
+    {
+      "name": "memory: none, nothing said",
+      "input": {"kind": "memory", "mem": null, "leaks": []},
+      "expect": []
+    },
+    {
+      "name": "memory: memory alone",
+      "input": {
+        "kind": "memory",
+        "mem": {"percent": 96, "freeGB": 1.2, "top": ["Code 9.8 GB", "claude 3.1 GB"]},
+        "leaks": []
+      },
+      "expect": [
+        {
+          "id": "1000-1",
+          "at": 1793242800000,
+          "kind": "balloon",
+          "click": "memory",
+          "icon": "Warning",
+          "keys": [],
+          "ms": 10000,
+          "text": "96% used, 1.2 GB left - most: Code 9.8 GB, claude 3.1 GB. A VS Code window that runs out of memory takes its chats down with it - close what you can spare.",
+          "title": "Mk.5 - memory low"
+        }
+      ]
+    },
+    {
+      "name": "memory: memory with no top",
+      "input": {"kind": "memory", "mem": {"percent": 91, "freeGB": 3, "top": []}, "leaks": []},
+      "expect": [
+        {
+          "id": "1000-1",
+          "at": 1793242800000,
+          "kind": "balloon",
+          "click": "memory",
+          "icon": "Warning",
+          "keys": [],
+          "ms": 10000,
+          "text": "91% used, 3 GB left. A VS Code window that runs out of memory takes its chats down with it - close what you can spare.",
+          "title": "Mk.5 - memory low"
+        }
+      ]
+    },
+    {
+      "name": "memory: a leak alone",
+      "input": {
+        "kind": "memory",
+        "mem": null,
+        "leaks": [{"name": "WINWORD", "grewGB": 6.1, "nowGB": 15.8, "pid": 33188, "minutes": 10}]
+      },
+      "expect": [
+        {
+          "id": "1000-1",
+          "at": 1793242800000,
+          "kind": "balloon",
+          "click": "leak",
+          "icon": "Warning",
+          "keys": [],
+          "ms": 10000,
+          "text": "WINWORD grew 6.1 GB in 10 min, now 15.8 GB (pid 33188) - it may be leaking. Closing it gives the memory back before a VS Code window runs out and takes its chats down with it.",
+          "title": "Mk.5 - a program keeps growing"
+        }
+      ]
+    },
+    {
+      "name": "memory: two leaks, one with no pid",
+      "input": {
+        "kind": "memory",
+        "mem": null,
+        "leaks": [
+          {"name": "WINWORD", "grewGB": 6.1, "nowGB": 15.8, "pid": 33188, "minutes": 10},
+          {"name": "node", "grewGB": 2, "nowGB": 4.5, "pid": 0, "minutes": 14}
+        ]
+      },
+      "expect": [
+        {
+          "id": "1000-1",
+          "at": 1793242800000,
+          "kind": "balloon",
+          "click": "leak",
+          "icon": "Warning",
+          "keys": [],
+          "ms": 10000,
+          "text": "WINWORD grew 6.1 GB in 10 min, now 15.8 GB (pid 33188) - it may be leaking; node grew 2 GB in 14 min, now 4.5 GB - it may be leaking. Closing it gives the memory back before a VS Code window runs out and takes its chats down with it.",
+          "title": "Mk.5 - a program keeps growing"
+        }
+      ]
+    },
+    {
+      "name": "memory: memory and leaks, one balloon",
+      "input": {
+        "kind": "memory",
+        "mem": {"percent": 96, "freeGB": 1.2, "top": ["Code 9.8 GB", "claude 3.1 GB"]},
+        "leaks": [
+          {"name": "WINWORD", "grewGB": 6.1, "nowGB": 15.8, "pid": 33188, "minutes": 10},
+          {"name": "node", "grewGB": 2, "nowGB": 4.5, "pid": 0, "minutes": 14}
+        ]
+      },
+      "expect": [
+        {
+          "id": "1000-1",
+          "at": 1793242800000,
+          "kind": "balloon",
+          "click": "memory",
+          "icon": "Warning",
+          "keys": [],
+          "ms": 10000,
+          "text": "96% used, 1.2 GB left - most: Code 9.8 GB, claude 3.1 GB. WINWORD grew 6.1 GB in 10 min, now 15.8 GB (pid 33188) - it may be leaking; node grew 2 GB in 14 min, now 4.5 GB - it may be leaking. A VS Code window that runs out of memory takes its chats \u2026",
+          "title": "Mk.5 - memory low"
+        }
+      ]
+    },
+    {
+      "name": "memory: memory and a long top: the cut",
+      "input": {
+        "kind": "memory",
+        "mem": {
+          "percent": 99,
+          "freeGB": 0.1,
+          "top": [
+            "program-with-a-long-name-1 1.1 GB",
+            "program-with-a-long-name-2 1.2 GB",
+            "program-with-a-long-name-3 1.3 GB",
+            "program-with-a-long-name-4 1.4 GB",
+            "program-with-a-long-name-5 1.5 GB",
+            "program-with-a-long-name-6 1.6 GB",
+            "program-with-a-long-name-7 1.7 GB",
+            "program-with-a-long-name-8 1.8 GB",
+            "program-with-a-long-name-9 1.9 GB",
+            "program-with-a-long-name-10 1.10 GB",
+            "program-with-a-long-name-11 1.11 GB",
+            "program-with-a-long-name-12 1.12 GB"
+          ]
+        },
+        "leaks": [{"name": "WINWORD", "grewGB": 6.1, "nowGB": 15.8, "pid": 33188, "minutes": 10}]
+      },
+      "expect": [
+        {
+          "id": "1000-1",
+          "at": 1793242800000,
+          "kind": "balloon",
+          "click": "memory",
+          "icon": "Warning",
+          "keys": [],
+          "ms": 10000,
+          "text": "99% used, 0.1 GB left - most: program-with-a-long-name-1 1.1 GB, program-with-a-long-name-2 1.2 GB, program-with-a-long-name-3 1.3 GB, program-with-a-long-name-4 1.4 GB, program-with-a-long-name-5 1.5 GB, program-with-a-long-name-6 1.6 GB, program-w\u2026",
+          "title": "Mk.5 - memory low"
+        }
+      ]
+    },
+    {"name": "back: no file", "input": {"kind": "back", "text": null}, "expect": []},
+    {
+      "name": "back: on the 10 minutes kept, a millisecond past dropped",
+      "input": {
+        "kind": "back",
+        "text": "[{\"id\":\"9-1\",\"at\":1793242200000,\"kind\":\"balloon\",\"text\":\"a\"},{\"id\":\"9-2\",\"at\":1793242199999,\"kind\":\"said\"},{\"id\":\"9-3\",\"at\":1793242800000,\"kind\":\"said\",\"keys\":[\"k\"]}]"
+      },
+      "expect": [
+        {"id": "9-1", "at": 1793242200000, "kind": "balloon", "text": "a"},
+        {"id": "9-3", "at": 1793242800000, "kind": "said", "keys": ["k"]}
+      ]
+    },
+    {
+      "name": "back: no id, an empty one, a 0, no at, a null",
+      "input": {
+        "kind": "back",
+        "text": "[{\"at\":1793242800000},{\"id\":\"\",\"at\":1793242800000},{\"id\":0,\"at\":1793242800000},{\"id\":\"9-4\"},null,{\"id\":\"9-5\",\"at\":1793242800000}]"
+      },
+      "expect": [{"id": "9-5", "at": 1793242800000}]
+    },
+    {
+      "name": "back: at as a text, a fraction, a bool; id as a number",
+      "input": {
+        "kind": "back",
+        "text": "[{\"id\":\"9-6\",\"at\":\"1793242800000\"},{\"id\":\"9-7\",\"at\":1793242800000.4},{\"id\":\"9-8\",\"at\":true},{\"id\":7,\"at\":1793242800000}]"
+      },
+      "expect": [
+        {"id": "9-6", "at": "1793242800000"},
+        {"id": "9-7", "at": 1793242800000.4},
+        {"id": 7, "at": 1793242800000}
+      ]
+    },
+    {
+      "name": "back: one event, not in a list",
+      "input": {"kind": "back", "text": "{\"id\":\"9-9\",\"at\":1793242800000,\"kind\":\"balloon\"}"},
+      "expect": [{"id": "9-9", "at": 1793242800000, "kind": "balloon"}]
+    },
+    {
+      "name": "back: items that are no event",
+      "input": {"kind": "back", "text": "[1,\"x\",[],true,{\"id\":\"9-10\",\"at\":1793242800000}]"},
+      "expect": [{"id": "9-10", "at": 1793242800000}]
+    },
+    {
+      "name": "back: a file in no shape, an empty one",
+      "input": {"kind": "back", "text": "[{\"id\":"},
+      "expect": []
+    },
+    {"name": "back: an empty list", "input": {"kind": "back", "text": "[]"}, "expect": []},
+    {
+      "name": "back: names in another case",
+      "input": {"kind": "back", "text": "[{\"ID\":\"9-11\",\"At\":1793242800000,\"kind\":\"said\"}]"},
+      "expect": [{"ID": "9-11", "At": 1793242800000, "kind": "said"}]
+    },
+    {
+      "name": "prune: nothing seen, none old: the file not written",
+      "input": {
+        "kind": "prune",
+        "events": [{"id": "1000-1", "at": 1793242800000, "kind": "said", "text": "1000-1"}],
+        "ui": null
+      },
+      "expect": {
+        "events": [{"id": "1000-1", "at": 1793242800000, "kind": "said", "text": "1000-1"}],
+        "written": false
+      }
+    },
+    {
+      "name": "prune: the 10 minutes: on the cut kept, a millisecond past dropped",
+      "input": {
+        "kind": "prune",
+        "events": [
+          {"id": "1000-1", "at": 1793242200000, "kind": "said", "text": "1000-1"},
+          {"id": "1000-2", "at": 1793242199999, "kind": "said", "text": "1000-2"},
+          {"id": "1000-3", "at": 1793242800000, "kind": "said", "text": "1000-3"}
+        ],
+        "ui": {"seen": []}
+      },
+      "expect": {
+        "events": [
+          {"id": "1000-1", "at": 1793242200000, "kind": "said", "text": "1000-1"},
+          {"id": "1000-3", "at": 1793242800000, "kind": "said", "text": "1000-3"}
+        ],
+        "written": true
+      }
+    },
+    {
+      "name": "prune: seen: a list, in any case",
+      "input": {
+        "kind": "prune",
+        "events": [
+          {"id": "1000-1", "at": 1793242800000, "kind": "said", "text": "1000-1"},
+          {"id": "A-2", "at": 1793242800000, "kind": "said", "text": "A-2"},
+          {"id": "1000-3", "at": 1793242800000, "kind": "said", "text": "1000-3"}
+        ],
+        "ui": {"seen": ["1000-1", "a-2"]}
+      },
+      "expect": {
+        "events": [{"id": "1000-3", "at": 1793242800000, "kind": "said", "text": "1000-3"}],
+        "written": true
+      }
+    },
+    {
+      "name": "prune: seen: one, not in a list; the name in another case",
+      "input": {
+        "kind": "prune",
+        "events": [
+          {"id": "1000-1", "at": 1793242800000, "kind": "said", "text": "1000-1"},
+          {"id": "1000-2", "at": 1793242800000, "kind": "said", "text": "1000-2"}
+        ],
+        "ui": {"SEEN": "1000-2"}
+      },
+      "expect": {
+        "events": [{"id": "1000-1", "at": 1793242800000, "kind": "said", "text": "1000-1"}],
+        "written": true
+      }
+    },
+    {
+      "name": "prune: seen: empty, null, a number, a list in it",
+      "input": {
+        "kind": "prune",
+        "events": [
+          {"id": "5", "at": 1793242800000, "kind": "said", "text": "5"},
+          {"id": "1000-2", "at": 1793242800000, "kind": "said", "text": "1000-2"},
+          {"id": "a b", "at": 1793242800000, "kind": "said", "text": "a b"}
+        ],
+        "ui": {"seen": ["", null, 5, ["a", "b"]]}
+      },
+      "expect": {
+        "events": [{"id": "1000-2", "at": 1793242800000, "kind": "said", "text": "1000-2"}],
+        "written": true
+      }
+    },
+    {
+      "name": "prune: seen: all of them, the list left empty",
+      "input": {
+        "kind": "prune",
+        "events": [{"id": "1000-1", "at": 1793242800000, "kind": "said", "text": "1000-1"}],
+        "ui": {"seen": ["1000-1", "1000-9"]}
+      },
+      "expect": {"events": [], "written": true}
+    }
+  ]
+}

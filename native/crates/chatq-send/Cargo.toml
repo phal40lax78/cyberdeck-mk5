@@ -1,0 +1,30 @@
+# chatq-send: Send-ChatqAlert ported to Rust.
+#
+# A member of native/'s workspace: one Cargo.lock and one target/.
+# The shared crates keep native's pins; aes, cbc, miniz_oxide and getrandom
+# are in native/Cargo.toml's [workspace.dependencies].
+[package]
+name = "chatq-send"
+description = "Send-ChatqAlert in Rust: the look, the seal, the channels"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+chatq-core.workspace = true
+serde_json.workspace = true
+chrono.workspace = true
+base64.workspace = true
+hmac.workspace = true
+sha2.workspace = true
+zeroize.workspace = true
+# the seal (spec 3.7): AES-256 in CBC with PKCS7, raw Deflate
+aes.workspace = true
+cbc = { workspace = true, features = ["alloc"] }
+miniz_oxide.workspace = true
+# IVs, the answer id and the claim names
+getrandom.workspace = true
+
+# WinRT toast and idle (spec 3.6); features are added as the code needs them
+[target.'cfg(windows)'.dependencies]
+windows = { workspace = true, features = ["Data_Xml_Dom", "Foundation", "UI_Notifications", "Win32_System_Com", "Win32_System_SystemInformation", "Win32_System_WinRT", "Win32_UI_Input_KeyboardAndMouse"] }

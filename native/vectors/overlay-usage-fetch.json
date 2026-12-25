@@ -1,0 +1,1110 @@
+{
+  "about": "Usage's fetch (native/overlay/collect/src/usage_fetch/), golden: a provider's recorded raw reply as PowerShell's own fetch reads it, in the answer the host takes in. claude: {status, retryAfter (the header's text), body} through Complete-ChatqUsageFetch, {ok, status, windows, why, retryAfter, auth}; token: {raw} a .credentials.json's text (null: no file) through Get-ChatqClaudeToken, {token, why, auth}; copilot: {exit, out, err} through Complete-ChatqCopilotFetch with a gh that prints them, {ok, windows, why, quiet}; codex: {why, result, error} a codex app-server session's end through Complete-ChatqCodexUsageFetch, {ok, windows, planType, why, quiet}; antigravity: {exit (null: no agy), out, err} through Complete-ChatqAgyUsageFetch with an agy that prints them, {ok, windows, why, quiet}, the why a fixed word that never holds agy's text. A window is {label, percent, resetsAt, severity}, a reset UTC o. Korea Standard Time; a stamp with no zone is UTC to 5.1 and the zone's wall clock to pwsh 7. The network, gh, codex and agy are never asked: only the reading of the reply is pinned.",
+  "cases": [
+    {
+      "name": "claude: limits: labels, a server colour, a reset to the minute",
+      "input": {
+        "do": "claude",
+        "status": 200,
+        "retryAfter": null,
+        "body": "{\"limits\":[{\"kind\":\"session\",\"percent\":42.5,\"resets_at\":\"2026-10-20T07:59:59.855Z\",\"severity\":\"warning\"},{\"kind\":\"weekly_all\",\"percent\":12,\"resets_at\":\"2026-10-24T00:00:00Z\"},{\"kind\":\"weekly_scoped\",\"percent\":3,\"scope\":{\"model\":{\"display_name\":\"Opus\"}}},{\"kind\":\"overage\",\"percent\":50}]}"
+      },
+      "expect": {
+        "ok": true,
+        "status": 200,
+        "windows": [
+          {
+            "label": "5h",
+            "percent": 42.5,
+            "resetsAt": "2026-10-20T08:00:00.0000000Z",
+            "severity": "warning"
+          },
+          {
+            "label": "week",
+            "percent": 12,
+            "resetsAt": "2026-10-24T00:00:00.0000000Z",
+            "severity": ""
+          },
+          {"label": "Opus week", "percent": 3, "resetsAt": null, "severity": ""}
+        ],
+        "why": null,
+        "retryAfter": null,
+        "auth": false
+      }
+    },
+    {
+      "name": "claude: the older fields",
+      "input": {
+        "do": "claude",
+        "status": 200,
+        "retryAfter": null,
+        "body": "{\"five_hour\":{\"utilization\":30,\"resets_at\":\"2026-10-20T05:59:59.855Z\"},\"seven_day\":{\"utilization\":8.5,\"resets_at\":\"2026-10-24T00:00:00Z\"}}"
+      },
+      "expect": {
+        "ok": true,
+        "status": 200,
+        "windows": [
+          {"label": "5h", "percent": 30, "resetsAt": "2026-10-20T06:00:00.0000000Z", "severity": ""},
+          {
+            "label": "week",
+            "percent": 8.5,
+            "resetsAt": "2026-10-24T00:00:00.0000000Z",
+            "severity": ""
+          }
+        ],
+        "why": null,
+        "retryAfter": null,
+        "auth": false
+      }
+    },
+    {
+      "name": "claude: a 200 with no window",
+      "input": {
+        "do": "claude",
+        "status": 200,
+        "retryAfter": null,
+        "body": "{\"limits\":[{\"kind\":\"overage\",\"percent\":50}]}"
+      },
+      "expect": {
+        "ok": false,
+        "status": 200,
+        "windows": [],
+        "why": "the usage answer held no windows",
+        "retryAfter": null,
+        "auth": false
+      }
+    },
+    {
+      "name": "claude: a 200 that is no JSON",
+      "input": {"do": "claude", "status": 200, "retryAfter": null, "body": "not json at all"},
+      "expect": {
+        "ok": false,
+        "status": 200,
+        "windows": [],
+        "why": "the usage answer held no windows",
+        "retryAfter": null,
+        "auth": false
+      }
+    },
+    {
+      "name": "claude: a 200 with an empty object",
+      "input": {"do": "claude", "status": 200, "retryAfter": null, "body": "{}"},
+      "expect": {
+        "ok": false,
+        "status": 200,
+        "windows": [],
+        "why": "the usage answer held no windows",
+        "retryAfter": null,
+        "auth": false
+      }
+    },
+    {
+      "name": "claude: 429 with Retry-After seconds",
+      "input": {"do": "claude", "status": 429, "retryAfter": "90", "body": ""},
+      "expect": {
+        "ok": false,
+        "status": 429,
+        "windows": [],
+        "why": "the usage endpoint answered 429",
+        "retryAfter": 90,
+        "auth": false
+      }
+    },
+    {
+      "name": "claude: 429 without Retry-After",
+      "input": {"do": "claude", "status": 429, "retryAfter": null, "body": ""},
+      "expect": {
+        "ok": false,
+        "status": 429,
+        "windows": [],
+        "why": "the usage endpoint answered 429",
+        "retryAfter": null,
+        "auth": false
+      }
+    },
+    {
+      "name": "claude: 429 with Retry-After 0",
+      "input": {"do": "claude", "status": 429, "retryAfter": "0", "body": ""},
+      "expect": {
+        "ok": false,
+        "status": 429,
+        "windows": [],
+        "why": "the usage endpoint answered 429",
+        "retryAfter": null,
+        "auth": false
+      }
+    },
+    {
+      "name": "claude: 429 with a Retry-After date long past",
+      "input": {"do": "claude", "status": 429, "retryAfter": "Wed, 21 Oct 2015 07:28:00 GMT", "body": ""},
+      "expect": {
+        "ok": false,
+        "status": 429,
+        "windows": [],
+        "why": "the usage endpoint answered 429",
+        "retryAfter": null,
+        "auth": false
+      }
+    },
+    {
+      "name": "claude: 401 is the login",
+      "input": {"do": "claude", "status": 401, "retryAfter": null, "body": "{\"error\":\"unauthorized\"}"},
+      "expect": {
+        "ok": false,
+        "status": 401,
+        "windows": [],
+        "why": "the usage endpoint answered 401",
+        "retryAfter": null,
+        "auth": true
+      }
+    },
+    {
+      "name": "claude: 403 is the login",
+      "input": {"do": "claude", "status": 403, "retryAfter": null, "body": ""},
+      "expect": {
+        "ok": false,
+        "status": 403,
+        "windows": [],
+        "why": "the usage endpoint answered 403",
+        "retryAfter": null,
+        "auth": true
+      }
+    },
+    {
+      "name": "claude: 500 is a backoff",
+      "input": {"do": "claude", "status": 500, "retryAfter": null, "body": "oops"},
+      "expect": {
+        "ok": false,
+        "status": 500,
+        "windows": [],
+        "why": "the usage endpoint answered 500",
+        "retryAfter": null,
+        "auth": false
+      }
+    },
+    {
+      "name": "claude: 503 with Retry-After",
+      "input": {"do": "claude", "status": 503, "retryAfter": "30", "body": ""},
+      "expect": {
+        "ok": false,
+        "status": 503,
+        "windows": [],
+        "why": "the usage endpoint answered 503",
+        "retryAfter": 30,
+        "auth": false
+      }
+    },
+    {
+      "name": "token: a good one",
+      "input": {
+        "do": "token",
+        "raw": "{\"claudeAiOauth\":{\"accessToken\":\"tok-1\",\"expiresAt\":4102444800000}}"
+      },
+      "expect": {"token": "tok-1", "why": null, "auth": false}
+    },
+    {
+      "name": "token: no expiry",
+      "input": {"do": "token", "raw": "{\"claudeAiOauth\":{\"accessToken\":\"tok-2\"}}"},
+      "expect": {"token": "tok-2", "why": null, "auth": false}
+    },
+    {
+      "name": "token: expired",
+      "input": {"do": "token", "raw": "{\"claudeAiOauth\":{\"accessToken\":\"tok-3\",\"expiresAt\":1}}"},
+      "expect": {
+        "token": null,
+        "why": "the login expired - Claude Code renews it when it next runs",
+        "auth": true
+      }
+    },
+    {
+      "name": "token: no oauth block",
+      "input": {"do": "token", "raw": "{\"other\":{}}"},
+      "expect": {"token": null, "why": "no Claude login found", "auth": false}
+    },
+    {
+      "name": "token: an empty token",
+      "input": {"do": "token", "raw": "{\"claudeAiOauth\":{\"accessToken\":\"\"}}"},
+      "expect": {"token": null, "why": "no Claude login found", "auth": false}
+    },
+    {
+      "name": "token: not JSON",
+      "input": {"do": "token", "raw": "nope"},
+      "expect": {"token": null, "why": "no Claude login found", "auth": false}
+    },
+    {
+      "name": "token: no file",
+      "input": {"do": "token", "raw": null},
+      "expect": {"token": null, "why": "no Claude login found", "auth": false}
+    },
+    {
+      "name": "copilot: premium only: the others unlimited or not in the plan",
+      "input": {
+        "do": "copilot",
+        "exit": 0,
+        "out": "{\"quota_reset_date\":\"2026-11-01\",\"quota_snapshots\":{\"premium_interactions\":{\"entitlement\":300,\"percent_remaining\":87.5,\"unlimited\":false},\"chat\":{\"unlimited\":true,\"entitlement\":0,\"percent_remaining\":100},\"completions\":{\"entitlement\":0,\"percent_remaining\":100}}}",
+        "err": ""
+      },
+      "expect": {
+        "ok": true,
+        "windows": [
+          {
+            "label": "premium",
+            "percent": 12.5,
+            "resetsAt": "2026-11-01T00:00:00.0000000Z",
+            "severity": ""
+          }
+        ],
+        "why": null,
+        "quiet": false
+      }
+    },
+    {
+      "name": "copilot: all three, premium first, never under 0",
+      "input": {
+        "do": "copilot",
+        "exit": 0,
+        "out": "{\"quota_reset_date\":\"2026-11-01\",\"quota_snapshots\":{\"completions\":{\"entitlement\":2000,\"percent_remaining\":40},\"chat\":{\"entitlement\":50,\"percent_remaining\":0.1},\"premium_interactions\":{\"entitlement\":300,\"percent_remaining\":120}}}",
+        "err": ""
+      },
+      "expect": {
+        "ok": true,
+        "windows": [
+          {
+            "label": "premium",
+            "percent": 0,
+            "resetsAt": "2026-11-01T00:00:00.0000000Z",
+            "severity": ""
+          },
+          {
+            "label": "chat",
+            "percent": 99.9,
+            "resetsAt": "2026-11-01T00:00:00.0000000Z",
+            "severity": ""
+          },
+          {
+            "label": "code",
+            "percent": 60,
+            "resetsAt": "2026-11-01T00:00:00.0000000Z",
+            "severity": ""
+          }
+        ],
+        "why": null,
+        "quiet": false
+      }
+    },
+    {
+      "name": "copilot: a quota with no reset date",
+      "input": {
+        "do": "copilot",
+        "exit": 0,
+        "out": "{\"quota_snapshots\":{\"chat\":{\"entitlement\":50,\"percent_remaining\":50}}}",
+        "err": ""
+      },
+      "expect": {
+        "ok": true,
+        "windows": [{"label": "chat", "percent": 50, "resetsAt": null, "severity": ""}],
+        "why": null,
+        "quiet": false
+      }
+    },
+    {
+      "name": "copilot: no quota in the answer",
+      "input": {"do": "copilot", "exit": 0, "out": "{}", "err": ""},
+      "expect": {"ok": false, "windows": [], "why": "no Copilot quota in the answer", "quiet": true}
+    },
+    {
+      "name": "copilot: an answer that is no JSON",
+      "input": {"do": "copilot", "exit": 0, "out": "not json", "err": ""},
+      "expect": {"ok": false, "windows": [], "why": "no Copilot quota in the answer", "quiet": true}
+    },
+    {
+      "name": "copilot: not logged in",
+      "input": {
+        "do": "copilot",
+        "exit": 1,
+        "out": "",
+        "err": "To get started with GitHub CLI, please run:  gh auth login\n"
+      },
+      "expect": {
+        "ok": false,
+        "windows": [],
+        "why": "gh: To get started with GitHub CLI, please run:  gh auth login",
+        "quiet": true
+      }
+    },
+    {
+      "name": "copilot: no Copilot on the account",
+      "input": {"do": "copilot", "exit": 1, "out": "", "err": "gh: Not Found (HTTP 404)\n"},
+      "expect": {"ok": false, "windows": [], "why": "gh: gh: Not Found (HTTP 404)", "quiet": true}
+    },
+    {
+      "name": "copilot: unauthorized",
+      "input": {"do": "copilot", "exit": 1, "out": "", "err": "gh: Bad credentials (HTTP 401)\n"},
+      "expect": {"ok": false, "windows": [], "why": "gh: gh: Bad credentials (HTTP 401)", "quiet": true}
+    },
+    {
+      "name": "copilot: a failure that is news",
+      "input": {"do": "copilot", "exit": 4, "out": "", "err": "\n  \ngh: Server Error (HTTP 500)\nmore\n"},
+      "expect": {"ok": false, "windows": [], "why": "gh: gh: Server Error (HTTP 500)", "quiet": false}
+    },
+    {
+      "name": "copilot: a failure whose line ends CRLF",
+      "input": {"do": "copilot", "exit": 1, "out": "", "err": "connection reset\r\nnext\r\n"},
+      "expect": {"ok": false, "windows": [], "why": "gh: connection reset\r", "quiet": false}
+    },
+    {
+      "name": "copilot: a failure that says nothing",
+      "input": {"do": "copilot", "exit": 2, "out": "", "err": ""},
+      "expect": {"ok": false, "windows": [], "why": "gh: ", "quiet": false}
+    },
+    {
+      "name": "codex: both windows and the plan",
+      "input": {
+        "do": "codex",
+        "why": null,
+        "result": {
+          "rateLimits": {
+            "primary": {"usedPercent": 12.5, "windowDurationMins": 300, "resetsAt": 1792476000},
+            "secondary": {"usedPercent": 40, "windowDurationMins": 10080, "resetsAt": 1792800000},
+            "planType": "plus"
+          }
+        },
+        "error": null
+      },
+      "expect": {
+        "ok": true,
+        "windows": [
+          {
+            "label": "5h",
+            "percent": 12.5,
+            "resetsAt": "2026-10-20T06:00:00.0000000Z",
+            "severity": ""
+          },
+          {
+            "label": "week",
+            "percent": 40,
+            "resetsAt": "2026-10-24T00:00:00.0000000Z",
+            "severity": ""
+          }
+        ],
+        "planType": "plus",
+        "why": null,
+        "quiet": false
+      }
+    },
+    {
+      "name": "codex: the per-limit view stands in for an empty one",
+      "input": {
+        "do": "codex",
+        "why": null,
+        "result": {
+          "rateLimits": {"primary": null},
+          "rateLimitsByLimitId": {
+            "codex": {
+              "primary": {"used_percent": 7, "window_minutes": 43200, "resets_at": 1794000000},
+              "planType": "free"
+            }
+          }
+        },
+        "error": null
+      },
+      "expect": {
+        "ok": true,
+        "windows": [
+          {
+            "label": "month",
+            "percent": 7,
+            "resetsAt": "2026-11-06T21:20:00.0000000Z",
+            "severity": ""
+          }
+        ],
+        "planType": "free",
+        "why": null,
+        "quiet": false
+      }
+    },
+    {
+      "name": "codex: no plan named",
+      "input": {
+        "do": "codex",
+        "why": null,
+        "result": {"rateLimits": {"primary": {"usedPercent": 1}}},
+        "error": null
+      },
+      "expect": {
+        "ok": true,
+        "windows": [{"label": "5h", "percent": 1, "resetsAt": null, "severity": ""}],
+        "planType": null,
+        "why": null,
+        "quiet": false
+      }
+    },
+    {
+      "name": "codex: no window in the answer",
+      "input": {
+        "do": "codex",
+        "why": null,
+        "result": {"rateLimits": {"primary": {"resetsAt": 1792476000}}},
+        "error": null
+      },
+      "expect": {
+        "ok": false,
+        "windows": [],
+        "planType": null,
+        "why": "codex app-server: no window in its answer",
+        "quiet": false
+      }
+    },
+    {
+      "name": "codex: a reply with no result",
+      "input": {"do": "codex", "why": null, "result": null, "error": null},
+      "expect": {
+        "ok": false,
+        "windows": [],
+        "planType": null,
+        "why": "codex app-server: no window in its answer",
+        "quiet": false
+      }
+    },
+    {
+      "name": "codex: the server's error",
+      "input": {"do": "codex", "why": null, "result": null, "error": "not signed in"},
+      "expect": {
+        "ok": false,
+        "windows": [],
+        "planType": null,
+        "why": "codex app-server: not signed in",
+        "quiet": false
+      }
+    },
+    {
+      "name": "codex: a timeout",
+      "input": {"do": "codex", "why": "timed out", "result": null, "error": null},
+      "expect": {
+        "ok": false,
+        "windows": [],
+        "planType": null,
+        "why": "codex app-server: timed out",
+        "quiet": false
+      }
+    },
+    {
+      "name": "codex: the server exited",
+      "input": {"do": "codex", "why": "exited", "result": null, "error": null},
+      "expect": {
+        "ok": false,
+        "windows": [],
+        "planType": null,
+        "why": "codex app-server: exited",
+        "quiet": false
+      }
+    },
+    {
+      "name": "codex: no codex is quiet",
+      "input": {"do": "codex", "why": "no codex CLI", "result": null, "error": null},
+      "expect": {
+        "ok": false,
+        "windows": [],
+        "planType": null,
+        "why": "codex app-server: no codex CLI",
+        "quiet": true
+      }
+    },
+    {
+      "name": "codex: no Codex home is quiet",
+      "input": {
+        "do": "codex",
+        "why": "no Codex home at C:\\Users\\nv\\.codex",
+        "result": null,
+        "error": null
+      },
+      "expect": {
+        "ok": false,
+        "windows": [],
+        "planType": null,
+        "why": "codex app-server: no Codex home at C:\\Users\\nv\\.codex",
+        "quiet": true
+      }
+    },
+    {
+      "name": "codex: a codex older than the floor is quiet",
+      "input": {"do": "codex", "why": "codex 0.100.0 is older than 0.159.0", "result": null, "error": null},
+      "expect": {
+        "ok": false,
+        "windows": [],
+        "planType": null,
+        "why": "codex app-server: codex 0.100.0 is older than 0.159.0",
+        "quiet": true
+      }
+    },
+    {
+      "name": "codex: a start that failed is news",
+      "input": {"do": "codex", "why": "did not start: access denied", "result": null, "error": null},
+      "expect": {
+        "ok": false,
+        "windows": [],
+        "planType": null,
+        "why": "codex app-server: did not start: access denied",
+        "quiet": false
+      }
+    },
+    {
+      "name": "codex: initialize refused",
+      "input": {"do": "codex", "why": "initialize: boom", "result": null, "error": null},
+      "expect": {
+        "ok": false,
+        "windows": [],
+        "planType": null,
+        "why": "codex app-server: initialize: boom",
+        "quiet": false
+      }
+    },
+    {
+      "name": "antigravity: the weekly bucket, used = 100 - 100 x the fraction, a reset to the minute",
+      "input": {
+        "do": "antigravity",
+        "exit": 0,
+        "out": "{\"command\":{\"data\":{\"groups\":[{\"buckets\":[{\"id\":\"b\",\"window\":\"weekly\",\"remaining_fraction\":0.9072815775871277,\"reset_time\":\"2026-12-24T08:12:24Z\"}]}]}},\"status\":\"SUCCESS\"}",
+        "err": ""
+      },
+      "expect": {
+        "ok": true,
+        "windows": [
+          {
+            "label": "week",
+            "percent": 9.271842241287231,
+            "resetsAt": "2026-12-24T08:12:00.0000000Z",
+            "severity": ""
+          }
+        ],
+        "why": null,
+        "quiet": false
+      }
+    },
+    {
+      "name": "antigravity: a reset of 36 s rounds up to the next minute",
+      "input": {
+        "do": "antigravity",
+        "exit": 0,
+        "out": "{\"command\":{\"data\":{\"groups\":[{\"buckets\":[{\"id\":\"b\",\"window\":\"weekly\",\"remaining_fraction\":0.5,\"reset_time\":\"2026-12-24T08:12:36Z\"}]}]}},\"status\":\"SUCCESS\"}",
+        "err": ""
+      },
+      "expect": {
+        "ok": true,
+        "windows": [
+          {
+            "label": "week",
+            "percent": 50,
+            "resetsAt": "2026-12-24T08:13:00.0000000Z",
+            "severity": ""
+          }
+        ],
+        "why": null,
+        "quiet": false
+      }
+    },
+    {
+      "name": "antigravity: a bucket at 0 is 100 used, one at 1.0 is none",
+      "input": {
+        "do": "antigravity",
+        "exit": 0,
+        "out": "{\"command\":{\"data\":{\"groups\":[{\"buckets\":[{\"id\":\"b\",\"window\":\"weekly\",\"remaining_fraction\":0,\"reset_time\":\"2026-12-24T08:12:24Z\"},{\"id\":\"b\",\"window\":\"weekly\",\"remaining_fraction\":1.0,\"reset_time\":\"2026-12-25T00:00:00Z\"}]}]}},\"status\":\"SUCCESS\"}",
+        "err": ""
+      },
+      "expect": {
+        "ok": true,
+        "windows": [
+          {
+            "label": "week",
+            "percent": 100,
+            "resetsAt": "2026-12-24T08:12:00.0000000Z",
+            "severity": ""
+          },
+          {
+            "label": "week",
+            "percent": 0,
+            "resetsAt": "2026-12-25T00:00:00.0000000Z",
+            "severity": ""
+          }
+        ],
+        "why": null,
+        "quiet": false
+      }
+    },
+    {
+      "name": "antigravity: a fraction above 1 is never under 0",
+      "input": {
+        "do": "antigravity",
+        "exit": 0,
+        "out": "{\"command\":{\"data\":{\"groups\":[{\"buckets\":[{\"id\":\"b\",\"window\":\"weekly\",\"remaining_fraction\":1.5,\"reset_time\":\"2026-12-24T08:12:24Z\"}]}]}},\"status\":\"SUCCESS\"}",
+        "err": ""
+      },
+      "expect": {
+        "ok": true,
+        "windows": [
+          {
+            "label": "week",
+            "percent": 0,
+            "resetsAt": "2026-12-24T08:12:00.0000000Z",
+            "severity": ""
+          }
+        ],
+        "why": null,
+        "quiet": false
+      }
+    },
+    {
+      "name": "antigravity: a small remainder keeps its fraction",
+      "input": {
+        "do": "antigravity",
+        "exit": 0,
+        "out": "{\"command\":{\"data\":{\"groups\":[{\"buckets\":[{\"id\":\"b\",\"window\":\"weekly\",\"remaining_fraction\":0.001,\"reset_time\":\"2026-12-24T08:12:24Z\"}]}]}},\"status\":\"SUCCESS\"}",
+        "err": ""
+      },
+      "expect": {
+        "ok": true,
+        "windows": [
+          {
+            "label": "week",
+            "percent": 99.9,
+            "resetsAt": "2026-12-24T08:12:00.0000000Z",
+            "severity": ""
+          }
+        ],
+        "why": null,
+        "quiet": false
+      }
+    },
+    {
+      "name": "antigravity: two groups of two buckets, only the weekly ones kept in order",
+      "input": {
+        "do": "antigravity",
+        "exit": 0,
+        "out": "{\"command\":{\"data\":{\"groups\":[{\"buckets\":[{\"id\":\"b\",\"window\":\"weekly\",\"remaining_fraction\":0.25,\"reset_time\":\"2026-12-24T08:12:24Z\"},{\"id\":\"b\",\"window\":\"daily\",\"remaining_fraction\":0.1,\"reset_time\":\"2026-12-20T00:00:00Z\"}]},{\"buckets\":[{\"id\":\"b\",\"window\":\"daily\",\"remaining_fraction\":0.9,\"reset_time\":\"2026-12-20T00:00:00Z\"},{\"id\":\"b\",\"window\":\"weekly\",\"remaining_fraction\":0.75,\"reset_time\":\"2026-12-26T00:00:00Z\"}]}]}},\"status\":\"SUCCESS\"}",
+        "err": ""
+      },
+      "expect": {
+        "ok": true,
+        "windows": [
+          {
+            "label": "week",
+            "percent": 75,
+            "resetsAt": "2026-12-24T08:12:00.0000000Z",
+            "severity": ""
+          },
+          {
+            "label": "week",
+            "percent": 25,
+            "resetsAt": "2026-12-26T00:00:00.0000000Z",
+            "severity": ""
+          }
+        ],
+        "why": null,
+        "quiet": false
+      }
+    },
+    {
+      "name": "antigravity: a window that is not weekly is no window",
+      "input": {
+        "do": "antigravity",
+        "exit": 0,
+        "out": "{\"command\":{\"data\":{\"groups\":[{\"buckets\":[{\"id\":\"b\",\"window\":\"daily\",\"remaining_fraction\":0.5,\"reset_time\":\"2026-12-24T08:12:24Z\"}]}]}},\"status\":\"SUCCESS\"}",
+        "err": ""
+      },
+      "expect": {"ok": false, "windows": [], "why": "no usage in its answer", "quiet": false}
+    },
+    {
+      "name": "antigravity: the window word is exact",
+      "input": {
+        "do": "antigravity",
+        "exit": 0,
+        "out": "{\"command\":{\"data\":{\"groups\":[{\"buckets\":[{\"id\":\"b\",\"window\":\"Weekly\",\"remaining_fraction\":0.5,\"reset_time\":\"2026-12-24T08:12:24Z\"}]}]}},\"status\":\"SUCCESS\"}",
+        "err": ""
+      },
+      "expect": {"ok": false, "windows": [], "why": "no usage in its answer", "quiet": false}
+    },
+    {
+      "name": "antigravity: a bucket with no fraction is skipped",
+      "input": {
+        "do": "antigravity",
+        "exit": 0,
+        "out": "{\"command\":{\"data\":{\"groups\":[{\"buckets\":[{\"window\":\"weekly\",\"reset_time\":\"2026-12-24T08:12:24Z\"},{\"id\":\"b\",\"window\":\"weekly\",\"remaining_fraction\":0.5,\"reset_time\":\"2026-12-24T08:12:24Z\"}]}]}},\"status\":\"SUCCESS\"}",
+        "err": ""
+      },
+      "expect": {
+        "ok": true,
+        "windows": [
+          {
+            "label": "week",
+            "percent": 50,
+            "resetsAt": "2026-12-24T08:12:00.0000000Z",
+            "severity": ""
+          }
+        ],
+        "why": null,
+        "quiet": false
+      }
+    },
+    {
+      "name": "antigravity: a fraction as text is read",
+      "input": {
+        "do": "antigravity",
+        "exit": 0,
+        "out": "{\"command\":{\"data\":{\"groups\":[{\"buckets\":[{\"id\":\"b\",\"window\":\"weekly\",\"remaining_fraction\":\"0.5\",\"reset_time\":\"2026-12-24T08:12:24Z\"}]}]}},\"status\":\"SUCCESS\"}",
+        "err": ""
+      },
+      "expect": {
+        "ok": true,
+        "windows": [
+          {
+            "label": "week",
+            "percent": 50,
+            "resetsAt": "2026-12-24T08:12:00.0000000Z",
+            "severity": ""
+          }
+        ],
+        "why": null,
+        "quiet": false
+      }
+    },
+    {
+      "name": "antigravity: a fraction as text with spaces is read",
+      "input": {
+        "do": "antigravity",
+        "exit": 0,
+        "out": "{\"command\":{\"data\":{\"groups\":[{\"buckets\":[{\"id\":\"b\",\"window\":\"weekly\",\"remaining_fraction\":\" 0.5 \",\"reset_time\":\"2026-12-24T08:12:24Z\"}]}]}},\"status\":\"SUCCESS\"}",
+        "err": ""
+      },
+      "expect": {
+        "ok": true,
+        "windows": [
+          {
+            "label": "week",
+            "percent": 50,
+            "resetsAt": "2026-12-24T08:12:00.0000000Z",
+            "severity": ""
+          }
+        ],
+        "why": null,
+        "quiet": false
+      }
+    },
+    {
+      "name": "antigravity: an empty text for a fraction fails the whole answer",
+      "input": {
+        "do": "antigravity",
+        "exit": 0,
+        "out": "{\"command\":{\"data\":{\"groups\":[{\"buckets\":[{\"id\":\"b\",\"window\":\"weekly\",\"remaining_fraction\":\"\",\"reset_time\":\"2026-12-24T08:12:24Z\"}]}]}},\"status\":\"SUCCESS\"}",
+        "err": ""
+      },
+      "expect": {"ok": false, "windows": [], "why": "no usage in its answer", "quiet": false}
+    },
+    {
+      "name": "antigravity: a fraction that is no number fails the whole answer",
+      "input": {
+        "do": "antigravity",
+        "exit": 0,
+        "out": "{\"command\":{\"data\":{\"groups\":[{\"buckets\":[{\"id\":\"b\",\"window\":\"weekly\",\"remaining_fraction\":\"abc\",\"reset_time\":\"2026-12-24T08:12:24Z\"}]}]}},\"status\":\"SUCCESS\"}",
+        "err": ""
+      },
+      "expect": {"ok": false, "windows": [], "why": "no usage in its answer", "quiet": false}
+    },
+    {
+      "name": "antigravity: a fraction of NaN fails the whole answer",
+      "input": {
+        "do": "antigravity",
+        "exit": 0,
+        "out": "{\"command\":{\"data\":{\"groups\":[{\"buckets\":[{\"id\":\"b\",\"window\":\"weekly\",\"remaining_fraction\":\"NaN\",\"reset_time\":\"2026-12-24T08:12:24Z\"}]}]}},\"status\":\"SUCCESS\"}",
+        "err": ""
+      },
+      "expect": {"ok": false, "windows": [], "why": "no usage in its answer", "quiet": false}
+    },
+    {
+      "name": "antigravity: a fraction of Infinity fails the whole answer",
+      "input": {
+        "do": "antigravity",
+        "exit": 0,
+        "out": "{\"command\":{\"data\":{\"groups\":[{\"buckets\":[{\"id\":\"b\",\"window\":\"weekly\",\"remaining_fraction\":\"Infinity\",\"reset_time\":\"2026-12-24T08:12:24Z\"}]}]}},\"status\":\"SUCCESS\"}",
+        "err": ""
+      },
+      "expect": {"ok": false, "windows": [], "why": "no usage in its answer", "quiet": false}
+    },
+    {
+      "name": "antigravity: a boolean for a fraction fails the whole answer",
+      "input": {
+        "do": "antigravity",
+        "exit": 0,
+        "out": "{\"command\":{\"data\":{\"groups\":[{\"buckets\":[{\"id\":\"b\",\"window\":\"weekly\",\"remaining_fraction\":true,\"reset_time\":\"2026-12-24T08:12:24Z\"}]}]}},\"status\":\"SUCCESS\"}",
+        "err": ""
+      },
+      "expect": {"ok": false, "windows": [], "why": "no usage in its answer", "quiet": false}
+    },
+    {
+      "name": "antigravity: a null fraction is skipped",
+      "input": {
+        "do": "antigravity",
+        "exit": 0,
+        "out": "{\"command\":{\"data\":{\"groups\":[{\"buckets\":[{\"id\":\"b\",\"window\":\"weekly\",\"remaining_fraction\":null,\"reset_time\":\"2026-12-24T08:12:24Z\"},{\"id\":\"b\",\"window\":\"weekly\",\"remaining_fraction\":0.5,\"reset_time\":\"2026-12-24T08:12:24Z\"}]}]}},\"status\":\"SUCCESS\"}",
+        "err": ""
+      },
+      "expect": {
+        "ok": true,
+        "windows": [
+          {
+            "label": "week",
+            "percent": 50,
+            "resetsAt": "2026-12-24T08:12:00.0000000Z",
+            "severity": ""
+          }
+        ],
+        "why": null,
+        "quiet": false
+      }
+    },
+    {
+      "name": "antigravity: a fraction in exponent form",
+      "input": {
+        "do": "antigravity",
+        "exit": 0,
+        "out": "{\"command\":{\"data\":{\"groups\":[{\"buckets\":[{\"id\":\"b\",\"window\":\"weekly\",\"remaining_fraction\":1e-5,\"reset_time\":\"2026-12-24T08:12:24Z\"}]}]}},\"status\":\"SUCCESS\"}",
+        "err": ""
+      },
+      "expect": {
+        "ok": true,
+        "windows": [
+          {
+            "label": "week",
+            "percent": 99.999,
+            "resetsAt": "2026-12-24T08:12:00.0000000Z",
+            "severity": ""
+          }
+        ],
+        "why": null,
+        "quiet": false
+      }
+    },
+    {
+      "name": "antigravity: a reset with an offset",
+      "input": {
+        "do": "antigravity",
+        "exit": 0,
+        "out": "{\"command\":{\"data\":{\"groups\":[{\"buckets\":[{\"id\":\"b\",\"window\":\"weekly\",\"remaining_fraction\":0.5,\"reset_time\":\"2026-12-24T17:12:24+09:00\"}]}]}},\"status\":\"SUCCESS\"}",
+        "err": ""
+      },
+      "expect": {
+        "ok": true,
+        "windows": [
+          {
+            "label": "week",
+            "percent": 50,
+            "resetsAt": "2026-12-24T08:12:00.0000000Z",
+            "severity": ""
+          }
+        ],
+        "why": null,
+        "quiet": false
+      }
+    },
+    {
+      "name": "antigravity: a reset with no zone",
+      "input": {
+        "do": "antigravity",
+        "exit": 0,
+        "out": "{\"command\":{\"data\":{\"groups\":[{\"buckets\":[{\"id\":\"b\",\"window\":\"weekly\",\"remaining_fraction\":0.5,\"reset_time\":\"2026-12-24T08:12:24\"}]}]}},\"status\":\"SUCCESS\"}",
+        "err": ""
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "ok": true,
+          "windows": [
+            {
+              "label": "week",
+              "percent": 50,
+              "resetsAt": "2026-12-24T08:12:00.0000000Z",
+              "severity": ""
+            }
+          ],
+          "why": null,
+          "quiet": false
+        },
+        "Core": {
+          "ok": true,
+          "windows": [
+            {
+              "label": "week",
+              "percent": 50,
+              "resetsAt": "2026-12-23T23:12:00.0000000Z",
+              "severity": ""
+            }
+          ],
+          "why": null,
+          "quiet": false
+        }
+      }
+    },
+    {
+      "name": "antigravity: a reset that is a number",
+      "input": {
+        "do": "antigravity",
+        "exit": 0,
+        "out": "{\"command\":{\"data\":{\"groups\":[{\"buckets\":[{\"window\":\"weekly\",\"remaining_fraction\":0.5,\"reset_time\":1798099944}]}]}},\"status\":\"SUCCESS\"}",
+        "err": ""
+      },
+      "expect": {
+        "ok": true,
+        "windows": [{"label": "week", "percent": 50, "resetsAt": null, "severity": ""}],
+        "why": null,
+        "quiet": false
+      }
+    },
+    {
+      "name": "antigravity: a bucket with no reset time has no reset",
+      "input": {
+        "do": "antigravity",
+        "exit": 0,
+        "out": "{\"command\":{\"data\":{\"groups\":[{\"buckets\":[{\"window\":\"weekly\",\"remaining_fraction\":0.5}]}]}},\"status\":\"SUCCESS\"}",
+        "err": ""
+      },
+      "expect": {
+        "ok": true,
+        "windows": [{"label": "week", "percent": 50, "resetsAt": null, "severity": ""}],
+        "why": null,
+        "quiet": false
+      }
+    },
+    {
+      "name": "antigravity: empty groups",
+      "input": {
+        "do": "antigravity",
+        "exit": 0,
+        "out": "{\"command\":{\"data\":{\"groups\":[]}},\"status\":\"SUCCESS\"}",
+        "err": ""
+      },
+      "expect": {"ok": false, "windows": [], "why": "no usage in its answer", "quiet": false}
+    },
+    {
+      "name": "antigravity: a group with no buckets",
+      "input": {
+        "do": "antigravity",
+        "exit": 0,
+        "out": "{\"command\":{\"data\":{\"groups\":[{}]}},\"status\":\"SUCCESS\"}",
+        "err": ""
+      },
+      "expect": {"ok": false, "windows": [], "why": "no usage in its answer", "quiet": false}
+    },
+    {
+      "name": "antigravity: no command in the answer",
+      "input": {"do": "antigravity", "exit": 0, "out": "{\"status\":\"SUCCESS\"}", "err": ""},
+      "expect": {"ok": false, "windows": [], "why": "no usage in its answer", "quiet": false}
+    },
+    {
+      "name": "antigravity: a status that is not SUCCESS",
+      "input": {
+        "do": "antigravity",
+        "exit": 0,
+        "out": "{\"command\":{\"data\":{\"groups\":[{\"buckets\":[{\"id\":\"b\",\"window\":\"weekly\",\"remaining_fraction\":0.5,\"reset_time\":\"2026-12-24T08:12:24Z\"}]}]}},\"status\":\"ERROR\"}",
+        "err": ""
+      },
+      "expect": {"ok": false, "windows": [], "why": "no usage in its answer", "quiet": false}
+    },
+    {
+      "name": "antigravity: the status word is exact",
+      "input": {
+        "do": "antigravity",
+        "exit": 0,
+        "out": "{\"command\":{\"data\":{\"groups\":[{\"buckets\":[{\"id\":\"b\",\"window\":\"weekly\",\"remaining_fraction\":0.5,\"reset_time\":\"2026-12-24T08:12:24Z\"}]}]}},\"status\":\"success\"}",
+        "err": ""
+      },
+      "expect": {"ok": false, "windows": [], "why": "no usage in its answer", "quiet": false}
+    },
+    {
+      "name": "antigravity: an answer with no status is read",
+      "input": {
+        "do": "antigravity",
+        "exit": 0,
+        "out": "{\"command\":{\"data\":{\"groups\":[{\"buckets\":[{\"window\":\"weekly\",\"remaining_fraction\":0.5,\"reset_time\":\"2026-12-24T08:12:24Z\"}]}]}}}",
+        "err": ""
+      },
+      "expect": {
+        "ok": true,
+        "windows": [
+          {
+            "label": "week",
+            "percent": 50,
+            "resetsAt": "2026-12-24T08:12:00.0000000Z",
+            "severity": ""
+          }
+        ],
+        "why": null,
+        "quiet": false
+      }
+    },
+    {
+      "name": "antigravity: name, description and conversation_id are never read",
+      "input": {
+        "do": "antigravity",
+        "exit": 0,
+        "out": "{\"command\":{\"data\":{\"groups\":[{\"name\":\"ZZMARK@example.com\",\"description\":\"ZZMARK@example.com\",\"buckets\":[{\"id\":\"b\",\"name\":\"ZZMARK@example.com\",\"description\":\"ZZMARK@example.com\",\"conversation_id\":\"ZZMARK@example.com\",\"window\":\"weekly\",\"remaining_fraction\":0.4,\"reset_time\":\"2026-12-24T08:12:24Z\"}]}]}},\"response\":\"ZZMARK@example.com\",\"status\":\"SUCCESS\"}",
+        "err": ""
+      },
+      "expect": {
+        "ok": true,
+        "windows": [
+          {
+            "label": "week",
+            "percent": 60,
+            "resetsAt": "2026-12-24T08:12:00.0000000Z",
+            "severity": ""
+          }
+        ],
+        "why": null,
+        "quiet": false
+      }
+    },
+    {
+      "name": "antigravity: an answer that is no JSON",
+      "input": {"do": "antigravity", "exit": 0, "out": "not json at all", "err": ""},
+      "expect": {"ok": false, "windows": [], "why": "no usage in its answer", "quiet": false}
+    },
+    {
+      "name": "antigravity: an answer with nothing in it",
+      "input": {"do": "antigravity", "exit": 0, "out": "", "err": ""},
+      "expect": {"ok": false, "windows": [], "why": "no usage in its answer", "quiet": false}
+    },
+    {
+      "name": "antigravity: an empty object",
+      "input": {"do": "antigravity", "exit": 0, "out": "{}", "err": ""},
+      "expect": {"ok": false, "windows": [], "why": "no usage in its answer", "quiet": false}
+    },
+    {
+      "name": "antigravity: a failure, whose stderr holds an email, says only its exit code",
+      "input": {
+        "do": "antigravity",
+        "exit": 1,
+        "out": "",
+        "err": "agy: signed in as ZZMARK@example.com failed at C:\\Users\\ZZMARK\\agy.log\n"
+      },
+      "expect": {"ok": false, "windows": [], "why": "agy exited 1", "quiet": false}
+    },
+    {
+      "name": "antigravity: a failure that says nothing",
+      "input": {"do": "antigravity", "exit": 2, "out": "", "err": ""},
+      "expect": {"ok": false, "windows": [], "why": "agy exited 2", "quiet": false}
+    },
+    {
+      "name": "antigravity: a failure that still printed usage",
+      "input": {
+        "do": "antigravity",
+        "exit": 3,
+        "out": "{\"command\":{\"data\":{\"groups\":[{\"buckets\":[{\"id\":\"b\",\"window\":\"weekly\",\"remaining_fraction\":0.9072815775871277,\"reset_time\":\"2026-12-24T08:12:24Z\"}]}]}},\"status\":\"SUCCESS\"}",
+        "err": ""
+      },
+      "expect": {"ok": false, "windows": [], "why": "agy exited 3", "quiet": false}
+    },
+    {
+      "name": "antigravity: no agy at all is quiet",
+      "input": {"do": "antigravity", "exit": null, "out": "", "err": ""},
+      "expect": {"ok": false, "windows": [], "why": "no agy CLI", "quiet": true}
+    }
+  ]
+}

@@ -1,0 +1,2374 @@
+{
+  "about": "The desk device's cards message (docs/desk-device-spec.md 8.3): the permit requests with their sent and job files, and the ask requests, in; the message out. What is no card (no sent.json, declined, a digest that differs, a job not running the run, answered, withdrawn, timed out, past until, a dead hook), btn from deviceKey true alone, part, the caps and the order.",
+  "cases": [
+    {
+      "name": "nothing",
+      "input": {
+        "now": 1797415200000,
+        "jobs": [
+          {
+            "id": "20261216-101500-4f0c",
+            "job": {
+              "id": "20261216-101500-4f0c",
+              "seq": 12,
+              "title": "Fix the login redirect",
+              "cwd": "C:\\work\\web-app",
+              "state": "running",
+              "runId": "runrunrun2"
+            }
+          }
+        ],
+        "permit": [],
+        "ask": [],
+        "rows": [{"sessionId": "4f0c2a11-1111-2222-3333-444455556666", "title": "Fix the login redirect"}]
+      },
+      "expect": {"t": "cards", "permit": [], "ask": []}
+    },
+    {
+      "name": "a permit and an ask",
+      "input": {
+        "now": 1797415200000,
+        "jobs": [
+          {
+            "id": "20261216-101500-4f0c",
+            "job": {
+              "id": "20261216-101500-4f0c",
+              "seq": 12,
+              "title": "Fix the login redirect",
+              "cwd": "C:\\work\\web-app",
+              "state": "running",
+              "runId": "runrunrun2"
+            }
+          }
+        ],
+        "permit": [
+          {
+            "job": "20261216-101500-4f0c",
+            "rid": "abcdefghij",
+            "req": {
+              "v": 1,
+              "rid": "abcdefghij",
+              "run": "runrunrun2",
+              "tool": "Bash",
+              "inputRaw": "{\"command\":\"npm test\",\"description\":\"run the unit tests\"}",
+              "digest": "Hp9Y0-JdiOat21Mmu5ztPQ",
+              "until": "2026-12-16T11:00:00.0000000Z",
+              "deviceKey": true
+            },
+            "sent": {
+              "v": 1,
+              "rid": "abcdefghij",
+              "aid": "klmnopqrst",
+              "until": "2026-12-16T11:00:00.0000000Z"
+            }
+          }
+        ],
+        "ask": [
+          {
+            "rid": "uvwxyz2345",
+            "req": {
+              "v": 1,
+              "rid": "uvwxyz2345",
+              "qh": "qhqhqhqhqhqhqhqhqhqhqh",
+              "state": "open",
+              "lock": true,
+              "deviceKey": true,
+              "session": "4f0c2a11-1111-2222-3333-444455556666",
+              "until": "2026-12-16T12:00:00.0000000Z",
+              "questionsRaw": "[{\"header\":\"Branch\",\"question\":\"Which branch?\",\"multiSelect\":false,\"options\":[{\"label\":\"main\",\"description\":\"the default\"},{\"label\":\"release\"}]}]"
+            },
+            "held": true
+          }
+        ],
+        "rows": [{"sessionId": "4f0c2a11-1111-2222-3333-444455556666", "title": "Fix the login redirect"}]
+      },
+      "expect": {
+        "t": "cards",
+        "permit": [
+          {
+            "rid": "abcdefghij",
+            "job": "20261216-101500-4f0c",
+            "aid": "klmnopqrst",
+            "tool": "Bash",
+            "what": "npm test",
+            "about": "run the unit tests",
+            "folder": "web-app",
+            "chat": "Fix the login redirect",
+            "n": 12,
+            "h": "Hp9Y0-JdiOat21Mmu5ztPQ",
+            "until": 1797418800000,
+            "part": false,
+            "btn": true
+          }
+        ],
+        "ask": [
+          {
+            "rid": "uvwxyz2345",
+            "qh": "qhqhqhqhqhqhqhqhqhqhqh",
+            "sid8": "4f0c2a11",
+            "until": 1797422400000,
+            "btn": true,
+            "chat": "Fix the login redirect",
+            "why": "",
+            "q": [
+              {
+                "head": "Branch",
+                "text": "Which branch?",
+                "multi": false,
+                "o": [{"l": "main", "d": "the default"}, {"l": "release", "d": ""}]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "permit: no sent.json",
+      "input": {
+        "now": 1797415200000,
+        "jobs": [
+          {
+            "id": "20261216-101500-4f0c",
+            "job": {
+              "id": "20261216-101500-4f0c",
+              "seq": 12,
+              "title": "Fix the login redirect",
+              "cwd": "C:\\work\\web-app",
+              "state": "running",
+              "runId": "runrunrun2"
+            }
+          }
+        ],
+        "permit": [
+          {
+            "job": "20261216-101500-4f0c",
+            "rid": "abcdefghij",
+            "req": {
+              "v": 1,
+              "rid": "abcdefghij",
+              "run": "runrunrun2",
+              "tool": "Bash",
+              "inputRaw": "{\"command\":\"npm test\",\"description\":\"run the unit tests\"}",
+              "digest": "Hp9Y0-JdiOat21Mmu5ztPQ",
+              "until": "2026-12-16T11:00:00.0000000Z",
+              "deviceKey": true
+            },
+            "sent": null
+          }
+        ],
+        "ask": [],
+        "rows": [{"sessionId": "4f0c2a11-1111-2222-3333-444455556666", "title": "Fix the login redirect"}]
+      },
+      "expect": {"t": "cards", "permit": [], "ask": []}
+    },
+    {
+      "name": "permit: declined",
+      "input": {
+        "now": 1797415200000,
+        "jobs": [
+          {
+            "id": "20261216-101500-4f0c",
+            "job": {
+              "id": "20261216-101500-4f0c",
+              "seq": 12,
+              "title": "Fix the login redirect",
+              "cwd": "C:\\work\\web-app",
+              "state": "running",
+              "runId": "runrunrun2"
+            }
+          }
+        ],
+        "permit": [
+          {
+            "job": "20261216-101500-4f0c",
+            "rid": "abcdefghij",
+            "req": {
+              "v": 1,
+              "rid": "abcdefghij",
+              "run": "runrunrun2",
+              "tool": "Bash",
+              "inputRaw": "{\"command\":\"npm test\",\"description\":\"run the unit tests\"}",
+              "digest": "Hp9Y0-JdiOat21Mmu5ztPQ",
+              "until": "2026-12-16T11:00:00.0000000Z",
+              "deviceKey": true
+            },
+            "sent": {
+              "v": 1,
+              "rid": "abcdefghij",
+              "aid": "klmnopqrst",
+              "until": "2026-12-16T11:00:00.0000000Z",
+              "declined": "cap"
+            }
+          }
+        ],
+        "ask": [],
+        "rows": [{"sessionId": "4f0c2a11-1111-2222-3333-444455556666", "title": "Fix the login redirect"}]
+      },
+      "expect": {"t": "cards", "permit": [], "ask": []}
+    },
+    {
+      "name": "permit: the digest differs",
+      "input": {
+        "now": 1797415200000,
+        "jobs": [
+          {
+            "id": "20261216-101500-4f0c",
+            "job": {
+              "id": "20261216-101500-4f0c",
+              "seq": 12,
+              "title": "Fix the login redirect",
+              "cwd": "C:\\work\\web-app",
+              "state": "running",
+              "runId": "runrunrun2"
+            }
+          }
+        ],
+        "permit": [
+          {
+            "job": "20261216-101500-4f0c",
+            "rid": "abcdefghij",
+            "req": {
+              "v": 1,
+              "rid": "abcdefghij",
+              "run": "runrunrun2",
+              "tool": "Bash",
+              "inputRaw": "{\"command\":\"npm test\",\"description\":\"run the unit tests\"}",
+              "digest": "AAAAAAAAAAAAAAAAAAAAAA",
+              "until": "2026-12-16T11:00:00.0000000Z",
+              "deviceKey": true
+            },
+            "sent": {
+              "v": 1,
+              "rid": "abcdefghij",
+              "aid": "klmnopqrst",
+              "until": "2026-12-16T11:00:00.0000000Z"
+            }
+          }
+        ],
+        "ask": [],
+        "rows": [{"sessionId": "4f0c2a11-1111-2222-3333-444455556666", "title": "Fix the login redirect"}]
+      },
+      "expect": {"t": "cards", "permit": [], "ask": []}
+    },
+    {
+      "name": "permit: the job waits",
+      "input": {
+        "now": 1797415200000,
+        "jobs": [
+          {
+            "id": "20261216-101500-4f0c",
+            "job": {
+              "id": "20261216-101500-4f0c",
+              "seq": 12,
+              "title": "Fix the login redirect",
+              "cwd": "C:\\work\\web-app",
+              "state": "waiting",
+              "runId": "runrunrun2"
+            }
+          }
+        ],
+        "permit": [
+          {
+            "job": "20261216-101500-4f0c",
+            "rid": "abcdefghij",
+            "req": {
+              "v": 1,
+              "rid": "abcdefghij",
+              "run": "runrunrun2",
+              "tool": "Bash",
+              "inputRaw": "{\"command\":\"npm test\",\"description\":\"run the unit tests\"}",
+              "digest": "Hp9Y0-JdiOat21Mmu5ztPQ",
+              "until": "2026-12-16T11:00:00.0000000Z",
+              "deviceKey": true
+            },
+            "sent": {
+              "v": 1,
+              "rid": "abcdefghij",
+              "aid": "klmnopqrst",
+              "until": "2026-12-16T11:00:00.0000000Z"
+            }
+          }
+        ],
+        "ask": [],
+        "rows": [{"sessionId": "4f0c2a11-1111-2222-3333-444455556666", "title": "Fix the login redirect"}]
+      },
+      "expect": {"t": "cards", "permit": [], "ask": []}
+    },
+    {
+      "name": "permit: the job runs another run",
+      "input": {
+        "now": 1797415200000,
+        "jobs": [
+          {
+            "id": "20261216-101500-4f0c",
+            "job": {
+              "id": "20261216-101500-4f0c",
+              "seq": 12,
+              "title": "Fix the login redirect",
+              "cwd": "C:\\work\\web-app",
+              "state": "running",
+              "runId": "otherother"
+            }
+          }
+        ],
+        "permit": [
+          {
+            "job": "20261216-101500-4f0c",
+            "rid": "abcdefghij",
+            "req": {
+              "v": 1,
+              "rid": "abcdefghij",
+              "run": "runrunrun2",
+              "tool": "Bash",
+              "inputRaw": "{\"command\":\"npm test\",\"description\":\"run the unit tests\"}",
+              "digest": "Hp9Y0-JdiOat21Mmu5ztPQ",
+              "until": "2026-12-16T11:00:00.0000000Z",
+              "deviceKey": true
+            },
+            "sent": {
+              "v": 1,
+              "rid": "abcdefghij",
+              "aid": "klmnopqrst",
+              "until": "2026-12-16T11:00:00.0000000Z"
+            }
+          }
+        ],
+        "ask": [],
+        "rows": [{"sessionId": "4f0c2a11-1111-2222-3333-444455556666", "title": "Fix the login redirect"}]
+      },
+      "expect": {"t": "cards", "permit": [], "ask": []}
+    },
+    {
+      "name": "permit: no job file",
+      "input": {
+        "now": 1797415200000,
+        "jobs": [],
+        "permit": [
+          {
+            "job": "20261216-101500-4f0c",
+            "rid": "abcdefghij",
+            "req": {
+              "v": 1,
+              "rid": "abcdefghij",
+              "run": "runrunrun2",
+              "tool": "Bash",
+              "inputRaw": "{\"command\":\"npm test\",\"description\":\"run the unit tests\"}",
+              "digest": "Hp9Y0-JdiOat21Mmu5ztPQ",
+              "until": "2026-12-16T11:00:00.0000000Z",
+              "deviceKey": true
+            },
+            "sent": {
+              "v": 1,
+              "rid": "abcdefghij",
+              "aid": "klmnopqrst",
+              "until": "2026-12-16T11:00:00.0000000Z"
+            }
+          }
+        ],
+        "ask": [],
+        "rows": [{"sessionId": "4f0c2a11-1111-2222-3333-444455556666", "title": "Fix the login redirect"}]
+      },
+      "expect": {"t": "cards", "permit": [], "ask": []}
+    },
+    {
+      "name": "permit: answered",
+      "input": {
+        "now": 1797415200000,
+        "jobs": [
+          {
+            "id": "20261216-101500-4f0c",
+            "job": {
+              "id": "20261216-101500-4f0c",
+              "seq": 12,
+              "title": "Fix the login redirect",
+              "cwd": "C:\\work\\web-app",
+              "state": "running",
+              "runId": "runrunrun2"
+            }
+          }
+        ],
+        "permit": [
+          {
+            "job": "20261216-101500-4f0c",
+            "rid": "abcdefghij",
+            "req": {
+              "v": 1,
+              "rid": "abcdefghij",
+              "run": "runrunrun2",
+              "tool": "Bash",
+              "inputRaw": "{\"command\":\"npm test\",\"description\":\"run the unit tests\"}",
+              "digest": "Hp9Y0-JdiOat21Mmu5ztPQ",
+              "until": "2026-12-16T11:00:00.0000000Z",
+              "deviceKey": true,
+              "answer": "allowed"
+            },
+            "sent": {
+              "v": 1,
+              "rid": "abcdefghij",
+              "aid": "klmnopqrst",
+              "until": "2026-12-16T11:00:00.0000000Z"
+            }
+          }
+        ],
+        "ask": [],
+        "rows": [{"sessionId": "4f0c2a11-1111-2222-3333-444455556666", "title": "Fix the login redirect"}]
+      },
+      "expect": {"t": "cards", "permit": [], "ask": []}
+    },
+    {
+      "name": "permit: withdrawn",
+      "input": {
+        "now": 1797415200000,
+        "jobs": [
+          {
+            "id": "20261216-101500-4f0c",
+            "job": {
+              "id": "20261216-101500-4f0c",
+              "seq": 12,
+              "title": "Fix the login redirect",
+              "cwd": "C:\\work\\web-app",
+              "state": "running",
+              "runId": "runrunrun2"
+            }
+          }
+        ],
+        "permit": [
+          {
+            "job": "20261216-101500-4f0c",
+            "rid": "abcdefghij",
+            "req": {
+              "v": 1,
+              "rid": "abcdefghij",
+              "run": "runrunrun2",
+              "tool": "Bash",
+              "inputRaw": "{\"command\":\"npm test\",\"description\":\"run the unit tests\"}",
+              "digest": "Hp9Y0-JdiOat21Mmu5ztPQ",
+              "until": "2026-12-16T11:00:00.0000000Z",
+              "deviceKey": true,
+              "withdrawn": true
+            },
+            "sent": {
+              "v": 1,
+              "rid": "abcdefghij",
+              "aid": "klmnopqrst",
+              "until": "2026-12-16T11:00:00.0000000Z"
+            }
+          }
+        ],
+        "ask": [],
+        "rows": [{"sessionId": "4f0c2a11-1111-2222-3333-444455556666", "title": "Fix the login redirect"}]
+      },
+      "expect": {"t": "cards", "permit": [], "ask": []}
+    },
+    {
+      "name": "permit: timed out",
+      "input": {
+        "now": 1797415200000,
+        "jobs": [
+          {
+            "id": "20261216-101500-4f0c",
+            "job": {
+              "id": "20261216-101500-4f0c",
+              "seq": 12,
+              "title": "Fix the login redirect",
+              "cwd": "C:\\work\\web-app",
+              "state": "running",
+              "runId": "runrunrun2"
+            }
+          }
+        ],
+        "permit": [
+          {
+            "job": "20261216-101500-4f0c",
+            "rid": "abcdefghij",
+            "req": {
+              "v": 1,
+              "rid": "abcdefghij",
+              "run": "runrunrun2",
+              "tool": "Bash",
+              "inputRaw": "{\"command\":\"npm test\",\"description\":\"run the unit tests\"}",
+              "digest": "Hp9Y0-JdiOat21Mmu5ztPQ",
+              "until": "2026-12-16T11:00:00.0000000Z",
+              "deviceKey": true,
+              "timedOut": true
+            },
+            "sent": {
+              "v": 1,
+              "rid": "abcdefghij",
+              "aid": "klmnopqrst",
+              "until": "2026-12-16T11:00:00.0000000Z"
+            }
+          }
+        ],
+        "ask": [],
+        "rows": [{"sessionId": "4f0c2a11-1111-2222-3333-444455556666", "title": "Fix the login redirect"}]
+      },
+      "expect": {"t": "cards", "permit": [], "ask": []}
+    },
+    {
+      "name": "permit: past until",
+      "input": {
+        "now": 1797415200000,
+        "jobs": [
+          {
+            "id": "20261216-101500-4f0c",
+            "job": {
+              "id": "20261216-101500-4f0c",
+              "seq": 12,
+              "title": "Fix the login redirect",
+              "cwd": "C:\\work\\web-app",
+              "state": "running",
+              "runId": "runrunrun2"
+            }
+          }
+        ],
+        "permit": [
+          {
+            "job": "20261216-101500-4f0c",
+            "rid": "abcdefghij",
+            "req": {
+              "v": 1,
+              "rid": "abcdefghij",
+              "run": "runrunrun2",
+              "tool": "Bash",
+              "inputRaw": "{\"command\":\"npm test\",\"description\":\"run the unit tests\"}",
+              "digest": "Hp9Y0-JdiOat21Mmu5ztPQ",
+              "until": "2026-12-16T11:00:00.0000000Z",
+              "deviceKey": true
+            },
+            "sent": {
+              "v": 1,
+              "rid": "abcdefghij",
+              "aid": "klmnopqrst",
+              "until": "2026-12-16T09:00:00.0000000Z"
+            }
+          }
+        ],
+        "ask": [],
+        "rows": [{"sessionId": "4f0c2a11-1111-2222-3333-444455556666", "title": "Fix the login redirect"}]
+      },
+      "expect": {"t": "cards", "permit": [], "ask": []}
+    },
+    {
+      "name": "permit: the file says another rid",
+      "input": {
+        "now": 1797415200000,
+        "jobs": [
+          {
+            "id": "20261216-101500-4f0c",
+            "job": {
+              "id": "20261216-101500-4f0c",
+              "seq": 12,
+              "title": "Fix the login redirect",
+              "cwd": "C:\\work\\web-app",
+              "state": "running",
+              "runId": "runrunrun2"
+            }
+          }
+        ],
+        "permit": [
+          {
+            "job": "20261216-101500-4f0c",
+            "rid": "abcdefghij",
+            "req": {
+              "v": 1,
+              "rid": "..\\..\\x",
+              "run": "runrunrun2",
+              "tool": "Bash",
+              "inputRaw": "{\"command\":\"npm test\",\"description\":\"run the unit tests\"}",
+              "digest": "Hp9Y0-JdiOat21Mmu5ztPQ",
+              "until": "2026-12-16T11:00:00.0000000Z",
+              "deviceKey": true
+            },
+            "sent": {
+              "v": 1,
+              "rid": "abcdefghij",
+              "aid": "klmnopqrst",
+              "until": "2026-12-16T11:00:00.0000000Z"
+            }
+          }
+        ],
+        "ask": [],
+        "rows": [{"sessionId": "4f0c2a11-1111-2222-3333-444455556666", "title": "Fix the login redirect"}]
+      },
+      "expect": {"t": "cards", "permit": [], "ask": []}
+    },
+    {
+      "name": "permit: an aid with a path in it",
+      "input": {
+        "now": 1797415200000,
+        "jobs": [
+          {
+            "id": "20261216-101500-4f0c",
+            "job": {
+              "id": "20261216-101500-4f0c",
+              "seq": 12,
+              "title": "Fix the login redirect",
+              "cwd": "C:\\work\\web-app",
+              "state": "running",
+              "runId": "runrunrun2"
+            }
+          }
+        ],
+        "permit": [
+          {
+            "job": "20261216-101500-4f0c",
+            "rid": "abcdefghij",
+            "req": {
+              "v": 1,
+              "rid": "abcdefghij",
+              "run": "runrunrun2",
+              "tool": "Bash",
+              "inputRaw": "{\"command\":\"npm test\",\"description\":\"run the unit tests\"}",
+              "digest": "Hp9Y0-JdiOat21Mmu5ztPQ",
+              "until": "2026-12-16T11:00:00.0000000Z",
+              "deviceKey": true
+            },
+            "sent": {"v": 1, "rid": "abcdefghij", "aid": "..\\x", "until": "2026-12-16T11:00:00.0000000Z"}
+          }
+        ],
+        "ask": [],
+        "rows": [{"sessionId": "4f0c2a11-1111-2222-3333-444455556666", "title": "Fix the login redirect"}]
+      },
+      "expect": {"t": "cards", "permit": [], "ask": []}
+    },
+    {
+      "name": "permit: no deviceKey",
+      "input": {
+        "now": 1797415200000,
+        "jobs": [
+          {
+            "id": "20261216-101500-4f0c",
+            "job": {
+              "id": "20261216-101500-4f0c",
+              "seq": 12,
+              "title": "Fix the login redirect",
+              "cwd": "C:\\work\\web-app",
+              "state": "running",
+              "runId": "runrunrun2"
+            }
+          }
+        ],
+        "permit": [
+          {
+            "job": "20261216-101500-4f0c",
+            "rid": "abcdefghij",
+            "req": {
+              "v": 1,
+              "rid": "abcdefghij",
+              "run": "runrunrun2",
+              "tool": "Bash",
+              "inputRaw": "{\"command\":\"npm test\",\"description\":\"run the unit tests\"}",
+              "digest": "Hp9Y0-JdiOat21Mmu5ztPQ",
+              "until": "2026-12-16T11:00:00.0000000Z",
+              "deviceKey": null
+            },
+            "sent": {
+              "v": 1,
+              "rid": "abcdefghij",
+              "aid": "klmnopqrst",
+              "until": "2026-12-16T11:00:00.0000000Z"
+            }
+          }
+        ],
+        "ask": [],
+        "rows": [{"sessionId": "4f0c2a11-1111-2222-3333-444455556666", "title": "Fix the login redirect"}]
+      },
+      "expect": {
+        "t": "cards",
+        "permit": [
+          {
+            "rid": "abcdefghij",
+            "job": "20261216-101500-4f0c",
+            "aid": "klmnopqrst",
+            "tool": "Bash",
+            "what": "npm test",
+            "about": "run the unit tests",
+            "folder": "web-app",
+            "chat": "Fix the login redirect",
+            "n": 12,
+            "h": "Hp9Y0-JdiOat21Mmu5ztPQ",
+            "until": 1797418800000,
+            "part": false,
+            "btn": false
+          }
+        ],
+        "ask": []
+      }
+    },
+    {
+      "name": "permit: deviceKey as a word",
+      "input": {
+        "now": 1797415200000,
+        "jobs": [
+          {
+            "id": "20261216-101500-4f0c",
+            "job": {
+              "id": "20261216-101500-4f0c",
+              "seq": 12,
+              "title": "Fix the login redirect",
+              "cwd": "C:\\work\\web-app",
+              "state": "running",
+              "runId": "runrunrun2"
+            }
+          }
+        ],
+        "permit": [
+          {
+            "job": "20261216-101500-4f0c",
+            "rid": "abcdefghij",
+            "req": {
+              "v": 1,
+              "rid": "abcdefghij",
+              "run": "runrunrun2",
+              "tool": "Bash",
+              "inputRaw": "{\"command\":\"npm test\",\"description\":\"run the unit tests\"}",
+              "digest": "Hp9Y0-JdiOat21Mmu5ztPQ",
+              "until": "2026-12-16T11:00:00.0000000Z",
+              "deviceKey": "true"
+            },
+            "sent": {
+              "v": 1,
+              "rid": "abcdefghij",
+              "aid": "klmnopqrst",
+              "until": "2026-12-16T11:00:00.0000000Z"
+            }
+          }
+        ],
+        "ask": [],
+        "rows": [{"sessionId": "4f0c2a11-1111-2222-3333-444455556666", "title": "Fix the login redirect"}]
+      },
+      "expect": {
+        "t": "cards",
+        "permit": [
+          {
+            "rid": "abcdefghij",
+            "job": "20261216-101500-4f0c",
+            "aid": "klmnopqrst",
+            "tool": "Bash",
+            "what": "npm test",
+            "about": "run the unit tests",
+            "folder": "web-app",
+            "chat": "Fix the login redirect",
+            "n": 12,
+            "h": "Hp9Y0-JdiOat21Mmu5ztPQ",
+            "until": 1797418800000,
+            "part": false,
+            "btn": false
+          }
+        ],
+        "ask": []
+      }
+    },
+    {
+      "name": "permit: nine lines are part",
+      "input": {
+        "now": 1797415200000,
+        "jobs": [
+          {
+            "id": "20261216-101500-4f0c",
+            "job": {
+              "id": "20261216-101500-4f0c",
+              "seq": 12,
+              "title": "Fix the login redirect",
+              "cwd": "C:\\work\\web-app",
+              "state": "running",
+              "runId": "runrunrun2"
+            }
+          }
+        ],
+        "permit": [
+          {
+            "job": "20261216-101500-4f0c",
+            "rid": "abcdefghij",
+            "req": {
+              "v": 1,
+              "rid": "abcdefghij",
+              "run": "runrunrun2",
+              "tool": "Bash",
+              "inputRaw": "{\"command\":\"l1\\nl2\\nl3\\nl4\\nl5\\nl6\\nl7\\nl8\\nl9\"}",
+              "digest": "QufYI8MlgTlpwclHpLfEig",
+              "until": "2026-12-16T11:00:00.0000000Z",
+              "deviceKey": true
+            },
+            "sent": {
+              "v": 1,
+              "rid": "abcdefghij",
+              "aid": "klmnopqrst",
+              "until": "2026-12-16T11:00:00.0000000Z"
+            }
+          }
+        ],
+        "ask": [],
+        "rows": [{"sessionId": "4f0c2a11-1111-2222-3333-444455556666", "title": "Fix the login redirect"}]
+      },
+      "expect": {
+        "t": "cards",
+        "permit": [
+          {
+            "rid": "abcdefghij",
+            "job": "20261216-101500-4f0c",
+            "aid": "klmnopqrst",
+            "tool": "Bash",
+            "what": "l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\n\u2026",
+            "about": "",
+            "folder": "web-app",
+            "chat": "Fix the login redirect",
+            "n": 12,
+            "h": "QufYI8MlgTlpwclHpLfEig",
+            "until": 1797418800000,
+            "part": true,
+            "btn": true
+          }
+        ],
+        "ask": []
+      }
+    },
+    {
+      "name": "permit: a tool name the device holds whole",
+      "input": {
+        "now": 1797415200000,
+        "jobs": [
+          {
+            "id": "20261216-101500-4f0c",
+            "job": {
+              "id": "20261216-101500-4f0c",
+              "seq": 12,
+              "title": "Fix the login redirect",
+              "cwd": "C:\\work\\web-app",
+              "state": "running",
+              "runId": "runrunrun2"
+            }
+          }
+        ],
+        "permit": [
+          {
+            "job": "20261216-101500-4f0c",
+            "rid": "abcdefghij",
+            "req": {
+              "v": 1,
+              "rid": "abcdefghij",
+              "run": "runrunrun2",
+              "tool": "mcp__ttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt",
+              "inputRaw": "{\"fileId\":\"abc\"}",
+              "digest": "wTz-BQdSsoL4NvI9heumZA",
+              "until": "2026-12-16T11:00:00.0000000Z",
+              "deviceKey": true
+            },
+            "sent": {
+              "v": 1,
+              "rid": "abcdefghij",
+              "aid": "klmnopqrst",
+              "until": "2026-12-16T11:00:00.0000000Z"
+            }
+          }
+        ],
+        "ask": [],
+        "rows": [{"sessionId": "4f0c2a11-1111-2222-3333-444455556666", "title": "Fix the login redirect"}]
+      },
+      "expect": {
+        "t": "cards",
+        "permit": [
+          {
+            "rid": "abcdefghij",
+            "job": "20261216-101500-4f0c",
+            "aid": "klmnopqrst",
+            "tool": "mcp__ttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt",
+            "what": "{\"fileId\":\"abc\"}",
+            "about": "",
+            "folder": "web-app",
+            "chat": "Fix the login redirect",
+            "n": 12,
+            "h": "wTz-BQdSsoL4NvI9heumZA",
+            "until": 1797418800000,
+            "part": false,
+            "btn": true
+          }
+        ],
+        "ask": []
+      }
+    },
+    {
+      "name": "permit: a tool name that is cut is part",
+      "input": {
+        "now": 1797415200000,
+        "jobs": [
+          {
+            "id": "20261216-101500-4f0c",
+            "job": {
+              "id": "20261216-101500-4f0c",
+              "seq": 12,
+              "title": "Fix the login redirect",
+              "cwd": "C:\\work\\web-app",
+              "state": "running",
+              "runId": "runrunrun2"
+            }
+          }
+        ],
+        "permit": [
+          {
+            "job": "20261216-101500-4f0c",
+            "rid": "abcdefghij",
+            "req": {
+              "v": 1,
+              "rid": "abcdefghij",
+              "run": "runrunrun2",
+              "tool": "mcp__tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt",
+              "inputRaw": "{\"fileId\":\"abc\"}",
+              "digest": "GfdgOqw4xzgzQ-SAANiS6A",
+              "until": "2026-12-16T11:00:00.0000000Z",
+              "deviceKey": true
+            },
+            "sent": {
+              "v": 1,
+              "rid": "abcdefghij",
+              "aid": "klmnopqrst",
+              "until": "2026-12-16T11:00:00.0000000Z"
+            }
+          }
+        ],
+        "ask": [],
+        "rows": [{"sessionId": "4f0c2a11-1111-2222-3333-444455556666", "title": "Fix the login redirect"}]
+      },
+      "expect": {
+        "t": "cards",
+        "permit": [
+          {
+            "rid": "abcdefghij",
+            "job": "20261216-101500-4f0c",
+            "aid": "klmnopqrst",
+            "tool": "mcp__tttttttttttttttttttttttttttttttttttttttttttttttttttttttttt\u2026",
+            "what": "{\"fileId\":\"abc\"}",
+            "about": "",
+            "folder": "web-app",
+            "chat": "Fix the login redirect",
+            "n": 12,
+            "h": "GfdgOqw4xzgzQ-SAANiS6A",
+            "until": 1797418800000,
+            "part": true,
+            "btn": true
+          }
+        ],
+        "ask": []
+      }
+    },
+    {
+      "name": "permit: tabs and CRLF are not part",
+      "input": {
+        "now": 1797415200000,
+        "jobs": [
+          {
+            "id": "20261216-101500-4f0c",
+            "job": {
+              "id": "20261216-101500-4f0c",
+              "seq": 12,
+              "title": "Fix the login redirect",
+              "cwd": "C:\\work\\web-app",
+              "state": "running",
+              "runId": "runrunrun2"
+            }
+          }
+        ],
+        "permit": [
+          {
+            "job": "20261216-101500-4f0c",
+            "rid": "abcdefghij",
+            "req": {
+              "v": 1,
+              "rid": "abcdefghij",
+              "run": "runrunrun2",
+              "tool": "Bash",
+              "inputRaw": "{\"command\":\"a\\tb\\r\\nc\"}",
+              "digest": "0mlcqjy6uHUNZ7WV7ql03w",
+              "until": "2026-12-16T11:00:00.0000000Z",
+              "deviceKey": true
+            },
+            "sent": {
+              "v": 1,
+              "rid": "abcdefghij",
+              "aid": "klmnopqrst",
+              "until": "2026-12-16T11:00:00.0000000Z"
+            }
+          }
+        ],
+        "ask": [],
+        "rows": [{"sessionId": "4f0c2a11-1111-2222-3333-444455556666", "title": "Fix the login redirect"}]
+      },
+      "expect": {
+        "t": "cards",
+        "permit": [
+          {
+            "rid": "abcdefghij",
+            "job": "20261216-101500-4f0c",
+            "aid": "klmnopqrst",
+            "tool": "Bash",
+            "what": "a b\nc",
+            "about": "",
+            "folder": "web-app",
+            "chat": "Fix the login redirect",
+            "n": 12,
+            "h": "0mlcqjy6uHUNZ7WV7ql03w",
+            "until": 1797418800000,
+            "part": false,
+            "btn": true
+          }
+        ],
+        "ask": []
+      }
+    },
+    {
+      "name": "permit: a control character left out is part",
+      "input": {
+        "now": 1797415200000,
+        "jobs": [
+          {
+            "id": "20261216-101500-4f0c",
+            "job": {
+              "id": "20261216-101500-4f0c",
+              "seq": 12,
+              "title": "Fix the login redirect",
+              "cwd": "C:\\work\\web-app",
+              "state": "running",
+              "runId": "runrunrun2"
+            }
+          }
+        ],
+        "permit": [
+          {
+            "job": "20261216-101500-4f0c",
+            "rid": "abcdefghij",
+            "req": {
+              "v": 1,
+              "rid": "abcdefghij",
+              "run": "runrunrun2",
+              "tool": "Bash",
+              "inputRaw": "{\"command\":\"a\\u001b[2Kb\\rc\"}",
+              "digest": "5Xay8EBXDQTbSVH93Xd63g",
+              "until": "2026-12-16T11:00:00.0000000Z",
+              "deviceKey": true
+            },
+            "sent": {
+              "v": 1,
+              "rid": "abcdefghij",
+              "aid": "klmnopqrst",
+              "until": "2026-12-16T11:00:00.0000000Z"
+            }
+          }
+        ],
+        "ask": [],
+        "rows": [{"sessionId": "4f0c2a11-1111-2222-3333-444455556666", "title": "Fix the login redirect"}]
+      },
+      "expect": {
+        "t": "cards",
+        "permit": [
+          {
+            "rid": "abcdefghij",
+            "job": "20261216-101500-4f0c",
+            "aid": "klmnopqrst",
+            "tool": "Bash",
+            "what": "a[2Kbc",
+            "about": "",
+            "folder": "web-app",
+            "chat": "Fix the login redirect",
+            "n": 12,
+            "h": "5Xay8EBXDQTbSVH93Xd63g",
+            "until": 1797418800000,
+            "part": true,
+            "btn": true
+          }
+        ],
+        "ask": []
+      }
+    },
+    {
+      "name": "permit: a path past the cap",
+      "input": {
+        "now": 1797415200000,
+        "jobs": [
+          {
+            "id": "20261216-101500-4f0c",
+            "job": {
+              "id": "20261216-101500-4f0c",
+              "seq": 12,
+              "title": "Fix the login redirect",
+              "cwd": "C:\\work\\web-app",
+              "state": "running",
+              "runId": "runrunrun2"
+            }
+          }
+        ],
+        "permit": [
+          {
+            "job": "20261216-101500-4f0c",
+            "rid": "abcdefghij",
+            "req": {
+              "v": 1,
+              "rid": "abcdefghij",
+              "run": "runrunrun2",
+              "tool": "Edit",
+              "inputRaw": "{\"file_path\":\"D:/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/a\",\"old_string\":\"x\",\"new_string\":\"y\"}",
+              "digest": "OOZpuRVN4SJmzARFZy71nw",
+              "until": "2026-12-16T11:00:00.0000000Z",
+              "deviceKey": true
+            },
+            "sent": {
+              "v": 1,
+              "rid": "abcdefghij",
+              "aid": "klmnopqrst",
+              "until": "2026-12-16T11:00:00.0000000Z"
+            }
+          }
+        ],
+        "ask": [],
+        "rows": [{"sessionId": "4f0c2a11-1111-2222-3333-444455556666", "title": "Fix the login redirect"}]
+      },
+      "expect": {
+        "t": "cards",
+        "permit": [
+          {
+            "rid": "abcdefghij",
+            "job": "20261216-101500-4f0c",
+            "aid": "klmnopqrst",
+            "tool": "Edit",
+            "what": "D:/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/deep/d\u2026",
+            "about": "",
+            "folder": "web-app",
+            "chat": "Fix the login redirect",
+            "n": 12,
+            "h": "OOZpuRVN4SJmzARFZy71nw",
+            "until": 1797418800000,
+            "part": true,
+            "btn": true
+          }
+        ],
+        "ask": []
+      }
+    },
+    {
+      "name": "permit: a pair at the cap, a long title and folder",
+      "input": {
+        "now": 1797415200000,
+        "jobs": [
+          {
+            "id": "20261216-101500-4f0c",
+            "job": {
+              "id": "20261216-101500-4f0c",
+              "seq": 12,
+              "title": "tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt",
+              "cwd": "C:\\w\\ffffffffffffffffffffffffffffffffffffffffffffffffff\\",
+              "state": "running",
+              "runId": "runrunrun2"
+            }
+          }
+        ],
+        "permit": [
+          {
+            "job": "20261216-101500-4f0c",
+            "rid": "abcdefghij",
+            "req": {
+              "v": 1,
+              "rid": "abcdefghij",
+              "run": "runrunrun2",
+              "tool": "Edit",
+              "inputRaw": "{\"file_path\":\"pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp\ud83d\ude00tail\",\"old_string\":\"x\",\"new_string\":\"y\"}",
+              "digest": "HNwdE0dSHK3P54X-yvJuzw",
+              "until": "2026-12-16T11:00:00.0000000Z",
+              "deviceKey": true
+            },
+            "sent": {
+              "v": 1,
+              "rid": "abcdefghij",
+              "aid": "klmnopqrst",
+              "until": "2026-12-16T11:00:00.0000000Z"
+            }
+          }
+        ],
+        "ask": [],
+        "rows": [{"sessionId": "4f0c2a11-1111-2222-3333-444455556666", "title": "Fix the login redirect"}]
+      },
+      "expect": {
+        "t": "cards",
+        "permit": [
+          {
+            "rid": "abcdefghij",
+            "job": "20261216-101500-4f0c",
+            "aid": "klmnopqrst",
+            "tool": "Edit",
+            "what": "pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp\ud83d\ude00\u2026",
+            "about": "",
+            "folder": "fffffffffffffffffffffffffffffffffffffff\u2026",
+            "chat": "ttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt\u2026",
+            "n": 12,
+            "h": "HNwdE0dSHK3P54X-yvJuzw",
+            "until": 1797418800000,
+            "part": true,
+            "btn": true
+          }
+        ],
+        "ask": []
+      }
+    },
+    {
+      "name": "permit: a short write is whole",
+      "input": {
+        "now": 1797415200000,
+        "jobs": [
+          {
+            "id": "20261216-101500-4f0c",
+            "job": {
+              "id": "20261216-101500-4f0c",
+              "seq": 12,
+              "title": "Fix the login redirect",
+              "cwd": "C:\\work\\web-app",
+              "state": "running",
+              "runId": "runrunrun2"
+            }
+          }
+        ],
+        "permit": [
+          {
+            "job": "20261216-101500-4f0c",
+            "rid": "abcdefghij",
+            "req": {
+              "v": 1,
+              "rid": "abcdefghij",
+              "run": "runrunrun2",
+              "tool": "Write",
+              "inputRaw": "{\"file_path\":\"Q:/nv/a.txt\",\"content\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}",
+              "digest": "SMRkT5Yiy0PM5CV6Gir1Sg",
+              "until": "2026-12-16T11:00:00.0000000Z",
+              "deviceKey": true
+            },
+            "sent": {
+              "v": 1,
+              "rid": "abcdefghij",
+              "aid": "klmnopqrst",
+              "until": "2026-12-16T11:00:00.0000000Z"
+            }
+          }
+        ],
+        "ask": [],
+        "rows": [{"sessionId": "4f0c2a11-1111-2222-3333-444455556666", "title": "Fix the login redirect"}]
+      },
+      "expect": {
+        "t": "cards",
+        "permit": [
+          {
+            "rid": "abcdefghij",
+            "job": "20261216-101500-4f0c",
+            "aid": "klmnopqrst",
+            "tool": "Write",
+            "what": "Q:/nv/a.txt\nnew file, 1 line, 200 bytes\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "about": "",
+            "folder": "web-app",
+            "chat": "Fix the login redirect",
+            "n": 12,
+            "h": "SMRkT5Yiy0PM5CV6Gir1Sg",
+            "until": 1797418800000,
+            "part": false,
+            "btn": true
+          }
+        ],
+        "ask": []
+      }
+    },
+    {
+      "name": "permit: a write past what is shown is part",
+      "input": {
+        "now": 1797415200000,
+        "jobs": [
+          {
+            "id": "20261216-101500-4f0c",
+            "job": {
+              "id": "20261216-101500-4f0c",
+              "seq": 12,
+              "title": "Fix the login redirect",
+              "cwd": "C:\\work\\web-app",
+              "state": "running",
+              "runId": "runrunrun2"
+            }
+          }
+        ],
+        "permit": [
+          {
+            "job": "20261216-101500-4f0c",
+            "rid": "abcdefghij",
+            "req": {
+              "v": 1,
+              "rid": "abcdefghij",
+              "run": "runrunrun2",
+              "tool": "Write",
+              "inputRaw": "{\"file_path\":\"Q:/nv/a.txt\",\"content\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaab\"}",
+              "digest": "-gPj6I_sloHrlu9L1Eu77A",
+              "until": "2026-12-16T11:00:00.0000000Z",
+              "deviceKey": true
+            },
+            "sent": {
+              "v": 1,
+              "rid": "abcdefghij",
+              "aid": "klmnopqrst",
+              "until": "2026-12-16T11:00:00.0000000Z"
+            }
+          }
+        ],
+        "ask": [],
+        "rows": [{"sessionId": "4f0c2a11-1111-2222-3333-444455556666", "title": "Fix the login redirect"}]
+      },
+      "expect": {
+        "t": "cards",
+        "permit": [
+          {
+            "rid": "abcdefghij",
+            "job": "20261216-101500-4f0c",
+            "aid": "klmnopqrst",
+            "tool": "Write",
+            "what": "Q:/nv/a.txt\nnew file, 1 line, 201 bytes\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\u2026",
+            "about": "",
+            "folder": "web-app",
+            "chat": "Fix the login redirect",
+            "n": 12,
+            "h": "-gPj6I_sloHrlu9L1Eu77A",
+            "until": 1797418800000,
+            "part": true,
+            "btn": true
+          }
+        ],
+        "ask": []
+      }
+    },
+    {
+      "name": "permit: an edit past what is shown is part",
+      "input": {
+        "now": 1797415200000,
+        "jobs": [
+          {
+            "id": "20261216-101500-4f0c",
+            "job": {
+              "id": "20261216-101500-4f0c",
+              "seq": 12,
+              "title": "Fix the login redirect",
+              "cwd": "C:\\work\\web-app",
+              "state": "running",
+              "runId": "runrunrun2"
+            }
+          }
+        ],
+        "permit": [
+          {
+            "job": "20261216-101500-4f0c",
+            "rid": "abcdefghij",
+            "req": {
+              "v": 1,
+              "rid": "abcdefghij",
+              "run": "runrunrun2",
+              "tool": "Edit",
+              "inputRaw": "{\"file_path\":\"Q:/nv/a.txt\",\"old_string\":\"x\",\"new_string\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}",
+              "digest": "CuiVcAIFy9nc7AYgDxKGLg",
+              "until": "2026-12-16T11:00:00.0000000Z",
+              "deviceKey": true
+            },
+            "sent": {
+              "v": 1,
+              "rid": "abcdefghij",
+              "aid": "klmnopqrst",
+              "until": "2026-12-16T11:00:00.0000000Z"
+            }
+          }
+        ],
+        "ask": [],
+        "rows": [{"sessionId": "4f0c2a11-1111-2222-3333-444455556666", "title": "Fix the login redirect"}]
+      },
+      "expect": {
+        "t": "cards",
+        "permit": [
+          {
+            "rid": "abcdefghij",
+            "job": "20261216-101500-4f0c",
+            "aid": "klmnopqrst",
+            "tool": "Edit",
+            "what": "Q:/nv/a.txt\nreplaces 1 line with 1\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\u2026",
+            "about": "",
+            "folder": "web-app",
+            "chat": "Fix the login redirect",
+            "n": 12,
+            "h": "CuiVcAIFy9nc7AYgDxKGLg",
+            "until": 1797418800000,
+            "part": true,
+            "btn": true
+          }
+        ],
+        "ask": []
+      }
+    },
+    {
+      "name": "permit: a second edit is part",
+      "input": {
+        "now": 1797415200000,
+        "jobs": [
+          {
+            "id": "20261216-101500-4f0c",
+            "job": {
+              "id": "20261216-101500-4f0c",
+              "seq": 12,
+              "title": "Fix the login redirect",
+              "cwd": "C:\\work\\web-app",
+              "state": "running",
+              "runId": "runrunrun2"
+            }
+          }
+        ],
+        "permit": [
+          {
+            "job": "20261216-101500-4f0c",
+            "rid": "abcdefghij",
+            "req": {
+              "v": 1,
+              "rid": "abcdefghij",
+              "run": "runrunrun2",
+              "tool": "MultiEdit",
+              "inputRaw": "{\"file_path\":\"Q:/nv/a.txt\",\"edits\":[{\"old_string\":\"x\",\"new_string\":\"y\"},{\"old_string\":\"z\",\"new_string\":\"w\"}]}",
+              "digest": "l_khp-tNveQwoITICOwogA",
+              "until": "2026-12-16T11:00:00.0000000Z",
+              "deviceKey": true
+            },
+            "sent": {
+              "v": 1,
+              "rid": "abcdefghij",
+              "aid": "klmnopqrst",
+              "until": "2026-12-16T11:00:00.0000000Z"
+            }
+          }
+        ],
+        "ask": [],
+        "rows": [{"sessionId": "4f0c2a11-1111-2222-3333-444455556666", "title": "Fix the login redirect"}]
+      },
+      "expect": {
+        "t": "cards",
+        "permit": [
+          {
+            "rid": "abcdefghij",
+            "job": "20261216-101500-4f0c",
+            "aid": "klmnopqrst",
+            "tool": "MultiEdit",
+            "what": "Q:/nv/a.txt\nreplaces 2 lines with 2\ny",
+            "about": "",
+            "folder": "web-app",
+            "chat": "Fix the login redirect",
+            "n": 12,
+            "h": "l_khp-tNveQwoITICOwogA",
+            "until": 1797418800000,
+            "part": true,
+            "btn": true
+          }
+        ],
+        "ask": []
+      }
+    },
+    {
+      "name": "permit: one edit in a list is whole",
+      "input": {
+        "now": 1797415200000,
+        "jobs": [
+          {
+            "id": "20261216-101500-4f0c",
+            "job": {
+              "id": "20261216-101500-4f0c",
+              "seq": 12,
+              "title": "Fix the login redirect",
+              "cwd": "C:\\work\\web-app",
+              "state": "running",
+              "runId": "runrunrun2"
+            }
+          }
+        ],
+        "permit": [
+          {
+            "job": "20261216-101500-4f0c",
+            "rid": "abcdefghij",
+            "req": {
+              "v": 1,
+              "rid": "abcdefghij",
+              "run": "runrunrun2",
+              "tool": "MultiEdit",
+              "inputRaw": "{\"file_path\":\"Q:/nv/a.txt\",\"edits\":[{\"old_string\":\"x\",\"new_string\":\"y\"}]}",
+              "digest": "erTLBPULVqsYmmsbHtLcPw",
+              "until": "2026-12-16T11:00:00.0000000Z",
+              "deviceKey": true
+            },
+            "sent": {
+              "v": 1,
+              "rid": "abcdefghij",
+              "aid": "klmnopqrst",
+              "until": "2026-12-16T11:00:00.0000000Z"
+            }
+          }
+        ],
+        "ask": [],
+        "rows": [{"sessionId": "4f0c2a11-1111-2222-3333-444455556666", "title": "Fix the login redirect"}]
+      },
+      "expect": {
+        "t": "cards",
+        "permit": [
+          {
+            "rid": "abcdefghij",
+            "job": "20261216-101500-4f0c",
+            "aid": "klmnopqrst",
+            "tool": "MultiEdit",
+            "what": "Q:/nv/a.txt\nreplaces 1 line with 1\ny",
+            "about": "",
+            "folder": "web-app",
+            "chat": "Fix the login redirect",
+            "n": 12,
+            "h": "erTLBPULVqsYmmsbHtLcPw",
+            "until": 1797418800000,
+            "part": false,
+            "btn": true
+          }
+        ],
+        "ask": []
+      }
+    },
+    {
+      "name": "permit: a notebook cell's new source is part",
+      "input": {
+        "now": 1797415200000,
+        "jobs": [
+          {
+            "id": "20261216-101500-4f0c",
+            "job": {
+              "id": "20261216-101500-4f0c",
+              "seq": 12,
+              "title": "Fix the login redirect",
+              "cwd": "C:\\work\\web-app",
+              "state": "running",
+              "runId": "runrunrun2"
+            }
+          }
+        ],
+        "permit": [
+          {
+            "job": "20261216-101500-4f0c",
+            "rid": "abcdefghij",
+            "req": {
+              "v": 1,
+              "rid": "abcdefghij",
+              "run": "runrunrun2",
+              "tool": "NotebookEdit",
+              "inputRaw": "{\"notebook_path\":\"Q:/nv/a.ipynb\",\"cell_id\":\"c1\",\"new_source\":\"print(1)\"}",
+              "digest": "syhdSTWFIbm4ytXp3eHU0A",
+              "until": "2026-12-16T11:00:00.0000000Z",
+              "deviceKey": true
+            },
+            "sent": {
+              "v": 1,
+              "rid": "abcdefghij",
+              "aid": "klmnopqrst",
+              "until": "2026-12-16T11:00:00.0000000Z"
+            }
+          }
+        ],
+        "ask": [],
+        "rows": [{"sessionId": "4f0c2a11-1111-2222-3333-444455556666", "title": "Fix the login redirect"}]
+      },
+      "expect": {
+        "t": "cards",
+        "permit": [
+          {
+            "rid": "abcdefghij",
+            "job": "20261216-101500-4f0c",
+            "aid": "klmnopqrst",
+            "tool": "NotebookEdit",
+            "what": "Q:/nv/a.ipynb\ncell c1",
+            "about": "",
+            "folder": "web-app",
+            "chat": "Fix the login redirect",
+            "n": 12,
+            "h": "syhdSTWFIbm4ytXp3eHU0A",
+            "until": 1797418800000,
+            "part": true,
+            "btn": true
+          }
+        ],
+        "ask": []
+      }
+    },
+    {
+      "name": "the nearest until first",
+      "input": {
+        "now": 1797415200000,
+        "jobs": [
+          {
+            "id": "20261216-101500-4f0c",
+            "job": {
+              "id": "20261216-101500-4f0c",
+              "seq": 12,
+              "title": "Fix the login redirect",
+              "cwd": "C:\\work\\web-app",
+              "state": "running",
+              "runId": "runrunrun2"
+            }
+          },
+          {
+            "id": "job2",
+            "job": {
+              "id": "job2",
+              "seq": 12,
+              "title": "Fix the login redirect",
+              "cwd": "C:\\work\\web-app",
+              "state": "running",
+              "runId": "runrunrun2"
+            }
+          }
+        ],
+        "permit": [
+          {
+            "job": "20261216-101500-4f0c",
+            "rid": "ccccccccca",
+            "req": {
+              "v": 1,
+              "rid": "ccccccccca",
+              "run": "runrunrun2",
+              "tool": "Bash",
+              "inputRaw": "{\"command\":\"npm test\",\"description\":\"run the unit tests\"}",
+              "digest": "DQ9O96P5ZSdI-qpzdKNaGQ",
+              "until": "2026-12-16T11:00:00.0000000Z",
+              "deviceKey": true
+            },
+            "sent": {
+              "v": 1,
+              "rid": "ccccccccca",
+              "aid": "klmnopqrst",
+              "until": "2026-12-16T11:30:00.0000000Z"
+            }
+          },
+          {
+            "job": "job2",
+            "rid": "bbbbbbbbbb",
+            "req": {
+              "v": 1,
+              "rid": "bbbbbbbbbb",
+              "run": "runrunrun2",
+              "tool": "Bash",
+              "inputRaw": "{\"command\":\"npm test\",\"description\":\"run the unit tests\"}",
+              "digest": "pPVBIYyql-DuKsQrzMtJkQ",
+              "until": "2026-12-16T11:00:00.0000000Z",
+              "deviceKey": true
+            },
+            "sent": {
+              "v": 1,
+              "rid": "bbbbbbbbbb",
+              "aid": "klmnopqrst",
+              "until": "2026-12-16T10:30:00.0000000Z"
+            }
+          }
+        ],
+        "ask": [
+          {
+            "rid": "zzzzzzzzzz",
+            "req": {
+              "v": 1,
+              "rid": "zzzzzzzzzz",
+              "qh": "qhqhqhqhqhqhqhqhqhqhqh",
+              "state": "open",
+              "lock": true,
+              "deviceKey": true,
+              "session": "4f0c2a11-1111-2222-3333-444455556666",
+              "until": "2026-12-16T13:00:00.0000000Z",
+              "questionsRaw": "[{\"header\":\"Branch\",\"question\":\"Which branch?\",\"multiSelect\":false,\"options\":[{\"label\":\"main\",\"description\":\"the default\"},{\"label\":\"release\"}]}]"
+            },
+            "held": true
+          },
+          {
+            "rid": "yyyyyyyyyy",
+            "req": {
+              "v": 1,
+              "rid": "yyyyyyyyyy",
+              "qh": "qhqhqhqhqhqhqhqhqhqhqh",
+              "state": "open",
+              "lock": true,
+              "deviceKey": true,
+              "session": "4f0c2a11-1111-2222-3333-444455556666",
+              "until": "2026-12-16T12:00:00.0000000Z",
+              "questionsRaw": "[{\"header\":\"Branch\",\"question\":\"Which branch?\",\"multiSelect\":false,\"options\":[{\"label\":\"main\",\"description\":\"the default\"},{\"label\":\"release\"}]}]"
+            },
+            "held": true
+          }
+        ],
+        "rows": [{"sessionId": "4f0c2a11-1111-2222-3333-444455556666", "title": "Fix the login redirect"}]
+      },
+      "expect": {
+        "t": "cards",
+        "permit": [
+          {
+            "rid": "bbbbbbbbbb",
+            "job": "job2",
+            "aid": "klmnopqrst",
+            "tool": "Bash",
+            "what": "npm test",
+            "about": "run the unit tests",
+            "folder": "web-app",
+            "chat": "Fix the login redirect",
+            "n": 12,
+            "h": "pPVBIYyql-DuKsQrzMtJkQ",
+            "until": 1797417000000,
+            "part": false,
+            "btn": true
+          },
+          {
+            "rid": "ccccccccca",
+            "job": "20261216-101500-4f0c",
+            "aid": "klmnopqrst",
+            "tool": "Bash",
+            "what": "npm test",
+            "about": "run the unit tests",
+            "folder": "web-app",
+            "chat": "Fix the login redirect",
+            "n": 12,
+            "h": "DQ9O96P5ZSdI-qpzdKNaGQ",
+            "until": 1797420600000,
+            "part": false,
+            "btn": true
+          }
+        ],
+        "ask": [
+          {
+            "rid": "yyyyyyyyyy",
+            "qh": "qhqhqhqhqhqhqhqhqhqhqh",
+            "sid8": "4f0c2a11",
+            "until": 1797422400000,
+            "btn": true,
+            "chat": "Fix the login redirect",
+            "why": "",
+            "q": [
+              {
+                "head": "Branch",
+                "text": "Which branch?",
+                "multi": false,
+                "o": [{"l": "main", "d": "the default"}, {"l": "release", "d": ""}]
+              }
+            ]
+          },
+          {
+            "rid": "zzzzzzzzzz",
+            "qh": "qhqhqhqhqhqhqhqhqhqhqh",
+            "sid8": "4f0c2a11",
+            "until": 1797426000000,
+            "btn": true,
+            "chat": "Fix the login redirect",
+            "why": "",
+            "q": [
+              {
+                "head": "Branch",
+                "text": "Which branch?",
+                "multi": false,
+                "o": [{"l": "main", "d": "the default"}, {"l": "release", "d": ""}]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "ask: a hook that died",
+      "input": {
+        "now": 1797415200000,
+        "jobs": [
+          {
+            "id": "20261216-101500-4f0c",
+            "job": {
+              "id": "20261216-101500-4f0c",
+              "seq": 12,
+              "title": "Fix the login redirect",
+              "cwd": "C:\\work\\web-app",
+              "state": "running",
+              "runId": "runrunrun2"
+            }
+          }
+        ],
+        "permit": [],
+        "ask": [
+          {
+            "rid": "uvwxyz2345",
+            "req": {
+              "v": 1,
+              "rid": "uvwxyz2345",
+              "qh": "qhqhqhqhqhqhqhqhqhqhqh",
+              "state": "open",
+              "lock": true,
+              "deviceKey": true,
+              "session": "4f0c2a11-1111-2222-3333-444455556666",
+              "until": "2026-12-16T12:00:00.0000000Z",
+              "questionsRaw": "[{\"header\":\"Branch\",\"question\":\"Which branch?\",\"multiSelect\":false,\"options\":[{\"label\":\"main\",\"description\":\"the default\"},{\"label\":\"release\"}]}]"
+            },
+            "held": false
+          }
+        ],
+        "rows": [{"sessionId": "4f0c2a11-1111-2222-3333-444455556666", "title": "Fix the login redirect"}]
+      },
+      "expect": {"t": "cards", "permit": [], "ask": []}
+    },
+    {
+      "name": "ask: no lock field",
+      "input": {
+        "now": 1797415200000,
+        "jobs": [
+          {
+            "id": "20261216-101500-4f0c",
+            "job": {
+              "id": "20261216-101500-4f0c",
+              "seq": 12,
+              "title": "Fix the login redirect",
+              "cwd": "C:\\work\\web-app",
+              "state": "running",
+              "runId": "runrunrun2"
+            }
+          }
+        ],
+        "permit": [],
+        "ask": [
+          {
+            "rid": "uvwxyz2345",
+            "req": {
+              "v": 1,
+              "rid": "uvwxyz2345",
+              "qh": "qhqhqhqhqhqhqhqhqhqhqh",
+              "state": "open",
+              "lock": null,
+              "deviceKey": true,
+              "session": "4f0c2a11-1111-2222-3333-444455556666",
+              "until": "2026-12-16T12:00:00.0000000Z",
+              "questionsRaw": "[{\"header\":\"Branch\",\"question\":\"Which branch?\",\"multiSelect\":false,\"options\":[{\"label\":\"main\",\"description\":\"the default\"},{\"label\":\"release\"}]}]"
+            },
+            "held": true
+          }
+        ],
+        "rows": [{"sessionId": "4f0c2a11-1111-2222-3333-444455556666", "title": "Fix the login redirect"}]
+      },
+      "expect": {"t": "cards", "permit": [], "ask": []}
+    },
+    {
+      "name": "ask: declined",
+      "input": {
+        "now": 1797415200000,
+        "jobs": [
+          {
+            "id": "20261216-101500-4f0c",
+            "job": {
+              "id": "20261216-101500-4f0c",
+              "seq": 12,
+              "title": "Fix the login redirect",
+              "cwd": "C:\\work\\web-app",
+              "state": "running",
+              "runId": "runrunrun2"
+            }
+          }
+        ],
+        "permit": [],
+        "ask": [
+          {
+            "rid": "uvwxyz2345",
+            "req": {
+              "v": 1,
+              "rid": "uvwxyz2345",
+              "qh": "qhqhqhqhqhqhqhqhqhqhqh",
+              "state": "declined",
+              "lock": true,
+              "deviceKey": true,
+              "session": "4f0c2a11-1111-2222-3333-444455556666",
+              "until": "2026-12-16T12:00:00.0000000Z",
+              "questionsRaw": "[{\"header\":\"Branch\",\"question\":\"Which branch?\",\"multiSelect\":false,\"options\":[{\"label\":\"main\",\"description\":\"the default\"},{\"label\":\"release\"}]}]"
+            },
+            "held": true
+          }
+        ],
+        "rows": [{"sessionId": "4f0c2a11-1111-2222-3333-444455556666", "title": "Fix the login redirect"}]
+      },
+      "expect": {"t": "cards", "permit": [], "ask": []}
+    },
+    {
+      "name": "ask: answered",
+      "input": {
+        "now": 1797415200000,
+        "jobs": [
+          {
+            "id": "20261216-101500-4f0c",
+            "job": {
+              "id": "20261216-101500-4f0c",
+              "seq": 12,
+              "title": "Fix the login redirect",
+              "cwd": "C:\\work\\web-app",
+              "state": "running",
+              "runId": "runrunrun2"
+            }
+          }
+        ],
+        "permit": [],
+        "ask": [
+          {
+            "rid": "uvwxyz2345",
+            "req": {
+              "v": 1,
+              "rid": "uvwxyz2345",
+              "qh": "qhqhqhqhqhqhqhqhqhqhqh",
+              "state": "answered",
+              "lock": true,
+              "deviceKey": true,
+              "session": "4f0c2a11-1111-2222-3333-444455556666",
+              "until": "2026-12-16T12:00:00.0000000Z",
+              "questionsRaw": "[{\"header\":\"Branch\",\"question\":\"Which branch?\",\"multiSelect\":false,\"options\":[{\"label\":\"main\",\"description\":\"the default\"},{\"label\":\"release\"}]}]"
+            },
+            "held": true
+          }
+        ],
+        "rows": [{"sessionId": "4f0c2a11-1111-2222-3333-444455556666", "title": "Fix the login redirect"}]
+      },
+      "expect": {"t": "cards", "permit": [], "ask": []}
+    },
+    {
+      "name": "ask: past until",
+      "input": {
+        "now": 1797415200000,
+        "jobs": [
+          {
+            "id": "20261216-101500-4f0c",
+            "job": {
+              "id": "20261216-101500-4f0c",
+              "seq": 12,
+              "title": "Fix the login redirect",
+              "cwd": "C:\\work\\web-app",
+              "state": "running",
+              "runId": "runrunrun2"
+            }
+          }
+        ],
+        "permit": [],
+        "ask": [
+          {
+            "rid": "uvwxyz2345",
+            "req": {
+              "v": 1,
+              "rid": "uvwxyz2345",
+              "qh": "qhqhqhqhqhqhqhqhqhqhqh",
+              "state": "open",
+              "lock": true,
+              "deviceKey": true,
+              "session": "4f0c2a11-1111-2222-3333-444455556666",
+              "until": "2026-12-16T09:00:00.0000000Z",
+              "questionsRaw": "[{\"header\":\"Branch\",\"question\":\"Which branch?\",\"multiSelect\":false,\"options\":[{\"label\":\"main\",\"description\":\"the default\"},{\"label\":\"release\"}]}]"
+            },
+            "held": true
+          }
+        ],
+        "rows": [{"sessionId": "4f0c2a11-1111-2222-3333-444455556666", "title": "Fix the login redirect"}]
+      },
+      "expect": {"t": "cards", "permit": [], "ask": []}
+    },
+    {
+      "name": "ask: no deviceKey",
+      "input": {
+        "now": 1797415200000,
+        "jobs": [
+          {
+            "id": "20261216-101500-4f0c",
+            "job": {
+              "id": "20261216-101500-4f0c",
+              "seq": 12,
+              "title": "Fix the login redirect",
+              "cwd": "C:\\work\\web-app",
+              "state": "running",
+              "runId": "runrunrun2"
+            }
+          }
+        ],
+        "permit": [],
+        "ask": [
+          {
+            "rid": "uvwxyz2345",
+            "req": {
+              "v": 1,
+              "rid": "uvwxyz2345",
+              "qh": "qhqhqhqhqhqhqhqhqhqhqh",
+              "state": "open",
+              "lock": true,
+              "deviceKey": false,
+              "session": "4f0c2a11-1111-2222-3333-444455556666",
+              "until": "2026-12-16T12:00:00.0000000Z",
+              "questionsRaw": "[{\"header\":\"Branch\",\"question\":\"Which branch?\",\"multiSelect\":false,\"options\":[{\"label\":\"main\",\"description\":\"the default\"},{\"label\":\"release\"}]}]"
+            },
+            "held": true
+          }
+        ],
+        "rows": [{"sessionId": "4f0c2a11-1111-2222-3333-444455556666", "title": "Fix the login redirect"}]
+      },
+      "expect": {
+        "t": "cards",
+        "permit": [],
+        "ask": [
+          {
+            "rid": "uvwxyz2345",
+            "qh": "qhqhqhqhqhqhqhqhqhqhqh",
+            "sid8": "4f0c2a11",
+            "until": 1797422400000,
+            "btn": false,
+            "chat": "Fix the login redirect",
+            "why": "",
+            "q": [
+              {
+                "head": "Branch",
+                "text": "Which branch?",
+                "multi": false,
+                "o": [{"l": "main", "d": "the default"}, {"l": "release", "d": ""}]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "ask: why, a chat not listed",
+      "input": {
+        "now": 1797415200000,
+        "jobs": [
+          {
+            "id": "20261216-101500-4f0c",
+            "job": {
+              "id": "20261216-101500-4f0c",
+              "seq": 12,
+              "title": "Fix the login redirect",
+              "cwd": "C:\\work\\web-app",
+              "state": "running",
+              "runId": "runrunrun2"
+            }
+          }
+        ],
+        "permit": [],
+        "ask": [
+          {
+            "rid": "uvwxyz2345",
+            "req": {
+              "v": 1,
+              "rid": "uvwxyz2345",
+              "qh": "qhqhqhqhqhqhqhqhqhqhqh",
+              "state": "open",
+              "lock": true,
+              "deviceKey": true,
+              "session": "4f0c2a11-1111-2222-3333-444455556666",
+              "until": "2026-12-16T12:00:00.0000000Z",
+              "questionsRaw": "[{\"header\":\"Branch\",\"question\":\"Which branch?\",\"multiSelect\":false,\"options\":[{\"label\":\"main\",\"description\":\"the default\"},{\"label\":\"release\"}]}]",
+              "badAnswer": "the answer was not sealed with this key"
+            },
+            "held": true
+          }
+        ],
+        "rows": []
+      },
+      "expect": {
+        "t": "cards",
+        "permit": [],
+        "ask": [
+          {
+            "rid": "uvwxyz2345",
+            "qh": "qhqhqhqhqhqhqhqhqhqhqh",
+            "sid8": "4f0c2a11",
+            "until": 1797422400000,
+            "btn": true,
+            "chat": "",
+            "why": "the answer was not sealed with this key",
+            "q": [
+              {
+                "head": "Branch",
+                "text": "Which branch?",
+                "multi": false,
+                "o": [{"l": "main", "d": "the default"}, {"l": "release", "d": ""}]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "ask: several choices, long texts",
+      "input": {
+        "now": 1797415200000,
+        "jobs": [
+          {
+            "id": "20261216-101500-4f0c",
+            "job": {
+              "id": "20261216-101500-4f0c",
+              "seq": 12,
+              "title": "Fix the login redirect",
+              "cwd": "C:\\work\\web-app",
+              "state": "running",
+              "runId": "runrunrun2"
+            }
+          }
+        ],
+        "permit": [],
+        "ask": [
+          {
+            "rid": "uvwxyz2345",
+            "req": {
+              "v": 1,
+              "rid": "uvwxyz2345",
+              "qh": "qhqhqhqhqhqhqhqhqhqhqh",
+              "state": "open",
+              "lock": true,
+              "deviceKey": true,
+              "session": "4f0c2a11-1111-2222-3333-444455556666",
+              "until": "2026-12-16T12:00:00.0000000Z",
+              "questionsRaw": "[{\"header\":\"hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh\",\"question\":\"qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq\\n\",\"multiSelect\":true,\"options\":[{\"label\":\"llllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll\",\"description\":\"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}]}]"
+            },
+            "held": true
+          }
+        ],
+        "rows": [{"sessionId": "4f0c2a11-1111-2222-3333-444455556666", "title": "Fix the login redirect"}]
+      },
+      "expect": {
+        "t": "cards",
+        "permit": [],
+        "ask": [
+          {
+            "rid": "uvwxyz2345",
+            "qh": "qhqhqhqhqhqhqhqhqhqhqh",
+            "sid8": "4f0c2a11",
+            "until": 1797422400000,
+            "btn": true,
+            "chat": "Fix the login redirect",
+            "why": "",
+            "q": [
+              {
+                "head": "hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh\u2026",
+                "text": "qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq\u2026",
+                "multi": true,
+                "o": [
+                  {
+                    "l": "lllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll\u2026",
+                    "d": "ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\u2026"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "ask: a question with no options",
+      "input": {
+        "now": 1797415200000,
+        "jobs": [
+          {
+            "id": "20261216-101500-4f0c",
+            "job": {
+              "id": "20261216-101500-4f0c",
+              "seq": 12,
+              "title": "Fix the login redirect",
+              "cwd": "C:\\work\\web-app",
+              "state": "running",
+              "runId": "runrunrun2"
+            }
+          }
+        ],
+        "permit": [],
+        "ask": [
+          {
+            "rid": "uvwxyz2345",
+            "req": {
+              "v": 1,
+              "rid": "uvwxyz2345",
+              "qh": "qhqhqhqhqhqhqhqhqhqhqh",
+              "state": "open",
+              "lock": true,
+              "deviceKey": true,
+              "session": "4f0c2a11-1111-2222-3333-444455556666",
+              "until": "2026-12-16T12:00:00.0000000Z",
+              "questionsRaw": "[{\"question\":\"Name it?\"}]"
+            },
+            "held": true
+          }
+        ],
+        "rows": [{"sessionId": "4f0c2a11-1111-2222-3333-444455556666", "title": "Fix the login redirect"}]
+      },
+      "expect": {
+        "t": "cards",
+        "permit": [],
+        "ask": [
+          {
+            "rid": "uvwxyz2345",
+            "qh": "qhqhqhqhqhqhqhqhqhqhqh",
+            "sid8": "4f0c2a11",
+            "until": 1797422400000,
+            "btn": true,
+            "chat": "Fix the login redirect",
+            "why": "",
+            "q": [{"head": "", "text": "Name it?", "multi": false, "o": []}]
+          }
+        ]
+      }
+    },
+    {
+      "name": "ask: five questions get no buttons",
+      "input": {
+        "now": 1797415200000,
+        "jobs": [
+          {
+            "id": "20261216-101500-4f0c",
+            "job": {
+              "id": "20261216-101500-4f0c",
+              "seq": 12,
+              "title": "Fix the login redirect",
+              "cwd": "C:\\work\\web-app",
+              "state": "running",
+              "runId": "runrunrun2"
+            }
+          }
+        ],
+        "permit": [],
+        "ask": [
+          {
+            "rid": "uvwxyz2345",
+            "req": {
+              "v": 1,
+              "rid": "uvwxyz2345",
+              "qh": "qhqhqhqhqhqhqhqhqhqhqh",
+              "state": "open",
+              "lock": true,
+              "deviceKey": true,
+              "session": "4f0c2a11-1111-2222-3333-444455556666",
+              "until": "2026-12-16T12:00:00.0000000Z",
+              "questionsRaw": "[{\"question\":\"q1\",\"options\":[{\"label\":\"a\"}]},{\"question\":\"q2\",\"options\":[{\"label\":\"a\"}]},{\"question\":\"q3\",\"options\":[{\"label\":\"a\"}]},{\"question\":\"q4\",\"options\":[{\"label\":\"a\"}]},{\"question\":\"q5\",\"options\":[{\"label\":\"a\"}]}]"
+            },
+            "held": true
+          }
+        ],
+        "rows": [{"sessionId": "4f0c2a11-1111-2222-3333-444455556666", "title": "Fix the login redirect"}]
+      },
+      "expect": {
+        "t": "cards",
+        "permit": [],
+        "ask": [
+          {
+            "rid": "uvwxyz2345",
+            "qh": "qhqhqhqhqhqhqhqhqhqhqh",
+            "sid8": "4f0c2a11",
+            "until": 1797422400000,
+            "btn": false,
+            "chat": "Fix the login redirect",
+            "why": "",
+            "q": [
+              {"head": "", "text": "q1", "multi": false, "o": [{"l": "a", "d": ""}]},
+              {"head": "", "text": "q2", "multi": false, "o": [{"l": "a", "d": ""}]},
+              {"head": "", "text": "q3", "multi": false, "o": [{"l": "a", "d": ""}]},
+              {"head": "", "text": "q4", "multi": false, "o": [{"l": "a", "d": ""}]}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "ask: five options get no buttons",
+      "input": {
+        "now": 1797415200000,
+        "jobs": [
+          {
+            "id": "20261216-101500-4f0c",
+            "job": {
+              "id": "20261216-101500-4f0c",
+              "seq": 12,
+              "title": "Fix the login redirect",
+              "cwd": "C:\\work\\web-app",
+              "state": "running",
+              "runId": "runrunrun2"
+            }
+          }
+        ],
+        "permit": [],
+        "ask": [
+          {
+            "rid": "uvwxyz2345",
+            "req": {
+              "v": 1,
+              "rid": "uvwxyz2345",
+              "qh": "qhqhqhqhqhqhqhqhqhqhqh",
+              "state": "open",
+              "lock": true,
+              "deviceKey": true,
+              "session": "4f0c2a11-1111-2222-3333-444455556666",
+              "until": "2026-12-16T12:00:00.0000000Z",
+              "questionsRaw": "[{\"question\":\"q\",\"options\":[{\"label\":\"o1\"},{\"label\":\"o2\"},{\"label\":\"o3\"},{\"label\":\"o4\"},{\"label\":\"o5\"}]}]"
+            },
+            "held": true
+          }
+        ],
+        "rows": [{"sessionId": "4f0c2a11-1111-2222-3333-444455556666", "title": "Fix the login redirect"}]
+      },
+      "expect": {
+        "t": "cards",
+        "permit": [],
+        "ask": [
+          {
+            "rid": "uvwxyz2345",
+            "qh": "qhqhqhqhqhqhqhqhqhqhqh",
+            "sid8": "4f0c2a11",
+            "until": 1797422400000,
+            "btn": false,
+            "chat": "Fix the login redirect",
+            "why": "",
+            "q": [
+              {
+                "head": "",
+                "text": "q",
+                "multi": false,
+                "o": [
+                  {"l": "o1", "d": ""},
+                  {"l": "o2", "d": ""},
+                  {"l": "o3", "d": ""},
+                  {"l": "o4", "d": ""}
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "ask: no questions to read",
+      "input": {
+        "now": 1797415200000,
+        "jobs": [
+          {
+            "id": "20261216-101500-4f0c",
+            "job": {
+              "id": "20261216-101500-4f0c",
+              "seq": 12,
+              "title": "Fix the login redirect",
+              "cwd": "C:\\work\\web-app",
+              "state": "running",
+              "runId": "runrunrun2"
+            }
+          }
+        ],
+        "permit": [],
+        "ask": [
+          {
+            "rid": "uvwxyz2345",
+            "req": {
+              "v": 1,
+              "rid": "uvwxyz2345",
+              "qh": "qhqhqhqhqhqhqhqhqhqhqh",
+              "state": "open",
+              "lock": true,
+              "deviceKey": true,
+              "session": "4f0c2a11-1111-2222-3333-444455556666",
+              "until": "2026-12-16T12:00:00.0000000Z",
+              "questionsRaw": "[{"
+            },
+            "held": true
+          }
+        ],
+        "rows": [{"sessionId": "4f0c2a11-1111-2222-3333-444455556666", "title": "Fix the login redirect"}]
+      },
+      "expect": {"t": "cards", "permit": [], "ask": []}
+    }
+  ]
+}

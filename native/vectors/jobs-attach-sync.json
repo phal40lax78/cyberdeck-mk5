@@ -1,0 +1,2830 @@
+{
+  "about": "New-ChatqJob (src/commands.ps1) with files and links: Save-ChatqAttachSources and Add-ChatqAttachment (the staged files into the job's folder under a name nothing else in it has and with no space, moved or copied, taken back when one fails), Register-ChatqJob with Sync-ChatqAttachments and Get-ChatqPromptLinks (the files a prompt links to in data/queue/ brought in, the links pointed at them, the ones that could not be taken in listed, the empty folder removed, the jobs.log line's file count). input: prompt, kind, title, queue and stage (the files and folders before), files (the sources, names under the stage), move, noLinks, lock (names held open with no sharing); %Q%, %QF% and %S% in the text are the queue folder, the same with slashes, and the stage. expect: {err: {code, text} or null; files: [{name, length}] of the job's folder in order; missed: [path]; prompt: the prompt file's text; queue, stage: every path afterwards, a folder with a slash after it, a file as path=text; log: jobs.log's lines without their stamp}. Rust: attachsync and jobstore::create_job_with",
+  "cases": [
+    {
+      "name": "no link and no file",
+      "input": {
+        "prompt": "Please fix the build.",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [],
+        "stage": [],
+        "files": [],
+        "move": false,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\nPlease fix the build.",
+        "queue": ["#1 Fix the build.md", "20261019-203015-0c0c.json"],
+        "stage": [],
+        "log": ["#1 queued (prompt) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a prompt with a link to a site",
+      "input": {
+        "prompt": "see [the doc](https://example.com/a.png) now",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [],
+        "stage": [],
+        "files": [],
+        "move": false,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\nsee [the doc](https://example.com/a.png) now",
+        "queue": ["#1 Fix the build.md", "20261019-203015-0c0c.json"],
+        "stage": [],
+        "log": ["#1 queued (prompt) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a continue with no file",
+      "input": {
+        "prompt": "",
+        "kind": "continue",
+        "title": "Fix the build",
+        "queue": [],
+        "stage": [],
+        "files": [],
+        "move": false,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\nContinue from where you left off.",
+        "queue": ["#1 Fix the build.md", "20261019-203015-0c0c.json"],
+        "stage": [],
+        "log": ["#1 queued (continue) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a link to a file in the queue folder",
+      "input": {
+        "prompt": "see ![shot](shot.png) now",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [{"name": "shot.png", "text": "one"}],
+        "stage": [],
+        "files": [],
+        "move": false,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [{"name": "shot.png", "length": 3}],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\nsee ![shot](20261019-203015-0c0c/shot.png) now",
+        "queue": [
+          "#1 Fix the build.md",
+          "20261019-203015-0c0c.json",
+          "20261019-203015-0c0c/",
+          "20261019-203015-0c0c/shot.png=one"
+        ],
+        "stage": [],
+        "log": ["#1 queued (prompt, 1 file) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a link that is no image",
+      "input": {
+        "prompt": "read [the doc](notes.pdf)",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [{"name": "notes.pdf", "text": "pdf"}],
+        "stage": [],
+        "files": [],
+        "move": false,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [{"name": "notes.pdf", "length": 3}],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\nread [the doc](20261019-203015-0c0c/notes.pdf)",
+        "queue": [
+          "#1 Fix the build.md",
+          "20261019-203015-0c0c.json",
+          "20261019-203015-0c0c/",
+          "20261019-203015-0c0c/notes.pdf=pdf"
+        ],
+        "stage": [],
+        "log": ["#1 queued (prompt, 1 file) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a link to a file that is not there",
+      "input": {
+        "prompt": "see ![x](gone.png)",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [],
+        "stage": [],
+        "files": [],
+        "move": false,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\nsee ![x](gone.png)",
+        "queue": ["#1 Fix the build.md", "20261019-203015-0c0c.json"],
+        "stage": [],
+        "log": ["#1 queued (prompt) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a link to a file that is not there, a file that is",
+      "input": {
+        "prompt": "![x](gone.png) ![y](shot.png)",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [{"name": "shot.png", "text": "one"}],
+        "stage": [],
+        "files": [],
+        "move": false,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [{"name": "shot.png", "length": 3}],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\n![x](gone.png) ![y](20261019-203015-0c0c/shot.png)",
+        "queue": [
+          "#1 Fix the build.md",
+          "20261019-203015-0c0c.json",
+          "20261019-203015-0c0c/",
+          "20261019-203015-0c0c/shot.png=one"
+        ],
+        "stage": [],
+        "log": ["#1 queued (prompt, 1 file) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a link with a dot-slash",
+      "input": {
+        "prompt": "![x](./shot.png)",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [{"name": "shot.png", "text": "one"}],
+        "stage": [],
+        "files": [],
+        "move": false,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [{"name": "shot.png", "length": 3}],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\n![x](20261019-203015-0c0c/shot.png)",
+        "queue": [
+          "#1 Fix the build.md",
+          "20261019-203015-0c0c.json",
+          "20261019-203015-0c0c/",
+          "20261019-203015-0c0c/shot.png=one"
+        ],
+        "stage": [],
+        "log": ["#1 queued (prompt, 1 file) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a link that goes down and comes back",
+      "input": {
+        "prompt": "![x](sub/../shot.png)",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [{"name": "shot.png", "text": "one"}, {"name": "sub/", "text": ""}],
+        "stage": [],
+        "files": [],
+        "move": false,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [{"name": "shot.png", "length": 3}],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\n![x](20261019-203015-0c0c/shot.png)",
+        "queue": [
+          "#1 Fix the build.md",
+          "20261019-203015-0c0c.json",
+          "20261019-203015-0c0c/",
+          "20261019-203015-0c0c/shot.png=one",
+          "sub/"
+        ],
+        "stage": [],
+        "log": ["#1 queued (prompt, 1 file) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a link by the full path",
+      "input": {
+        "prompt": "![x](%Q%\\shot.png)",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [{"name": "shot.png", "text": "one"}],
+        "stage": [],
+        "files": [],
+        "move": false,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [{"name": "shot.png", "length": 3}],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\n![x](20261019-203015-0c0c/shot.png)",
+        "queue": [
+          "#1 Fix the build.md",
+          "20261019-203015-0c0c.json",
+          "20261019-203015-0c0c/",
+          "20261019-203015-0c0c/shot.png=one"
+        ],
+        "stage": [],
+        "log": ["#1 queued (prompt, 1 file) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a link by the full path with slashes",
+      "input": {
+        "prompt": "![x](%QF%/shot.png)",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [{"name": "shot.png", "text": "one"}],
+        "stage": [],
+        "files": [],
+        "move": false,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [{"name": "shot.png", "length": 3}],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\n![x](20261019-203015-0c0c/shot.png)",
+        "queue": [
+          "#1 Fix the build.md",
+          "20261019-203015-0c0c.json",
+          "20261019-203015-0c0c/",
+          "20261019-203015-0c0c/shot.png=one"
+        ],
+        "stage": [],
+        "log": ["#1 queued (prompt, 1 file) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a link with a title",
+      "input": {
+        "prompt": "![x](shot.png \"the shot\")",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [{"name": "shot.png", "text": "one"}],
+        "stage": [],
+        "files": [],
+        "move": false,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [{"name": "shot.png", "length": 3}],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\n![x](20261019-203015-0c0c/shot.png \"the shot\")",
+        "queue": [
+          "#1 Fix the build.md",
+          "20261019-203015-0c0c.json",
+          "20261019-203015-0c0c/",
+          "20261019-203015-0c0c/shot.png=one"
+        ],
+        "stage": [],
+        "log": ["#1 queued (prompt, 1 file) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a link with spaces round it",
+      "input": {
+        "prompt": "[x](  shot.png  )",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [{"name": "shot.png", "text": "one"}],
+        "stage": [],
+        "files": [],
+        "move": false,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [{"name": "shot.png", "length": 3}],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\n[x](  20261019-203015-0c0c/shot.png  )",
+        "queue": [
+          "#1 Fix the build.md",
+          "20261019-203015-0c0c.json",
+          "20261019-203015-0c0c/",
+          "20261019-203015-0c0c/shot.png=one"
+        ],
+        "stage": [],
+        "log": ["#1 queued (prompt, 1 file) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a link in angle brackets with a space",
+      "input": {
+        "prompt": "![x](<my shot.png>)",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [{"name": "my shot.png", "text": "one"}],
+        "stage": [],
+        "files": [],
+        "move": false,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [{"name": "my-shot.png", "length": 3}],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\n![x](20261019-203015-0c0c/my-shot.png)",
+        "queue": [
+          "#1 Fix the build.md",
+          "20261019-203015-0c0c.json",
+          "20261019-203015-0c0c/",
+          "20261019-203015-0c0c/my-shot.png=one"
+        ],
+        "stage": [],
+        "log": ["#1 queued (prompt, 1 file) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a link with a percent-encoded space",
+      "input": {
+        "prompt": "![x](my%20shot.png)",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [{"name": "my shot.png", "text": "one"}],
+        "stage": [],
+        "files": [],
+        "move": false,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [{"name": "my-shot.png", "length": 3}],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\n![x](20261019-203015-0c0c/my-shot.png)",
+        "queue": [
+          "#1 Fix the build.md",
+          "20261019-203015-0c0c.json",
+          "20261019-203015-0c0c/",
+          "20261019-203015-0c0c/my-shot.png=one"
+        ],
+        "stage": [],
+        "log": ["#1 queued (prompt, 1 file) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a link with a percent-encoded Hangul name",
+      "input": {
+        "prompt": "![x](%ED%95%9C%EA%B8%80.png)",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [{"name": "\ud55c\uae00.png", "text": "one"}],
+        "stage": [],
+        "files": [],
+        "move": false,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [{"name": "\ud55c\uae00.png", "length": 3}],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\n![x](20261019-203015-0c0c/\ud55c\uae00.png)",
+        "queue": [
+          "#1 Fix the build.md",
+          "20261019-203015-0c0c.json",
+          "20261019-203015-0c0c/",
+          "20261019-203015-0c0c/\ud55c\uae00.png=one"
+        ],
+        "stage": [],
+        "log": ["#1 queued (prompt, 1 file) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a link with a percent sign that is no escape",
+      "input": {
+        "prompt": "![x](a%zz.png)",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [{"name": "a%zz.png", "text": "one"}],
+        "stage": [],
+        "files": [],
+        "move": false,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [{"name": "a-zz.png", "length": 3}],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\n![x](20261019-203015-0c0c/a-zz.png)",
+        "queue": [
+          "#1 Fix the build.md",
+          "20261019-203015-0c0c.json",
+          "20261019-203015-0c0c/",
+          "20261019-203015-0c0c/a-zz.png=one"
+        ],
+        "stage": [],
+        "log": ["#1 queued (prompt, 1 file) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a link with an invalid percent escape",
+      "input": {
+        "prompt": "![x](a%C3%28.png)",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [{"name": "a%C3(.png", "text": "one"}],
+        "stage": [],
+        "files": [],
+        "move": false,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [{"name": "a-C3-.png", "length": 3}],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\n![x](20261019-203015-0c0c/a-C3-.png)",
+        "queue": [
+          "#1 Fix the build.md",
+          "20261019-203015-0c0c.json",
+          "20261019-203015-0c0c/",
+          "20261019-203015-0c0c/a-C3-.png=one"
+        ],
+        "stage": [],
+        "log": ["#1 queued (prompt, 1 file) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a link with an encoded slash",
+      "input": {
+        "prompt": "![x](sub%2Fshot.png)",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [{"name": "sub/shot.png", "text": "one"}],
+        "stage": [],
+        "files": [],
+        "move": false,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [{"name": "shot.png", "length": 3}],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\n![x](20261019-203015-0c0c/shot.png)",
+        "queue": [
+          "#1 Fix the build.md",
+          "20261019-203015-0c0c.json",
+          "20261019-203015-0c0c/",
+          "20261019-203015-0c0c/shot.png=one"
+        ],
+        "stage": [],
+        "log": ["#1 queued (prompt, 1 file) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a link with parentheses in the name",
+      "input": {
+        "prompt": "![x](shot(1).png)",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [{"name": "shot(1).png", "text": "one"}],
+        "stage": [],
+        "files": [],
+        "move": false,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [{"name": "shot-1-.png", "length": 3}],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\n![x](20261019-203015-0c0c/shot-1-.png)",
+        "queue": [
+          "#1 Fix the build.md",
+          "20261019-203015-0c0c.json",
+          "20261019-203015-0c0c/",
+          "20261019-203015-0c0c/shot-1-.png=one"
+        ],
+        "stage": [],
+        "log": ["#1 queued (prompt, 1 file) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a link in capitals for a file in small letters",
+      "input": {
+        "prompt": "![x](SHOT.PNG)",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [{"name": "shot.png", "text": "one"}],
+        "stage": [],
+        "files": [],
+        "move": false,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [{"name": "SHOT.PNG", "length": 3}],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\n![x](20261019-203015-0c0c/SHOT.PNG)",
+        "queue": [
+          "#1 Fix the build.md",
+          "20261019-203015-0c0c.json",
+          "20261019-203015-0c0c/",
+          "20261019-203015-0c0c/SHOT.PNG=one"
+        ],
+        "stage": [],
+        "log": ["#1 queued (prompt, 1 file) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "two spellings of one file, capital and small sigma",
+      "input": {
+        "prompt": "![a](\u0391\u03a3) ![b](\u03b1\u03c3)",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [{"name": "\u03b1\u03c3", "text": "one"}],
+        "stage": [],
+        "files": [],
+        "move": false,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [{"name": "\u0391\u03a3", "length": 3}],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\n![a](20261019-203015-0c0c/\u0391\u03a3) ![b](20261019-203015-0c0c/\u0391\u03a3)",
+        "queue": [
+          "#1 Fix the build.md",
+          "20261019-203015-0c0c.json",
+          "20261019-203015-0c0c/",
+          "20261019-203015-0c0c/\u0391\u03a3=one"
+        ],
+        "stage": [],
+        "log": ["#1 queued (prompt, 1 file) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a capital sigma and a final sigma",
+      "input": {
+        "prompt": "![a](\u0391\u03a3) ![b](\u03b1\u03c2)",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [{"name": "\u03b1\u03c2", "text": "one"}],
+        "stage": [],
+        "files": [],
+        "move": false,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [{"name": "\u03b1\u03c2", "length": 3}],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\n![a](\u0391\u03a3) ![b](20261019-203015-0c0c/\u03b1\u03c2)",
+        "queue": [
+          "#1 Fix the build.md",
+          "20261019-203015-0c0c.json",
+          "20261019-203015-0c0c/",
+          "20261019-203015-0c0c/\u03b1\u03c2=one"
+        ],
+        "stage": [],
+        "log": ["#1 queued (prompt, 1 file) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a capital sigma and a final sigma, the file small sigma",
+      "input": {
+        "prompt": "![a](\u0391\u03a3) ![b](\u03b1\u03c2)",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [{"name": "\u03b1\u03c3", "text": "one"}],
+        "stage": [],
+        "files": [],
+        "move": false,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [{"name": "\u0391\u03a3", "length": 3}],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\n![a](20261019-203015-0c0c/\u0391\u03a3) ![b](\u03b1\u03c2)",
+        "queue": [
+          "#1 Fix the build.md",
+          "20261019-203015-0c0c.json",
+          "20261019-203015-0c0c/",
+          "20261019-203015-0c0c/\u0391\u03a3=one"
+        ],
+        "stage": [],
+        "log": ["#1 queued (prompt, 1 file) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "two spellings of one file, A and a with a diaeresis",
+      "input": {
+        "prompt": "![a](\u00c4.png) ![b](\u00e4.png)",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [{"name": "\u00e4.png", "text": "one"}],
+        "stage": [],
+        "files": [],
+        "move": false,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [{"name": "\u00c4.png", "length": 3}],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\n![a](20261019-203015-0c0c/\u00c4.png) ![b](20261019-203015-0c0c/\u00c4.png)",
+        "queue": [
+          "#1 Fix the build.md",
+          "20261019-203015-0c0c.json",
+          "20261019-203015-0c0c/",
+          "20261019-203015-0c0c/\u00c4.png=one"
+        ],
+        "stage": [],
+        "log": ["#1 queued (prompt, 1 file) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a link whose path ends in a dot",
+      "input": {
+        "prompt": "![x](shot.png.)",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [{"name": "shot.png", "text": "one"}],
+        "stage": [],
+        "files": [],
+        "move": false,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [{"name": "shot.png", "length": 3}],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\n![x](20261019-203015-0c0c/shot.png)",
+        "queue": [
+          "#1 Fix the build.md",
+          "20261019-203015-0c0c.json",
+          "20261019-203015-0c0c/",
+          "20261019-203015-0c0c/shot.png=one"
+        ],
+        "stage": [],
+        "log": ["#1 queued (prompt, 1 file) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a link in a code span is a link",
+      "input": {
+        "prompt": "type `![x](shot.png)` to see",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [{"name": "shot.png", "text": "one"}],
+        "stage": [],
+        "files": [],
+        "move": false,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [{"name": "shot.png", "length": 3}],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\ntype `![x](20261019-203015-0c0c/shot.png)` to see",
+        "queue": [
+          "#1 Fix the build.md",
+          "20261019-203015-0c0c.json",
+          "20261019-203015-0c0c/",
+          "20261019-203015-0c0c/shot.png=one"
+        ],
+        "stage": [],
+        "log": ["#1 queued (prompt, 1 file) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a link with a line break in its text is none",
+      "input": {
+        "prompt": "![x\ny](shot.png)",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [{"name": "shot.png", "text": "one"}],
+        "stage": [],
+        "files": [],
+        "move": false,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\n![x\ny](shot.png)",
+        "queue": ["#1 Fix the build.md", "20261019-203015-0c0c.json", "shot.png=one"],
+        "stage": [],
+        "log": ["#1 queued (prompt) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a link written with an escaped bracket",
+      "input": {
+        "prompt": "![x]\\(shot.png)",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [{"name": "shot.png", "text": "one"}],
+        "stage": [],
+        "files": [],
+        "move": false,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\n![x]\\(shot.png)",
+        "queue": ["#1 Fix the build.md", "20261019-203015-0c0c.json", "shot.png=one"],
+        "stage": [],
+        "log": ["#1 queued (prompt) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a link with a quoted word for a path",
+      "input": {
+        "prompt": "![x]( \"t\")",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [{"name": "shot.png", "text": "one"}],
+        "stage": [],
+        "files": [],
+        "move": false,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\n![x]( \"t\")",
+        "queue": ["#1 Fix the build.md", "20261019-203015-0c0c.json", "shot.png=one"],
+        "stage": [],
+        "log": ["#1 queued (prompt) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a link in the chat's title",
+      "input": {
+        "prompt": "Please fix the build.",
+        "kind": "prompt",
+        "title": "see [x](shot.png)",
+        "queue": [{"name": "shot.png", "text": "one"}],
+        "stage": [],
+        "files": [],
+        "move": false,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [{"name": "shot.png", "length": 3}],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'see [x](20261019-203015-0c0c/shot.png)' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\nPlease fix the build.",
+        "queue": [
+          "#1 see [x](shot.png).md",
+          "20261019-203015-0c0c.json",
+          "20261019-203015-0c0c/",
+          "20261019-203015-0c0c/shot.png=one"
+        ],
+        "stage": [],
+        "log": ["#1 queued (prompt, 1 file) \u00b7 see [x](shot.png)"]
+      }
+    },
+    {
+      "name": "two links to one file",
+      "input": {
+        "prompt": "![a](shot.png) and ![b](shot.png)",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [{"name": "shot.png", "text": "one"}],
+        "stage": [],
+        "files": [],
+        "move": false,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [{"name": "shot.png", "length": 3}],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\n![a](20261019-203015-0c0c/shot.png) and ![b](20261019-203015-0c0c/shot.png)",
+        "queue": [
+          "#1 Fix the build.md",
+          "20261019-203015-0c0c.json",
+          "20261019-203015-0c0c/",
+          "20261019-203015-0c0c/shot.png=one"
+        ],
+        "stage": [],
+        "log": ["#1 queued (prompt, 1 file) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "two spellings of one file",
+      "input": {
+        "prompt": "![a](shot.png) and ![b](./SHOT.PNG)",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [{"name": "shot.png", "text": "one"}],
+        "stage": [],
+        "files": [],
+        "move": false,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [{"name": "shot.png", "length": 3}],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\n![a](20261019-203015-0c0c/shot.png) and ![b](20261019-203015-0c0c/shot.png)",
+        "queue": [
+          "#1 Fix the build.md",
+          "20261019-203015-0c0c.json",
+          "20261019-203015-0c0c/",
+          "20261019-203015-0c0c/shot.png=one"
+        ],
+        "stage": [],
+        "log": ["#1 queued (prompt, 1 file) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a link to a file longer in the same file name",
+      "input": {
+        "prompt": "![a](shot.png) ![b](shot.png.bak)",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [{"name": "shot.png", "text": "one"}, {"name": "shot.png.bak", "text": "two"}],
+        "stage": [],
+        "files": [],
+        "move": false,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [{"name": "shot.png", "length": 3}, {"name": "shot.png.bak", "length": 3}],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\n![a](20261019-203015-0c0c/shot.png) ![b](20261019-203015-0c0c/shot.png.bak)",
+        "queue": [
+          "#1 Fix the build.md",
+          "20261019-203015-0c0c.json",
+          "20261019-203015-0c0c/",
+          "20261019-203015-0c0c/shot.png.bak=two",
+          "20261019-203015-0c0c/shot.png=one"
+        ],
+        "stage": [],
+        "log": ["#1 queued (prompt, 2 files) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "two links in the order of their text",
+      "input": {
+        "prompt": "![a](a.png) ![b](b.png)",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [{"name": "a.png", "text": "one"}, {"name": "b.png", "text": "two"}],
+        "stage": [],
+        "files": [],
+        "move": false,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [{"name": "a.png", "length": 3}, {"name": "b.png", "length": 3}],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\n![a](20261019-203015-0c0c/a.png) ![b](20261019-203015-0c0c/b.png)",
+        "queue": [
+          "#1 Fix the build.md",
+          "20261019-203015-0c0c.json",
+          "20261019-203015-0c0c/",
+          "20261019-203015-0c0c/a.png=one",
+          "20261019-203015-0c0c/b.png=two"
+        ],
+        "stage": [],
+        "log": ["#1 queued (prompt, 2 files) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a link out of the queue folder",
+      "input": {
+        "prompt": "![x](../stage/x.png)",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [],
+        "stage": [{"name": "x.png", "text": "one"}],
+        "files": [],
+        "move": false,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\n![x](../stage/x.png)",
+        "queue": ["#1 Fix the build.md", "20261019-203015-0c0c.json"],
+        "stage": ["x.png=one"],
+        "log": ["#1 queued (prompt) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a link by a full path out of the queue folder",
+      "input": {
+        "prompt": "![x](%S%\\x.png)",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [],
+        "stage": [{"name": "x.png", "text": "one"}],
+        "files": [],
+        "move": false,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\n![x](%S%\\x.png)",
+        "queue": ["#1 Fix the build.md", "20261019-203015-0c0c.json"],
+        "stage": ["x.png=one"],
+        "log": ["#1 queued (prompt) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "links to a site, a file: URL, a mail, a share and a drive-relative path",
+      "input": {
+        "prompt": "![a](https://e.com/shot.png) [b](file:///C:/x.png) [c](mailto:a@b.c) ![d](\\\\host\\share\\shot.png) ![e](//host/share/shot.png) ![f](C:shot.png) ![g](x+y.z:shot.png)",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [{"name": "shot.png", "text": "one"}],
+        "stage": [],
+        "files": [],
+        "move": false,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\n![a](https://e.com/shot.png) [b](file:///C:/x.png) [c](mailto:a@b.c) ![d](\\\\host\\share\\shot.png) ![e](//host/share/shot.png) ![f](C:shot.png) ![g](x+y.z:shot.png)",
+        "queue": ["#1 Fix the build.md", "20261019-203015-0c0c.json", "shot.png=one"],
+        "stage": [],
+        "log": ["#1 queued (prompt) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a link to a folder",
+      "input": {
+        "prompt": "![x](sub)",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [{"name": "sub/", "text": ""}],
+        "stage": [],
+        "files": [],
+        "move": false,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\n![x](sub)",
+        "queue": ["#1 Fix the build.md", "20261019-203015-0c0c.json", "sub/"],
+        "stage": [],
+        "log": ["#1 queued (prompt) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a link to a prompt, a job and a cancel of the queue",
+      "input": {
+        "prompt": "[a](note.md) [b](NOTE.JSON) [c](a.cancel) [d](shot.png)",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [
+          {"name": "note.md", "text": "n"},
+          {"name": "NOTE.JSON", "text": "{}"},
+          {"name": "a.cancel", "text": "c"},
+          {"name": "shot.png", "text": "one"}
+        ],
+        "stage": [],
+        "files": [],
+        "move": false,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [{"name": "shot.png", "length": 3}],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\n[a](note.md) [b](NOTE.JSON) [c](a.cancel) [d](20261019-203015-0c0c/shot.png)",
+        "queue": [
+          "#1 Fix the build.md",
+          "20261019-203015-0c0c.json",
+          "20261019-203015-0c0c/",
+          "20261019-203015-0c0c/shot.png=one",
+          "NOTE.JSON",
+          "a.cancel=c",
+          "note.md=n"
+        ],
+        "stage": [],
+        "log": ["#1 queued (prompt, 1 file) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a link whose name has a character no file can",
+      "input": {
+        "prompt": "![x](a|b.png) ![y](a?b.png)",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [{"name": "shot.png", "text": "one"}],
+        "stage": [],
+        "files": [],
+        "move": false,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\n![x](a|b.png) ![y](a?b.png)",
+        "queue": ["#1 Fix the build.md", "20261019-203015-0c0c.json", "shot.png=one"],
+        "stage": [],
+        "log": ["#1 queued (prompt) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "an empty link",
+      "input": {
+        "prompt": "![x]()",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [{"name": "shot.png", "text": "one"}],
+        "stage": [],
+        "files": [],
+        "move": false,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\n![x]()",
+        "queue": ["#1 Fix the build.md", "20261019-203015-0c0c.json", "shot.png=one"],
+        "stage": [],
+        "log": ["#1 queued (prompt) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "angle brackets with nothing in them",
+      "input": {
+        "prompt": "![x](< >)",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [{"name": "shot.png", "text": "one"}],
+        "stage": [],
+        "files": [],
+        "move": false,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\n![x](< >)",
+        "queue": ["#1 Fix the build.md", "20261019-203015-0c0c.json", "shot.png=one"],
+        "stage": [],
+        "log": ["#1 queued (prompt) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a link into a folder of its own: the folder goes",
+      "input": {
+        "prompt": "![x](paste1/image.png)",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [{"name": "paste1/image.png", "text": "one"}],
+        "stage": [],
+        "files": [],
+        "move": false,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [{"name": "image.png", "length": 3}],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\n![x](20261019-203015-0c0c/image.png)",
+        "queue": [
+          "#1 Fix the build.md",
+          "20261019-203015-0c0c.json",
+          "20261019-203015-0c0c/",
+          "20261019-203015-0c0c/image.png=one"
+        ],
+        "stage": [],
+        "log": ["#1 queued (prompt, 1 file) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a link into a folder with another file: the folder stays",
+      "input": {
+        "prompt": "![x](paste1/image.png)",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [{"name": "paste1/image.png", "text": "one"}, {"name": "paste1/other.png", "text": "two"}],
+        "stage": [],
+        "files": [],
+        "move": false,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [{"name": "image.png", "length": 3}],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\n![x](20261019-203015-0c0c/image.png)",
+        "queue": [
+          "#1 Fix the build.md",
+          "20261019-203015-0c0c.json",
+          "20261019-203015-0c0c/",
+          "20261019-203015-0c0c/image.png=one",
+          "paste1/",
+          "paste1/other.png=two"
+        ],
+        "stage": [],
+        "log": ["#1 queued (prompt, 1 file) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a link into a folder with a hidden file: the folder stays",
+      "input": {
+        "prompt": "![x](paste1/image.png)",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [
+          {"name": "paste1/image.png", "text": "one"},
+          {"name": "paste1/h.txt", "text": "h", "hidden": true}
+        ],
+        "stage": [],
+        "files": [],
+        "move": false,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [{"name": "image.png", "length": 3}],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\n![x](20261019-203015-0c0c/image.png)",
+        "queue": [
+          "#1 Fix the build.md",
+          "20261019-203015-0c0c.json",
+          "20261019-203015-0c0c/",
+          "20261019-203015-0c0c/image.png=one",
+          "paste1/",
+          "paste1/h.txt=h"
+        ],
+        "stage": [],
+        "log": ["#1 queued (prompt, 1 file) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a link into a folder in a folder: only the inner one goes",
+      "input": {
+        "prompt": "![x](a/b/image.png)",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [{"name": "a/b/image.png", "text": "one"}],
+        "stage": [],
+        "files": [],
+        "move": false,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [{"name": "image.png", "length": 3}],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\n![x](20261019-203015-0c0c/image.png)",
+        "queue": [
+          "#1 Fix the build.md",
+          "20261019-203015-0c0c.json",
+          "20261019-203015-0c0c/",
+          "20261019-203015-0c0c/image.png=one",
+          "a/"
+        ],
+        "stage": [],
+        "log": ["#1 queued (prompt, 1 file) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "two links into one folder: it goes with the last",
+      "input": {
+        "prompt": "![x](paste1/a.png) ![y](paste1/b.png)",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [{"name": "paste1/a.png", "text": "one"}, {"name": "paste1/b.png", "text": "two"}],
+        "stage": [],
+        "files": [],
+        "move": false,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [{"name": "a.png", "length": 3}, {"name": "b.png", "length": 3}],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\n![x](20261019-203015-0c0c/a.png) ![y](20261019-203015-0c0c/b.png)",
+        "queue": [
+          "#1 Fix the build.md",
+          "20261019-203015-0c0c.json",
+          "20261019-203015-0c0c/",
+          "20261019-203015-0c0c/a.png=one",
+          "20261019-203015-0c0c/b.png=two"
+        ],
+        "stage": [],
+        "log": ["#1 queued (prompt, 2 files) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a link into another job's folder is copied",
+      "input": {
+        "prompt": "![x](old1/shot.png)",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [
+          {
+            "name": "old1.json",
+            "text": "{\"id\":\"old1\",\"kind\":\"prompt\",\"state\":\"done\",\"seq\":1,\"sessionId\":null,\"title\":\"an old job\",\"promptFile\":null,\"createdAt\":\"2026-10-19T01:00:00.0000000Z\",\"endedAt\":null}"
+          },
+          {"name": "old1/", "text": ""},
+          {"name": "old1/shot.png", "text": "from old1"}
+        ],
+        "stage": [],
+        "files": [],
+        "move": false,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [{"name": "shot.png", "length": 9}],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\n![x](20261019-203015-0c0c/shot.png)",
+        "queue": [
+          "#1 Fix the build.md",
+          "20261019-203015-0c0c.json",
+          "20261019-203015-0c0c/",
+          "20261019-203015-0c0c/shot.png=from old1",
+          "old1.json",
+          "old1/",
+          "old1/shot.png=from old1"
+        ],
+        "stage": [],
+        "log": ["#1 queued (prompt, 1 file) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a link deeper in another job's folder is copied, its folder stays",
+      "input": {
+        "prompt": "![x](old1/sub/deep.png)",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [
+          {
+            "name": "old1.json",
+            "text": "{\"id\":\"old1\",\"kind\":\"prompt\",\"state\":\"done\",\"seq\":1,\"sessionId\":null,\"title\":\"an old job\",\"promptFile\":null,\"createdAt\":\"2026-10-19T01:00:00.0000000Z\",\"endedAt\":null}"
+          },
+          {"name": "old1/", "text": ""},
+          {"name": "old1/shot.png", "text": "from old1"},
+          {"name": "old1/sub/deep.png", "text": "deep"}
+        ],
+        "stage": [],
+        "files": [],
+        "move": false,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [{"name": "deep.png", "length": 4}],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\n![x](20261019-203015-0c0c/deep.png)",
+        "queue": [
+          "#1 Fix the build.md",
+          "20261019-203015-0c0c.json",
+          "20261019-203015-0c0c/",
+          "20261019-203015-0c0c/deep.png=deep",
+          "old1.json",
+          "old1/",
+          "old1/shot.png=from old1",
+          "old1/sub/",
+          "old1/sub/deep.png=deep"
+        ],
+        "stage": [],
+        "log": ["#1 queued (prompt, 1 file) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a link into a folder named as a job with no .json is moved",
+      "input": {
+        "prompt": "![x](old1/shot.png)",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [{"name": "old1/shot.png", "text": "one"}],
+        "stage": [],
+        "files": [],
+        "move": false,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [{"name": "shot.png", "length": 3}],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\n![x](20261019-203015-0c0c/shot.png)",
+        "queue": [
+          "#1 Fix the build.md",
+          "20261019-203015-0c0c.json",
+          "20261019-203015-0c0c/",
+          "20261019-203015-0c0c/shot.png=one"
+        ],
+        "stage": [],
+        "log": ["#1 queued (prompt, 1 file) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a link to a hidden file in the queue folder",
+      "input": {
+        "prompt": "![x](h.png)",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [{"name": "h.png", "text": "one", "hidden": true}],
+        "stage": [],
+        "files": [],
+        "move": false,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [],
+        "missed": ["%Q%\\h.png"],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\n![x](h.png)",
+        "queue": [
+          "#1 Fix the build.md",
+          "20261019-203015-0c0c.json",
+          "20261019-203015-0c0c/",
+          "20261019-203015-0c0c/h.png=one"
+        ],
+        "stage": [],
+        "log": ["#1 queued (prompt) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a link to a hidden file in a folder of its own",
+      "input": {
+        "prompt": "![x](paste1/h.png)",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [{"name": "paste1/h.png", "text": "one", "hidden": true}],
+        "stage": [],
+        "files": [],
+        "move": false,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [],
+        "missed": ["%Q%\\paste1\\h.png"],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\n![x](paste1/h.png)",
+        "queue": [
+          "#1 Fix the build.md",
+          "20261019-203015-0c0c.json",
+          "20261019-203015-0c0c/",
+          "20261019-203015-0c0c/h.png=one",
+          "paste1/"
+        ],
+        "stage": [],
+        "log": ["#1 queued (prompt) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a name with spaces and brackets",
+      "input": {
+        "prompt": "![x](<my shot (1) [x].png>)",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [{"name": "my shot (1) [x].png", "text": "one"}],
+        "stage": [],
+        "files": [],
+        "move": false,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [{"name": "my-shot-1-x-.png", "length": 3}],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\n![x](20261019-203015-0c0c/my-shot-1-x-.png)",
+        "queue": [
+          "#1 Fix the build.md",
+          "20261019-203015-0c0c.json",
+          "20261019-203015-0c0c/",
+          "20261019-203015-0c0c/my-shot-1-x-.png=one"
+        ],
+        "stage": [],
+        "log": ["#1 queued (prompt, 1 file) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a name in Hangul",
+      "input": {
+        "prompt": "![x](\ud55c\uae00.png)",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [{"name": "\ud55c\uae00.png", "text": "one"}],
+        "stage": [],
+        "files": [],
+        "move": false,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [{"name": "\ud55c\uae00.png", "length": 3}],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\n![x](20261019-203015-0c0c/\ud55c\uae00.png)",
+        "queue": [
+          "#1 Fix the build.md",
+          "20261019-203015-0c0c.json",
+          "20261019-203015-0c0c/",
+          "20261019-203015-0c0c/\ud55c\uae00.png=one"
+        ],
+        "stage": [],
+        "log": ["#1 queued (prompt, 1 file) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a name with an astral character",
+      "input": {
+        "prompt": "![x](a\ud83d\ude00.png)",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [{"name": "a\ud83d\ude00.png", "text": "one"}],
+        "stage": [],
+        "files": [],
+        "move": false,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [{"name": "a-.png", "length": 3}],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\n![x](20261019-203015-0c0c/a-.png)",
+        "queue": [
+          "#1 Fix the build.md",
+          "20261019-203015-0c0c.json",
+          "20261019-203015-0c0c/",
+          "20261019-203015-0c0c/a-.png=one"
+        ],
+        "stage": [],
+        "log": ["#1 queued (prompt, 1 file) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a name with two astral characters between letters",
+      "input": {
+        "prompt": "![x](a\ud83d\ude00\ud83d\ude00b.png)",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [{"name": "a\ud83d\ude00\ud83d\ude00b.png", "text": "one"}],
+        "stage": [],
+        "files": [],
+        "move": false,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [{"name": "a-b.png", "length": 3}],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\n![x](20261019-203015-0c0c/a-b.png)",
+        "queue": [
+          "#1 Fix the build.md",
+          "20261019-203015-0c0c.json",
+          "20261019-203015-0c0c/",
+          "20261019-203015-0c0c/a-b.png=one"
+        ],
+        "stage": [],
+        "log": ["#1 queued (prompt, 1 file) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a name with accents, a dash and an underscore",
+      "input": {
+        "prompt": "![x](caf\u00e9_a-b.png)",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [{"name": "caf\u00e9_a-b.png", "text": "one"}],
+        "stage": [],
+        "files": [],
+        "move": false,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [{"name": "caf\u00e9_a-b.png", "length": 3}],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\n![x](20261019-203015-0c0c/caf\u00e9_a-b.png)",
+        "queue": [
+          "#1 Fix the build.md",
+          "20261019-203015-0c0c.json",
+          "20261019-203015-0c0c/",
+          "20261019-203015-0c0c/caf\u00e9_a-b.png=one"
+        ],
+        "stage": [],
+        "log": ["#1 queued (prompt, 1 file) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a name with marks that are not letters",
+      "input": {
+        "prompt": "![x](a\u00b2\u2160\u093e\u200db\u0301.png)",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [{"name": "a\u00b2\u2160\u093e\u200db\u0301.png", "text": "one"}],
+        "stage": [],
+        "files": [],
+        "move": false,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [{"name": "a-b\u0301.png", "length": 3}],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\n![x](20261019-203015-0c0c/a-b\u0301.png)",
+        "queue": [
+          "#1 Fix the build.md",
+          "20261019-203015-0c0c.json",
+          "20261019-203015-0c0c/",
+          "20261019-203015-0c0c/a-b\u0301.png=one"
+        ],
+        "stage": [],
+        "log": ["#1 queued (prompt, 1 file) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a name with no extension",
+      "input": {
+        "prompt": "![x](README)",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [{"name": "README", "text": "one"}],
+        "stage": [],
+        "files": [],
+        "move": false,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [{"name": "README", "length": 3}],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\n![x](20261019-203015-0c0c/README)",
+        "queue": [
+          "#1 Fix the build.md",
+          "20261019-203015-0c0c.json",
+          "20261019-203015-0c0c/",
+          "20261019-203015-0c0c/README=one"
+        ],
+        "stage": [],
+        "log": ["#1 queued (prompt, 1 file) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a name of two extensions",
+      "input": {
+        "prompt": "![x](a.tar.gz)",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [{"name": "a.tar.gz", "text": "one"}],
+        "stage": [],
+        "files": [],
+        "move": false,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [{"name": "a.tar.gz", "length": 3}],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\n![x](20261019-203015-0c0c/a.tar.gz)",
+        "queue": [
+          "#1 Fix the build.md",
+          "20261019-203015-0c0c.json",
+          "20261019-203015-0c0c/",
+          "20261019-203015-0c0c/a.tar.gz=one"
+        ],
+        "stage": [],
+        "log": ["#1 queued (prompt, 1 file) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a name of dashes and a dot",
+      "input": {
+        "prompt": "![x](-.-)",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [{"name": "-.-", "text": "one"}],
+        "stage": [],
+        "files": [],
+        "move": false,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [{"name": "file", "length": 3}],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\n![x](20261019-203015-0c0c/file)",
+        "queue": [
+          "#1 Fix the build.md",
+          "20261019-203015-0c0c.json",
+          "20261019-203015-0c0c/",
+          "20261019-203015-0c0c/file=one"
+        ],
+        "stage": [],
+        "log": ["#1 queued (prompt, 1 file) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a name that is a dot file",
+      "input": {
+        "prompt": "![x](.env)",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [{"name": ".env", "text": "one"}],
+        "stage": [],
+        "files": [],
+        "move": false,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [{"name": ".env", "length": 3}],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\n![x](20261019-203015-0c0c/.env)",
+        "queue": [
+          "#1 Fix the build.md",
+          "20261019-203015-0c0c.json",
+          "20261019-203015-0c0c/",
+          "20261019-203015-0c0c/.env=one"
+        ],
+        "stage": [],
+        "log": ["#1 queued (prompt, 1 file) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "two names that become one",
+      "input": {
+        "prompt": "![a](<a b.png>) ![b](a-b.png)",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [{"name": "a b.png", "text": "one"}, {"name": "a-b.png", "text": "two"}],
+        "stage": [],
+        "files": [],
+        "move": false,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [{"name": "a-b.png", "length": 3}, {"name": "a-b-2.png", "length": 3}],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\n![a](20261019-203015-0c0c/a-b.png) ![b](20261019-203015-0c0c/a-b-2.png)",
+        "queue": [
+          "#1 Fix the build.md",
+          "20261019-203015-0c0c.json",
+          "20261019-203015-0c0c/",
+          "20261019-203015-0c0c/a-b-2.png=two",
+          "20261019-203015-0c0c/a-b.png=one"
+        ],
+        "stage": [],
+        "log": ["#1 queued (prompt, 2 files) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a copy and a move of one name",
+      "input": {
+        "prompt": "![a](old1/shot.png) ![b](shot.png)",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [
+          {"name": "shot.png", "text": "one"},
+          {
+            "name": "old1.json",
+            "text": "{\"id\":\"old1\",\"kind\":\"prompt\",\"state\":\"done\",\"seq\":1,\"sessionId\":null,\"title\":\"an old job\",\"promptFile\":null,\"createdAt\":\"2026-10-19T01:00:00.0000000Z\",\"endedAt\":null}"
+          },
+          {"name": "old1/", "text": ""},
+          {"name": "old1/shot.png", "text": "from old1"}
+        ],
+        "stage": [],
+        "files": [],
+        "move": false,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [{"name": "shot.png", "length": 9}, {"name": "shot-2.png", "length": 3}],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\n![a](20261019-203015-0c0c/shot.png) ![b](20261019-203015-0c0c/shot-2.png)",
+        "queue": [
+          "#1 Fix the build.md",
+          "20261019-203015-0c0c.json",
+          "20261019-203015-0c0c/",
+          "20261019-203015-0c0c/shot-2.png=one",
+          "20261019-203015-0c0c/shot.png=from old1",
+          "old1.json",
+          "old1/",
+          "old1/shot.png=from old1"
+        ],
+        "stage": [],
+        "log": ["#1 queued (prompt, 2 files) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "three of one name",
+      "input": {
+        "prompt": "![a](x/shot.png) ![b](y/shot.png) ![c](shot.png)",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [
+          {"name": "x/shot.png", "text": "1"},
+          {"name": "y/shot.png", "text": "2"},
+          {"name": "shot.png", "text": "3"}
+        ],
+        "stage": [],
+        "files": [],
+        "move": false,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [
+          {"name": "shot.png", "length": 1},
+          {"name": "shot-2.png", "length": 1},
+          {"name": "shot-3.png", "length": 1}
+        ],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\n![a](20261019-203015-0c0c/shot.png) ![b](20261019-203015-0c0c/shot-2.png) ![c](20261019-203015-0c0c/shot-3.png)",
+        "queue": [
+          "#1 Fix the build.md",
+          "20261019-203015-0c0c.json",
+          "20261019-203015-0c0c/",
+          "20261019-203015-0c0c/shot-2.png=2",
+          "20261019-203015-0c0c/shot-3.png=3",
+          "20261019-203015-0c0c/shot.png=1"
+        ],
+        "stage": [],
+        "log": ["#1 queued (prompt, 3 files) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "two dot files of one name",
+      "input": {
+        "prompt": "![a](x/.env) ![b](y/.env)",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [{"name": "x/.env", "text": "1"}, {"name": "y/.env", "text": "2"}],
+        "stage": [],
+        "files": [],
+        "move": false,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [{"name": ".env", "length": 1}, {"name": "-2.env", "length": 1}],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\n![a](20261019-203015-0c0c/.env) ![b](20261019-203015-0c0c/-2.env)",
+        "queue": [
+          "#1 Fix the build.md",
+          "20261019-203015-0c0c.json",
+          "20261019-203015-0c0c/",
+          "20261019-203015-0c0c/-2.env=2",
+          "20261019-203015-0c0c/.env=1"
+        ],
+        "stage": [],
+        "log": ["#1 queued (prompt, 2 files) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a name with no extension twice",
+      "input": {
+        "prompt": "![a](x/README) ![b](y/README)",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [{"name": "x/README", "text": "1"}, {"name": "y/README", "text": "2"}],
+        "stage": [],
+        "files": [],
+        "move": false,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [{"name": "README", "length": 1}, {"name": "README-2", "length": 1}],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\n![a](20261019-203015-0c0c/README) ![b](20261019-203015-0c0c/README-2)",
+        "queue": [
+          "#1 Fix the build.md",
+          "20261019-203015-0c0c.json",
+          "20261019-203015-0c0c/",
+          "20261019-203015-0c0c/README-2=2",
+          "20261019-203015-0c0c/README=1"
+        ],
+        "stage": [],
+        "log": ["#1 queued (prompt, 2 files) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a linked file that is open elsewhere",
+      "input": {
+        "prompt": "![x](shot.png)",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [{"name": "shot.png", "text": "one"}],
+        "stage": [],
+        "files": [],
+        "move": false,
+        "noLinks": false,
+        "lock": ["q:shot.png"]
+      },
+      "expect": {
+        "err": null,
+        "files": [],
+        "missed": ["%Q%\\shot.png"],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\n![x](shot.png)",
+        "queue": ["#1 Fix the build.md", "20261019-203015-0c0c.json", "shot.png=one"],
+        "stage": [],
+        "log": ["#1 queued (prompt) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "one linked file open elsewhere, one not",
+      "input": {
+        "prompt": "![x](shot.png) ![y](b.png)",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [{"name": "shot.png", "text": "one"}, {"name": "b.png", "text": "two"}],
+        "stage": [],
+        "files": [],
+        "move": false,
+        "noLinks": false,
+        "lock": ["q:shot.png"]
+      },
+      "expect": {
+        "err": null,
+        "files": [{"name": "b.png", "length": 3}],
+        "missed": ["%Q%\\shot.png"],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\n![x](shot.png) ![y](20261019-203015-0c0c/b.png)",
+        "queue": [
+          "#1 Fix the build.md",
+          "20261019-203015-0c0c.json",
+          "20261019-203015-0c0c/",
+          "20261019-203015-0c0c/b.png=two",
+          "shot.png=one"
+        ],
+        "stage": [],
+        "log": ["#1 queued (prompt, 1 file) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a file open elsewhere linked twice is missed twice",
+      "input": {
+        "prompt": "![x](shot.png) ![y](shot.png)",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [{"name": "shot.png", "text": "one"}],
+        "stage": [],
+        "files": [],
+        "move": false,
+        "noLinks": false,
+        "lock": ["q:shot.png"]
+      },
+      "expect": {
+        "err": null,
+        "files": [],
+        "missed": ["%Q%\\shot.png", "%Q%\\shot.png"],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\n![x](shot.png) ![y](shot.png)",
+        "queue": ["#1 Fix the build.md", "20261019-203015-0c0c.json", "shot.png=one"],
+        "stage": [],
+        "log": ["#1 queued (prompt) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a copied file open elsewhere",
+      "input": {
+        "prompt": "![x](old1/shot.png)",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [
+          {
+            "name": "old1.json",
+            "text": "{\"id\":\"old1\",\"kind\":\"prompt\",\"state\":\"done\",\"seq\":1,\"sessionId\":null,\"title\":\"an old job\",\"promptFile\":null,\"createdAt\":\"2026-10-19T01:00:00.0000000Z\",\"endedAt\":null}"
+          },
+          {"name": "old1/", "text": ""},
+          {"name": "old1/shot.png", "text": "from old1"}
+        ],
+        "stage": [],
+        "files": [],
+        "move": false,
+        "noLinks": false,
+        "lock": ["q:old1/shot.png"]
+      },
+      "expect": {
+        "err": null,
+        "files": [],
+        "missed": ["%Q%\\old1\\shot.png"],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\n![x](old1/shot.png)",
+        "queue": [
+          "#1 Fix the build.md",
+          "20261019-203015-0c0c.json",
+          "old1.json",
+          "old1/",
+          "old1/shot.png=from old1"
+        ],
+        "stage": [],
+        "log": ["#1 queued (prompt) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a file open elsewhere in a folder of its own: the folder stays",
+      "input": {
+        "prompt": "![x](paste1/image.png)",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [{"name": "paste1/image.png", "text": "one"}],
+        "stage": [],
+        "files": [],
+        "move": false,
+        "noLinks": false,
+        "lock": ["q:paste1/image.png"]
+      },
+      "expect": {
+        "err": null,
+        "files": [],
+        "missed": ["%Q%\\paste1\\image.png"],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\n![x](paste1/image.png)",
+        "queue": ["#1 Fix the build.md", "20261019-203015-0c0c.json", "paste1/", "paste1/image.png=one"],
+        "stage": [],
+        "log": ["#1 queued (prompt) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "no links: a link is left as text",
+      "input": {
+        "prompt": "see ![x](shot.png) now",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [{"name": "shot.png", "text": "one"}],
+        "stage": [],
+        "files": [],
+        "move": false,
+        "noLinks": true,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\nsee ![x]\\(shot.png) now",
+        "queue": ["#1 Fix the build.md", "20261019-203015-0c0c.json", "shot.png=one"],
+        "stage": [],
+        "log": ["#1 queued (prompt) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "no links, and a staged file",
+      "input": {
+        "prompt": "see ![x](shot.png) now",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [{"name": "shot.png", "text": "one"}],
+        "stage": [{"name": "a.png", "text": "staged"}],
+        "files": ["a.png"],
+        "move": false,
+        "noLinks": true,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [{"name": "a.png", "length": 6}],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\nsee ![x]\\(shot.png) now",
+        "queue": [
+          "#1 Fix the build.md",
+          "20261019-203015-0c0c.json",
+          "20261019-203015-0c0c/",
+          "20261019-203015-0c0c/a.png=staged",
+          "shot.png=one"
+        ],
+        "stage": ["a.png=staged"],
+        "log": ["#1 queued (prompt, 1 file) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a staged file, moved",
+      "input": {
+        "prompt": "Please fix the build.",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [],
+        "stage": [{"name": "a.png", "text": "one"}],
+        "files": ["a.png"],
+        "move": true,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [{"name": "a.png", "length": 3}],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\nPlease fix the build.",
+        "queue": [
+          "#1 Fix the build.md",
+          "20261019-203015-0c0c.json",
+          "20261019-203015-0c0c/",
+          "20261019-203015-0c0c/a.png=one"
+        ],
+        "stage": [],
+        "log": ["#1 queued (prompt, 1 file) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a staged file, copied",
+      "input": {
+        "prompt": "Please fix the build.",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [],
+        "stage": [{"name": "a.png", "text": "one"}],
+        "files": ["a.png"],
+        "move": false,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [{"name": "a.png", "length": 3}],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\nPlease fix the build.",
+        "queue": [
+          "#1 Fix the build.md",
+          "20261019-203015-0c0c.json",
+          "20261019-203015-0c0c/",
+          "20261019-203015-0c0c/a.png=one"
+        ],
+        "stage": ["a.png=one"],
+        "log": ["#1 queued (prompt, 1 file) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "two staged files, moved, in the order given",
+      "input": {
+        "prompt": "Please fix the build.",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [],
+        "stage": [{"name": "a.png", "text": "one"}, {"name": "b.png", "text": "two"}],
+        "files": ["a.png", "b.png"],
+        "move": true,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [{"name": "a.png", "length": 3}, {"name": "b.png", "length": 3}],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\nPlease fix the build.",
+        "queue": [
+          "#1 Fix the build.md",
+          "20261019-203015-0c0c.json",
+          "20261019-203015-0c0c/",
+          "20261019-203015-0c0c/a.png=one",
+          "20261019-203015-0c0c/b.png=two"
+        ],
+        "stage": [],
+        "log": ["#1 queued (prompt, 2 files) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "three staged files from three folders, one name",
+      "input": {
+        "prompt": "Please fix the build.",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [],
+        "stage": [
+          {"name": "s1/a.png", "text": "1"},
+          {"name": "s2/a.png", "text": "2"},
+          {"name": "s3/a.png", "text": "3"}
+        ],
+        "files": ["s1/a.png", "s2/a.png", "s3/a.png"],
+        "move": true,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [
+          {"name": "a.png", "length": 1},
+          {"name": "a-2.png", "length": 1},
+          {"name": "a-3.png", "length": 1}
+        ],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\nPlease fix the build.",
+        "queue": [
+          "#1 Fix the build.md",
+          "20261019-203015-0c0c.json",
+          "20261019-203015-0c0c/",
+          "20261019-203015-0c0c/a-2.png=2",
+          "20261019-203015-0c0c/a-3.png=3",
+          "20261019-203015-0c0c/a.png=1"
+        ],
+        "stage": ["s1/", "s2/", "s3/"],
+        "log": ["#1 queued (prompt, 3 files) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a staged name with spaces",
+      "input": {
+        "prompt": "Please fix the build.",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [],
+        "stage": [{"name": "my shot (2).png", "text": "one"}],
+        "files": ["my shot (2).png"],
+        "move": true,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [{"name": "my-shot-2-.png", "length": 3}],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\nPlease fix the build.",
+        "queue": [
+          "#1 Fix the build.md",
+          "20261019-203015-0c0c.json",
+          "20261019-203015-0c0c/",
+          "20261019-203015-0c0c/my-shot-2-.png=one"
+        ],
+        "stage": [],
+        "log": ["#1 queued (prompt, 1 file) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a staged name in Hangul",
+      "input": {
+        "prompt": "Please fix the build.",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [],
+        "stage": [{"name": "\ud55c\uae00 \ud55c\uae00.png", "text": "one"}],
+        "files": ["\ud55c\uae00 \ud55c\uae00.png"],
+        "move": true,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [{"name": "\ud55c\uae00-\ud55c\uae00.png", "length": 3}],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\nPlease fix the build.",
+        "queue": [
+          "#1 Fix the build.md",
+          "20261019-203015-0c0c.json",
+          "20261019-203015-0c0c/",
+          "20261019-203015-0c0c/\ud55c\uae00-\ud55c\uae00.png=one"
+        ],
+        "stage": [],
+        "log": ["#1 queued (prompt, 1 file) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a staged name with an astral character",
+      "input": {
+        "prompt": "Please fix the build.",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [],
+        "stage": [{"name": "\ud83d\ude00 pic.png", "text": "one"}],
+        "files": ["\ud83d\ude00 pic.png"],
+        "move": true,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [{"name": "-pic.png", "length": 3}],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\nPlease fix the build.",
+        "queue": [
+          "#1 Fix the build.md",
+          "20261019-203015-0c0c.json",
+          "20261019-203015-0c0c/",
+          "20261019-203015-0c0c/-pic.png=one"
+        ],
+        "stage": [],
+        "log": ["#1 queued (prompt, 1 file) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a staged name of dashes and a dot",
+      "input": {
+        "prompt": "Please fix the build.",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [],
+        "stage": [{"name": "-.-", "text": "one"}],
+        "files": ["-.-"],
+        "move": true,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [{"name": "file", "length": 3}],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\nPlease fix the build.",
+        "queue": [
+          "#1 Fix the build.md",
+          "20261019-203015-0c0c.json",
+          "20261019-203015-0c0c/",
+          "20261019-203015-0c0c/file=one"
+        ],
+        "stage": [],
+        "log": ["#1 queued (prompt, 1 file) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "two staged dot files of one name",
+      "input": {
+        "prompt": "Please fix the build.",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [],
+        "stage": [{"name": "s1/.env", "text": "1"}, {"name": "s2/.env", "text": "2"}],
+        "files": ["s1/.env", "s2/.env"],
+        "move": true,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [{"name": ".env", "length": 1}, {"name": "-2.env", "length": 1}],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\nPlease fix the build.",
+        "queue": [
+          "#1 Fix the build.md",
+          "20261019-203015-0c0c.json",
+          "20261019-203015-0c0c/",
+          "20261019-203015-0c0c/-2.env=2",
+          "20261019-203015-0c0c/.env=1"
+        ],
+        "stage": ["s1/", "s2/"],
+        "log": ["#1 queued (prompt, 2 files) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "an empty name among the files",
+      "input": {
+        "prompt": "Please fix the build.",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [],
+        "stage": [{"name": "a.png", "text": "one"}],
+        "files": ["", "a.png"],
+        "move": true,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [{"name": "a.png", "length": 3}],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\nPlease fix the build.",
+        "queue": [
+          "#1 Fix the build.md",
+          "20261019-203015-0c0c.json",
+          "20261019-203015-0c0c/",
+          "20261019-203015-0c0c/a.png=one"
+        ],
+        "stage": [],
+        "log": ["#1 queued (prompt, 1 file) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a staged file and a link of one name",
+      "input": {
+        "prompt": "![x](a.png)",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [{"name": "a.png", "text": "linked"}],
+        "stage": [{"name": "a.png", "text": "staged"}],
+        "files": ["a.png"],
+        "move": true,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [{"name": "a.png", "length": 6}, {"name": "a-2.png", "length": 6}],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\n![x](20261019-203015-0c0c/a-2.png)",
+        "queue": [
+          "#1 Fix the build.md",
+          "20261019-203015-0c0c.json",
+          "20261019-203015-0c0c/",
+          "20261019-203015-0c0c/a-2.png=linked",
+          "20261019-203015-0c0c/a.png=staged"
+        ],
+        "stage": [],
+        "log": ["#1 queued (prompt, 2 files) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "staged files and links to others",
+      "input": {
+        "prompt": "![x](c.png) ![y](old1/d.png)",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [
+          {"name": "c.png", "text": "c"},
+          {
+            "name": "old1.json",
+            "text": "{\"id\":\"old1\",\"kind\":\"prompt\",\"state\":\"done\",\"seq\":1,\"sessionId\":null,\"title\":\"an old job\",\"promptFile\":null,\"createdAt\":\"2026-10-19T01:00:00.0000000Z\",\"endedAt\":null}"
+          },
+          {"name": "old1/", "text": ""},
+          {"name": "old1/d.png", "text": "from old1"}
+        ],
+        "stage": [{"name": "a.png", "text": "a"}, {"name": "b.png", "text": "b"}],
+        "files": ["a.png", "b.png"],
+        "move": true,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [
+          {"name": "a.png", "length": 1},
+          {"name": "b.png", "length": 1},
+          {"name": "c.png", "length": 1},
+          {"name": "d.png", "length": 9}
+        ],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\n![x](20261019-203015-0c0c/c.png) ![y](20261019-203015-0c0c/d.png)",
+        "queue": [
+          "#1 Fix the build.md",
+          "20261019-203015-0c0c.json",
+          "20261019-203015-0c0c/",
+          "20261019-203015-0c0c/a.png=a",
+          "20261019-203015-0c0c/b.png=b",
+          "20261019-203015-0c0c/c.png=c",
+          "20261019-203015-0c0c/d.png=from old1",
+          "old1.json",
+          "old1/",
+          "old1/d.png=from old1"
+        ],
+        "stage": [],
+        "log": ["#1 queued (prompt, 4 files) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "five staged files",
+      "input": {
+        "prompt": "Please fix the build.",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [],
+        "stage": [
+          {"name": "f1.png", "text": "t1"},
+          {"name": "f2.png", "text": "t2"},
+          {"name": "f3.png", "text": "t3"},
+          {"name": "f4.png", "text": "t4"},
+          {"name": "f5.png", "text": "t5"}
+        ],
+        "files": ["f1.png", "f2.png", "f3.png", "f4.png", "f5.png"],
+        "move": true,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [
+          {"name": "f1.png", "length": 2},
+          {"name": "f2.png", "length": 2},
+          {"name": "f3.png", "length": 2},
+          {"name": "f4.png", "length": 2},
+          {"name": "f5.png", "length": 2}
+        ],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\nPlease fix the build.",
+        "queue": [
+          "#1 Fix the build.md",
+          "20261019-203015-0c0c.json",
+          "20261019-203015-0c0c/",
+          "20261019-203015-0c0c/f1.png=t1",
+          "20261019-203015-0c0c/f2.png=t2",
+          "20261019-203015-0c0c/f3.png=t3",
+          "20261019-203015-0c0c/f4.png=t4",
+          "20261019-203015-0c0c/f5.png=t5"
+        ],
+        "stage": [],
+        "log": ["#1 queued (prompt, 5 files) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a staged name that becomes the name of a linked file",
+      "input": {
+        "prompt": "![x](a-b.png)",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [{"name": "a-b.png", "text": "linked"}],
+        "stage": [{"name": "a b.png", "text": "staged"}],
+        "files": ["a b.png"],
+        "move": true,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [{"name": "a-b.png", "length": 6}, {"name": "a-b-2.png", "length": 6}],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\n![x](20261019-203015-0c0c/a-b-2.png)",
+        "queue": [
+          "#1 Fix the build.md",
+          "20261019-203015-0c0c.json",
+          "20261019-203015-0c0c/",
+          "20261019-203015-0c0c/a-b-2.png=linked",
+          "20261019-203015-0c0c/a-b.png=staged"
+        ],
+        "stage": [],
+        "log": ["#1 queued (prompt, 2 files) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a staged file and a title that is a link",
+      "input": {
+        "prompt": "Please fix the build.",
+        "kind": "prompt",
+        "title": "see [x](shot.png)",
+        "queue": [{"name": "shot.png", "text": "linked"}],
+        "stage": [{"name": "a.png", "text": "staged"}],
+        "files": ["a.png"],
+        "move": true,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [{"name": "a.png", "length": 6}, {"name": "shot.png", "length": 6}],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'see [x](20261019-203015-0c0c/shot.png)' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\nPlease fix the build.",
+        "queue": [
+          "#1 see [x](shot.png).md",
+          "20261019-203015-0c0c.json",
+          "20261019-203015-0c0c/",
+          "20261019-203015-0c0c/a.png=staged",
+          "20261019-203015-0c0c/shot.png=linked"
+        ],
+        "stage": [],
+        "log": ["#1 queued (prompt, 2 files) \u00b7 see [x](shot.png)"]
+      }
+    },
+    {
+      "name": "a staged file that is gone, moved",
+      "input": {
+        "prompt": "Please fix the build.",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [],
+        "stage": [{"name": "a.png", "text": "one"}],
+        "files": ["a.png", "gone.png"],
+        "move": true,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": {
+          "code": "copy",
+          "text": "a file could not be copied - nothing queued: Cannot move item because the item at '%S%\\gone.png' does not exist."
+        },
+        "files": [],
+        "missed": [],
+        "prompt": null,
+        "queue": [],
+        "stage": ["a.png=one"],
+        "log": []
+      }
+    },
+    {
+      "name": "a staged file that is gone, copied",
+      "input": {
+        "prompt": "Please fix the build.",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [],
+        "stage": [{"name": "a.png", "text": "one"}],
+        "files": ["a.png", "gone.png"],
+        "move": false,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": {
+          "code": "copy",
+          "text": "a file could not be copied - nothing queued: Cannot find path '%S%\\gone.png' because it does not exist."
+        },
+        "files": [],
+        "missed": [],
+        "prompt": null,
+        "queue": [],
+        "stage": ["a.png=one"],
+        "log": []
+      }
+    },
+    {
+      "name": "a staged file that is gone, the first of two",
+      "input": {
+        "prompt": "Please fix the build.",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [],
+        "stage": [{"name": "b.png", "text": "one"}],
+        "files": ["gone.png", "b.png"],
+        "move": true,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": {
+          "code": "copy",
+          "text": "a file could not be copied - nothing queued: Cannot move item because the item at '%S%\\gone.png' does not exist."
+        },
+        "files": [],
+        "missed": [],
+        "prompt": null,
+        "queue": [],
+        "stage": ["b.png=one"],
+        "log": []
+      }
+    },
+    {
+      "name": "a staged file that is gone, and a link in the prompt",
+      "input": {
+        "prompt": "![x](shot.png)",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [{"name": "shot.png", "text": "one"}],
+        "stage": [],
+        "files": ["gone.png"],
+        "move": true,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": {
+          "code": "copy",
+          "text": "a file could not be copied - nothing queued: Cannot move item because the item at '%S%\\gone.png' does not exist."
+        },
+        "files": [],
+        "missed": [],
+        "prompt": null,
+        "queue": ["shot.png=one"],
+        "stage": [],
+        "log": []
+      }
+    },
+    {
+      "name": "a staged file open elsewhere, moved",
+      "input": {
+        "prompt": "Please fix the build.",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [],
+        "stage": [{"name": "a.png", "text": "one"}, {"name": "b.png", "text": "two"}],
+        "files": ["a.png", "b.png"],
+        "move": true,
+        "noLinks": false,
+        "lock": ["s:b.png"]
+      },
+      "expect": {
+        "err": {
+          "code": "copy",
+          "text": "a file could not be copied - nothing queued: The process cannot access the file because it is being used by another process."
+        },
+        "files": [],
+        "missed": [],
+        "prompt": null,
+        "queue": [],
+        "stage": ["a.png=one", "b.png=two"],
+        "log": []
+      }
+    },
+    {
+      "name": "a staged file open elsewhere, copied",
+      "input": {
+        "prompt": "Please fix the build.",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [],
+        "stage": [{"name": "a.png", "text": "one"}, {"name": "b.png", "text": "two"}],
+        "files": ["a.png", "b.png"],
+        "move": false,
+        "noLinks": false,
+        "lock": ["s:b.png"]
+      },
+      "expect": {
+        "err": {
+          "code": "copy",
+          "text": "a file could not be copied - nothing queued: The process cannot access the file '%S%\\b.png' because it is being used by another process."
+        },
+        "files": [],
+        "missed": [],
+        "prompt": null,
+        "queue": [],
+        "stage": ["a.png=one", "b.png=two"],
+        "log": []
+      }
+    },
+    {
+      "name": "a failed copy with other jobs in the queue",
+      "input": {
+        "prompt": "Please fix the build.",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [
+          {
+            "name": "old1.json",
+            "text": "{\"id\":\"old1\",\"kind\":\"prompt\",\"state\":\"done\",\"seq\":1,\"sessionId\":null,\"title\":\"an old job\",\"promptFile\":null,\"createdAt\":\"2026-10-19T01:00:00.0000000Z\",\"endedAt\":null}"
+          },
+          {"name": "old1/", "text": ""},
+          {"name": "old1/shot.png", "text": "from old1"}
+        ],
+        "stage": [{"name": "a.png", "text": "one"}],
+        "files": ["a.png", "gone.png"],
+        "move": true,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": {
+          "code": "copy",
+          "text": "a file could not be copied - nothing queued: Cannot move item because the item at '%S%\\gone.png' does not exist."
+        },
+        "files": [],
+        "missed": [],
+        "prompt": null,
+        "queue": ["old1.json", "old1/", "old1/shot.png=from old1"],
+        "stage": ["a.png=one"],
+        "log": []
+      }
+    },
+    {
+      "name": "an empty prompt with a staged file: nothing is taken",
+      "input": {
+        "prompt": "  ",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "queue": [],
+        "stage": [{"name": "a.png", "text": "one"}],
+        "files": ["a.png"],
+        "move": true,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": {"code": "empty", "text": "empty prompt - nothing queued"},
+        "files": [],
+        "missed": [],
+        "prompt": null,
+        "queue": [],
+        "stage": ["a.png=one"],
+        "log": []
+      }
+    },
+    {
+      "name": "a continue with a staged file",
+      "input": {
+        "prompt": "",
+        "kind": "continue",
+        "title": "Fix the build",
+        "queue": [],
+        "stage": [{"name": "a.png", "text": "one"}],
+        "files": ["a.png"],
+        "move": true,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": {
+          "code": "kind",
+          "text": "-Continue sends \"continue\" and nothing else - give the files with -Prompt instead"
+        },
+        "files": [],
+        "missed": [],
+        "prompt": null,
+        "queue": [],
+        "stage": ["a.png=one"],
+        "log": []
+      }
+    },
+    {
+      "name": "a continue with a link in the chat's title",
+      "input": {
+        "prompt": "",
+        "kind": "continue",
+        "title": "see [x](shot.png)",
+        "queue": [{"name": "shot.png", "text": "one"}],
+        "stage": [],
+        "files": [],
+        "move": false,
+        "noLinks": false,
+        "lock": []
+      },
+      "expect": {
+        "err": null,
+        "files": [{"name": "shot.png", "length": 3}],
+        "missed": [],
+        "prompt": "<!-- chatq: prompt for 'see [x](20261019-203015-0c0c/shot.png)' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\nContinue from where you left off.",
+        "queue": [
+          "#1 see [x](shot.png).md",
+          "20261019-203015-0c0c.json",
+          "20261019-203015-0c0c/",
+          "20261019-203015-0c0c/shot.png=one"
+        ],
+        "stage": [],
+        "log": ["#1 queued (continue, 1 file) \u00b7 see [x](shot.png)"]
+      }
+    }
+  ]
+}

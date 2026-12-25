@@ -1,0 +1,687 @@
+{
+  "about": "Jobs for spare quota (src/queue.ps1): Get-ChatqSpareHold - whether a Claude job with whenSpare minutes (a whole number, 5 to 120) waits for the last minutes of the 5h window, until when and of what kind, from the overlay's header.usage, the reserve and the clock. No fresh figure (none, stale, over 30 minutes old, another provider's or home's) or no 5h window with a reset ahead: a soft look again in 5 minutes; a window at or past 100 minus the reserve's 5h share: its reset and a minute; before the last minutes: their start; inside them with quota left: none.",
+  "cases": [
+    {
+      "name": "before the last 30 minutes",
+      "input": {
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "reserve": {},
+        "job": {"provider": "claude", "whenSpare": 30},
+        "usage": [
+          {
+            "provider": "Claude",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "windows": [{"label": "5h", "percent": 40, "resetsAt": 1792058400000, "limited": false}]
+          }
+        ]
+      },
+      "expect": {"hold": {"until": "2026-10-15T09:30:00.0000000Z", "kind": "starts", "soft": false}}
+    },
+    {
+      "name": "a minute before they begin",
+      "input": {
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "reserve": {},
+        "job": {"provider": "claude", "whenSpare": 30},
+        "usage": [
+          {
+            "provider": "Claude",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "windows": [{"label": "5h", "percent": 40, "resetsAt": 1792056660000, "limited": false}]
+          }
+        ]
+      },
+      "expect": {"hold": {"until": "2026-10-15T09:01:00.0000000Z", "kind": "starts", "soft": false}}
+    },
+    {
+      "name": "the minute they begin",
+      "input": {
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "reserve": {},
+        "job": {"provider": "claude", "whenSpare": 30},
+        "usage": [
+          {
+            "provider": "Claude",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "windows": [{"label": "5h", "percent": 40, "resetsAt": 1792056600000, "limited": false}]
+          }
+        ]
+      },
+      "expect": {"hold": null}
+    },
+    {
+      "name": "inside them",
+      "input": {
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "reserve": {},
+        "job": {"provider": "claude", "whenSpare": 30},
+        "usage": [
+          {
+            "provider": "Claude",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "windows": [{"label": "5h", "percent": 40, "resetsAt": 1792056000000, "limited": false}]
+          }
+        ]
+      },
+      "expect": {"hold": null}
+    },
+    {
+      "name": "a second before the reset",
+      "input": {
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "reserve": {},
+        "job": {"provider": "claude", "whenSpare": 30},
+        "usage": [
+          {
+            "provider": "Claude",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "windows": [{"label": "5h", "percent": 40, "resetsAt": 1792054801000, "limited": false}]
+          }
+        ]
+      },
+      "expect": {"hold": null}
+    },
+    {
+      "name": "a 120 minute window",
+      "input": {
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "reserve": {},
+        "job": {"provider": "claude", "whenSpare": 120},
+        "usage": [
+          {
+            "provider": "Claude",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "windows": [{"label": "5h", "percent": 40, "resetsAt": 1792062000000, "limited": false}]
+          }
+        ]
+      },
+      "expect": {"hold": null}
+    },
+    {
+      "name": "a 120 minute window, a minute early",
+      "input": {
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "reserve": {},
+        "job": {"provider": "claude", "whenSpare": 120},
+        "usage": [
+          {
+            "provider": "Claude",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "windows": [{"label": "5h", "percent": 40, "resetsAt": 1792062060000, "limited": false}]
+          }
+        ]
+      },
+      "expect": {"hold": {"until": "2026-10-15T09:01:00.0000000Z", "kind": "starts", "soft": false}}
+    },
+    {
+      "name": "a 5 minute window, inside it",
+      "input": {
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "reserve": {},
+        "job": {"provider": "claude", "whenSpare": 5},
+        "usage": [
+          {
+            "provider": "Claude",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "windows": [{"label": "5h", "percent": 40, "resetsAt": 1792055100000, "limited": false}]
+          }
+        ]
+      },
+      "expect": {"hold": null}
+    },
+    {
+      "name": "a 5 minute window, before it",
+      "input": {
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "reserve": {},
+        "job": {"provider": "claude", "whenSpare": 5},
+        "usage": [
+          {
+            "provider": "Claude",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "windows": [{"label": "5h", "percent": 40, "resetsAt": 1792055160000, "limited": false}]
+          }
+        ]
+      },
+      "expect": {"hold": {"until": "2026-10-15T09:01:00.0000000Z", "kind": "starts", "soft": false}}
+    },
+    {
+      "name": "a full window",
+      "input": {
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "reserve": {},
+        "job": {"provider": "claude", "whenSpare": 30},
+        "usage": [
+          {
+            "provider": "Claude",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "windows": [{"label": "5h", "percent": 100, "resetsAt": 1792056000000, "limited": true}]
+          }
+        ]
+      },
+      "expect": {"hold": {"until": "2026-10-15T09:21:00.0000000Z", "kind": "full", "soft": false}}
+    },
+    {
+      "name": "a window at 99",
+      "input": {
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "reserve": {},
+        "job": {"provider": "claude", "whenSpare": 30},
+        "usage": [
+          {
+            "provider": "Claude",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "windows": [{"label": "5h", "percent": 99, "resetsAt": 1792056000000, "limited": false}]
+          }
+        ]
+      },
+      "expect": {"hold": null}
+    },
+    {
+      "name": "a full window long before the last minutes",
+      "input": {
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "reserve": {},
+        "job": {"provider": "claude", "whenSpare": 30},
+        "usage": [
+          {
+            "provider": "Claude",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "windows": [{"label": "5h", "percent": 100, "resetsAt": 1792069200000, "limited": true}]
+          }
+        ]
+      },
+      "expect": {"hold": {"until": "2026-10-15T13:01:00.0000000Z", "kind": "full", "soft": false}}
+    },
+    {
+      "name": "the reserve: the line itself",
+      "input": {
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "reserve": {"5h": 20, "week": 15},
+        "job": {"provider": "claude", "whenSpare": 30},
+        "usage": [
+          {
+            "provider": "Claude",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "windows": [{"label": "5h", "percent": 80, "resetsAt": 1792056000000, "limited": false}]
+          }
+        ]
+      },
+      "expect": {"hold": {"until": "2026-10-15T09:21:00.0000000Z", "kind": "full", "soft": false}}
+    },
+    {
+      "name": "the reserve: a percent under the line",
+      "input": {
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "reserve": {"5h": 20, "week": 15},
+        "job": {"provider": "claude", "whenSpare": 30},
+        "usage": [
+          {
+            "provider": "Claude",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "windows": [{"label": "5h", "percent": 79, "resetsAt": 1792056000000, "limited": false}]
+          }
+        ]
+      },
+      "expect": {"hold": null}
+    },
+    {
+      "name": "a week reserve is none of the 5 h window's",
+      "input": {
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "reserve": {"week": 20},
+        "job": {"provider": "claude", "whenSpare": 30},
+        "usage": [
+          {
+            "provider": "Claude",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "windows": [{"label": "5h", "percent": 99, "resetsAt": 1792056000000, "limited": false}]
+          }
+        ]
+      },
+      "expect": {"hold": null}
+    },
+    {
+      "name": "the 5h label in capitals",
+      "input": {
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "reserve": {},
+        "job": {"provider": "claude", "whenSpare": 30},
+        "usage": [
+          {
+            "provider": "Claude",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "windows": [{"label": "5H", "percent": 40, "resetsAt": 1792058400000, "limited": false}]
+          }
+        ]
+      },
+      "expect": {"hold": {"until": "2026-10-15T09:30:00.0000000Z", "kind": "starts", "soft": false}}
+    },
+    {
+      "name": "the 5 h window after the week",
+      "input": {
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "reserve": {},
+        "job": {"provider": "claude", "whenSpare": 30},
+        "usage": [
+          {
+            "provider": "Claude",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "windows": [
+              {"label": "week", "percent": 90, "resetsAt": 1792314000000, "limited": false},
+              {"label": "5h", "percent": 40, "resetsAt": 1792058400000, "limited": false}
+            ]
+          }
+        ]
+      },
+      "expect": {"hold": {"until": "2026-10-15T09:30:00.0000000Z", "kind": "starts", "soft": false}}
+    },
+    {
+      "name": "the provider in other letters",
+      "input": {
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "reserve": {},
+        "job": {"provider": "CLAUDE", "whenSpare": 30},
+        "usage": [
+          {
+            "provider": "Claude",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "windows": [{"label": "5h", "percent": 40, "resetsAt": 1792058400000, "limited": false}]
+          }
+        ]
+      },
+      "expect": {"hold": {"until": "2026-10-15T09:30:00.0000000Z", "kind": "starts", "soft": false}}
+    },
+    {
+      "name": "no usage at all",
+      "input": {
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "reserve": {},
+        "job": {"provider": "claude", "whenSpare": 30},
+        "usage": []
+      },
+      "expect": {"hold": {"until": "2026-10-15T09:05:00.0000000Z", "kind": "no-figure", "soft": true}}
+    },
+    {
+      "name": "a stale figure",
+      "input": {
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "reserve": {},
+        "job": {"provider": "claude", "whenSpare": 30},
+        "usage": [
+          {
+            "provider": "Claude",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": true,
+            "windows": [{"label": "5h", "percent": 40, "resetsAt": 1792058400000, "limited": false}]
+          }
+        ]
+      },
+      "expect": {"hold": {"until": "2026-10-15T09:05:00.0000000Z", "kind": "no-figure", "soft": true}}
+    },
+    {
+      "name": "a figure 29 minutes old",
+      "input": {
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "reserve": {},
+        "job": {"provider": "claude", "whenSpare": 30},
+        "usage": [
+          {
+            "provider": "Claude",
+            "source": "live",
+            "at": 1792053060000,
+            "stale": false,
+            "windows": [{"label": "5h", "percent": 40, "resetsAt": 1792058400000, "limited": false}]
+          }
+        ]
+      },
+      "expect": {"hold": {"until": "2026-10-15T09:30:00.0000000Z", "kind": "starts", "soft": false}}
+    },
+    {
+      "name": "a figure 31 minutes old",
+      "input": {
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "reserve": {},
+        "job": {"provider": "claude", "whenSpare": 30},
+        "usage": [
+          {
+            "provider": "Claude",
+            "source": "live",
+            "at": 1792052940000,
+            "stale": false,
+            "windows": [{"label": "5h", "percent": 40, "resetsAt": 1792058400000, "limited": false}]
+          }
+        ]
+      },
+      "expect": {"hold": {"until": "2026-10-15T09:05:00.0000000Z", "kind": "no-figure", "soft": true}}
+    },
+    {
+      "name": "another provider's figure",
+      "input": {
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "reserve": {},
+        "job": {"provider": "claude", "whenSpare": 30},
+        "usage": [
+          {
+            "provider": "Codex",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "windows": [{"label": "5h", "percent": 40, "resetsAt": 1792058400000, "limited": false}]
+          }
+        ]
+      },
+      "expect": {"hold": {"until": "2026-10-15T09:05:00.0000000Z", "kind": "no-figure", "soft": true}}
+    },
+    {
+      "name": "a job with a home, the figure naming none",
+      "input": {
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "reserve": {},
+        "job": {"provider": "claude", "home": "work", "whenSpare": 30},
+        "usage": [
+          {
+            "provider": "Claude",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "windows": [{"label": "5h", "percent": 40, "resetsAt": 1792058400000, "limited": false}]
+          }
+        ]
+      },
+      "expect": {"hold": {"until": "2026-10-15T09:05:00.0000000Z", "kind": "no-figure", "soft": true}}
+    },
+    {
+      "name": "a job with a home, the figure asked under it",
+      "input": {
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "reserve": {},
+        "job": {"provider": "claude", "home": "work", "whenSpare": 30},
+        "usage": [
+          {
+            "provider": "Claude",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "home": "work",
+            "windows": [{"label": "5h", "percent": 40, "resetsAt": 1792058400000, "limited": false}]
+          }
+        ]
+      },
+      "expect": {"hold": {"until": "2026-10-15T09:30:00.0000000Z", "kind": "starts", "soft": false}}
+    },
+    {
+      "name": "a home written another way",
+      "input": {
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "reserve": {},
+        "job": {"provider": "claude", "home": "work", "whenSpare": 30},
+        "usage": [
+          {
+            "provider": "Claude",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "home": "Work/",
+            "windows": [{"label": "5h", "percent": 40, "resetsAt": 1792058400000, "limited": false}]
+          }
+        ]
+      },
+      "expect": {"hold": {"until": "2026-10-15T09:30:00.0000000Z", "kind": "starts", "soft": false}}
+    },
+    {
+      "name": "a job with no home, the figure naming one",
+      "input": {
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "reserve": {},
+        "job": {"provider": "claude", "whenSpare": 30},
+        "usage": [
+          {
+            "provider": "Claude",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "home": "work",
+            "windows": [{"label": "5h", "percent": 40, "resetsAt": 1792058400000, "limited": false}]
+          }
+        ]
+      },
+      "expect": {"hold": {"until": "2026-10-15T09:30:00.0000000Z", "kind": "starts", "soft": false}}
+    },
+    {
+      "name": "a window reset a second ago",
+      "input": {
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "reserve": {},
+        "job": {"provider": "claude", "whenSpare": 30},
+        "usage": [
+          {
+            "provider": "Claude",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "windows": [{"label": "5h", "percent": 40, "resetsAt": 1792054799000, "limited": false}]
+          }
+        ]
+      },
+      "expect": {"hold": {"until": "2026-10-15T09:05:00.0000000Z", "kind": "no-window", "soft": true}}
+    },
+    {
+      "name": "a window resetting this moment",
+      "input": {
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "reserve": {},
+        "job": {"provider": "claude", "whenSpare": 30},
+        "usage": [
+          {
+            "provider": "Claude",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "windows": [{"label": "5h", "percent": 40, "resetsAt": 1792054800000, "limited": false}]
+          }
+        ]
+      },
+      "expect": {"hold": {"until": "2026-10-15T09:05:00.0000000Z", "kind": "no-window", "soft": true}}
+    },
+    {
+      "name": "no reset known",
+      "input": {
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "reserve": {},
+        "job": {"provider": "claude", "whenSpare": 30},
+        "usage": [
+          {
+            "provider": "Claude",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "windows": [{"label": "5h", "percent": 40, "resetsAt": null, "limited": false}]
+          }
+        ]
+      },
+      "expect": {"hold": {"until": "2026-10-15T09:05:00.0000000Z", "kind": "no-window", "soft": true}}
+    },
+    {
+      "name": "no 5h window at all",
+      "input": {
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "reserve": {},
+        "job": {"provider": "claude", "whenSpare": 30},
+        "usage": [
+          {
+            "provider": "Claude",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "windows": [{"label": "week", "percent": 40, "resetsAt": 1792314000000, "limited": false}]
+          }
+        ]
+      },
+      "expect": {"hold": {"until": "2026-10-15T09:05:00.0000000Z", "kind": "no-window", "soft": true}}
+    },
+    {
+      "name": "a full window already reset",
+      "input": {
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "reserve": {},
+        "job": {"provider": "claude", "whenSpare": 30},
+        "usage": [
+          {
+            "provider": "Claude",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "windows": [{"label": "5h", "percent": 100, "resetsAt": 1792051200000, "limited": true}]
+          }
+        ]
+      },
+      "expect": {"hold": {"until": "2026-10-15T09:05:00.0000000Z", "kind": "no-window", "soft": true}}
+    },
+    {
+      "name": "a codex job",
+      "input": {
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "reserve": {},
+        "job": {"provider": "codex", "whenSpare": 30},
+        "usage": [
+          {
+            "provider": "Claude",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "windows": [{"label": "5h", "percent": 40, "resetsAt": 1792058400000, "limited": false}]
+          }
+        ]
+      },
+      "expect": {"hold": null}
+    },
+    {
+      "name": "a job with no whenSpare",
+      "input": {
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "reserve": {},
+        "job": {"provider": "claude"},
+        "usage": [
+          {
+            "provider": "Claude",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "windows": [{"label": "5h", "percent": 40, "resetsAt": 1792058400000, "limited": false}]
+          }
+        ]
+      },
+      "expect": {"hold": null}
+    },
+    {
+      "name": "whenSpare 4 is not a spare job",
+      "input": {
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "reserve": {},
+        "job": {"provider": "claude", "whenSpare": 4},
+        "usage": [
+          {
+            "provider": "Claude",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "windows": [{"label": "5h", "percent": 40, "resetsAt": 1792058400000, "limited": false}]
+          }
+        ]
+      },
+      "expect": {"hold": null}
+    },
+    {
+      "name": "whenSpare 121 is not a spare job",
+      "input": {
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "reserve": {},
+        "job": {"provider": "claude", "whenSpare": 121},
+        "usage": [
+          {
+            "provider": "Claude",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "windows": [{"label": "5h", "percent": 40, "resetsAt": 1792058400000, "limited": false}]
+          }
+        ]
+      },
+      "expect": {"hold": null}
+    },
+    {
+      "name": "a fractional whenSpare is not a spare job",
+      "input": {
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "reserve": {},
+        "job": {"provider": "claude", "whenSpare": 30.5},
+        "usage": [
+          {
+            "provider": "Claude",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "windows": [{"label": "5h", "percent": 40, "resetsAt": 1792058400000, "limited": false}]
+          }
+        ]
+      },
+      "expect": {"hold": null}
+    },
+    {
+      "name": "a text whenSpare is not a spare job",
+      "input": {
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "reserve": {},
+        "job": {"provider": "claude", "whenSpare": "30"},
+        "usage": [
+          {
+            "provider": "Claude",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "windows": [{"label": "5h", "percent": 40, "resetsAt": 1792058400000, "limited": false}]
+          }
+        ]
+      },
+      "expect": {"hold": null}
+    }
+  ]
+}

@@ -1,0 +1,573 @@
+{
+  "about": "Get-ChatqPermitExcerpt (src/permit.ps1) of input.tool, input.inputRaw read with ConvertFrom-Json (null where it does not parse) and input.cwd -> {what, detail, hidden}. Rust: chatq_core::permitcard",
+  "cases": [
+    {
+      "name": "bash: a command and its description",
+      "input": {
+        "tool": "Bash",
+        "inputRaw": "{\"command\":\"npm test\",\"description\":\"run the unit tests\"}",
+        "cwd": "C:\\work\\web"
+      },
+      "expect": {"what": "npm test", "detail": "run the unit tests", "hidden": false}
+    },
+    {
+      "name": "bash: the tool name in another case",
+      "input": {
+        "tool": "bASH",
+        "inputRaw": "{\"command\":\"ls\",\"description\":\"run it\"}",
+        "cwd": "C:\\work\\web"
+      },
+      "expect": {"what": "ls", "detail": "run it", "hidden": false}
+    },
+    {
+      "name": "bash: eight lines, CRLF",
+      "input": {
+        "tool": "Bash",
+        "inputRaw": "{\"command\":\"l1\\r\\nl2\\r\\nl3\\r\\nl4\\r\\nl5\\r\\nl6\\r\\nl7\\r\\nl8\",\"description\":\"run it\"}",
+        "cwd": "C:\\work\\web"
+      },
+      "expect": {"what": "l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8", "detail": "run it", "hidden": false}
+    },
+    {
+      "name": "bash: nine lines",
+      "input": {
+        "tool": "Bash",
+        "inputRaw": "{\"command\":\"l1\\nl2\\nl3\\nl4\\nl5\\nl6\\nl7\\nl8\\nl9\",\"description\":\"run it\"}",
+        "cwd": "C:\\work\\web"
+      },
+      "expect": {"what": "l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\n\u2026", "detail": "run it", "hidden": true}
+    },
+    {
+      "name": "bash: a lone CR stays",
+      "input": {
+        "tool": "Bash",
+        "inputRaw": "{\"command\":\"a\\rb\",\"description\":\"run it\"}",
+        "cwd": "C:\\work\\web"
+      },
+      "expect": {"what": "a\rb", "detail": "run it", "hidden": false}
+    },
+    {
+      "name": "bash: 400 characters",
+      "input": {
+        "tool": "Bash",
+        "inputRaw": "{\"command\":\"a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a \",\"description\":\"run it\"}",
+        "cwd": "C:\\work\\web"
+      },
+      "expect": {
+        "what": "a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a ",
+        "detail": "run it",
+        "hidden": false
+      }
+    },
+    {
+      "name": "bash: 401 characters",
+      "input": {
+        "tool": "Bash",
+        "inputRaw": "{\"command\":\"a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a b\",\"description\":\"run it\"}",
+        "cwd": "C:\\work\\web"
+      },
+      "expect": {
+        "what": "a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a \u2026",
+        "detail": "run it",
+        "hidden": true
+      }
+    },
+    {
+      "name": "bash: a pair at the 400 cut",
+      "input": {
+        "tool": "Bash",
+        "inputRaw": "{\"command\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\ud83d\ude00tail\",\"description\":\"run it\"}",
+        "cwd": "C:\\work\\web"
+      },
+      "expect": {
+        "what": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\u2026",
+        "detail": "run it",
+        "hidden": true
+      }
+    },
+    {
+      "name": "bash: a pair at the description's 80 cut",
+      "input": {
+        "tool": "Bash",
+        "inputRaw": "{\"command\":\"ls\",\"description\":\"ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\ud83d\ude00tail\"}",
+        "cwd": "C:\\work\\web"
+      },
+      "expect": {
+        "what": "ls",
+        "detail": "ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\u2026",
+        "hidden": false
+      }
+    },
+    {
+      "name": "bash: a long description is not hidden",
+      "input": {
+        "tool": "Bash",
+        "inputRaw": "{\"command\":\"ls\",\"description\":\"words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words \"}",
+        "cwd": "C:\\work\\web"
+      },
+      "expect": {
+        "what": "ls",
+        "detail": "words words words words words words words words words words words words words wo\u2026",
+        "hidden": false
+      }
+    },
+    {
+      "name": "bash: a secret in the command",
+      "input": {
+        "tool": "Bash",
+        "inputRaw": "{\"command\":\"curl -H \\\"Authorization: Bearer abc123\\\" x\",\"description\":\"run it\"}",
+        "cwd": "C:\\work\\web"
+      },
+      "expect": {"what": "curl -H \"Authorization: *** *** x", "detail": "run it", "hidden": true}
+    },
+    {
+      "name": "bash: a secret in the description alone",
+      "input": {
+        "tool": "Bash",
+        "inputRaw": "{\"command\":\"ls\",\"description\":\"use token=abc123\"}",
+        "cwd": "C:\\work\\web"
+      },
+      "expect": {"what": "ls", "detail": "use token=***", "hidden": false}
+    },
+    {
+      "name": "bash: no command",
+      "input": {"tool": "Bash", "inputRaw": "{}", "cwd": "C:\\work\\web"},
+      "expect": {"what": "", "detail": "", "hidden": false}
+    },
+    {
+      "name": "bash: a command that is a number",
+      "input": {"tool": "Bash", "inputRaw": "{\"command\":12}", "cwd": "C:\\work\\web"},
+      "expect": {"what": "12", "detail": "", "hidden": false}
+    },
+    {
+      "name": "bash: a command that is a list",
+      "input": {"tool": "Bash", "inputRaw": "{\"command\":[\"a\",\"b\"]}", "cwd": "C:\\work\\web"},
+      "expect": {"what": "a b", "detail": "", "hidden": false}
+    },
+    {
+      "name": "bash: names in another case",
+      "input": {
+        "tool": "Bash",
+        "inputRaw": "{\"Command\":\"ls\",\"DESCRIPTION\":\"d\"}",
+        "cwd": "C:\\work\\web"
+      },
+      "expect": {"what": "ls", "detail": "d", "hidden": false}
+    },
+    {
+      "name": "powershell: a command",
+      "input": {
+        "tool": "PowerShell",
+        "inputRaw": "{\"command\":\"Get-ChildItem\",\"description\":\"list\"}",
+        "cwd": "C:\\work\\web"
+      },
+      "expect": {"what": "Get-ChildItem", "detail": "list", "hidden": false}
+    },
+    {
+      "name": "edit: a path in the folder",
+      "input": {
+        "tool": "Edit",
+        "inputRaw": "{\"file_path\":\"C:/work/web/src/a.ts\",\"old_string\":\"a\\nb\",\"new_string\":\"c\"}",
+        "cwd": "C:\\work\\web"
+      },
+      "expect": {"what": "src\\a.ts\nreplaces 2 lines with 1\nc", "detail": "", "hidden": false}
+    },
+    {
+      "name": "edit: the folder in another case",
+      "input": {
+        "tool": "Edit",
+        "inputRaw": "{\"file_path\":\"c:\\\\WORK\\\\Web\\\\a.ts\",\"old_string\":\"a\",\"new_string\":\"b\\r\\nc\"}",
+        "cwd": "C:\\work\\web"
+      },
+      "expect": {"what": "a.ts\nreplaces 1 line with 2\nb\r\nc", "detail": "", "hidden": false}
+    },
+    {
+      "name": "edit: a path outside the folder",
+      "input": {
+        "tool": "Edit",
+        "inputRaw": "{\"file_path\":\"C:/work/webby/a.ts\",\"old_string\":\"a\",\"new_string\":\"b\"}",
+        "cwd": "C:\\work\\web"
+      },
+      "expect": {"what": "C:/work/webby/a.ts\nreplaces 1 line with 1\nb", "detail": "", "hidden": false}
+    },
+    {
+      "name": "edit: no folder",
+      "input": {
+        "tool": "Edit",
+        "inputRaw": "{\"file_path\":\"C:\\\\x\\\\a.ts\",\"old_string\":\"\",\"new_string\":\"\"}",
+        "cwd": ""
+      },
+      "expect": {"what": "C:\\x\\a.ts\nreplaces 0 lines with 0\n", "detail": "", "hidden": false}
+    },
+    {
+      "name": "edit: a long new text with a pair at 200",
+      "input": {
+        "tool": "Edit",
+        "inputRaw": "{\"file_path\":\"C:\\\\work\\\\web\\\\a\",\"old_string\":\"x\",\"new_string\":\"nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn\ud83d\ude00tail\"}",
+        "cwd": "C:\\work\\web"
+      },
+      "expect": {
+        "what": "a\nreplaces 1 line with 1\nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn\u2026",
+        "detail": "",
+        "hidden": true
+      }
+    },
+    {
+      "name": "edit: a secret in the new text",
+      "input": {
+        "tool": "Edit",
+        "inputRaw": "{\"file_path\":\".env\",\"old_string\":\"x\",\"new_string\":\"API_KEY=sk_live_abc\"}",
+        "cwd": "C:\\work\\web"
+      },
+      "expect": {"what": ".env\nreplaces 1 line with 1\nAPI_KEY=***", "detail": "", "hidden": true}
+    },
+    {
+      "name": "edit: nothing",
+      "input": {"tool": "Edit", "inputRaw": "{}", "cwd": "C:\\work\\web"},
+      "expect": {"what": "\nreplaces 0 lines with 0\n", "detail": "", "hidden": false}
+    },
+    {
+      "name": "multiedit: two edits",
+      "input": {
+        "tool": "MultiEdit",
+        "inputRaw": "{\"file_path\":\"C:\\\\work\\\\web\\\\a\",\"edits\":[{\"old_string\":\"a\\nb\",\"new_string\":\"first\"},{\"old_string\":\"c\",\"new_string\":\"d\\ne\\nf\"}]}",
+        "cwd": "C:\\work\\web"
+      },
+      "expect": {"what": "a\nreplaces 3 lines with 4\nfirst", "detail": "", "hidden": true}
+    },
+    {
+      "name": "multiedit: no edits",
+      "input": {
+        "tool": "MultiEdit",
+        "inputRaw": "{\"file_path\":\"C:\\\\work\\\\web\\\\a\"}",
+        "cwd": "C:\\work\\web"
+      },
+      "expect": {"what": "a\nreplaces 0 lines with 0\n", "detail": "", "hidden": false}
+    },
+    {
+      "name": "multiedit: an empty list",
+      "input": {
+        "tool": "MultiEdit",
+        "inputRaw": "{\"file_path\":\"C:\\\\work\\\\web\\\\a\",\"edits\":[]}",
+        "cwd": "C:\\work\\web"
+      },
+      "expect": {"what": "a\nreplaces 0 lines with 0\n", "detail": "", "hidden": false}
+    },
+    {
+      "name": "edit: a new text of 200 characters is whole",
+      "input": {
+        "tool": "Edit",
+        "inputRaw": "{\"file_path\":\"a\",\"old_string\":\"x\",\"new_string\":\"nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn\"}",
+        "cwd": "C:\\work\\web"
+      },
+      "expect": {
+        "what": "a\nreplaces 1 line with 1\nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",
+        "detail": "",
+        "hidden": false
+      }
+    },
+    {
+      "name": "multiedit: one edit in a list",
+      "input": {
+        "tool": "MultiEdit",
+        "inputRaw": "{\"file_path\":\"a\",\"edits\":[{\"old_string\":\"x\",\"new_string\":\"y\"}]}",
+        "cwd": "C:\\work\\web"
+      },
+      "expect": {"what": "a\nreplaces 1 line with 1\ny", "detail": "", "hidden": false}
+    },
+    {
+      "name": "write: 200 characters are whole",
+      "input": {
+        "tool": "Write",
+        "inputRaw": "{\"file_path\":\"no-such-nv\",\"content\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}",
+        "cwd": "C:\\work\\web"
+      },
+      "expect": {
+        "what": "no-such-nv\nnew file, 1 line, 200 bytes\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "detail": "",
+        "hidden": false
+      }
+    },
+    {
+      "name": "write: 201 characters are not",
+      "input": {
+        "tool": "Write",
+        "inputRaw": "{\"file_path\":\"no-such-nv\",\"content\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}",
+        "cwd": "C:\\work\\web"
+      },
+      "expect": {
+        "what": "no-such-nv\nnew file, 1 line, 201 bytes\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\u2026",
+        "detail": "",
+        "hidden": true
+      }
+    },
+    {
+      "name": "write: a new file",
+      "input": {
+        "tool": "Write",
+        "inputRaw": "{\"file_path\":\"C:\\\\work\\\\web\\\\no-such-nv\\\\a.txt\",\"content\":\"one\\ntwo\"}",
+        "cwd": "C:\\work\\web"
+      },
+      "expect": {
+        "what": "no-such-nv\\a.txt\nnew file, 2 lines, 7 bytes\none\ntwo",
+        "detail": "",
+        "hidden": false
+      }
+    },
+    {
+      "name": "write: what is there already",
+      "input": {
+        "tool": "Write",
+        "inputRaw": "{\"file_path\":\".\",\"content\":\"x\"}",
+        "cwd": "C:\\work\\web"
+      },
+      "expect": {"what": ".\noverwrites, 1 line, 1 bytes\nx", "detail": "", "hidden": false}
+    },
+    {
+      "name": "write: no content",
+      "input": {
+        "tool": "Write",
+        "inputRaw": "{\"file_path\":\"C:\\\\work\\\\web\\\\no-such-nv\\\\a\"}",
+        "cwd": "C:\\work\\web"
+      },
+      "expect": {"what": "no-such-nv\\a\nnew file, 0 lines, 0 bytes\n", "detail": "", "hidden": false}
+    },
+    {
+      "name": "write: no path",
+      "input": {"tool": "Write", "inputRaw": "{\"content\":\"abc\"}", "cwd": "C:\\work\\web"},
+      "expect": {"what": "\nnew file, 1 line, 3 bytes\nabc", "detail": "", "hidden": false}
+    },
+    {
+      "name": "write: a network path",
+      "input": {
+        "tool": "Write",
+        "inputRaw": "{\"file_path\":\"\\\\\\\\server\\\\share\\\\a\",\"content\":\"x\"}",
+        "cwd": "C:\\work\\web"
+      },
+      "expect": {
+        "what": "\\\\server\\share\\a\nwrites a network path, 1 line, 1 bytes\nx",
+        "detail": "",
+        "hidden": false
+      }
+    },
+    {
+      "name": "write: a network path with slashes",
+      "input": {
+        "tool": "Write",
+        "inputRaw": "{\"file_path\":\"//server/share/a\",\"content\":\"x\"}",
+        "cwd": "C:\\work\\web"
+      },
+      "expect": {
+        "what": "//server/share/a\nwrites a network path, 1 line, 1 bytes\nx",
+        "detail": "",
+        "hidden": false
+      }
+    },
+    {
+      "name": "write: 1023 bytes",
+      "input": {
+        "tool": "Write",
+        "inputRaw": "{\"file_path\":\"q:/no-such-nv\",\"content\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}",
+        "cwd": "C:\\work\\web"
+      },
+      "expect": {
+        "what": "q:/no-such-nv\nnew file, 1 line, 1023 bytes\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\u2026",
+        "detail": "",
+        "hidden": true
+      }
+    },
+    {
+      "name": "write: 1280 bytes round half up",
+      "input": {
+        "tool": "Write",
+        "inputRaw": "{\"file_path\":\"no-such-nv\",\"content\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}",
+        "cwd": "C:\\work\\web"
+      },
+      "expect": {
+        "what": "no-such-nv\nnew file, 1 line, 1.3 KB\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\u2026",
+        "detail": "",
+        "hidden": true
+      }
+    },
+    {
+      "name": "write: bytes of UTF-8",
+      "input": {
+        "tool": "Write",
+        "inputRaw": "{\"file_path\":\"no-such-nv\",\"content\":\"\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\\uD55C\"}",
+        "cwd": "C:\\work\\web"
+      },
+      "expect": {
+        "what": "no-such-nv\nnew file, 1 line, 2.1 KB\n\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\u2026",
+        "detail": "",
+        "hidden": true
+      }
+    },
+    {
+      "name": "notebook: a new source",
+      "input": {
+        "tool": "NotebookEdit",
+        "inputRaw": "{\"notebook_path\":\"n.ipynb\",\"cell_id\":\"c1\",\"new_source\":\"print(1)\"}",
+        "cwd": "C:\\work\\web"
+      },
+      "expect": {"what": "n.ipynb\ncell c1", "detail": "", "hidden": true}
+    },
+    {
+      "name": "notebook: a cell id and a mode",
+      "input": {
+        "tool": "NotebookEdit",
+        "inputRaw": "{\"notebook_path\":\"C:\\\\work\\\\web\\\\n.ipynb\",\"cell_id\":\"abc\",\"edit_mode\":\"replace\"}",
+        "cwd": "C:\\work\\web"
+      },
+      "expect": {"what": "n.ipynb\ncell abc, replace", "detail": "", "hidden": false}
+    },
+    {
+      "name": "notebook: cell number 0",
+      "input": {
+        "tool": "NotebookEdit",
+        "inputRaw": "{\"notebook_path\":\"n.ipynb\",\"cell_number\":0}",
+        "cwd": "C:\\work\\web"
+      },
+      "expect": {"what": "n.ipynb\ncell 0", "detail": "", "hidden": false}
+    },
+    {
+      "name": "notebook: no cell",
+      "input": {
+        "tool": "NotebookEdit",
+        "inputRaw": "{\"notebook_path\":\"n.ipynb\",\"cell_id\":\"\"}",
+        "cwd": "C:\\work\\web"
+      },
+      "expect": {"what": "n.ipynb\na cell", "detail": "", "hidden": false}
+    },
+    {
+      "name": "webfetch: a url and a prompt",
+      "input": {
+        "tool": "WebFetch",
+        "inputRaw": "{\"url\":\"https://example.com/a\",\"prompt\":\"sum it up\"}",
+        "cwd": "C:\\work\\web"
+      },
+      "expect": {"what": "https://example.com/a", "detail": "sum it up", "hidden": false}
+    },
+    {
+      "name": "webfetch: user info in the url",
+      "input": {
+        "tool": "WebFetch",
+        "inputRaw": "{\"url\":\"https://me:pw@example.com/a\"}",
+        "cwd": "C:\\work\\web"
+      },
+      "expect": {"what": "https://***@example.com/a", "detail": "", "hidden": true}
+    },
+    {
+      "name": "webfetch: a long url and prompt",
+      "input": {
+        "tool": "WebFetch",
+        "inputRaw": "{\"url\":\"https://example.com/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/\",\"prompt\":\"why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why why \"}",
+        "cwd": "C:\\work\\web"
+      },
+      "expect": {
+        "what": "https://example.com/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/p/\u2026",
+        "detail": "why why why why why why why why why why why why why why why why why why why why why why why why why \u2026",
+        "hidden": true
+      }
+    },
+    {
+      "name": "other: compact JSON",
+      "input": {
+        "tool": "Glob",
+        "inputRaw": "{\"pattern\":\"**/*.ts\",\"n\":3,\"ok\":true,\"none\":null,\"list\":[1,\"a\"],\"o\":{}}",
+        "cwd": "C:\\work\\web"
+      },
+      "expect": {
+        "what": "{\"pattern\":\"**/*.ts\",\"n\":3,\"ok\":true,\"none\":null,\"list\":[1,\"a\"],\"o\":{}}",
+        "detail": "",
+        "hidden": false
+      }
+    },
+    {
+      "name": "other: characters JSON escapes",
+      "input": {
+        "tool": "Grep",
+        "inputRaw": "{\"pattern\":\"<a href='x'>&\\\"\\\\\\t\"}",
+        "cwd": "C:\\work\\web"
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "what": "{\"pattern\":\"\\u003ca href=\\u0027x\\u0027\\u003e\\u0026\\\"\\\\\\t\"}",
+          "detail": "",
+          "hidden": false
+        },
+        "Core": {"what": "{\"pattern\":\"<a href='x'>&\\\"\\\\\\t\"}", "detail": "", "hidden": false}
+      }
+    },
+    {
+      "name": "other: a secret",
+      "input": {"tool": "Grep", "inputRaw": "{\"token\":\"abc123def\"}", "cwd": "C:\\work\\web"},
+      "expect": {"what": "{\"token\":\"abc123def\"}", "detail": "", "hidden": false}
+    },
+    {
+      "name": "other: past 300",
+      "input": {
+        "tool": "Glob",
+        "inputRaw": "{\"pattern\":\"x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x \"}",
+        "cwd": "C:\\work\\web"
+      },
+      "expect": {
+        "what": "{\"pattern\":\"x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x \u2026",
+        "detail": "",
+        "hidden": true
+      }
+    },
+    {
+      "name": "other: a pair at the 300 cut",
+      "input": {
+        "tool": "Glob",
+        "inputRaw": "{\"p\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\ud83d\ude00tail\"}",
+        "cwd": "C:\\work\\web"
+      },
+      "expect": {
+        "what": "{\"p\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\u2026",
+        "detail": "",
+        "hidden": true
+      }
+    },
+    {
+      "name": "other: nested past the depth",
+      "input": {
+        "tool": "Task",
+        "inputRaw": "{\"a\":{\"b\":{\"c\":{\"d\":{\"e\":{\"f\":{\"g\":1,\"h\":[1,2]}}}}}}}",
+        "cwd": "C:\\work\\web"
+      },
+      "expect": {
+        "what": "{\"a\":{\"b\":{\"c\":{\"d\":{\"e\":{\"f\":{\"g\":1,\"h\":\"1 2\"}}}}}}}",
+        "detail": "",
+        "hidden": false
+      }
+    },
+    {
+      "name": "other: lists past the depth",
+      "input": {"tool": "Task", "inputRaw": "{\"a\":[[[[[[[1,2],3]]]]]]}", "cwd": "C:\\work\\web"},
+      "expect": {"what": "{\"a\":[[[[[[\"1 2\",3]]]]]]}", "detail": "", "hidden": false}
+    },
+    {
+      "name": "malformed: bash",
+      "input": {"tool": "Bash", "inputRaw": "{\"command\":", "cwd": "C:\\work\\web"},
+      "expect": {"what": "", "detail": "", "hidden": false}
+    },
+    {
+      "name": "malformed: edit",
+      "input": {"tool": "Edit", "inputRaw": "not json", "cwd": "C:\\work\\web"},
+      "expect": {"what": "\nreplaces 0 lines with 0\n", "detail": "", "hidden": false}
+    },
+    {
+      "name": "malformed: write",
+      "input": {"tool": "Write", "inputRaw": "{\"file_path\":\"a\",", "cwd": "C:\\work\\web"},
+      "expect": {"what": "\nnew file, 0 lines, 0 bytes\n", "detail": "", "hidden": false}
+    },
+    {
+      "name": "malformed: other",
+      "input": {"tool": "Glob", "inputRaw": "{{", "cwd": "C:\\work\\web"},
+      "expectByEdition": {
+        "Desktop": {"what": "", "detail": "", "hidden": false},
+        "Core": {"what": "null", "detail": "", "hidden": false}
+      }
+    }
+  ]
+}

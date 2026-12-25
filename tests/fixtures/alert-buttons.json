@@ -1,0 +1,22 @@
+{
+  "about": "The buttons on ntfy's notification per alert (Get-ChatqAlertButtons in src/alerts.ps1), held to what the reply page offers for the same link fields (buttonsFor in docs/reply.html): every act listed here must be one the page offers for that alert. event, provider, jobless (the link's x=1), job (the link's j=, the job's state), wake (w=1, a usage alert's soon kind), card (a permission request with its card), acts (in order, left to right; empty: no buttons).",
+  "cases": [
+    { "name": "permission with its card", "event": "permission", "provider": "claude", "jobless": false, "job": "running", "wake": false, "card": true, "acts": ["permit", "refuse"] },
+    { "name": "permission without a card", "event": "permission", "provider": "claude", "jobless": false, "job": "running", "wake": false, "card": false, "acts": [] },
+    { "name": "needs input, Claude", "event": "needs input", "provider": "claude", "jobless": false, "job": "needs-input", "wake": false, "card": false, "acts": ["retry", "allow", "skip"] },
+    { "name": "needs input, Codex", "event": "needs input", "provider": "codex", "jobless": false, "job": "needs-input", "wake": false, "card": false, "acts": ["retry", "skip"] },
+    { "name": "needs input, a chat you run", "event": "needs input", "provider": "claude", "jobless": false, "job": "live", "wake": false, "card": false, "acts": [] },
+    { "name": "failed", "event": "failed", "provider": "claude", "jobless": false, "job": "failed", "wake": false, "card": false, "acts": ["retry", "skip"] },
+    { "name": "failed, about no chat", "event": "failed", "provider": "", "jobless": true, "job": "", "wake": false, "card": false, "acts": [] },
+    { "name": "limited, a continue queued", "event": "limited", "provider": "claude", "jobless": false, "job": "queued", "wake": false, "card": false, "acts": ["skip"] },
+    { "name": "limited, still running", "event": "limited", "provider": "claude", "jobless": false, "job": "running", "wake": false, "card": false, "acts": [] },
+    { "name": "limited, the reset ask (about no chat)", "event": "limited", "provider": "", "jobless": true, "job": "", "wake": false, "card": false, "acts": [] },
+    { "name": "usage, a reset coming", "event": "usage", "provider": "", "jobless": true, "job": "", "wake": true, "card": false, "acts": ["wake"] },
+    { "name": "usage, not a reset coming", "event": "usage", "provider": "", "jobless": true, "job": "", "wake": false, "card": false, "acts": [] },
+    { "name": "done", "event": "done", "provider": "claude", "jobless": false, "job": "done", "wake": false, "card": false, "acts": [] },
+    { "name": "started", "event": "started", "provider": "claude", "jobless": false, "job": "running", "wake": false, "card": false, "acts": [] },
+    { "name": "test", "event": "test", "provider": "", "jobless": true, "job": "", "wake": false, "card": false, "acts": [] },
+    { "name": "reply", "event": "reply", "provider": "", "jobless": true, "job": "", "wake": false, "card": false, "acts": [] },
+    { "name": "summary", "event": "summary", "provider": "", "jobless": true, "job": "", "wake": false, "card": false, "acts": [] }
+  ]
+}

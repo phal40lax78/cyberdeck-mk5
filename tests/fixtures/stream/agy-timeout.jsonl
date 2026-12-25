@@ -1,0 +1,4 @@
+{"event":"init","conversation_id":"{{SESSION}}","init":{"cwd":"C:\\proj","tools":["run_command"]}}
+{"event":"step_update","step_update":{"conversation_id":"{{SESSION}}","step_index":0,"state":"DONE","step_type":"user_input","text_delta":"build it"}}
+{"event":"step_update","step_update":{"conversation_id":"{{SESSION}}","step_index":1,"state":"ACTIVE","step_type":"tool","tool_name":"run_command"}}
+{"event":"result","result":{"conversation_id":"{{SESSION}}","status":"ERROR","response":"","finished_reason":"print_timeout","duration_seconds":60.0,"num_turns":1}}

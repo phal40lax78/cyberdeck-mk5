@@ -1,0 +1,21 @@
+# cargo about generate for chatq-overlay.exe, the panel and the watcher: the
+# licence notices that ship beside it in the VSIX (payload/bin/<version>/
+# x86_64-pc-windows-msvc/THIRD-PARTY-NOTICES.html, extension/build.js
+# stageBin). native/notices.ps1 runs it.
+#
+# accepted is deny.toml's allow list, in the order a choice is made: Slint's
+# crates are "GPL-3.0-only OR LicenseRef-Slint-Royalty-free-2.0 OR
+# LicenseRef-Slint-Software-3.0", and only GPL-3.0 is taken (deny.toml says
+# why). It stands last, so a crate that offers another of these keeps that.
+accepted = ["MIT", "Apache-2.0", "BSD-3-Clause", "Unicode-3.0", "Zlib", "BSL-1.0", "ISC", "BSD-2-Clause", "GPL-3.0-only"]
+# the exe that ships: Windows x64 only
+targets = ["x86_64-pc-windows-msvc"]
+# what is not in the exe
+ignore-build-dependencies = true
+ignore-dev-dependencies = true
+# this repo's own crates (publish = false): its MIT LICENSE, not a third party's
+private = { ignore = true }
+
+# deny.toml's exception, for this one crate
+[webpki-root-certs]
+accepted = ["CDLA-Permissive-2.0"]

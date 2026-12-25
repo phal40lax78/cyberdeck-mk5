@@ -1,0 +1,689 @@
+{
+  "about": "The desk device's ans (docs/desk-device-spec.md 8.5): the cards last sent, the ans and the age of an answer file already there in; the ack and the file written (without at), or the refusal. A card not sent, one with no buttons, a raw too long or of another alphabet, a job or rid with a path in it, an answer file still young.",
+  "cases": [
+    {
+      "name": "permit: allow",
+      "input": {
+        "cards": {
+          "t": "cards",
+          "permit": [
+            {"rid": "abcdefghij", "job": "20261216-101500-4f0c", "aid": "klmnopqrst", "btn": true},
+            {"rid": "nobuttons2", "job": "20261216-101500-4f0c", "aid": "klmnopqrs2", "btn": false}
+          ],
+          "ask": [{"rid": "uvwxyz2345", "btn": true}, {"rid": "nobuttons3", "btn": false}]
+        },
+        "ans": {
+          "t": "ans",
+          "n": 7,
+          "kind": "permit",
+          "rid": "abcdefghij",
+          "job": "20261216-101500-4f0c",
+          "act": "permit",
+          "raw": "chatq1.klmnopqrst.aaaa.bbbb.cc-_"
+        },
+        "age": null
+      },
+      "expect": {
+        "ack": {"t": "ack", "n": 7, "ok": true, "say": ""},
+        "file": "permit/20261216-101500-4f0c/abcdefghij.ans.json",
+        "body": {
+          "v": 1,
+          "rid": "abcdefghij",
+          "aid": "klmnopqrst",
+          "act": "permit",
+          "raw": "chatq1.klmnopqrst.aaaa.bbbb.cc-_"
+        }
+      }
+    },
+    {
+      "name": "permit: deny",
+      "input": {
+        "cards": {
+          "t": "cards",
+          "permit": [
+            {"rid": "abcdefghij", "job": "20261216-101500-4f0c", "aid": "klmnopqrst", "btn": true},
+            {"rid": "nobuttons2", "job": "20261216-101500-4f0c", "aid": "klmnopqrs2", "btn": false}
+          ],
+          "ask": [{"rid": "uvwxyz2345", "btn": true}, {"rid": "nobuttons3", "btn": false}]
+        },
+        "ans": {
+          "t": "ans",
+          "n": 7,
+          "kind": "permit",
+          "rid": "abcdefghij",
+          "job": "20261216-101500-4f0c",
+          "act": "refuse",
+          "raw": "chatq1.klmnopqrst.aaaa.bbbb.cc-_"
+        },
+        "age": null
+      },
+      "expect": {
+        "ack": {"t": "ack", "n": 7, "ok": true, "say": ""},
+        "file": "permit/20261216-101500-4f0c/abcdefghij.ans.json",
+        "body": {
+          "v": 1,
+          "rid": "abcdefghij",
+          "aid": "klmnopqrst",
+          "act": "refuse",
+          "raw": "chatq1.klmnopqrst.aaaa.bbbb.cc-_"
+        }
+      }
+    },
+    {
+      "name": "ask",
+      "input": {
+        "cards": {
+          "t": "cards",
+          "permit": [
+            {"rid": "abcdefghij", "job": "20261216-101500-4f0c", "aid": "klmnopqrst", "btn": true},
+            {"rid": "nobuttons2", "job": "20261216-101500-4f0c", "aid": "klmnopqrs2", "btn": false}
+          ],
+          "ask": [{"rid": "uvwxyz2345", "btn": true}, {"rid": "nobuttons3", "btn": false}]
+        },
+        "ans": {
+          "t": "ans",
+          "n": 8,
+          "kind": "ask",
+          "rid": "uvwxyz2345",
+          "raw": "chatq3c.abcdefghij.aaaa.bbbb.cccc"
+        },
+        "age": null
+      },
+      "expect": {
+        "ack": {"t": "ack", "n": 8, "ok": true, "say": ""},
+        "file": "ask/uvwxyz2345.ans.json",
+        "body": {"v": 1, "rid": "uvwxyz2345", "via": "device", "raw": "chatq3c.abcdefghij.aaaa.bbbb.cccc"}
+      }
+    },
+    {
+      "name": "ask: act and job are not read",
+      "input": {
+        "cards": {
+          "t": "cards",
+          "permit": [
+            {"rid": "abcdefghij", "job": "20261216-101500-4f0c", "aid": "klmnopqrst", "btn": true},
+            {"rid": "nobuttons2", "job": "20261216-101500-4f0c", "aid": "klmnopqrs2", "btn": false}
+          ],
+          "ask": [{"rid": "uvwxyz2345", "btn": true}, {"rid": "nobuttons3", "btn": false}]
+        },
+        "ans": {
+          "t": "ans",
+          "n": 8,
+          "kind": "ask",
+          "rid": "uvwxyz2345",
+          "raw": "chatq3c.abcdefghij.aaaa.bbbb.cccc",
+          "act": "permit",
+          "job": ".."
+        },
+        "age": null
+      },
+      "expect": {
+        "ack": {"t": "ack", "n": 8, "ok": true, "say": ""},
+        "file": "ask/uvwxyz2345.ans.json",
+        "body": {"v": 1, "rid": "uvwxyz2345", "via": "device", "raw": "chatq3c.abcdefghij.aaaa.bbbb.cccc"}
+      }
+    },
+    {
+      "name": "an old answer is replaced",
+      "input": {
+        "cards": {
+          "t": "cards",
+          "permit": [
+            {"rid": "abcdefghij", "job": "20261216-101500-4f0c", "aid": "klmnopqrst", "btn": true},
+            {"rid": "nobuttons2", "job": "20261216-101500-4f0c", "aid": "klmnopqrs2", "btn": false}
+          ],
+          "ask": [{"rid": "uvwxyz2345", "btn": true}, {"rid": "nobuttons3", "btn": false}]
+        },
+        "ans": {
+          "t": "ans",
+          "n": 7,
+          "kind": "permit",
+          "rid": "abcdefghij",
+          "job": "20261216-101500-4f0c",
+          "act": "permit",
+          "raw": "chatq1.klmnopqrst.aaaa.bbbb.cc-_"
+        },
+        "age": 4
+      },
+      "expect": {
+        "ack": {"t": "ack", "n": 7, "ok": true, "say": ""},
+        "file": "permit/20261216-101500-4f0c/abcdefghij.ans.json",
+        "body": {
+          "v": 1,
+          "rid": "abcdefghij",
+          "aid": "klmnopqrst",
+          "act": "permit",
+          "raw": "chatq1.klmnopqrst.aaaa.bbbb.cc-_"
+        }
+      }
+    },
+    {
+      "name": "a young answer stands",
+      "input": {
+        "cards": {
+          "t": "cards",
+          "permit": [
+            {"rid": "abcdefghij", "job": "20261216-101500-4f0c", "aid": "klmnopqrst", "btn": true},
+            {"rid": "nobuttons2", "job": "20261216-101500-4f0c", "aid": "klmnopqrs2", "btn": false}
+          ],
+          "ask": [{"rid": "uvwxyz2345", "btn": true}, {"rid": "nobuttons3", "btn": false}]
+        },
+        "ans": {
+          "t": "ans",
+          "n": 7,
+          "kind": "permit",
+          "rid": "abcdefghij",
+          "job": "20261216-101500-4f0c",
+          "act": "permit",
+          "raw": "chatq1.klmnopqrst.aaaa.bbbb.cc-_"
+        },
+        "age": 1
+      },
+      "expect": {
+        "ack": {"t": "ack", "n": 7, "ok": false, "say": "Already answered. Wait a moment."},
+        "file": null,
+        "body": null
+      }
+    },
+    {
+      "name": "a card not sent",
+      "input": {
+        "cards": {
+          "t": "cards",
+          "permit": [
+            {"rid": "abcdefghij", "job": "20261216-101500-4f0c", "aid": "klmnopqrst", "btn": true},
+            {"rid": "nobuttons2", "job": "20261216-101500-4f0c", "aid": "klmnopqrs2", "btn": false}
+          ],
+          "ask": [{"rid": "uvwxyz2345", "btn": true}, {"rid": "nobuttons3", "btn": false}]
+        },
+        "ans": {
+          "t": "ans",
+          "n": 7,
+          "kind": "permit",
+          "rid": "qqqqqqqqqq",
+          "job": "20261216-101500-4f0c",
+          "act": "permit",
+          "raw": "chatq1.klmnopqrst.aaaa.bbbb.cc-_"
+        },
+        "age": null
+      },
+      "expect": {
+        "ack": {"t": "ack", "n": 7, "ok": false, "say": "That card is gone."},
+        "file": null,
+        "body": null
+      }
+    },
+    {
+      "name": "an ask not sent",
+      "input": {
+        "cards": {
+          "t": "cards",
+          "permit": [
+            {"rid": "abcdefghij", "job": "20261216-101500-4f0c", "aid": "klmnopqrst", "btn": true},
+            {"rid": "nobuttons2", "job": "20261216-101500-4f0c", "aid": "klmnopqrs2", "btn": false}
+          ],
+          "ask": [{"rid": "uvwxyz2345", "btn": true}, {"rid": "nobuttons3", "btn": false}]
+        },
+        "ans": {
+          "t": "ans",
+          "n": 8,
+          "kind": "ask",
+          "rid": "qqqqqqqqqq",
+          "raw": "chatq3c.abcdefghij.aaaa.bbbb.cccc"
+        },
+        "age": null
+      },
+      "expect": {
+        "ack": {"t": "ack", "n": 8, "ok": false, "say": "That card is gone."},
+        "file": null,
+        "body": null
+      }
+    },
+    {
+      "name": "another job",
+      "input": {
+        "cards": {
+          "t": "cards",
+          "permit": [
+            {"rid": "abcdefghij", "job": "20261216-101500-4f0c", "aid": "klmnopqrst", "btn": true},
+            {"rid": "nobuttons2", "job": "20261216-101500-4f0c", "aid": "klmnopqrs2", "btn": false}
+          ],
+          "ask": [{"rid": "uvwxyz2345", "btn": true}, {"rid": "nobuttons3", "btn": false}]
+        },
+        "ans": {
+          "t": "ans",
+          "n": 7,
+          "kind": "permit",
+          "rid": "abcdefghij",
+          "job": "job2",
+          "act": "permit",
+          "raw": "chatq1.klmnopqrst.aaaa.bbbb.cc-_"
+        },
+        "age": null
+      },
+      "expect": {
+        "ack": {"t": "ack", "n": 7, "ok": false, "say": "That card is gone."},
+        "file": null,
+        "body": null
+      }
+    },
+    {
+      "name": "a job with a path in it",
+      "input": {
+        "cards": {
+          "t": "cards",
+          "permit": [
+            {"rid": "abcdefghij", "job": "20261216-101500-4f0c", "aid": "klmnopqrst", "btn": true},
+            {"rid": "nobuttons2", "job": "20261216-101500-4f0c", "aid": "klmnopqrs2", "btn": false}
+          ],
+          "ask": [{"rid": "uvwxyz2345", "btn": true}, {"rid": "nobuttons3", "btn": false}]
+        },
+        "ans": {
+          "t": "ans",
+          "n": 7,
+          "kind": "permit",
+          "rid": "abcdefghij",
+          "job": "..\\..\\ask",
+          "act": "permit",
+          "raw": "chatq1.klmnopqrst.aaaa.bbbb.cc-_"
+        },
+        "age": null
+      },
+      "expect": {
+        "ack": {"t": "ack", "n": 7, "ok": false, "say": "That card is gone."},
+        "file": null,
+        "body": null
+      }
+    },
+    {
+      "name": "a rid with a path in it",
+      "input": {
+        "cards": {
+          "t": "cards",
+          "permit": [
+            {"rid": "abcdefghij", "job": "20261216-101500-4f0c", "aid": "klmnopqrst", "btn": true},
+            {"rid": "nobuttons2", "job": "20261216-101500-4f0c", "aid": "klmnopqrs2", "btn": false}
+          ],
+          "ask": [{"rid": "uvwxyz2345", "btn": true}, {"rid": "nobuttons3", "btn": false}]
+        },
+        "ans": {
+          "t": "ans",
+          "n": 7,
+          "kind": "permit",
+          "rid": "..\\abcdefghij",
+          "job": "20261216-101500-4f0c",
+          "act": "permit",
+          "raw": "chatq1.klmnopqrst.aaaa.bbbb.cc-_"
+        },
+        "age": null
+      },
+      "expect": {
+        "ack": {"t": "ack", "n": 7, "ok": false, "say": "That card is gone."},
+        "file": null,
+        "body": null
+      }
+    },
+    {
+      "name": "an ask rid with a path in it",
+      "input": {
+        "cards": {
+          "t": "cards",
+          "permit": [
+            {"rid": "abcdefghij", "job": "20261216-101500-4f0c", "aid": "klmnopqrst", "btn": true},
+            {"rid": "nobuttons2", "job": "20261216-101500-4f0c", "aid": "klmnopqrs2", "btn": false}
+          ],
+          "ask": [{"rid": "uvwxyz2345", "btn": true}, {"rid": "nobuttons3", "btn": false}]
+        },
+        "ans": {
+          "t": "ans",
+          "n": 8,
+          "kind": "ask",
+          "rid": "../uvwxyz2345",
+          "raw": "chatq3c.abcdefghij.aaaa.bbbb.cccc"
+        },
+        "age": null
+      },
+      "expect": {
+        "ack": {"t": "ack", "n": 8, "ok": false, "say": "That card is gone."},
+        "file": null,
+        "body": null
+      }
+    },
+    {
+      "name": "permit: no buttons",
+      "input": {
+        "cards": {
+          "t": "cards",
+          "permit": [
+            {"rid": "abcdefghij", "job": "20261216-101500-4f0c", "aid": "klmnopqrst", "btn": true},
+            {"rid": "nobuttons2", "job": "20261216-101500-4f0c", "aid": "klmnopqrs2", "btn": false}
+          ],
+          "ask": [{"rid": "uvwxyz2345", "btn": true}, {"rid": "nobuttons3", "btn": false}]
+        },
+        "ans": {
+          "t": "ans",
+          "n": 7,
+          "kind": "permit",
+          "rid": "nobuttons2",
+          "job": "20261216-101500-4f0c",
+          "act": "permit",
+          "raw": "chatq1.klmnopqrst.aaaa.bbbb.cc-_"
+        },
+        "age": null
+      },
+      "expect": {
+        "ack": {"t": "ack", "n": 7, "ok": false, "say": "That card is gone."},
+        "file": null,
+        "body": null
+      }
+    },
+    {
+      "name": "ask: no buttons",
+      "input": {
+        "cards": {
+          "t": "cards",
+          "permit": [
+            {"rid": "abcdefghij", "job": "20261216-101500-4f0c", "aid": "klmnopqrst", "btn": true},
+            {"rid": "nobuttons2", "job": "20261216-101500-4f0c", "aid": "klmnopqrs2", "btn": false}
+          ],
+          "ask": [{"rid": "uvwxyz2345", "btn": true}, {"rid": "nobuttons3", "btn": false}]
+        },
+        "ans": {
+          "t": "ans",
+          "n": 8,
+          "kind": "ask",
+          "rid": "nobuttons3",
+          "raw": "chatq3c.abcdefghij.aaaa.bbbb.cccc"
+        },
+        "age": null
+      },
+      "expect": {
+        "ack": {"t": "ack", "n": 8, "ok": false, "say": "That card is gone."},
+        "file": null,
+        "body": null
+      }
+    },
+    {
+      "name": "another kind",
+      "input": {
+        "cards": {
+          "t": "cards",
+          "permit": [
+            {"rid": "abcdefghij", "job": "20261216-101500-4f0c", "aid": "klmnopqrst", "btn": true},
+            {"rid": "nobuttons2", "job": "20261216-101500-4f0c", "aid": "klmnopqrs2", "btn": false}
+          ],
+          "ask": [{"rid": "uvwxyz2345", "btn": true}, {"rid": "nobuttons3", "btn": false}]
+        },
+        "ans": {
+          "t": "ans",
+          "n": 7,
+          "kind": "t",
+          "rid": "abcdefghij",
+          "job": "20261216-101500-4f0c",
+          "act": "permit",
+          "raw": "chatq1.klmnopqrst.aaaa.bbbb.cc-_"
+        },
+        "age": null
+      },
+      "expect": {
+        "ack": {"t": "ack", "n": 7, "ok": false, "say": "That card is gone."},
+        "file": null,
+        "body": null
+      }
+    },
+    {
+      "name": "permit: another act",
+      "input": {
+        "cards": {
+          "t": "cards",
+          "permit": [
+            {"rid": "abcdefghij", "job": "20261216-101500-4f0c", "aid": "klmnopqrst", "btn": true},
+            {"rid": "nobuttons2", "job": "20261216-101500-4f0c", "aid": "klmnopqrs2", "btn": false}
+          ],
+          "ask": [{"rid": "uvwxyz2345", "btn": true}, {"rid": "nobuttons3", "btn": false}]
+        },
+        "ans": {
+          "t": "ans",
+          "n": 7,
+          "kind": "permit",
+          "rid": "abcdefghij",
+          "job": "20261216-101500-4f0c",
+          "act": "allow",
+          "raw": "chatq1.klmnopqrst.aaaa.bbbb.cc-_"
+        },
+        "age": null
+      },
+      "expect": {
+        "ack": {"t": "ack", "n": 7, "ok": false, "say": "That card is gone."},
+        "file": null,
+        "body": null
+      }
+    },
+    {
+      "name": "raw: 4096",
+      "input": {
+        "cards": {
+          "t": "cards",
+          "permit": [
+            {"rid": "abcdefghij", "job": "20261216-101500-4f0c", "aid": "klmnopqrst", "btn": true},
+            {"rid": "nobuttons2", "job": "20261216-101500-4f0c", "aid": "klmnopqrs2", "btn": false}
+          ],
+          "ask": [{"rid": "uvwxyz2345", "btn": true}, {"rid": "nobuttons3", "btn": false}]
+        },
+        "ans": {
+          "t": "ans",
+          "n": 7,
+          "kind": "permit",
+          "rid": "abcdefghij",
+          "job": "20261216-101500-4f0c",
+          "act": "permit",
+          "raw": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "age": null
+      },
+      "expect": {
+        "ack": {"t": "ack", "n": 7, "ok": true, "say": ""},
+        "file": "permit/20261216-101500-4f0c/abcdefghij.ans.json",
+        "body": {
+          "v": 1,
+          "rid": "abcdefghij",
+          "aid": "klmnopqrst",
+          "act": "permit",
+          "raw": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      }
+    },
+    {
+      "name": "raw: 4097",
+      "input": {
+        "cards": {
+          "t": "cards",
+          "permit": [
+            {"rid": "abcdefghij", "job": "20261216-101500-4f0c", "aid": "klmnopqrst", "btn": true},
+            {"rid": "nobuttons2", "job": "20261216-101500-4f0c", "aid": "klmnopqrs2", "btn": false}
+          ],
+          "ask": [{"rid": "uvwxyz2345", "btn": true}, {"rid": "nobuttons3", "btn": false}]
+        },
+        "ans": {
+          "t": "ans",
+          "n": 7,
+          "kind": "permit",
+          "rid": "abcdefghij",
+          "job": "20261216-101500-4f0c",
+          "act": "permit",
+          "raw": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "age": null
+      },
+      "expect": {
+        "ack": {"t": "ack", "n": 7, "ok": false, "say": "That card is gone."},
+        "file": null,
+        "body": null
+      }
+    },
+    {
+      "name": "raw: empty",
+      "input": {
+        "cards": {
+          "t": "cards",
+          "permit": [
+            {"rid": "abcdefghij", "job": "20261216-101500-4f0c", "aid": "klmnopqrst", "btn": true},
+            {"rid": "nobuttons2", "job": "20261216-101500-4f0c", "aid": "klmnopqrs2", "btn": false}
+          ],
+          "ask": [{"rid": "uvwxyz2345", "btn": true}, {"rid": "nobuttons3", "btn": false}]
+        },
+        "ans": {
+          "t": "ans",
+          "n": 7,
+          "kind": "permit",
+          "rid": "abcdefghij",
+          "job": "20261216-101500-4f0c",
+          "act": "permit",
+          "raw": ""
+        },
+        "age": null
+      },
+      "expect": {
+        "ack": {"t": "ack", "n": 7, "ok": false, "say": "That card is gone."},
+        "file": null,
+        "body": null
+      }
+    },
+    {
+      "name": "raw: a plus sign",
+      "input": {
+        "cards": {
+          "t": "cards",
+          "permit": [
+            {"rid": "abcdefghij", "job": "20261216-101500-4f0c", "aid": "klmnopqrst", "btn": true},
+            {"rid": "nobuttons2", "job": "20261216-101500-4f0c", "aid": "klmnopqrs2", "btn": false}
+          ],
+          "ask": [{"rid": "uvwxyz2345", "btn": true}, {"rid": "nobuttons3", "btn": false}]
+        },
+        "ans": {
+          "t": "ans",
+          "n": 7,
+          "kind": "permit",
+          "rid": "abcdefghij",
+          "job": "20261216-101500-4f0c",
+          "act": "permit",
+          "raw": "chatq1.a+b"
+        },
+        "age": null
+      },
+      "expect": {
+        "ack": {"t": "ack", "n": 7, "ok": false, "say": "That card is gone."},
+        "file": null,
+        "body": null
+      }
+    },
+    {
+      "name": "raw: a quote and a brace",
+      "input": {
+        "cards": {
+          "t": "cards",
+          "permit": [
+            {"rid": "abcdefghij", "job": "20261216-101500-4f0c", "aid": "klmnopqrst", "btn": true},
+            {"rid": "nobuttons2", "job": "20261216-101500-4f0c", "aid": "klmnopqrs2", "btn": false}
+          ],
+          "ask": [{"rid": "uvwxyz2345", "btn": true}, {"rid": "nobuttons3", "btn": false}]
+        },
+        "ans": {
+          "t": "ans",
+          "n": 7,
+          "kind": "permit",
+          "rid": "abcdefghij",
+          "job": "20261216-101500-4f0c",
+          "act": "permit",
+          "raw": "a\"}"
+        },
+        "age": null
+      },
+      "expect": {
+        "ack": {"t": "ack", "n": 7, "ok": false, "say": "That card is gone."},
+        "file": null,
+        "body": null
+      }
+    },
+    {
+      "name": "raw: a letter outside ASCII",
+      "input": {
+        "cards": {
+          "t": "cards",
+          "permit": [
+            {"rid": "abcdefghij", "job": "20261216-101500-4f0c", "aid": "klmnopqrst", "btn": true},
+            {"rid": "nobuttons2", "job": "20261216-101500-4f0c", "aid": "klmnopqrs2", "btn": false}
+          ],
+          "ask": [{"rid": "uvwxyz2345", "btn": true}, {"rid": "nobuttons3", "btn": false}]
+        },
+        "ans": {
+          "t": "ans",
+          "n": 7,
+          "kind": "permit",
+          "rid": "abcdefghij",
+          "job": "20261216-101500-4f0c",
+          "act": "permit",
+          "raw": "a\u00e9"
+        },
+        "age": null
+      },
+      "expect": {
+        "ack": {"t": "ack", "n": 7, "ok": false, "say": "That card is gone."},
+        "file": null,
+        "body": null
+      }
+    },
+    {
+      "name": "raw: a number",
+      "input": {
+        "cards": {
+          "t": "cards",
+          "permit": [
+            {"rid": "abcdefghij", "job": "20261216-101500-4f0c", "aid": "klmnopqrst", "btn": true},
+            {"rid": "nobuttons2", "job": "20261216-101500-4f0c", "aid": "klmnopqrs2", "btn": false}
+          ],
+          "ask": [{"rid": "uvwxyz2345", "btn": true}, {"rid": "nobuttons3", "btn": false}]
+        },
+        "ans": {
+          "t": "ans",
+          "n": 7,
+          "kind": "permit",
+          "rid": "abcdefghij",
+          "job": "20261216-101500-4f0c",
+          "act": "permit",
+          "raw": 12
+        },
+        "age": null
+      },
+      "expect": {
+        "ack": {"t": "ack", "n": 7, "ok": false, "say": "That card is gone."},
+        "file": null,
+        "body": null
+      }
+    },
+    {
+      "name": "no number",
+      "input": {
+        "cards": {
+          "t": "cards",
+          "permit": [
+            {"rid": "abcdefghij", "job": "20261216-101500-4f0c", "aid": "klmnopqrst", "btn": true},
+            {"rid": "nobuttons2", "job": "20261216-101500-4f0c", "aid": "klmnopqrs2", "btn": false}
+          ],
+          "ask": [{"rid": "uvwxyz2345", "btn": true}, {"rid": "nobuttons3", "btn": false}]
+        },
+        "ans": {
+          "t": "ans",
+          "n": "x",
+          "kind": "permit",
+          "rid": "abcdefghij",
+          "job": "20261216-101500-4f0c",
+          "act": "permit",
+          "raw": "chatq1.klmnopqrst.aaaa.bbbb.cc-_"
+        },
+        "age": null
+      },
+      "expect": {"ack": null, "file": null, "body": null}
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+# The overlay's collector in Rust: Invoke-ChatOverlayCycle's core
+# (src/overlay-data.ps1), ported area by area and pinned by
+# native/vectors/overlay-*.json. A member of the overlay's workspace
+# (../Cargo.toml), so its `--workspace` clippy and test runs cover it;
+# the overlay bin links it for `--shadow`. It reads data/ and the Claude
+# and Codex homes, and writes only its own shadow files. The version is
+# the overlay's, bumped with it.
+[package]
+name = "chatq-overlay-collect"
+version = "1.6.46"
+edition = "2024"
+publish = false
+
+[dependencies]
+chatq-core = { path = "../../crates/chatq-core" }
+chrono = { version = "0.4.45", default-features = false, features = ["clock", "std", "serde"] }
+regex = "1.13.1"
+# the vectors' inputs read into the shared types (src/types.rs)
+serde = { version = "1.0.229", features = ["derive"] }
+# key order is the snapshot's (ConvertTo-Json of [pscustomobject]s): declared
+# here, not left to chatq-core's feature merge. float_roundtrip: a number
+# is read to the nearest double as .NET reads it - agy's remaining_fraction
+# x 100 is pinned to the last digit (usage_fetch/antigravity.rs)
+serde_json = { version = "1.0.154", features = ["preserve_order", "float_roundtrip"] }
+# the dying pages' channel secrets, zeroed on drop (src/pager.rs); chatq-core's own
+zeroize = "1.9.1"
+
+[target.'cfg(windows)'.dependencies]
+# src/sys only: the process table, the window in front, the drive type,
+# the machine name, the collector's own memory and Windows' (the commit
+# figures, each process's private bytes), the idle time a PowerShell step
+# is fed, the step's own launch and its job (src/sys/spawn.rs), and a process's
+# session, for the sign-in time (src/sys/procs.rs), and the user's culture
+# for a watcher's launch (src/sys/mod.rs current_culture)
+windows = { version = "0.62.2", features = [
+    "Wdk_System_SystemInformation",
+    "Win32_Foundation",
+    "Win32_Globalization",
+    "Win32_Security",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Diagnostics_ToolHelp",
+    "Win32_System_JobObjects",
+    "Win32_System_ProcessStatus",
+    "Win32_System_RemoteDesktop",
+    "Win32_System_SystemInformation",
+    "Win32_System_Threading",
+    "Win32_System_WindowsProgramming",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_WindowsAndMessaging",
+] }

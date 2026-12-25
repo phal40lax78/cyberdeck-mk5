@@ -1,0 +1,128 @@
+{
+  "about": "Test-ChatCodexSidebarProc (src/codex-appserver.ps1): whether an extension's Codex app-server runs, from the process list: {processes: [{pid, parent, name}]} -> {sidebar}",
+  "cases": [
+    {
+      "name": "codex under Code",
+      "input": {
+        "processes": [
+          {"pid": 10, "parent": 1, "name": "Code.exe"},
+          {"pid": 11, "parent": 10, "name": "codex.exe"}
+        ]
+      },
+      "expect": {"sidebar": true}
+    },
+    {
+      "name": "codex under Code - Insiders",
+      "input": {
+        "processes": [
+          {"pid": 10, "parent": 1, "name": "Code - Insiders.exe"},
+          {"pid": 11, "parent": 10, "name": "codex.exe"}
+        ]
+      },
+      "expect": {"sidebar": true}
+    },
+    {
+      "name": "names in other case",
+      "input": {
+        "processes": [
+          {"pid": 10, "parent": 1, "name": "CODE.EXE"},
+          {"pid": 11, "parent": 10, "name": "Codex.Exe"}
+        ]
+      },
+      "expect": {"sidebar": true}
+    },
+    {
+      "name": "names with no .exe",
+      "input": {
+        "processes": [{"pid": 10, "parent": 1, "name": "Code"}, {"pid": 11, "parent": 10, "name": "codex"}]
+      },
+      "expect": {"sidebar": true}
+    },
+    {
+      "name": "a terminal's codex",
+      "input": {
+        "processes": [
+          {"pid": 10, "parent": 1, "name": "WindowsTerminal.exe"},
+          {"pid": 11, "parent": 10, "name": "pwsh.exe"},
+          {"pid": 12, "parent": 11, "name": "codex.exe"}
+        ]
+      },
+      "expect": {"sidebar": false}
+    },
+    {
+      "name": "codex under a codex",
+      "input": {
+        "processes": [
+          {"pid": 10, "parent": 1, "name": "codex.exe"},
+          {"pid": 11, "parent": 10, "name": "codex.exe"}
+        ]
+      },
+      "expect": {"sidebar": false}
+    },
+    {
+      "name": "a codex.cmd is no codex",
+      "input": {
+        "processes": [
+          {"pid": 10, "parent": 1, "name": "Code.exe"},
+          {"pid": 11, "parent": 10, "name": "codex.cmd"}
+        ]
+      },
+      "expect": {"sidebar": false}
+    },
+    {
+      "name": "a longer name is no codex",
+      "input": {
+        "processes": [
+          {"pid": 10, "parent": 1, "name": "Code.exe"},
+          {"pid": 11, "parent": 10, "name": "codex-helper.exe"}
+        ]
+      },
+      "expect": {"sidebar": false}
+    },
+    {
+      "name": "a longer name is no Code",
+      "input": {
+        "processes": [
+          {"pid": 10, "parent": 1, "name": "Code Helper.exe"},
+          {"pid": 11, "parent": 10, "name": "codex.exe"}
+        ]
+      },
+      "expect": {"sidebar": false}
+    },
+    {
+      "name": "a grandchild of Code",
+      "input": {
+        "processes": [
+          {"pid": 10, "parent": 1, "name": "Code.exe"},
+          {"pid": 11, "parent": 10, "name": "node.exe"},
+          {"pid": 12, "parent": 11, "name": "codex.exe"}
+        ]
+      },
+      "expect": {"sidebar": false}
+    },
+    {
+      "name": "a parent that is not listed",
+      "input": {"processes": [{"pid": 11, "parent": 99, "name": "codex.exe"}]},
+      "expect": {"sidebar": false}
+    },
+    {
+      "name": "one of several",
+      "input": {
+        "processes": [
+          {"pid": 10, "parent": 1, "name": "Code.exe"},
+          {"pid": 11, "parent": 10, "name": "node.exe"},
+          {"pid": 12, "parent": 1, "name": "pwsh.exe"},
+          {"pid": 13, "parent": 12, "name": "codex.exe"},
+          {"pid": 14, "parent": 10, "name": "codex.exe"}
+        ]
+      },
+      "expect": {"sidebar": true}
+    },
+    {
+      "name": "a codex with no parent pid",
+      "input": {"processes": [{"pid": 11, "parent": 0, "name": "codex.exe"}]},
+      "expect": {"sidebar": false}
+    },
+    {"name": "no processes", "input": {"processes": []}, "expect": {"sidebar": false}}
+  ]
+}

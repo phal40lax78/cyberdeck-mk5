@@ -1,0 +1,345 @@
+{
+  "about": "Add-ChatIdleEnded (src/host-work.ps1): the text of data/idle-ended.json after a call, over the file and the process table the case gives; Windows PowerShell 5.1 and pwsh 7 write a kept note's dates in their own shapes",
+  "cases": [
+    {
+      "name": "the first note, with no file",
+      "input": {
+        "sid": "abc",
+        "hostPid": 4242,
+        "hostStart": "2026-03-01T08:00:00.0000000Z",
+        "now": "2026-03-01T12:00:00.0000000Z",
+        "table": [{"pid": 4242, "start": "2026-03-01T08:00:00.0000000Z"}]
+      },
+      "expect": {
+        "file": "{\"notes\":[{\"sessionId\":\"abc\",\"hostPid\":4242,\"hostStart\":\"2026-03-01T08:00:00.0000000Z\",\"at\":\"2026-03-01T12:00:00.0000000Z\"}]}"
+      }
+    },
+    {
+      "name": "the first note of a host with no start",
+      "input": {
+        "sid": "abc",
+        "hostPid": 4242,
+        "hostStart": null,
+        "now": "2026-03-01T12:00:00.0000000Z",
+        "table": [{"pid": 4242, "start": "2026-03-01T08:00:00.0000000Z"}]
+      },
+      "expect": {
+        "file": "{\"notes\":[{\"sessionId\":\"abc\",\"hostPid\":4242,\"hostStart\":null,\"at\":\"2026-03-01T12:00:00.0000000Z\"}]}"
+      }
+    },
+    {
+      "name": "a start of MinValue is written as null",
+      "input": {
+        "sid": "abc",
+        "hostPid": 4242,
+        "hostStart": "min",
+        "now": "2026-03-01T12:00:00.0000000Z",
+        "table": [{"pid": 4242, "start": "2026-03-01T08:00:00.0000000Z"}]
+      },
+      "expect": {
+        "file": "{\"notes\":[{\"sessionId\":\"abc\",\"hostPid\":4242,\"hostStart\":null,\"at\":\"2026-03-01T12:00:00.0000000Z\"}]}"
+      }
+    },
+    {
+      "name": "the same chat in the same window replaced, though its sid differs in case; another window of it, and another chat of this window, kept",
+      "input": {
+        "sid": "aBC",
+        "hostPid": 4242,
+        "hostStart": "2026-03-01T08:00:00.0000000Z",
+        "now": "2026-03-01T12:00:00.0000000Z",
+        "table": [{"pid": 4242, "start": "2026-03-01T08:00:00.0000000Z"}, {"pid": 5555, "start": null}],
+        "file": "{\"notes\":[{\"sessionId\":\"ABC\",\"hostPid\":4242,\"hostStart\":\"2026-03-01T08:00:00.0000000Z\",\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"abc\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"other\",\"hostPid\":4242,\"hostStart\":\"2026-03-01T08:00:00.0000000Z\",\"at\":\"2026-02-28T12:00:00.0000000Z\"}]}"
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "file": "{\"notes\":[{\"sessionId\":\"abc\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"other\",\"hostPid\":4242,\"hostStart\":\"2026-03-01T08:00:00.0000000Z\",\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"aBC\",\"hostPid\":4242,\"hostStart\":\"2026-03-01T08:00:00.0000000Z\",\"at\":\"2026-03-01T12:00:00.0000000Z\"}]}"
+        },
+        "Core": {
+          "file": "{\"notes\":[{\"sessionId\":\"abc\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"other\",\"hostPid\":4242,\"hostStart\":\"2026-03-01T08:00:00Z\",\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"aBC\",\"hostPid\":4242,\"hostStart\":\"2026-03-01T08:00:00.0000000Z\",\"at\":\"2026-03-01T12:00:00.0000000Z\"}]}"
+        }
+      }
+    },
+    {
+      "name": "an empty sid writes nothing",
+      "input": {
+        "sid": "",
+        "hostPid": 4242,
+        "hostStart": "2026-03-01T08:00:00.0000000Z",
+        "now": "2026-03-01T12:00:00.0000000Z",
+        "table": [{"pid": 4242, "start": "2026-03-01T08:00:00.0000000Z"}],
+        "file": "{\"notes\":[{\"sessionId\":\"keep\",\"hostPid\":4242,\"hostStart\":\"2026-03-01T08:00:00.0000000Z\",\"at\":\"2026-02-28T12:00:00.0000000Z\"}]}"
+      },
+      "expect": {
+        "file": "{\"notes\":[{\"sessionId\":\"keep\",\"hostPid\":4242,\"hostStart\":\"2026-03-01T08:00:00.0000000Z\",\"at\":\"2026-02-28T12:00:00.0000000Z\"}]}"
+      }
+    },
+    {
+      "name": "a host pid of 0 writes nothing",
+      "input": {
+        "sid": "abc",
+        "hostPid": 0,
+        "hostStart": "2026-03-01T08:00:00.0000000Z",
+        "now": "2026-03-01T12:00:00.0000000Z",
+        "table": [{"pid": 4242, "start": "2026-03-01T08:00:00.0000000Z"}],
+        "file": "{\"notes\":[{\"sessionId\":\"keep\",\"hostPid\":4242,\"hostStart\":\"2026-03-01T08:00:00.0000000Z\",\"at\":\"2026-02-28T12:00:00.0000000Z\"}]}"
+      },
+      "expect": {
+        "file": "{\"notes\":[{\"sessionId\":\"keep\",\"hostPid\":4242,\"hostStart\":\"2026-03-01T08:00:00.0000000Z\",\"at\":\"2026-02-28T12:00:00.0000000Z\"}]}"
+      }
+    },
+    {
+      "name": "a host pid of -1 writes nothing",
+      "input": {
+        "sid": "abc",
+        "hostPid": -1,
+        "hostStart": "2026-03-01T08:00:00.0000000Z",
+        "now": "2026-03-01T12:00:00.0000000Z",
+        "table": [{"pid": 4242, "start": "2026-03-01T08:00:00.0000000Z"}],
+        "file": "{\"notes\":[{\"sessionId\":\"keep\",\"hostPid\":4242,\"hostStart\":\"2026-03-01T08:00:00.0000000Z\",\"at\":\"2026-02-28T12:00:00.0000000Z\"}]}"
+      },
+      "expect": {
+        "file": "{\"notes\":[{\"sessionId\":\"keep\",\"hostPid\":4242,\"hostStart\":\"2026-03-01T08:00:00.0000000Z\",\"at\":\"2026-02-28T12:00:00.0000000Z\"}]}"
+      }
+    },
+    {
+      "name": "a note of 7 days exactly is kept, one a second older and one with no at or an at that is no date are not",
+      "input": {
+        "sid": "abc",
+        "hostPid": 4242,
+        "hostStart": "2026-03-01T08:00:00.0000000Z",
+        "now": "2026-03-01T12:00:00.0000000Z",
+        "table": [{"pid": 5555, "start": null}],
+        "file": "{\"notes\":[{\"sessionId\":\"edge\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-22T12:00:00.0000000Z\"},{\"sessionId\":\"old\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-22T11:59:59.0000000Z\"},{\"sessionId\":\"noat\",\"hostPid\":5555,\"hostStart\":null},{\"sessionId\":\"garbage\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"not a date\"},{\"sessionId\":\"young\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-25T12:00:00.0000000Z\"}]}"
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "file": "{\"notes\":[{\"sessionId\":\"edge\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-22T12:00:00.0000000Z\"},{\"sessionId\":\"young\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-25T12:00:00.0000000Z\"},{\"sessionId\":\"abc\",\"hostPid\":4242,\"hostStart\":\"2026-03-01T08:00:00.0000000Z\",\"at\":\"2026-03-01T12:00:00.0000000Z\"}]}"
+        },
+        "Core": {
+          "file": "{\"notes\":[{\"sessionId\":\"edge\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-22T12:00:00Z\"},{\"sessionId\":\"young\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-25T12:00:00Z\"},{\"sessionId\":\"abc\",\"hostPid\":4242,\"hostStart\":\"2026-03-01T08:00:00.0000000Z\",\"at\":\"2026-03-01T12:00:00.0000000Z\"}]}"
+        }
+      }
+    },
+    {
+      "name": "a note whose host is not in the table is dropped",
+      "input": {
+        "sid": "abc",
+        "hostPid": 4242,
+        "hostStart": "2026-03-01T08:00:00.0000000Z",
+        "now": "2026-03-01T12:00:00.0000000Z",
+        "table": [{"pid": 4242, "start": "2026-03-01T08:00:00.0000000Z"}, {"pid": 5555, "start": null}],
+        "file": "{\"notes\":[{\"sessionId\":\"gone\",\"hostPid\":6666,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"here\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"}]}"
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "file": "{\"notes\":[{\"sessionId\":\"here\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"abc\",\"hostPid\":4242,\"hostStart\":\"2026-03-01T08:00:00.0000000Z\",\"at\":\"2026-03-01T12:00:00.0000000Z\"}]}"
+        },
+        "Core": {
+          "file": "{\"notes\":[{\"sessionId\":\"here\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"abc\",\"hostPid\":4242,\"hostStart\":\"2026-03-01T08:00:00.0000000Z\",\"at\":\"2026-03-01T12:00:00.0000000Z\"}]}"
+        }
+      }
+    },
+    {
+      "name": "a host started 4 s from the note is another process, 3 s and 2 s are the same, and a start missing on the note or on the table row goes by the pid",
+      "input": {
+        "sid": "abc",
+        "hostPid": 4242,
+        "hostStart": "2026-03-01T08:00:00.0000000Z",
+        "now": "2026-03-01T12:00:00.0000000Z",
+        "table": [
+          {"pid": 4242, "start": "2026-03-01T08:00:00.0000000Z"},
+          {"pid": 7001, "start": "2026-03-01T08:00:04.0000000Z"},
+          {"pid": 7002, "start": "2026-03-01T08:00:02.0000000Z"},
+          {"pid": 7003, "start": "2026-03-01T08:00:03.0000000Z"},
+          {"pid": 7004, "start": "2026-03-01T08:00:00.0000000Z"},
+          {"pid": 7005, "start": null},
+          {"pid": 7006, "start": "2026-03-01T07:59:56.0000000Z"},
+          {"pid": 7007, "start": "2026-03-01T07:59:57.0000000Z"}
+        ],
+        "file": "{\"notes\":[{\"sessionId\":\"p4\",\"hostPid\":7001,\"hostStart\":\"2026-03-01T08:00:00.0000000Z\",\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"p2\",\"hostPid\":7002,\"hostStart\":\"2026-03-01T08:00:00.0000000Z\",\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"p3\",\"hostPid\":7003,\"hostStart\":\"2026-03-01T08:00:00.0000000Z\",\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"pn\",\"hostPid\":7004,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"pt\",\"hostPid\":7005,\"hostStart\":\"2026-03-01T08:00:00.0000000Z\",\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"m4\",\"hostPid\":7006,\"hostStart\":\"2026-03-01T08:00:00.0000000Z\",\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"m3\",\"hostPid\":7007,\"hostStart\":\"2026-03-01T08:00:00.0000000Z\",\"at\":\"2026-02-28T12:00:00.0000000Z\"}]}"
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "file": "{\"notes\":[{\"sessionId\":\"p2\",\"hostPid\":7002,\"hostStart\":\"2026-03-01T08:00:00.0000000Z\",\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"p3\",\"hostPid\":7003,\"hostStart\":\"2026-03-01T08:00:00.0000000Z\",\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"pn\",\"hostPid\":7004,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"pt\",\"hostPid\":7005,\"hostStart\":\"2026-03-01T08:00:00.0000000Z\",\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"m3\",\"hostPid\":7007,\"hostStart\":\"2026-03-01T08:00:00.0000000Z\",\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"abc\",\"hostPid\":4242,\"hostStart\":\"2026-03-01T08:00:00.0000000Z\",\"at\":\"2026-03-01T12:00:00.0000000Z\"}]}"
+        },
+        "Core": {
+          "file": "{\"notes\":[{\"sessionId\":\"p2\",\"hostPid\":7002,\"hostStart\":\"2026-03-01T08:00:00Z\",\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"p3\",\"hostPid\":7003,\"hostStart\":\"2026-03-01T08:00:00Z\",\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"pn\",\"hostPid\":7004,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"pt\",\"hostPid\":7005,\"hostStart\":\"2026-03-01T08:00:00Z\",\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"m3\",\"hostPid\":7007,\"hostStart\":\"2026-03-01T08:00:00Z\",\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"abc\",\"hostPid\":4242,\"hostStart\":\"2026-03-01T08:00:00.0000000Z\",\"at\":\"2026-03-01T12:00:00.0000000Z\"}]}"
+        }
+      }
+    },
+    {
+      "name": "a note with no sessionId, an empty one, or a hostPid of 0 is dropped on read; a hostPid as text is read as a number",
+      "input": {
+        "sid": "abc",
+        "hostPid": 4242,
+        "hostStart": "2026-03-01T08:00:00.0000000Z",
+        "now": "2026-03-01T12:00:00.0000000Z",
+        "table": [{"pid": 5555, "start": null}],
+        "file": "{\"notes\":[{\"hostPid\":5555,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"\",\"hostPid\":5555,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"z\",\"hostPid\":0,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"t\",\"hostPid\":\"5555\",\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},7,null]}"
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "file": "{\"notes\":[{\"sessionId\":\"t\",\"hostPid\":\"5555\",\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"abc\",\"hostPid\":4242,\"hostStart\":\"2026-03-01T08:00:00.0000000Z\",\"at\":\"2026-03-01T12:00:00.0000000Z\"}]}"
+        },
+        "Core": {
+          "file": "{\"notes\":[{\"sessionId\":\"t\",\"hostPid\":\"5555\",\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"abc\",\"hostPid\":4242,\"hostStart\":\"2026-03-01T08:00:00.0000000Z\",\"at\":\"2026-03-01T12:00:00.0000000Z\"}]}"
+        }
+      }
+    },
+    {
+      "name": "a file led by a byte-order mark is read",
+      "input": {
+        "sid": "abc",
+        "hostPid": 4242,
+        "hostStart": "2026-03-01T08:00:00.0000000Z",
+        "now": "2026-03-01T12:00:00.0000000Z",
+        "table": [{"pid": 5555, "start": null}],
+        "file": "\ufeff{\"notes\":[{\"sessionId\":\"bom\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"}]}"
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "file": "{\"notes\":[{\"sessionId\":\"bom\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"abc\",\"hostPid\":4242,\"hostStart\":\"2026-03-01T08:00:00.0000000Z\",\"at\":\"2026-03-01T12:00:00.0000000Z\"}]}"
+        },
+        "Core": {
+          "file": "{\"notes\":[{\"sessionId\":\"bom\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"abc\",\"hostPid\":4242,\"hostStart\":\"2026-03-01T08:00:00.0000000Z\",\"at\":\"2026-03-01T12:00:00.0000000Z\"}]}"
+        }
+      }
+    },
+    {
+      "name": "a file that is not JSON is started over",
+      "input": {
+        "sid": "abc",
+        "hostPid": 4242,
+        "hostStart": "2026-03-01T08:00:00.0000000Z",
+        "now": "2026-03-01T12:00:00.0000000Z",
+        "table": [{"pid": 5555, "start": null}],
+        "file": "{\"notes\":[{\"sessionId\":"
+      },
+      "expect": {
+        "file": "{\"notes\":[{\"sessionId\":\"abc\",\"hostPid\":4242,\"hostStart\":\"2026-03-01T08:00:00.0000000Z\",\"at\":\"2026-03-01T12:00:00.0000000Z\"}]}"
+      }
+    },
+    {
+      "name": "a file that is a list is started over",
+      "input": {
+        "sid": "abc",
+        "hostPid": 4242,
+        "hostStart": "2026-03-01T08:00:00.0000000Z",
+        "now": "2026-03-01T12:00:00.0000000Z",
+        "table": [{"pid": 5555, "start": null}],
+        "file": "[1,2]"
+      },
+      "expect": {
+        "file": "{\"notes\":[{\"sessionId\":\"abc\",\"hostPid\":4242,\"hostStart\":\"2026-03-01T08:00:00.0000000Z\",\"at\":\"2026-03-01T12:00:00.0000000Z\"}]}"
+      }
+    },
+    {
+      "name": "notes that is one object is a list of one",
+      "input": {
+        "sid": "abc",
+        "hostPid": 4242,
+        "hostStart": "2026-03-01T08:00:00.0000000Z",
+        "now": "2026-03-01T12:00:00.0000000Z",
+        "table": [{"pid": 5555, "start": null}],
+        "file": "{\"notes\":{\"sessionId\":\"one\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"}}"
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "file": "{\"notes\":[{\"sessionId\":\"one\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"abc\",\"hostPid\":4242,\"hostStart\":\"2026-03-01T08:00:00.0000000Z\",\"at\":\"2026-03-01T12:00:00.0000000Z\"}]}"
+        },
+        "Core": {
+          "file": "{\"notes\":[{\"sessionId\":\"one\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"abc\",\"hostPid\":4242,\"hostStart\":\"2026-03-01T08:00:00.0000000Z\",\"at\":\"2026-03-01T12:00:00.0000000Z\"}]}"
+        }
+      }
+    },
+    {
+      "name": "an unknown field, another order of keys, text PowerShell escapes and text past ASCII on a kept note survive",
+      "input": {
+        "sid": "abc",
+        "hostPid": 4242,
+        "hostStart": "2026-03-01T08:00:00.0000000Z",
+        "now": "2026-03-01T12:00:00.0000000Z",
+        "table": [{"pid": 5555, "start": null}],
+        "file": "{\"notes\":[{\"hostPid\":5555,\"extra\":{\"a\":[1,2.5,null],\"c\":{\"b\":true}},\"sessionId\":\"keep\",\"at\":\"2026-02-28T12:00:00.0000000Z\",\"hostStart\":null,\"say\":\"<b>&'q' \\\"x\\\" \\\\ \u00e9\u0085\u2028 \ud55c\ud83d\ude00\",\"n\":1}]}"
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "file": "{\"notes\":[{\"hostPid\":5555,\"extra\":{\"a\":[1,2.5,null],\"c\":{\"b\":true}},\"sessionId\":\"keep\",\"at\":\"2026-02-28T12:00:00.0000000Z\",\"hostStart\":null,\"say\":\"\\u003cb\\u003e\\u0026\\u0027q\\u0027 \\\"x\\\" \\\\ \u00e9\\u0085\\u2028 \ud55c\ud83d\ude00\",\"n\":1},{\"sessionId\":\"abc\",\"hostPid\":4242,\"hostStart\":\"2026-03-01T08:00:00.0000000Z\",\"at\":\"2026-03-01T12:00:00.0000000Z\"}]}"
+        },
+        "Core": {
+          "file": "{\"notes\":[{\"hostPid\":5555,\"extra\":{\"a\":[1,2.5,null],\"c\":{\"b\":true}},\"sessionId\":\"keep\",\"at\":\"2026-02-28T12:00:00Z\",\"hostStart\":null,\"say\":\"<b>&'q' \\\"x\\\" \\\\ \u00e9\\u0085\\u2028 \ud55c\ud83d\ude00\",\"n\":1},{\"sessionId\":\"abc\",\"hostPid\":4242,\"hostStart\":\"2026-03-01T08:00:00.0000000Z\",\"at\":\"2026-03-01T12:00:00.0000000Z\"}]}"
+        }
+      }
+    },
+    {
+      "name": "the dates of a kept note are read, and written back by Windows PowerShell as they were",
+      "input": {
+        "sid": "abc",
+        "hostPid": 4242,
+        "hostStart": "2026-03-01T08:00:00.0000000Z",
+        "now": "2026-03-01T12:00:00.0000000Z",
+        "table": [
+          {"pid": 4242, "start": "2026-03-01T08:00:00.0000000Z"},
+          {"pid": 5555, "start": "2026-02-28T10:00:00.0000000Z"}
+        ],
+        "file": "{\"notes\":[{\"sessionId\":\"dates\",\"hostPid\":5555,\"hostStart\":\"2026-02-28T19:00:00.0000000+09:00\",\"at\":\"2026-02-28T21:00:00.123+09:00\"},{\"sessionId\":\"utc\",\"hostPid\":5555,\"hostStart\":\"2026-02-28T10:00:00Z\",\"at\":\"2026-02-28T11:30:00.0000000Z\"}]}"
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "file": "{\"notes\":[{\"sessionId\":\"dates\",\"hostPid\":5555,\"hostStart\":\"2026-02-28T19:00:00.0000000+09:00\",\"at\":\"2026-02-28T21:00:00.123+09:00\"},{\"sessionId\":\"utc\",\"hostPid\":5555,\"hostStart\":\"2026-02-28T10:00:00Z\",\"at\":\"2026-02-28T11:30:00.0000000Z\"},{\"sessionId\":\"abc\",\"hostPid\":4242,\"hostStart\":\"2026-03-01T08:00:00.0000000Z\",\"at\":\"2026-03-01T12:00:00.0000000Z\"}]}"
+        },
+        "Core": {
+          "file": "{\"notes\":[{\"sessionId\":\"dates\",\"hostPid\":5555,\"hostStart\":\"2026-02-28T19:00:00+09:00\",\"at\":\"2026-02-28T21:00:00.123+09:00\"},{\"sessionId\":\"utc\",\"hostPid\":5555,\"hostStart\":\"2026-02-28T10:00:00Z\",\"at\":\"2026-02-28T11:30:00Z\"},{\"sessionId\":\"abc\",\"hostPid\":4242,\"hostStart\":\"2026-03-01T08:00:00.0000000Z\",\"at\":\"2026-03-01T12:00:00.0000000Z\"}]}"
+        }
+      }
+    },
+    {
+      "name": "only the newest 200 are kept",
+      "input": {
+        "sid": "abc",
+        "hostPid": 4242,
+        "hostStart": "2026-03-01T08:00:00.0000000Z",
+        "now": "2026-03-01T12:00:00.0000000Z",
+        "table": [{"pid": 5555, "start": null}],
+        "fill": {"count": 205, "host": 5555, "at": "2026-02-28T12:00:00.0000000Z"}
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "file": "{\"notes\":[{\"sessionId\":\"s006\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s007\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s008\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s009\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s010\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s011\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s012\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s013\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s014\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s015\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s016\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s017\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s018\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s019\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s020\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s021\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s022\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s023\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s024\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s025\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s026\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s027\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s028\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s029\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s030\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s031\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s032\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s033\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s034\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s035\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s036\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s037\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s038\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s039\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s040\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s041\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s042\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s043\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s044\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s045\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s046\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s047\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s048\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s049\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s050\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s051\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s052\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s053\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s054\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s055\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s056\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s057\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s058\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s059\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s060\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s061\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s062\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s063\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s064\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s065\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s066\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s067\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s068\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s069\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s070\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s071\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s072\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s073\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s074\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s075\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s076\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s077\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s078\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s079\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s080\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s081\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s082\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s083\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s084\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s085\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s086\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s087\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s088\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s089\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s090\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s091\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s092\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s093\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s094\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s095\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s096\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s097\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s098\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s099\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s100\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s101\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s102\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s103\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s104\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s105\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s106\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s107\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s108\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s109\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s110\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s111\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s112\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s113\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s114\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s115\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s116\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s117\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s118\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s119\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s120\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s121\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s122\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s123\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s124\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s125\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s126\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s127\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s128\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s129\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s130\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s131\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s132\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s133\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s134\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s135\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s136\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s137\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s138\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s139\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s140\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s141\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s142\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s143\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s144\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s145\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s146\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s147\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s148\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s149\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s150\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s151\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s152\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s153\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s154\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s155\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s156\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s157\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s158\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s159\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s160\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s161\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s162\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s163\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s164\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s165\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s166\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s167\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s168\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s169\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s170\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s171\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s172\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s173\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s174\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s175\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s176\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s177\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s178\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s179\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s180\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s181\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s182\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s183\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s184\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s185\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s186\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s187\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s188\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s189\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s190\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s191\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s192\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s193\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s194\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s195\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s196\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s197\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s198\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s199\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s200\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s201\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s202\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s203\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"s204\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"},{\"sessionId\":\"abc\",\"hostPid\":4242,\"hostStart\":\"2026-03-01T08:00:00.0000000Z\",\"at\":\"2026-03-01T12:00:00.0000000Z\"}]}"
+        },
+        "Core": {
+          "file": "{\"notes\":[{\"sessionId\":\"s006\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s007\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s008\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s009\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s010\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s011\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s012\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s013\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s014\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s015\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s016\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s017\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s018\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s019\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s020\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s021\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s022\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s023\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s024\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s025\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s026\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s027\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s028\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s029\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s030\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s031\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s032\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s033\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s034\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s035\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s036\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s037\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s038\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s039\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s040\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s041\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s042\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s043\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s044\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s045\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s046\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s047\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s048\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s049\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s050\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s051\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s052\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s053\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s054\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s055\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s056\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s057\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s058\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s059\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s060\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s061\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s062\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s063\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s064\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s065\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s066\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s067\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s068\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s069\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s070\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s071\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s072\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s073\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s074\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s075\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s076\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s077\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s078\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s079\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s080\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s081\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s082\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s083\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s084\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s085\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s086\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s087\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s088\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s089\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s090\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s091\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s092\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s093\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s094\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s095\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s096\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s097\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s098\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s099\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s100\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s101\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s102\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s103\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s104\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s105\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s106\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s107\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s108\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s109\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s110\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s111\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s112\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s113\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s114\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s115\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s116\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s117\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s118\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s119\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s120\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s121\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s122\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s123\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s124\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s125\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s126\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s127\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s128\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s129\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s130\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s131\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s132\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s133\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s134\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s135\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s136\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s137\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s138\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s139\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s140\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s141\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s142\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s143\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s144\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s145\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s146\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s147\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s148\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s149\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s150\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s151\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s152\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s153\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s154\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s155\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s156\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s157\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s158\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s159\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s160\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s161\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s162\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s163\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s164\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s165\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s166\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s167\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s168\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s169\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s170\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s171\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s172\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s173\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s174\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s175\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s176\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s177\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s178\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s179\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s180\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s181\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s182\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s183\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s184\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s185\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s186\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s187\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s188\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s189\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s190\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s191\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s192\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s193\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s194\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s195\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s196\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s197\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s198\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s199\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s200\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s201\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s202\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s203\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"s204\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00Z\"},{\"sessionId\":\"abc\",\"hostPid\":4242,\"hostStart\":\"2026-03-01T08:00:00.0000000Z\",\"at\":\"2026-03-01T12:00:00.0000000Z\"}]}"
+        }
+      }
+    },
+    {
+      "name": "the data folder is made",
+      "input": {
+        "sid": "abc",
+        "hostPid": 4242,
+        "hostStart": "2026-03-01T08:00:00.0000000Z",
+        "now": "2026-03-01T12:00:00.0000000Z",
+        "table": [{"pid": 4242, "start": "2026-03-01T08:00:00.0000000Z"}],
+        "noData": true
+      },
+      "expect": {
+        "file": "{\"notes\":[{\"sessionId\":\"abc\",\"hostPid\":4242,\"hostStart\":\"2026-03-01T08:00:00.0000000Z\",\"at\":\"2026-03-01T12:00:00.0000000Z\"}]}"
+      }
+    },
+    {
+      "name": "a lock held by another handle for 3 s: nothing is written",
+      "input": {
+        "sid": "abc",
+        "hostPid": 4242,
+        "hostStart": "2026-03-01T08:00:00.0000000Z",
+        "now": "2026-03-01T12:00:00.0000000Z",
+        "table": [{"pid": 5555, "start": null}],
+        "file": "{\"notes\":[{\"sessionId\":\"keep\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"}]}",
+        "lock": true
+      },
+      "expect": {
+        "file": "{\"notes\":[{\"sessionId\":\"keep\",\"hostPid\":5555,\"hostStart\":null,\"at\":\"2026-02-28T12:00:00.0000000Z\"}]}"
+      }
+    }
+  ]
+}

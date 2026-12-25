@@ -1,0 +1,47 @@
+{
+  "about": "Add-ChatqAskShown (an empty .shown for each key that fits, none over one there)",
+  "cases": [
+    {
+      "name": "addshown no folder yet",
+      "input": {"kind": "addshown", "files": [], "keys": ["aaa_u-1"]},
+      "expect": {"left": [{"name": "aaa_u-1.shown", "bytes": 0}]}
+    },
+    {
+      "name": "addshown two keys",
+      "input": {"kind": "addshown", "files": [], "keys": ["aaa_u-1", "bbb_u-2"]},
+      "expect": {"left": [{"name": "aaa_u-1.shown", "bytes": 0}, {"name": "bbb_u-2.shown", "bytes": 0}]}
+    },
+    {
+      "name": "addshown a key that is already there is left as it was",
+      "input": {
+        "kind": "addshown",
+        "files": [{"name": "aaa_u-1.shown", "text": "kept"}],
+        "keys": ["aaa_u-1"]
+      },
+      "expect": {"left": [{"name": "aaa_u-1.shown", "bytes": 4}]}
+    },
+    {
+      "name": "addshown a key in another case is a file of its own on a case-blind disk",
+      "input": {
+        "kind": "addshown",
+        "files": [{"name": "aaa_u-1.shown", "text": "kept"}],
+        "keys": ["AAA_u-1"]
+      },
+      "expect": {"left": [{"name": "aaa_u-1.shown", "bytes": 4}]}
+    },
+    {
+      "name": "addshown keys that do not fit",
+      "input": {
+        "kind": "addshown",
+        "files": [],
+        "keys": ["aaa", "a_b_c", "_x", "a_", "a b_c", "aaa_u.1", ""]
+      },
+      "expect": {"left": []}
+    },
+    {
+      "name": "addshown the same key twice",
+      "input": {"kind": "addshown", "files": [], "keys": ["aaa_u-1", "aaa_u-1"]},
+      "expect": {"left": [{"name": "aaa_u-1.shown", "bytes": 0}]}
+    }
+  ]
+}

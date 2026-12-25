@@ -1,0 +1,256 @@
+// A dropdown (one design for the console and the Settings window): a box
+// the height of the window's buttons that says what is chosen, and a list that
+// opens right under it. A file of its own, imported by both windows' `slint!`,
+// because each window has its own palette global: the colours and sizes come in
+// as properties and the window passes its own (view.rs of the phone does).
+//
+// Two kinds. `multi` is a checklist: a click on a row toggles it and the list
+// stays open. Single picks and closes. The component holds no choice: a row's
+// `on` comes from the window's model, and `chosen(i, on)` says what a click
+// or a key wants, so the window's own verbs stay what they were.
+//
+// The list is a `PopupWindow`: Slint draws it above the window's content and
+// swallows a click outside it (the click only closes it). In this crate's
+// software-renderer build the popup is a child of the window, so it never
+// leaves the window; its place is held inside it. Showing it takes the focus
+// away from whatever had it (Slint's rule), so the open list has a FocusScope
+// of its own for the keys and takes the focus on opening; it answers Esc, so
+// the window never hears it while the list is open, and gives the focus back
+// to the box on closing.
+import { Tipped } from "tipped.slint";
+
+export struct DdRow {
+    text: string,
+    tip: string,
+    on: bool,
+    enabled: bool,
+}
+
+export component Dropdown inherits Tipped {
+    in property <[DdRow]> rows;
+    in property <bool> multi: true;
+    // the choice in force, said by the window ("none", "all" and the joined
+    // labels are its words: Slint cannot join a model)
+    in property <string> summary;
+    in property <bool> enabled: true;
+    // the window's own look
+    in property <color> text-c;
+    in property <color> dim-c;
+    in property <color> edge-c;
+    in property <color> hover-c;
+    in property <color> accent-c;
+    in property <color> panel-c;
+    in property <length> box-h: 26px;
+    in property <length> radius: 4px;
+    in property <length> font-size: 12px;
+    in property <length> row-h: 22px;
+    // the list is at least this wide, and at most this tall (it scrolls)
+    in property <length> min-list-w: 140px;
+    in property <length> max-list-h: 198px;
+    // how far the list reaches left of the box, for a box too narrow to read
+    // its rows in (the Replies page's Phone may)
+    in property <length> list-left: 0px;
+    // the window's height, for a list that has no room under the box: it
+    // opens above it then (by default there is always room under it)
+    in property <length> win-h: 100000px;
+    // a closed box that steps its choice with the arrows (the console's When):
+    // Up and Left say -1, Down and Right +1, and Space and Enter open the list
+    in property <bool> step-keys: false;
+    callback step(int);
+    // a row's index and the state a click or a key wants for it
+    callback chosen(int, bool);
+    out property <bool> has-focus: keys-scope.has-focus || popup.is-open;
+    out property <bool> is-open: popup.is-open;
+    // the row the keys are on, -1 for none; the list's own, never the model's
+    in-out property <int> cur: -1;
+
+    public function take-keys() { keys-scope.focus(); }
+    // open the list and take the keys (a click, and what a test asks)
+    public function open() {
+        if (root.enabled && !popup.is-open) {
+            keys-scope.focus();
+            root.cur = root.rows.length > 0 ? 0 : -1;
+            popup.show();
+        }
+    }
+    public function close() { popup.close(); }
+
+    // Space and Enter on a row. A list that closes does so first: closing
+    // gives the focus back to the box, and what `chosen` asks for (the
+    // console's In moves the keys to its field) must come after that.
+    function act(i: int, close-after: bool) {
+        if (i >= 0 && i < root.rows.length && root.rows[i].enabled) {
+            if (close-after) { popup.close(); }
+            root.chosen(i, root.multi ? !root.rows[i].on : true);
+        }
+    }
+
+    property <length> list-h: min(root.rows.length * root.row-h, root.max-list-h) + 2px;
+    property <bool> up: root.absolute-position.y + root.height + 2px + root.list-h > root.win-h
+        && root.absolute-position.y >= root.list-h + 2px;
+
+    height: root.box-h;
+    // a list that is open is above the rows after it
+    z: popup.is-open ? 10 : 0;
+    border-radius: root.radius;
+    border-width: 1px;
+    border-color: root.edge-c;
+    background: (area.has-hover && root.enabled) ? root.hover-c : transparent;
+    opacity: root.enabled ? 1.0 : 0.5;
+
+    Text {
+        x: 8px;
+        width: parent.width - 8px - 28px;
+        height: parent.height;
+        text: root.summary;
+        color: root.text-c;
+        font-size: root.font-size;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    // the window's fold chevron (a 9x6 viewbox); the list under the box is
+    // what it says
+    Path {
+        x: parent.width - 9px - 9px;
+        y: (parent.height - 6px) / 2;
+        width: 9px;
+        height: 6px;
+        viewbox-width: 9;
+        viewbox-height: 6;
+        commands: "M0.5,1 L4.5,5 L8.5,1";
+        stroke: area.has-hover ? root.text-c : root.dim-c;
+        stroke-width: 1.4px;
+        stroke-line-cap: round;
+        stroke-line-join: round;
+        fill: transparent;
+    }
+    keys-scope := FocusScope {
+        enabled: root.enabled;
+        key-pressed(e) => {
+            if (root.step-keys && root.enabled) {
+                if (e.text == Key.UpArrow || e.text == Key.LeftArrow) { root.step(-1); return accept; }
+                if (e.text == Key.DownArrow || e.text == Key.RightArrow) { root.step(1); return accept; }
+            }
+            if (e.text == " " || e.text == Key.Return || e.text == Key.DownArrow) {
+                root.open();
+                return accept;
+            }
+            return reject;
+        }
+    }
+    // the 1.5 px accent ring of a focused control (and of one whose list is
+    // open: the list has the focus then)
+    Rectangle {
+        visible: keys-scope.has-focus || popup.is-open;
+        border-width: 1.5px;
+        border-color: root.accent-c;
+        border-radius: root.radius;
+        background: transparent;
+    }
+    area := TouchArea {
+        enabled: root.enabled;
+        clicked => { root.open(); }
+    }
+
+    popup := PopupWindow {
+        x: -root.list-left;
+        y: root.up ? -root.list-h - 2px : root.height + 2px;
+        width: max(root.width, root.min-list-w) + root.list-left;
+        height: root.list-h;
+        close-policy: close-on-click-outside;
+        Rectangle {
+            background: root.panel-c;
+            border-width: 1px;
+            border-color: root.edge-c;
+            border-radius: 4px;
+            // moves the cursor to row `to` and scrolls it into view
+            function go(to: int) {
+                root.cur = max(0, min(to, root.rows.length - 1));
+                fl.content-y = -min(max(-fl.content-y, (root.cur + 1) * root.row-h - fl.height), root.cur * root.row-h);
+            }
+            // the open list takes the keys, and Esc is the list's own; it
+            // is made when the list opens, and takes the focus on its making
+            // (a `changed` handler on the popup's state did not run)
+            if root.is-open : FocusScope {
+                init => { self.focus(); }
+                key-pressed(e) => {
+                    if (e.text == Key.Escape || e.text == Key.Tab) {
+                        popup.close();
+                        return accept;
+                    }
+                    if (e.text == Key.DownArrow) {
+                        go(root.cur + 1);
+                        return accept;
+                    }
+                    if (e.text == Key.UpArrow) {
+                        go(root.cur - 1);
+                        return accept;
+                    }
+                    if (e.text == " ") {
+                        root.act(root.cur, !root.multi);
+                        return accept;
+                    }
+                    if (e.text == Key.Return) {
+                        if (root.multi) { popup.close(); } else { root.act(root.cur, true); }
+                        return accept;
+                    }
+                    return reject;
+                }
+            }
+            fl := Flickable {
+                x: 1px;
+                y: 1px;
+                width: parent.width - 2px;
+                height: parent.height - 2px;
+                content-height: root.rows.length * root.row-h;
+                for r[i] in root.rows : Tipped {
+                    y: i * root.row-h;
+                    width: fl.width;
+                    height: root.row-h;
+                    tip: r.tip;
+                    opacity: r.enabled ? 1.0 : 0.5;
+                    Rectangle {
+                        x: 2px;
+                        width: parent.width - 4px;
+                        height: parent.height;
+                        border-radius: 3px;
+                        background: ((row-area.has-hover && r.enabled) || i == root.cur) ? root.hover-c : transparent;
+                    }
+                    // the gutter: a check mark for a chosen row
+                    Path {
+                        visible: r.on;
+                        x: 7px;
+                        y: (parent.height - 8px) / 2;
+                        width: 10px;
+                        height: 8px;
+                        viewbox-width: 10;
+                        viewbox-height: 8;
+                        commands: "M1,4.2 L3.8,7 L9,1";
+                        stroke: root.text-c;
+                        stroke-width: 1.5px;
+                        stroke-line-cap: round;
+                        stroke-line-join: round;
+                        fill: transparent;
+                    }
+                    Text {
+                        x: 26px;
+                        width: parent.width - 26px - 8px;
+                        height: parent.height;
+                        text: r.text;
+                        color: root.text-c;
+                        font-size: root.font-size;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                    row-area := TouchArea {
+                        enabled: r.enabled;
+                        clicked => {
+                            root.cur = i;
+                            root.act(i, !root.multi);
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

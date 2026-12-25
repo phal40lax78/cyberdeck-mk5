@@ -1,0 +1,1369 @@
+{
+  "about": "The usage reserve (src/queue.ps1): Get-ChatqReserveHold - whether a job of a provider (and a home) waits, until when and with what words, from the overlay's header.usage and config.json's usage.reserve - and Get-ChatqReserve, the reserve config.json holds; Get-ChatqAgyBlock, the block of the Antigravity figure. A window holds at or past 100 minus its reserve, until its reset and a minute; only 5h and week; none on a stale figure, one over 30 minutes old, another provider's, another home's, or a reset that is not ahead.",
+  "cases": [
+    {
+      "name": "a 5 h window past the line",
+      "input": {
+        "fn": "hold",
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "usage": [
+          {
+            "provider": "Claude",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "windows": [{"label": "5h", "percent": 85, "resetsAt": 1792062000000, "limited": false}]
+          }
+        ],
+        "reserve": {"5h": 20, "week": 15},
+        "provider": "claude"
+      },
+      "expect": {"hold": {"until": "2026-10-15T11:01:00.0000000Z", "why": "keeps 20% of 5h"}}
+    },
+    {
+      "name": "the provider in other letters",
+      "input": {
+        "fn": "hold",
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "usage": [
+          {
+            "provider": "Claude",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "windows": [{"label": "5h", "percent": 85, "resetsAt": 1792062000000, "limited": false}]
+          }
+        ],
+        "reserve": {"5h": 20, "week": 15},
+        "provider": "CLAUDE"
+      },
+      "expect": {"hold": {"until": "2026-10-15T11:01:00.0000000Z", "why": "keeps 20% of 5h"}}
+    },
+    {
+      "name": "the line itself",
+      "input": {
+        "fn": "hold",
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "usage": [
+          {
+            "provider": "Claude",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "windows": [{"label": "5h", "percent": 80, "resetsAt": 1792062000000, "limited": false}]
+          }
+        ],
+        "reserve": {"5h": 20, "week": 15},
+        "provider": "claude"
+      },
+      "expect": {"hold": {"until": "2026-10-15T11:01:00.0000000Z", "why": "keeps 20% of 5h"}}
+    },
+    {
+      "name": "one percent under the line",
+      "input": {
+        "fn": "hold",
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "usage": [
+          {
+            "provider": "Claude",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "windows": [{"label": "5h", "percent": 79, "resetsAt": 1792062000000, "limited": false}]
+          }
+        ],
+        "reserve": {"5h": 20, "week": 15},
+        "provider": "claude"
+      },
+      "expect": {"hold": null}
+    },
+    {
+      "name": "a full window",
+      "input": {
+        "fn": "hold",
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "usage": [
+          {
+            "provider": "Claude",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "windows": [{"label": "5h", "percent": 100, "resetsAt": 1792062000000, "limited": true}]
+          }
+        ],
+        "reserve": {"5h": 20, "week": 15},
+        "provider": "claude"
+      },
+      "expect": {"hold": {"until": "2026-10-15T11:01:00.0000000Z", "why": "keeps 20% of 5h"}}
+    },
+    {
+      "name": "the weekly window",
+      "input": {
+        "fn": "hold",
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "usage": [
+          {
+            "provider": "Claude",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "windows": [
+              {"label": "5h", "percent": 10, "resetsAt": 1792062000000, "limited": false},
+              {"label": "week", "percent": 85, "resetsAt": 1792314000000, "limited": false}
+            ]
+          }
+        ],
+        "reserve": {"5h": 20, "week": 15},
+        "provider": "claude"
+      },
+      "expect": {"hold": {"until": "2026-10-18T09:01:00.0000000Z", "why": "keeps 15% of week"}}
+    },
+    {
+      "name": "the weekly line itself",
+      "input": {
+        "fn": "hold",
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "usage": [
+          {
+            "provider": "Claude",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "windows": [
+              {"label": "5h", "percent": 10, "resetsAt": 1792062000000, "limited": false},
+              {"label": "week", "percent": 85, "resetsAt": 1792314000000, "limited": false}
+            ]
+          }
+        ],
+        "reserve": {"week": 15},
+        "provider": "claude"
+      },
+      "expect": {"hold": {"until": "2026-10-18T09:01:00.0000000Z", "why": "keeps 15% of week"}}
+    },
+    {
+      "name": "both held: the later reset",
+      "input": {
+        "fn": "hold",
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "usage": [
+          {
+            "provider": "Claude",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "windows": [
+              {"label": "5h", "percent": 95, "resetsAt": 1792062000000, "limited": false},
+              {"label": "week", "percent": 90, "resetsAt": 1792314000000, "limited": false}
+            ]
+          }
+        ],
+        "reserve": {"5h": 20, "week": 15},
+        "provider": "claude"
+      },
+      "expect": {"hold": {"until": "2026-10-18T09:01:00.0000000Z", "why": "keeps 15% of week"}}
+    },
+    {
+      "name": "both held: the 5 h reset the later",
+      "input": {
+        "fn": "hold",
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "usage": [
+          {
+            "provider": "Claude",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "windows": [
+              {"label": "5h", "percent": 95, "resetsAt": 1792072800000, "limited": false},
+              {"label": "week", "percent": 90, "resetsAt": 1792065600000, "limited": false}
+            ]
+          }
+        ],
+        "reserve": {"5h": 20, "week": 15},
+        "provider": "claude"
+      },
+      "expect": {"hold": {"until": "2026-10-15T14:01:00.0000000Z", "why": "keeps 20% of 5h"}}
+    },
+    {
+      "name": "both held, one reset: the first window",
+      "input": {
+        "fn": "hold",
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "usage": [
+          {
+            "provider": "Claude",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "windows": [
+              {"label": "week", "percent": 95, "resetsAt": 1792065600000, "limited": false},
+              {"label": "5h", "percent": 95, "resetsAt": 1792065600000, "limited": false}
+            ]
+          }
+        ],
+        "reserve": {"5h": 20, "week": 15},
+        "provider": "claude"
+      },
+      "expect": {"hold": {"until": "2026-10-15T12:01:00.0000000Z", "why": "keeps 15% of week"}}
+    },
+    {
+      "name": "a window with no reserve of its own",
+      "input": {
+        "fn": "hold",
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "usage": [
+          {
+            "provider": "Claude",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "windows": [
+              {"label": "5h", "percent": 10, "resetsAt": 1792062000000, "limited": false},
+              {"label": "week", "percent": 99, "resetsAt": 1792314000000, "limited": false}
+            ]
+          }
+        ],
+        "reserve": {"5h": 20},
+        "provider": "claude"
+      },
+      "expect": {"hold": null}
+    },
+    {
+      "name": "a model's own week limit",
+      "input": {
+        "fn": "hold",
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "usage": [
+          {
+            "provider": "Claude",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "windows": [
+              {"label": "5h", "percent": 10, "resetsAt": 1792062000000, "limited": false},
+              {"label": "Opus week", "percent": 99, "resetsAt": 1792314000000, "limited": false}
+            ]
+          }
+        ],
+        "reserve": {"5h": 20, "week": 15},
+        "provider": "claude"
+      },
+      "expect": {"hold": null}
+    },
+    {
+      "name": "no reserve",
+      "input": {
+        "fn": "hold",
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "usage": [
+          {
+            "provider": "Claude",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "windows": [{"label": "5h", "percent": 85, "resetsAt": 1792062000000, "limited": false}]
+          }
+        ],
+        "reserve": {},
+        "provider": "claude"
+      },
+      "expect": {"hold": null}
+    },
+    {
+      "name": "a stale figure",
+      "input": {
+        "fn": "hold",
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "usage": [
+          {
+            "provider": "Claude",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": true,
+            "windows": [{"label": "5h", "percent": 95, "resetsAt": 1792062000000, "limited": false}]
+          }
+        ],
+        "reserve": {"5h": 20, "week": 15},
+        "provider": "claude"
+      },
+      "expect": {"hold": null}
+    },
+    {
+      "name": "a figure 29 minutes old",
+      "input": {
+        "fn": "hold",
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "usage": [
+          {
+            "provider": "Claude",
+            "source": "live",
+            "at": 1792053060000,
+            "stale": false,
+            "windows": [{"label": "5h", "percent": 95, "resetsAt": 1792062000000, "limited": false}]
+          }
+        ],
+        "reserve": {"5h": 20, "week": 15},
+        "provider": "claude"
+      },
+      "expect": {"hold": {"until": "2026-10-15T11:01:00.0000000Z", "why": "keeps 20% of 5h"}}
+    },
+    {
+      "name": "a figure 30 minutes old",
+      "input": {
+        "fn": "hold",
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "usage": [
+          {
+            "provider": "Claude",
+            "source": "live",
+            "at": 1792053000000,
+            "stale": false,
+            "windows": [{"label": "5h", "percent": 95, "resetsAt": 1792062000000, "limited": false}]
+          }
+        ],
+        "reserve": {"5h": 20, "week": 15},
+        "provider": "claude"
+      },
+      "expect": {"hold": {"until": "2026-10-15T11:01:00.0000000Z", "why": "keeps 20% of 5h"}}
+    },
+    {
+      "name": "a figure 31 minutes old",
+      "input": {
+        "fn": "hold",
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "usage": [
+          {
+            "provider": "Claude",
+            "source": "live",
+            "at": 1792052940000,
+            "stale": false,
+            "windows": [{"label": "5h", "percent": 95, "resetsAt": 1792062000000, "limited": false}]
+          }
+        ],
+        "reserve": {"5h": 20, "week": 15},
+        "provider": "claude"
+      },
+      "expect": {"hold": null}
+    },
+    {
+      "name": "no usage at all",
+      "input": {
+        "fn": "hold",
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "usage": [],
+        "reserve": {"5h": 20, "week": 15},
+        "provider": "claude"
+      },
+      "expect": {"hold": null}
+    },
+    {
+      "name": "another provider's figure",
+      "input": {
+        "fn": "hold",
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "usage": [
+          {
+            "provider": "Claude",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "windows": [{"label": "5h", "percent": 85, "resetsAt": 1792062000000, "limited": false}]
+          }
+        ],
+        "reserve": {"5h": 20, "week": 15},
+        "provider": "codex"
+      },
+      "expect": {"hold": null}
+    },
+    {
+      "name": "a codex figure for a codex job",
+      "input": {
+        "fn": "hold",
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "usage": [
+          {
+            "provider": "Claude",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "windows": [{"label": "5h", "percent": 85, "resetsAt": 1792062000000, "limited": false}]
+          },
+          {
+            "provider": "Codex",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "windows": [{"label": "week", "percent": 99, "resetsAt": 1792314000000, "limited": false}]
+          }
+        ],
+        "reserve": {"5h": 20, "week": 15},
+        "provider": "codex"
+      },
+      "expect": {"hold": {"until": "2026-10-18T09:01:00.0000000Z", "why": "keeps 15% of week"}}
+    },
+    {
+      "name": "a reset a second ago",
+      "input": {
+        "fn": "hold",
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "usage": [
+          {
+            "provider": "Claude",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "windows": [{"label": "5h", "percent": 95, "resetsAt": 1792054799000, "limited": false}]
+          }
+        ],
+        "reserve": {"5h": 20, "week": 15},
+        "provider": "claude"
+      },
+      "expect": {"hold": {"until": "2026-10-15T09:00:59.0000000Z", "why": "keeps 20% of 5h"}}
+    },
+    {
+      "name": "a reset this moment",
+      "input": {
+        "fn": "hold",
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "usage": [
+          {
+            "provider": "Claude",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "windows": [{"label": "5h", "percent": 95, "resetsAt": 1792054800000, "limited": false}]
+          }
+        ],
+        "reserve": {"5h": 20, "week": 15},
+        "provider": "claude"
+      },
+      "expect": {"hold": {"until": "2026-10-15T09:01:00.0000000Z", "why": "keeps 20% of 5h"}}
+    },
+    {
+      "name": "a reset 30 s ago, over the line: held until reset + 60 s",
+      "input": {
+        "fn": "hold",
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "usage": [
+          {
+            "provider": "Claude",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "windows": [{"label": "5h", "percent": 95, "resetsAt": 1792054770000, "limited": false}]
+          }
+        ],
+        "reserve": {"5h": 20, "week": 15},
+        "provider": "claude"
+      },
+      "expect": {"hold": {"until": "2026-10-15T09:00:30.0000000Z", "why": "keeps 20% of 5h"}}
+    },
+    {
+      "name": "a reset a minute ago: the minute is over",
+      "input": {
+        "fn": "hold",
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "usage": [
+          {
+            "provider": "Claude",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "windows": [{"label": "5h", "percent": 95, "resetsAt": 1792054740000, "limited": false}]
+          }
+        ],
+        "reserve": {"5h": 20, "week": 15},
+        "provider": "claude"
+      },
+      "expect": {"hold": null}
+    },
+    {
+      "name": "a reset a second ahead",
+      "input": {
+        "fn": "hold",
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "usage": [
+          {
+            "provider": "Claude",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "windows": [{"label": "5h", "percent": 95, "resetsAt": 1792054801000, "limited": false}]
+          }
+        ],
+        "reserve": {"5h": 20, "week": 15},
+        "provider": "claude"
+      },
+      "expect": {"hold": {"until": "2026-10-15T09:01:01.0000000Z", "why": "keeps 20% of 5h"}}
+    },
+    {
+      "name": "no reset known",
+      "input": {
+        "fn": "hold",
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "usage": [
+          {
+            "provider": "Claude",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "windows": [{"label": "5h", "percent": 95, "resetsAt": null, "limited": false}]
+          }
+        ],
+        "reserve": {"5h": 20, "week": 15},
+        "provider": "claude"
+      },
+      "expect": {"hold": null}
+    },
+    {
+      "name": "a window past its reset next to one held",
+      "input": {
+        "fn": "hold",
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "usage": [
+          {
+            "provider": "Claude",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "windows": [
+              {"label": "5h", "percent": 95, "resetsAt": 1792051200000, "limited": false},
+              {"label": "week", "percent": 95, "resetsAt": 1792314000000, "limited": false}
+            ]
+          }
+        ],
+        "reserve": {"5h": 20, "week": 15},
+        "provider": "claude"
+      },
+      "expect": {"hold": {"until": "2026-10-18T09:01:00.0000000Z", "why": "keeps 15% of week"}}
+    },
+    {
+      "name": "a lane with a home, the figure naming none",
+      "input": {
+        "fn": "hold",
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "usage": [
+          {
+            "provider": "Claude",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "windows": [{"label": "5h", "percent": 85, "resetsAt": 1792062000000, "limited": false}]
+          }
+        ],
+        "reserve": {"5h": 20, "week": 15},
+        "provider": "claude",
+        "home": "work"
+      },
+      "expect": {"hold": null}
+    },
+    {
+      "name": "a lane with a home, the figure asked under it",
+      "input": {
+        "fn": "hold",
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "usage": [
+          {
+            "provider": "Claude",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "home": "work",
+            "windows": [{"label": "5h", "percent": 85, "resetsAt": 1792062000000, "limited": false}]
+          }
+        ],
+        "reserve": {"5h": 20, "week": 15},
+        "provider": "claude",
+        "home": "work"
+      },
+      "expect": {"hold": {"until": "2026-10-15T11:01:00.0000000Z", "why": "keeps 20% of 5h"}}
+    },
+    {
+      "name": "a home written another way",
+      "input": {
+        "fn": "hold",
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "usage": [
+          {
+            "provider": "Claude",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "home": "Work/",
+            "windows": [{"label": "5h", "percent": 85, "resetsAt": 1792062000000, "limited": false}]
+          }
+        ],
+        "reserve": {"5h": 20, "week": 15},
+        "provider": "claude",
+        "home": "work"
+      },
+      "expect": {"hold": {"until": "2026-10-15T11:01:00.0000000Z", "why": "keeps 20% of 5h"}}
+    },
+    {
+      "name": "a lane with a home, the figure asked under another",
+      "input": {
+        "fn": "hold",
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "usage": [
+          {
+            "provider": "Claude",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "home": "ci",
+            "windows": [{"label": "5h", "percent": 85, "resetsAt": 1792062000000, "limited": false}]
+          }
+        ],
+        "reserve": {"5h": 20, "week": 15},
+        "provider": "claude",
+        "home": "work"
+      },
+      "expect": {"hold": null}
+    },
+    {
+      "name": "a lane with no home, the figure naming one",
+      "input": {
+        "fn": "hold",
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "usage": [
+          {
+            "provider": "Claude",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "home": "work",
+            "windows": [{"label": "5h", "percent": 85, "resetsAt": 1792062000000, "limited": false}]
+          }
+        ],
+        "reserve": {"5h": 20, "week": 15},
+        "provider": "claude"
+      },
+      "expect": {"hold": {"until": "2026-10-15T11:01:00.0000000Z", "why": "keeps 20% of 5h"}}
+    },
+    {
+      "name": "antigravity: its weekly bucket past the line",
+      "input": {
+        "fn": "hold",
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "usage": [
+          {
+            "provider": "Antigravity",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "windows": [{"label": "week", "percent": 85, "resetsAt": 1792314000000, "limited": false}]
+          }
+        ],
+        "reserve": {"week": 15},
+        "provider": "antigravity"
+      },
+      "expect": {"hold": {"until": "2026-10-18T09:01:00.0000000Z", "why": "keeps 15% of week"}}
+    },
+    {
+      "name": "antigravity: the provider in capitals",
+      "input": {
+        "fn": "hold",
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "usage": [
+          {
+            "provider": "Antigravity",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "windows": [{"label": "week", "percent": 85, "resetsAt": 1792314000000, "limited": false}]
+          }
+        ],
+        "reserve": {"week": 15},
+        "provider": "ANTIGRAVITY"
+      },
+      "expect": {"hold": {"until": "2026-10-18T09:01:00.0000000Z", "why": "keeps 15% of week"}}
+    },
+    {
+      "name": "antigravity: one percent under the line",
+      "input": {
+        "fn": "hold",
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "usage": [
+          {
+            "provider": "Antigravity",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "windows": [{"label": "week", "percent": 84, "resetsAt": 1792314000000, "limited": false}]
+          }
+        ],
+        "reserve": {"week": 15},
+        "provider": "antigravity"
+      },
+      "expect": {"hold": null}
+    },
+    {
+      "name": "antigravity: a full weekly bucket, the reserve both windows",
+      "input": {
+        "fn": "hold",
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "usage": [
+          {
+            "provider": "Antigravity",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "windows": [{"label": "week", "percent": 100, "resetsAt": 1792314000000, "limited": true}]
+          }
+        ],
+        "reserve": {"5h": 20, "week": 15},
+        "provider": "antigravity"
+      },
+      "expect": {"hold": {"until": "2026-10-18T09:01:00.0000000Z", "why": "keeps 15% of week"}}
+    },
+    {
+      "name": "antigravity: a 5h-only reserve holds nothing of the week",
+      "input": {
+        "fn": "hold",
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "usage": [
+          {
+            "provider": "Antigravity",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "windows": [{"label": "week", "percent": 99, "resetsAt": 1792314000000, "limited": false}]
+          }
+        ],
+        "reserve": {"5h": 20},
+        "provider": "antigravity"
+      },
+      "expect": {"hold": null}
+    },
+    {
+      "name": "antigravity: a Claude job is not held by it",
+      "input": {
+        "fn": "hold",
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "usage": [
+          {
+            "provider": "Antigravity",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "windows": [{"label": "week", "percent": 99, "resetsAt": 1792314000000, "limited": false}]
+          }
+        ],
+        "reserve": {"week": 15},
+        "provider": "claude"
+      },
+      "expect": {"hold": null}
+    },
+    {
+      "name": "antigravity: its figure over 30 minutes old",
+      "input": {
+        "fn": "hold",
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "usage": [
+          {
+            "provider": "Antigravity",
+            "source": "live",
+            "at": 1792052940000,
+            "stale": false,
+            "windows": [{"label": "week", "percent": 99, "resetsAt": 1792314000000, "limited": false}]
+          }
+        ],
+        "reserve": {"week": 15},
+        "provider": "antigravity"
+      },
+      "expect": {"hold": null}
+    },
+    {
+      "name": "antigravity: a stale figure",
+      "input": {
+        "fn": "hold",
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "usage": [
+          {
+            "provider": "Antigravity",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": true,
+            "windows": [{"label": "week", "percent": 99, "resetsAt": 1792314000000, "limited": false}]
+          }
+        ],
+        "reserve": {"week": 15},
+        "provider": "antigravity"
+      },
+      "expect": {"hold": null}
+    },
+    {
+      "name": "antigravity: a reset a minute ago, the minute over",
+      "input": {
+        "fn": "hold",
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "usage": [
+          {
+            "provider": "Antigravity",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "windows": [{"label": "week", "percent": 99, "resetsAt": 1792054740000, "limited": false}]
+          }
+        ],
+        "reserve": {"week": 15},
+        "provider": "antigravity"
+      },
+      "expect": {"hold": null}
+    },
+    {
+      "name": "agy-block: a full weekly bucket is a block, weekly, from the usage figure, at the figure's time",
+      "input": {
+        "fn": "agy-block",
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "usage": [
+          {
+            "provider": "Antigravity",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "windows": [{"label": "week", "percent": 100, "resetsAt": 1792314000000, "limited": true}]
+          }
+        ]
+      },
+      "expect": {
+        "block": {
+          "until": "2026-10-18T09:00:00.0000000Z",
+          "type": "weekly",
+          "source": "usage",
+          "at": "2026-10-15T08:58:00.0000000Z"
+        }
+      }
+    },
+    {
+      "name": "agy-block: more than full",
+      "input": {
+        "fn": "agy-block",
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "usage": [
+          {
+            "provider": "Antigravity",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "windows": [{"label": "week", "percent": 100.5, "resetsAt": 1792314000000, "limited": true}]
+          }
+        ]
+      },
+      "expect": {
+        "block": {
+          "until": "2026-10-18T09:00:00.0000000Z",
+          "type": "weekly",
+          "source": "usage",
+          "at": "2026-10-15T08:58:00.0000000Z"
+        }
+      }
+    },
+    {
+      "name": "agy-block: 99.9% is no block",
+      "input": {
+        "fn": "agy-block",
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "usage": [
+          {
+            "provider": "Antigravity",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "windows": [{"label": "week", "percent": 99.9, "resetsAt": 1792314000000, "limited": false}]
+          }
+        ]
+      },
+      "expect": {"block": null}
+    },
+    {
+      "name": "agy-block: 0.3% left, percent rounded to 100, limited false: no block",
+      "input": {
+        "fn": "agy-block",
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "usage": [
+          {
+            "provider": "Antigravity",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "windows": [{"label": "week", "percent": 100, "resetsAt": 1792314000000, "limited": false}]
+          }
+        ]
+      },
+      "expect": {"block": null}
+    },
+    {
+      "name": "agy-block: 0% left, percent 100, limited true: a block",
+      "input": {
+        "fn": "agy-block",
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "usage": [
+          {
+            "provider": "Antigravity",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "windows": [{"label": "week", "percent": 100, "resetsAt": 1792314000000, "limited": true}]
+          }
+        ]
+      },
+      "expect": {
+        "block": {
+          "until": "2026-10-18T09:00:00.0000000Z",
+          "type": "weekly",
+          "source": "usage",
+          "at": "2026-10-15T08:58:00.0000000Z"
+        }
+      }
+    },
+    {
+      "name": "agy-block: limited true on a window under 100% is a block",
+      "input": {
+        "fn": "agy-block",
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "usage": [
+          {
+            "provider": "Antigravity",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "windows": [{"label": "week", "percent": 60, "resetsAt": 1792314000000, "limited": true}]
+          }
+        ]
+      },
+      "expect": {
+        "block": {
+          "until": "2026-10-18T09:00:00.0000000Z",
+          "type": "weekly",
+          "source": "usage",
+          "at": "2026-10-15T08:58:00.0000000Z"
+        }
+      }
+    },
+    {
+      "name": "agy-block: the label in other letters",
+      "input": {
+        "fn": "agy-block",
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "usage": [
+          {
+            "provider": "Antigravity",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "windows": [{"label": "Week", "percent": 100, "resetsAt": 1792314000000, "limited": true}]
+          }
+        ]
+      },
+      "expect": {
+        "block": {
+          "until": "2026-10-18T09:00:00.0000000Z",
+          "type": "weekly",
+          "source": "usage",
+          "at": "2026-10-15T08:58:00.0000000Z"
+        }
+      }
+    },
+    {
+      "name": "agy-block: a 5h window is not the week",
+      "input": {
+        "fn": "agy-block",
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "usage": [
+          {
+            "provider": "Antigravity",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "windows": [{"label": "5h", "percent": 100, "resetsAt": 1792062000000, "limited": true}]
+          }
+        ]
+      },
+      "expect": {"block": null}
+    },
+    {
+      "name": "agy-block: a model's own week is not the week",
+      "input": {
+        "fn": "agy-block",
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "usage": [
+          {
+            "provider": "Antigravity",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "windows": [{"label": "Opus week", "percent": 100, "resetsAt": 1792314000000, "limited": true}]
+          }
+        ]
+      },
+      "expect": {"block": null}
+    },
+    {
+      "name": "agy-block: a reset a second ahead",
+      "input": {
+        "fn": "agy-block",
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "usage": [
+          {
+            "provider": "Antigravity",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "windows": [{"label": "week", "percent": 100, "resetsAt": 1792054801000, "limited": true}]
+          }
+        ]
+      },
+      "expect": {
+        "block": {
+          "until": "2026-10-15T09:00:01.0000000Z",
+          "type": "weekly",
+          "source": "usage",
+          "at": "2026-10-15T08:58:00.0000000Z"
+        }
+      }
+    },
+    {
+      "name": "agy-block: a reset this moment is no block",
+      "input": {
+        "fn": "agy-block",
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "usage": [
+          {
+            "provider": "Antigravity",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "windows": [{"label": "week", "percent": 100, "resetsAt": 1792054800000, "limited": true}]
+          }
+        ]
+      },
+      "expect": {"block": null}
+    },
+    {
+      "name": "agy-block: a reset a second ago",
+      "input": {
+        "fn": "agy-block",
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "usage": [
+          {
+            "provider": "Antigravity",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "windows": [{"label": "week", "percent": 100, "resetsAt": 1792054799000, "limited": true}]
+          }
+        ]
+      },
+      "expect": {"block": null}
+    },
+    {
+      "name": "agy-block: no reset known",
+      "input": {
+        "fn": "agy-block",
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "usage": [
+          {
+            "provider": "Antigravity",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "windows": [{"label": "week", "percent": 100, "resetsAt": null, "limited": true}]
+          }
+        ]
+      },
+      "expect": {"block": null}
+    },
+    {
+      "name": "agy-block: a stale figure",
+      "input": {
+        "fn": "agy-block",
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "usage": [
+          {
+            "provider": "Antigravity",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": true,
+            "windows": [{"label": "week", "percent": 100, "resetsAt": 1792314000000, "limited": true}]
+          }
+        ]
+      },
+      "expect": {"block": null}
+    },
+    {
+      "name": "agy-block: a figure 29 minutes old",
+      "input": {
+        "fn": "agy-block",
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "usage": [
+          {
+            "provider": "Antigravity",
+            "source": "live",
+            "at": 1792053060000,
+            "stale": false,
+            "windows": [{"label": "week", "percent": 100, "resetsAt": 1792314000000, "limited": true}]
+          }
+        ]
+      },
+      "expect": {
+        "block": {
+          "until": "2026-10-18T09:00:00.0000000Z",
+          "type": "weekly",
+          "source": "usage",
+          "at": "2026-10-15T08:31:00.0000000Z"
+        }
+      }
+    },
+    {
+      "name": "agy-block: a figure 30 minutes old",
+      "input": {
+        "fn": "agy-block",
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "usage": [
+          {
+            "provider": "Antigravity",
+            "source": "live",
+            "at": 1792053000000,
+            "stale": false,
+            "windows": [{"label": "week", "percent": 100, "resetsAt": 1792314000000, "limited": true}]
+          }
+        ]
+      },
+      "expect": {
+        "block": {
+          "until": "2026-10-18T09:00:00.0000000Z",
+          "type": "weekly",
+          "source": "usage",
+          "at": "2026-10-15T08:30:00.0000000Z"
+        }
+      }
+    },
+    {
+      "name": "agy-block: a figure 31 minutes old",
+      "input": {
+        "fn": "agy-block",
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "usage": [
+          {
+            "provider": "Antigravity",
+            "source": "live",
+            "at": 1792052940000,
+            "stale": false,
+            "windows": [{"label": "week", "percent": 100, "resetsAt": 1792314000000, "limited": true}]
+          }
+        ]
+      },
+      "expect": {"block": null}
+    },
+    {
+      "name": "agy-block: no usage at all",
+      "input": {"fn": "agy-block", "now": "2026-10-15T09:00:00.0000000Z", "usage": []},
+      "expect": {"block": null}
+    },
+    {
+      "name": "agy-block: only another provider's figure",
+      "input": {
+        "fn": "agy-block",
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "usage": [
+          {
+            "provider": "Claude",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "windows": [{"label": "5h", "percent": 85, "resetsAt": 1792062000000, "limited": false}]
+          },
+          {
+            "provider": "Codex",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "windows": [{"label": "week", "percent": 100, "resetsAt": 1792314000000, "limited": true}]
+          }
+        ]
+      },
+      "expect": {"block": null}
+    },
+    {
+      "name": "agy-block: the provider in capitals",
+      "input": {
+        "fn": "agy-block",
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "usage": [
+          {
+            "provider": "ANTIGRAVITY",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "windows": [{"label": "week", "percent": 100, "resetsAt": 1792314000000, "limited": true}]
+          }
+        ]
+      },
+      "expect": {
+        "block": {
+          "until": "2026-10-18T09:00:00.0000000Z",
+          "type": "weekly",
+          "source": "usage",
+          "at": "2026-10-15T08:58:00.0000000Z"
+        }
+      }
+    },
+    {
+      "name": "agy-block: a figure that names a home is still the lane's",
+      "input": {
+        "fn": "agy-block",
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "usage": [
+          {
+            "provider": "Antigravity",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "home": "work",
+            "windows": [{"label": "week", "percent": 100, "resetsAt": 1792314000000, "limited": true}]
+          }
+        ]
+      },
+      "expect": {
+        "block": {
+          "until": "2026-10-18T09:00:00.0000000Z",
+          "type": "weekly",
+          "source": "usage",
+          "at": "2026-10-15T08:58:00.0000000Z"
+        }
+      }
+    },
+    {
+      "name": "agy-block: of two full weeks the later reset",
+      "input": {
+        "fn": "agy-block",
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "usage": [
+          {
+            "provider": "Antigravity",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "windows": [
+              {"label": "week", "percent": 100, "resetsAt": 1792141200000, "limited": true},
+              {"label": "week", "percent": 100, "resetsAt": 1792314000000, "limited": true},
+              {"label": "week", "percent": 40, "resetsAt": 1792918800000, "limited": false}
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "block": {
+          "until": "2026-10-18T09:00:00.0000000Z",
+          "type": "weekly",
+          "source": "usage",
+          "at": "2026-10-15T08:58:00.0000000Z"
+        }
+      }
+    },
+    {
+      "name": "agy-block: a full 5h window beside a weekly one that is not",
+      "input": {
+        "fn": "agy-block",
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "usage": [
+          {
+            "provider": "Antigravity",
+            "source": "live",
+            "at": 1792054680000,
+            "stale": false,
+            "windows": [
+              {"label": "5h", "percent": 100, "resetsAt": 1792062000000, "limited": true},
+              {"label": "week", "percent": 50, "resetsAt": 1792314000000, "limited": false}
+            ]
+          }
+        ]
+      },
+      "expect": {"block": null}
+    },
+    {
+      "name": "config: both",
+      "input": {
+        "fn": "config",
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {"usage": {"reserve": {"5h": 20, "week": 15}}}
+      },
+      "expect": {"reserve": {"5h": 20, "week": 15}}
+    },
+    {
+      "name": "config: one window",
+      "input": {
+        "fn": "config",
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {"usage": {"reserve": {"week": 99}}}
+      },
+      "expect": {"reserve": {"week": 99}}
+    },
+    {
+      "name": "config: the edges, 1 and 99",
+      "input": {
+        "fn": "config",
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {"usage": {"reserve": {"5h": 1, "week": 99}}}
+      },
+      "expect": {"reserve": {"5h": 1, "week": 99}}
+    },
+    {
+      "name": "config: 0 and 100 are no reserve",
+      "input": {
+        "fn": "config",
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {"usage": {"reserve": {"5h": 0, "week": 100}}}
+      },
+      "expect": {"reserve": null}
+    },
+    {
+      "name": "config: a number as text, a fraction",
+      "input": {
+        "fn": "config",
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {"usage": {"reserve": {"5h": "20", "week": 15.5}}}
+      },
+      "expect": {"reserve": null}
+    },
+    {
+      "name": "config: one bad, one good",
+      "input": {
+        "fn": "config",
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {"usage": {"reserve": {"5h": true, "week": 15}}}
+      },
+      "expect": {"reserve": {"week": 15}}
+    },
+    {
+      "name": "config: a model's window is not one",
+      "input": {
+        "fn": "config",
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {"usage": {"reserve": {"Opus week": 20}}}
+      },
+      "expect": {"reserve": null}
+    },
+    {
+      "name": "config: an empty reserve",
+      "input": {"fn": "config", "now": "2026-10-15T09:00:00.0000000Z", "config": {"usage": {"reserve": {}}}},
+      "expect": {"reserve": null}
+    },
+    {
+      "name": "config: a reserve that is not an object",
+      "input": {"fn": "config", "now": "2026-10-15T09:00:00.0000000Z", "config": {"usage": {"reserve": 20}}},
+      "expect": {"reserve": null}
+    },
+    {
+      "name": "config: no usage",
+      "input": {"fn": "config", "now": "2026-10-15T09:00:00.0000000Z", "config": {"autoContinue": "on"}},
+      "expect": {"reserve": null}
+    },
+    {
+      "name": "config: no file",
+      "input": {"fn": "config", "now": "2026-10-15T09:00:00.0000000Z"},
+      "expect": {"reserve": null}
+    }
+  ]
+}

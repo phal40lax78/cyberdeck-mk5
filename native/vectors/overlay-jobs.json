@@ -1,0 +1,2226 @@
+{
+  "about": "The overlay collector's queue part (native/overlay/collect/src/queue.rs), golden. do pass: the queue block of Invoke-ChatOverlayCycle (src/overlay-data.ps1) on a context of its own, pass by pass, each pass's files written first and the clock at its now; Complete-ChatqJob does nothing (gone is what Close-ChatqAnsweredJobs would skip) and Test-ChatqWatcherAlive is the pass's watcher. Each pass answers sig, views [{id, first}], gone, eta and sendAt by id, next, running, queued, needsInput, error (the prefix: queue or answered jobs), answered (Ctx.Answered: len, typedAt). texts: sessionId to the open chat's TypedAt. answered: Ctx.Answered seeded, len and typedAt, at ageSec before now. do answered: Test-ChatqJobAnswered of the job, read back from its file, and typedAt. do blocks: Get-ChatqBlocks, lane to {until, type, source, status, since}. Files: queue/j<n>.json from id j<n>, seq n, title \"chat <n>\", provider claude, cwd code\\app, rule typed, kind prompt, promptFile p<n>.md, mode default, state queued, createdAt n minutes past 2026-10-14T08:00:00Z, the other fields over these, a null one dropping it, last written now - 1 h + n s; prompts \"Prompt <n>.\" unless prompts says; files {path, lines (each ended by LF), mtime}. @/x is <data>\\x, in paths, path and home, and answers say @ for <data>; $HOME is <data>\\home. Zone utcOffsetMinutes east of UTC; a stamp with no zone is UTC to 5.1 and the zone's wall clock to pwsh 7. Times are UTC o.",
+  "cases": [
+    {
+      "name": "views: states, kinds and first lines",
+      "input": {
+        "zone": "India Standard Time",
+        "utcOffsetMinutes": 330,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "do": "pass",
+        "passes": [
+          {
+            "now": "2026-10-15T09:00:00.0000000Z",
+            "jobs": [
+              {"n": 1},
+              {"n": 2, "state": "running"},
+              {
+                "n": 3,
+                "state": "needs-input",
+                "sessionId": "s3",
+                "provider": "codex",
+                "endedAt": "2026-10-15T08:00:00Z"
+              },
+              {"n": 4, "state": "done"},
+              {"n": 5, "state": "QUEUED", "kind": "Continue", "promptFile": null},
+              {"n": 6, "promptFile": "none.md"},
+              {"n": 7, "state": "failed"},
+              {"n": 8, "first": "2026-10-15T08:30:00.0000000Z"}
+            ],
+            "prompts": {
+              "p2.md": "<!-- chatq: prompt for 'chat 2' (claude). -->\n\n   \n  Run the tests.  \nThen commit.",
+              "p8.md": "\n\n second\n"
+            },
+            "files": [{"path": "@/queue/none.md.txt", "lines": ["x"], "mtime": "2026-10-15T08:00:00Z"}]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "sig": "8|639276480080000000",
+          "views": [
+            {"id": "j8", "first": "second"},
+            {"id": "j5", "first": "continue"},
+            {"id": "j1", "first": "Prompt 1."},
+            {"id": "j2", "first": "Run the tests."},
+            {"id": "j3", "first": "Prompt 3."},
+            {"id": "j6", "first": "Prompt 6."}
+          ],
+          "gone": [],
+          "eta": {"j1": "after #5", "j2": "running", "j5": "after #8", "j6": "after #1", "j8": "after #2"},
+          "sendAt": {},
+          "next": "after #2",
+          "running": 1,
+          "queued": 4,
+          "needsInput": 1,
+          "error": null,
+          "answered": {}
+        }
+      ]
+    },
+    {
+      "name": "views: a job with no prompt file shows, its first line empty",
+      "input": {
+        "zone": "India Standard Time",
+        "utcOffsetMinutes": 330,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "do": "pass",
+        "passes": [
+          {"now": "2026-10-15T09:00:00.0000000Z", "jobs": [{"n": 1}, {"n": 2}]},
+          {
+            "now": "2026-10-15T09:00:05.0000000Z",
+            "jobs": [{"n": 1}, {"n": 2}, {"n": 3, "promptFile": null}]
+          },
+          {"now": "2026-10-15T09:00:10.0000000Z"},
+          {"now": "2026-10-15T09:00:15.0000000Z", "jobs": [{"n": 1}, {"n": 3}]}
+        ]
+      },
+      "expect": [
+        {
+          "sig": "2|639276480020000000",
+          "views": [{"id": "j1", "first": "Prompt 1."}, {"id": "j2", "first": "Prompt 2."}],
+          "gone": [],
+          "eta": {"j1": "next", "j2": "after #1"},
+          "sendAt": {},
+          "next": "next",
+          "running": 0,
+          "queued": 2,
+          "needsInput": 0,
+          "error": null,
+          "answered": {}
+        },
+        {
+          "sig": "3|639276480080000000",
+          "views": [
+            {"id": "j1", "first": "Prompt 1."},
+            {"id": "j2", "first": "Prompt 2."},
+            {"id": "j3", "first": ""}
+          ],
+          "gone": [],
+          "eta": {"j1": "next", "j2": "after #1", "j3": "after #2"},
+          "sendAt": {},
+          "next": "next",
+          "running": 0,
+          "queued": 3,
+          "needsInput": 0,
+          "error": null,
+          "answered": {}
+        },
+        {
+          "sig": "3|639276480080000000",
+          "views": [
+            {"id": "j1", "first": "Prompt 1."},
+            {"id": "j2", "first": "Prompt 2."},
+            {"id": "j3", "first": ""}
+          ],
+          "gone": [],
+          "eta": {"j1": "next", "j2": "after #1", "j3": "after #2"},
+          "sendAt": {},
+          "next": "next",
+          "running": 0,
+          "queued": 3,
+          "needsInput": 0,
+          "error": null,
+          "answered": {}
+        },
+        {
+          "sig": "2|639276480180000000",
+          "views": [{"id": "j1", "first": "Prompt 1."}, {"id": "j3", "first": "Prompt 3."}],
+          "gone": [],
+          "eta": {"j1": "next", "j3": "after #1"},
+          "sendAt": {},
+          "next": "next",
+          "running": 0,
+          "queued": 2,
+          "needsInput": 0,
+          "error": null,
+          "answered": {}
+        }
+      ]
+    },
+    {
+      "name": "views: a file that does not parse, and a folder named like a job",
+      "input": {
+        "zone": "India Standard Time",
+        "utcOffsetMinutes": 330,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "do": "pass",
+        "passes": [
+          {
+            "now": "2026-10-15T09:00:00.0000000Z",
+            "jobs": [{"n": 1}],
+            "files": [
+              {
+                "path": "@/queue/bad.json",
+                "lines": ["{\"id\": \"jx\", "],
+                "mtime": "2026-10-15T08:30:00Z"
+              },
+              {"path": "@/queue/dir.json/x.txt", "lines": ["x"], "mtime": "2026-10-15T08:30:00Z"},
+              {
+                "path": "@/queue/noid.json",
+                "lines": ["{\"state\": \"queued\"}"],
+                "mtime": "2026-10-15T08:20:00Z"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "sig": "3|639276498000000000",
+          "views": [{"id": "j1", "first": "Prompt 1."}],
+          "gone": [],
+          "eta": {"j1": "next"},
+          "sendAt": {},
+          "next": "next",
+          "running": 0,
+          "queued": 1,
+          "needsInput": 0,
+          "error": null,
+          "answered": {}
+        }
+      ]
+    },
+    {
+      "name": "views: no queue folder",
+      "input": {
+        "zone": "India Standard Time",
+        "utcOffsetMinutes": 330,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "do": "pass",
+        "passes": [{"now": "2026-10-15T09:00:00.0000000Z"}]
+      },
+      "expect": [
+        {
+          "sig": "",
+          "views": [],
+          "gone": [],
+          "eta": {},
+          "sendAt": {},
+          "next": null,
+          "running": 0,
+          "queued": 0,
+          "needsInput": 0,
+          "error": null,
+          "answered": {}
+        }
+      ]
+    },
+    {
+      "name": "eta: every wait, India",
+      "input": {
+        "zone": "India Standard Time",
+        "utcOffsetMinutes": 330,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "do": "pass",
+        "passes": [
+          {
+            "now": "2026-10-15T09:00:00.0000000Z",
+            "watcher": true,
+            "state": {
+              "blocked": {
+                "claude": {"until": "2026-10-15T11:00:00.0000000Z", "type": "five_hour", "source": "probe"}
+              },
+              "outage": {
+                "codex": {
+                  "since": "2026-10-15T08:10:00.0000000Z",
+                  "next": "2026-10-15T09:20:00.0000000Z",
+                  "status": "major_outage"
+                }
+              },
+              "listening": false
+            },
+            "jobs": [
+              {"n": 1, "state": "running"},
+              {"n": 2},
+              {"n": 3},
+              {"n": 4, "provider": "codex"},
+              {"n": 5, "home": "@/work", "notBefore": "2026-10-15T20:00:00.0000000Z"},
+              {"n": 6, "provider": "copilot"},
+              {
+                "n": 7,
+                "provider": "copilot",
+                "deferUntil": "2026-10-15T10:00:00.0000000Z",
+                "deferWhy": "background",
+                "deferSince": "2026-10-15T08:00:00.0000000Z"
+              },
+              {
+                "n": 8,
+                "provider": "copilot",
+                "deferUntil": "2026-10-15T10:00:00.0000000Z",
+                "deferWhy": "VSCode"
+              },
+              {"n": 9, "provider": "copilot", "retryAt": "2026-10-15T10:30:00.0000000Z"},
+              {
+                "n": 10,
+                "provider": "copilot",
+                "deferUntil": "2026-10-15T10:00:00.0000000Z",
+                "deferWhy": "in-use",
+                "notBefore": "2026-10-15T12:00:00.0000000Z"
+              },
+              {
+                "n": 11,
+                "provider": "copilot",
+                "deferUntil": "2026-10-15T08:00:00.0000000Z",
+                "deferWhy": "busy"
+              },
+              {
+                "n": 12,
+                "provider": "copilot",
+                "deferUntil": "2026-10-15T10:00:00.0000000Z",
+                "deferWhy": "busy"
+              },
+              {
+                "n": 13,
+                "provider": "copilot",
+                "deferUntil": "2026-10-15T10:00:00.0000000Z",
+                "deferWhy": "in-use"
+              },
+              {
+                "n": 14,
+                "provider": "copilot",
+                "deferUntil": "2026-10-15T10:00:00.0000000Z",
+                "deferWhy": "background",
+                "deferSince": "2026-10-01T08:00:00.0000000Z"
+              },
+              {"n": 15, "provider": "copilot", "notBefore": "2026-10-17T03:00:00.0000000Z"},
+              {"n": 16, "state": "needs-input"},
+              {
+                "n": 17,
+                "provider": "copilot",
+                "deferUntil": "2026-10-15T10:00:00.0000000Z",
+                "deferWhy": "background",
+                "deferSince": "2026-10-13T08:00:00.0000000Z"
+              },
+              {
+                "n": 18,
+                "provider": "copilot",
+                "deferUntil": "2026-10-15T10:00:00.0000000Z",
+                "deferWhy": "turn"
+              },
+              {
+                "n": 19,
+                "provider": "copilot",
+                "deferUntil": "2026-10-15T10:00:00.0000000Z",
+                "deferWhy": "turn",
+                "notBefore": "2026-10-15T12:00:00.0000000Z"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "sig": "19|639276480190000000",
+          "views": [
+            {"id": "j1", "first": "Prompt 1."},
+            {"id": "j2", "first": "Prompt 2."},
+            {"id": "j3", "first": "Prompt 3."},
+            {"id": "j4", "first": "Prompt 4."},
+            {"id": "j5", "first": "Prompt 5."},
+            {"id": "j6", "first": "Prompt 6."},
+            {"id": "j7", "first": "Prompt 7."},
+            {"id": "j8", "first": "Prompt 8."},
+            {"id": "j9", "first": "Prompt 9."},
+            {"id": "j10", "first": "Prompt 10."},
+            {"id": "j11", "first": "Prompt 11."},
+            {"id": "j12", "first": "Prompt 12."},
+            {"id": "j13", "first": "Prompt 13."},
+            {"id": "j14", "first": "Prompt 14."},
+            {"id": "j15", "first": "Prompt 15."},
+            {"id": "j16", "first": "Prompt 16."},
+            {"id": "j17", "first": "Prompt 17."},
+            {"id": "j18", "first": "Prompt 18."},
+            {"id": "j19", "first": "Prompt 19."}
+          ],
+          "gone": [],
+          "eta": {
+            "j1": "running",
+            "j10": "17:30 (waits for you to leave its tab)",
+            "j11": "after #6",
+            "j12": "after #8 (chat busy)",
+            "j13": "waits for you to leave its tab",
+            "j14": "waits for a background command (since Oct 1)",
+            "j15": "Sat 08:30",
+            "j17": "waits for a background command (since Tue 13:30)",
+            "j18": "waits for its chat's turn to end",
+            "j19": "after #10 (waits for its chat's turn to end)",
+            "j2": "16:31",
+            "j3": "after #2",
+            "j4": "when Codex is back",
+            "j5": "Fri 01:30",
+            "j6": "after #1",
+            "j7": "waits for a background command (since 13:30)",
+            "j8": "15:30 (open in VS Code)",
+            "j9": "16:00 (retry)"
+          },
+          "sendAt": {
+            "j10": "2026-10-15T12:00:00.0000000Z",
+            "j15": "2026-10-17T03:00:00.0000000Z",
+            "j2": "2026-10-15T11:01:00.0000000Z",
+            "j5": "2026-10-15T20:00:00.0000000Z",
+            "j8": "2026-10-15T10:00:00.0000000Z",
+            "j9": "2026-10-15T10:30:00.0000000Z"
+          },
+          "next": "16:31",
+          "running": 1,
+          "queued": 17,
+          "needsInput": 1,
+          "error": null,
+          "answered": {}
+        }
+      ]
+    },
+    {
+      "name": "eta: every wait, Lima",
+      "input": {
+        "zone": "SA Pacific Standard Time",
+        "utcOffsetMinutes": -300,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "do": "pass",
+        "passes": [
+          {
+            "now": "2026-10-15T09:00:00.0000000Z",
+            "watcher": true,
+            "state": {
+              "blocked": {
+                "claude": {"until": "2026-10-15T11:00:00.0000000Z", "type": "five_hour", "source": "probe"}
+              },
+              "outage": {
+                "codex": {
+                  "since": "2026-10-15T08:10:00.0000000Z",
+                  "next": "2026-10-15T09:20:00.0000000Z",
+                  "status": "major_outage"
+                }
+              },
+              "listening": false
+            },
+            "jobs": [
+              {"n": 1, "state": "running"},
+              {"n": 2},
+              {"n": 3},
+              {"n": 4, "provider": "codex"},
+              {"n": 5, "home": "@/work", "notBefore": "2026-10-15T20:00:00.0000000Z"},
+              {"n": 6, "provider": "copilot"},
+              {
+                "n": 7,
+                "provider": "copilot",
+                "deferUntil": "2026-10-15T10:00:00.0000000Z",
+                "deferWhy": "background",
+                "deferSince": "2026-10-15T08:00:00.0000000Z"
+              },
+              {
+                "n": 8,
+                "provider": "copilot",
+                "deferUntil": "2026-10-15T10:00:00.0000000Z",
+                "deferWhy": "VSCode"
+              },
+              {"n": 9, "provider": "copilot", "retryAt": "2026-10-15T10:30:00.0000000Z"},
+              {
+                "n": 10,
+                "provider": "copilot",
+                "deferUntil": "2026-10-15T10:00:00.0000000Z",
+                "deferWhy": "in-use",
+                "notBefore": "2026-10-15T12:00:00.0000000Z"
+              },
+              {
+                "n": 11,
+                "provider": "copilot",
+                "deferUntil": "2026-10-15T08:00:00.0000000Z",
+                "deferWhy": "busy"
+              },
+              {
+                "n": 12,
+                "provider": "copilot",
+                "deferUntil": "2026-10-15T10:00:00.0000000Z",
+                "deferWhy": "busy"
+              },
+              {
+                "n": 13,
+                "provider": "copilot",
+                "deferUntil": "2026-10-15T10:00:00.0000000Z",
+                "deferWhy": "in-use"
+              },
+              {
+                "n": 14,
+                "provider": "copilot",
+                "deferUntil": "2026-10-15T10:00:00.0000000Z",
+                "deferWhy": "background",
+                "deferSince": "2026-10-01T08:00:00.0000000Z"
+              },
+              {"n": 15, "provider": "copilot", "notBefore": "2026-10-17T03:00:00.0000000Z"},
+              {"n": 16, "state": "needs-input"},
+              {
+                "n": 17,
+                "provider": "copilot",
+                "deferUntil": "2026-10-15T10:00:00.0000000Z",
+                "deferWhy": "background",
+                "deferSince": "2026-10-13T08:00:00.0000000Z"
+              },
+              {
+                "n": 18,
+                "provider": "copilot",
+                "deferUntil": "2026-10-15T10:00:00.0000000Z",
+                "deferWhy": "turn"
+              },
+              {
+                "n": 19,
+                "provider": "copilot",
+                "deferUntil": "2026-10-15T10:00:00.0000000Z",
+                "deferWhy": "turn",
+                "notBefore": "2026-10-15T12:00:00.0000000Z"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "sig": "19|639276480190000000",
+          "views": [
+            {"id": "j1", "first": "Prompt 1."},
+            {"id": "j2", "first": "Prompt 2."},
+            {"id": "j3", "first": "Prompt 3."},
+            {"id": "j4", "first": "Prompt 4."},
+            {"id": "j5", "first": "Prompt 5."},
+            {"id": "j6", "first": "Prompt 6."},
+            {"id": "j7", "first": "Prompt 7."},
+            {"id": "j8", "first": "Prompt 8."},
+            {"id": "j9", "first": "Prompt 9."},
+            {"id": "j10", "first": "Prompt 10."},
+            {"id": "j11", "first": "Prompt 11."},
+            {"id": "j12", "first": "Prompt 12."},
+            {"id": "j13", "first": "Prompt 13."},
+            {"id": "j14", "first": "Prompt 14."},
+            {"id": "j15", "first": "Prompt 15."},
+            {"id": "j16", "first": "Prompt 16."},
+            {"id": "j17", "first": "Prompt 17."},
+            {"id": "j18", "first": "Prompt 18."},
+            {"id": "j19", "first": "Prompt 19."}
+          ],
+          "gone": [],
+          "eta": {
+            "j1": "running",
+            "j10": "07:00 (waits for you to leave its tab)",
+            "j11": "after #6",
+            "j12": "after #8 (chat busy)",
+            "j13": "waits for you to leave its tab",
+            "j14": "waits for a background command (since Oct 1)",
+            "j15": "Fri 22:00",
+            "j17": "waits for a background command (since Tue 03:00)",
+            "j18": "waits for its chat's turn to end",
+            "j19": "after #10 (waits for its chat's turn to end)",
+            "j2": "06:01",
+            "j3": "after #2",
+            "j4": "when Codex is back",
+            "j5": "15:00",
+            "j6": "after #1",
+            "j7": "waits for a background command (since 03:00)",
+            "j8": "05:00 (open in VS Code)",
+            "j9": "05:30 (retry)"
+          },
+          "sendAt": {
+            "j10": "2026-10-15T12:00:00.0000000Z",
+            "j15": "2026-10-17T03:00:00.0000000Z",
+            "j2": "2026-10-15T11:01:00.0000000Z",
+            "j5": "2026-10-15T20:00:00.0000000Z",
+            "j8": "2026-10-15T10:00:00.0000000Z",
+            "j9": "2026-10-15T10:30:00.0000000Z"
+          },
+          "next": "06:01",
+          "running": 1,
+          "queued": 17,
+          "needsInput": 1,
+          "error": null,
+          "answered": {}
+        }
+      ]
+    },
+    {
+      "name": "eta: nothing running, the first free one is next",
+      "input": {
+        "zone": "India Standard Time",
+        "utcOffsetMinutes": 330,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "do": "pass",
+        "passes": [
+          {
+            "now": "2026-10-15T09:00:00.0000000Z",
+            "jobs": [
+              {"n": 1},
+              {"n": 2},
+              {"n": 3, "notBefore": "2026-10-15T09:30:00Z"},
+              {"n": 4, "notBefore": "2026-10-15T09:30:20Z"}
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "sig": "4|639276480040000000",
+          "views": [
+            {"id": "j1", "first": "Prompt 1."},
+            {"id": "j2", "first": "Prompt 2."},
+            {"id": "j3", "first": "Prompt 3."},
+            {"id": "j4", "first": "Prompt 4."}
+          ],
+          "gone": [],
+          "eta": {"j1": "next", "j2": "after #1", "j3": "15:00", "j4": "after #3"},
+          "sendAt": {"j3": "2026-10-15T09:30:00.0000000Z"},
+          "next": "next",
+          "running": 0,
+          "queued": 4,
+          "needsInput": 0,
+          "error": null,
+          "answered": {}
+        }
+      ]
+    },
+    {
+      "name": "eta: three slots, a place free, the job N back, the chat's own, and jobs due together",
+      "input": {
+        "zone": "India Standard Time",
+        "utcOffsetMinutes": 330,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "do": "pass",
+        "passes": [
+          {
+            "now": "2026-10-15T09:00:00.0000000Z",
+            "state": {"slots": 3},
+            "jobs": [
+              {"n": 1, "state": "running", "sessionId": "a"},
+              {"n": 2, "state": "running", "sessionId": "b"},
+              {"n": 3, "sessionId": "c"},
+              {"n": 4, "sessionId": "d"},
+              {"n": 5, "sessionId": "E"},
+              {"n": 6, "sessionId": "A"},
+              {"n": 7, "provider": "codex"},
+              {"n": 8, "notBefore": "2026-10-15T09:30:00Z", "sessionId": "s1"},
+              {"n": 9, "notBefore": "2026-10-15T09:30:20Z", "sessionId": "s2"},
+              {"n": 10, "notBefore": "2026-10-15T09:30:40Z", "sessionId": "s3"},
+              {"n": 11, "notBefore": "2026-10-15T09:30:50Z", "sessionId": "s4"},
+              {"n": 12, "notBefore": "2026-10-15T09:30:10Z", "sessionId": "S1"},
+              {"n": 13, "notBefore": "2026-10-15T09:30:10Z"},
+              {"n": 14, "notBefore": "2026-10-15T09:30:10Z"}
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "sig": "14|639276480140000000",
+          "views": [
+            {"id": "j1", "first": "Prompt 1."},
+            {"id": "j2", "first": "Prompt 2."},
+            {"id": "j3", "first": "Prompt 3."},
+            {"id": "j4", "first": "Prompt 4."},
+            {"id": "j5", "first": "Prompt 5."},
+            {"id": "j6", "first": "Prompt 6."},
+            {"id": "j7", "first": "Prompt 7."},
+            {"id": "j8", "first": "Prompt 8."},
+            {"id": "j9", "first": "Prompt 9."},
+            {"id": "j10", "first": "Prompt 10."},
+            {"id": "j11", "first": "Prompt 11."},
+            {"id": "j12", "first": "Prompt 12."},
+            {"id": "j13", "first": "Prompt 13."},
+            {"id": "j14", "first": "Prompt 14."}
+          ],
+          "gone": [],
+          "eta": {
+            "j1": "running",
+            "j10": "15:00",
+            "j11": "after #8",
+            "j12": "after #9",
+            "j13": "after #10",
+            "j14": "after #11",
+            "j2": "running",
+            "j3": "next",
+            "j4": "after #1",
+            "j5": "after #2",
+            "j6": "after #3",
+            "j7": "after #4",
+            "j8": "15:00",
+            "j9": "15:00"
+          },
+          "sendAt": {
+            "j10": "2026-10-15T09:30:40.0000000Z",
+            "j8": "2026-10-15T09:30:00.0000000Z",
+            "j9": "2026-10-15T09:30:20.0000000Z"
+          },
+          "next": "next",
+          "running": 2,
+          "queued": 12,
+          "needsInput": 0,
+          "error": null,
+          "answered": {}
+        }
+      ]
+    },
+    {
+      "name": "eta: three slots, one run going",
+      "input": {
+        "zone": "India Standard Time",
+        "utcOffsetMinutes": 330,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "do": "pass",
+        "passes": [
+          {
+            "now": "2026-10-15T09:00:00.0000000Z",
+            "state": {"slots": 3},
+            "jobs": [
+              {"n": 1, "state": "running", "sessionId": "a"},
+              {"n": 2, "sessionId": "a"},
+              {"n": 3, "sessionId": "b"},
+              {"n": 4, "sessionId": "c"},
+              {"n": 5, "sessionId": "d"},
+              {"n": 6, "sessionId": "e"}
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "sig": "6|639276480060000000",
+          "views": [
+            {"id": "j1", "first": "Prompt 1."},
+            {"id": "j2", "first": "Prompt 2."},
+            {"id": "j3", "first": "Prompt 3."},
+            {"id": "j4", "first": "Prompt 4."},
+            {"id": "j5", "first": "Prompt 5."},
+            {"id": "j6", "first": "Prompt 6."}
+          ],
+          "gone": [],
+          "eta": {
+            "j1": "running",
+            "j2": "after #1",
+            "j3": "next",
+            "j4": "after #1",
+            "j5": "after #2",
+            "j6": "after #3"
+          },
+          "sendAt": {},
+          "next": "after #1",
+          "running": 1,
+          "queued": 5,
+          "needsInput": 0,
+          "error": null,
+          "answered": {}
+        }
+      ]
+    },
+    {
+      "name": "eta: one slot, the same jobs run after run",
+      "input": {
+        "zone": "India Standard Time",
+        "utcOffsetMinutes": 330,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "do": "pass",
+        "passes": [
+          {
+            "now": "2026-10-15T09:00:00.0000000Z",
+            "jobs": [
+              {"n": 1, "state": "running", "sessionId": "a"},
+              {"n": 3, "sessionId": "c"},
+              {"n": 4, "sessionId": "d"},
+              {"n": 5, "sessionId": "E"},
+              {"n": 6, "sessionId": "A"},
+              {"n": 7, "provider": "codex"},
+              {"n": 8, "notBefore": "2026-10-15T09:30:00Z", "sessionId": "s1"},
+              {"n": 9, "notBefore": "2026-10-15T09:30:20Z", "sessionId": "s2"},
+              {"n": 10, "notBefore": "2026-10-15T09:30:40Z", "sessionId": "s3"},
+              {"n": 11, "notBefore": "2026-10-15T09:30:50Z", "sessionId": "s4"},
+              {"n": 12, "notBefore": "2026-10-15T09:30:10Z", "sessionId": "S1"},
+              {"n": 13, "notBefore": "2026-10-15T09:30:10Z"},
+              {"n": 14, "notBefore": "2026-10-15T09:30:10Z"}
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "sig": "13|639276480140000000",
+          "views": [
+            {"id": "j1", "first": "Prompt 1."},
+            {"id": "j3", "first": "Prompt 3."},
+            {"id": "j4", "first": "Prompt 4."},
+            {"id": "j5", "first": "Prompt 5."},
+            {"id": "j6", "first": "Prompt 6."},
+            {"id": "j7", "first": "Prompt 7."},
+            {"id": "j8", "first": "Prompt 8."},
+            {"id": "j9", "first": "Prompt 9."},
+            {"id": "j10", "first": "Prompt 10."},
+            {"id": "j11", "first": "Prompt 11."},
+            {"id": "j12", "first": "Prompt 12."},
+            {"id": "j13", "first": "Prompt 13."},
+            {"id": "j14", "first": "Prompt 14."}
+          ],
+          "gone": [],
+          "eta": {
+            "j1": "running",
+            "j10": "after #9",
+            "j11": "after #10",
+            "j12": "after #11",
+            "j13": "after #12",
+            "j14": "after #13",
+            "j3": "after #1",
+            "j4": "after #3",
+            "j5": "after #4",
+            "j6": "after #5",
+            "j7": "after #6",
+            "j8": "15:00",
+            "j9": "after #8"
+          },
+          "sendAt": {"j8": "2026-10-15T09:30:00.0000000Z"},
+          "next": "after #1",
+          "running": 1,
+          "queued": 12,
+          "needsInput": 0,
+          "error": null,
+          "answered": {}
+        }
+      ]
+    },
+    {
+      "name": "eta: a slots that is no whole number is 1, 999 is no limit",
+      "input": {
+        "zone": "India Standard Time",
+        "utcOffsetMinutes": 330,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "do": "pass",
+        "passes": [
+          {
+            "now": "2026-10-15T09:00:00.0000000Z",
+            "state": {"slots": "3"},
+            "jobs": [
+              {"n": 1, "state": "running", "sessionId": "a"},
+              {"n": 2, "state": "running", "sessionId": "b"},
+              {"n": 3, "sessionId": "c"},
+              {"n": 4, "sessionId": "d"},
+              {"n": 5, "sessionId": "E"},
+              {"n": 6, "sessionId": "A"},
+              {"n": 7, "provider": "codex"},
+              {"n": 8, "notBefore": "2026-10-15T09:30:00Z", "sessionId": "s1"},
+              {"n": 9, "notBefore": "2026-10-15T09:30:20Z", "sessionId": "s2"},
+              {"n": 10, "notBefore": "2026-10-15T09:30:40Z", "sessionId": "s3"},
+              {"n": 11, "notBefore": "2026-10-15T09:30:50Z", "sessionId": "s4"},
+              {"n": 12, "notBefore": "2026-10-15T09:30:10Z", "sessionId": "S1"},
+              {"n": 13, "notBefore": "2026-10-15T09:30:10Z"},
+              {"n": 14, "notBefore": "2026-10-15T09:30:10Z"}
+            ]
+          },
+          {
+            "now": "2026-10-15T09:00:01.0000000Z",
+            "state": {"slots": 999},
+            "jobs": [
+              {"n": 1, "state": "running", "sessionId": "a"},
+              {"n": 2, "state": "running", "sessionId": "b"},
+              {"n": 3, "sessionId": "c"},
+              {"n": 4, "sessionId": "d"},
+              {"n": 5, "sessionId": "E"},
+              {"n": 6, "sessionId": "A"},
+              {"n": 7, "provider": "codex"},
+              {"n": 8, "notBefore": "2026-10-15T09:30:00Z", "sessionId": "s1"},
+              {"n": 9, "notBefore": "2026-10-15T09:30:20Z", "sessionId": "s2"},
+              {"n": 10, "notBefore": "2026-10-15T09:30:40Z", "sessionId": "s3"},
+              {"n": 11, "notBefore": "2026-10-15T09:30:50Z", "sessionId": "s4"},
+              {"n": 12, "notBefore": "2026-10-15T09:30:10Z", "sessionId": "S1"},
+              {"n": 13, "notBefore": "2026-10-15T09:30:10Z"},
+              {"n": 14, "notBefore": "2026-10-15T09:30:10Z"},
+              {"n": 20, "sessionId": "z"}
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "sig": "14|639276480140000000",
+          "views": [
+            {"id": "j1", "first": "Prompt 1."},
+            {"id": "j2", "first": "Prompt 2."},
+            {"id": "j3", "first": "Prompt 3."},
+            {"id": "j4", "first": "Prompt 4."},
+            {"id": "j5", "first": "Prompt 5."},
+            {"id": "j6", "first": "Prompt 6."},
+            {"id": "j7", "first": "Prompt 7."},
+            {"id": "j8", "first": "Prompt 8."},
+            {"id": "j9", "first": "Prompt 9."},
+            {"id": "j10", "first": "Prompt 10."},
+            {"id": "j11", "first": "Prompt 11."},
+            {"id": "j12", "first": "Prompt 12."},
+            {"id": "j13", "first": "Prompt 13."},
+            {"id": "j14", "first": "Prompt 14."}
+          ],
+          "gone": [],
+          "eta": {
+            "j1": "running",
+            "j10": "after #9",
+            "j11": "after #10",
+            "j12": "after #11",
+            "j13": "after #12",
+            "j14": "after #13",
+            "j2": "running",
+            "j3": "after #1",
+            "j4": "after #3",
+            "j5": "after #4",
+            "j6": "after #5",
+            "j7": "after #6",
+            "j8": "15:00",
+            "j9": "after #8"
+          },
+          "sendAt": {"j8": "2026-10-15T09:30:00.0000000Z"},
+          "next": "after #1",
+          "running": 2,
+          "queued": 12,
+          "needsInput": 0,
+          "error": null,
+          "answered": {}
+        },
+        {
+          "sig": "15|639276480210000000",
+          "views": [
+            {"id": "j1", "first": "Prompt 1."},
+            {"id": "j2", "first": "Prompt 2."},
+            {"id": "j3", "first": "Prompt 3."},
+            {"id": "j4", "first": "Prompt 4."},
+            {"id": "j5", "first": "Prompt 5."},
+            {"id": "j6", "first": "Prompt 6."},
+            {"id": "j7", "first": "Prompt 7."},
+            {"id": "j8", "first": "Prompt 8."},
+            {"id": "j9", "first": "Prompt 9."},
+            {"id": "j10", "first": "Prompt 10."},
+            {"id": "j11", "first": "Prompt 11."},
+            {"id": "j12", "first": "Prompt 12."},
+            {"id": "j13", "first": "Prompt 13."},
+            {"id": "j14", "first": "Prompt 14."},
+            {"id": "j20", "first": "Prompt 20."}
+          ],
+          "gone": [],
+          "eta": {
+            "j1": "running",
+            "j10": "15:00",
+            "j11": "15:00",
+            "j12": "after #8",
+            "j13": "15:00",
+            "j14": "15:00",
+            "j2": "running",
+            "j20": "next",
+            "j3": "next",
+            "j4": "next",
+            "j5": "next",
+            "j6": "after #1",
+            "j7": "next",
+            "j8": "15:00",
+            "j9": "15:00"
+          },
+          "sendAt": {
+            "j10": "2026-10-15T09:30:40.0000000Z",
+            "j11": "2026-10-15T09:30:50.0000000Z",
+            "j13": "2026-10-15T09:30:10.0000000Z",
+            "j14": "2026-10-15T09:30:10.0000000Z",
+            "j8": "2026-10-15T09:30:00.0000000Z",
+            "j9": "2026-10-15T09:30:20.0000000Z"
+          },
+          "next": "next",
+          "running": 2,
+          "queued": 13,
+          "needsInput": 0,
+          "error": null,
+          "answered": {}
+        }
+      ]
+    },
+    {
+      "name": "eta: stamps with no zone, Lima",
+      "input": {
+        "zone": "SA Pacific Standard Time",
+        "utcOffsetMinutes": -300,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "do": "pass",
+        "passes": [
+          {
+            "now": "2026-10-15T09:00:00.0000000Z",
+            "jobs": [
+              {"n": 1, "notBefore": "2026-10-15T06:00:00"},
+              {"n": 2, "retryAt": "2026-10-15T08:30:00"},
+              {"n": 3, "notBefore": "2026-10-15T03:00:00"}
+            ]
+          }
+        ]
+      },
+      "expectByEdition": {
+        "Desktop": [
+          {
+            "sig": "3|639276480030000000",
+            "views": [
+              {"id": "j1", "first": "Prompt 1."},
+              {"id": "j2", "first": "Prompt 2."},
+              {"id": "j3", "first": "Prompt 3."}
+            ],
+            "gone": [],
+            "eta": {"j1": "next", "j2": "after #1", "j3": "after #2"},
+            "sendAt": {},
+            "next": "next",
+            "running": 0,
+            "queued": 3,
+            "needsInput": 0,
+            "error": null,
+            "answered": {}
+          }
+        ],
+        "Core": [
+          {
+            "sig": "3|639276480030000000",
+            "views": [
+              {"id": "j1", "first": "Prompt 1."},
+              {"id": "j2", "first": "Prompt 2."},
+              {"id": "j3", "first": "Prompt 3."}
+            ],
+            "gone": [],
+            "eta": {"j1": "06:00", "j2": "08:30 (retry)", "j3": "next"},
+            "sendAt": {"j1": "2026-10-15T11:00:00.0000000Z", "j2": "2026-10-15T13:30:00.0000000Z"},
+            "next": "06:00",
+            "running": 0,
+            "queued": 3,
+            "needsInput": 0,
+            "error": null,
+            "answered": {}
+          }
+        ]
+      }
+    },
+    {
+      "name": "eta: blocks kept a minute, and dropped with nothing queued",
+      "input": {
+        "zone": "India Standard Time",
+        "utcOffsetMinutes": 330,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "do": "pass",
+        "passes": [
+          {
+            "now": "2026-10-15T09:00:00.0000000Z",
+            "watcher": true,
+            "state": {
+              "blocked": {
+                "claude": {"until": "2026-10-15T11:00:00.0000000Z", "type": "five_hour", "source": "probe"}
+              },
+              "outage": {
+                "codex": {
+                  "since": "2026-10-15T08:10:00.0000000Z",
+                  "next": "2026-10-15T09:20:00.0000000Z",
+                  "status": "major_outage"
+                }
+              },
+              "listening": false
+            },
+            "jobs": [{"n": 1}]
+          },
+          {"now": "2026-10-15T09:00:30.0000000Z", "watcher": true, "state": {"listening": false}},
+          {"now": "2026-10-15T09:01:00.0000000Z", "watcher": true},
+          {
+            "now": "2026-10-15T09:01:10.0000000Z",
+            "watcher": true,
+            "state": {
+              "blocked": {
+                "claude": {"until": "2026-10-15T11:00:00.0000000Z", "type": "five_hour", "source": "probe"}
+              },
+              "outage": {
+                "codex": {
+                  "since": "2026-10-15T08:10:00.0000000Z",
+                  "next": "2026-10-15T09:20:00.0000000Z",
+                  "status": "major_outage"
+                }
+              },
+              "listening": false
+            },
+            "jobs": [{"n": 1, "state": "running"}]
+          },
+          {"now": "2026-10-15T09:01:20.0000000Z", "watcher": true, "jobs": [{"n": 1}]}
+        ]
+      },
+      "expect": [
+        {
+          "sig": "1|639276480010000000",
+          "views": [{"id": "j1", "first": "Prompt 1."}],
+          "gone": [],
+          "eta": {"j1": "16:31"},
+          "sendAt": {"j1": "2026-10-15T11:01:00.0000000Z"},
+          "next": "16:31",
+          "running": 0,
+          "queued": 1,
+          "needsInput": 0,
+          "error": null,
+          "answered": {}
+        },
+        {
+          "sig": "1|639276480010000000",
+          "views": [{"id": "j1", "first": "Prompt 1."}],
+          "gone": [],
+          "eta": {"j1": "16:31"},
+          "sendAt": {"j1": "2026-10-15T11:01:00.0000000Z"},
+          "next": "16:31",
+          "running": 0,
+          "queued": 1,
+          "needsInput": 0,
+          "error": null,
+          "answered": {}
+        },
+        {
+          "sig": "1|639276480010000000",
+          "views": [{"id": "j1", "first": "Prompt 1."}],
+          "gone": [],
+          "eta": {"j1": "next"},
+          "sendAt": {},
+          "next": "next",
+          "running": 0,
+          "queued": 1,
+          "needsInput": 0,
+          "error": null,
+          "answered": {}
+        },
+        {
+          "sig": "1|639276480710000000",
+          "views": [{"id": "j1", "first": "Prompt 1."}],
+          "gone": [],
+          "eta": {"j1": "running"},
+          "sendAt": {},
+          "next": null,
+          "running": 1,
+          "queued": 0,
+          "needsInput": 0,
+          "error": null,
+          "answered": {}
+        },
+        {
+          "sig": "1|639276480810000000",
+          "views": [{"id": "j1", "first": "Prompt 1."}],
+          "gone": [],
+          "eta": {"j1": "16:31"},
+          "sendAt": {"j1": "2026-10-15T11:01:00.0000000Z"},
+          "next": "16:31",
+          "running": 0,
+          "queued": 1,
+          "needsInput": 0,
+          "error": null,
+          "answered": {}
+        }
+      ]
+    },
+    {
+      "name": "answered: open chats",
+      "input": {
+        "zone": "India Standard Time",
+        "utcOffsetMinutes": 330,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "do": "pass",
+        "passes": [
+          {
+            "now": "2026-10-15T09:00:00.0000000Z",
+            "jobs": [
+              {
+                "n": 1,
+                "state": "needs-input",
+                "sessionId": "s1",
+                "endedAt": "2026-10-15T08:00:00.0000000Z"
+              },
+              {
+                "n": 2,
+                "state": "needs-input",
+                "sessionId": "s2",
+                "endedAt": "2026-10-15T08:00:00.0000000Z"
+              },
+              {
+                "n": 3,
+                "state": "needs-input",
+                "sessionId": "s3",
+                "endedAt": "2026-10-15T08:00:00.0000000Z",
+                "provider": "codex"
+              },
+              {"n": 4, "state": "needs-input", "endedAt": "2026-10-15T08:00:00.0000000Z"},
+              {
+                "n": 5,
+                "state": "Needs-Input",
+                "sessionId": "S5",
+                "endedAt": "2026-10-15T08:00:00.0000000Z",
+                "provider": "Claude"
+              },
+              {"n": 6, "state": "needs-input", "sessionId": "s6"},
+              {
+                "n": 7,
+                "state": "needs-input",
+                "sessionId": "s7",
+                "endedAt": "2026-10-15T08:00:00.0000000Z"
+              },
+              {"n": 8}
+            ],
+            "texts": {
+              "s1": 1792051200001,
+              "s2": 1792051200000,
+              "s3": 1792054000000,
+              "s5": 1792054000000,
+              "s6": 1792054000000,
+              "s7": 0
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "sig": "8|639276480080000000",
+          "views": [
+            {"id": "j2", "first": "Prompt 2."},
+            {"id": "j3", "first": "Prompt 3."},
+            {"id": "j4", "first": "Prompt 4."},
+            {"id": "j6", "first": "Prompt 6."},
+            {"id": "j7", "first": "Prompt 7."},
+            {"id": "j8", "first": "Prompt 8."}
+          ],
+          "gone": ["j1", "j5"],
+          "eta": {"j8": "next"},
+          "sendAt": {},
+          "next": "next",
+          "running": 0,
+          "queued": 1,
+          "needsInput": 5,
+          "error": null,
+          "answered": {}
+        }
+      ]
+    },
+    {
+      "name": "answered: a transcript read once it moved, then a minute on",
+      "input": {
+        "zone": "India Standard Time",
+        "utcOffsetMinutes": 330,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "do": "pass",
+        "passes": [
+          {
+            "now": "2026-10-15T09:00:00.0000000Z",
+            "jobs": [
+              {
+                "n": 1,
+                "state": "needs-input",
+                "sessionId": "s1",
+                "endedAt": "2026-10-15T08:00:00.0000000Z",
+                "path": "@/t/s1.jsonl"
+              },
+              {"n": 2}
+            ],
+            "files": [
+              {
+                "path": "@/t/s1.jsonl",
+                "lines": [
+                  "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start it\"},\"uuid\":\"u-2026-10-15T07:58:00.000Z\",\"timestamp\":\"2026-10-15T07:58:00.000Z\"}"
+                ],
+                "mtime": "2026-10-15T07:59:00Z"
+              }
+            ]
+          },
+          {
+            "now": "2026-10-15T09:00:10.0000000Z",
+            "files": [
+              {
+                "path": "@/t/s1.jsonl",
+                "lines": [
+                  "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start it\"},\"uuid\":\"u-2026-10-15T07:58:00.000Z\",\"timestamp\":\"2026-10-15T07:58:00.000Z\"}",
+                  "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]},\"timestamp\":\"2026-10-15T08:30:00.000Z\"}"
+                ],
+                "mtime": "2026-10-15T08:30:00Z"
+              }
+            ]
+          },
+          {
+            "now": "2026-10-15T09:00:40.0000000Z",
+            "files": [
+              {
+                "path": "@/t/s1.jsonl",
+                "lines": [
+                  "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start it\"},\"uuid\":\"u-2026-10-15T07:58:00.000Z\",\"timestamp\":\"2026-10-15T07:58:00.000Z\"}",
+                  "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]},\"timestamp\":\"2026-10-15T08:30:00.000Z\"}",
+                  "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"go on\"},\"uuid\":\"u-2026-10-15T08:31:00.000Z\",\"timestamp\":\"2026-10-15T08:31:00.000Z\"}"
+                ],
+                "mtime": "2026-10-15T08:31:00Z"
+              }
+            ]
+          },
+          {"now": "2026-10-15T09:01:10.0000000Z"},
+          {"now": "2026-10-15T09:01:20.0000000Z"}
+        ]
+      },
+      "expect": [
+        {
+          "sig": "2|639276480020000000",
+          "views": [{"id": "j1", "first": "Prompt 1."}, {"id": "j2", "first": "Prompt 2."}],
+          "gone": [],
+          "eta": {"j2": "next"},
+          "sendAt": {},
+          "next": "next",
+          "running": 0,
+          "queued": 1,
+          "needsInput": 1,
+          "error": null,
+          "answered": {}
+        },
+        {
+          "sig": "2|639276480020000000",
+          "views": [{"id": "j1", "first": "Prompt 1."}, {"id": "j2", "first": "Prompt 2."}],
+          "gone": [],
+          "eta": {"j2": "next"},
+          "sendAt": {},
+          "next": "next",
+          "running": 0,
+          "queued": 1,
+          "needsInput": 1,
+          "error": null,
+          "answered": {"j1": {"len": 269, "typedAt": 1792051080000}}
+        },
+        {
+          "sig": "2|639276480020000000",
+          "views": [{"id": "j1", "first": "Prompt 1."}, {"id": "j2", "first": "Prompt 2."}],
+          "gone": [],
+          "eta": {"j2": "next"},
+          "sendAt": {},
+          "next": "next",
+          "running": 0,
+          "queued": 1,
+          "needsInput": 1,
+          "error": null,
+          "answered": {"j1": {"len": 269, "typedAt": 1792051080000}}
+        },
+        {
+          "sig": "2|639276480020000000",
+          "views": [{"id": "j2", "first": "Prompt 2."}],
+          "gone": ["j1"],
+          "eta": {"j2": "next"},
+          "sendAt": {},
+          "next": "next",
+          "running": 0,
+          "queued": 1,
+          "needsInput": 0,
+          "error": null,
+          "answered": {}
+        },
+        {
+          "sig": "2|639276480020000000",
+          "views": [{"id": "j2", "first": "Prompt 2."}],
+          "gone": [],
+          "eta": {"j2": "next"},
+          "sendAt": {},
+          "next": "next",
+          "running": 0,
+          "queued": 1,
+          "needsInput": 0,
+          "error": null,
+          "answered": {}
+        }
+      ]
+    },
+    {
+      "name": "answered: seeded, read again only when due",
+      "input": {
+        "zone": "India Standard Time",
+        "utcOffsetMinutes": 330,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "do": "pass",
+        "passes": [
+          {
+            "now": "2026-10-15T09:00:00.0000000Z",
+            "jobs": [
+              {
+                "n": 1,
+                "state": "needs-input",
+                "sessionId": "s1",
+                "endedAt": "2026-10-15T08:00:00.0000000Z",
+                "path": "@/t/a.jsonl"
+              },
+              {
+                "n": 2,
+                "state": "needs-input",
+                "sessionId": "s2",
+                "endedAt": "2026-10-15T08:00:00.0000000Z",
+                "path": "@/t/b.jsonl"
+              },
+              {
+                "n": 3,
+                "state": "needs-input",
+                "sessionId": "s3",
+                "endedAt": "2026-10-15T08:00:00.0000000Z",
+                "path": "@/t/c.jsonl"
+              },
+              {
+                "n": 4,
+                "state": "needs-input",
+                "sessionId": "s4",
+                "endedAt": "2026-10-15T08:00:00.0000000Z",
+                "path": "@/t/none.jsonl"
+              }
+            ],
+            "files": [
+              {
+                "path": "@/t/a.jsonl",
+                "lines": [
+                  "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start it\"},\"uuid\":\"u-2026-10-15T07:58:00.000Z\",\"timestamp\":\"2026-10-15T07:58:00.000Z\"}"
+                ],
+                "mtime": "2026-10-15T08:40:00Z"
+              },
+              {
+                "path": "@/t/b.jsonl",
+                "lines": [
+                  "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start it\"},\"uuid\":\"u-2026-10-15T07:58:00.000Z\",\"timestamp\":\"2026-10-15T07:58:00.000Z\"}",
+                  "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"later\"},\"uuid\":\"u-2026-10-15T08:40:00.000Z\",\"timestamp\":\"2026-10-15T08:40:00.000Z\"}"
+                ],
+                "mtime": "2026-10-15T08:40:00Z"
+              },
+              {
+                "path": "@/t/c.jsonl",
+                "lines": [
+                  "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start it\"},\"uuid\":\"u-2026-10-15T07:58:00.000Z\",\"timestamp\":\"2026-10-15T07:58:00.000Z\"}"
+                ],
+                "mtime": "2026-10-15T08:40:00Z"
+              }
+            ],
+            "answered": {
+              "j1": {"len": -1, "ageSec": 10, "typedAt": 1792052000000},
+              "j2": {"len": -1, "ageSec": 10, "typedAt": null},
+              "j3": {"len": -1, "ageSec": 100, "typedAt": 1792052000000},
+              "j4": {"len": 5, "ageSec": 100, "typedAt": 1792052000000}
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "sig": "4|639276480040000000",
+          "views": [{"id": "j2", "first": "Prompt 2."}, {"id": "j3", "first": "Prompt 3."}],
+          "gone": ["j1", "j4"],
+          "eta": {},
+          "sendAt": {},
+          "next": null,
+          "running": 0,
+          "queued": 0,
+          "needsInput": 2,
+          "error": null,
+          "answered": {"j2": {"len": -1, "typedAt": null}, "j3": {"len": 138, "typedAt": 1792051080000}}
+        }
+      ]
+    },
+    {
+      "name": "answered: the same length a minute on is not read again",
+      "input": {
+        "zone": "India Standard Time",
+        "utcOffsetMinutes": 330,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "do": "pass",
+        "passes": [
+          {
+            "now": "2026-10-15T09:00:00.0000000Z",
+            "jobs": [
+              {
+                "n": 1,
+                "state": "needs-input",
+                "sessionId": "s1",
+                "endedAt": "2026-10-15T08:00:00.0000000Z",
+                "path": "@/t/a.jsonl"
+              },
+              {
+                "n": 2,
+                "state": "needs-input",
+                "sessionId": "s2",
+                "endedAt": "2026-10-15T08:00:00.0000000Z",
+                "path": "@/t/b.jsonl"
+              }
+            ],
+            "files": [
+              {
+                "path": "@/t/a.jsonl",
+                "lines": [
+                  "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start it\"},\"uuid\":\"u-2026-10-15T07:58:00.000Z\",\"timestamp\":\"2026-10-15T07:58:00.000Z\"}",
+                  "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"later\"},\"uuid\":\"u-2026-10-15T08:40:00.000Z\",\"timestamp\":\"2026-10-15T08:40:00.000Z\"}"
+                ],
+                "mtime": "2026-10-15T08:40:00Z"
+              },
+              {
+                "path": "@/t/b.jsonl",
+                "lines": [
+                  "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start it\"},\"uuid\":\"u-2026-10-15T07:58:00.000Z\",\"timestamp\":\"2026-10-15T07:58:00.000Z\"}",
+                  "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"later\"},\"uuid\":\"u-2026-10-15T08:40:00.000Z\",\"timestamp\":\"2026-10-15T08:40:00.000Z\"}"
+                ],
+                "mtime": "2026-10-15T08:40:00Z"
+              }
+            ],
+            "answered": {
+              "j1": {"len": 273, "ageSec": 100, "typedAt": null},
+              "j2": {"len": 274, "ageSec": 100, "typedAt": null}
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "sig": "2|639276480020000000",
+          "views": [{"id": "j1", "first": "Prompt 1."}],
+          "gone": ["j2"],
+          "eta": {},
+          "sendAt": {},
+          "next": null,
+          "running": 0,
+          "queued": 0,
+          "needsInput": 1,
+          "error": null,
+          "answered": {"j1": {"len": 273, "typedAt": null}}
+        }
+      ]
+    },
+    {
+      "name": "answered: looked up again, requeued meanwhile",
+      "input": {
+        "zone": "India Standard Time",
+        "utcOffsetMinutes": 330,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "do": "pass",
+        "passes": [
+          {
+            "now": "2026-10-15T09:00:00.0000000Z",
+            "jobs": [
+              {
+                "n": 1,
+                "state": "needs-input",
+                "sessionId": "s1",
+                "endedAt": "2026-10-15T08:00:00.0000000Z"
+              }
+            ]
+          },
+          {
+            "now": "2026-10-15T09:00:05.0000000Z",
+            "jobs": [
+              {"n": 1, "sessionId": "s1", "endedAt": "2026-10-15T08:00:00.0000000Z"},
+              {"n": 2, "promptFile": null}
+            ],
+            "texts": {"s1": 1792054000000}
+          }
+        ]
+      },
+      "expect": [
+        {
+          "sig": "1|639276480010000000",
+          "views": [{"id": "j1", "first": "Prompt 1."}],
+          "gone": [],
+          "eta": {},
+          "sendAt": {},
+          "next": null,
+          "running": 0,
+          "queued": 0,
+          "needsInput": 1,
+          "error": null,
+          "answered": {}
+        },
+        {
+          "sig": "2|639276480070000000",
+          "views": [{"id": "j1", "first": "Prompt 1."}, {"id": "j2", "first": ""}],
+          "gone": [],
+          "eta": {"j1": "next", "j2": "after #1"},
+          "sendAt": {},
+          "next": "next",
+          "running": 0,
+          "queued": 2,
+          "needsInput": 0,
+          "error": null,
+          "answered": {}
+        }
+      ]
+    },
+    {
+      "name": "answered: two files with one id",
+      "input": {
+        "zone": "India Standard Time",
+        "utcOffsetMinutes": 330,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "do": "pass",
+        "passes": [
+          {
+            "now": "2026-10-15T09:00:00.0000000Z",
+            "jobs": [
+              {
+                "n": 1,
+                "id": "dup",
+                "state": "needs-input",
+                "sessionId": "s1",
+                "endedAt": "2026-10-15T08:00:00.0000000Z"
+              },
+              {
+                "n": 2,
+                "id": "DUP",
+                "state": "queued",
+                "sessionId": "s1",
+                "endedAt": "2026-10-15T08:00:00.0000000Z"
+              }
+            ],
+            "texts": {"s1": 1792054000000}
+          }
+        ]
+      },
+      "expect": [
+        {
+          "sig": "2|639276480020000000",
+          "views": [{"id": "dup", "first": "Prompt 1."}, {"id": "DUP", "first": "Prompt 2."}],
+          "gone": [],
+          "eta": {"DUP": "next"},
+          "sendAt": {},
+          "next": "next",
+          "running": 0,
+          "queued": 1,
+          "needsInput": 1,
+          "error": null,
+          "answered": {}
+        }
+      ]
+    },
+    {
+      "name": "answered: an end with no zone, Lima",
+      "input": {
+        "zone": "SA Pacific Standard Time",
+        "utcOffsetMinutes": -300,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "do": "pass",
+        "passes": [
+          {
+            "now": "2026-10-15T09:00:00.0000000Z",
+            "jobs": [{"n": 1, "state": "needs-input", "sessionId": "s1", "endedAt": "2026-10-15T05:00:00"}],
+            "texts": {"s1": 1792053000000}
+          }
+        ]
+      },
+      "expectByEdition": {
+        "Desktop": [
+          {
+            "sig": "1|639276480010000000",
+            "views": [],
+            "gone": ["j1"],
+            "eta": {},
+            "sendAt": {},
+            "next": null,
+            "running": 0,
+            "queued": 0,
+            "needsInput": 0,
+            "error": null,
+            "answered": {}
+          }
+        ],
+        "Core": [
+          {
+            "sig": "1|639276480010000000",
+            "views": [{"id": "j1", "first": "Prompt 1."}],
+            "gone": [],
+            "eta": {},
+            "sendAt": {},
+            "next": null,
+            "running": 0,
+            "queued": 0,
+            "needsInput": 1,
+            "error": null,
+            "answered": {}
+          }
+        ]
+      }
+    },
+    {
+      "name": "Test-ChatqJobAnswered: after",
+      "input": {
+        "zone": "India Standard Time",
+        "utcOffsetMinutes": 330,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "do": "answered",
+        "job": {"id": "j1", "state": "needs-input", "endedAt": "2026-10-15T08:00:00.0000000Z"},
+        "typedAt": 1792051200001
+      },
+      "expect": true
+    },
+    {
+      "name": "Test-ChatqJobAnswered: equal",
+      "input": {
+        "zone": "India Standard Time",
+        "utcOffsetMinutes": 330,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "do": "answered",
+        "job": {"id": "j1", "state": "needs-input", "endedAt": "2026-10-15T08:00:00.0000000Z"},
+        "typedAt": 1792051200000
+      },
+      "expect": false
+    },
+    {
+      "name": "Test-ChatqJobAnswered: zero",
+      "input": {
+        "zone": "India Standard Time",
+        "utcOffsetMinutes": 330,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "do": "answered",
+        "job": {"id": "j1", "state": "needs-input", "endedAt": "2026-10-15T08:00:00.0000000Z"},
+        "typedAt": 0
+      },
+      "expect": false
+    },
+    {
+      "name": "Test-ChatqJobAnswered: none",
+      "input": {
+        "zone": "India Standard Time",
+        "utcOffsetMinutes": 330,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "do": "answered",
+        "job": {"id": "j1", "state": "needs-input", "endedAt": "2026-10-15T08:00:00.0000000Z"},
+        "typedAt": null
+      },
+      "expect": false
+    },
+    {
+      "name": "Test-ChatqJobAnswered: upper case",
+      "input": {
+        "zone": "India Standard Time",
+        "utcOffsetMinutes": 330,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "do": "answered",
+        "job": {"id": "j1", "state": "NEEDS-INPUT", "endedAt": "2026-10-15T08:00:00.0000000Z"},
+        "typedAt": 1792054000000
+      },
+      "expect": true
+    },
+    {
+      "name": "Test-ChatqJobAnswered: queued",
+      "input": {
+        "zone": "India Standard Time",
+        "utcOffsetMinutes": 330,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "do": "answered",
+        "job": {"id": "j1", "state": "queued", "endedAt": "2026-10-15T08:00:00.0000000Z"},
+        "typedAt": 1792054000000
+      },
+      "expect": false
+    },
+    {
+      "name": "Test-ChatqJobAnswered: no end",
+      "input": {
+        "zone": "India Standard Time",
+        "utcOffsetMinutes": 330,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "do": "answered",
+        "job": {"id": "j1", "state": "needs-input"},
+        "typedAt": 1792054000000
+      },
+      "expect": false
+    },
+    {
+      "name": "Test-ChatqJobAnswered: bad end",
+      "input": {
+        "zone": "India Standard Time",
+        "utcOffsetMinutes": 330,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "do": "answered",
+        "job": {"id": "j1", "state": "needs-input", "endedAt": "soon"},
+        "typedAt": 1792054000000
+      },
+      "expect": false
+    },
+    {
+      "name": "Test-ChatqJobAnswered: offset end",
+      "input": {
+        "zone": "India Standard Time",
+        "utcOffsetMinutes": 330,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "do": "answered",
+        "job": {"id": "j1", "state": "needs-input", "endedAt": "2026-10-15T13:30:00+05:30"},
+        "typedAt": 1792051200001
+      },
+      "expect": true
+    },
+    {
+      "name": "Test-ChatqJobAnswered: no zone, Lima",
+      "input": {
+        "zone": "SA Pacific Standard Time",
+        "utcOffsetMinutes": -300,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "do": "answered",
+        "job": {"id": "j1", "state": "needs-input", "endedAt": "2026-10-15T05:00:00"},
+        "typedAt": 1792053000000
+      },
+      "expectByEdition": {"Desktop": true, "Core": false}
+    },
+    {
+      "name": "blocks: the watcher's own view",
+      "input": {
+        "zone": "India Standard Time",
+        "utcOffsetMinutes": 330,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "do": "blocks",
+        "watcher": true,
+        "state": {
+          "blocked": {
+            "claude": {"until": "2026-10-15T11:00:00.0000000Z", "type": "five_hour", "source": "probe"},
+            "codex|ci": {"until": "2026-10-15T08:00:00.0000000Z", "type": "weekly", "source": "probe"}
+          },
+          "outage": {
+            "claude|work": {
+              "since": "2026-10-15T08:10:00.0000000Z",
+              "next": "2026-10-15T09:20:00.0000000Z",
+              "status": "major_outage"
+            },
+            "codex": {"status": "x"}
+          }
+        }
+      },
+      "expect": {
+        "claude": {
+          "until": "2026-10-15T11:00:00.0000000Z",
+          "type": "five_hour",
+          "source": "probe",
+          "status": null,
+          "since": null
+        },
+        "claude|work": {
+          "until": "2026-10-15T09:20:00.0000000Z",
+          "type": "overloaded",
+          "source": "status.claude.com",
+          "status": "major_outage",
+          "since": "2026-10-15T08:10:00.0000000Z"
+        },
+        "codex": {"until": null, "type": "overloaded", "source": "backoff", "status": "x", "since": null}
+      }
+    },
+    {
+      "name": "blocks: a listening watcher is scanned",
+      "input": {
+        "zone": "India Standard Time",
+        "utcOffsetMinutes": 330,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "do": "blocks",
+        "watcher": true,
+        "state": {
+          "listening": true,
+          "blocked": {
+            "claude": {"until": "2026-10-15T11:00:00.0000000Z", "type": "five_hour", "source": "probe"}
+          }
+        },
+        "files": [
+          {
+            "path": "@/home/.claude/projects/p1/a.jsonl",
+            "mtime": "2026-10-15T08:00:00Z",
+            "lines": [
+              "{\"type\":\"system\",\"subtype\":\"api_error\",\"error\":{\"quotaLimits\":{\"status\":\"rejected\",\"resetsAt\":1792069200,\"rateLimitType\":\"opus\"}},\"timestamp\":\"2026-10-15T08:00:00.000Z\"}",
+              "{\"type\":\"system\",\"subtype\":\"api_error\",\"error\":{\"quotaLimits\":{\"status\":\"allowed\",\"resetsAt\":1792069200,\"rateLimitType\":\"five_hour\"}},\"timestamp\":\"2026-10-15T08:00:00.000Z\"}",
+              "{\"type\":\"system\",\"subtype\":\"api_error\",\"error\":{\"quotaLimits\":{\"status\":\"rejected\",\"resetsAt\":1792051200,\"rateLimitType\":\"five_hour\"}},\"timestamp\":\"2026-10-15T08:00:00.000Z\"}",
+              "{\"type\":\"system\",\"subtype\":\"api_error\",\"error\":{\"quotaLimits\":{\"status\":\"rejected\",\"resetsAt\":1792062000,\"rateLimitType\":\"five_hour\"}},\"timestamp\":\"2026-10-15T08:00:00.000Z\"}",
+              "{\"type\":\"system\",\"subtype\":\"api_error\",\"error\":{\"quotaLimits\":{\"status\":\"rejected\",\"resetsAt\":1792062600}},\"timestamp\":\"2026-10-15T08:00:00.000Z\"}"
+            ]
+          },
+          {
+            "path": "@/home/.claude/projects/p1/old.jsonl",
+            "mtime": "2026-10-07T08:00:00Z",
+            "lines": [
+              "{\"type\":\"system\",\"subtype\":\"api_error\",\"error\":{\"quotaLimits\":{\"status\":\"rejected\",\"resetsAt\":1792069200,\"rateLimitType\":\"weekly\"}},\"timestamp\":\"2026-10-15T08:00:00.000Z\"}"
+            ]
+          },
+          {
+            "path": "@/home/.claude/projects/p1/a/subagents/w/s.jsonl",
+            "mtime": "2026-10-15T08:30:00Z",
+            "lines": [
+              "{\"type\":\"system\",\"subtype\":\"api_error\",\"error\":{\"quotaLimits\":{\"status\":\"REJECTED\",\"resetsAt\":1792065600,\"rateLimitType\":\"Seven_Day\"}},\"timestamp\":\"2026-10-15T08:00:00.000Z\"}"
+            ]
+          },
+          {
+            "path": "@/home/.claude/projects/p1/a/subagents/s-old.jsonl",
+            "mtime": "2026-10-15T02:30:00Z",
+            "lines": [
+              "{\"type\":\"system\",\"subtype\":\"api_error\",\"error\":{\"quotaLimits\":{\"status\":\"rejected\",\"resetsAt\":1792069200,\"rateLimitType\":\"weekly\"}},\"timestamp\":\"2026-10-15T08:00:00.000Z\"}"
+            ]
+          },
+          {
+            "path": "@/home/.claude/projects/p1/b.txt",
+            "mtime": "2026-10-15T08:00:00Z",
+            "lines": [
+              "{\"type\":\"system\",\"subtype\":\"api_error\",\"error\":{\"quotaLimits\":{\"status\":\"rejected\",\"resetsAt\":1792069200,\"rateLimitType\":\"weekly\"}},\"timestamp\":\"2026-10-15T08:00:00.000Z\"}"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "claude": {
+          "until": "2026-10-15T12:00:00.0000000Z",
+          "type": "Seven_Day",
+          "source": "transcript",
+          "status": null,
+          "since": null
+        }
+      }
+    },
+    {
+      "name": "blocks: Claude transcripts",
+      "input": {
+        "zone": "India Standard Time",
+        "utcOffsetMinutes": 330,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "do": "blocks",
+        "watcher": false,
+        "files": [
+          {
+            "path": "@/home/.claude/projects/p1/a.jsonl",
+            "mtime": "2026-10-15T08:00:00Z",
+            "lines": [
+              "{\"type\":\"system\",\"subtype\":\"api_error\",\"error\":{\"quotaLimits\":{\"status\":\"rejected\",\"resetsAt\":1792069200,\"rateLimitType\":\"opus\"}},\"timestamp\":\"2026-10-15T08:00:00.000Z\"}",
+              "{\"type\":\"system\",\"subtype\":\"api_error\",\"error\":{\"quotaLimits\":{\"status\":\"allowed\",\"resetsAt\":1792069200,\"rateLimitType\":\"five_hour\"}},\"timestamp\":\"2026-10-15T08:00:00.000Z\"}",
+              "{\"type\":\"system\",\"subtype\":\"api_error\",\"error\":{\"quotaLimits\":{\"status\":\"rejected\",\"resetsAt\":1792051200,\"rateLimitType\":\"five_hour\"}},\"timestamp\":\"2026-10-15T08:00:00.000Z\"}",
+              "{\"type\":\"system\",\"subtype\":\"api_error\",\"error\":{\"quotaLimits\":{\"status\":\"rejected\",\"resetsAt\":1792062000,\"rateLimitType\":\"five_hour\"}},\"timestamp\":\"2026-10-15T08:00:00.000Z\"}",
+              "{\"type\":\"system\",\"subtype\":\"api_error\",\"error\":{\"quotaLimits\":{\"status\":\"rejected\",\"resetsAt\":1792062600}},\"timestamp\":\"2026-10-15T08:00:00.000Z\"}"
+            ]
+          },
+          {
+            "path": "@/home/.claude/projects/p1/old.jsonl",
+            "mtime": "2026-10-07T08:00:00Z",
+            "lines": [
+              "{\"type\":\"system\",\"subtype\":\"api_error\",\"error\":{\"quotaLimits\":{\"status\":\"rejected\",\"resetsAt\":1792069200,\"rateLimitType\":\"weekly\"}},\"timestamp\":\"2026-10-15T08:00:00.000Z\"}"
+            ]
+          },
+          {
+            "path": "@/home/.claude/projects/p1/a/subagents/w/s.jsonl",
+            "mtime": "2026-10-15T08:30:00Z",
+            "lines": [
+              "{\"type\":\"system\",\"subtype\":\"api_error\",\"error\":{\"quotaLimits\":{\"status\":\"REJECTED\",\"resetsAt\":1792065600,\"rateLimitType\":\"Seven_Day\"}},\"timestamp\":\"2026-10-15T08:00:00.000Z\"}"
+            ]
+          },
+          {
+            "path": "@/home/.claude/projects/p1/a/subagents/s-old.jsonl",
+            "mtime": "2026-10-15T02:30:00Z",
+            "lines": [
+              "{\"type\":\"system\",\"subtype\":\"api_error\",\"error\":{\"quotaLimits\":{\"status\":\"rejected\",\"resetsAt\":1792069200,\"rateLimitType\":\"weekly\"}},\"timestamp\":\"2026-10-15T08:00:00.000Z\"}"
+            ]
+          },
+          {
+            "path": "@/home/.claude/projects/p1/b.txt",
+            "mtime": "2026-10-15T08:00:00Z",
+            "lines": [
+              "{\"type\":\"system\",\"subtype\":\"api_error\",\"error\":{\"quotaLimits\":{\"status\":\"rejected\",\"resetsAt\":1792069200,\"rateLimitType\":\"weekly\"}},\"timestamp\":\"2026-10-15T08:00:00.000Z\"}"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "claude": {
+          "until": "2026-10-15T12:00:00.0000000Z",
+          "type": "Seven_Day",
+          "source": "transcript",
+          "status": null,
+          "since": null
+        }
+      }
+    },
+    {
+      "name": "blocks: a reset in a fraction of a second",
+      "input": {
+        "zone": "India Standard Time",
+        "utcOffsetMinutes": 330,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "do": "blocks",
+        "files": [
+          {
+            "path": "@/home/.claude/projects/p1/a.jsonl",
+            "mtime": "2026-10-15T08:00:00Z",
+            "lines": [
+              "{\"type\":\"system\",\"subtype\":\"api_error\",\"error\":{\"quotaLimits\":{\"status\":\"rejected\",\"resetsAt\":1792062001.5,\"rateLimitType\":\"five_hour\"}},\"timestamp\":\"2026-10-15T08:00:00.000Z\"}",
+              "{\"type\":\"system\",\"subtype\":\"api_error\",\"error\":{\"quotaLimits\":{\"status\":\"rejected\",\"resetsAt\":1792062000.5,\"rateLimitType\":\"five_hour\"}},\"timestamp\":\"2026-10-15T08:00:00.000Z\"}"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "claude": {
+          "until": "2026-10-15T11:00:02.0000000Z",
+          "type": "five_hour",
+          "source": "transcript",
+          "status": null,
+          "since": null
+        }
+      }
+    },
+    {
+      "name": "blocks: the usage cache, later than the transcripts",
+      "input": {
+        "zone": "India Standard Time",
+        "utcOffsetMinutes": 330,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "do": "blocks",
+        "files": [
+          {
+            "path": "@/home/.claude/projects/p1/a.jsonl",
+            "mtime": "2026-10-15T08:00:00Z",
+            "lines": [
+              "{\"type\":\"system\",\"subtype\":\"api_error\",\"error\":{\"quotaLimits\":{\"status\":\"rejected\",\"resetsAt\":1792069200,\"rateLimitType\":\"opus\"}},\"timestamp\":\"2026-10-15T08:00:00.000Z\"}",
+              "{\"type\":\"system\",\"subtype\":\"api_error\",\"error\":{\"quotaLimits\":{\"status\":\"allowed\",\"resetsAt\":1792069200,\"rateLimitType\":\"five_hour\"}},\"timestamp\":\"2026-10-15T08:00:00.000Z\"}",
+              "{\"type\":\"system\",\"subtype\":\"api_error\",\"error\":{\"quotaLimits\":{\"status\":\"rejected\",\"resetsAt\":1792051200,\"rateLimitType\":\"five_hour\"}},\"timestamp\":\"2026-10-15T08:00:00.000Z\"}",
+              "{\"type\":\"system\",\"subtype\":\"api_error\",\"error\":{\"quotaLimits\":{\"status\":\"rejected\",\"resetsAt\":1792062000,\"rateLimitType\":\"five_hour\"}},\"timestamp\":\"2026-10-15T08:00:00.000Z\"}",
+              "{\"type\":\"system\",\"subtype\":\"api_error\",\"error\":{\"quotaLimits\":{\"status\":\"rejected\",\"resetsAt\":1792062600}},\"timestamp\":\"2026-10-15T08:00:00.000Z\"}"
+            ]
+          },
+          {
+            "path": "@/home/.claude/projects/p1/old.jsonl",
+            "mtime": "2026-10-07T08:00:00Z",
+            "lines": [
+              "{\"type\":\"system\",\"subtype\":\"api_error\",\"error\":{\"quotaLimits\":{\"status\":\"rejected\",\"resetsAt\":1792069200,\"rateLimitType\":\"weekly\"}},\"timestamp\":\"2026-10-15T08:00:00.000Z\"}"
+            ]
+          },
+          {
+            "path": "@/home/.claude/projects/p1/a/subagents/w/s.jsonl",
+            "mtime": "2026-10-15T08:30:00Z",
+            "lines": [
+              "{\"type\":\"system\",\"subtype\":\"api_error\",\"error\":{\"quotaLimits\":{\"status\":\"REJECTED\",\"resetsAt\":1792065600,\"rateLimitType\":\"Seven_Day\"}},\"timestamp\":\"2026-10-15T08:00:00.000Z\"}"
+            ]
+          },
+          {
+            "path": "@/home/.claude/projects/p1/a/subagents/s-old.jsonl",
+            "mtime": "2026-10-15T02:30:00Z",
+            "lines": [
+              "{\"type\":\"system\",\"subtype\":\"api_error\",\"error\":{\"quotaLimits\":{\"status\":\"rejected\",\"resetsAt\":1792069200,\"rateLimitType\":\"weekly\"}},\"timestamp\":\"2026-10-15T08:00:00.000Z\"}"
+            ]
+          },
+          {
+            "path": "@/home/.claude/projects/p1/b.txt",
+            "mtime": "2026-10-15T08:00:00Z",
+            "lines": [
+              "{\"type\":\"system\",\"subtype\":\"api_error\",\"error\":{\"quotaLimits\":{\"status\":\"rejected\",\"resetsAt\":1792069200,\"rateLimitType\":\"weekly\"}},\"timestamp\":\"2026-10-15T08:00:00.000Z\"}"
+            ]
+          },
+          {
+            "path": "@/home/.claude.json",
+            "mtime": "2026-10-15T08:00:00Z",
+            "lines": [
+              "{\"numStartups\":3,\"cachedUsageUtilization\":{\"fetchedAtMs\":1792051200000,\"utilization\":{\"limits\":[{\"kind\":\"five_hour\",\"percent\":100,\"resets_at\":\"2026-10-15T12:59:59.855Z\"},{\"kind\":\"opus\",\"percent\":100,\"resets_at\":\"2026-10-15T15:00:00Z\"},{\"percent\":100,\"resets_at\":\"2026-10-15T16:00:00Z\",\"scope\":\"model\"},{\"kind\":\"weekly\",\"percent\":99.5,\"resets_at\":\"2026-10-15T17:00:00Z\"},{\"kind\":\"seven_day\",\"percent\":100,\"resets_at\":\"2026-10-23T09:00:00Z\"},{\"kind\":\"weekly\",\"percent\":\"100\",\"resets_at\":\"2026-10-15T08:00:00Z\"}]}},\"other\":{\"a\":\"}\"}}"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "claude": {
+          "until": "2026-10-15T13:00:00.0000000Z",
+          "type": "five_hour",
+          "source": "usage cache",
+          "status": null,
+          "since": null
+        }
+      }
+    },
+    {
+      "name": "blocks: the usage cache with none full",
+      "input": {
+        "zone": "India Standard Time",
+        "utcOffsetMinutes": 330,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "do": "blocks",
+        "files": [
+          {
+            "path": "@/home/.claude.json",
+            "mtime": "2026-10-15T08:00:00Z",
+            "lines": [
+              "{\"cachedUsageUtilization\":{\"fetchedAtMs\":1792051200000,\"utilization\":{\"limits\":{\"kind\":\"five_hour\",\"percent\":50,\"resets_at\":\"2026-10-15T12:00:00Z\"}}}}"
+            ]
+          }
+        ]
+      },
+      "expect": {}
+    },
+    {
+      "name": "blocks: a Codex rollout",
+      "input": {
+        "zone": "India Standard Time",
+        "utcOffsetMinutes": 330,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "do": "blocks",
+        "files": [
+          {
+            "path": "@/home/.codex/sessions/2026/10/15/r1.jsonl",
+            "mtime": "2026-10-15T08:50:00Z",
+            "lines": [
+              "{\"timestamp\":\"2026-10-15T08:40:00.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"token_count\",\"rate_limits\": {\"primary\":{\"used_percent\":100,\"window_minutes\":300,\"resets_at\":1792069200}}}}",
+              "{\"timestamp\":\"2026-10-15T08:40:00.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"token_count\",\"rate_limits\": {\"primary\":{\"used_percent\":100.0,\"window_minutes\":300,\"resets_at\":1792062000},\"secondary\":{\"used_percent\":100,\"window_minutes\":10080,\"resets_at\":1792141200}}}}",
+              "{\"timestamp\":\"2026-10-15T08:41:00.000Z\",\"payload\":{\"rate_limits\":{\"primary\":{\"used_percent\":100,"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "codex": {
+          "until": "2026-10-16T09:00:00.0000000Z",
+          "type": "weekly",
+          "source": "rollout",
+          "status": null,
+          "since": null
+        }
+      }
+    },
+    {
+      "name": "blocks: a Codex snapshot with no window stops the walk",
+      "input": {
+        "zone": "India Standard Time",
+        "utcOffsetMinutes": 330,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "do": "blocks",
+        "files": [
+          {
+            "path": "@/home/.codex/sessions/2026/10/15/r1.jsonl",
+            "mtime": "2026-10-15T08:50:00Z",
+            "lines": [
+              "{\"timestamp\":\"2026-10-15T08:40:00.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"token_count\",\"rate_limits\": {\"primary\":{\"used_percent\":100.0,\"window_minutes\":300,\"resets_at\":1792062000},\"secondary\":{\"used_percent\":100,\"window_minutes\":10080,\"resets_at\":1792141200}}}}"
+            ]
+          },
+          {
+            "path": "@/home/.codex/sessions/2026/10/15/r2.jsonl",
+            "mtime": "2026-10-15T08:55:00Z",
+            "lines": [
+              "{\"timestamp\":\"2026-10-15T08:40:00.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"token_count\",\"rate_limits\": {\"primary\":null,\"secondary\":{\"window_minutes\":300}}}}"
+            ]
+          }
+        ]
+      },
+      "expect": {}
+    },
+    {
+      "name": "blocks: Codex windows by length and by place",
+      "input": {
+        "zone": "India Standard Time",
+        "utcOffsetMinutes": 330,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "do": "blocks",
+        "files": [
+          {
+            "path": "@/home/.codex/sessions/2026/10/15/r1.jsonl",
+            "mtime": "2026-10-15T08:50:00Z",
+            "lines": [
+              "{\"timestamp\":\"2026-10-15T08:40:00.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"token_count\",\"rate_limits\": {\"primary\":{\"usedPercent\":100,\"windowDurationMins\":43200,\"resetsAt\":1792141200},\"secondary\":{\"used_percent\":120,\"resets_at\":1792065600}}}}"
+            ]
+          },
+          {
+            "path": "@/home/.codex/sessions/2026/10/15/r0.jsonl",
+            "mtime": "2026-10-15T08:00:00Z",
+            "lines": [
+              "{\"timestamp\":\"2026-10-15T08:40:00.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"token_count\",\"rate_limits\": {\"primary\":{\"used_percent\":100.0,\"window_minutes\":300,\"resets_at\":1792062000},\"secondary\":{\"used_percent\":100,\"window_minutes\":10080,\"resets_at\":1792141200}}}}"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "codex": {
+          "until": "2026-10-16T09:00:00.0000000Z",
+          "type": "monthly",
+          "source": "rollout",
+          "status": null,
+          "since": null
+        }
+      }
+    },
+    {
+      "name": "blocks: Codex secondary by place, a window not full",
+      "input": {
+        "zone": "India Standard Time",
+        "utcOffsetMinutes": 330,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "do": "blocks",
+        "files": [
+          {
+            "path": "@/home/.codex/sessions/2026/10/15/r1.jsonl",
+            "mtime": "2026-10-15T08:50:00Z",
+            "lines": [
+              "{\"timestamp\":\"2026-10-15T08:40:00.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"token_count\",\"rate_limits\": {\"primary\":{\"used_percent\":99,\"resets_at\":1792141200},\"secondary\":{\"used_percent\":100,\"resets_at\":1792065600}}}}"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "codex": {
+          "until": "2026-10-15T12:00:00.0000000Z",
+          "type": "weekly",
+          "source": "rollout",
+          "status": null,
+          "since": null
+        }
+      }
+    },
+    {
+      "name": "blocks: the lanes of queued jobs",
+      "input": {
+        "zone": "India Standard Time",
+        "utcOffsetMinutes": 330,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "do": "blocks",
+        "jobs": [
+          {"n": 1, "home": "@/work"},
+          {"n": 2, "provider": "codex", "home": "@/cx"},
+          {"n": 3, "state": "done", "home": "@/other"},
+          {"n": 4, "state": "QUEUED", "provider": "copilot", "home": "@/cp"},
+          {"n": 5, "home": ""}
+        ],
+        "files": [
+          {
+            "path": "@/work/projects/x/a.jsonl",
+            "mtime": "2026-10-15T08:00:00Z",
+            "lines": [
+              "{\"type\":\"system\",\"subtype\":\"api_error\",\"error\":{\"quotaLimits\":{\"status\":\"rejected\",\"resetsAt\":1792062000,\"rateLimitType\":\"five_hour\"}},\"timestamp\":\"2026-10-15T08:00:00.000Z\"}"
+            ]
+          },
+          {
+            "path": "@/other/projects/x/a.jsonl",
+            "mtime": "2026-10-15T08:00:00Z",
+            "lines": [
+              "{\"type\":\"system\",\"subtype\":\"api_error\",\"error\":{\"quotaLimits\":{\"status\":\"rejected\",\"resetsAt\":1792062000,\"rateLimitType\":\"five_hour\"}},\"timestamp\":\"2026-10-15T08:00:00.000Z\"}"
+            ]
+          },
+          {
+            "path": "@/cp/projects/y/b.jsonl",
+            "mtime": "2026-10-15T08:00:00Z",
+            "lines": [
+              "{\"type\":\"system\",\"subtype\":\"api_error\",\"error\":{\"quotaLimits\":{\"status\":\"rejected\",\"resetsAt\":1792065600,\"rateLimitType\":\"weekly\"}},\"timestamp\":\"2026-10-15T08:00:00.000Z\"}"
+            ]
+          },
+          {
+            "path": "@/cx/sessions/r.jsonl",
+            "mtime": "2026-10-15T08:00:00Z",
+            "lines": [
+              "{\"timestamp\":\"2026-10-15T08:40:00.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"token_count\",\"rate_limits\": {\"primary\":{\"used_percent\":100.0,\"window_minutes\":300,\"resets_at\":1792062000},\"secondary\":{\"used_percent\":100,\"window_minutes\":10080,\"resets_at\":1792141200}}}}"
+            ]
+          },
+          {
+            "path": "@/home/.claude/projects/z/c.jsonl",
+            "mtime": "2026-10-15T08:00:00Z",
+            "lines": [
+              "{\"type\":\"system\",\"subtype\":\"api_error\",\"error\":{\"quotaLimits\":{\"status\":\"rejected\",\"resetsAt\":1792069200,\"rateLimitType\":\"session\"}},\"timestamp\":\"2026-10-15T08:00:00.000Z\"}"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "claude": {
+          "until": "2026-10-15T13:00:00.0000000Z",
+          "type": "session",
+          "source": "transcript",
+          "status": null,
+          "since": null
+        },
+        "claude|@\\work": {
+          "until": "2026-10-15T11:00:00.0000000Z",
+          "type": "five_hour",
+          "source": "transcript",
+          "status": null,
+          "since": null
+        },
+        "codex|@\\cx": {
+          "until": "2026-10-16T09:00:00.0000000Z",
+          "type": "weekly",
+          "source": "rollout",
+          "status": null,
+          "since": null
+        },
+        "copilot|@\\cp": {
+          "until": "2026-10-15T12:00:00.0000000Z",
+          "type": "weekly",
+          "source": "transcript",
+          "status": null,
+          "since": null
+        }
+      }
+    }
+  ]
+}

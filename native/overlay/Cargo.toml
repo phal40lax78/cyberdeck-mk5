@@ -1,0 +1,204 @@
+# The overlay's UI in Slint, M9 (native/SPEC.md 8). A workspace of its
+# own, apart from chatqd's (native/Cargo.toml), so M3's Cargo.lock and
+# deny.toml stay untouched; it only reads chatq-core by path. Built with
+# --manifest-path, --config native/.cargo/config.toml and a --target-dir
+# outside the repo, so VS Code's file watcher never sees target/.
+# Started from the M9 spike (native/spikes/overlay, TESTING.md S58).
+# The version is the loader's $script:ChatVersion, bumped with it every
+# release: build.rs refuses to build when they differ.
+[package]
+name = "chatq-overlay"
+version = "1.6.46"
+edition = "2024"
+publish = false
+
+[workspace]
+members = [".", "collect"]
+
+# watcher: the exe is chatqd too (main.rs). Chat Manager's package carries no
+# watcher, so its builds pass --no-default-features --features panel-only.
+# panel-only: the compact chat-manager.vsix's panel
+# (tools/make-chat-manager.js): Panel view alone - the state always
+# disguised, Character view's menu items, its chord and the Skin menu gone.
+[features]
+default = ["watcher"]
+watcher = ["dep:chatqd"]
+panel-only = []
+# console-spike: the dev-only `--console-spike` window (console_spike.rs,
+# docs/console-slint-spec.md 6), never in a shipped build. The clipboard's
+# formats it read (Win32_System_DataExchange, Win32_System_Ole) are the
+# console's own now (console/sys.rs), so the feature adds nothing to them.
+console-spike = ["windows/Win32_System_DataExchange", "windows/Win32_System_Ole"]
+
+[dependencies]
+# the desk device's link seal (src/device/seal.rs, docs/desk-device-spec.md 11
+# item 2): AES-256-CBC with PKCS7, as chatq-send's seal.rs does it. Versions
+# are native/Cargo.toml's, copied by hand (this workspace has its own lock), and
+# cbc takes `alloc` as chatq-send turns it on.
+aes = "0.9.4"
+cbc = { version = "0.2.1", features = ["alloc"] }
+chatq-core = { path = "../crates/chatq-core" }
+# the watcher, which this exe is when it is started as chatqd.exe (main.rs)
+chatqd = { path = "../crates/chatqd", optional = true }
+chatq-overlay-collect = { path = "collect" }
+# chatq-core's own (native/Cargo.toml), for the wall clock the panel's
+# words are said in (clock.rs)
+chrono = { version = "0.4.45", default-features = false, features = ["clock", "std"] }
+# a skin pack's .zip read and written (packzip.rs): png's own, nothing new built
+crc32fast = "=1.5.2"
+flate2 = "=1.1.10"
+global-hotkey = "0.9.0"
+# the link's IVs and nonces (src/device/seal.rs), as chatq-send gets its own
+getrandom = "0.4.3"
+# Slint's own (through image and tiny-skia): a skin's atlases decoded, the
+# tray's still among them (anim.rs, trayicon.rs), and the golden renders
+# written and read (scene.rs)
+png = "=0.18.1"
+# chatq-core's own (native/Cargo.toml): a skin's moodmap regexes (mood.rs)
+regex = "1.13.1"
+# preserve_order: the setup manifest's keys go out in the spec's order
+# (maint/setup/export.rs), whatever the other crates enable
+serde_json = { version = "1.0.154", features = ["preserve_order"] }
+# Slint's own (through its text stack): letters' outlines, for the texts
+# the visor shears (glyphs.rs)
+skrifa = "=0.44.0"
+# unstable-winit-030: the attributes hook and the winit window (for its HWND).
+# unstable-fontique-011: the Han fallback list (main.rs, han_fallbacks).
+# software-renderer-path: the panel's marks, clocks and glyphs are paths.
+slint = { version = "=1.18.1", default-features = false, features = ["std", "compat-1-2", "backend-winit", "renderer-software", "unstable-winit-030", "unstable-fontique-011", "software-renderer-path"] }
+tray-icon = "0.26.1"
+# the link key and the keys derived from it, zeroed on drop (src/device/seal.rs);
+# chatq-core's own, already in this lock
+zeroize = "1.9.1"
+
+[target.'cfg(windows)'.dependencies]
+# the windows crate's own: the type of its async calls (src/device/ble.rs)
+windows-future = "0.3.2"
+windows = { version = "0.62.2", features = [
+    # the desk device over Bluetooth (src/device/ble.rs)
+    "Devices_Bluetooth",
+    "Devices_Bluetooth_Advertisement",
+    "Devices_Bluetooth_GenericAttributeProfile",
+    "Devices_Enumeration",
+    "Foundation",
+    "Foundation_Collections",
+    "Storage_Streams",
+    # the desk device's serial port (src/device/usb.rs)
+    "Win32_Devices_Communication",
+    "Win32_Graphics_Dwm",
+    "Win32_Graphics_Gdi",
+    # the desk device's frames encoded as JPEGs, through WIC (src/device/pack.rs),
+    # with the two features its encoder options need
+    "Win32_Graphics_Imaging",
+    "Win32_System_Com_StructuredStorage",
+    "Win32_System_Variant",
+    "Win32_Security",
+    "Win32_System_Diagnostics_ToolHelp",
+    "Win32_System_Com",
+    # the console a chat runs in, and Windows Terminal's tabs (src/terminal.rs)
+    "Win32_System_Console",
+    "Win32_System_DataExchange",
+    # the phone window's helpers a close stops (phone/ops.rs, KillJob)
+    "Win32_System_JobObjects",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Memory",
+    "Win32_System_Ole",
+    "Win32_System_ProcessStatus",
+    "Win32_System_Registry",
+    # the service items of Maintenance's Check (docs/maintenance-spec.md 4.1)
+    "Win32_System_Services",
+    "Win32_System_SystemInformation",
+    "Win32_System_Threading",
+    "Win32_System_WindowsProgramming",
+    "Win32_UI_Accessibility",
+    "Win32_UI_Controls",
+    "Win32_UI_Controls_Dialogs",
+    "Win32_UI_HiDpi",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+# The Mac twins of the Win32 modules (src/mac/): the versions tray-icon
+# and softbuffer already bring, so nothing new is built
+[target.'cfg(target_os = "macos")'.dependencies]
+block2 = "0.6.2"
+libc = "0.2.191"
+objc2 = "0.6.5"
+objc2-app-kit = { version = "0.3.2", default-features = false, features = [
+    "std",
+    "objc2-core-foundation",
+    "libc",
+    "objc2-quartz-core",
+    "NSAccessibility",
+    "NSAppearance",
+    "NSBitmapImageRep",
+    "NSApplication",
+    "NSColor",
+    "NSControl",
+    "NSEvent",
+    "NSFont",
+    "NSGraphics",
+    "NSImageRep",
+    "NSPanel",
+    "NSPasteboard",
+    "NSPasteboardItem",
+    "NSResponder",
+    "NSRunningApplication",
+    "NSScreen",
+    "NSText",
+    "NSTextField",
+    "NSView",
+    "NSWindow",
+    "NSWorkspace",
+] }
+objc2-core-foundation = "0.3.2"
+objc2-core-graphics = { version = "0.3.2", default-features = false, features = [
+    "std",
+    "CGEventSource",
+    "CGEventTypes",
+    "CGPath",
+    "CGRemoteOperation",
+] }
+objc2-foundation = "0.3.2"
+objc2-quartz-core = { version = "0.3.2", default-features = false, features = [
+    "std",
+    "objc2-core-foundation",
+    "objc2-core-graphics",
+    "CALayer",
+    "CAShapeLayer",
+] }
+
+# the version resource and manifest of chatq-overlay.exe (build.rs,
+# docs/m7-spec.md 10.2); a workspace of its own, so not chatqd's pin
+[build-dependencies]
+embed-resource = "3.0.12"
+
+# permit.rs's tests: the bridge's own judge of an answer
+[dev-dependencies]
+chatq-send = { path = "../crates/chatq-send" }
+
+# clock.rs's tests: a vector's zone found by name, the system's left alone
+# device/testkit.rs seals a throwaway link key by DPAPI (Win32_Security_Cryptography)
+[target.'cfg(windows)'.dev-dependencies]
+windows = { version = "0.62.2", features = ["Win32_Security_Cryptography", "Win32_System_Time"] }
+
+# tray-icon 0.26.1 with one getter added, TrayIcon::window_uid, so the
+# balloon needs no search for the icon's uID (vendor/README.md; DEFERRED.md
+# "tray-icon's private balloon id"). softbuffer 0.4.8 with its Mac
+# picture's alpha kept: without it every window is a filled box there.
+# i-slint-renderer-software 1.18.1 with a path cut to the part of the window
+# painted anew, as Slint 1.19 does, so a change paints only itself
+# (vendor/README.md; DEFERRED.md "Slint's painter, a patched copy").
+[patch.crates-io]
+softbuffer = { path = "vendor/softbuffer" }
+tray-icon = { path = "vendor/tray-icon" }
+i-slint-renderer-software = { path = "vendor/i-slint-renderer-software" }
+
+# Same as chatqd's (native/Cargo.toml).
+[profile.release]
+opt-level = "s"
+lto = "fat"
+codegen-units = 1
+strip = "symbols"
+panic = "unwind"

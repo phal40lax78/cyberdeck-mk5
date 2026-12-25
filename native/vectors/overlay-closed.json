@@ -1,0 +1,323 @@
+{
+  "about": "the close by hand kept in overlay-state.json against this sign-in's start: read by the auto start (Test-ChatOverlayClosedByHand), within 2 s of it; kept (Set-ChatOverlayClosed) as a stop or the panel's close ends the host, lifted (Clear-ChatOverlayClosed) as one starts; the sign-in's start a seam (Get-ChatqSignInAt)",
+  "cases": [
+    {
+      "name": "closed: no file",
+      "input": {"kind": "closed", "state": null, "signIn": 1000000},
+      "expect": false
+    },
+    {
+      "name": "closed: this sign-in's own",
+      "input": {"kind": "closed", "state": "{\"x\":10,\"closedSignIn\":1000000}", "signIn": 1000000},
+      "expect": true
+    },
+    {
+      "name": "closed: 1999 ms before: this one",
+      "input": {"kind": "closed", "state": "{\"x\":10,\"closedSignIn\":998001}", "signIn": 1000000},
+      "expect": true
+    },
+    {
+      "name": "closed: 1999 ms after",
+      "input": {"kind": "closed", "state": "{\"x\":10,\"closedSignIn\":1001999}", "signIn": 1000000},
+      "expect": true
+    },
+    {
+      "name": "closed: 2000 ms before: a sign-in before",
+      "input": {"kind": "closed", "state": "{\"x\":10,\"closedSignIn\":998000}", "signIn": 1000000},
+      "expect": false
+    },
+    {
+      "name": "closed: 2000 ms after",
+      "input": {"kind": "closed", "state": "{\"x\":10,\"closedSignIn\":1002000}", "signIn": 1000000},
+      "expect": false
+    },
+    {
+      "name": "closed: one long before",
+      "input": {"kind": "closed", "state": "{\"x\":10,\"closedSignIn\":1}", "signIn": 1000000},
+      "expect": false
+    },
+    {
+      "name": "closed: null: none",
+      "input": {"kind": "closed", "state": "{\"x\":10,\"closedSignIn\":null}", "signIn": 1000000},
+      "expect": false
+    },
+    {
+      "name": "closed: no key",
+      "input": {"kind": "closed", "state": "{\"x\":10}", "signIn": 1000000},
+      "expect": false
+    },
+    {
+      "name": "closed: the name in another case",
+      "input": {"kind": "closed", "state": "{\"ClosedSignIn\":1000000}", "signIn": 1000000},
+      "expect": true
+    },
+    {
+      "name": "closed: as a text",
+      "input": {"kind": "closed", "state": "{\"x\":10,\"closedSignIn\":\"1000000\"}", "signIn": 1000000},
+      "expect": true
+    },
+    {
+      "name": "closed: a text with spaces round it",
+      "input": {"kind": "closed", "state": "{\"x\":10,\"closedSignIn\":\" 1000000 \"}", "signIn": 1000000},
+      "expect": true
+    },
+    {
+      "name": "closed: a text that is no number: the cast throws",
+      "input": {"kind": "closed", "state": "{\"x\":10,\"closedSignIn\":\"soon\"}", "signIn": 1000000},
+      "expect": false
+    },
+    {
+      "name": "closed: a fraction, half to even: 2000 off",
+      "input": {"kind": "closed", "state": "{\"x\":10,\"closedSignIn\":998000.5}", "signIn": 1000000},
+      "expect": false
+    },
+    {
+      "name": "closed: a fraction, half to even: 1998 off",
+      "input": {"kind": "closed", "state": "{\"x\":10,\"closedSignIn\":998001.5}", "signIn": 1000000},
+      "expect": true
+    },
+    {
+      "name": "closed: a bool",
+      "input": {"kind": "closed", "state": "{\"x\":10,\"closedSignIn\":true}", "signIn": 1000000},
+      "expect": false
+    },
+    {
+      "name": "closed: past int64 when taken from it",
+      "input": {
+        "kind": "closed",
+        "state": "{\"x\":10,\"closedSignIn\":\"-9223372036854775808\"}",
+        "signIn": 1000000
+      },
+      "expect": false
+    },
+    {
+      "name": "closed: no sign-in known",
+      "input": {"kind": "closed", "state": "{\"x\":10,\"closedSignIn\":1000000}", "signIn": null},
+      "expect": false
+    },
+    {
+      "name": "closed: a sign-in of 0 is none",
+      "input": {"kind": "closed", "state": "{\"x\":10,\"closedSignIn\":0}", "signIn": 0},
+      "expect": false
+    },
+    {
+      "name": "closed: a file that is no object",
+      "input": {"kind": "closed", "state": "5", "signIn": 1000000},
+      "expect": false
+    },
+    {
+      "name": "closed: a file in no shape",
+      "input": {"kind": "closed", "state": "{\"closedSignIn\":", "signIn": 1000000},
+      "expect": false
+    },
+    {
+      "name": "mark: set, no file",
+      "input": {"kind": "mark", "op": "set", "state": null, "signIn": 42},
+      "expect": {"kept": true, "written": true, "closedSignIn": 42, "x": null, "skin": null}
+    },
+    {
+      "name": "mark: set over a mark before, the rest kept",
+      "input": {
+        "kind": "mark",
+        "op": "set",
+        "state": "{\"x\":10,\"skin\":\"k\",\"closedSignIn\":7}",
+        "signIn": 42
+      },
+      "expect": {"kept": true, "written": true, "closedSignIn": 42, "x": 10, "skin": "k"}
+    },
+    {
+      "name": "mark: set, the name in another case",
+      "input": {"kind": "mark", "op": "set", "state": "{\"x\":10,\"CLOSEDSIGNIN\":7}", "signIn": 42},
+      "expect": {"kept": true, "written": true, "closedSignIn": 42, "x": 10, "skin": null}
+    },
+    {
+      "name": "mark: set with no sign-in: nothing kept",
+      "input": {"kind": "mark", "op": "set", "state": "{\"x\":10}", "signIn": null},
+      "expect": {"kept": false, "written": false, "closedSignIn": null, "x": 10, "skin": null}
+    },
+    {
+      "name": "mark: set with a sign-in of 0",
+      "input": {"kind": "mark", "op": "set", "state": "{\"x\":10}", "signIn": 0},
+      "expect": {"kept": false, "written": false, "closedSignIn": null, "x": 10, "skin": null}
+    },
+    {
+      "name": "mark: set over a file that is no object",
+      "input": {"kind": "mark", "op": "set", "state": "5", "signIn": 42},
+      "expect": {"kept": true, "written": true, "closedSignIn": 42, "x": null, "skin": null}
+    },
+    {
+      "name": "mark: set over a file in no shape",
+      "input": {"kind": "mark", "op": "set", "state": "[1,", "signIn": 42},
+      "expect": {"kept": true, "written": true, "closedSignIn": 42, "x": null, "skin": null}
+    },
+    {
+      "name": "mark: clear, no file",
+      "input": {"kind": "mark", "op": "clear", "state": null, "signIn": 42},
+      "expect": {"kept": null, "written": false, "closedSignIn": null, "x": null, "skin": null}
+    },
+    {
+      "name": "mark: clear, no mark: not written",
+      "input": {"kind": "mark", "op": "clear", "state": "{\"x\":1}", "signIn": 42},
+      "expect": {"kept": null, "written": false, "closedSignIn": null, "x": 1, "skin": null}
+    },
+    {
+      "name": "mark: clear, a null mark: not written",
+      "input": {"kind": "mark", "op": "clear", "state": "{\"x\":1,\"closedSignIn\":null}", "signIn": 42},
+      "expect": {"kept": null, "written": false, "closedSignIn": null, "x": 1, "skin": null}
+    },
+    {
+      "name": "mark: clear, a mark, the rest kept",
+      "input": {
+        "kind": "mark",
+        "op": "clear",
+        "state": "{\"x\":1,\"closedSignIn\":7,\"skin\":\"k\"}",
+        "signIn": 42
+      },
+      "expect": {"kept": null, "written": true, "closedSignIn": null, "x": 1, "skin": "k"}
+    },
+    {
+      "name": "mark: clear, a mark of 0 in another case",
+      "input": {"kind": "mark", "op": "clear", "state": "{\"x\":1,\"CLOSEDSIGNIN\":0}", "signIn": 42},
+      "expect": {"kept": null, "written": true, "closedSignIn": null, "x": 1, "skin": null}
+    },
+    {
+      "name": "mark: clear, a mark of false",
+      "input": {"kind": "mark", "op": "clear", "state": "{\"closedSignIn\":false}", "signIn": 42},
+      "expect": {"kept": null, "written": true, "closedSignIn": null, "x": null, "skin": null}
+    },
+    {
+      "name": "mark: clear, an empty text",
+      "input": {"kind": "mark", "op": "clear", "state": "{\"closedSignIn\":\"\"}", "signIn": 42},
+      "expect": {"kept": null, "written": true, "closedSignIn": null, "x": null, "skin": null}
+    },
+    {
+      "name": "mark: clear with no sign-in known",
+      "input": {"kind": "mark", "op": "clear", "state": "{\"closedSignIn\":7}", "signIn": null},
+      "expect": {"kept": null, "written": true, "closedSignIn": null, "x": null, "skin": null}
+    },
+    {
+      "name": "mark: clear, a file in no shape: not written",
+      "input": {"kind": "mark", "op": "clear", "state": "[1,", "signIn": 42},
+      "expect": {"kept": null, "written": false, "closedSignIn": null, "x": null, "skin": null}
+    },
+    {
+      "name": "start: no file",
+      "input": {"kind": "start", "state": null, "now": 1000000},
+      "expect": {"written": false, "hidden": null, "handoff": null, "x": null, "skin": null}
+    },
+    {
+      "name": "start: shown, no stamp: not written",
+      "input": {"kind": "start", "state": "{\"x\":10,\"hidden\":false}", "now": 1000000},
+      "expect": {"written": false, "hidden": false, "handoff": null, "x": 10, "skin": null}
+    },
+    {
+      "name": "start: hidden, no stamp: shown",
+      "input": {"kind": "start", "state": "{\"x\":10,\"hidden\":true}", "now": 1000000},
+      "expect": {"written": true, "hidden": false, "handoff": null, "x": 10, "skin": null}
+    },
+    {
+      "name": "start: hidden, a stamp just now: kept, the stamp dropped",
+      "input": {"kind": "start", "state": "{\"x\":10,\"hidden\":true,\"handoff\":999999}", "now": 1000000},
+      "expect": {"written": true, "hidden": true, "handoff": null, "x": 10, "skin": null}
+    },
+    {
+      "name": "start: hidden, a stamp 2 min old: kept",
+      "input": {"kind": "start", "state": "{\"x\":10,\"hidden\":true,\"handoff\":880000}", "now": 1000000},
+      "expect": {"written": true, "hidden": true, "handoff": null, "x": 10, "skin": null}
+    },
+    {
+      "name": "start: hidden, a stamp past 2 min: shown",
+      "input": {"kind": "start", "state": "{\"x\":10,\"hidden\":true,\"handoff\":879999}", "now": 1000000},
+      "expect": {"written": true, "hidden": false, "handoff": null, "x": 10, "skin": null}
+    },
+    {
+      "name": "start: hidden, a stamp 10 s ahead: kept",
+      "input": {"kind": "start", "state": "{\"x\":10,\"hidden\":true,\"handoff\":1010000}", "now": 1000000},
+      "expect": {"written": true, "hidden": true, "handoff": null, "x": 10, "skin": null}
+    },
+    {
+      "name": "start: hidden, a stamp past 10 s ahead: shown",
+      "input": {"kind": "start", "state": "{\"x\":10,\"hidden\":true,\"handoff\":1010001}", "now": 1000000},
+      "expect": {"written": true, "hidden": false, "handoff": null, "x": 10, "skin": null}
+    },
+    {
+      "name": "start: shown, a stale stamp: dropped",
+      "input": {"kind": "start", "state": "{\"x\":10,\"hidden\":false,\"handoff\":1}", "now": 1000000},
+      "expect": {"written": true, "hidden": false, "handoff": null, "x": 10, "skin": null}
+    },
+    {
+      "name": "start: hidden, a stamp as a text",
+      "input": {
+        "kind": "start",
+        "state": "{\"x\":10,\"hidden\":true,\"handoff\":\"999995\"}",
+        "now": 1000000
+      },
+      "expect": {"written": true, "hidden": true, "handoff": null, "x": 10, "skin": null}
+    },
+    {
+      "name": "start: hidden, a stamp that is no number: shown",
+      "input": {"kind": "start", "state": "{\"x\":10,\"hidden\":true,\"handoff\":\"soon\"}", "now": 1000000},
+      "expect": {"written": true, "hidden": false, "handoff": null, "x": 10, "skin": null}
+    },
+    {
+      "name": "start: hidden, a null stamp: shown",
+      "input": {"kind": "start", "state": "{\"x\":10,\"hidden\":true,\"handoff\":null}", "now": 1000000},
+      "expect": {"written": true, "hidden": false, "handoff": null, "x": 10, "skin": null}
+    },
+    {
+      "name": "start: hidden null: not written",
+      "input": {"kind": "start", "state": "{\"x\":10,\"hidden\":null}", "now": 1000000},
+      "expect": {"written": false, "hidden": null, "handoff": null, "x": 10, "skin": null}
+    },
+    {
+      "name": "start: hidden 0 is a hide",
+      "input": {"kind": "start", "state": "{\"x\":10,\"hidden\":0}", "now": 1000000},
+      "expect": {"written": true, "hidden": false, "handoff": null, "x": 10, "skin": null}
+    },
+    {
+      "name": "start: hidden in another case is none",
+      "input": {"kind": "start", "state": "{\"x\":10,\"Hidden\":true}", "now": 1000000},
+      "expect": {"written": false, "hidden": null, "handoff": null, "x": 10, "skin": null}
+    },
+    {
+      "name": "start: no hidden key, a stamp: dropped",
+      "input": {"kind": "start", "state": "{\"x\":10,\"handoff\":1000000}", "now": 1000000},
+      "expect": {"written": true, "hidden": null, "handoff": null, "x": 10, "skin": null}
+    },
+    {
+      "name": "start: a file that is no object",
+      "input": {"kind": "start", "state": "5", "now": 1000000},
+      "expect": {"written": false, "hidden": null, "handoff": null, "x": null, "skin": null}
+    },
+    {
+      "name": "start: a file in no shape",
+      "input": {"kind": "start", "state": "{\"hidden\":", "now": 1000000},
+      "expect": {"written": false, "hidden": null, "handoff": null, "x": null, "skin": null}
+    },
+    {
+      "name": "handoff: no file: none made",
+      "input": {"kind": "handoff", "state": null, "now": 1000000},
+      "expect": {"written": false, "hidden": null, "handoff": null, "x": null, "skin": null}
+    },
+    {
+      "name": "handoff: the rest kept",
+      "input": {"kind": "handoff", "state": "{\"x\":10,\"hidden\":true,\"skin\":\"k\"}", "now": 1000000},
+      "expect": {"written": true, "hidden": true, "handoff": 1000000, "x": 10, "skin": "k"}
+    },
+    {
+      "name": "handoff: over a stamp before",
+      "input": {"kind": "handoff", "state": "{\"x\":10,\"handoff\":7}", "now": 1000000},
+      "expect": {"written": true, "hidden": null, "handoff": 1000000, "x": 10, "skin": null}
+    },
+    {
+      "name": "handoff: a file that is no object: left",
+      "input": {"kind": "handoff", "state": "5", "now": 1000000},
+      "expect": {"written": false, "hidden": null, "handoff": null, "x": null, "skin": null}
+    },
+    {
+      "name": "handoff: a file in no shape: left",
+      "input": {"kind": "handoff", "state": "{\"x\":", "now": 1000000},
+      "expect": {"written": false, "hidden": null, "handoff": null, "x": null, "skin": null}
+    }
+  ]
+}

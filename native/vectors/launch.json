@@ -1,0 +1,514 @@
+{
+  "about": "The engine decision of native/SPEC.md 4.2, as both launchers make it: Get-ChatqWatcherEngine in src/watcher.ps1 (tests/sections/native.ps1) and decide in native/crates/chatq-core/src/launch.rs (crates/chatq-core/tests/launch_vectors.rs). Each case starts from an empty data folder, writes what 'given' says, makes one decision call for 'version', and checks 'expect'.",
+  "fields": {
+    "given.engine": "CHATQ_ENGINE, unset when absent",
+    "given.config": "config.json's content",
+    "given.binary": "a file at <root>/chatqd-under-test.exe, named by CHATQ_CHATQD; absent or false: CHATQ_CHATQD unset, and the binary is R/bin/<version>/<target>/chatqd(.exe)",
+    "given.versioned": "a file at R/bin/<version>/<target>/chatqd(.exe); absent, nothing there",
+    "given.stable": "this or other: a file at R/bin/current/<target>/chatqd(.exe), the stable copy, saying this version or another when asked; absent, nothing there",
+    "given.verified": "same: verified.json holds the binary's identity for this version; stale: an entry for its path with another size; noVersion: its identity in an entry with no version, as written before entries carried one",
+    "given.stableVerified": "same: verified.json holds the stable copy's identity for this version; otherVersion: for 0.9.0, the entry a version bump leaves",
+    "given.stableMissed": "same: missed.json holds the stable copy's identity for this version, a look that did not say it; otherVersion: for 0.9.0; stale: with another size, a copy since changed",
+    "given.preflight": "pass (the default) or fail: what the binary's chatqd version would answer, were it asked",
+    "given.pending": "pending.json {id, pid, version, at = now - ageSeconds}; no ageSeconds, no at; no id, a record an older launcher wrote (docs/m7-spec.md 6.1); no pid, a launcher between its two writes",
+    "given.steps": "after the files are written and before the decision call, in order: {ack: {id, pid}} is chatqd's ack (launch.rs ack_pending_id; PowerShell's Remove-ChatqNativePending): the record goes when its id is this one, or when it has no id and this pid; {addPid: {id, pid}} is the launcher's second write (add_pending_pid; Add-ChatqNativePendingPid): pid added, only to a record with that id",
+    "given.last": "last.json {pid, version, engine, state}",
+    "given.pidFile": "watcher.pid there, naming last's pid",
+    "given.lockHeld": "watcher.lock held through the call",
+    "given.fuse": "fuse.json {version, alerted, strikes:[{at = now - hoursAgo, why, pid}]}",
+    "given.live": "pids that are a live chatqd",
+    "given.alive": "pids that are a live process of another kind",
+    "expect.engine": "native or ps",
+    "expect.strikes": "the whys this call added to fuse.json for 'version', in order",
+    "expect.preflight": "whether this call ran the binary's preflight",
+    "expect.asked": "whether this call asked the stable copy its version; absent, false",
+    "expect.exe": "env, versioned or stable: which file a native answer starts; absent, env with given.binary and else versioned",
+    "expect.pending": "whether pending.json is there after",
+    "expect.pid": "when the key is there: the pid in pending.json after, null when it holds none (only when expect.pending)",
+    "expect.verified": "whether verified.json holds the binary's identity for this version after, in one entry for its path",
+    "expect.stableVerified": "with given.stable: whether verified.json holds the stable copy's identity for this version after, in one entry for its path",
+    "expect.stableMissed": "with given.stable: whether missed.json holds the stable copy's identity for this version after; absent, false",
+    "expect.alert": "PowerShell only: whether this call sent the one-time failed alert and marked fuse.json alerted",
+    "hooks": "a second set, with the same fields, for the hooks' decision (native/SPEC.md 5.5.4): Get-ChatqHookEngine and launch::hooks_native, which find no strikes, read no fuse and record no strike; CHATQ_ENGINE_HOOKS is given.hooksEnv and config.json's hooks key is in given.config; given.engine and config.watcher are the watcher's and change nothing there",
+    "expect.fuseUntouched": "hooks set: fuse.json is, byte for byte, what the case wrote"
+  },
+  "version": "1.0.0",
+  "cases": [
+    {
+      "name": "no binary: PowerShell, nothing run or written",
+      "given": {},
+      "expect": { "engine": "ps", "strikes": [], "preflight": false, "pending": false, "verified": false, "alert": false }
+    },
+    {
+      "name": "a binary not yet verified: preflight passes, native, the pass cached",
+      "given": { "binary": true },
+      "expect": { "engine": "native", "strikes": [], "preflight": true, "pending": false, "verified": true, "alert": false }
+    },
+    {
+      "name": "a verified binary: native, no preflight",
+      "given": { "binary": true, "verified": "same" },
+      "expect": { "engine": "native", "strikes": [], "preflight": false, "pending": false, "verified": true, "alert": false }
+    },
+    {
+      "name": "a rebuilt binary is checked again, its old pass replaced",
+      "given": { "binary": true, "verified": "stale" },
+      "expect": { "engine": "native", "strikes": [], "preflight": true, "pending": false, "verified": true, "alert": false }
+    },
+    {
+      "name": "preflight fails: a strike, PowerShell, nothing cached",
+      "given": { "binary": true, "preflight": "fail" },
+      "expect": { "engine": "ps", "strikes": ["preflight"], "preflight": true, "pending": false, "verified": false, "alert": false }
+    },
+    {
+      "name": "CHATQ_ENGINE=ps: PowerShell, no preflight",
+      "given": { "binary": true, "engine": "ps" },
+      "expect": { "engine": "ps", "strikes": [], "preflight": false, "pending": false, "verified": false, "alert": false }
+    },
+    {
+      "name": "config watcher ps, in any case and spacing",
+      "given": { "binary": true, "config": { "watcher": " PS " } },
+      "expect": { "engine": "ps", "strikes": [], "preflight": false, "pending": false, "verified": false, "alert": false }
+    },
+    {
+      "name": "CHATQ_ENGINE=native wins over config ps",
+      "given": { "binary": true, "verified": "same", "engine": "native", "config": { "watcher": "ps" } },
+      "expect": { "engine": "native", "strikes": [], "preflight": false, "pending": false, "verified": true, "alert": false }
+    },
+    {
+      "name": "CHATQ_ENGINE=ps wins over config native",
+      "given": { "binary": true, "verified": "same", "engine": "ps", "config": { "watcher": "native" } },
+      "expect": { "engine": "ps", "strikes": [], "preflight": false, "pending": false, "verified": true, "alert": false }
+    },
+    {
+      "name": "a CHATQ_ENGINE of spaces is unset, so config says",
+      "given": { "binary": true, "verified": "same", "engine": "  ", "config": { "watcher": "ps" } },
+      "expect": { "engine": "ps", "strikes": [], "preflight": false, "pending": false, "verified": true, "alert": false }
+    },
+    {
+      "name": "any other config value is native",
+      "given": { "binary": true, "verified": "same", "config": { "watcher": "chatqd" } },
+      "expect": { "engine": "native", "strikes": [], "preflight": false, "pending": false, "verified": true, "alert": false }
+    },
+    {
+      "name": "a pending launch under 15 s old is waited for",
+      "given": { "binary": true, "verified": "same", "pending": { "pid": 7001, "version": "1.0.0", "ageSeconds": 5 } },
+      "expect": { "engine": "native", "strikes": [], "preflight": false, "pending": true, "verified": true, "alert": false }
+    },
+    {
+      "name": "a pending launch whose chatqd still runs is waited for",
+      "given": { "binary": true, "verified": "same", "pending": { "pid": 7002, "version": "1.0.0", "ageSeconds": 60 }, "live": [7002] },
+      "expect": { "engine": "native", "strikes": [], "preflight": false, "pending": true, "verified": true, "alert": false }
+    },
+    {
+      "name": "a launch never acked: a strike, cleared, PowerShell",
+      "given": { "binary": true, "verified": "same", "pending": { "pid": 7003, "version": "1.0.0", "ageSeconds": 60 } },
+      "expect": { "engine": "ps", "strikes": ["no ack"], "preflight": false, "pending": false, "verified": true, "alert": false }
+    },
+    {
+      "name": "a pending pid alive as something else is no chatqd",
+      "given": { "binary": true, "verified": "same", "pending": { "pid": 7004, "version": "1.0.0", "ageSeconds": 60 }, "alive": [7004] },
+      "expect": { "engine": "ps", "strikes": ["no ack"], "preflight": false, "pending": false, "verified": true, "alert": false }
+    },
+    {
+      "name": "a pending record with no stamp is old",
+      "given": { "binary": true, "verified": "same", "pending": { "pid": 7005, "version": "1.0.0" } },
+      "expect": { "engine": "ps", "strikes": ["no ack"], "preflight": false, "pending": false, "verified": true, "alert": false }
+    },
+    {
+      "name": "another version's pending is cleared with no strike",
+      "given": { "binary": true, "verified": "same", "pending": { "pid": 7006, "version": "0.9.0", "ageSeconds": 60 } },
+      "expect": { "engine": "native", "strikes": [], "preflight": false, "pending": false, "verified": true, "alert": false }
+    },
+    {
+      "name": "with no binary a launch never acked is still a strike",
+      "given": { "pending": { "pid": 7007, "version": "1.0.0", "ageSeconds": 60 } },
+      "expect": { "engine": "ps", "strikes": ["no ack"], "preflight": false, "pending": false, "verified": false, "alert": false }
+    },
+    {
+      "name": "engine ps still records what it finds",
+      "given": { "binary": true, "verified": "same", "engine": "ps", "pending": { "pid": 7008, "version": "1.0.0", "ageSeconds": 60 } },
+      "expect": { "engine": "ps", "strikes": ["no ack"], "preflight": false, "pending": false, "verified": true, "alert": false }
+    },
+    {
+      "name": "a crash: holding, dead, the lock free and the pid file left",
+      "given": { "binary": true, "verified": "same", "last": { "pid": 7010, "version": "1.0.0", "engine": "native", "state": "holding" }, "pidFile": true },
+      "expect": { "engine": "ps", "strikes": ["crash"], "preflight": false, "pending": false, "verified": true, "alert": false }
+    },
+    {
+      "name": "a crash already counted is not counted again",
+      "given": { "binary": true, "verified": "same", "last": { "pid": 7010, "version": "1.0.0", "engine": "native", "state": "holding" }, "pidFile": true,
+        "fuse": { "version": "1.0.0", "alerted": false, "strikes": [{ "hoursAgo": 1, "why": "crash", "pid": 7010 }] } },
+      "expect": { "engine": "native", "strikes": [], "preflight": false, "pending": false, "verified": true, "alert": false }
+    },
+    {
+      "name": "no pid file: a clean exit, not a crash",
+      "given": { "binary": true, "verified": "same", "last": { "pid": 7011, "version": "1.0.0", "engine": "native", "state": "holding" } },
+      "expect": { "engine": "native", "strikes": [], "preflight": false, "pending": false, "verified": true, "alert": false }
+    },
+    {
+      "name": "the lock held: not a crash",
+      "given": { "binary": true, "verified": "same", "last": { "pid": 7012, "version": "1.0.0", "engine": "native", "state": "holding" }, "pidFile": true, "lockHeld": true },
+      "expect": { "engine": "native", "strikes": [], "preflight": false, "pending": false, "verified": true, "alert": false }
+    },
+    {
+      "name": "its pid alive: not a crash",
+      "given": { "binary": true, "verified": "same", "last": { "pid": 7013, "version": "1.0.0", "engine": "native", "state": "holding" }, "pidFile": true, "alive": [7013] },
+      "expect": { "engine": "native", "strikes": [], "preflight": false, "pending": false, "verified": true, "alert": false }
+    },
+    {
+      "name": "last.json empty is an ack, not a crash",
+      "given": { "binary": true, "verified": "same", "last": { "pid": 7014, "version": "1.0.0", "engine": "native", "state": "empty" }, "pidFile": true },
+      "expect": { "engine": "native", "strikes": [], "preflight": false, "pending": false, "verified": true, "alert": false }
+    },
+    {
+      "name": "another version's last.json is ignored",
+      "given": { "binary": true, "verified": "same", "last": { "pid": 7015, "version": "0.9.0", "engine": "native", "state": "holding" }, "pidFile": true },
+      "expect": { "engine": "native", "strikes": [], "preflight": false, "pending": false, "verified": true, "alert": false }
+    },
+    {
+      "name": "3 strikes in 24 h: the fuse, PowerShell, alerted once",
+      "given": { "binary": true, "verified": "same",
+        "fuse": { "version": "1.0.0", "alerted": false, "strikes": [{ "hoursAgo": 1, "why": "crash", "pid": 1 }, { "hoursAgo": 2, "why": "no ack", "pid": 2 }, { "hoursAgo": 3, "why": "preflight", "pid": null }] } },
+      "expect": { "engine": "ps", "strikes": [], "preflight": false, "pending": false, "verified": true, "alert": true }
+    },
+    {
+      "name": "a fuse already alerted says nothing more",
+      "given": { "binary": true, "verified": "same",
+        "fuse": { "version": "1.0.0", "alerted": true, "strikes": [{ "hoursAgo": 1, "why": "crash", "pid": 1 }, { "hoursAgo": 2, "why": "no ack", "pid": 2 }, { "hoursAgo": 3, "why": "panic", "pid": 3 }] } },
+      "expect": { "engine": "ps", "strikes": [], "preflight": false, "pending": false, "verified": true, "alert": false }
+    },
+    {
+      "name": "a strike over a day old does not count",
+      "given": { "binary": true, "verified": "same",
+        "fuse": { "version": "1.0.0", "alerted": false, "strikes": [{ "hoursAgo": 1, "why": "crash", "pid": 1 }, { "hoursAgo": 2, "why": "crash", "pid": 2 }, { "hoursAgo": 30, "why": "crash", "pid": 3 }] } },
+      "expect": { "engine": "native", "strikes": [], "preflight": false, "pending": false, "verified": true, "alert": false }
+    },
+    {
+      "name": "another version's fuse counts for nothing",
+      "given": { "binary": true, "verified": "same",
+        "fuse": { "version": "0.9.0", "alerted": false, "strikes": [{ "hoursAgo": 1, "why": "crash", "pid": 1 }, { "hoursAgo": 1, "why": "crash", "pid": 2 }, { "hoursAgo": 1, "why": "crash", "pid": 3 }] } },
+      "expect": { "engine": "native", "strikes": [], "preflight": false, "pending": false, "verified": true, "alert": false }
+    },
+    {
+      "name": "a third strike found now blows the fuse, and is alerted",
+      "given": { "binary": true, "verified": "same", "pending": { "pid": 7020, "version": "1.0.0", "ageSeconds": 60 },
+        "fuse": { "version": "1.0.0", "alerted": false, "strikes": [{ "hoursAgo": 1, "why": "crash", "pid": 1 }, { "hoursAgo": 2, "why": "crash", "pid": 2 }] } },
+      "expect": { "engine": "ps", "strikes": ["no ack"], "preflight": false, "pending": false, "verified": true, "alert": true }
+    },
+    {
+      "name": "a third strike by preflight blows it too",
+      "given": { "binary": true, "preflight": "fail",
+        "fuse": { "version": "1.0.0", "alerted": false, "strikes": [{ "hoursAgo": 1, "why": "crash", "pid": 1 }, { "hoursAgo": 2, "why": "start failed", "pid": null }] } },
+      "expect": { "engine": "ps", "strikes": ["preflight"], "preflight": true, "pending": false, "verified": false, "alert": true }
+    },
+    {
+      "name": "with no binary a third strike blows the fuse, but nothing is alerted",
+      "given": { "pending": { "pid": 7021, "version": "1.0.0", "ageSeconds": 60 },
+        "fuse": { "version": "1.0.0", "alerted": false, "strikes": [{ "hoursAgo": 1, "why": "crash", "pid": 1 }, { "hoursAgo": 2, "why": "crash", "pid": 2 }] } },
+      "expect": { "engine": "ps", "strikes": ["no ack"], "preflight": false, "pending": false, "verified": false, "alert": false }
+    },
+    {
+      "name": "a binary at bin/<version>, verified for this version: native, no preflight",
+      "given": { "versioned": true, "verified": "same" },
+      "expect": { "engine": "native", "strikes": [], "preflight": false, "exe": "versioned", "pending": false, "verified": true, "alert": false }
+    },
+    {
+      "name": "an entry from before entries carried a version is checked again",
+      "given": { "versioned": true, "verified": "noVersion" },
+      "expect": { "engine": "native", "strikes": [], "preflight": true, "exe": "versioned", "pending": false, "verified": true, "alert": false }
+    },
+    {
+      "name": "the stable copy says this version: native from it, asked once, its pass cached for this version",
+      "given": { "stable": "this" },
+      "expect": { "engine": "native", "strikes": [], "preflight": false, "asked": true, "exe": "stable", "stableVerified": true, "pending": false, "verified": false, "alert": false }
+    },
+    {
+      "name": "the stable copy verified for this version: native from it, not asked",
+      "given": { "stable": "this", "stableVerified": "same" },
+      "expect": { "engine": "native", "strikes": [], "preflight": false, "asked": false, "exe": "stable", "stableVerified": true, "pending": false, "verified": false, "alert": false }
+    },
+    {
+      "name": "the stable copy verified for another version, the bump's trap, is asked again",
+      "given": { "stable": "this", "stableVerified": "otherVersion" },
+      "expect": { "engine": "native", "strikes": [], "preflight": false, "asked": true, "exe": "stable", "stableVerified": true, "pending": false, "verified": false, "alert": false }
+    },
+    {
+      "name": "the stable copy unchanged across a bump says the old version: no strike, and none at bin/<version> is PowerShell",
+      "given": { "stable": "other", "stableVerified": "otherVersion" },
+      "expect": { "engine": "ps", "strikes": [], "preflight": false, "asked": true, "stableVerified": false, "stableMissed": true, "pending": false, "verified": false, "alert": false }
+    },
+    {
+      "name": "the stable copy of another version, nothing at bin/<version>: PowerShell, no strike",
+      "given": { "stable": "other" },
+      "expect": { "engine": "ps", "strikes": [], "preflight": false, "asked": true, "stableVerified": false, "stableMissed": true, "pending": false, "verified": false, "alert": false }
+    },
+    {
+      "name": "the stable copy of another version falls to bin/<version>, its own preflight run",
+      "given": { "stable": "other", "versioned": true },
+      "expect": { "engine": "native", "strikes": [], "preflight": true, "asked": true, "exe": "versioned", "stableVerified": false, "stableMissed": true, "pending": false, "verified": true, "alert": false }
+    },
+    {
+      "name": "the stable copy of another version and bin/<version>'s preflight fails: one strike, bin/<version>'s",
+      "given": { "stable": "other", "versioned": true, "preflight": "fail" },
+      "expect": { "engine": "ps", "strikes": ["preflight"], "preflight": true, "asked": true, "stableVerified": false, "stableMissed": true, "pending": false, "verified": false, "alert": false }
+    },
+    {
+      "name": "the stable copy already asked for this version, unchanged, not said it: not asked again, bin/<version> next",
+      "given": { "stable": "other", "stableMissed": "same", "versioned": true },
+      "expect": { "engine": "native", "strikes": [], "preflight": true, "asked": false, "exe": "versioned", "stableVerified": false, "stableMissed": true, "pending": false, "verified": true, "alert": false }
+    },
+    {
+      "name": "the stable copy already asked and not said it, nothing at bin/<version>: PowerShell, not asked, no strike",
+      "given": { "stable": "other", "stableMissed": "same" },
+      "expect": { "engine": "ps", "strikes": [], "preflight": false, "asked": false, "stableVerified": false, "stableMissed": true, "pending": false, "verified": false, "alert": false }
+    },
+    {
+      "name": "a miss for another version, the bump's own, is asked again",
+      "given": { "stable": "this", "stableMissed": "otherVersion" },
+      "expect": { "engine": "native", "strikes": [], "preflight": false, "asked": true, "exe": "stable", "stableVerified": true, "stableMissed": false, "pending": false, "verified": false, "alert": false }
+    },
+    {
+      "name": "a miss of a copy since changed is asked again",
+      "given": { "stable": "this", "stableMissed": "stale" },
+      "expect": { "engine": "native", "strikes": [], "preflight": false, "asked": true, "exe": "stable", "stableVerified": true, "stableMissed": false, "pending": false, "verified": false, "alert": false }
+    },
+    {
+      "name": "the stable copy of this version goes before bin/<version>, which is not run",
+      "given": { "stable": "this", "versioned": true },
+      "expect": { "engine": "native", "strikes": [], "preflight": false, "asked": true, "exe": "stable", "stableVerified": true, "pending": false, "verified": false, "alert": false }
+    },
+    {
+      "name": "CHATQ_CHATQD names the binary: the stable copy is not asked",
+      "given": { "binary": true, "stable": "this" },
+      "expect": { "engine": "native", "strikes": [], "preflight": true, "asked": false, "exe": "env", "stableVerified": false, "pending": false, "verified": true, "alert": false }
+    },
+    {
+      "name": "engine ps: the stable copy is not asked",
+      "given": { "stable": "this", "engine": "ps" },
+      "expect": { "engine": "ps", "strikes": [], "preflight": false, "asked": false, "stableVerified": false, "pending": false, "verified": false, "alert": false }
+    },
+    {
+      "name": "a strike found: the stable copy is not asked",
+      "given": { "stable": "this", "pending": { "pid": 7030, "version": "1.0.0", "ageSeconds": 60 } },
+      "expect": { "engine": "ps", "strikes": ["no ack"], "preflight": false, "asked": false, "stableVerified": false, "pending": false, "verified": false, "alert": false }
+    },
+    {
+      "name": "a fuse blown: the stable copy is not asked, and the fuse alerted",
+      "given": { "stable": "this", "fuse": { "version": "1.0.0", "alerted": false, "strikes": [{ "hoursAgo": 1, "why": "crash", "pid": 1 }, { "hoursAgo": 2, "why": "no ack", "pid": 2 }, { "hoursAgo": 3, "why": "crash", "pid": 3 }] } },
+      "expect": { "engine": "ps", "strikes": [], "preflight": false, "asked": false, "stableVerified": false, "pending": false, "verified": false, "alert": true }
+    },
+    {
+      "name": "a third strike found with only the stable copy there blows the fuse, and is alerted: that copy is a binary to run",
+      "given": { "stable": "this", "pending": { "pid": 7031, "version": "1.0.0", "ageSeconds": 60 },
+        "fuse": { "version": "1.0.0", "alerted": false, "strikes": [{ "hoursAgo": 1, "why": "crash", "pid": 1 }, { "hoursAgo": 2, "why": "crash", "pid": 2 }] } },
+      "expect": { "engine": "ps", "strikes": ["no ack"], "preflight": false, "asked": false, "stableVerified": false, "pending": false, "verified": false, "alert": true }
+    },
+    {
+      "name": "id and pid, young: kept, no strike",
+      "given": { "binary": true, "verified": "same", "pending": { "id": "a1", "pid": 4242, "version": "1.0.0", "ageSeconds": 5 } },
+      "expect": { "engine": "native", "strikes": [], "preflight": false, "pending": true, "pid": 4242, "verified": true, "alert": false }
+    },
+    {
+      "name": "id and no pid, young: the launcher is between its two writes",
+      "given": { "binary": true, "verified": "same", "pending": { "id": "a1", "version": "1.0.0", "ageSeconds": 5 } },
+      "expect": { "engine": "native", "strikes": [], "preflight": false, "pending": true, "pid": null, "verified": true, "alert": false }
+    },
+    {
+      "name": "id and no pid, old: the launcher died between its two writes",
+      "given": { "binary": true, "verified": "same", "pending": { "id": "a1", "version": "1.0.0", "ageSeconds": 20 } },
+      "expect": { "engine": "ps", "strikes": ["no ack"], "preflight": false, "pending": false, "verified": true, "alert": false }
+    },
+    {
+      "name": "id and pid, old, the pid a live chatqd: kept, no strike",
+      "given": { "binary": true, "verified": "same", "pending": { "id": "a1", "pid": 4242, "version": "1.0.0", "ageSeconds": 20 }, "live": [4242] },
+      "expect": { "engine": "native", "strikes": [], "preflight": false, "pending": true, "pid": 4242, "verified": true, "alert": false }
+    },
+    {
+      "name": "id and pid, old, the pid not a live chatqd: a strike",
+      "given": { "binary": true, "verified": "same", "pending": { "id": "a1", "pid": 4242, "version": "1.0.0", "ageSeconds": 20 } },
+      "expect": { "engine": "ps", "strikes": ["no ack"], "preflight": false, "pending": false, "verified": true, "alert": false }
+    },
+    {
+      "name": "id of another version, old: cleared, no strike",
+      "given": { "binary": true, "verified": "same", "pending": { "id": "a1", "pid": 4242, "version": "0.9.0", "ageSeconds": 20 } },
+      "expect": { "engine": "native", "strikes": [], "preflight": false, "pending": false, "verified": true, "alert": false }
+    },
+    {
+      "name": "ack by id: the record goes, whatever pid the child has",
+      "given": {
+        "binary": true, "verified": "same",
+        "pending": { "id": "a1", "pid": 4242, "version": "1.0.0", "ageSeconds": 20 },
+        "steps": [{ "ack": { "id": "a1", "pid": 7 } }]
+      },
+      "expect": { "engine": "native", "strikes": [], "preflight": false, "pending": false, "verified": true, "alert": false }
+    },
+    {
+      "name": "ack under another launch's id: the record stays",
+      "given": {
+        "binary": true, "verified": "same",
+        "pending": { "id": "a1", "pid": 4242, "version": "1.0.0", "ageSeconds": 5 },
+        "steps": [{ "ack": { "id": "b2", "pid": 4242 } }]
+      },
+      "expect": { "engine": "native", "strikes": [], "preflight": false, "pending": true, "pid": 4242, "verified": true, "alert": false }
+    },
+    {
+      "name": "ack before the pid write: no record to add to, and no strike later",
+      "given": {
+        "binary": true, "verified": "same",
+        "pending": { "id": "a1", "version": "1.0.0", "ageSeconds": 20 },
+        "steps": [{ "ack": { "id": "a1", "pid": 4242 } }, { "addPid": { "id": "a1", "pid": 4242 } }]
+      },
+      "expect": { "engine": "native", "strikes": [], "preflight": false, "pending": false, "verified": true, "alert": false }
+    },
+    {
+      "name": "pid write after a busy lock's ack of another launch: the pid is added",
+      "given": {
+        "binary": true, "verified": "same",
+        "pending": { "id": "a1", "version": "1.0.0", "ageSeconds": 5 },
+        "steps": [{ "ack": { "id": "b2", "pid": 9 } }, { "addPid": { "id": "a1", "pid": 4242 } }]
+      },
+      "expect": { "engine": "native", "strikes": [], "preflight": false, "pending": true, "pid": 4242, "verified": true, "alert": false }
+    },
+    {
+      "name": "pid write for another launch's id: the record is left as it is",
+      "given": {
+        "binary": true, "verified": "same",
+        "pending": { "id": "a1", "version": "1.0.0", "ageSeconds": 5 },
+        "steps": [{ "addPid": { "id": "b2", "pid": 4242 } }]
+      },
+      "expect": { "engine": "native", "strikes": [], "preflight": false, "pending": true, "pid": null, "verified": true, "alert": false }
+    },
+    {
+      "name": "no id (an older launcher), acked by pid",
+      "given": {
+        "binary": true, "verified": "same",
+        "pending": { "pid": 4242, "version": "1.0.0", "ageSeconds": 5 },
+        "steps": [{ "ack": { "id": "a1", "pid": 4242 } }]
+      },
+      "expect": { "engine": "native", "strikes": [], "preflight": false, "pending": false, "verified": true, "alert": false }
+    },
+    {
+      "name": "no id (an older launcher), another pid does not ack",
+      "given": {
+        "binary": true, "verified": "same",
+        "pending": { "pid": 4242, "version": "1.0.0", "ageSeconds": 5 },
+        "steps": [{ "ack": { "id": "a1", "pid": 7 } }]
+      },
+      "expect": { "engine": "native", "strikes": [], "preflight": false, "pending": true, "pid": 4242, "verified": true, "alert": false }
+    }
+  ],
+  "hooks": [
+    {
+      "name": "hooks: no binary and no setting: PowerShell, nothing run or written",
+      "given": {},
+      "expect": { "engine": "ps", "strikes": [], "preflight": false, "pending": false, "verified": false, "alert": false }
+    },
+    {
+      "name": "hooks: a binary and no setting: native by default, its preflight run and cached",
+      "given": { "versioned": true },
+      "expect": { "engine": "native", "strikes": [], "preflight": true, "pending": false, "verified": true, "alert": false }
+    },
+    {
+      "name": "hooks: a verified binary at bin/<version>: native, no preflight",
+      "given": { "versioned": true, "verified": "same" },
+      "expect": { "engine": "native", "strikes": [], "preflight": false, "pending": false, "verified": true, "alert": false }
+    },
+    {
+      "name": "hooks: a failed preflight is no strike and no fuse: PowerShell, nothing cached",
+      "given": { "versioned": true, "preflight": "fail",
+        "fuse": { "version": "1.0.0", "alerted": false, "strikes": [{ "hoursAgo": 1, "why": "crash", "pid": 1 }, { "hoursAgo": 2, "why": "crash", "pid": 2 }] } },
+      "expect": { "engine": "ps", "strikes": [], "fuseUntouched": true, "preflight": true, "pending": false, "verified": false, "alert": false }
+    },
+    {
+      "name": "hooks: CHATQ_ENGINE_HOOKS=ps wins over a binary",
+      "given": { "versioned": true, "verified": "same", "hooksEnv": "ps" },
+      "expect": { "engine": "ps", "strikes": [], "preflight": false, "pending": false, "verified": true, "alert": false }
+    },
+    {
+      "name": "hooks: CHATQ_ENGINE_HOOKS=native wins over config hooks ps, in any case and spacing",
+      "given": { "versioned": true, "verified": "same", "hooksEnv": " Native ", "config": { "hooks": "ps" } },
+      "expect": { "engine": "native", "strikes": [], "preflight": false, "pending": false, "verified": true, "alert": false }
+    },
+    {
+      "name": "hooks: CHATQ_ENGINE_HOOKS=PS wins over config hooks native",
+      "given": { "versioned": true, "verified": "same", "hooksEnv": "PS", "config": { "hooks": "native" } },
+      "expect": { "engine": "ps", "strikes": [], "preflight": false, "pending": false, "verified": true, "alert": false }
+    },
+    {
+      "name": "hooks: config hooks ps, in any case and spacing",
+      "given": { "versioned": true, "verified": "same", "config": { "hooks": " Ps " } },
+      "expect": { "engine": "ps", "strikes": [], "preflight": false, "pending": false, "verified": true, "alert": false }
+    },
+    {
+      "name": "hooks: config hooks native with a binary",
+      "given": { "versioned": true, "verified": "same", "config": { "hooks": "native" } },
+      "expect": { "engine": "native", "strikes": [], "preflight": false, "pending": false, "verified": true, "alert": false }
+    },
+    {
+      "name": "hooks: an engine word that is neither is ignored: config says",
+      "given": { "versioned": true, "verified": "same", "hooksEnv": "both", "config": { "hooks": "ps" } },
+      "expect": { "engine": "ps", "strikes": [], "preflight": false, "pending": false, "verified": true, "alert": false }
+    },
+    {
+      "name": "hooks: a config word that is neither is ignored: native",
+      "given": { "versioned": true, "verified": "same", "config": { "hooks": "yes" } },
+      "expect": { "engine": "native", "strikes": [], "preflight": false, "pending": false, "verified": true, "alert": false }
+    },
+    {
+      "name": "hooks: the watcher's own switches do not reach them",
+      "given": { "versioned": true, "verified": "same", "engine": "ps", "config": { "watcher": "ps" } },
+      "expect": { "engine": "native", "strikes": [], "preflight": false, "pending": false, "verified": true, "alert": false }
+    },
+    {
+      "name": "hooks: 3 strikes of the watcher's in 24 h: the fuse is not read, native",
+      "given": { "versioned": true, "verified": "same",
+        "fuse": { "version": "1.0.0", "alerted": false, "strikes": [{ "hoursAgo": 1, "why": "crash", "pid": 1 }, { "hoursAgo": 2, "why": "no ack", "pid": 2 }, { "hoursAgo": 3, "why": "preflight", "pid": null }] } },
+      "expect": { "engine": "native", "strikes": [], "fuseUntouched": true, "preflight": false, "pending": false, "verified": true, "alert": false }
+    },
+    {
+      "name": "hooks: a launch never acked is left for the watcher's decision, not struck",
+      "given": { "versioned": true, "verified": "same", "pending": { "pid": 7020, "version": "1.0.0", "ageSeconds": 60 } },
+      "expect": { "engine": "native", "strikes": [], "preflight": false, "pending": true, "pid": 7020, "verified": true, "alert": false }
+    },
+    {
+      "name": "hooks: a crash is left for the watcher's decision, not struck",
+      "given": { "versioned": true, "verified": "same", "last": { "pid": 77, "version": "1.0.0", "engine": "native", "state": "holding" }, "pidFile": true },
+      "expect": { "engine": "native", "strikes": [], "preflight": false, "pending": false, "verified": true, "alert": false }
+    },
+    {
+      "name": "hooks: the stable copy says this version: native from it, asked once",
+      "given": { "stable": "this" },
+      "expect": { "engine": "native", "strikes": [], "preflight": false, "asked": true, "exe": "stable", "stableVerified": true, "pending": false, "verified": false, "alert": false }
+    },
+    {
+      "name": "hooks: the stable copy verified for this version: native from it, not asked",
+      "given": { "stable": "this", "stableVerified": "same" },
+      "expect": { "engine": "native", "strikes": [], "preflight": false, "asked": false, "exe": "stable", "stableVerified": true, "pending": false, "verified": false, "alert": false }
+    },
+    {
+      "name": "hooks: the stable copy of another version falls to bin/<version>, its preflight run",
+      "given": { "stable": "other", "versioned": true },
+      "expect": { "engine": "native", "strikes": [], "asked": true, "stableMissed": true, "preflight": true, "pending": false, "verified": true, "alert": false }
+    },
+    {
+      "name": "hooks: the stable copy of another version and a failed preflight at bin/<version>: PowerShell, no strike",
+      "given": { "stable": "other", "versioned": true, "preflight": "fail" },
+      "expect": { "engine": "ps", "strikes": [], "asked": true, "stableMissed": true, "preflight": true, "pending": false, "verified": false, "alert": false }
+    },
+    {
+      "name": "hooks: the stable copy of another version and nothing at bin/<version>: PowerShell",
+      "given": { "stable": "other" },
+      "expect": { "engine": "ps", "strikes": [], "asked": true, "stableMissed": true, "preflight": false, "pending": false, "verified": false, "alert": false }
+    },
+    {
+      "name": "hooks: CHATQ_CHATQD names the binary: the stable copy is not asked",
+      "given": { "binary": true, "stable": "this" },
+      "expect": { "engine": "native", "strikes": [], "preflight": true, "pending": false, "verified": true, "alert": false }
+    },
+    {
+      "name": "hooks: CHATQ_CHATQD with a failed preflight: PowerShell, no strike",
+      "given": { "binary": true, "preflight": "fail" },
+      "expect": { "engine": "ps", "strikes": [], "preflight": true, "pending": false, "verified": false, "alert": false }
+    }
+  ]
+}

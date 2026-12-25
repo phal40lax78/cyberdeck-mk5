@@ -1,0 +1,635 @@
+// One chat's card: Character view's hover card, scrolled by the finger, with
+// its keys on the lower rim and its neighbours at the right.
+#include <math.h>
+
+#include "../link/mem.h"
+#include "../sys/trace.h"
+#include "hud_in.h"
+
+namespace hud {
+
+namespace {
+
+using pen::Al;
+using pen::Key;
+using pen::Sign;
+
+constexpr float kX = 48, kW = 326, kBottom = 336;
+// the project and the title: CARD_Q of the PC's
+// native/overlay/src/card.rs, whose text is 13, at 19 / 13
+constexpr float kHeadX = 112, kHeadW = 232, kBoxIn = 25.5f, kTextIn = 41, kBox = 9.5f;
+constexpr float kTitleLine = 25;
+constexpr float kLine = 21;          // one line of talk
+constexpr int kTalkW = 226;          // a bubble's words
+constexpr int kLinesMost = cqlink::kTurns * 18 + 2;  // of each its lines, bubble and time
+constexpr size_t kTextMost = 100000;
+constexpr int kTurnLines = 16;       // of one turn
+constexpr uint32_t kKeyBlink = 50, kKeyBlinks = 3;  // KEY_BLINK, KEY_BLINKS of the PC's pointer.rs
+constexpr uint32_t kLateMs = 5000;   // no answer from the PC by then
+constexpr uint32_t kOldMs = 20000;   // nor earlier messages: OLDER_WAIT of the PC's app.rs
+constexpr float kOldPull = 36;       // a pull at the top this long asks for them
+// the button back to the newest: JUMP_D, JUMP_GAP_X and JUMP_GAP_Y of the
+// PC's card.rs at 19 / 13
+constexpr float kJump = 32, kJumpX = kX + kW - 14 - kJump, kJumpY = kBottom - 4 - 12 - kJump;
+constexpr uint32_t kMine = 0x3FD99A, kTheirs = 0x6E9C98;
+
+enum class What : uint8_t { Text, Bubble };
+struct Item {
+  What what;
+  uint8_t tone;  // Bubble: 0 the chat's, 1 mine, 2 tools
+  bool small;
+  Al al;
+  int16_t x;
+  int32_t y;  // sixty long turns are past 32767
+  int16_t w, h;
+  uint32_t rgb;
+  const char* text;
+};
+
+cqlink::Card* g_card = nullptr;
+Item* g_items = nullptr;
+char* g_text = nullptr;
+int g_n = 0;
+size_t g_used = 0;
+float g_high = 0;     // of all of it
+float g_back = 0;     // how far it is pulled down, 0 at the newest
+float g_backHeld = 0;
+bool g_have = false;  // g_card is this chat's
+uint32_t g_seq = 0, g_asked = 0;
+char g_key[cqlink::kKeySize] = "";
+int g_row = -1, g_moved = 0;
+uint32_t g_look = 0;
+bool g_moving = false;
+
+// what the talk's top line says of earlier messages: Older of the PC's card.rs
+enum class Old : uint8_t { More, Loading, Failed, Start, Full };
+Old g_old = Old::More;
+int g_pages = 0;       // of earlier talk asked for
+uint32_t g_oldAt = 0;
+bool g_atTop = false;  // the drag began with the talk at its top
+
+// each turn's hash and foot, to know the talk again when more of it comes
+struct Foot {
+  uint32_t id;
+  float y;
+};
+Foot g_feet[cqlink::kTurns], g_feetWas[cqlink::kTurns];
+int g_feetN = 0;
+
+Key g_pressed = Key::Open;
+uint32_t g_pressAt = 0;  // 0: no key blinks
+
+char g_title[300];
+uint16_t g_titleAt[2];
+int g_titleN = 0;
+#if CHATQ_DEV
+bool g_demo = false;
+void demoTalk(int pages);
+#endif
+
+struct Button {
+  Key key;
+  float deg;
+};
+constexpr Button kButtons[] = {{Key::Open, 214}, {Key::Read, 191.5f}, {Key::Archive, 168.5f}, {Key::Delete, 146}};
+
+bool is(const char* a, const char* b) { return !strcmp(a, b); }
+
+const char* keep(const char* s, size_t n) {
+  if (g_used + n + 1 > kTextMost) return "";
+  char* at = g_text + g_used;
+  memcpy(at, s, n);
+  at[n] = 0;
+  g_used += n + 1;
+  return at;
+}
+
+Item* add(What what, float x, float y, uint32_t rgb, const char* text = "", bool small = false, Al al = Al::Left) {
+  if (g_n >= kLinesMost) return nullptr;
+  g_items[g_n] = {what, 0, small, al, static_cast<int16_t>(x), static_cast<int32_t>(y), 0, 0, rgb, text};
+  return &g_items[g_n++];
+}
+
+// The talk's lines, from its top. Drawing then only moves and clips them.
+void layOut() {
+  g_n = 0;
+  g_used = 0;
+  float y = 0;
+  static char lines[2200];
+  uint16_t at[kTurnLines];
+  const cqlink::Card& c = *g_card;
+  g_feetN = 0;
+  if (g_old != Old::More) {
+    add(What::Text, 62, y + 18, pen::kFaint,
+        g_old == Old::Loading  ? "Loading earlier messages\xE2\x80\xA6"
+        : g_old == Old::Failed ? "Could not read them. Pull to try again."
+        : g_old == Old::Start  ? "Start of chat"
+                               : "The rest is on the PC",
+        true);
+    y += 28;
+  }
+  if (!c.turnCount) {
+    add(What::Text, 62, y + 18, pen::kFaint, "No messages yet");
+    y += 28;
+  }
+  for (int i = 0; i < c.turnCount; i++) {
+    const cqlink::Turn& t = c.turns[i];
+    const bool me = is(t.who, "me"), small = is(t.who, "tool") || is(t.who, "note");
+    const lv_font_t* f = small ? &font_s : &font_m;
+    const int n = pen::wrap(f, t.text, kTalkW, small ? 2 : kTurnLines, lines, sizeof(lines), at);
+    if (!n) continue;
+    int wide = 0;
+    for (int k = 0; k < n; k++) wide = max(wide, pen::width(f, lines + at[k]));
+    const float w = wide + 20, h = n * kLine + (small ? 3 : 10), x = me ? 358 - w : 62;
+    Item* b = add(What::Bubble, x, y, me ? kMine : kTheirs);
+    if (b) b->w = w, b->h = h, b->tone = me ? 1 : small ? 2 : 0;
+    const uint32_t rgb = me ? 0x7DF2BE : small ? 0x8FB3B0 : 0xC4E6E2;
+    for (int k = 0; k < n; k++) {
+      add(What::Text, x + 10, y + (small ? 17 : 20) + k * kLine, rgb, keep(lines + at[k], strlen(lines + at[k])), small);
+    }
+    if (!small && *t.at) {
+      add(What::Text, me ? x - 6 : x + w + 6, y + h - 2, pen::kFaint, t.at, true, me ? Al::Right : Al::Left);
+    }
+    y += h + (small ? 6 : 10);
+    g_feet[g_feetN++] = {kit::idOf(t.text) ^ kit::idOf(t.at) * 3, y};
+  }
+  if (*c.label) y += 34;  // the line of what goes on now: drawBody()
+  g_high = y;
+}
+
+// HUD_CARD in native/overlay/src/look.rs
+uint32_t toneRgb(const char* tone) {
+  if (is(tone, "wait")) return 0xF0B537;
+  if (is(tone, "cut")) return pen::kFrame;
+  if (is(tone, "queued")) return 0x4CB4BD;
+  if (is(tone, "idle")) return pen::kFaint;
+  return pen::kCyan;
+}
+
+void nowLine(lv_layer_t* l, float y) {
+  const cqlink::Card& c = *g_card;
+  const uint32_t rgb = toneRgb(c.tone);
+  char when[16] = "", what[80];
+  if (c.from && g.m.utcMs > c.from) {
+    const long s = static_cast<long>((g.m.utcMs - c.from) / 1000);
+    if (s < 3600) snprintf(when, sizeof(when), "%ld:%02ld", s / 60, s % 60);
+    else spanText(g.m.utcMs - c.from, false, when, sizeof(when));
+  }
+  // every digit as wide as a 0, or the words beside it would be cut anew each second
+  char wide[sizeof(when)];
+  for (size_t i = 0; i < sizeof(when); i++) wide[i] = isdigit(when[i]) ? '0' : when[i];
+  const int right = pen::width(&font_s, c.label) + 6 + pen::width(&font_s, wide);
+  const int room = 296 - right - 34 - 14;
+  uint16_t at;
+  float w = 0;
+  if (*c.tool || *c.what) {
+    char all[cqlink::textSize(cqlink::kToolChars + cqlink::kWhatChars) + 2];
+    snprintf(all, sizeof(all), "%s%s%s", c.tool, *c.tool && *c.what ? " " : "", c.what);
+    static char line[260];
+    if (pen::wrap(&font_m, all, room, 1, line, sizeof(line), &at)) {
+      w = pen::width(&font_m, line) + 34;
+      pen::Pt p[8];
+      const int n = pen::cut(p, 62, y, w, 27, 0, 2, 6, 0);
+      pen::poly(l, p, n, 0x081416, 217);
+      pen::loop(l, p, n, 1, rgb, 180);
+      const pen::Pt t[3] = {{72, y + 8}, {80, y + 13.5f}, {72, y + 19}};
+      pen::poly(l, t, 3, rgb);
+      pen::text(l, line, &font_m, 86, y + 19, rgb);
+      w += 8;
+    }
+  }
+  pen::text(l, c.label, &font_s, 62 + w, y + 19, rgb);
+  pen::text(l, when, &font_s, 62 + w + pen::width(&font_s, c.label) + 6, y + 19, 0x4CB4BD);
+}
+
+void drawBody(lv_layer_t* l, float top) {
+  for (int i = 0; i < g_n; i++) {
+    const Item& it = g_items[i];
+    const float y = top + it.y;
+    if (y > l->_clip_area.y2 + 30 || y + it.h < l->_clip_area.y1 - 30) continue;
+    switch (it.what) {
+      case What::Text: pen::text(l, it.text, it.small ? &font_s : &font_m, it.x, y, it.rgb, it.al); break;
+      case What::Bubble: {
+        const bool me = it.tone == 1;
+        pen::Pt p[8];
+        const int n = pen::cut(p, it.x, y, it.w, it.h, 0, 2, me ? 0 : 6, me ? 6 : 0);
+        pen::poly(l, p, n, me ? kMine : 0x081416, me ? 46 : 217);
+        pen::loop(l, p, n, 1, it.rgb);
+        if (it.tone == 2) break;
+        const float e = y + it.h;
+        const pen::Pt mine[3] = {{358, e - 7}, {364, e + 4}, {350, e}};
+        const pen::Pt theirs[3] = {{62, e - 7}, {56, e + 4}, {70, e}};
+        pen::poly(l, me ? mine : theirs, 3, it.rgb);
+        break;
+      }
+    }
+  }
+  if (*g_card->label) nowLine(l, top + g_high - 34);
+}
+
+float boxTop() { return g_titleN > 1 ? 126 : 101; }
+float viewTop() { return boxTop() + 6; }
+float viewHigh() { return kBottom - 4 - viewTop(); }
+float backMost() { return g_have ? max(0.0f, g_high - viewHigh()) : 0; }
+
+void pull(float to) {
+  to = roundf(constrain(to, 0.0f, backMost()));
+  if (to == g_back) return;
+  const int down = static_cast<int>(lroundf(to - g_back));
+  const bool whole = g_back != roundf(g_back);  // laid out anew, it may lie between two rows
+  g_back = to;
+  const lv_area_t view = pen::area(kX, viewTop(), kW, viewHigh());
+  if (whole) return glass::dirty(glass::Over, view);
+  // the talk moves, its bar and the arrow over it do not
+  const lv_area_t talk = {static_cast<int32_t>(kX) + 2, static_cast<int32_t>(viewTop()), static_cast<int32_t>(kX + kW) - 10,
+                          static_cast<int32_t>(viewTop() + viewHigh()) - 1};
+  glass::slide(glass::Over, talk, down);
+  glass::dirty(glass::Over, {talk.x2 + 1, view.y1, view.x2, view.y2});
+  lv_area_t arrow = pen::area(kJumpX - 2, kJumpY - 2, kJump + 4, kJump + 4);
+  arrow.y1 = max(talk.y1, arrow.y1 - abs(down)), arrow.y2 = min(talk.y2, arrow.y2 + abs(down));
+  glass::dirty(glass::Over, arrow);
+}
+
+// A new card came, or the top line changed: laid out anew with what is read
+// kept where it is. What came under it is found by the newest turn both have.
+void layAgain() {
+  const int was = g_feetN;
+  const float high = g_high;
+  memcpy(g_feetWas, g_feet, sizeof(g_feet));
+  layOut();
+  if (g_back > 0) {
+    float under = 0;
+    for (int i = was - 1, found = 0; i >= 0 && !found; i--) {
+      for (int j = g_feetN - 1; j >= 0 && !found; j--) {
+        if (g_feet[j].id != g_feetWas[i].id) continue;
+        under = (g_high - g_feet[j].y) - (high - g_feetWas[i].y);
+        found = 1;
+      }
+    }
+    g_back = constrain(g_back + under, 0.0f, backMost());
+    g_backHeld += under;  // a finger may be reading it
+  }
+  glass::dirty(glass::Over);
+}
+
+// the card in g_card answers what was asked, or is only newer
+void came() {
+  const int pages = g_card->pages;
+  if (g_old == Old::Loading) {
+    if (is(g_card->old, "failed")) g_old = Old::Failed;
+    else if (pages >= g_pages) g_old = Old::More;
+  } else if (g_old == Old::Failed && pages > g_pages) {
+    g_old = Old::More;  // it came after all
+  }
+  if (g_old != Old::Loading) g_pages = pages;
+  g_have = true;
+  layAgain();
+}
+
+// As App::card_older of the PC's pointer.rs: one page more, one ask out at a
+// time, and at the start only a line that says so.
+void older() {
+  if (!g_have || !*g_card->old || g_old == Old::Loading) return;
+  if (is(g_card->old, "start")) {
+    g_old = Old::Start;
+  } else if (is(g_card->old, "full")) {
+    g_old = Old::Full;
+  } else {
+    g_old = Old::Loading;
+    g_oldAt = g.ms;
+    g_pages++;
+    char n[8];
+    snprintf(n, sizeof(n), "%d", g_pages);
+#if CHATQ_DEV
+    if (!g_demo)
+#endif
+      cqlink::tcp::act("card", g_key, n);
+  }
+  layAgain();
+  g_back = backMost();  // the line shows
+}
+
+void pick(int row) {
+  g_row = row;
+  strlcpy(g_key, snap().rows[row].key, sizeof(g_key));
+  g_have = false;
+  g_back = 0;
+  g_asked = 0;
+  g_look = 0;
+  g_pressAt = 0;
+  g_old = Old::More;
+  g_pages = 0;
+  g_atTop = false;
+  g_feetN = 0;
+}
+
+void ask() {
+  cqlink::tcp::act("card", g_key, "");
+  g_asked = max<uint32_t>(g.ms, 1);
+}
+
+// what the second key is for this chat
+const char* readName(const cqlink::Row& r) {
+  if (r.acts & cqlink::kActContinue) return "CONTINUE";
+  return r.acts & cqlink::kActUnread && !(r.acts & cqlink::kActRead) ? "UNREAD" : "READ";
+}
+
+bool can(const cqlink::Row& r, Key k) {
+  switch (k) {
+    case Key::Open: return r.acts & cqlink::kActOpen;
+    case Key::Read: return r.acts & (cqlink::kActRead | cqlink::kActUnread | cqlink::kActContinue);
+    case Key::Archive: return r.acts & cqlink::kActArchive;
+    case Key::Delete: return r.acts & cqlink::kActDelete;
+    default: return false;
+  }
+}
+
+}  // namespace
+
+// a key pressed goes out and back, as the PC's does
+void keyPress(Key k) {
+  g_pressed = k;
+  g_pressAt = max<uint32_t>(g.ms, 1);
+}
+
+bool keyBlinks() { return g_pressAt && g.anim && g.ms - g_pressAt < 2 * kKeyBlink * kKeyBlinks; }
+
+bool keyOut(Key k) { return k == g_pressed && keyBlinks() && (g.ms - g_pressAt) / kKeyBlink % 2 == 0; }
+
+// As App::key_catch_up of the PC's pointer.rs: a slow pass takes a step of the blink at
+// most, or it would be over before it is seen.
+void keyTick() {
+  static uint32_t last = 0;
+  const uint32_t since = g.ms - last;
+  if (g_pressAt && since > kKeyBlink && last - g_pressAt < 2 * kKeyBlink * kKeyBlinks) g_pressAt += since - kKeyBlink;
+  last = g.ms;
+}
+
+void keyMoved(Key k, float x, float y) {
+  static bool out = false;
+  if (k != g_pressed || keyOut(k) == out) return;
+  out = !out;
+#if CHATQ_DEV
+  trace::note("key %d %s at %lu ms", static_cast<int>(k), out ? "out" : "back", static_cast<unsigned long>(g.ms));
+#endif
+  glass::dirty(glass::Over, pen::area(x - 44, y - 44, 88, 70));
+}
+
+bool cardBegin() {
+  g_card = static_cast<cqlink::Card*>(cqlink::psAlloc(sizeof(cqlink::Card)));
+  g_items = static_cast<Item*>(cqlink::psAlloc(kLinesMost * sizeof(Item)));
+  g_text = static_cast<char*>(cqlink::psAlloc(kTextMost));
+  return g_card && g_items && g_text;
+}
+
+void cardOpen(int row) {
+  pick(row);
+  g_moving = false;
+  ask();
+}
+
+void cardClose() {
+  if (g_asked) cqlink::tcp::act("card-end", "", "");
+  g_row = -1;
+  g_key[0] = 0;
+  g_have = false;
+}
+
+// by its key: a snapshot may have moved the rows since g_row was found
+const cqlink::Row* cardRow() {
+  for (int i = 0; i < chats(); i++) {
+    if (is(snap().rows[i].key, g_key)) return &snap().rows[i];
+  }
+  return nullptr;
+}
+
+bool cardTick() {
+  // rows move from snapshot to snapshot: the key is what stays
+  g_row = -1;
+  for (int i = 0; i < chats() && g_row < 0; i++) {
+    if (is(snap().rows[i].key, g_key)) g_row = i;
+  }
+  if (g_row < 0) return false;
+  const cqlink::Row& r = snap().rows[g_row];
+
+  const uint32_t before = g_seq;
+#if CHATQ_DEV
+  if (g_demo) {
+    if (!g_have) came();
+    if (g_old == Old::Loading && g.ms - g_oldAt > 800) {
+      demoTalk(g_pages);
+      came();
+    }
+  } else
+#endif
+  if (g_asked && cqlink::tcp::card(*g_card, g_seq) && (g_seq != before || !g_have)) {
+    if (is(g_card->key, g_key)) came();
+  }
+  if (g_old == Old::Loading && g.ms - g_oldAt >= kOldMs) {
+    g_old = Old::Failed;
+    g_pages = g_card->pages;
+    layAgain();
+  }
+
+  uint32_t h = kit::idOf(r.title) ^ kit::idOf(r.sign) * 3 ^ r.acts * 77u ^ chats() * 1031u;
+  h ^= static_cast<uint32_t>(!g_have && g_asked && g.ms - g_asked >= kLateMs) << 30;
+  if (h != g_look) {
+    g_look = h;
+    g_titleN = pen::wrap(&font_m, r.title, 224, 2, g_title, sizeof(g_title), g_titleAt);
+    glass::dirty(glass::Over);
+  }
+  // the seconds of the line of now
+  static uint32_t second = 0;
+  if (g_have && g_card->from && g.m.utcMs / 1000 != second) {
+    second = g.m.utcMs / 1000;
+    // where drawCard() puts the end of the body
+    const float end = g_high < viewHigh() ? viewTop() + 4 + g_high : viewTop() + viewHigh() + g_back;
+    const float y = end - 34;
+    if (y < kBottom) glass::dirty(glass::Over, pen::area(62, y, 296, min(28.0f, kBottom - y)));
+  }
+  for (const Button& b : kButtons) {
+    const pen::Pt p = pen::at(191, b.deg);
+    keyMoved(b.key, p.x, p.y);
+  }
+  return true;
+}
+
+void cardHold() {
+  g_backHeld = g_back;
+  g_moved = 0;
+  g_atTop = g_have && g_back >= backMost() - 1;
+}
+
+void cardScroll(float dy) {
+  if (g_atTop && dy > kOldPull) {
+    g_atTop = false;
+    older();
+  }
+  pull(g_backHeld + dy);
+}
+
+bool cardNewest(float x, float y) {
+  if (!g_have || g_back <= 0.5f) return false;
+  if (fabsf(x - kJumpX - kJump / 2) > 30 || fabsf(y - kJumpY - kJump / 2) > 30) return false;
+  pull(0);
+  return true;
+}
+
+void cardMove(int rows) {
+  if (!chats() || rows == g_moved) return;
+  const int to = constrain(g_row + rows - g_moved, 0, chats() - 1);
+  g_moved = rows;
+  if (to == g_row) return;
+  pick(to);
+  g_moving = true;
+}
+
+// asked for only now: a finger running down the rim passes many
+void cardLet() {
+  if (g_moving) ask();
+  g_moving = false;
+}
+
+bool keyAt(float x, float y, Key& k) {
+  const cqlink::Row* r = cardRow();
+  if (!r) return false;
+  for (const Button& b : kButtons) {
+    const pen::Pt p = pen::at(191, b.deg);
+    if (hypotf(x - p.x, y - p.y) >= 34 || !can(*r, b.key)) continue;
+    k = b.key;
+    return true;
+  }
+  return false;
+}
+
+void cardAct(Key k) {
+  const cqlink::Row* r = cardRow();
+  if (!r || !can(*r, k)) return;
+  keyPress(k);
+  const char* verb = k == Key::Open ? "open" : k == Key::Archive ? "archive" : "delete";
+  if (k == Key::Read) {
+    verb = r->acts & cqlink::kActContinue ? "continue" : r->acts & cqlink::kActRead ? "read" : "unread";
+  }
+  cqlink::tcp::act(verb, g_key, "");
+}
+
+void drawCard(lv_layer_t* l) {
+  const cqlink::Row* r = cardRow();
+  if (!r) return;
+  const Sign s = signOf(*r);
+
+  // the project and, hung under it, its sign and the title, as the tracker has them
+  static char name[cqlink::textSize(cqlink::kProjectChars)], line[sizeof(name) + 8];
+  uint16_t at;
+  strlcpy(name, r->project, sizeof(name));
+  for (char* p = name; *p; p++) *p = toupper(*p);
+  const pen::Mark m = is(r->mark, "panel") ? pen::Mark::Panel
+                      : is(r->mark, "term") ? pen::Mark::Term
+                      : is(r->mark, "run")  ? pen::Mark::Run
+                                            : pen::Mark::None;
+  if (pen::wrap(&font_m, name, kHeadW - 56, 1, line, sizeof(line), &at)) {
+    pen::text(l, line, &font_m, kHeadX, 60, pen::kYellow);
+    pen::mark(l, kHeadX + pen::width(&font_m, line) + 18, 53, m, pen::kYellow);
+  }
+  pen::crosshair(l, kHeadX + kHeadW, 54, 16);
+  pen::sign(l, kHeadX + kBoxIn, 82, kBox, s);
+  for (int i = 0; i < g_titleN; i++) {
+    pen::text(l, g_title + g_titleAt[i], &font_m, kHeadX + kTextIn, 88 + i * kTitleLine, pen::ink(s));
+  }
+
+  // the others, at the rim
+  for (int j = -2; j <= 2; j++) {
+    if (!isChat(g_row + j)) continue;
+    const cqlink::Row& o = snap().rows[g_row + j];
+    const float y = kC - 14 + j * kPitch, x = rimX(y) - 12;
+    if (signOf(o) == Sign::Queue) pen::fill(l, x - 3, y - 3, 6, 6, pen::kGreen, j ? 140 : 255);
+    else pen::sign(l, x, y, j ? 6.5f : 9.5f, signOf(o));
+    if (!j) pen::fill(l, x - 16, y - 8, 2, 16, pen::kCyan);
+  }
+
+  // the box
+  const float y0 = boxTop();
+  pen::Pt p[8];
+  const int n = pen::cut(p, kX, y0, kW, kBottom - y0, 9, 0, 0, 0);
+  pen::poly(l, p, n, 0x0E0E17, 224);
+  pen::loop(l, p, n, 1.4f, pen::kFrame);
+  pen::fill(l, kX + 9, y0, kW - 9, 2, pen::kFrame);
+  if (!g_have) {
+    const bool late = g_asked && g.ms - g_asked >= kLateMs;
+    pen::text(l, late ? "Could not read this chat" : "Reading...", &font_m, kC - 22, 222, pen::kFaint, Al::Mid);
+  } else {
+    const float vy = viewTop(), vh = viewHigh();
+    const lv_area_t view = {static_cast<int32_t>(kX) + 2, static_cast<int32_t>(vy),
+                            static_cast<int32_t>(kX + kW) - 3, static_cast<int32_t>(vy + vh) - 1};
+    const lv_area_t whole = l->_clip_area;
+    if (pen::narrow(l, view)) {
+      // shorter than its place, it begins at the top
+      drawBody(l, g_high < vh ? vy + 4 : vy + vh - g_high + g_back);
+      const float most = backMost();
+      if (most > 0) {
+        const float th = max(20.0f, vh * vh / g_high), ty = vy + (vh - th) * (1 - g_back / most);
+        pen::fill(l, kX + kW - 7, vy, 1, vh, 0x862B25, 150);
+        pen::fill(l, kX + kW - 8, ty, 3, th, pen::kRed);
+      }
+      if (g_back > 0.5f) {
+        const int c = pen::cut(p, kJumpX, kJumpY, kJump, kJump, 6, 0, 6, 0);
+        pen::poly(l, p, c, 0x0E0E17, 235);
+        pen::loop(l, p, c, 1.4f, pen::kRed);
+        const float mx = kJumpX + kJump / 2, my = kJumpY + kJump / 2;
+        pen::line(l, {mx - 7.3f, my - 3.6f}, {mx, my + 3.6f}, 3, pen::kCyan);
+        pen::line(l, {mx, my + 3.6f}, {mx + 7.3f, my - 3.6f}, 3, pen::kCyan);
+      }
+    }
+    l->_clip_area = whole;
+  }
+
+  for (const Button& b : kButtons) {
+    const pen::Pt q = pen::at(191, b.deg);
+    const char* name = b.key == Key::Open      ? "OPEN"
+                       : b.key == Key::Read    ? readName(*r)
+                       : b.key == Key::Archive ? "ARCHIVE"
+                                               : "DELETE";
+    pen::key(l, q.x, q.y, b.key, name, keyOut(b.key) ? 0.1f : can(*r, b.key) ? 1 : 0.35f,
+             g.held > 0 && g.heldKey == b.key ? g.held : 0);
+  }
+}
+
+#if CHATQ_DEV
+namespace {
+void demoTalk(int pages) {
+  cqlink::Card& c = *g_card;
+  memset(&c, 0, sizeof(c));
+  c.pages = pages;
+  strlcpy(c.old, pages < 2 ? "more" : "start", sizeof(c.old));
+  for (int i = pages * 10; i > 0; i--) {
+    cqlink::Turn& t = c.turns[c.turnCount++];
+    strlcpy(t.who, i % 2 ? "ai" : "me", sizeof(t.who));
+    strlcpy(t.at, "13:40", sizeof(t.at));
+    snprintf(t.text, sizeof(t.text), "Earlier message %d, long enough to take a second line.", i);
+  }
+  static const char* const kTalk[][3] = {
+      {"ai", "14:02", "I can fold the tool calls into one line."},
+      {"me", "14:03", "Do it. Keep the newest at the bottom."},
+      {"tool", "", "5 calls \xC2\xB7 Read \xC2\xB7 Edit \xC3\x97" "3"},
+      {"ai", "14:09", "Bubbles are in. They wrap at 226 px and keep their tail."},
+      {"me", "14:10", "And the time beside them?"}};
+  for (const auto& t : kTalk) {
+    strlcpy(c.turns[c.turnCount].who, t[0], sizeof(c.turns[0].who));
+    strlcpy(c.turns[c.turnCount].at, t[1], sizeof(c.turns[0].at));
+    strlcpy(c.turns[c.turnCount++].text, t[2], sizeof(c.turns[0].text));
+  }
+  strlcpy(c.label, "NOW", sizeof(c.label));
+  strlcpy(c.tone, "busy", sizeof(c.tone));
+  strlcpy(c.tool, "Bash", sizeof(c.tool));
+  strlcpy(c.what, "run the card tests", sizeof(c.what));
+  c.from = g.m.utcMs - 65000;
+}
+}  // namespace
+
+void cardDemo() {
+  g_demo = true;
+  demoTalk(0);
+}
+#endif
+
+}  // namespace hud

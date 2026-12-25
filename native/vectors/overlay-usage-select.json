@@ -1,0 +1,2017 @@
+{
+  "about": "Usage's passes (native/overlay/collect/src/usage.rs), golden: Update-ChatOverlayUsage on a context that asks nothing (NoFetch), its ClaudeHome <data>\\claude and CodexHome <data>\\codex, config the flags, then the cycle's usageText and statuses, pass after pass. A pass is {now, files, set}: files written as overlay-usage-files writes them, then set what the asks would have left (live, liveWhy, hold, asking, refresh, codexLive, codexWhy, codexHold, copilot, agy, agyWhy, agyHold; times UTC). Each pass answers {usage, usageText, usageWhy, error}, error whether Update-ChatOverlayUsage threw. zone a Windows id; off its offset in minutes, or change {at, before, after} where it moves. The Rust runner takes the live entries, usageWhy and statuses from the answer, as the shadow takes them from PowerShell's snapshot.",
+  "cases": [
+    {
+      "name": "nothing to show",
+      "input": {
+        "zone": "Korea Standard Time",
+        "off": 540,
+        "config": {"liveUsage": true, "codexUsage": true, "copilotUsage": true},
+        "passes": [{"now": "2026-10-20T03:00:00Z"}]
+      },
+      "expect": [{"usage": [], "usageText": "", "usageWhy": null, "error": false}]
+    },
+    {
+      "name": "the cache alone",
+      "input": {
+        "zone": "Korea Standard Time",
+        "off": 540,
+        "config": {"liveUsage": true, "codexUsage": true, "copilotUsage": true},
+        "passes": [
+          {
+            "now": "2026-10-20T03:00:00Z",
+            "files": [
+              {
+                "path": "@/claude/.claude.json",
+                "text": "{\"userID\":\"u1\",\"cachedUsageUtilization\":{\"utilization\":{\"limits\":[{\"kind\":\"session\",\"percent\":40,\"resets_at\":\"2026-10-20T05:59:59.855Z\",\"severity\":\"normal\"},{\"kind\":\"weekly_all\",\"percent\":12.4,\"resets_at\":\"2026-10-24T00:00:00Z\"},{\"kind\":\"weekly_scoped\",\"percent\":0,\"scope\":{\"model\":{\"display_name\":\"Opus\"}}}]},\"fetchedAtMs\":1792464780000},\"projects\":{\"C:\\\\code\":{}}}",
+                "mtime": "2026-10-20T02:53:00Z"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "usage": [
+            {
+              "provider": "Claude",
+              "source": "cache",
+              "at": 1792464780000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 40,
+                  "resetsAt": 1792476000000,
+                  "severity": "normal",
+                  "limited": false
+                },
+                {
+                  "label": "week",
+                  "percent": 12,
+                  "resetsAt": 1792800000000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "cached 11:53",
+              "spentAt": 1792458000000
+            }
+          ],
+          "usageText": "Claude 5h 40% \u00b7 week 12%",
+          "usageWhy": null,
+          "error": false
+        }
+      ]
+    },
+    {
+      "name": "a live figure newer than the cache",
+      "input": {
+        "zone": "Korea Standard Time",
+        "off": 540,
+        "config": {"liveUsage": true, "codexUsage": true, "copilotUsage": true},
+        "passes": [
+          {
+            "now": "2026-10-20T03:00:00Z",
+            "files": [
+              {
+                "path": "@/claude/.claude.json",
+                "text": "{\"userID\":\"u1\",\"cachedUsageUtilization\":{\"utilization\":{\"limits\":[{\"kind\":\"session\",\"percent\":40,\"resets_at\":\"2026-10-20T05:59:59.855Z\",\"severity\":\"normal\"},{\"kind\":\"weekly_all\",\"percent\":12.4,\"resets_at\":\"2026-10-24T00:00:00Z\"},{\"kind\":\"weekly_scoped\",\"percent\":0,\"scope\":{\"model\":{\"display_name\":\"Opus\"}}}]},\"fetchedAtMs\":1792464780000},\"projects\":{\"C:\\\\code\":{}}}",
+                "mtime": "2026-10-20T02:53:00Z"
+              }
+            ],
+            "set": {
+              "live": {
+                "at": "2026-10-20T02:58:00Z",
+                "windows": [
+                  {
+                    "label": "5h",
+                    "percent": 42,
+                    "resetsAt": "2026-10-20T06:00:00Z",
+                    "severity": "normal"
+                  },
+                  {
+                    "label": "week",
+                    "percent": 13,
+                    "resetsAt": "2026-10-24T00:00:00Z",
+                    "severity": ""
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "usage": [
+            {
+              "provider": "Claude",
+              "source": "live",
+              "at": 1792465080000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 42,
+                  "resetsAt": 1792476000000,
+                  "severity": "normal",
+                  "limited": false
+                },
+                {
+                  "label": "week",
+                  "percent": 13,
+                  "resetsAt": 1792800000000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "11:58",
+              "spentAt": 1792458000000
+            }
+          ],
+          "usageText": "Claude 5h 42% \u00b7 week 13%",
+          "usageWhy": null,
+          "error": false
+        }
+      ]
+    },
+    {
+      "name": "the cache newer than the live figure",
+      "input": {
+        "zone": "Korea Standard Time",
+        "off": 540,
+        "config": {"liveUsage": true, "codexUsage": true, "copilotUsage": true},
+        "passes": [
+          {
+            "now": "2026-10-20T03:00:00Z",
+            "files": [
+              {
+                "path": "@/claude/.claude.json",
+                "text": "{\"userID\":\"u1\",\"cachedUsageUtilization\":{\"utilization\":{\"limits\":[{\"kind\":\"session\",\"percent\":40,\"resets_at\":\"2026-10-20T05:59:59.855Z\",\"severity\":\"normal\"},{\"kind\":\"weekly_all\",\"percent\":12.4,\"resets_at\":\"2026-10-24T00:00:00Z\"},{\"kind\":\"weekly_scoped\",\"percent\":0,\"scope\":{\"model\":{\"display_name\":\"Opus\"}}}]},\"fetchedAtMs\":1792464780000},\"projects\":{\"C:\\\\code\":{}}}",
+                "mtime": "2026-10-20T02:53:00Z"
+              }
+            ],
+            "set": {
+              "live": {
+                "at": "2026-10-20T02:50:00Z",
+                "windows": [
+                  {
+                    "label": "5h",
+                    "percent": 39,
+                    "resetsAt": "2026-10-20T06:00:00Z",
+                    "severity": "normal"
+                  },
+                  {
+                    "label": "week",
+                    "percent": 13,
+                    "resetsAt": "2026-10-24T00:00:00Z",
+                    "severity": ""
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "usage": [
+            {
+              "provider": "Claude",
+              "source": "cache",
+              "at": 1792464780000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 40,
+                  "resetsAt": 1792476000000,
+                  "severity": "normal",
+                  "limited": false
+                },
+                {
+                  "label": "week",
+                  "percent": 12,
+                  "resetsAt": 1792800000000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "cached 11:53",
+              "spentAt": 1792458000000
+            }
+          ],
+          "usageText": "Claude 5h 40% \u00b7 week 12%",
+          "usageWhy": null,
+          "error": false
+        }
+      ]
+    },
+    {
+      "name": "a live figure and no cache",
+      "input": {
+        "zone": "Korea Standard Time",
+        "off": 540,
+        "config": {"liveUsage": true, "codexUsage": true, "copilotUsage": true},
+        "passes": [
+          {
+            "now": "2026-10-20T03:00:00Z",
+            "set": {
+              "live": {
+                "at": "2026-10-20T02:40:00Z",
+                "windows": [
+                  {
+                    "label": "5h",
+                    "percent": 42,
+                    "resetsAt": "2026-10-20T06:00:00Z",
+                    "severity": "normal"
+                  },
+                  {
+                    "label": "week",
+                    "percent": 13,
+                    "resetsAt": "2026-10-24T00:00:00Z",
+                    "severity": ""
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "usage": [
+            {
+              "provider": "Claude",
+              "source": "live",
+              "at": 1792464000000,
+              "stale": true,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 42,
+                  "resetsAt": 1792476000000,
+                  "severity": "normal",
+                  "limited": false
+                },
+                {
+                  "label": "week",
+                  "percent": 13,
+                  "resetsAt": 1792800000000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "11:40",
+              "spentAt": 1792458000000
+            }
+          ],
+          "usageText": "Claude 5h 42% \u00b7 week 13%",
+          "usageWhy": null,
+          "error": false
+        }
+      ]
+    },
+    {
+      "name": "live usage off: the cache, and no why",
+      "input": {
+        "zone": "Korea Standard Time",
+        "off": 540,
+        "config": {"liveUsage": false, "codexUsage": true, "copilotUsage": true},
+        "passes": [
+          {
+            "now": "2026-10-20T03:00:00Z",
+            "files": [
+              {
+                "path": "@/claude/.claude.json",
+                "text": "{\"userID\":\"u1\",\"cachedUsageUtilization\":{\"utilization\":{\"limits\":[{\"kind\":\"session\",\"percent\":40,\"resets_at\":\"2026-10-20T05:59:59.855Z\",\"severity\":\"normal\"},{\"kind\":\"weekly_all\",\"percent\":12.4,\"resets_at\":\"2026-10-24T00:00:00Z\"},{\"kind\":\"weekly_scoped\",\"percent\":0,\"scope\":{\"model\":{\"display_name\":\"Opus\"}}}]},\"fetchedAtMs\":1792464780000},\"projects\":{\"C:\\\\code\":{}}}",
+                "mtime": "2026-10-20T02:53:00Z"
+              }
+            ],
+            "set": {
+              "live": {
+                "at": "2026-10-20T02:58:00Z",
+                "windows": [
+                  {
+                    "label": "5h",
+                    "percent": 42,
+                    "resetsAt": "2026-10-20T06:00:00Z",
+                    "severity": "normal"
+                  },
+                  {
+                    "label": "week",
+                    "percent": 13,
+                    "resetsAt": "2026-10-24T00:00:00Z",
+                    "severity": ""
+                  }
+                ]
+              },
+              "liveWhy": "the usage endpoint answered 500"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "usage": [
+            {
+              "provider": "Claude",
+              "source": "cache",
+              "at": 1792464780000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 40,
+                  "resetsAt": 1792476000000,
+                  "severity": "normal",
+                  "limited": false
+                },
+                {
+                  "label": "week",
+                  "percent": 12,
+                  "resetsAt": 1792800000000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "cached 11:53",
+              "spentAt": 1792458000000
+            }
+          ],
+          "usageText": "Claude 5h 40% \u00b7 week 12%",
+          "usageWhy": null,
+          "error": false
+        }
+      ]
+    },
+    {
+      "name": "a wait the endpoint named",
+      "input": {
+        "zone": "Korea Standard Time",
+        "off": 540,
+        "config": {"liveUsage": true, "codexUsage": true, "copilotUsage": true},
+        "passes": [
+          {
+            "now": "2026-10-20T03:00:00Z",
+            "files": [
+              {
+                "path": "@/claude/.claude.json",
+                "text": "{\"userID\":\"u1\",\"cachedUsageUtilization\":{\"utilization\":{\"limits\":[{\"kind\":\"session\",\"percent\":40,\"resets_at\":\"2026-10-20T05:59:59.855Z\",\"severity\":\"normal\"},{\"kind\":\"weekly_all\",\"percent\":12.4,\"resets_at\":\"2026-10-24T00:00:00Z\"},{\"kind\":\"weekly_scoped\",\"percent\":0,\"scope\":{\"model\":{\"display_name\":\"Opus\"}}}]},\"fetchedAtMs\":1792464780000},\"projects\":{\"C:\\\\code\":{}}}",
+                "mtime": "2026-10-20T02:53:00Z"
+              }
+            ],
+            "set": {
+              "liveWhy": "rate-limited until 12:30",
+              "hold": {"kind": "server", "until": "2026-10-20T03:30:00Z"}
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "usage": [
+            {
+              "provider": "Claude",
+              "source": "cache",
+              "at": 1792464780000,
+              "stale": false,
+              "why": "rate-limited until 12:30",
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 40,
+                  "resetsAt": 1792476000000,
+                  "severity": "normal",
+                  "limited": false
+                },
+                {
+                  "label": "week",
+                  "percent": 12,
+                  "resetsAt": 1792800000000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "cached 11:53, retry 12:30",
+              "spentAt": 1792458000000
+            }
+          ],
+          "usageText": "Claude 5h 40% \u00b7 week 12%",
+          "usageWhy": "rate-limited until 12:30",
+          "error": false
+        }
+      ]
+    },
+    {
+      "name": "a why with its wait over",
+      "input": {
+        "zone": "Korea Standard Time",
+        "off": 540,
+        "config": {"liveUsage": true, "codexUsage": true, "copilotUsage": true},
+        "passes": [
+          {
+            "now": "2026-10-20T03:00:00Z",
+            "files": [
+              {
+                "path": "@/claude/.claude.json",
+                "text": "{\"userID\":\"u1\",\"cachedUsageUtilization\":{\"utilization\":{\"limits\":[{\"kind\":\"session\",\"percent\":40,\"resets_at\":\"2026-10-20T05:59:59.855Z\",\"severity\":\"normal\"},{\"kind\":\"weekly_all\",\"percent\":12.4,\"resets_at\":\"2026-10-24T00:00:00Z\"},{\"kind\":\"weekly_scoped\",\"percent\":0,\"scope\":{\"model\":{\"display_name\":\"Opus\"}}}]},\"fetchedAtMs\":1792464780000},\"projects\":{\"C:\\\\code\":{}}}",
+                "mtime": "2026-10-20T02:53:00Z"
+              }
+            ],
+            "set": {
+              "liveWhy": "the usage endpoint answered 500",
+              "hold": {"kind": "backoff", "until": "2026-10-20T02:59:00Z"}
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "usage": [
+            {
+              "provider": "Claude",
+              "source": "cache",
+              "at": 1792464780000,
+              "stale": false,
+              "why": "the usage endpoint answered 500",
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 40,
+                  "resetsAt": 1792476000000,
+                  "severity": "normal",
+                  "limited": false
+                },
+                {
+                  "label": "week",
+                  "percent": 12,
+                  "resetsAt": 1792800000000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "cached 11:53, ask failed",
+              "spentAt": 1792458000000
+            }
+          ],
+          "usageText": "Claude 5h 40% \u00b7 week 12%",
+          "usageWhy": "the usage endpoint answered 500",
+          "error": false
+        }
+      ]
+    },
+    {
+      "name": "asking",
+      "input": {
+        "zone": "Korea Standard Time",
+        "off": 540,
+        "config": {"liveUsage": true, "codexUsage": true, "copilotUsage": true},
+        "passes": [
+          {
+            "now": "2026-10-20T03:00:00Z",
+            "files": [
+              {
+                "path": "@/claude/.claude.json",
+                "text": "{\"userID\":\"u1\",\"cachedUsageUtilization\":{\"utilization\":{\"limits\":[{\"kind\":\"session\",\"percent\":40,\"resets_at\":\"2026-10-20T05:59:59.855Z\",\"severity\":\"normal\"},{\"kind\":\"weekly_all\",\"percent\":12.4,\"resets_at\":\"2026-10-24T00:00:00Z\"},{\"kind\":\"weekly_scoped\",\"percent\":0,\"scope\":{\"model\":{\"display_name\":\"Opus\"}}}]},\"fetchedAtMs\":1792464780000},\"projects\":{\"C:\\\\code\":{}}}",
+                "mtime": "2026-10-20T02:53:00Z"
+              }
+            ],
+            "set": {"asking": true}
+          }
+        ]
+      },
+      "expect": [
+        {
+          "usage": [
+            {
+              "provider": "Claude",
+              "source": "cache",
+              "at": 1792464780000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 40,
+                  "resetsAt": 1792476000000,
+                  "severity": "normal",
+                  "limited": false
+                },
+                {
+                  "label": "week",
+                  "percent": 12,
+                  "resetsAt": 1792800000000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "asking...",
+              "spentAt": 1792458000000
+            }
+          ],
+          "usageText": "Claude 5h 40% \u00b7 week 12%",
+          "usageWhy": null,
+          "error": false
+        }
+      ]
+    },
+    {
+      "name": "the refresh button: just asked",
+      "input": {
+        "zone": "Korea Standard Time",
+        "off": 540,
+        "config": {"liveUsage": true, "codexUsage": true, "copilotUsage": true},
+        "passes": [
+          {
+            "now": "2026-10-20T03:00:00Z",
+            "files": [
+              {
+                "path": "@/claude/.claude.json",
+                "text": "{\"userID\":\"u1\",\"cachedUsageUtilization\":{\"utilization\":{\"limits\":[{\"kind\":\"session\",\"percent\":40,\"resets_at\":\"2026-10-20T05:59:59.855Z\",\"severity\":\"normal\"},{\"kind\":\"weekly_all\",\"percent\":12.4,\"resets_at\":\"2026-10-24T00:00:00Z\"},{\"kind\":\"weekly_scoped\",\"percent\":0,\"scope\":{\"model\":{\"display_name\":\"Opus\"}}}]},\"fetchedAtMs\":1792464780000},\"projects\":{\"C:\\\\code\":{}}}",
+                "mtime": "2026-10-20T02:53:00Z"
+              }
+            ],
+            "set": {"refresh": {"kind": "recent", "ago": 2, "doneAgo": null, "ok": false}}
+          }
+        ]
+      },
+      "expect": [
+        {
+          "usage": [
+            {
+              "provider": "Claude",
+              "source": "cache",
+              "at": 1792464780000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 40,
+                  "resetsAt": 1792476000000,
+                  "severity": "normal",
+                  "limited": false
+                },
+                {
+                  "label": "week",
+                  "percent": 12,
+                  "resetsAt": 1792800000000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "just asked",
+              "spentAt": 1792458000000
+            }
+          ],
+          "usageText": "Claude 5h 40% \u00b7 week 12%",
+          "usageWhy": null,
+          "error": false
+        }
+      ]
+    },
+    {
+      "name": "the refresh button: checked, the cache newer",
+      "input": {
+        "zone": "Korea Standard Time",
+        "off": 540,
+        "config": {"liveUsage": true, "codexUsage": true, "copilotUsage": true},
+        "passes": [
+          {
+            "now": "2026-10-20T03:00:00Z",
+            "files": [
+              {
+                "path": "@/claude/.claude.json",
+                "text": "{\"userID\":\"u1\",\"cachedUsageUtilization\":{\"utilization\":{\"limits\":[{\"kind\":\"session\",\"percent\":40,\"resets_at\":\"2026-10-20T05:59:59.855Z\",\"severity\":\"normal\"},{\"kind\":\"weekly_all\",\"percent\":12.4,\"resets_at\":\"2026-10-24T00:00:00Z\"},{\"kind\":\"weekly_scoped\",\"percent\":0,\"scope\":{\"model\":{\"display_name\":\"Opus\"}}}]},\"fetchedAtMs\":1792464780000},\"projects\":{\"C:\\\\code\":{}}}",
+                "mtime": "2026-10-20T02:53:00Z"
+              }
+            ],
+            "set": {
+              "live": {
+                "at": "2026-10-20T02:50:00Z",
+                "windows": [
+                  {
+                    "label": "5h",
+                    "percent": 39,
+                    "resetsAt": "2026-10-20T06:00:00Z",
+                    "severity": "normal"
+                  },
+                  {
+                    "label": "week",
+                    "percent": 13,
+                    "resetsAt": "2026-10-24T00:00:00Z",
+                    "severity": ""
+                  }
+                ]
+              },
+              "refresh": {"kind": "asked", "ago": 5, "doneAgo": 3, "ok": true}
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "usage": [
+            {
+              "provider": "Claude",
+              "source": "cache",
+              "at": 1792464780000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 40,
+                  "resetsAt": 1792476000000,
+                  "severity": "normal",
+                  "limited": false
+                },
+                {
+                  "label": "week",
+                  "percent": 12,
+                  "resetsAt": 1792800000000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "checked 11:50:00",
+              "spentAt": 1792458000000
+            }
+          ],
+          "usageText": "Claude 5h 40% \u00b7 week 12%",
+          "usageWhy": null,
+          "error": false
+        }
+      ]
+    },
+    {
+      "name": "old figures",
+      "input": {
+        "zone": "Korea Standard Time",
+        "off": 540,
+        "config": {"liveUsage": true, "codexUsage": true, "copilotUsage": true},
+        "passes": [
+          {
+            "now": "2026-10-20T03:00:00Z",
+            "files": [
+              {
+                "path": "@/claude/.claude.json",
+                "text": "{\"userID\":\"u1\",\"cachedUsageUtilization\":{\"utilization\":{\"five_hour\":{\"utilization\":3}},\"fetchedAtMs\":1792206000000},\"projects\":{\"C:\\\\code\":{}}}",
+                "mtime": "2026-10-17T03:00:00Z"
+              },
+              {
+                "path": "@/codex/sessions/2026/10/20/rollout-a.jsonl",
+                "lines": [
+                  "{\"timestamp\":\"2026-10-12T01:00:00.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"token_count\",\"info\":null,\"rate_limits\":{\"primary\":{\"used_percent\":75,\"window_minutes\":300,\"resets_at\":1792476000},\"secondary\":{\"used_percent\":20,\"window_minutes\":10080,\"resets_at\":1792800000}}}}"
+                ],
+                "mtime": "2026-10-12T02:00:00Z"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "usage": [
+            {
+              "provider": "Claude",
+              "source": "cache",
+              "at": 1792206000000,
+              "stale": true,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 3,
+                  "resetsAt": null,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "cached Sat 12:00",
+              "spentAt": null
+            },
+            {
+              "provider": "Codex",
+              "source": "rollout",
+              "at": 1791766800000,
+              "stale": true,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 75,
+                  "resetsAt": 1792476000000,
+                  "severity": "warning",
+                  "limited": false
+                },
+                {
+                  "label": "week",
+                  "percent": 20,
+                  "resetsAt": 1792800000000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "last run Oct 12",
+              "spentAt": 1792458000000
+            }
+          ],
+          "usageText": "Claude 5h 3%  \u00b7  Codex 5h 75% \u00b7 week 20%",
+          "usageWhy": null,
+          "error": false
+        }
+      ]
+    },
+    {
+      "name": "a reset passed reads empty, a block limits a cached window",
+      "input": {
+        "zone": "Korea Standard Time",
+        "off": 540,
+        "blocks": {
+          "claude|C:\\code": {"until": "2026-10-20T05:00:00Z", "type": "weekly_all"},
+          "codex": {"until": "2026-10-20T04:00:00Z", "type": "five_hour"},
+          "claude|C:\\old": {"until": null, "type": "session"}
+        },
+        "config": {"liveUsage": true, "codexUsage": true, "copilotUsage": true},
+        "passes": [
+          {
+            "now": "2026-10-20T03:00:00Z",
+            "files": [
+              {
+                "path": "@/claude/.claude.json",
+                "text": "{\"userID\":\"u1\",\"cachedUsageUtilization\":{\"utilization\":{\"limits\":[{\"kind\":\"session\",\"percent\":97,\"resets_at\":\"2026-10-20T02:30:00Z\"},{\"kind\":\"weekly_all\",\"percent\":50,\"resets_at\":\"2026-10-24T00:00:00Z\"},{\"kind\":\"weekly_scoped\",\"percent\":80.5,\"scope\":{\"model\":{\"display_name\":\"Opus\"}}}]},\"fetchedAtMs\":1792464780000},\"projects\":{\"C:\\\\code\":{}}}",
+                "mtime": "2026-10-20T02:53:00Z"
+              },
+              {
+                "path": "@/codex/sessions/2026/10/20/rollout-a.jsonl",
+                "lines": [
+                  "{\"timestamp\":\"2026-10-20T02:00:00.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"token_count\",\"info\":null,\"rate_limits\":{\"primary\":{\"used_percent\":99.5,\"window_minutes\":300,\"resets_at\":1792476000},\"secondary\":{\"used_percent\":20,\"window_minutes\":10080,\"resets_at\":1792800000}}}}"
+                ],
+                "mtime": "2026-10-20T02:00:00Z"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "usage": [
+            {
+              "provider": "Claude",
+              "source": "cache",
+              "at": 1792464780000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 0,
+                  "resetsAt": null,
+                  "severity": "normal",
+                  "limited": false
+                },
+                {
+                  "label": "week",
+                  "percent": 50,
+                  "resetsAt": 1792800000000,
+                  "severity": "critical",
+                  "limited": true
+                },
+                {
+                  "label": "Opus week",
+                  "percent": 80,
+                  "resetsAt": null,
+                  "severity": "warning",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "cached 11:53",
+              "spentAt": null
+            },
+            {
+              "provider": "Codex",
+              "source": "rollout",
+              "at": 1792461600000,
+              "stale": true,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 100,
+                  "resetsAt": 1792476000000,
+                  "severity": "critical",
+                  "limited": true
+                },
+                {
+                  "label": "week",
+                  "percent": 20,
+                  "resetsAt": 1792800000000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "last run 11:00",
+              "spentAt": 1792458000000
+            }
+          ],
+          "usageText": "Claude 5h 0% \u00b7 week 50% \u00b7 Opus week 80%  \u00b7  Codex 5h 100% \u00b7 week 20%",
+          "usageWhy": null,
+          "error": false
+        }
+      ]
+    },
+    {
+      "name": "Codex: its live answer newer than the rollout",
+      "input": {
+        "zone": "Korea Standard Time",
+        "off": 540,
+        "config": {"liveUsage": true, "codexUsage": true, "copilotUsage": true},
+        "passes": [
+          {
+            "now": "2026-10-20T03:00:00Z",
+            "files": [
+              {
+                "path": "@/codex/sessions/2026/10/20/rollout-a.jsonl",
+                "lines": [
+                  "{\"timestamp\":\"2026-10-20T02:00:00.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"token_count\",\"info\":null,\"rate_limits\":{\"primary\":{\"used_percent\":30,\"window_minutes\":300,\"resets_at\":1792476000},\"secondary\":{\"used_percent\":20,\"window_minutes\":10080,\"resets_at\":1792800000}}}}"
+                ],
+                "mtime": "2026-10-20T02:00:00Z"
+              }
+            ],
+            "set": {
+              "codexLive": {
+                "at": "2026-10-20T02:59:00Z",
+                "windows": [{"label": "5h", "percent": 7, "resetsAt": "2026-10-20T06:00:00Z", "severity": ""}]
+              },
+              "codexWhy": null
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "usage": [
+            {
+              "provider": "Codex",
+              "source": "live",
+              "at": 1792465140000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 7,
+                  "resetsAt": 1792476000000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": "C:\\u\\.codex",
+              "status": "11:59",
+              "spentAt": 1792458000000
+            }
+          ],
+          "usageText": "Codex 5h 7%",
+          "usageWhy": null,
+          "error": false
+        }
+      ]
+    },
+    {
+      "name": "Codex: the rollout newer than its live answer",
+      "input": {
+        "zone": "Korea Standard Time",
+        "off": 540,
+        "config": {"liveUsage": true, "codexUsage": true, "copilotUsage": true},
+        "passes": [
+          {
+            "now": "2026-10-20T03:00:00Z",
+            "files": [
+              {
+                "path": "@/codex/sessions/2026/10/20/rollout-a.jsonl",
+                "lines": [
+                  "{\"timestamp\":\"2026-10-20T02:59:30.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"token_count\",\"info\":null,\"rate_limits\":{\"primary\":{\"used_percent\":30,\"window_minutes\":300,\"resets_at\":1792476000},\"secondary\":{\"used_percent\":20,\"window_minutes\":10080,\"resets_at\":1792800000}}}}"
+                ],
+                "mtime": "2026-10-20T02:59:30Z"
+              }
+            ],
+            "set": {
+              "codexLive": {
+                "at": "2026-10-20T02:59:00Z",
+                "windows": [{"label": "5h", "percent": 7, "resetsAt": "2026-10-20T06:00:00Z", "severity": ""}]
+              }
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "usage": [
+            {
+              "provider": "Codex",
+              "source": "rollout",
+              "at": 1792465170000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 30,
+                  "resetsAt": 1792476000000,
+                  "severity": "normal",
+                  "limited": false
+                },
+                {
+                  "label": "week",
+                  "percent": 20,
+                  "resetsAt": 1792800000000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "last run 11:59",
+              "spentAt": 1792458000000
+            }
+          ],
+          "usageText": "Codex 5h 30% \u00b7 week 20%",
+          "usageWhy": null,
+          "error": false
+        }
+      ]
+    },
+    {
+      "name": "Codex: live off, the rollout alone",
+      "input": {
+        "zone": "Korea Standard Time",
+        "off": 540,
+        "config": {"liveUsage": true, "codexUsage": false, "copilotUsage": false},
+        "passes": [
+          {
+            "now": "2026-10-20T03:00:00Z",
+            "files": [
+              {
+                "path": "@/codex/sessions/2026/10/20/rollout-a.jsonl",
+                "lines": [
+                  "{\"timestamp\":\"2026-10-20T02:00:00.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"token_count\",\"info\":null,\"rate_limits\":{\"primary\":{\"used_percent\":30,\"window_minutes\":300,\"resets_at\":1792476000},\"secondary\":{\"used_percent\":20,\"window_minutes\":10080,\"resets_at\":1792800000}}}}"
+                ],
+                "mtime": "2026-10-20T02:00:00Z"
+              }
+            ],
+            "set": {
+              "codexLive": {
+                "at": "2026-10-20T02:59:00Z",
+                "windows": [{"label": "5h", "percent": 7, "resetsAt": "2026-10-20T06:00:00Z", "severity": ""}]
+              },
+              "copilot": {
+                "at": "2026-10-20T02:59:00Z",
+                "windows": [{"label": "5h", "percent": 7, "resetsAt": "2026-10-20T06:00:00Z", "severity": ""}]
+              }
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "usage": [
+            {
+              "provider": "Codex",
+              "source": "rollout",
+              "at": 1792461600000,
+              "stale": true,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 30,
+                  "resetsAt": 1792476000000,
+                  "severity": "normal",
+                  "limited": false
+                },
+                {
+                  "label": "week",
+                  "percent": 20,
+                  "resetsAt": 1792800000000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "last run 11:00",
+              "spentAt": 1792458000000
+            }
+          ],
+          "usageText": "Codex 5h 30% \u00b7 week 20%",
+          "usageWhy": null,
+          "error": false
+        }
+      ]
+    },
+    {
+      "name": "Copilot on, after Claude and Codex",
+      "input": {
+        "zone": "Korea Standard Time",
+        "off": 540,
+        "config": {"liveUsage": true, "codexUsage": true, "copilotUsage": true},
+        "passes": [
+          {
+            "now": "2026-10-20T03:00:00Z",
+            "files": [
+              {
+                "path": "@/claude/.claude.json",
+                "text": "{\"userID\":\"u1\",\"cachedUsageUtilization\":{\"utilization\":{\"limits\":[{\"kind\":\"session\",\"percent\":40,\"resets_at\":\"2026-10-20T05:59:59.855Z\",\"severity\":\"normal\"},{\"kind\":\"weekly_all\",\"percent\":12.4,\"resets_at\":\"2026-10-24T00:00:00Z\"},{\"kind\":\"weekly_scoped\",\"percent\":0,\"scope\":{\"model\":{\"display_name\":\"Opus\"}}}]},\"fetchedAtMs\":1792464780000},\"projects\":{\"C:\\\\code\":{}}}",
+                "mtime": "2026-10-20T02:53:00Z"
+              }
+            ],
+            "set": {
+              "copilot": {
+                "at": "2026-10-20T02:45:00Z",
+                "windows": [
+                  {
+                    "label": "premium",
+                    "percent": 64.5,
+                    "resetsAt": "2026-11-01T00:00:00Z",
+                    "severity": ""
+                  }
+                ]
+              },
+              "codexLive": {
+                "at": "2026-10-20T02:59:00Z",
+                "windows": [{"label": "5h", "percent": 7, "resetsAt": "2026-10-20T06:00:00Z", "severity": ""}]
+              }
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "usage": [
+            {
+              "provider": "Claude",
+              "source": "cache",
+              "at": 1792464780000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 40,
+                  "resetsAt": 1792476000000,
+                  "severity": "normal",
+                  "limited": false
+                },
+                {
+                  "label": "week",
+                  "percent": 12,
+                  "resetsAt": 1792800000000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "cached 11:53",
+              "spentAt": 1792458000000
+            },
+            {
+              "provider": "Codex",
+              "source": "live",
+              "at": 1792465140000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 7,
+                  "resetsAt": 1792476000000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": "C:\\u\\.codex",
+              "status": "11:59",
+              "spentAt": 1792458000000
+            },
+            {
+              "provider": "Copilot",
+              "source": "live",
+              "at": 1792464300000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "premium",
+                  "percent": 64,
+                  "resetsAt": 1793491200000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "11:45",
+              "spentAt": null
+            }
+          ],
+          "usageText": "Claude 5h 40% \u00b7 week 12%  \u00b7  Codex 5h 7%  \u00b7  Copilot premium 64%",
+          "usageWhy": null,
+          "error": false
+        }
+      ]
+    },
+    {
+      "name": "Antigravity on: last, after Claude, Codex and Copilot",
+      "input": {
+        "zone": "Korea Standard Time",
+        "off": 540,
+        "config": {"liveUsage": true, "codexUsage": true, "copilotUsage": true, "antigravityUsage": true},
+        "passes": [
+          {
+            "now": "2026-10-20T03:00:00Z",
+            "files": [
+              {
+                "path": "@/claude/.claude.json",
+                "text": "{\"userID\":\"u1\",\"cachedUsageUtilization\":{\"utilization\":{\"limits\":[{\"kind\":\"session\",\"percent\":40,\"resets_at\":\"2026-10-20T05:59:59.855Z\",\"severity\":\"normal\"},{\"kind\":\"weekly_all\",\"percent\":12.4,\"resets_at\":\"2026-10-24T00:00:00Z\"},{\"kind\":\"weekly_scoped\",\"percent\":0,\"scope\":{\"model\":{\"display_name\":\"Opus\"}}}]},\"fetchedAtMs\":1792464780000},\"projects\":{\"C:\\\\code\":{}}}",
+                "mtime": "2026-10-20T02:53:00Z"
+              }
+            ],
+            "set": {
+              "copilot": {
+                "at": "2026-10-20T02:45:00Z",
+                "windows": [
+                  {
+                    "label": "premium",
+                    "percent": 64.5,
+                    "resetsAt": "2026-11-01T00:00:00Z",
+                    "severity": ""
+                  }
+                ]
+              },
+              "codexLive": {
+                "at": "2026-10-20T02:59:00Z",
+                "windows": [{"label": "5h", "percent": 7, "resetsAt": "2026-10-20T06:00:00Z", "severity": ""}]
+              },
+              "agy": {
+                "at": "2026-10-20T02:55:00Z",
+                "windows": [
+                  {
+                    "label": "week",
+                    "percent": 9.271842241287231,
+                    "resetsAt": "2026-10-24T08:12:00Z",
+                    "severity": ""
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "usage": [
+            {
+              "provider": "Claude",
+              "source": "cache",
+              "at": 1792464780000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 40,
+                  "resetsAt": 1792476000000,
+                  "severity": "normal",
+                  "limited": false
+                },
+                {
+                  "label": "week",
+                  "percent": 12,
+                  "resetsAt": 1792800000000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "cached 11:53",
+              "spentAt": 1792458000000
+            },
+            {
+              "provider": "Codex",
+              "source": "live",
+              "at": 1792465140000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 7,
+                  "resetsAt": 1792476000000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": "C:\\u\\.codex",
+              "status": "11:59",
+              "spentAt": 1792458000000
+            },
+            {
+              "provider": "Copilot",
+              "source": "live",
+              "at": 1792464300000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "premium",
+                  "percent": 64,
+                  "resetsAt": 1793491200000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "11:45",
+              "spentAt": null
+            },
+            {
+              "provider": "Antigravity",
+              "source": "live",
+              "at": 1792464900000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "week",
+                  "percent": 9,
+                  "resetsAt": 1792829520000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "11:55",
+              "spentAt": null
+            }
+          ],
+          "usageText": "Claude 5h 40% \u00b7 week 12%  \u00b7  Codex 5h 7%  \u00b7  Copilot premium 64%  \u00b7  Antigravity week 9%",
+          "usageWhy": null,
+          "error": false
+        }
+      ]
+    },
+    {
+      "name": "Antigravity: a bucket used up is limited",
+      "input": {
+        "zone": "Korea Standard Time",
+        "off": 540,
+        "config": {"liveUsage": true, "codexUsage": true, "copilotUsage": true, "antigravityUsage": true},
+        "passes": [
+          {
+            "now": "2026-10-20T03:00:00Z",
+            "set": {
+              "agy": {
+                "at": "2026-10-20T02:55:00Z",
+                "windows": [
+                  {
+                    "label": "week",
+                    "percent": 100,
+                    "resetsAt": "2026-10-24T08:12:00Z",
+                    "severity": ""
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "usage": [
+            {
+              "provider": "Antigravity",
+              "source": "live",
+              "at": 1792464900000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "week",
+                  "percent": 100,
+                  "resetsAt": 1792829520000,
+                  "severity": "critical",
+                  "limited": true
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "11:55",
+              "spentAt": null
+            }
+          ],
+          "usageText": "Antigravity week 100%",
+          "usageWhy": null,
+          "error": false
+        }
+      ]
+    },
+    {
+      "name": "Antigravity off: its figure is not shown",
+      "input": {
+        "zone": "Korea Standard Time",
+        "off": 540,
+        "config": {"liveUsage": true, "codexUsage": true, "copilotUsage": true, "antigravityUsage": false},
+        "passes": [
+          {
+            "now": "2026-10-20T03:00:00Z",
+            "files": [
+              {
+                "path": "@/claude/.claude.json",
+                "text": "{\"userID\":\"u1\",\"cachedUsageUtilization\":{\"utilization\":{\"limits\":[{\"kind\":\"session\",\"percent\":40,\"resets_at\":\"2026-10-20T05:59:59.855Z\",\"severity\":\"normal\"},{\"kind\":\"weekly_all\",\"percent\":12.4,\"resets_at\":\"2026-10-24T00:00:00Z\"},{\"kind\":\"weekly_scoped\",\"percent\":0,\"scope\":{\"model\":{\"display_name\":\"Opus\"}}}]},\"fetchedAtMs\":1792464780000},\"projects\":{\"C:\\\\code\":{}}}",
+                "mtime": "2026-10-20T02:53:00Z"
+              }
+            ],
+            "set": {
+              "agy": {
+                "at": "2026-10-20T02:55:00Z",
+                "windows": [
+                  {
+                    "label": "week",
+                    "percent": 9.271842241287231,
+                    "resetsAt": "2026-10-24T08:12:00Z",
+                    "severity": ""
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "usage": [
+            {
+              "provider": "Claude",
+              "source": "cache",
+              "at": 1792464780000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 40,
+                  "resetsAt": 1792476000000,
+                  "severity": "normal",
+                  "limited": false
+                },
+                {
+                  "label": "week",
+                  "percent": 12,
+                  "resetsAt": 1792800000000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "cached 11:53",
+              "spentAt": 1792458000000
+            }
+          ],
+          "usageText": "Claude 5h 40% \u00b7 week 12%",
+          "usageWhy": null,
+          "error": false
+        }
+      ]
+    },
+    {
+      "name": "Antigravity: its status retrying, then failed with the wait over",
+      "input": {
+        "zone": "Korea Standard Time",
+        "off": 540,
+        "config": {"liveUsage": true, "codexUsage": true, "copilotUsage": true, "antigravityUsage": true},
+        "passes": [
+          {
+            "now": "2026-10-20T03:00:00Z",
+            "set": {
+              "agy": {
+                "at": "2026-10-20T02:55:00Z",
+                "windows": [
+                  {
+                    "label": "week",
+                    "percent": 9.271842241287231,
+                    "resetsAt": "2026-10-24T08:12:00Z",
+                    "severity": ""
+                  }
+                ]
+              },
+              "agyWhy": "agy exited 1",
+              "agyHold": "2026-10-20T03:02:00Z"
+            }
+          },
+          {"now": "2026-10-20T03:03:00Z"}
+        ]
+      },
+      "expect": [
+        {
+          "usage": [
+            {
+              "provider": "Antigravity",
+              "source": "live",
+              "at": 1792464900000,
+              "stale": false,
+              "why": "agy exited 1",
+              "windows": [
+                {
+                  "label": "week",
+                  "percent": 9,
+                  "resetsAt": 1792829520000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "11:55, retry 12:02",
+              "spentAt": null
+            }
+          ],
+          "usageText": "Antigravity week 9%",
+          "usageWhy": null,
+          "error": false
+        },
+        {
+          "usage": [
+            {
+              "provider": "Antigravity",
+              "source": "live",
+              "at": 1792464900000,
+              "stale": false,
+              "why": "agy exited 1",
+              "windows": [
+                {
+                  "label": "week",
+                  "percent": 9,
+                  "resetsAt": 1792829520000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "11:55, ask failed",
+              "spentAt": null
+            }
+          ],
+          "usageText": "Antigravity week 9%",
+          "usageWhy": null,
+          "error": false
+        }
+      ]
+    },
+    {
+      "name": "the cache looked at every 30 s",
+      "input": {
+        "zone": "Korea Standard Time",
+        "off": 540,
+        "config": {"liveUsage": true, "codexUsage": true, "copilotUsage": true},
+        "passes": [
+          {
+            "now": "2026-10-20T03:00:00Z",
+            "files": [
+              {
+                "path": "@/claude/.claude.json",
+                "text": "{\"userID\":\"u1\",\"cachedUsageUtilization\":{\"utilization\":{\"limits\":[{\"kind\":\"session\",\"percent\":40,\"resets_at\":\"2026-10-20T05:59:59.855Z\",\"severity\":\"normal\"},{\"kind\":\"weekly_all\",\"percent\":12.4,\"resets_at\":\"2026-10-24T00:00:00Z\"},{\"kind\":\"weekly_scoped\",\"percent\":0,\"scope\":{\"model\":{\"display_name\":\"Opus\"}}}]},\"fetchedAtMs\":1792464780000},\"projects\":{\"C:\\\\code\":{}}}",
+                "mtime": "2026-10-20T02:53:00Z"
+              }
+            ]
+          },
+          {
+            "now": "2026-10-20T03:00:20Z",
+            "files": [
+              {
+                "path": "@/claude/.claude.json",
+                "text": "{\"userID\":\"u1\",\"cachedUsageUtilization\":{\"utilization\":{\"five_hour\":{\"utilization\":55}},\"fetchedAtMs\":1792465210000},\"projects\":{\"C:\\\\code\":{}}}",
+                "mtime": "2026-10-20T03:00:10Z"
+              }
+            ]
+          },
+          {"now": "2026-10-20T03:00:31Z"}
+        ]
+      },
+      "expect": [
+        {
+          "usage": [
+            {
+              "provider": "Claude",
+              "source": "cache",
+              "at": 1792464780000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 40,
+                  "resetsAt": 1792476000000,
+                  "severity": "normal",
+                  "limited": false
+                },
+                {
+                  "label": "week",
+                  "percent": 12,
+                  "resetsAt": 1792800000000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "cached 11:53",
+              "spentAt": 1792458000000
+            }
+          ],
+          "usageText": "Claude 5h 40% \u00b7 week 12%",
+          "usageWhy": null,
+          "error": false
+        },
+        {
+          "usage": [
+            {
+              "provider": "Claude",
+              "source": "cache",
+              "at": 1792464780000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 40,
+                  "resetsAt": 1792476000000,
+                  "severity": "normal",
+                  "limited": false
+                },
+                {
+                  "label": "week",
+                  "percent": 12,
+                  "resetsAt": 1792800000000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "cached 11:53",
+              "spentAt": 1792458000000
+            }
+          ],
+          "usageText": "Claude 5h 40% \u00b7 week 12%",
+          "usageWhy": null,
+          "error": false
+        },
+        {
+          "usage": [
+            {
+              "provider": "Claude",
+              "source": "cache",
+              "at": 1792465210000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 55,
+                  "resetsAt": null,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "cached 12:00",
+              "spentAt": 1792465210000
+            }
+          ],
+          "usageText": "Claude 5h 55%",
+          "usageWhy": null,
+          "error": false
+        }
+      ]
+    },
+    {
+      "name": "a new rollout waits for the 5-minute list",
+      "input": {
+        "zone": "Korea Standard Time",
+        "off": 540,
+        "config": {"liveUsage": true, "codexUsage": true, "copilotUsage": true},
+        "passes": [
+          {
+            "now": "2026-10-20T03:00:00Z",
+            "files": [
+              {
+                "path": "@/codex/sessions/2026/10/20/rollout-a.jsonl",
+                "lines": [
+                  "{\"timestamp\":\"2026-10-20T02:00:00.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"token_count\",\"info\":null,\"rate_limits\":{\"primary\":{\"used_percent\":10,\"window_minutes\":300,\"resets_at\":1792476000},\"secondary\":{\"used_percent\":20,\"window_minutes\":10080,\"resets_at\":1792800000}}}}"
+                ],
+                "mtime": "2026-10-20T02:00:00Z"
+              }
+            ]
+          },
+          {
+            "now": "2026-10-20T03:01:00Z",
+            "files": [
+              {
+                "path": "@/codex/sessions/2026/10/20/rollout-b.jsonl",
+                "lines": [
+                  "{\"timestamp\":\"2026-10-20T03:00:30.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"token_count\",\"info\":null,\"rate_limits\":{\"primary\":{\"used_percent\":30,\"window_minutes\":300,\"resets_at\":1792476000},\"secondary\":{\"used_percent\":20,\"window_minutes\":10080,\"resets_at\":1792800000}}}}"
+                ],
+                "mtime": "2026-10-20T03:00:30Z"
+              }
+            ]
+          },
+          {"now": "2026-10-20T03:05:00Z"},
+          {
+            "now": "2026-10-20T03:05:20Z",
+            "files": [
+              {
+                "path": "@/codex/sessions/2026/10/20/rollout-b.jsonl",
+                "lines": [
+                  "{\"timestamp\":\"2026-10-20T03:05:10.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"token_count\",\"info\":null,\"rate_limits\":{\"primary\":{\"used_percent\":35,\"window_minutes\":300,\"resets_at\":1792476000},\"secondary\":{\"used_percent\":20,\"window_minutes\":10080,\"resets_at\":1792800000}}}}"
+                ],
+                "mtime": "2026-10-20T03:05:10Z"
+              }
+            ]
+          },
+          {"now": "2026-10-20T03:05:31Z"}
+        ]
+      },
+      "expect": [
+        {
+          "usage": [
+            {
+              "provider": "Codex",
+              "source": "rollout",
+              "at": 1792461600000,
+              "stale": true,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 10,
+                  "resetsAt": 1792476000000,
+                  "severity": "normal",
+                  "limited": false
+                },
+                {
+                  "label": "week",
+                  "percent": 20,
+                  "resetsAt": 1792800000000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "last run 11:00",
+              "spentAt": 1792458000000
+            }
+          ],
+          "usageText": "Codex 5h 10% \u00b7 week 20%",
+          "usageWhy": null,
+          "error": false
+        },
+        {
+          "usage": [
+            {
+              "provider": "Codex",
+              "source": "rollout",
+              "at": 1792461600000,
+              "stale": true,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 10,
+                  "resetsAt": 1792476000000,
+                  "severity": "normal",
+                  "limited": false
+                },
+                {
+                  "label": "week",
+                  "percent": 20,
+                  "resetsAt": 1792800000000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "last run 11:00",
+              "spentAt": 1792458000000
+            }
+          ],
+          "usageText": "Codex 5h 10% \u00b7 week 20%",
+          "usageWhy": null,
+          "error": false
+        },
+        {
+          "usage": [
+            {
+              "provider": "Codex",
+              "source": "rollout",
+              "at": 1792465230000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 30,
+                  "resetsAt": 1792476000000,
+                  "severity": "normal",
+                  "limited": false
+                },
+                {
+                  "label": "week",
+                  "percent": 20,
+                  "resetsAt": 1792800000000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "last run 12:00",
+              "spentAt": 1792465230000
+            }
+          ],
+          "usageText": "Codex 5h 30% \u00b7 week 20%",
+          "usageWhy": null,
+          "error": false
+        },
+        {
+          "usage": [
+            {
+              "provider": "Codex",
+              "source": "rollout",
+              "at": 1792465230000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 30,
+                  "resetsAt": 1792476000000,
+                  "severity": "normal",
+                  "limited": false
+                },
+                {
+                  "label": "week",
+                  "percent": 20,
+                  "resetsAt": 1792800000000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "last run 12:00",
+              "spentAt": 1792465230000
+            }
+          ],
+          "usageText": "Codex 5h 30% \u00b7 week 20%",
+          "usageWhy": null,
+          "error": false
+        },
+        {
+          "usage": [
+            {
+              "provider": "Codex",
+              "source": "rollout",
+              "at": 1792465510000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 35,
+                  "resetsAt": 1792476000000,
+                  "severity": "normal",
+                  "limited": false
+                },
+                {
+                  "label": "week",
+                  "percent": 20,
+                  "resetsAt": 1792800000000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "last run 12:05",
+              "spentAt": 1792465510000
+            }
+          ],
+          "usageText": "Codex 5h 35% \u00b7 week 20%",
+          "usageWhy": null,
+          "error": false
+        }
+      ]
+    },
+    {
+      "name": "a read that throws, not tried again till the file moves",
+      "input": {
+        "zone": "Korea Standard Time",
+        "off": 540,
+        "config": {"liveUsage": true, "codexUsage": true, "copilotUsage": true},
+        "passes": [
+          {
+            "now": "2026-10-20T03:00:00Z",
+            "files": [
+              {
+                "path": "@/claude/.claude.json",
+                "text": "{\"userID\":\"u1\",\"cachedUsageUtilization\":{\"utilization\":{\"five_hour\":{\"utilization\":\"lots\"}},\"fetchedAtMs\":1792464780000},\"projects\":{\"C:\\\\code\":{}}}",
+                "mtime": "2026-10-20T02:53:00Z"
+              }
+            ]
+          },
+          {"now": "2026-10-20T03:00:31Z"},
+          {
+            "now": "2026-10-20T03:01:02Z",
+            "files": [
+              {
+                "path": "@/claude/.claude.json",
+                "text": "{\"userID\":\"u1\",\"cachedUsageUtilization\":{\"utilization\":{\"five_hour\":{\"utilization\":55}},\"fetchedAtMs\":1792465210000},\"projects\":{\"C:\\\\code\":{}}}",
+                "mtime": "2026-10-20T03:00:10Z"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {"usage": [], "usageText": "", "usageWhy": null, "error": true},
+        {"usage": [], "usageText": "", "usageWhy": null, "error": false},
+        {
+          "usage": [
+            {
+              "provider": "Claude",
+              "source": "cache",
+              "at": 1792465210000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 55,
+                  "resetsAt": null,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "cached 12:00",
+              "spentAt": null
+            }
+          ],
+          "usageText": "Claude 5h 55%",
+          "usageWhy": null,
+          "error": false
+        }
+      ]
+    },
+    {
+      "name": "Pacific, across the fall-back",
+      "input": {
+        "zone": "Pacific Standard Time",
+        "off": 540,
+        "change": {"at": "2026-11-01T09:00:00Z", "before": -420, "after": -480},
+        "config": {"liveUsage": true, "codexUsage": true, "copilotUsage": true},
+        "passes": [
+          {
+            "now": "2026-11-01T09:20:00Z",
+            "files": [
+              {
+                "path": "@/claude/.claude.json",
+                "text": "{\"userID\":\"u1\",\"cachedUsageUtilization\":{\"utilization\":{\"limits\":[{\"kind\":\"session\",\"percent\":20,\"resets_at\":\"2026-11-01T08:50:00Z\"},{\"kind\":\"weekly_all\",\"percent\":30,\"resets_at\":\"2026-11-01T09:10:00Z\"}]},\"fetchedAtMs\":1793521800000},\"projects\":{\"C:\\\\code\":{}}}",
+                "mtime": "2026-11-01T08:30:00Z"
+              },
+              {
+                "path": "@/codex/sessions/2026/10/20/rollout-a.jsonl",
+                "lines": [
+                  "{\"timestamp\":\"2026-11-01T08:40:00.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"token_count\",\"info\":null,\"rate_limits\":{\"primary\":{\"used_percent\":5,\"window_minutes\":300,\"resets_at\":1792476000},\"secondary\":{\"used_percent\":20,\"window_minutes\":10080,\"resets_at\":1792800000}}}}"
+                ],
+                "mtime": "2026-11-01T08:40:00Z"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "usage": [
+            {
+              "provider": "Claude",
+              "source": "cache",
+              "at": 1793521800000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 20,
+                  "resetsAt": 1793523000000,
+                  "severity": "normal",
+                  "limited": false
+                },
+                {
+                  "label": "week",
+                  "percent": 0,
+                  "resetsAt": null,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "cached 01:30",
+              "spentAt": 1793505000000
+            },
+            {
+              "provider": "Codex",
+              "source": "rollout",
+              "at": 1793522400000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 0,
+                  "resetsAt": null,
+                  "severity": "normal",
+                  "limited": false
+                },
+                {
+                  "label": "week",
+                  "percent": 0,
+                  "resetsAt": null,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "last run 01:40",
+              "spentAt": null
+            }
+          ],
+          "usageText": "Claude 5h 20% \u00b7 week 0%  \u00b7  Codex 5h 0% \u00b7 week 0%",
+          "usageWhy": null,
+          "error": false
+        }
+      ]
+    }
+  ]
+}

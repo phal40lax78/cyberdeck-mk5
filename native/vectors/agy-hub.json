@@ -1,0 +1,166 @@
+{
+  "about": "Get-ChatAgyHub (src/agyhub.ps1): the live hub of an Antigravity home from its daemon\\hub_*.json files and the processes that run: {files [{name, text, mtime}] or null, procs {pid: start}} (times in Unix seconds) -> {found, port, pid}",
+  "cases": [
+    {
+      "name": "one live hub",
+      "input": {
+        "files": [
+          {
+            "name": "hub_5000.json",
+            "text": "{\"pid\":100,\"httpPort\":5000,\"csrfToken\":\"fake-csrf-0000\",\"subclientType\":\"hub\"}",
+            "mtime": 2000
+          }
+        ],
+        "procs": {"100": 1000}
+      },
+      "expect": {"found": true, "port": 5000, "pid": 100}
+    },
+    {
+      "name": "the newest write wins",
+      "input": {
+        "files": [
+          {
+            "name": "hub_5000.json",
+            "text": "{\"pid\":100,\"httpPort\":5000,\"csrfToken\":\"fake-csrf-0000\",\"subclientType\":\"hub\"}",
+            "mtime": 2000
+          },
+          {
+            "name": "hub_5001.json",
+            "text": "{\"pid\":101,\"httpPort\":5001,\"csrfToken\":\"fake-csrf-0000\",\"subclientType\":\"hub\"}",
+            "mtime": 3000
+          }
+        ],
+        "procs": {"100": 1000, "101": 1000}
+      },
+      "expect": {"found": true, "port": 5001, "pid": 101}
+    },
+    {
+      "name": "the newest is stale: a dead pid, the next one",
+      "input": {
+        "files": [
+          {
+            "name": "hub_5000.json",
+            "text": "{\"pid\":100,\"httpPort\":5000,\"csrfToken\":\"fake-csrf-0000\",\"subclientType\":\"hub\"}",
+            "mtime": 2000
+          },
+          {
+            "name": "hub_5001.json",
+            "text": "{\"pid\":101,\"httpPort\":5001,\"csrfToken\":\"fake-csrf-0000\",\"subclientType\":\"hub\"}",
+            "mtime": 3000
+          }
+        ],
+        "procs": {"100": 1000}
+      },
+      "expect": {"found": true, "port": 5000, "pid": 100}
+    },
+    {
+      "name": "a pid reused after the file was written",
+      "input": {
+        "files": [
+          {
+            "name": "hub_5000.json",
+            "text": "{\"pid\":100,\"httpPort\":5000,\"csrfToken\":\"fake-csrf-0000\",\"subclientType\":\"hub\"}",
+            "mtime": 2000
+          }
+        ],
+        "procs": {"100": 2500}
+      },
+      "expect": {"found": false, "port": null, "pid": null}
+    },
+    {
+      "name": "a start in the same second as the write",
+      "input": {
+        "files": [
+          {
+            "name": "hub_5000.json",
+            "text": "{\"pid\":100,\"httpPort\":5000,\"csrfToken\":\"fake-csrf-0000\",\"subclientType\":\"hub\"}",
+            "mtime": 2000
+          }
+        ],
+        "procs": {"100": 2000}
+      },
+      "expect": {"found": true, "port": 5000, "pid": 100}
+    },
+    {
+      "name": "a dead pid",
+      "input": {
+        "files": [
+          {
+            "name": "hub_5000.json",
+            "text": "{\"pid\":100,\"httpPort\":5000,\"csrfToken\":\"fake-csrf-0000\",\"subclientType\":\"hub\"}",
+            "mtime": 2000
+          }
+        ],
+        "procs": {}
+      },
+      "expect": {"found": false, "port": null, "pid": null}
+    },
+    {
+      "name": "a subclientType that is not hub",
+      "input": {
+        "files": [
+          {
+            "name": "hub_5000.json",
+            "text": "{\"pid\":100,\"httpPort\":5000,\"csrfToken\":\"fake-csrf-0000\",\"subclientType\":\"agent\"}",
+            "mtime": 2000
+          }
+        ],
+        "procs": {"100": 1000}
+      },
+      "expect": {"found": false, "port": null, "pid": null}
+    },
+    {
+      "name": "a file that is not a hub_ file",
+      "input": {
+        "files": [
+          {
+            "name": "other_5000.json",
+            "text": "{\"pid\":100,\"httpPort\":5000,\"csrfToken\":\"fake-csrf-0000\",\"subclientType\":\"hub\"}",
+            "mtime": 2000
+          }
+        ],
+        "procs": {"100": 1000}
+      },
+      "expect": {"found": false, "port": null, "pid": null}
+    },
+    {
+      "name": "unreadable JSON, then a live hub",
+      "input": {
+        "files": [
+          {"name": "hub_5002.json", "text": "{\"pid\": 100, \"httpPo", "mtime": 3000},
+          {
+            "name": "hub_5000.json",
+            "text": "{\"pid\":100,\"httpPort\":5000,\"csrfToken\":\"fake-csrf-0000\",\"subclientType\":\"hub\"}",
+            "mtime": 2000
+          }
+        ],
+        "procs": {"100": 1000}
+      },
+      "expect": {"found": true, "port": 5000, "pid": 100}
+    },
+    {
+      "name": "JSON with no port",
+      "input": {
+        "files": [
+          {
+            "name": "hub_5000.json",
+            "text": "{\"pid\":100,\"subclientType\":\"hub\"}",
+            "mtime": 2000
+          }
+        ],
+        "procs": {"100": 1000}
+      },
+      "expect": {"found": false, "port": null, "pid": null}
+    },
+    {
+      "name": "an empty folder",
+      "input": {"files": [], "procs": {"100": 1000}},
+      "expect": {"found": false, "port": null, "pid": null}
+    },
+    {
+      "name": "no daemon folder",
+      "input": {"files": null, "procs": {"100": 1000}},
+      "expect": {"found": false, "port": null, "pid": null}
+    }
+  ]
+}

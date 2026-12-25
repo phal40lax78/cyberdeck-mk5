@@ -1,0 +1,16 @@
+# Normalise to LF in the repo. The script is Windows-first and the profile line
+# it writes is read by both PowerShell hosts, so hand Windows checkouts CRLF -
+# without pinning this, a macOS or Linux clone reports the whole file modified.
+* text=auto
+*.ps1 text eol=crlf
+*.cmd text eol=crlf
+*.md text eol=lf
+*.jsonl text eol=lf
+LICENSE text eol=lf
+
+# The frozen reference copies (maintenance-spec 9) keep their bytes on any checkout;
+# the parity vectors keep LF so the generator run again gives the same bytes.
+tests/setup/VSCode_init.py -text
+tests/setup/guard-wait.py -text
+native/vectors/setup-export.json text eol=lf
+native/vectors/setup-import.json text eol=lf

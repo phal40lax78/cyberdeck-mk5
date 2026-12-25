@@ -1,0 +1,1739 @@
+{
+  "about": "Test-ChatqAskLanded with Get-ChatqAskResult (src/ask.ps1): what each answer the phone sent came to, 20 s on. An input is {now, sent, [chat], [cut], [reqs]}, {D} the case's folder: the answers sent, the lines of the chat's transcript and the hook's request files. The answer is {left, outcomes, alerts, log, missed}: the rids still held, each outcome, the alerts, replies.log's lines with the stamp off, and data/ask/missed.json. The zone is UTC+9.",
+  "cases": [
+    {
+      "name": "when: 19.999 s after, not looked at yet",
+      "input": {
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "sent": [
+          {
+            "rid": "r1",
+            "at": "2026-10-19T02:59:40.0010000Z",
+            "toolUseId": "toolu_1",
+            "answers": [["Which one?", "The first"]],
+            "transcript": "{D}\\chat.jsonl",
+            "sessionId": "sess-1",
+            "title": "Fix the build"
+          }
+        ],
+        "chat": [
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-19T02:59:00.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_1\",\"name\":\"AskUserQuestion\",\"input\":{}}]}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-10-19T02:59:50.000Z\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_1\",\"content\":\"ok\"}]},\"toolUseResult\":{\"questions\":[],\"answers\":{\"Which one?\":\"The first\"}}}"
+        ]
+      },
+      "expect": {"left": ["r1"], "outcomes": [], "alerts": [], "log": [], "missed": null}
+    },
+    {
+      "name": "when: 20 s after",
+      "input": {
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "sent": [
+          {
+            "rid": "r1",
+            "at": "2026-10-19T02:59:40.0000000Z",
+            "toolUseId": "toolu_1",
+            "answers": [["Which one?", "The first"]],
+            "transcript": "{D}\\chat.jsonl",
+            "sessionId": "sess-1",
+            "title": "Fix the build"
+          }
+        ],
+        "chat": [
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-19T02:59:00.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_1\",\"name\":\"AskUserQuestion\",\"input\":{}}]}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-10-19T02:59:50.000Z\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_1\",\"content\":\"ok\"}]},\"toolUseResult\":{\"questions\":[],\"answers\":{\"Which one?\":\"The first\"}}}"
+        ]
+      },
+      "expect": {
+        "left": [],
+        "outcomes": [["r1", "landed"]],
+        "alerts": [],
+        "log": ["ask r1 Fix the build: landed"],
+        "missed": null
+      }
+    },
+    {
+      "name": "when: none sent",
+      "input": {"now": "2026-10-19T03:00:00.0000000Z", "sent": []},
+      "expect": {"left": [], "outcomes": [], "alerts": [], "log": [], "missed": null}
+    },
+    {
+      "name": "when: one due, one not",
+      "input": {
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "sent": [
+          {
+            "rid": "r1",
+            "at": "2026-10-19T02:59:30.0000000Z",
+            "toolUseId": "toolu_1",
+            "answers": [["Which one?", "The first"]],
+            "transcript": "{D}\\chat.jsonl",
+            "sessionId": "sess-1",
+            "title": "Fix the build"
+          },
+          {
+            "rid": "r2",
+            "at": "2026-10-19T02:59:55.0000000Z",
+            "toolUseId": "toolu_2",
+            "answers": [["Which one?", "The first"]],
+            "transcript": "{D}\\chat.jsonl",
+            "sessionId": "sess-1",
+            "title": "Fix the build"
+          }
+        ],
+        "chat": [
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-19T02:59:00.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_1\",\"name\":\"AskUserQuestion\",\"input\":{}}]}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-10-19T02:59:50.000Z\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_1\",\"content\":\"ok\"}]},\"toolUseResult\":{\"questions\":[],\"answers\":{\"Which one?\":\"The first\"}}}"
+        ]
+      },
+      "expect": {
+        "left": ["r2"],
+        "outcomes": [["r1", "landed"]],
+        "alerts": [],
+        "log": ["ask r1 Fix the build: landed"],
+        "missed": null
+      }
+    },
+    {
+      "name": "when: two due, one landed and one not",
+      "input": {
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "sent": [
+          {
+            "rid": "r1",
+            "at": "2026-10-19T02:59:30.0000000Z",
+            "toolUseId": "toolu_1",
+            "answers": [["Which one?", "The first"]],
+            "transcript": "{D}\\chat.jsonl",
+            "sessionId": "sess-1",
+            "title": "Fix the build"
+          },
+          {
+            "rid": "r2",
+            "at": "2026-10-19T02:59:00.0000000Z",
+            "toolUseId": "toolu_2",
+            "answers": [["Which one?", "The first"]],
+            "transcript": "{D}\\chat.jsonl",
+            "sessionId": "sess-1",
+            "title": "Other"
+          }
+        ],
+        "chat": [
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-19T02:59:00.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_1\",\"name\":\"AskUserQuestion\",\"input\":{}}]}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-10-19T02:59:50.000Z\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_1\",\"content\":\"ok\"}]},\"toolUseResult\":{\"questions\":[],\"answers\":{\"Which one?\":\"The first\"}}}"
+        ]
+      },
+      "expect": {
+        "left": [],
+        "outcomes": [["r1", "landed"], ["r2", "not taken"]],
+        "alerts": [
+          {
+            "event": "reply",
+            "text": "Other did not take the answer from the phone - answer it at the PC",
+            "priority": 1,
+            "loud": true,
+            "quick": false,
+            "job": {
+              "id": null,
+              "seq": null,
+              "sessionId": "sess-1",
+              "provider": "claude",
+              "title": "Other",
+              "path": "{D}\\chat.jsonl",
+              "cwd": null,
+              "home": null,
+              "state": "live",
+              "live": true
+            }
+          }
+        ],
+        "log": ["ask r1 Fix the build: landed", "ask r2 Other: not taken"],
+        "missed": {"at": "2026-10-19T03:00:00.0000000Z", "rid": "r2", "what": "not taken"}
+      }
+    },
+    {
+      "name": "landed: two questions",
+      "input": {
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "sent": [
+          {
+            "rid": "r1",
+            "at": "2026-10-19T02:59:30.0000000Z",
+            "toolUseId": "toolu_1",
+            "answers": [["Which one?", "The first"], ["How many?", "Two"]],
+            "transcript": "{D}\\chat.jsonl",
+            "sessionId": "sess-1",
+            "title": "Fix the build"
+          }
+        ],
+        "chat": [
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-19T02:59:00.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_1\",\"name\":\"AskUserQuestion\",\"input\":{}}]}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-10-19T02:59:50.000Z\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_1\",\"content\":\"ok\"}]},\"toolUseResult\":{\"answers\":{\"How many?\":\"Two\",\"Which one?\":\"The first\"}}}"
+        ]
+      },
+      "expect": {
+        "left": [],
+        "outcomes": [["r1", "landed"]],
+        "alerts": [],
+        "log": ["ask r1 Fix the build: landed"],
+        "missed": null
+      }
+    },
+    {
+      "name": "landed: the last line has no line feed yet",
+      "input": {
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "sent": [
+          {
+            "rid": "r1",
+            "at": "2026-10-19T02:59:30.0000000Z",
+            "toolUseId": "toolu_1",
+            "answers": [["Which one?", "The first"]],
+            "transcript": "{D}\\chat.jsonl",
+            "sessionId": "sess-1",
+            "title": "Fix the build"
+          }
+        ],
+        "chat": [
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-19T02:59:00.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_1\",\"name\":\"AskUserQuestion\",\"input\":{}}]}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-10-19T02:59:50.000Z\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_1\",\"content\":\"ok\"}]},\"toolUseResult\":{\"questions\":[],\"answers\":{\"Which one?\":\"The first\"}}}"
+        ],
+        "cut": true
+      },
+      "expect": {
+        "left": [],
+        "outcomes": [["r1", "landed"]],
+        "alerts": [],
+        "log": ["ask r1 Fix the build: landed"],
+        "missed": null
+      }
+    },
+    {
+      "name": "landed: the first of two records has no answers",
+      "input": {
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "sent": [
+          {
+            "rid": "r1",
+            "at": "2026-10-19T02:59:30.0000000Z",
+            "toolUseId": "toolu_1",
+            "answers": [["Which one?", "The first"]],
+            "transcript": "{D}\\chat.jsonl",
+            "sessionId": "sess-1",
+            "title": "Fix the build"
+          }
+        ],
+        "chat": [
+          "{\"type\":\"user\",\"timestamp\":\"2026-10-19T02:59:50.000Z\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_1\",\"content\":\"ok\"}]}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-10-19T02:59:50.000Z\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_1\",\"content\":\"ok\"}]},\"toolUseResult\":{\"questions\":[],\"answers\":{\"Which one?\":\"The first\"}}}"
+        ]
+      },
+      "expect": {
+        "left": [],
+        "outcomes": [["r1", "landed"]],
+        "alerts": [],
+        "log": ["ask r1 Fix the build: landed"],
+        "missed": null
+      }
+    },
+    {
+      "name": "landed: the second of two records has no answers",
+      "input": {
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "sent": [
+          {
+            "rid": "r1",
+            "at": "2026-10-19T02:59:30.0000000Z",
+            "toolUseId": "toolu_1",
+            "answers": [["Which one?", "The first"]],
+            "transcript": "{D}\\chat.jsonl",
+            "sessionId": "sess-1",
+            "title": "Fix the build"
+          }
+        ],
+        "chat": [
+          "{\"type\":\"user\",\"timestamp\":\"2026-10-19T02:59:50.000Z\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_1\",\"content\":\"ok\"}]},\"toolUseResult\":{\"questions\":[],\"answers\":{\"Which one?\":\"The first\"}}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-10-19T02:59:50.000Z\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_1\",\"content\":\"ok\"}]}}"
+        ]
+      },
+      "expect": {
+        "left": [],
+        "outcomes": [["r1", "landed"]],
+        "alerts": [],
+        "log": ["ask r1 Fix the build: landed"],
+        "missed": null
+      }
+    },
+    {
+      "name": "landed: an answer that is a number",
+      "input": {
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "sent": [
+          {
+            "rid": "r1",
+            "at": "2026-10-19T02:59:30.0000000Z",
+            "toolUseId": "toolu_1",
+            "answers": [["How many?", "2"]],
+            "transcript": "{D}\\chat.jsonl",
+            "sessionId": "sess-1",
+            "title": "Fix the build"
+          }
+        ],
+        "chat": [
+          "{\"type\":\"user\",\"timestamp\":\"2026-10-19T02:59:50.000Z\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_1\",\"content\":\"ok\"}]},\"toolUseResult\":{\"answers\":{\"How many?\":2}}}"
+        ]
+      },
+      "expect": {
+        "left": [],
+        "outcomes": [["r1", "landed"]],
+        "alerts": [],
+        "log": ["ask r1 Fix the build: landed"],
+        "missed": null
+      }
+    },
+    {
+      "name": "landed: no question was sent",
+      "input": {
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "sent": [
+          {
+            "rid": "r1",
+            "at": "2026-10-19T02:59:30.0000000Z",
+            "toolUseId": "toolu_1",
+            "answers": [],
+            "transcript": "{D}\\chat.jsonl",
+            "sessionId": "sess-1",
+            "title": "Fix the build"
+          }
+        ],
+        "chat": [
+          "{\"type\":\"user\",\"timestamp\":\"2026-10-19T02:59:50.000Z\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_1\",\"content\":\"ok\"}]},\"toolUseResult\":{\"questions\":[],\"answers\":{\"Which one?\":\"The first\"}}}"
+        ]
+      },
+      "expect": {
+        "left": [],
+        "outcomes": [["r1", "landed"]],
+        "alerts": [],
+        "log": ["ask r1 Fix the build: landed"],
+        "missed": null
+      }
+    },
+    {
+      "name": "landed: Korean text",
+      "input": {
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "sent": [
+          {
+            "rid": "r1",
+            "at": "2026-10-19T02:59:30.0000000Z",
+            "toolUseId": "toolu_1",
+            "answers": [["\uc5b4\ub290 \uac83?", "\uccab\uc9f8"]],
+            "transcript": "{D}\\chat.jsonl",
+            "sessionId": "sess-1",
+            "title": "\ube4c\ub4dc"
+          }
+        ],
+        "chat": [
+          "{\"type\":\"user\",\"timestamp\":\"2026-10-19T02:59:50.000Z\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_1\",\"content\":\"ok\"}]},\"toolUseResult\":{\"answers\":{\"\uc5b4\ub290 \uac83?\":\"\uccab\uc9f8\"}}}"
+        ]
+      },
+      "expect": {
+        "left": [],
+        "outcomes": [["r1", "landed"]],
+        "alerts": [],
+        "log": ["ask r1 \ube4c\ub4dc: landed"],
+        "missed": null
+      }
+    },
+    {
+      "name": "landed: no title",
+      "input": {
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "sent": [
+          {
+            "rid": "r1",
+            "at": "2026-10-19T02:59:30.0000000Z",
+            "toolUseId": "toolu_1",
+            "answers": [["Which one?", "The first"]],
+            "transcript": "{D}\\chat.jsonl",
+            "sessionId": "sess-1",
+            "title": null
+          }
+        ],
+        "chat": [
+          "{\"type\":\"user\",\"timestamp\":\"2026-10-19T02:59:50.000Z\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_1\",\"content\":\"ok\"}]},\"toolUseResult\":{\"questions\":[],\"answers\":{\"Which one?\":\"The first\"}}}"
+        ]
+      },
+      "expect": {
+        "left": [],
+        "outcomes": [["r1", "landed"]],
+        "alerts": [],
+        "log": ["ask r1 the chat: landed"],
+        "missed": null
+      }
+    },
+    {
+      "name": "pc first: another answer",
+      "input": {
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "sent": [
+          {
+            "rid": "r1",
+            "at": "2026-10-19T02:59:30.0000000Z",
+            "toolUseId": "toolu_1",
+            "answers": [["Which one?", "The first"]],
+            "transcript": "{D}\\chat.jsonl",
+            "sessionId": "sess-1",
+            "title": "Fix the build"
+          }
+        ],
+        "chat": [
+          "{\"type\":\"user\",\"timestamp\":\"2026-10-19T02:59:50.000Z\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_1\",\"content\":\"ok\"}]},\"toolUseResult\":{\"answers\":{\"Which one?\":\"The second\"}}}"
+        ]
+      },
+      "expect": {
+        "left": [],
+        "outcomes": [["r1", "pc first"]],
+        "alerts": [],
+        "log": ["ask r1 Fix the build: pc first"],
+        "missed": null
+      }
+    },
+    {
+      "name": "pc first: the answer in other letters",
+      "input": {
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "sent": [
+          {
+            "rid": "r1",
+            "at": "2026-10-19T02:59:30.0000000Z",
+            "toolUseId": "toolu_1",
+            "answers": [["Which one?", "The first"]],
+            "transcript": "{D}\\chat.jsonl",
+            "sessionId": "sess-1",
+            "title": "Fix the build"
+          }
+        ],
+        "chat": [
+          "{\"type\":\"user\",\"timestamp\":\"2026-10-19T02:59:50.000Z\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_1\",\"content\":\"ok\"}]},\"toolUseResult\":{\"answers\":{\"Which one?\":\"the first\"}}}"
+        ]
+      },
+      "expect": {
+        "left": [],
+        "outcomes": [["r1", "pc first"]],
+        "alerts": [],
+        "log": ["ask r1 Fix the build: pc first"],
+        "missed": null
+      }
+    },
+    {
+      "name": "pc first: one of two differs",
+      "input": {
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "sent": [
+          {
+            "rid": "r1",
+            "at": "2026-10-19T02:59:30.0000000Z",
+            "toolUseId": "toolu_1",
+            "answers": [["Which one?", "The first"], ["How many?", "Two"]],
+            "transcript": "{D}\\chat.jsonl",
+            "sessionId": "sess-1",
+            "title": "Fix the build"
+          }
+        ],
+        "chat": [
+          "{\"type\":\"user\",\"timestamp\":\"2026-10-19T02:59:50.000Z\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_1\",\"content\":\"ok\"}]},\"toolUseResult\":{\"answers\":{\"Which one?\":\"The first\",\"How many?\":\"Three\"}}}"
+        ]
+      },
+      "expect": {
+        "left": [],
+        "outcomes": [["r1", "pc first"]],
+        "alerts": [],
+        "log": ["ask r1 Fix the build: pc first"],
+        "missed": null
+      }
+    },
+    {
+      "name": "pc first: the later record wins",
+      "input": {
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "sent": [
+          {
+            "rid": "r1",
+            "at": "2026-10-19T02:59:30.0000000Z",
+            "toolUseId": "toolu_1",
+            "answers": [["Which one?", "The first"]],
+            "transcript": "{D}\\chat.jsonl",
+            "sessionId": "sess-1",
+            "title": "Fix the build"
+          }
+        ],
+        "chat": [
+          "{\"type\":\"user\",\"timestamp\":\"2026-10-19T02:59:50.000Z\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_1\",\"content\":\"ok\"}]},\"toolUseResult\":{\"questions\":[],\"answers\":{\"Which one?\":\"The first\"}}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-10-19T02:59:50.000Z\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_1\",\"content\":\"ok\"}]},\"toolUseResult\":{\"answers\":{\"Which one?\":\"The second\"}}}"
+        ]
+      },
+      "expect": {
+        "left": [],
+        "outcomes": [["r1", "pc first"]],
+        "alerts": [],
+        "log": ["ask r1 Fix the build: pc first"],
+        "missed": null
+      }
+    },
+    {
+      "name": "dropped: a question with no answer",
+      "input": {
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "sent": [
+          {
+            "rid": "r1",
+            "at": "2026-10-19T02:59:30.0000000Z",
+            "toolUseId": "toolu_1",
+            "answers": [["Which one?", "The first"], ["How many?", "Two"]],
+            "transcript": "{D}\\chat.jsonl",
+            "sessionId": "sess-1",
+            "title": "Fix the build"
+          }
+        ],
+        "chat": [
+          "{\"type\":\"user\",\"timestamp\":\"2026-10-19T02:59:50.000Z\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_1\",\"content\":\"ok\"}]},\"toolUseResult\":{\"questions\":[],\"answers\":{\"Which one?\":\"The first\"}}}"
+        ]
+      },
+      "expect": {
+        "left": [],
+        "outcomes": [["r1", "dropped"]],
+        "alerts": [
+          {
+            "event": "reply",
+            "text": "Fix the build went on without your answer - check it at the PC",
+            "priority": 1,
+            "loud": true,
+            "quick": false,
+            "job": {
+              "id": null,
+              "seq": null,
+              "sessionId": "sess-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "path": "{D}\\chat.jsonl",
+              "cwd": null,
+              "home": null,
+              "state": "live",
+              "live": true
+            }
+          }
+        ],
+        "log": ["ask r1 Fix the build: dropped"],
+        "missed": {"at": "2026-10-19T03:00:00.0000000Z", "rid": "r1", "what": "dropped"}
+      }
+    },
+    {
+      "name": "dropped: one missing, one other",
+      "input": {
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "sent": [
+          {
+            "rid": "r1",
+            "at": "2026-10-19T02:59:30.0000000Z",
+            "toolUseId": "toolu_1",
+            "answers": [["Which one?", "The first"], ["How many?", "Two"]],
+            "transcript": "{D}\\chat.jsonl",
+            "sessionId": "sess-1",
+            "title": "Fix the build"
+          }
+        ],
+        "chat": [
+          "{\"type\":\"user\",\"timestamp\":\"2026-10-19T02:59:50.000Z\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_1\",\"content\":\"ok\"}]},\"toolUseResult\":{\"answers\":{\"Which one?\":\"The second\"}}}"
+        ]
+      },
+      "expect": {
+        "left": [],
+        "outcomes": [["r1", "dropped"]],
+        "alerts": [
+          {
+            "event": "reply",
+            "text": "Fix the build went on without your answer - check it at the PC",
+            "priority": 1,
+            "loud": true,
+            "quick": false,
+            "job": {
+              "id": null,
+              "seq": null,
+              "sessionId": "sess-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "path": "{D}\\chat.jsonl",
+              "cwd": null,
+              "home": null,
+              "state": "live",
+              "live": true
+            }
+          }
+        ],
+        "log": ["ask r1 Fix the build: dropped"],
+        "missed": {"at": "2026-10-19T03:00:00.0000000Z", "rid": "r1", "what": "dropped"}
+      }
+    },
+    {
+      "name": "dropped: a question in other letters",
+      "input": {
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "sent": [
+          {
+            "rid": "r1",
+            "at": "2026-10-19T02:59:30.0000000Z",
+            "toolUseId": "toolu_1",
+            "answers": [["Which one?", "The first"]],
+            "transcript": "{D}\\chat.jsonl",
+            "sessionId": "sess-1",
+            "title": "Fix the build"
+          }
+        ],
+        "chat": [
+          "{\"type\":\"user\",\"timestamp\":\"2026-10-19T02:59:50.000Z\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_1\",\"content\":\"ok\"}]},\"toolUseResult\":{\"answers\":{\"which one?\":\"The first\"}}}"
+        ]
+      },
+      "expect": {
+        "left": [],
+        "outcomes": [["r1", "dropped"]],
+        "alerts": [
+          {
+            "event": "reply",
+            "text": "Fix the build went on without your answer - check it at the PC",
+            "priority": 1,
+            "loud": true,
+            "quick": false,
+            "job": {
+              "id": null,
+              "seq": null,
+              "sessionId": "sess-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "path": "{D}\\chat.jsonl",
+              "cwd": null,
+              "home": null,
+              "state": "live",
+              "live": true
+            }
+          }
+        ],
+        "log": ["ask r1 Fix the build: dropped"],
+        "missed": {"at": "2026-10-19T03:00:00.0000000Z", "rid": "r1", "what": "dropped"}
+      }
+    },
+    {
+      "name": "dropped: answers is empty",
+      "input": {
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "sent": [
+          {
+            "rid": "r1",
+            "at": "2026-10-19T02:59:30.0000000Z",
+            "toolUseId": "toolu_1",
+            "answers": [["Which one?", "The first"]],
+            "transcript": "{D}\\chat.jsonl",
+            "sessionId": "sess-1",
+            "title": "Fix the build"
+          }
+        ],
+        "chat": [
+          "{\"type\":\"user\",\"timestamp\":\"2026-10-19T02:59:50.000Z\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_1\",\"content\":\"ok\"}]},\"toolUseResult\":{\"answers\":{}}}"
+        ]
+      },
+      "expect": {
+        "left": [],
+        "outcomes": [["r1", "dropped"]],
+        "alerts": [
+          {
+            "event": "reply",
+            "text": "Fix the build went on without your answer - check it at the PC",
+            "priority": 1,
+            "loud": true,
+            "quick": false,
+            "job": {
+              "id": null,
+              "seq": null,
+              "sessionId": "sess-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "path": "{D}\\chat.jsonl",
+              "cwd": null,
+              "home": null,
+              "state": "live",
+              "live": true
+            }
+          }
+        ],
+        "log": ["ask r1 Fix the build: dropped"],
+        "missed": {"at": "2026-10-19T03:00:00.0000000Z", "rid": "r1", "what": "dropped"}
+      }
+    },
+    {
+      "name": "dropped: answers is null",
+      "input": {
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "sent": [
+          {
+            "rid": "r1",
+            "at": "2026-10-19T02:59:30.0000000Z",
+            "toolUseId": "toolu_1",
+            "answers": [["Which one?", "The first"]],
+            "transcript": "{D}\\chat.jsonl",
+            "sessionId": "sess-1",
+            "title": "Fix the build"
+          }
+        ],
+        "chat": [
+          "{\"type\":\"user\",\"timestamp\":\"2026-10-19T02:59:50.000Z\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_1\",\"content\":\"ok\"}]},\"toolUseResult\":{\"answers\":null}}"
+        ]
+      },
+      "expect": {
+        "left": [],
+        "outcomes": [["r1", "dropped"]],
+        "alerts": [
+          {
+            "event": "reply",
+            "text": "Fix the build went on without your answer - check it at the PC",
+            "priority": 1,
+            "loud": true,
+            "quick": false,
+            "job": {
+              "id": null,
+              "seq": null,
+              "sessionId": "sess-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "path": "{D}\\chat.jsonl",
+              "cwd": null,
+              "home": null,
+              "state": "live",
+              "live": true
+            }
+          }
+        ],
+        "log": ["ask r1 Fix the build: dropped"],
+        "missed": {"at": "2026-10-19T03:00:00.0000000Z", "rid": "r1", "what": "dropped"}
+      }
+    },
+    {
+      "name": "dropped: no toolUseResult",
+      "input": {
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "sent": [
+          {
+            "rid": "r1",
+            "at": "2026-10-19T02:59:30.0000000Z",
+            "toolUseId": "toolu_1",
+            "answers": [["Which one?", "The first"]],
+            "transcript": "{D}\\chat.jsonl",
+            "sessionId": "sess-1",
+            "title": "Fix the build"
+          }
+        ],
+        "chat": [
+          "{\"type\":\"user\",\"timestamp\":\"2026-10-19T02:59:50.000Z\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_1\",\"content\":\"ok\"}]}}"
+        ]
+      },
+      "expect": {
+        "left": [],
+        "outcomes": [["r1", "dropped"]],
+        "alerts": [
+          {
+            "event": "reply",
+            "text": "Fix the build went on without your answer - check it at the PC",
+            "priority": 1,
+            "loud": true,
+            "quick": false,
+            "job": {
+              "id": null,
+              "seq": null,
+              "sessionId": "sess-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "path": "{D}\\chat.jsonl",
+              "cwd": null,
+              "home": null,
+              "state": "live",
+              "live": true
+            }
+          }
+        ],
+        "log": ["ask r1 Fix the build: dropped"],
+        "missed": {"at": "2026-10-19T03:00:00.0000000Z", "rid": "r1", "what": "dropped"}
+      }
+    },
+    {
+      "name": "dropped: a toolUseResult that is text",
+      "input": {
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "sent": [
+          {
+            "rid": "r1",
+            "at": "2026-10-19T02:59:30.0000000Z",
+            "toolUseId": "toolu_1",
+            "answers": [["Which one?", "The first"]],
+            "transcript": "{D}\\chat.jsonl",
+            "sessionId": "sess-1",
+            "title": "Fix the build"
+          }
+        ],
+        "chat": [
+          "{\"type\":\"user\",\"timestamp\":\"2026-10-19T02:59:50.000Z\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_1\",\"content\":\"ok\"}]},\"toolUseResult\":\"User declined to answer\"}"
+        ]
+      },
+      "expect": {
+        "left": [],
+        "outcomes": [["r1", "dropped"]],
+        "alerts": [
+          {
+            "event": "reply",
+            "text": "Fix the build went on without your answer - check it at the PC",
+            "priority": 1,
+            "loud": true,
+            "quick": false,
+            "job": {
+              "id": null,
+              "seq": null,
+              "sessionId": "sess-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "path": "{D}\\chat.jsonl",
+              "cwd": null,
+              "home": null,
+              "state": "live",
+              "live": true
+            }
+          }
+        ],
+        "log": ["ask r1 Fix the build: dropped"],
+        "missed": {"at": "2026-10-19T03:00:00.0000000Z", "rid": "r1", "what": "dropped"}
+      }
+    },
+    {
+      "name": "dropped: no title",
+      "input": {
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "sent": [
+          {
+            "rid": "r1",
+            "at": "2026-10-19T02:59:30.0000000Z",
+            "toolUseId": "toolu_1",
+            "answers": [["Which one?", "The first"]],
+            "transcript": "{D}\\chat.jsonl",
+            "sessionId": null,
+            "title": null
+          }
+        ],
+        "chat": [
+          "{\"type\":\"user\",\"timestamp\":\"2026-10-19T02:59:50.000Z\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_1\",\"content\":\"ok\"}]}}"
+        ]
+      },
+      "expect": {
+        "left": [],
+        "outcomes": [["r1", "dropped"]],
+        "alerts": [
+          {
+            "event": "reply",
+            "text": "the chat went on without your answer - check it at the PC",
+            "priority": 1,
+            "loud": true,
+            "quick": false,
+            "job": {
+              "id": null,
+              "seq": null,
+              "sessionId": null,
+              "provider": "claude",
+              "title": null,
+              "path": "{D}\\chat.jsonl",
+              "cwd": null,
+              "home": null,
+              "state": "live",
+              "live": true
+            }
+          }
+        ],
+        "log": ["ask r1 the chat: dropped"],
+        "missed": {"at": "2026-10-19T03:00:00.0000000Z", "rid": "r1", "what": "dropped"}
+      }
+    },
+    {
+      "name": "not taken: the call has no result",
+      "input": {
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "sent": [
+          {
+            "rid": "r1",
+            "at": "2026-10-19T02:59:30.0000000Z",
+            "toolUseId": "toolu_1",
+            "answers": [["Which one?", "The first"]],
+            "transcript": "{D}\\chat.jsonl",
+            "sessionId": "sess-1",
+            "title": "Fix the build"
+          }
+        ],
+        "chat": [
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-19T02:59:00.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_1\",\"name\":\"AskUserQuestion\",\"input\":{}}]}}"
+        ]
+      },
+      "expect": {
+        "left": [],
+        "outcomes": [["r1", "not taken"]],
+        "alerts": [
+          {
+            "event": "reply",
+            "text": "Fix the build did not take the answer from the phone - answer it at the PC",
+            "priority": 1,
+            "loud": true,
+            "quick": false,
+            "job": {
+              "id": null,
+              "seq": null,
+              "sessionId": "sess-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "path": "{D}\\chat.jsonl",
+              "cwd": null,
+              "home": null,
+              "state": "live",
+              "live": true
+            }
+          }
+        ],
+        "log": ["ask r1 Fix the build: not taken"],
+        "missed": {"at": "2026-10-19T03:00:00.0000000Z", "rid": "r1", "what": "not taken"}
+      }
+    },
+    {
+      "name": "not taken: another call's result",
+      "input": {
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "sent": [
+          {
+            "rid": "r1",
+            "at": "2026-10-19T02:59:30.0000000Z",
+            "toolUseId": "toolu_1",
+            "answers": [["Which one?", "The first"]],
+            "transcript": "{D}\\chat.jsonl",
+            "sessionId": "sess-1",
+            "title": "Fix the build"
+          }
+        ],
+        "chat": [
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-19T02:59:00.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_1\",\"name\":\"AskUserQuestion\",\"input\":{}}]}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-10-19T02:59:50.000Z\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_10\",\"content\":\"ok\"}]},\"toolUseResult\":{\"questions\":[],\"answers\":{\"Which one?\":\"The first\"}}}"
+        ]
+      },
+      "expect": {
+        "left": [],
+        "outcomes": [["r1", "not taken"]],
+        "alerts": [
+          {
+            "event": "reply",
+            "text": "Fix the build did not take the answer from the phone - answer it at the PC",
+            "priority": 1,
+            "loud": true,
+            "quick": false,
+            "job": {
+              "id": null,
+              "seq": null,
+              "sessionId": "sess-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "path": "{D}\\chat.jsonl",
+              "cwd": null,
+              "home": null,
+              "state": "live",
+              "live": true
+            }
+          }
+        ],
+        "log": ["ask r1 Fix the build: not taken"],
+        "missed": {"at": "2026-10-19T03:00:00.0000000Z", "rid": "r1", "what": "not taken"}
+      }
+    },
+    {
+      "name": "not taken: the record is no user's",
+      "input": {
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "sent": [
+          {
+            "rid": "r1",
+            "at": "2026-10-19T02:59:30.0000000Z",
+            "toolUseId": "toolu_1",
+            "answers": [["Which one?", "The first"]],
+            "transcript": "{D}\\chat.jsonl",
+            "sessionId": "sess-1",
+            "title": "Fix the build"
+          }
+        ],
+        "chat": [
+          "{\"type\":\"progress\",\"timestamp\":\"2026-10-19T02:59:50.000Z\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_1\",\"content\":\"ok\"}]},\"toolUseResult\":{\"questions\":[],\"answers\":{\"Which one?\":\"The first\"}}}"
+        ]
+      },
+      "expect": {
+        "left": [],
+        "outcomes": [["r1", "not taken"]],
+        "alerts": [
+          {
+            "event": "reply",
+            "text": "Fix the build did not take the answer from the phone - answer it at the PC",
+            "priority": 1,
+            "loud": true,
+            "quick": false,
+            "job": {
+              "id": null,
+              "seq": null,
+              "sessionId": "sess-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "path": "{D}\\chat.jsonl",
+              "cwd": null,
+              "home": null,
+              "state": "live",
+              "live": true
+            }
+          }
+        ],
+        "log": ["ask r1 Fix the build: not taken"],
+        "missed": {"at": "2026-10-19T03:00:00.0000000Z", "rid": "r1", "what": "not taken"}
+      }
+    },
+    {
+      "name": "not taken: a line cut short",
+      "input": {
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "sent": [
+          {
+            "rid": "r1",
+            "at": "2026-10-19T02:59:30.0000000Z",
+            "toolUseId": "toolu_1",
+            "answers": [["Which one?", "The first"]],
+            "transcript": "{D}\\chat.jsonl",
+            "sessionId": "sess-1",
+            "title": "Fix the build"
+          }
+        ],
+        "chat": [
+          "{\"type\":\"user\",\"timestamp\":\"2026-10-19T02:59:50.000Z\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_1\",\"content\":\"ok\""
+        ]
+      },
+      "expect": {
+        "left": [],
+        "outcomes": [["r1", "not taken"]],
+        "alerts": [
+          {
+            "event": "reply",
+            "text": "Fix the build did not take the answer from the phone - answer it at the PC",
+            "priority": 1,
+            "loud": true,
+            "quick": false,
+            "job": {
+              "id": null,
+              "seq": null,
+              "sessionId": "sess-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "path": "{D}\\chat.jsonl",
+              "cwd": null,
+              "home": null,
+              "state": "live",
+              "live": true
+            }
+          }
+        ],
+        "log": ["ask r1 Fix the build: not taken"],
+        "missed": {"at": "2026-10-19T03:00:00.0000000Z", "rid": "r1", "what": "not taken"}
+      }
+    },
+    {
+      "name": "not taken: no transcript",
+      "input": {
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "sent": [
+          {
+            "rid": "r1",
+            "at": "2026-10-19T02:59:30.0000000Z",
+            "toolUseId": "toolu_1",
+            "answers": [["Which one?", "The first"]],
+            "transcript": "{D}\\chat.jsonl",
+            "sessionId": "sess-1",
+            "title": "Fix the build"
+          }
+        ]
+      },
+      "expect": {
+        "left": [],
+        "outcomes": [["r1", "not taken"]],
+        "alerts": [
+          {
+            "event": "reply",
+            "text": "Fix the build did not take the answer from the phone - answer it at the PC",
+            "priority": 1,
+            "loud": true,
+            "quick": false,
+            "job": {
+              "id": null,
+              "seq": null,
+              "sessionId": "sess-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "path": "{D}\\chat.jsonl",
+              "cwd": null,
+              "home": null,
+              "state": "live",
+              "live": true
+            }
+          }
+        ],
+        "log": ["ask r1 Fix the build: not taken"],
+        "missed": {"at": "2026-10-19T03:00:00.0000000Z", "rid": "r1", "what": "not taken"}
+      }
+    },
+    {
+      "name": "not taken: an empty transcript",
+      "input": {
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "sent": [
+          {
+            "rid": "r1",
+            "at": "2026-10-19T02:59:30.0000000Z",
+            "toolUseId": "toolu_1",
+            "answers": [["Which one?", "The first"]],
+            "transcript": "{D}\\chat.jsonl",
+            "sessionId": "sess-1",
+            "title": "Fix the build"
+          }
+        ],
+        "chat": [""]
+      },
+      "expect": {
+        "left": [],
+        "outcomes": [["r1", "not taken"]],
+        "alerts": [
+          {
+            "event": "reply",
+            "text": "Fix the build did not take the answer from the phone - answer it at the PC",
+            "priority": 1,
+            "loud": true,
+            "quick": false,
+            "job": {
+              "id": null,
+              "seq": null,
+              "sessionId": "sess-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "path": "{D}\\chat.jsonl",
+              "cwd": null,
+              "home": null,
+              "state": "live",
+              "live": true
+            }
+          }
+        ],
+        "log": ["ask r1 Fix the build: not taken"],
+        "missed": {"at": "2026-10-19T03:00:00.0000000Z", "rid": "r1", "what": "not taken"}
+      }
+    },
+    {
+      "name": "not taken: no path",
+      "input": {
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "sent": [
+          {
+            "rid": "r1",
+            "at": "2026-10-19T02:59:30.0000000Z",
+            "toolUseId": "toolu_1",
+            "answers": [["Which one?", "The first"]],
+            "transcript": null,
+            "sessionId": "sess-1",
+            "title": "Fix the build"
+          }
+        ],
+        "chat": [
+          "{\"type\":\"user\",\"timestamp\":\"2026-10-19T02:59:50.000Z\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_1\",\"content\":\"ok\"}]},\"toolUseResult\":{\"questions\":[],\"answers\":{\"Which one?\":\"The first\"}}}"
+        ]
+      },
+      "expect": {
+        "left": [],
+        "outcomes": [["r1", "not taken"]],
+        "alerts": [
+          {
+            "event": "reply",
+            "text": "Fix the build did not take the answer from the phone - answer it at the PC",
+            "priority": 1,
+            "loud": true,
+            "quick": false,
+            "job": {
+              "id": null,
+              "seq": null,
+              "sessionId": "sess-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "path": null,
+              "cwd": null,
+              "home": null,
+              "state": "live",
+              "live": true
+            }
+          }
+        ],
+        "log": ["ask r1 Fix the build: not taken"],
+        "missed": {"at": "2026-10-19T03:00:00.0000000Z", "rid": "r1", "what": "not taken"}
+      }
+    },
+    {
+      "name": "not taken: no call id",
+      "input": {
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "sent": [
+          {
+            "rid": "r1",
+            "at": "2026-10-19T02:59:30.0000000Z",
+            "toolUseId": "",
+            "answers": [["Which one?", "The first"]],
+            "transcript": "{D}\\chat.jsonl",
+            "sessionId": "sess-1",
+            "title": "Fix the build"
+          }
+        ],
+        "chat": [
+          "{\"type\":\"user\",\"timestamp\":\"2026-10-19T02:59:50.000Z\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_1\",\"content\":\"ok\"}]},\"toolUseResult\":{\"questions\":[],\"answers\":{\"Which one?\":\"The first\"}}}"
+        ]
+      },
+      "expect": {
+        "left": [],
+        "outcomes": [["r1", "not taken"]],
+        "alerts": [
+          {
+            "event": "reply",
+            "text": "Fix the build did not take the answer from the phone - answer it at the PC",
+            "priority": 1,
+            "loud": true,
+            "quick": false,
+            "job": {
+              "id": null,
+              "seq": null,
+              "sessionId": "sess-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "path": "{D}\\chat.jsonl",
+              "cwd": null,
+              "home": null,
+              "state": "live",
+              "live": true
+            }
+          }
+        ],
+        "log": ["ask r1 Fix the build: not taken"],
+        "missed": {"at": "2026-10-19T03:00:00.0000000Z", "rid": "r1", "what": "not taken"}
+      }
+    },
+    {
+      "name": "not taken: a request file that does not parse",
+      "input": {
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "sent": [
+          {
+            "rid": "r1",
+            "at": "2026-10-19T02:59:30.0000000Z",
+            "toolUseId": "toolu_1",
+            "answers": [["Which one?", "The first"]],
+            "transcript": "{D}\\chat.jsonl",
+            "sessionId": "sess-1",
+            "title": "Fix the build"
+          }
+        ],
+        "chat": [
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-19T02:59:00.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_1\",\"name\":\"AskUserQuestion\",\"input\":{}}]}}"
+        ],
+        "reqs": [{"rid": "r1", "text": "not json"}]
+      },
+      "expect": {
+        "left": [],
+        "outcomes": [["r1", "not taken"]],
+        "alerts": [
+          {
+            "event": "reply",
+            "text": "Fix the build did not take the answer from the phone - answer it at the PC",
+            "priority": 1,
+            "loud": true,
+            "quick": false,
+            "job": {
+              "id": null,
+              "seq": null,
+              "sessionId": "sess-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "path": "{D}\\chat.jsonl",
+              "cwd": null,
+              "home": null,
+              "state": "live",
+              "live": true
+            }
+          }
+        ],
+        "log": ["ask r1 Fix the build: not taken"],
+        "missed": {"at": "2026-10-19T03:00:00.0000000Z", "rid": "r1", "what": "not taken"}
+      }
+    },
+    {
+      "name": "not taken: the request is answered",
+      "input": {
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "sent": [
+          {
+            "rid": "r1",
+            "at": "2026-10-19T02:59:30.0000000Z",
+            "toolUseId": "toolu_1",
+            "answers": [["Which one?", "The first"]],
+            "transcript": "{D}\\chat.jsonl",
+            "sessionId": "sess-1",
+            "title": "Fix the build"
+          }
+        ],
+        "chat": [
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-19T02:59:00.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_1\",\"name\":\"AskUserQuestion\",\"input\":{}}]}}"
+        ],
+        "reqs": [{"rid": "r1", "text": "{\"state\":\"answered\",\"badAnswer\":\"x\"}"}]
+      },
+      "expect": {
+        "left": [],
+        "outcomes": [["r1", "not taken"]],
+        "alerts": [
+          {
+            "event": "reply",
+            "text": "Fix the build did not take the answer from the phone - answer it at the PC",
+            "priority": 1,
+            "loud": true,
+            "quick": false,
+            "job": {
+              "id": null,
+              "seq": null,
+              "sessionId": "sess-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "path": "{D}\\chat.jsonl",
+              "cwd": null,
+              "home": null,
+              "state": "live",
+              "live": true
+            }
+          }
+        ],
+        "log": ["ask r1 Fix the build: not taken"],
+        "missed": {"at": "2026-10-19T03:00:00.0000000Z", "rid": "r1", "what": "not taken"}
+      }
+    },
+    {
+      "name": "not taken: the request is open, no bad answer",
+      "input": {
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "sent": [
+          {
+            "rid": "r1",
+            "at": "2026-10-19T02:59:30.0000000Z",
+            "toolUseId": "toolu_1",
+            "answers": [["Which one?", "The first"]],
+            "transcript": "{D}\\chat.jsonl",
+            "sessionId": "sess-1",
+            "title": "Fix the build"
+          }
+        ],
+        "chat": [
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-19T02:59:00.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_1\",\"name\":\"AskUserQuestion\",\"input\":{}}]}}"
+        ],
+        "reqs": [{"rid": "r1", "text": "{\"state\":\"open\"}"}]
+      },
+      "expect": {
+        "left": [],
+        "outcomes": [["r1", "not taken"]],
+        "alerts": [
+          {
+            "event": "reply",
+            "text": "Fix the build did not take the answer from the phone - answer it at the PC",
+            "priority": 1,
+            "loud": true,
+            "quick": false,
+            "job": {
+              "id": null,
+              "seq": null,
+              "sessionId": "sess-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "path": "{D}\\chat.jsonl",
+              "cwd": null,
+              "home": null,
+              "state": "live",
+              "live": true
+            }
+          }
+        ],
+        "log": ["ask r1 Fix the build: not taken"],
+        "missed": {"at": "2026-10-19T03:00:00.0000000Z", "rid": "r1", "what": "not taken"}
+      }
+    },
+    {
+      "name": "held back: the request is declined",
+      "input": {
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "sent": [
+          {
+            "rid": "r1",
+            "at": "2026-10-19T02:59:30.0000000Z",
+            "toolUseId": "toolu_1",
+            "answers": [["Which one?", "The first"]],
+            "transcript": "{D}\\chat.jsonl",
+            "sessionId": "sess-1",
+            "title": "Fix the build"
+          }
+        ],
+        "chat": [
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-19T02:59:00.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_1\",\"name\":\"AskUserQuestion\",\"input\":{}}]}}"
+        ],
+        "reqs": [{"rid": "r1", "text": "{\"state\":\"declined\"}"}]
+      },
+      "expect": {
+        "left": [],
+        "outcomes": [["r1", "held back (declined)"]],
+        "alerts": [
+          {
+            "event": "reply",
+            "text": "Fix the build was not answered from the phone (declined) - answer it at the PC",
+            "priority": 1,
+            "loud": true,
+            "quick": false,
+            "job": {
+              "id": null,
+              "seq": null,
+              "sessionId": "sess-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "path": "{D}\\chat.jsonl",
+              "cwd": null,
+              "home": null,
+              "state": "live",
+              "live": true
+            }
+          }
+        ],
+        "log": ["ask r1 Fix the build: held back (declined)"],
+        "missed": null
+      }
+    },
+    {
+      "name": "held back: the request is timeout",
+      "input": {
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "sent": [
+          {
+            "rid": "r1",
+            "at": "2026-10-19T02:59:30.0000000Z",
+            "toolUseId": "toolu_1",
+            "answers": [["Which one?", "The first"]],
+            "transcript": "{D}\\chat.jsonl",
+            "sessionId": "sess-1",
+            "title": "Fix the build"
+          }
+        ],
+        "chat": [
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-19T02:59:00.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_1\",\"name\":\"AskUserQuestion\",\"input\":{}}]}}"
+        ],
+        "reqs": [{"rid": "r1", "text": "{\"state\":\"timeout\"}"}]
+      },
+      "expect": {
+        "left": [],
+        "outcomes": [["r1", "held back (timeout)"]],
+        "alerts": [
+          {
+            "event": "reply",
+            "text": "Fix the build was not answered from the phone (timeout) - answer it at the PC",
+            "priority": 1,
+            "loud": true,
+            "quick": false,
+            "job": {
+              "id": null,
+              "seq": null,
+              "sessionId": "sess-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "path": "{D}\\chat.jsonl",
+              "cwd": null,
+              "home": null,
+              "state": "live",
+              "live": true
+            }
+          }
+        ],
+        "log": ["ask r1 Fix the build: held back (timeout)"],
+        "missed": null
+      }
+    },
+    {
+      "name": "held back: the request is gone",
+      "input": {
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "sent": [
+          {
+            "rid": "r1",
+            "at": "2026-10-19T02:59:30.0000000Z",
+            "toolUseId": "toolu_1",
+            "answers": [["Which one?", "The first"]],
+            "transcript": "{D}\\chat.jsonl",
+            "sessionId": "sess-1",
+            "title": "Fix the build"
+          }
+        ],
+        "chat": [
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-19T02:59:00.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_1\",\"name\":\"AskUserQuestion\",\"input\":{}}]}}"
+        ],
+        "reqs": [{"rid": "r1", "text": "{\"state\":\"gone\"}"}]
+      },
+      "expect": {
+        "left": [],
+        "outcomes": [["r1", "held back (gone)"]],
+        "alerts": [
+          {
+            "event": "reply",
+            "text": "Fix the build was not answered from the phone (gone) - answer it at the PC",
+            "priority": 1,
+            "loud": true,
+            "quick": false,
+            "job": {
+              "id": null,
+              "seq": null,
+              "sessionId": "sess-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "path": "{D}\\chat.jsonl",
+              "cwd": null,
+              "home": null,
+              "state": "live",
+              "live": true
+            }
+          }
+        ],
+        "log": ["ask r1 Fix the build: held back (gone)"],
+        "missed": null
+      }
+    },
+    {
+      "name": "held back: the request is off",
+      "input": {
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "sent": [
+          {
+            "rid": "r1",
+            "at": "2026-10-19T02:59:30.0000000Z",
+            "toolUseId": "toolu_1",
+            "answers": [["Which one?", "The first"]],
+            "transcript": "{D}\\chat.jsonl",
+            "sessionId": "sess-1",
+            "title": "Fix the build"
+          }
+        ],
+        "chat": [
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-19T02:59:00.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_1\",\"name\":\"AskUserQuestion\",\"input\":{}}]}}"
+        ],
+        "reqs": [{"rid": "r1", "text": "{\"state\":\"off\"}"}]
+      },
+      "expect": {
+        "left": [],
+        "outcomes": [["r1", "held back (off)"]],
+        "alerts": [
+          {
+            "event": "reply",
+            "text": "Fix the build was not answered from the phone (off) - answer it at the PC",
+            "priority": 1,
+            "loud": true,
+            "quick": false,
+            "job": {
+              "id": null,
+              "seq": null,
+              "sessionId": "sess-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "path": "{D}\\chat.jsonl",
+              "cwd": null,
+              "home": null,
+              "state": "live",
+              "live": true
+            }
+          }
+        ],
+        "log": ["ask r1 Fix the build: held back (off)"],
+        "missed": null
+      }
+    },
+    {
+      "name": "held back: the request is Declined",
+      "input": {
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "sent": [
+          {
+            "rid": "r1",
+            "at": "2026-10-19T02:59:30.0000000Z",
+            "toolUseId": "toolu_1",
+            "answers": [["Which one?", "The first"]],
+            "transcript": "{D}\\chat.jsonl",
+            "sessionId": "sess-1",
+            "title": "Fix the build"
+          }
+        ],
+        "chat": [
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-19T02:59:00.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_1\",\"name\":\"AskUserQuestion\",\"input\":{}}]}}"
+        ],
+        "reqs": [{"rid": "r1", "text": "{\"state\":\"Declined\"}"}]
+      },
+      "expect": {
+        "left": [],
+        "outcomes": [["r1", "held back (Declined)"]],
+        "alerts": [
+          {
+            "event": "reply",
+            "text": "Fix the build was not answered from the phone (Declined) - answer it at the PC",
+            "priority": 1,
+            "loud": true,
+            "quick": false,
+            "job": {
+              "id": null,
+              "seq": null,
+              "sessionId": "sess-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "path": "{D}\\chat.jsonl",
+              "cwd": null,
+              "home": null,
+              "state": "live",
+              "live": true
+            }
+          }
+        ],
+        "log": ["ask r1 Fix the build: held back (Declined)"],
+        "missed": null
+      }
+    },
+    {
+      "name": "refused by the hook: open, with a bad answer",
+      "input": {
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "sent": [
+          {
+            "rid": "r1",
+            "at": "2026-10-19T02:59:30.0000000Z",
+            "toolUseId": "toolu_1",
+            "answers": [["Which one?", "The first"]],
+            "transcript": "{D}\\chat.jsonl",
+            "sessionId": "sess-1",
+            "title": "Fix the build"
+          }
+        ],
+        "chat": [
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-19T02:59:00.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_1\",\"name\":\"AskUserQuestion\",\"input\":{}}]}}"
+        ],
+        "reqs": [{"rid": "r1", "text": "{\"state\":\"open\",\"badAnswer\":\"answers do not fit\"}"}]
+      },
+      "expect": {
+        "left": [],
+        "outcomes": [["r1", "refused by the hook"]],
+        "alerts": [
+          {
+            "event": "reply",
+            "text": "Fix the build did not take the answer from the phone (answers do not fit) - answer it at the PC",
+            "priority": 1,
+            "loud": true,
+            "quick": false,
+            "job": {
+              "id": null,
+              "seq": null,
+              "sessionId": "sess-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "path": "{D}\\chat.jsonl",
+              "cwd": null,
+              "home": null,
+              "state": "live",
+              "live": true
+            }
+          }
+        ],
+        "log": ["ask r1 Fix the build: refused by the hook"],
+        "missed": null
+      }
+    },
+    {
+      "name": "landed whatever the request file says",
+      "input": {
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "sent": [
+          {
+            "rid": "r1",
+            "at": "2026-10-19T02:59:30.0000000Z",
+            "toolUseId": "toolu_1",
+            "answers": [["Which one?", "The first"]],
+            "transcript": "{D}\\chat.jsonl",
+            "sessionId": "sess-1",
+            "title": "Fix the build"
+          }
+        ],
+        "chat": [
+          "{\"type\":\"user\",\"timestamp\":\"2026-10-19T02:59:50.000Z\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_1\",\"content\":\"ok\"}]},\"toolUseResult\":{\"questions\":[],\"answers\":{\"Which one?\":\"The first\"}}}"
+        ],
+        "reqs": [{"rid": "r1", "text": "{\"state\":\"timeout\"}"}]
+      },
+      "expect": {
+        "left": [],
+        "outcomes": [["r1", "landed"]],
+        "alerts": [],
+        "log": ["ask r1 Fix the build: landed"],
+        "missed": null
+      }
+    },
+    {
+      "name": "not taken: a title with a line break",
+      "input": {
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "sent": [
+          {
+            "rid": "r1",
+            "at": "2026-10-19T02:59:30.0000000Z",
+            "toolUseId": "toolu_1",
+            "answers": [["Which one?", "The first"]],
+            "transcript": "{D}\\chat.jsonl",
+            "sessionId": "sess-1",
+            "title": "Fix\nit"
+          }
+        ],
+        "chat": [
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-19T02:59:00.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_1\",\"name\":\"AskUserQuestion\",\"input\":{}}]}}"
+        ]
+      },
+      "expect": {
+        "left": [],
+        "outcomes": [["r1", "not taken"]],
+        "alerts": [
+          {
+            "event": "reply",
+            "text": "Fix\nit did not take the answer from the phone - answer it at the PC",
+            "priority": 1,
+            "loud": true,
+            "quick": false,
+            "job": {
+              "id": null,
+              "seq": null,
+              "sessionId": "sess-1",
+              "provider": "claude",
+              "title": "Fix\nit",
+              "path": "{D}\\chat.jsonl",
+              "cwd": null,
+              "home": null,
+              "state": "live",
+              "live": true
+            }
+          }
+        ],
+        "log": ["ask r1 Fix it: not taken"],
+        "missed": {"at": "2026-10-19T03:00:00.0000000Z", "rid": "r1", "what": "not taken"}
+      }
+    }
+  ]
+}

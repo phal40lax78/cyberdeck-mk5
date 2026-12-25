@@ -1,0 +1,6234 @@
+{
+  "about": "Receive-ChatqReply and Invoke-ChatqReply (src/phone.ps1) for a reply already opened, at 2026-10-15T12:00:00Z in Korea Standard Time: the alert a1 (entry; null: unknown), seen (its nonce is in the file), refusedAgo (minutes), jobs, the act, nonce, tsAge (seconds since sealed, taken off the real clock) or tsRaw, the payload's other fields, unreadable (what the opener said), and what the act reads (marker, watcher, wakeAgo minutes, request, config, ask, hookAlive, pending). The answer: result (acted, unsaved, null), the alerts sent, the saved state, the jobs, the files written (at as a bool), the ask request's state and replies.log without stamps. The PC's name is %PC%, the seconds since sealed #. Acts: ping, skip, stop, wake, permit, refuse, answer, and one unknown. Rust: replystate, replyacts",
+  "cases": [
+    {
+      "name": "ping",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "ping",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "done",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": false,
+          "mark": "1|queued|"
+        },
+        "jobs": [
+          {
+            "id": "20261015-100000-ab12",
+            "seq": 4,
+            "state": "queued",
+            "kind": "prompt",
+            "provider": "claude",
+            "title": "Fix the build",
+            "sessionId": "s-1",
+            "createdAt": "2026-10-15T10:30:00.0000000Z",
+            "attempts": 1,
+            "endedAt": null,
+            "runId": "run-1",
+            "history": []
+          }
+        ]
+      },
+      "expect": {
+        "result": "acted",
+        "sent": [
+          {
+            "say": "reply reached %PC% after # s",
+            "noReply": false,
+            "about": {
+              "id": "20261015-100000-ab12",
+              "seq": 4,
+              "state": "queued",
+              "sessionId": "s-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "live": false
+            }
+          }
+        ],
+        "lastId": "MsG1",
+        "lastReplyAt": true,
+        "seen": ["n-1"],
+        "refused": [],
+        "uses": 1,
+        "permit": null,
+        "jobs": [{"state": "queued", "result": null, "why": null}],
+        "files": {},
+        "askState": null,
+        "log": ["reply MsG1 to done #4: ping", "-> reply reached %PC% after # s"]
+      }
+    },
+    {
+      "name": "ping in capitals",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "PING",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "done",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": false,
+          "mark": "1|queued|"
+        },
+        "jobs": [
+          {
+            "id": "20261015-100000-ab12",
+            "seq": 4,
+            "state": "queued",
+            "kind": "prompt",
+            "provider": "claude",
+            "title": "Fix the build",
+            "sessionId": "s-1",
+            "createdAt": "2026-10-15T10:30:00.0000000Z",
+            "attempts": 1,
+            "endedAt": null,
+            "runId": "run-1",
+            "history": []
+          }
+        ]
+      },
+      "expect": {
+        "result": "acted",
+        "sent": [
+          {
+            "say": "reply reached %PC% after # s",
+            "noReply": false,
+            "about": {
+              "id": "20261015-100000-ab12",
+              "seq": 4,
+              "state": "queued",
+              "sessionId": "s-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "live": false
+            }
+          }
+        ],
+        "lastId": "MsG1",
+        "lastReplyAt": true,
+        "seen": ["n-1"],
+        "refused": [],
+        "uses": 1,
+        "permit": null,
+        "jobs": [{"state": "queued", "result": null, "why": null}],
+        "files": {},
+        "askState": null,
+        "log": ["reply MsG1 to done #4: PING", "-> reply reached %PC% after # s"]
+      }
+    },
+    {
+      "name": "an unknown act",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "dance",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "done",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": false,
+          "mark": "1|queued|"
+        },
+        "jobs": [
+          {
+            "id": "20261015-100000-ab12",
+            "seq": 4,
+            "state": "queued",
+            "kind": "prompt",
+            "provider": "claude",
+            "title": "Fix the build",
+            "sessionId": "s-1",
+            "createdAt": "2026-10-15T10:30:00.0000000Z",
+            "attempts": 1,
+            "endedAt": null,
+            "runId": "run-1",
+            "history": []
+          }
+        ]
+      },
+      "expect": {
+        "result": null,
+        "sent": [],
+        "lastId": "MsG1",
+        "lastReplyAt": true,
+        "seen": ["n-1"],
+        "refused": [],
+        "uses": 1,
+        "permit": null,
+        "jobs": [{"state": "queued", "result": null, "why": null}],
+        "files": {},
+        "askState": null,
+        "log": ["reply MsG1 to done #4: dance", "unknown act - ignored"]
+      }
+    },
+    {
+      "name": "a nonce seen before",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "ping",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "done",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": false,
+          "mark": "1|queued|"
+        },
+        "jobs": [
+          {
+            "id": "20261015-100000-ab12",
+            "seq": 4,
+            "state": "queued",
+            "kind": "prompt",
+            "provider": "claude",
+            "title": "Fix the build",
+            "sessionId": "s-1",
+            "createdAt": "2026-10-15T10:30:00.0000000Z",
+            "attempts": 1,
+            "endedAt": null,
+            "runId": "run-1",
+            "history": []
+          }
+        ],
+        "seen": true
+      },
+      "expect": {
+        "result": null,
+        "sent": [],
+        "lastId": "MsG1",
+        "lastReplyAt": false,
+        "seen": ["n-1"],
+        "refused": [],
+        "uses": 0,
+        "permit": null,
+        "jobs": [{"state": "queued", "result": null, "why": null}],
+        "files": {},
+        "askState": null,
+        "log": ["reply MsG1 refused - seen before"]
+      }
+    },
+    {
+      "name": "no nonce",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "ping",
+        "tsAge": 30,
+        "nonce": "",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "done",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": false,
+          "mark": "1|queued|"
+        },
+        "jobs": [
+          {
+            "id": "20261015-100000-ab12",
+            "seq": 4,
+            "state": "queued",
+            "kind": "prompt",
+            "provider": "claude",
+            "title": "Fix the build",
+            "sessionId": "s-1",
+            "createdAt": "2026-10-15T10:30:00.0000000Z",
+            "attempts": 1,
+            "endedAt": null,
+            "runId": "run-1",
+            "history": []
+          }
+        ]
+      },
+      "expect": {
+        "result": null,
+        "sent": [
+          {
+            "say": "a reply came in that could not be read - nothing done",
+            "noReply": true,
+            "about": null
+          }
+        ],
+        "lastId": "MsG1",
+        "lastReplyAt": false,
+        "seen": [],
+        "refused": ["a1"],
+        "uses": 1,
+        "permit": null,
+        "jobs": [{"state": "queued", "result": null, "why": null}],
+        "files": {},
+        "askState": null,
+        "log": ["reply MsG1 refused - no nonce"]
+      }
+    },
+    {
+      "name": "unreadable",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "ping",
+        "tsAge": 30,
+        "nonce": "",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "done",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": false,
+          "mark": "1|queued|"
+        },
+        "jobs": [
+          {
+            "id": "20261015-100000-ab12",
+            "seq": 4,
+            "state": "queued",
+            "kind": "prompt",
+            "provider": "claude",
+            "title": "Fix the build",
+            "sessionId": "s-1",
+            "createdAt": "2026-10-15T10:30:00.0000000Z",
+            "attempts": 1,
+            "endedAt": null,
+            "runId": "run-1",
+            "history": []
+          }
+        ],
+        "unreadable": {"stage": "decrypt", "error": "bad padding"}
+      },
+      "expect": {
+        "result": null,
+        "sent": [
+          {
+            "say": "a reply came in that could not be read - nothing done",
+            "noReply": true,
+            "about": null
+          }
+        ],
+        "lastId": "MsG1",
+        "lastReplyAt": false,
+        "seen": [],
+        "refused": ["a1"],
+        "uses": 1,
+        "permit": null,
+        "jobs": [{"state": "queued", "result": null, "why": null}],
+        "files": {},
+        "askState": null,
+        "log": ["reply MsG1 refused - decrypt: bad padding"]
+      }
+    },
+    {
+      "name": "unreadable, told 5 minutes ago",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "ping",
+        "tsAge": 30,
+        "nonce": "",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "done",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": false,
+          "mark": "1|queued|"
+        },
+        "jobs": [
+          {
+            "id": "20261015-100000-ab12",
+            "seq": 4,
+            "state": "queued",
+            "kind": "prompt",
+            "provider": "claude",
+            "title": "Fix the build",
+            "sessionId": "s-1",
+            "createdAt": "2026-10-15T10:30:00.0000000Z",
+            "attempts": 1,
+            "endedAt": null,
+            "runId": "run-1",
+            "history": []
+          }
+        ],
+        "unreadable": {"stage": "decrypt", "error": "bad padding"},
+        "refusedAgo": 5
+      },
+      "expect": {
+        "result": null,
+        "sent": [],
+        "lastId": "MsG1",
+        "lastReplyAt": false,
+        "seen": [],
+        "refused": ["a1"],
+        "uses": 1,
+        "permit": null,
+        "jobs": [{"state": "queued", "result": null, "why": null}],
+        "files": {},
+        "askState": null,
+        "log": ["reply MsG1 refused - decrypt: bad padding"]
+      }
+    },
+    {
+      "name": "unreadable, told 20 minutes ago",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "ping",
+        "tsAge": 30,
+        "nonce": "",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "done",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": false,
+          "mark": "1|queued|"
+        },
+        "jobs": [
+          {
+            "id": "20261015-100000-ab12",
+            "seq": 4,
+            "state": "queued",
+            "kind": "prompt",
+            "provider": "claude",
+            "title": "Fix the build",
+            "sessionId": "s-1",
+            "createdAt": "2026-10-15T10:30:00.0000000Z",
+            "attempts": 1,
+            "endedAt": null,
+            "runId": "run-1",
+            "history": []
+          }
+        ],
+        "unreadable": {"stage": "decrypt", "error": "bad padding"},
+        "refusedAgo": 20
+      },
+      "expect": {
+        "result": null,
+        "sent": [
+          {
+            "say": "a reply came in that could not be read - nothing done",
+            "noReply": true,
+            "about": null
+          }
+        ],
+        "lastId": "MsG1",
+        "lastReplyAt": false,
+        "seen": [],
+        "refused": ["a1"],
+        "uses": 1,
+        "permit": null,
+        "jobs": [{"state": "queued", "result": null, "why": null}],
+        "files": {},
+        "askState": null,
+        "log": ["reply MsG1 refused - decrypt: bad padding"]
+      }
+    },
+    {
+      "name": "too old for ping",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "ping",
+        "tsAge": 700,
+        "nonce": "n-1",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "done",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": false,
+          "mark": "1|queued|"
+        },
+        "jobs": [
+          {
+            "id": "20261015-100000-ab12",
+            "seq": 4,
+            "state": "queued",
+            "kind": "prompt",
+            "provider": "claude",
+            "title": "Fix the build",
+            "sessionId": "s-1",
+            "createdAt": "2026-10-15T10:30:00.0000000Z",
+            "attempts": 1,
+            "endedAt": null,
+            "runId": "run-1",
+            "history": []
+          }
+        ]
+      },
+      "expect": {
+        "result": null,
+        "sent": [
+          {
+            "say": "that reply is too old, or the phone's clock is off - nothing done",
+            "noReply": true,
+            "about": null
+          }
+        ],
+        "lastId": "MsG1",
+        "lastReplyAt": false,
+        "seen": ["n-1"],
+        "refused": ["a1"],
+        "uses": 1,
+        "permit": null,
+        "jobs": [{"state": "queued", "result": null, "why": null}],
+        "files": {},
+        "askState": null,
+        "log": ["reply MsG1 refused - too old: sent # s ago"]
+      }
+    },
+    {
+      "name": "young enough for skip",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "skip",
+        "tsAge": 700,
+        "nonce": "n-1",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "done",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": false,
+          "mark": "1|queued|"
+        },
+        "jobs": [
+          {
+            "id": "20261015-100000-ab12",
+            "seq": 4,
+            "state": "queued",
+            "kind": "prompt",
+            "provider": "claude",
+            "title": "Fix the build",
+            "sessionId": "s-1",
+            "createdAt": "2026-10-15T10:30:00.0000000Z",
+            "attempts": 1,
+            "endedAt": null,
+            "runId": "run-1",
+            "history": []
+          }
+        ]
+      },
+      "expect": {
+        "result": "acted",
+        "sent": [
+          {
+            "say": "#4 skipped",
+            "noReply": false,
+            "about": {
+              "id": "20261015-100000-ab12",
+              "seq": 4,
+              "state": "skipped",
+              "sessionId": "s-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "live": false
+            }
+          }
+        ],
+        "lastId": "MsG1",
+        "lastReplyAt": true,
+        "seen": ["n-1"],
+        "refused": [],
+        "uses": 1,
+        "permit": null,
+        "jobs": [
+          {
+            "state": "skipped",
+            "result": {"kind": "skipped", "reason": "skipped from the phone"},
+            "why": "skipped from the phone"
+          }
+        ],
+        "files": {},
+        "askState": null,
+        "log": ["reply MsG1 to done #4: skip", "-> #4 skipped"]
+      }
+    },
+    {
+      "name": "too old for skip",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "skip",
+        "tsAge": 3700,
+        "nonce": "n-1",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "done",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": false,
+          "mark": "1|queued|"
+        },
+        "jobs": [
+          {
+            "id": "20261015-100000-ab12",
+            "seq": 4,
+            "state": "queued",
+            "kind": "prompt",
+            "provider": "claude",
+            "title": "Fix the build",
+            "sessionId": "s-1",
+            "createdAt": "2026-10-15T10:30:00.0000000Z",
+            "attempts": 1,
+            "endedAt": null,
+            "runId": "run-1",
+            "history": []
+          }
+        ]
+      },
+      "expect": {
+        "result": null,
+        "sent": [
+          {
+            "say": "that reply is too old, or the phone's clock is off - nothing done",
+            "noReply": true,
+            "about": null
+          }
+        ],
+        "lastId": "MsG1",
+        "lastReplyAt": false,
+        "seen": ["n-1"],
+        "refused": ["a1"],
+        "uses": 1,
+        "permit": null,
+        "jobs": [{"state": "queued", "result": null, "why": null}],
+        "files": {},
+        "askState": null,
+        "log": ["reply MsG1 refused - too old: sent # s ago"]
+      }
+    },
+    {
+      "name": "too far ahead",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "skip",
+        "tsAge": -3700,
+        "nonce": "n-1",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "done",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": false,
+          "mark": "1|queued|"
+        },
+        "jobs": [
+          {
+            "id": "20261015-100000-ab12",
+            "seq": 4,
+            "state": "queued",
+            "kind": "prompt",
+            "provider": "claude",
+            "title": "Fix the build",
+            "sessionId": "s-1",
+            "createdAt": "2026-10-15T10:30:00.0000000Z",
+            "attempts": 1,
+            "endedAt": null,
+            "runId": "run-1",
+            "history": []
+          }
+        ]
+      },
+      "expect": {
+        "result": null,
+        "sent": [
+          {
+            "say": "that reply is too old, or the phone's clock is off - nothing done",
+            "noReply": true,
+            "about": null
+          }
+        ],
+        "lastId": "MsG1",
+        "lastReplyAt": false,
+        "seen": ["n-1"],
+        "refused": ["a1"],
+        "uses": 1,
+        "permit": null,
+        "jobs": [{"state": "queued", "result": null, "why": null}],
+        "files": {},
+        "askState": null,
+        "log": ["reply MsG1 refused - too old: # s ahead"]
+      }
+    },
+    {
+      "name": "too old, told 5 minutes ago",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "skip",
+        "tsAge": 3700,
+        "nonce": "n-1",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "done",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": false,
+          "mark": "1|queued|"
+        },
+        "jobs": [
+          {
+            "id": "20261015-100000-ab12",
+            "seq": 4,
+            "state": "queued",
+            "kind": "prompt",
+            "provider": "claude",
+            "title": "Fix the build",
+            "sessionId": "s-1",
+            "createdAt": "2026-10-15T10:30:00.0000000Z",
+            "attempts": 1,
+            "endedAt": null,
+            "runId": "run-1",
+            "history": []
+          }
+        ],
+        "refusedAgo": 5
+      },
+      "expect": {
+        "result": null,
+        "sent": [],
+        "lastId": "MsG1",
+        "lastReplyAt": false,
+        "seen": ["n-1"],
+        "refused": ["a1"],
+        "uses": 1,
+        "permit": null,
+        "jobs": [{"state": "queued", "result": null, "why": null}],
+        "files": {},
+        "askState": null,
+        "log": ["reply MsG1 refused - too old: sent # s ago"]
+      }
+    },
+    {
+      "name": "reply.hours shorter than the act's age",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 0.1,
+        "act": "skip",
+        "tsAge": 1200,
+        "nonce": "n-1",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "done",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": false,
+          "mark": "1|queued|"
+        },
+        "jobs": [
+          {
+            "id": "20261015-100000-ab12",
+            "seq": 4,
+            "state": "queued",
+            "kind": "prompt",
+            "provider": "claude",
+            "title": "Fix the build",
+            "sessionId": "s-1",
+            "createdAt": "2026-10-15T10:30:00.0000000Z",
+            "attempts": 1,
+            "endedAt": null,
+            "runId": "run-1",
+            "history": []
+          }
+        ]
+      },
+      "expect": {
+        "result": null,
+        "sent": [
+          {
+            "say": "that reply is too old, or the phone's clock is off - nothing done",
+            "noReply": true,
+            "about": null
+          }
+        ],
+        "lastId": "MsG1",
+        "lastReplyAt": false,
+        "seen": ["n-1"],
+        "refused": ["a1"],
+        "uses": 1,
+        "permit": null,
+        "jobs": [{"state": "queued", "result": null, "why": null}],
+        "files": {},
+        "askState": null,
+        "log": ["reply MsG1 refused - too old: sent # s ago"]
+      }
+    },
+    {
+      "name": "no ts",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "ping",
+        "tsAge": null,
+        "nonce": "n-1",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "done",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": false,
+          "mark": "1|queued|"
+        },
+        "jobs": [
+          {
+            "id": "20261015-100000-ab12",
+            "seq": 4,
+            "state": "queued",
+            "kind": "prompt",
+            "provider": "claude",
+            "title": "Fix the build",
+            "sessionId": "s-1",
+            "createdAt": "2026-10-15T10:30:00.0000000Z",
+            "attempts": 1,
+            "endedAt": null,
+            "runId": "run-1",
+            "history": []
+          }
+        ]
+      },
+      "expect": {
+        "result": null,
+        "sent": [
+          {
+            "say": "that reply is too old, or the phone's clock is off - nothing done",
+            "noReply": true,
+            "about": null
+          }
+        ],
+        "lastId": "MsG1",
+        "lastReplyAt": false,
+        "seen": ["n-1"],
+        "refused": ["a1"],
+        "uses": 1,
+        "permit": null,
+        "jobs": [{"state": "queued", "result": null, "why": null}],
+        "files": {},
+        "askState": null,
+        "log": ["reply MsG1 refused - too old: sent # s ago"]
+      }
+    },
+    {
+      "name": "a ts that is no number",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "ping",
+        "tsAge": null,
+        "nonce": "n-1",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "done",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": false,
+          "mark": "1|queued|"
+        },
+        "jobs": [
+          {
+            "id": "20261015-100000-ab12",
+            "seq": 4,
+            "state": "queued",
+            "kind": "prompt",
+            "provider": "claude",
+            "title": "Fix the build",
+            "sessionId": "s-1",
+            "createdAt": "2026-10-15T10:30:00.0000000Z",
+            "attempts": 1,
+            "endedAt": null,
+            "runId": "run-1",
+            "history": []
+          }
+        ],
+        "tsRaw": "soon"
+      },
+      "expect": {
+        "result": null,
+        "sent": [
+          {
+            "say": "that reply is too old, or the phone's clock is off - nothing done",
+            "noReply": true,
+            "about": null
+          }
+        ],
+        "lastId": "MsG1",
+        "lastReplyAt": false,
+        "seen": ["n-1"],
+        "refused": ["a1"],
+        "uses": 1,
+        "permit": null,
+        "jobs": [{"state": "queued", "result": null, "why": null}],
+        "files": {},
+        "askState": null,
+        "log": ["reply MsG1 refused - no time in it"]
+      }
+    },
+    {
+      "name": "an unknown alert",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "ping",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "entry": null,
+        "jobs": [
+          {
+            "id": "20261015-100000-ab12",
+            "seq": 4,
+            "state": "queued",
+            "kind": "prompt",
+            "provider": "claude",
+            "title": "Fix the build",
+            "sessionId": "s-1",
+            "createdAt": "2026-10-15T10:30:00.0000000Z",
+            "attempts": 1,
+            "endedAt": null,
+            "runId": "run-1",
+            "history": []
+          }
+        ]
+      },
+      "expect": {
+        "result": null,
+        "sent": [{"say": "that alert expired - reply to a newer one", "noReply": true, "about": null}],
+        "lastId": "MsG1",
+        "lastReplyAt": false,
+        "seen": ["n-1"],
+        "refused": [],
+        "uses": null,
+        "permit": null,
+        "jobs": [{"state": "queued", "result": null, "why": null}],
+        "files": {},
+        "askState": null,
+        "log": ["reply MsG1 refused - expired"]
+      }
+    },
+    {
+      "name": "an expired alert",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "ping",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T11:59:00.0000000Z",
+          "event": "done",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": false,
+          "mark": "1|queued|"
+        },
+        "jobs": [
+          {
+            "id": "20261015-100000-ab12",
+            "seq": 4,
+            "state": "queued",
+            "kind": "prompt",
+            "provider": "claude",
+            "title": "Fix the build",
+            "sessionId": "s-1",
+            "createdAt": "2026-10-15T10:30:00.0000000Z",
+            "attempts": 1,
+            "endedAt": null,
+            "runId": "run-1",
+            "history": []
+          }
+        ]
+      },
+      "expect": {
+        "result": null,
+        "sent": [{"say": "that alert expired - reply to a newer one", "noReply": true, "about": null}],
+        "lastId": "MsG1",
+        "lastReplyAt": false,
+        "seen": ["n-1"],
+        "refused": [],
+        "uses": null,
+        "permit": null,
+        "jobs": [{"state": "queued", "result": null, "why": null}],
+        "files": {},
+        "askState": null,
+        "log": ["reply MsG1 refused - expired"]
+      }
+    },
+    {
+      "name": "an expired alert, told 5 minutes ago",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "ping",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T11:59:00.0000000Z",
+          "event": "done",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": false,
+          "mark": "1|queued|"
+        },
+        "jobs": [
+          {
+            "id": "20261015-100000-ab12",
+            "seq": 4,
+            "state": "queued",
+            "kind": "prompt",
+            "provider": "claude",
+            "title": "Fix the build",
+            "sessionId": "s-1",
+            "createdAt": "2026-10-15T10:30:00.0000000Z",
+            "attempts": 1,
+            "endedAt": null,
+            "runId": "run-1",
+            "history": []
+          }
+        ],
+        "refusedAgo": 5
+      },
+      "expect": {
+        "result": null,
+        "sent": [{"say": "that alert expired - reply to a newer one", "noReply": true, "about": null}],
+        "lastId": "MsG1",
+        "lastReplyAt": false,
+        "seen": ["n-1"],
+        "refused": ["a1"],
+        "uses": null,
+        "permit": null,
+        "jobs": [{"state": "queued", "result": null, "why": null}],
+        "files": {},
+        "askState": null,
+        "log": ["reply MsG1 refused - expired"]
+      }
+    },
+    {
+      "name": "a used up alert",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "ping",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "done",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 20,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": false,
+          "mark": "1|queued|"
+        },
+        "jobs": [
+          {
+            "id": "20261015-100000-ab12",
+            "seq": 4,
+            "state": "queued",
+            "kind": "prompt",
+            "provider": "claude",
+            "title": "Fix the build",
+            "sessionId": "s-1",
+            "createdAt": "2026-10-15T10:30:00.0000000Z",
+            "attempts": 1,
+            "endedAt": null,
+            "runId": "run-1",
+            "history": []
+          }
+        ]
+      },
+      "expect": {
+        "result": null,
+        "sent": [
+          {
+            "say": "that alert was answered 20 times already - reply to a newer one",
+            "noReply": true,
+            "about": null
+          }
+        ],
+        "lastId": "MsG1",
+        "lastReplyAt": false,
+        "seen": ["n-1"],
+        "refused": [],
+        "uses": 21,
+        "permit": null,
+        "jobs": [{"state": "queued", "result": null, "why": null}],
+        "files": {},
+        "askState": null,
+        "log": ["reply MsG1 refused - used up"]
+      }
+    },
+    {
+      "name": "the twentieth use",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "ping",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "done",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 19,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": false,
+          "mark": "1|queued|"
+        },
+        "jobs": [
+          {
+            "id": "20261015-100000-ab12",
+            "seq": 4,
+            "state": "queued",
+            "kind": "prompt",
+            "provider": "claude",
+            "title": "Fix the build",
+            "sessionId": "s-1",
+            "createdAt": "2026-10-15T10:30:00.0000000Z",
+            "attempts": 1,
+            "endedAt": null,
+            "runId": "run-1",
+            "history": []
+          }
+        ]
+      },
+      "expect": {
+        "result": "acted",
+        "sent": [
+          {
+            "say": "reply reached %PC% after # s",
+            "noReply": false,
+            "about": {
+              "id": "20261015-100000-ab12",
+              "seq": 4,
+              "state": "queued",
+              "sessionId": "s-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "live": false
+            }
+          }
+        ],
+        "lastId": "MsG1",
+        "lastReplyAt": true,
+        "seen": ["n-1"],
+        "refused": [],
+        "uses": 20,
+        "permit": null,
+        "jobs": [{"state": "queued", "result": null, "why": null}],
+        "files": {},
+        "askState": null,
+        "log": ["reply MsG1 to done #4: ping", "-> reply reached %PC% after # s"]
+      }
+    },
+    {
+      "name": "skip a queued job",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "skip",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "done",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": false,
+          "mark": "1|queued|"
+        },
+        "jobs": [
+          {
+            "id": "20261015-100000-ab12",
+            "seq": 4,
+            "state": "queued",
+            "kind": "prompt",
+            "provider": "claude",
+            "title": "Fix the build",
+            "sessionId": "s-1",
+            "createdAt": "2026-10-15T10:30:00.0000000Z",
+            "attempts": 1,
+            "endedAt": null,
+            "runId": "run-1",
+            "history": []
+          }
+        ]
+      },
+      "expect": {
+        "result": "acted",
+        "sent": [
+          {
+            "say": "#4 skipped",
+            "noReply": false,
+            "about": {
+              "id": "20261015-100000-ab12",
+              "seq": 4,
+              "state": "skipped",
+              "sessionId": "s-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "live": false
+            }
+          }
+        ],
+        "lastId": "MsG1",
+        "lastReplyAt": true,
+        "seen": ["n-1"],
+        "refused": [],
+        "uses": 1,
+        "permit": null,
+        "jobs": [
+          {
+            "state": "skipped",
+            "result": {"kind": "skipped", "reason": "skipped from the phone"},
+            "why": "skipped from the phone"
+          }
+        ],
+        "files": {},
+        "askState": null,
+        "log": ["reply MsG1 to done #4: skip", "-> #4 skipped"]
+      }
+    },
+    {
+      "name": "stop a queued job",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "stop",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "done",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": false,
+          "mark": "1|queued|"
+        },
+        "jobs": [
+          {
+            "id": "20261015-100000-ab12",
+            "seq": 4,
+            "state": "queued",
+            "kind": "prompt",
+            "provider": "claude",
+            "title": "Fix the build",
+            "sessionId": "s-1",
+            "createdAt": "2026-10-15T10:30:00.0000000Z",
+            "attempts": 1,
+            "endedAt": null,
+            "runId": "run-1",
+            "history": []
+          }
+        ]
+      },
+      "expect": {
+        "result": "acted",
+        "sent": [
+          {
+            "say": "#4 is queued - nothing to stop",
+            "noReply": false,
+            "about": {
+              "id": "20261015-100000-ab12",
+              "seq": 4,
+              "state": "queued",
+              "sessionId": "s-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "live": false
+            }
+          }
+        ],
+        "lastId": "MsG1",
+        "lastReplyAt": true,
+        "seen": ["n-1"],
+        "refused": [],
+        "uses": 1,
+        "permit": null,
+        "jobs": [{"state": "queued", "result": null, "why": null}],
+        "files": {},
+        "askState": null,
+        "log": ["reply MsG1 to done #4: stop", "-> #4 is queued - nothing to stop"]
+      }
+    },
+    {
+      "name": "skip a failed job",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "skip",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "done",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": false,
+          "mark": "1|failed|"
+        },
+        "jobs": [
+          {
+            "id": "20261015-100000-ab12",
+            "seq": 4,
+            "state": "failed",
+            "kind": "prompt",
+            "provider": "claude",
+            "title": "Fix the build",
+            "sessionId": "s-1",
+            "createdAt": "2026-10-15T10:30:00.0000000Z",
+            "attempts": 1,
+            "endedAt": null,
+            "runId": "run-1",
+            "history": []
+          }
+        ]
+      },
+      "expect": {
+        "result": "acted",
+        "sent": [
+          {
+            "say": "#4 skipped",
+            "noReply": false,
+            "about": {
+              "id": "20261015-100000-ab12",
+              "seq": 4,
+              "state": "skipped",
+              "sessionId": "s-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "live": false
+            }
+          }
+        ],
+        "lastId": "MsG1",
+        "lastReplyAt": true,
+        "seen": ["n-1"],
+        "refused": [],
+        "uses": 1,
+        "permit": null,
+        "jobs": [
+          {
+            "state": "skipped",
+            "result": {"kind": "skipped", "reason": "skipped from the phone"},
+            "why": "skipped from the phone"
+          }
+        ],
+        "files": {},
+        "askState": null,
+        "log": ["reply MsG1 to done #4: skip", "-> #4 skipped"]
+      }
+    },
+    {
+      "name": "stop a failed job",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "stop",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "done",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": false,
+          "mark": "1|failed|"
+        },
+        "jobs": [
+          {
+            "id": "20261015-100000-ab12",
+            "seq": 4,
+            "state": "failed",
+            "kind": "prompt",
+            "provider": "claude",
+            "title": "Fix the build",
+            "sessionId": "s-1",
+            "createdAt": "2026-10-15T10:30:00.0000000Z",
+            "attempts": 1,
+            "endedAt": null,
+            "runId": "run-1",
+            "history": []
+          }
+        ]
+      },
+      "expect": {
+        "result": "acted",
+        "sent": [
+          {
+            "say": "#4 is failed - nothing to stop",
+            "noReply": false,
+            "about": {
+              "id": "20261015-100000-ab12",
+              "seq": 4,
+              "state": "failed",
+              "sessionId": "s-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "live": false
+            }
+          }
+        ],
+        "lastId": "MsG1",
+        "lastReplyAt": true,
+        "seen": ["n-1"],
+        "refused": [],
+        "uses": 1,
+        "permit": null,
+        "jobs": [{"state": "failed", "result": null, "why": null}],
+        "files": {},
+        "askState": null,
+        "log": ["reply MsG1 to done #4: stop", "-> #4 is failed - nothing to stop"]
+      }
+    },
+    {
+      "name": "skip a needs-input job",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "skip",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "done",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": false,
+          "mark": "1|needs-input|"
+        },
+        "jobs": [
+          {
+            "id": "20261015-100000-ab12",
+            "seq": 4,
+            "state": "needs-input",
+            "kind": "prompt",
+            "provider": "claude",
+            "title": "Fix the build",
+            "sessionId": "s-1",
+            "createdAt": "2026-10-15T10:30:00.0000000Z",
+            "attempts": 1,
+            "endedAt": null,
+            "runId": "run-1",
+            "history": []
+          }
+        ]
+      },
+      "expect": {
+        "result": "acted",
+        "sent": [
+          {
+            "say": "#4 skipped",
+            "noReply": false,
+            "about": {
+              "id": "20261015-100000-ab12",
+              "seq": 4,
+              "state": "skipped",
+              "sessionId": "s-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "live": false
+            }
+          }
+        ],
+        "lastId": "MsG1",
+        "lastReplyAt": true,
+        "seen": ["n-1"],
+        "refused": [],
+        "uses": 1,
+        "permit": null,
+        "jobs": [
+          {
+            "state": "skipped",
+            "result": {"kind": "skipped", "reason": "skipped from the phone"},
+            "why": "skipped from the phone"
+          }
+        ],
+        "files": {},
+        "askState": null,
+        "log": ["reply MsG1 to done #4: skip", "-> #4 skipped"]
+      }
+    },
+    {
+      "name": "stop a needs-input job",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "stop",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "done",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": false,
+          "mark": "1|needs-input|"
+        },
+        "jobs": [
+          {
+            "id": "20261015-100000-ab12",
+            "seq": 4,
+            "state": "needs-input",
+            "kind": "prompt",
+            "provider": "claude",
+            "title": "Fix the build",
+            "sessionId": "s-1",
+            "createdAt": "2026-10-15T10:30:00.0000000Z",
+            "attempts": 1,
+            "endedAt": null,
+            "runId": "run-1",
+            "history": []
+          }
+        ]
+      },
+      "expect": {
+        "result": "acted",
+        "sent": [
+          {
+            "say": "#4 is needs-input - nothing to stop",
+            "noReply": false,
+            "about": {
+              "id": "20261015-100000-ab12",
+              "seq": 4,
+              "state": "needs-input",
+              "sessionId": "s-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "live": false
+            }
+          }
+        ],
+        "lastId": "MsG1",
+        "lastReplyAt": true,
+        "seen": ["n-1"],
+        "refused": [],
+        "uses": 1,
+        "permit": null,
+        "jobs": [{"state": "needs-input", "result": null, "why": null}],
+        "files": {},
+        "askState": null,
+        "log": ["reply MsG1 to done #4: stop", "-> #4 is needs-input - nothing to stop"]
+      }
+    },
+    {
+      "name": "skip a running job",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "skip",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "done",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": false,
+          "mark": "1|running|"
+        },
+        "jobs": [
+          {
+            "id": "20261015-100000-ab12",
+            "seq": 4,
+            "state": "running",
+            "kind": "prompt",
+            "provider": "claude",
+            "title": "Fix the build",
+            "sessionId": "s-1",
+            "createdAt": "2026-10-15T10:30:00.0000000Z",
+            "attempts": 1,
+            "endedAt": null,
+            "runId": "run-1",
+            "history": []
+          }
+        ]
+      },
+      "expect": {
+        "result": "acted",
+        "sent": [
+          {
+            "say": "#4 is running - use stop",
+            "noReply": false,
+            "about": {
+              "id": "20261015-100000-ab12",
+              "seq": 4,
+              "state": "running",
+              "sessionId": "s-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "live": false
+            }
+          }
+        ],
+        "lastId": "MsG1",
+        "lastReplyAt": true,
+        "seen": ["n-1"],
+        "refused": [],
+        "uses": 1,
+        "permit": null,
+        "jobs": [{"state": "running", "result": null, "why": null}],
+        "files": {},
+        "askState": null,
+        "log": ["reply MsG1 to done #4: skip", "-> #4 is running - use stop"]
+      }
+    },
+    {
+      "name": "stop a running job",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "stop",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "done",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": false,
+          "mark": "1|running|"
+        },
+        "jobs": [
+          {
+            "id": "20261015-100000-ab12",
+            "seq": 4,
+            "state": "running",
+            "kind": "prompt",
+            "provider": "claude",
+            "title": "Fix the build",
+            "sessionId": "s-1",
+            "createdAt": "2026-10-15T10:30:00.0000000Z",
+            "attempts": 1,
+            "endedAt": null,
+            "runId": "run-1",
+            "history": []
+          }
+        ]
+      },
+      "expect": {
+        "result": "acted",
+        "sent": [
+          {
+            "say": "#4 marked failed - its watcher was already gone",
+            "noReply": false,
+            "about": {
+              "id": "20261015-100000-ab12",
+              "seq": 4,
+              "state": "failed",
+              "sessionId": "s-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "live": false
+            }
+          }
+        ],
+        "lastId": "MsG1",
+        "lastReplyAt": true,
+        "seen": ["n-1"],
+        "refused": [],
+        "uses": 1,
+        "permit": null,
+        "jobs": [
+          {
+            "state": "failed",
+            "result": {"kind": "failed", "reason": "cancelled - its watcher was already gone"},
+            "why": "cancelled"
+          }
+        ],
+        "files": {},
+        "askState": null,
+        "log": ["reply MsG1 to done #4: stop", "-> #4 marked failed - its watcher was already gone"]
+      }
+    },
+    {
+      "name": "skip a done job",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "skip",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "done",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": false,
+          "mark": "1|done|"
+        },
+        "jobs": [
+          {
+            "id": "20261015-100000-ab12",
+            "seq": 4,
+            "state": "done",
+            "kind": "prompt",
+            "provider": "claude",
+            "title": "Fix the build",
+            "sessionId": "s-1",
+            "createdAt": "2026-10-15T10:30:00.0000000Z",
+            "attempts": 1,
+            "endedAt": null,
+            "runId": "run-1",
+            "history": []
+          }
+        ]
+      },
+      "expect": {
+        "result": "acted",
+        "sent": [
+          {
+            "say": "#4 is done - nothing to skip",
+            "noReply": false,
+            "about": {
+              "id": "20261015-100000-ab12",
+              "seq": 4,
+              "state": "done",
+              "sessionId": "s-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "live": false
+            }
+          }
+        ],
+        "lastId": "MsG1",
+        "lastReplyAt": true,
+        "seen": ["n-1"],
+        "refused": [],
+        "uses": 1,
+        "permit": null,
+        "jobs": [{"state": "done", "result": null, "why": null}],
+        "files": {},
+        "askState": null,
+        "log": ["reply MsG1 to done #4: skip", "-> #4 is done - nothing to skip"]
+      }
+    },
+    {
+      "name": "stop a done job",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "stop",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "done",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": false,
+          "mark": "1|done|"
+        },
+        "jobs": [
+          {
+            "id": "20261015-100000-ab12",
+            "seq": 4,
+            "state": "done",
+            "kind": "prompt",
+            "provider": "claude",
+            "title": "Fix the build",
+            "sessionId": "s-1",
+            "createdAt": "2026-10-15T10:30:00.0000000Z",
+            "attempts": 1,
+            "endedAt": null,
+            "runId": "run-1",
+            "history": []
+          }
+        ]
+      },
+      "expect": {
+        "result": "acted",
+        "sent": [
+          {
+            "say": "#4 is done - nothing to stop",
+            "noReply": false,
+            "about": {
+              "id": "20261015-100000-ab12",
+              "seq": 4,
+              "state": "done",
+              "sessionId": "s-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "live": false
+            }
+          }
+        ],
+        "lastId": "MsG1",
+        "lastReplyAt": true,
+        "seen": ["n-1"],
+        "refused": [],
+        "uses": 1,
+        "permit": null,
+        "jobs": [{"state": "done", "result": null, "why": null}],
+        "files": {},
+        "askState": null,
+        "log": ["reply MsG1 to done #4: stop", "-> #4 is done - nothing to stop"]
+      }
+    },
+    {
+      "name": "skip a skipped job",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "skip",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "done",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": false,
+          "mark": "1|skipped|"
+        },
+        "jobs": [
+          {
+            "id": "20261015-100000-ab12",
+            "seq": 4,
+            "state": "skipped",
+            "kind": "prompt",
+            "provider": "claude",
+            "title": "Fix the build",
+            "sessionId": "s-1",
+            "createdAt": "2026-10-15T10:30:00.0000000Z",
+            "attempts": 1,
+            "endedAt": null,
+            "runId": "run-1",
+            "history": []
+          }
+        ]
+      },
+      "expect": {
+        "result": "acted",
+        "sent": [
+          {
+            "say": "#4 is skipped - nothing to skip",
+            "noReply": false,
+            "about": {
+              "id": "20261015-100000-ab12",
+              "seq": 4,
+              "state": "skipped",
+              "sessionId": "s-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "live": false
+            }
+          }
+        ],
+        "lastId": "MsG1",
+        "lastReplyAt": true,
+        "seen": ["n-1"],
+        "refused": [],
+        "uses": 1,
+        "permit": null,
+        "jobs": [{"state": "skipped", "result": null, "why": null}],
+        "files": {},
+        "askState": null,
+        "log": ["reply MsG1 to done #4: skip", "-> #4 is skipped - nothing to skip"]
+      }
+    },
+    {
+      "name": "stop a skipped job",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "stop",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "done",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": false,
+          "mark": "1|skipped|"
+        },
+        "jobs": [
+          {
+            "id": "20261015-100000-ab12",
+            "seq": 4,
+            "state": "skipped",
+            "kind": "prompt",
+            "provider": "claude",
+            "title": "Fix the build",
+            "sessionId": "s-1",
+            "createdAt": "2026-10-15T10:30:00.0000000Z",
+            "attempts": 1,
+            "endedAt": null,
+            "runId": "run-1",
+            "history": []
+          }
+        ]
+      },
+      "expect": {
+        "result": "acted",
+        "sent": [
+          {
+            "say": "#4 is skipped - nothing to stop",
+            "noReply": false,
+            "about": {
+              "id": "20261015-100000-ab12",
+              "seq": 4,
+              "state": "skipped",
+              "sessionId": "s-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "live": false
+            }
+          }
+        ],
+        "lastId": "MsG1",
+        "lastReplyAt": true,
+        "seen": ["n-1"],
+        "refused": [],
+        "uses": 1,
+        "permit": null,
+        "jobs": [{"state": "skipped", "result": null, "why": null}],
+        "files": {},
+        "askState": null,
+        "log": ["reply MsG1 to done #4: stop", "-> #4 is skipped - nothing to stop"]
+      }
+    },
+    {
+      "name": "stop, the watcher alive",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "stop",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "done",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": false,
+          "mark": "1|running|"
+        },
+        "jobs": [
+          {
+            "id": "20261015-100000-ab12",
+            "seq": 4,
+            "state": "running",
+            "kind": "prompt",
+            "provider": "claude",
+            "title": "Fix the build",
+            "sessionId": "s-1",
+            "createdAt": "2026-10-15T10:30:00.0000000Z",
+            "attempts": 1,
+            "endedAt": null,
+            "runId": "run-1",
+            "history": []
+          }
+        ],
+        "watcher": true
+      },
+      "expect": {
+        "result": "acted",
+        "sent": [
+          {
+            "say": "#4 stopping",
+            "noReply": false,
+            "about": {
+              "id": "20261015-100000-ab12",
+              "seq": 4,
+              "state": "running",
+              "sessionId": "s-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "live": false
+            }
+          }
+        ],
+        "lastId": "MsG1",
+        "lastReplyAt": true,
+        "seen": ["n-1"],
+        "refused": [],
+        "uses": 1,
+        "permit": null,
+        "jobs": [{"state": "running", "result": null, "why": null}],
+        "files": {"queue/20261015-100000-ab12.cancel": "cancel"},
+        "askState": null,
+        "log": ["reply MsG1 to done #4: stop", "-> #4 stopping"]
+      }
+    },
+    {
+      "name": "skip, the job gone",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "skip",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "done",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": false,
+          "mark": "1|queued|"
+        },
+        "jobs": []
+      },
+      "expect": {
+        "result": "acted",
+        "sent": [{"say": "#4 is gone - nothing to skip", "noReply": false, "about": null}],
+        "lastId": "MsG1",
+        "lastReplyAt": true,
+        "seen": ["n-1"],
+        "refused": [],
+        "uses": 1,
+        "permit": null,
+        "jobs": [],
+        "files": {},
+        "askState": null,
+        "log": ["reply MsG1 to done #4: skip", "-> #4 is gone - nothing to skip"]
+      }
+    },
+    {
+      "name": "stop, the job gone, no seq",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "stop",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "done",
+          "jobId": "20261015-100000-ab12",
+          "seq": null,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": false,
+          "mark": "1|queued|"
+        },
+        "jobs": []
+      },
+      "expect": {
+        "result": "acted",
+        "sent": [{"say": "that job is gone - nothing to stop", "noReply": false, "about": null}],
+        "lastId": "MsG1",
+        "lastReplyAt": true,
+        "seen": ["n-1"],
+        "refused": [],
+        "uses": 1,
+        "permit": null,
+        "jobs": [],
+        "files": {},
+        "askState": null,
+        "log": ["reply MsG1 to done: stop", "-> that job is gone - nothing to stop"]
+      }
+    },
+    {
+      "name": "skip with no job",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "Skip",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "done",
+          "jobId": null,
+          "seq": 4,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": false,
+          "mark": "1|queued|"
+        },
+        "jobs": []
+      },
+      "expect": {
+        "result": "acted",
+        "sent": [{"say": "#4 is gone - nothing to skip", "noReply": false, "about": null}],
+        "lastId": "MsG1",
+        "lastReplyAt": true,
+        "seen": ["n-1"],
+        "refused": [],
+        "uses": 1,
+        "permit": null,
+        "jobs": [],
+        "files": {},
+        "askState": null,
+        "log": ["reply MsG1 to done #4: Skip", "-> #4 is gone - nothing to skip"]
+      }
+    },
+    {
+      "name": "skip a job that moved on",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "skip",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "done",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": false,
+          "mark": "0|queued|"
+        },
+        "jobs": [
+          {
+            "id": "20261015-100000-ab12",
+            "seq": 4,
+            "state": "failed",
+            "kind": "prompt",
+            "provider": "claude",
+            "title": "Fix the build",
+            "sessionId": "s-1",
+            "createdAt": "2026-10-15T10:30:00.0000000Z",
+            "attempts": 1,
+            "endedAt": null,
+            "runId": "run-1",
+            "history": []
+          }
+        ]
+      },
+      "expect": {
+        "result": "acted",
+        "sent": [
+          {
+            "say": "#4 is failed now, not as that alert saw it - nothing to skip",
+            "noReply": false,
+            "about": {
+              "id": "20261015-100000-ab12",
+              "seq": 4,
+              "state": "failed",
+              "sessionId": "s-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "live": false
+            }
+          }
+        ],
+        "lastId": "MsG1",
+        "lastReplyAt": true,
+        "seen": ["n-1"],
+        "refused": [],
+        "uses": 1,
+        "permit": null,
+        "jobs": [{"state": "failed", "result": null, "why": null}],
+        "files": {},
+        "askState": null,
+        "log": [
+          "reply MsG1 to done #4: skip",
+          "-> #4 is failed now, not as that alert saw it - nothing to skip"
+        ]
+      }
+    },
+    {
+      "name": "Stop a job that moved on",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "Stop",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "done",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": false,
+          "mark": "1|needs-input|"
+        },
+        "jobs": [
+          {
+            "id": "20261015-100000-ab12",
+            "seq": 4,
+            "state": "running",
+            "kind": "prompt",
+            "provider": "claude",
+            "title": "Fix the build",
+            "sessionId": "s-1",
+            "createdAt": "2026-10-15T10:30:00.0000000Z",
+            "attempts": 1,
+            "endedAt": null,
+            "runId": "run-1",
+            "history": []
+          }
+        ]
+      },
+      "expect": {
+        "result": "acted",
+        "sent": [
+          {
+            "say": "#4 is running now, not as that alert saw it - nothing to Stop",
+            "noReply": false,
+            "about": {
+              "id": "20261015-100000-ab12",
+              "seq": 4,
+              "state": "running",
+              "sessionId": "s-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "live": false
+            }
+          }
+        ],
+        "lastId": "MsG1",
+        "lastReplyAt": true,
+        "seen": ["n-1"],
+        "refused": [],
+        "uses": 1,
+        "permit": null,
+        "jobs": [{"state": "running", "result": null, "why": null}],
+        "files": {},
+        "askState": null,
+        "log": [
+          "reply MsG1 to done #4: Stop",
+          "-> #4 is running now, not as that alert saw it - nothing to Stop"
+        ]
+      }
+    },
+    {
+      "name": "skip a job the watcher took up by itself",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "skip",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "done",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": false,
+          "mark": "0|running|"
+        },
+        "jobs": [
+          {
+            "id": "20261015-100000-ab12",
+            "seq": 4,
+            "state": "queued",
+            "kind": "prompt",
+            "provider": "claude",
+            "title": "Fix the build",
+            "sessionId": "s-1",
+            "createdAt": "2026-10-15T10:30:00.0000000Z",
+            "attempts": 1,
+            "endedAt": null,
+            "runId": "run-1",
+            "history": []
+          }
+        ]
+      },
+      "expect": {
+        "result": "acted",
+        "sent": [
+          {
+            "say": "#4 skipped",
+            "noReply": false,
+            "about": {
+              "id": "20261015-100000-ab12",
+              "seq": 4,
+              "state": "skipped",
+              "sessionId": "s-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "live": false
+            }
+          }
+        ],
+        "lastId": "MsG1",
+        "lastReplyAt": true,
+        "seen": ["n-1"],
+        "refused": [],
+        "uses": 1,
+        "permit": null,
+        "jobs": [
+          {
+            "state": "skipped",
+            "result": {"kind": "skipped", "reason": "skipped from the phone"},
+            "why": "skipped from the phone"
+          }
+        ],
+        "files": {},
+        "askState": null,
+        "log": ["reply MsG1 to done #4: skip", "-> #4 skipped"]
+      }
+    },
+    {
+      "name": "skip with no mark",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "skip",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "done",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": false,
+          "mark": null
+        },
+        "jobs": [
+          {
+            "id": "20261015-100000-ab12",
+            "seq": 4,
+            "state": "failed",
+            "kind": "prompt",
+            "provider": "claude",
+            "title": "Fix the build",
+            "sessionId": "s-1",
+            "createdAt": "2026-10-15T10:30:00.0000000Z",
+            "attempts": 1,
+            "endedAt": null,
+            "runId": "run-1",
+            "history": []
+          }
+        ]
+      },
+      "expect": {
+        "result": "acted",
+        "sent": [
+          {
+            "say": "#4 skipped",
+            "noReply": false,
+            "about": {
+              "id": "20261015-100000-ab12",
+              "seq": 4,
+              "state": "skipped",
+              "sessionId": "s-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "live": false
+            }
+          }
+        ],
+        "lastId": "MsG1",
+        "lastReplyAt": true,
+        "seen": ["n-1"],
+        "refused": [],
+        "uses": 1,
+        "permit": null,
+        "jobs": [
+          {
+            "state": "skipped",
+            "result": {"kind": "skipped", "reason": "skipped from the phone"},
+            "why": "skipped from the phone"
+          }
+        ],
+        "files": {},
+        "askState": null,
+        "log": ["reply MsG1 to done #4: skip", "-> #4 skipped"]
+      }
+    },
+    {
+      "name": "skip an auto continue",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "skip",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "done",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": false,
+          "mark": "1|queued|"
+        },
+        "jobs": [
+          {
+            "id": "20261015-100000-ab12",
+            "seq": 4,
+            "state": "queued",
+            "kind": "continue",
+            "provider": "claude",
+            "title": "Fix the build",
+            "sessionId": "s-1",
+            "createdAt": "2026-10-15T10:30:00.0000000Z",
+            "attempts": 1,
+            "endedAt": null,
+            "runId": "run-1",
+            "history": [],
+            "auto": true,
+            "cutUuid": "c-1"
+          }
+        ]
+      },
+      "expect": {
+        "result": "acted",
+        "sent": [
+          {
+            "say": "#4 skipped - Fix the build will not be continued after this reset",
+            "noReply": false,
+            "about": {
+              "id": "20261015-100000-ab12",
+              "seq": 4,
+              "state": "skipped",
+              "sessionId": "s-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "live": false
+            }
+          }
+        ],
+        "lastId": "MsG1",
+        "lastReplyAt": true,
+        "seen": ["n-1"],
+        "refused": [],
+        "uses": 1,
+        "permit": null,
+        "jobs": [
+          {
+            "state": "skipped",
+            "result": {"kind": "skipped", "reason": "skipped from the phone"},
+            "why": "skipped from the phone"
+          }
+        ],
+        "files": {},
+        "askState": null,
+        "log": [
+          "reply MsG1 to done #4: skip",
+          "-> #4 skipped - Fix the build will not be continued after this reset"
+        ]
+      }
+    },
+    {
+      "name": "skip an auto continue of a 529",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "skip",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "done",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": false,
+          "mark": "1|queued|"
+        },
+        "jobs": [
+          {
+            "id": "20261015-100000-ab12",
+            "seq": 4,
+            "state": "queued",
+            "kind": "continue",
+            "provider": "claude",
+            "title": "Fix the build",
+            "sessionId": "s-1",
+            "createdAt": "2026-10-15T10:30:00.0000000Z",
+            "attempts": 1,
+            "endedAt": null,
+            "runId": "run-1",
+            "history": [],
+            "auto": true,
+            "cutUuid": "c-1"
+          }
+        ],
+        "marker": {"why": "overloaded"}
+      },
+      "expect": {
+        "result": "acted",
+        "sent": [
+          {
+            "say": "#4 skipped - Fix the build will not be continued for this 529",
+            "noReply": false,
+            "about": {
+              "id": "20261015-100000-ab12",
+              "seq": 4,
+              "state": "skipped",
+              "sessionId": "s-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "live": false
+            }
+          }
+        ],
+        "lastId": "MsG1",
+        "lastReplyAt": true,
+        "seen": ["n-1"],
+        "refused": [],
+        "uses": 1,
+        "permit": null,
+        "jobs": [
+          {
+            "state": "skipped",
+            "result": {"kind": "skipped", "reason": "skipped from the phone"},
+            "why": "skipped from the phone"
+          }
+        ],
+        "files": {},
+        "askState": null,
+        "log": [
+          "reply MsG1 to done #4: skip",
+          "-> #4 skipped - Fix the build will not be continued for this 529"
+        ]
+      }
+    },
+    {
+      "name": "skip about a chat you run yourself",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "skip",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "done",
+          "jobId": null,
+          "seq": null,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": true,
+          "mark": "1|queued|"
+        },
+        "jobs": []
+      },
+      "expect": {
+        "result": "acted",
+        "sent": [
+          {
+            "say": "that chat is one you run yourself, not a chatq job - nothing to skip; send it a prompt instead",
+            "noReply": false,
+            "about": {
+              "id": null,
+              "seq": null,
+              "state": "live",
+              "sessionId": "s-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "live": true
+            }
+          }
+        ],
+        "lastId": "MsG1",
+        "lastReplyAt": true,
+        "seen": ["n-1"],
+        "refused": [],
+        "uses": 1,
+        "permit": null,
+        "jobs": [],
+        "files": {},
+        "askState": null,
+        "log": [
+          "reply MsG1 to done: skip",
+          "-> that chat is one you run yourself, not a chatq job - nothing to skip; send it a prompt instead"
+        ]
+      }
+    },
+    {
+      "name": "stop about a chat you run yourself",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "stop",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "done",
+          "jobId": null,
+          "seq": null,
+          "sessionId": "s-1",
+          "provider": null,
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": true,
+          "mark": "1|queued|"
+        },
+        "jobs": []
+      },
+      "expect": {
+        "result": "acted",
+        "sent": [
+          {
+            "say": "that chat is one you run yourself, not a chatq job - nothing to stop; send it a prompt instead",
+            "noReply": false,
+            "about": {
+              "id": null,
+              "seq": null,
+              "state": "live",
+              "sessionId": "s-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "live": true
+            }
+          }
+        ],
+        "lastId": "MsG1",
+        "lastReplyAt": true,
+        "seen": ["n-1"],
+        "refused": [],
+        "uses": 1,
+        "permit": null,
+        "jobs": [],
+        "files": {},
+        "askState": null,
+        "log": [
+          "reply MsG1 to done: stop",
+          "-> that chat is one you run yourself, not a chatq job - nothing to stop; send it a prompt instead"
+        ]
+      }
+    },
+    {
+      "name": "ping about a chat you run yourself",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "ping",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "done",
+          "jobId": null,
+          "seq": null,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": true,
+          "mark": "1|queued|"
+        },
+        "jobs": []
+      },
+      "expect": {
+        "result": "acted",
+        "sent": [
+          {
+            "say": "reply reached %PC% after # s",
+            "noReply": false,
+            "about": {
+              "id": null,
+              "seq": null,
+              "state": "live",
+              "sessionId": "s-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "live": true
+            }
+          }
+        ],
+        "lastId": "MsG1",
+        "lastReplyAt": true,
+        "seen": ["n-1"],
+        "refused": [],
+        "uses": 1,
+        "permit": null,
+        "jobs": [],
+        "files": {},
+        "askState": null,
+        "log": ["reply MsG1 to done: ping", "-> reply reached %PC% after # s"]
+      }
+    },
+    {
+      "name": "wake with two queued",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "wake",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "usage",
+          "jobId": null,
+          "seq": null,
+          "sessionId": null,
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": false,
+          "mark": null,
+          "usage": "soon"
+        },
+        "jobs": [
+          {
+            "id": "20261015-100000-ab12",
+            "seq": 4,
+            "state": "queued",
+            "kind": "prompt",
+            "provider": "claude",
+            "title": "Fix the build",
+            "sessionId": "s-1",
+            "createdAt": "2026-10-15T10:30:00.0000000Z",
+            "attempts": 1,
+            "endedAt": null,
+            "runId": "run-1",
+            "history": []
+          },
+          {
+            "id": "20261015-100001-cd34",
+            "seq": 5,
+            "state": "queued",
+            "kind": "prompt",
+            "provider": "claude",
+            "title": "Fix the build",
+            "sessionId": "s-1",
+            "createdAt": "2026-10-15T10:30:00.0000000Z",
+            "attempts": 1,
+            "endedAt": null,
+            "runId": "run-1",
+            "history": []
+          }
+        ]
+      },
+      "expect": {
+        "result": "acted",
+        "sent": [
+          {
+            "say": "trying the queue now - 2 queued; a probe goes first, so nothing is sent while the limit still holds",
+            "noReply": false,
+            "about": null
+          }
+        ],
+        "lastId": "MsG1",
+        "lastReplyAt": true,
+        "seen": ["n-1"],
+        "refused": [],
+        "uses": 1,
+        "permit": null,
+        "jobs": [
+          {"state": "queued", "result": null, "why": null},
+          {"state": "queued", "result": null, "why": null}
+        ],
+        "files": {"wake": "now"},
+        "askState": null,
+        "log": [
+          "reply MsG1 to usage: wake",
+          "-> trying the queue now - 2 queued; a probe goes first, so nothing is sent while the limit still holds"
+        ]
+      }
+    },
+    {
+      "name": "wake with none queued",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "wake",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "usage",
+          "jobId": null,
+          "seq": null,
+          "sessionId": null,
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": false,
+          "mark": null,
+          "usage": "soon"
+        },
+        "jobs": []
+      },
+      "expect": {
+        "result": "acted",
+        "sent": [{"say": "nothing queued - nothing to send", "noReply": false, "about": null}],
+        "lastId": "MsG1",
+        "lastReplyAt": true,
+        "seen": ["n-1"],
+        "refused": [],
+        "uses": 1,
+        "permit": null,
+        "jobs": [],
+        "files": {},
+        "askState": null,
+        "log": ["reply MsG1 to usage: wake", "-> nothing queued - nothing to send"]
+      }
+    },
+    {
+      "name": "wake asked a moment ago",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "wake",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "usage",
+          "jobId": null,
+          "seq": null,
+          "sessionId": null,
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": false,
+          "mark": null,
+          "usage": "soon"
+        },
+        "jobs": [
+          {
+            "id": "20261015-100000-ab12",
+            "seq": 4,
+            "state": "queued",
+            "kind": "prompt",
+            "provider": "claude",
+            "title": "Fix the build",
+            "sessionId": "s-1",
+            "createdAt": "2026-10-15T10:30:00.0000000Z",
+            "attempts": 1,
+            "endedAt": null,
+            "runId": "run-1",
+            "history": []
+          }
+        ],
+        "wakeAgo": 0.2
+      },
+      "expect": {
+        "result": "acted",
+        "sent": [{"say": "asked 1 min ago - the watcher is on it", "noReply": false, "about": null}],
+        "lastId": "MsG1",
+        "lastReplyAt": true,
+        "seen": ["n-1"],
+        "refused": [],
+        "uses": 1,
+        "permit": null,
+        "jobs": [{"state": "queued", "result": null, "why": null}],
+        "files": {},
+        "askState": null,
+        "log": ["reply MsG1 to usage: wake", "-> asked 1 min ago - the watcher is on it"]
+      }
+    },
+    {
+      "name": "wake asked a minute and a half ago",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "wake",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "usage",
+          "jobId": null,
+          "seq": null,
+          "sessionId": null,
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": false,
+          "mark": null,
+          "usage": "soon"
+        },
+        "jobs": [
+          {
+            "id": "20261015-100000-ab12",
+            "seq": 4,
+            "state": "queued",
+            "kind": "prompt",
+            "provider": "claude",
+            "title": "Fix the build",
+            "sessionId": "s-1",
+            "createdAt": "2026-10-15T10:30:00.0000000Z",
+            "attempts": 1,
+            "endedAt": null,
+            "runId": "run-1",
+            "history": []
+          }
+        ],
+        "wakeAgo": 1.5
+      },
+      "expect": {
+        "result": "acted",
+        "sent": [{"say": "asked 1 min ago - the watcher is on it", "noReply": false, "about": null}],
+        "lastId": "MsG1",
+        "lastReplyAt": true,
+        "seen": ["n-1"],
+        "refused": [],
+        "uses": 1,
+        "permit": null,
+        "jobs": [{"state": "queued", "result": null, "why": null}],
+        "files": {},
+        "askState": null,
+        "log": ["reply MsG1 to usage: wake", "-> asked 1 min ago - the watcher is on it"]
+      }
+    },
+    {
+      "name": "wake asked 3 minutes ago",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "wake",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "usage",
+          "jobId": null,
+          "seq": null,
+          "sessionId": null,
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": false,
+          "mark": null,
+          "usage": "soon"
+        },
+        "jobs": [
+          {
+            "id": "20261015-100000-ab12",
+            "seq": 4,
+            "state": "queued",
+            "kind": "prompt",
+            "provider": "claude",
+            "title": "Fix the build",
+            "sessionId": "s-1",
+            "createdAt": "2026-10-15T10:30:00.0000000Z",
+            "attempts": 1,
+            "endedAt": null,
+            "runId": "run-1",
+            "history": []
+          }
+        ],
+        "wakeAgo": 3
+      },
+      "expect": {
+        "result": "acted",
+        "sent": [
+          {
+            "say": "trying the queue now - 1 queued; a probe goes first, so nothing is sent while the limit still holds",
+            "noReply": false,
+            "about": null
+          }
+        ],
+        "lastId": "MsG1",
+        "lastReplyAt": true,
+        "seen": ["n-1"],
+        "refused": [],
+        "uses": 1,
+        "permit": null,
+        "jobs": [{"state": "queued", "result": null, "why": null}],
+        "files": {"wake": "now"},
+        "askState": null,
+        "log": [
+          "reply MsG1 to usage: wake",
+          "-> trying the queue now - 1 queued; a probe goes first, so nothing is sent while the limit still holds"
+        ]
+      }
+    },
+    {
+      "name": "wake on an alert that is not a soon one",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "wake",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "done",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": false,
+          "mark": "1|queued|"
+        },
+        "jobs": [
+          {
+            "id": "20261015-100000-ab12",
+            "seq": 4,
+            "state": "queued",
+            "kind": "prompt",
+            "provider": "claude",
+            "title": "Fix the build",
+            "sessionId": "s-1",
+            "createdAt": "2026-10-15T10:30:00.0000000Z",
+            "attempts": 1,
+            "endedAt": null,
+            "runId": "run-1",
+            "history": []
+          }
+        ]
+      },
+      "expect": {
+        "result": "acted",
+        "sent": [
+          {
+            "say": "Send now is for a usage alert about a reset - nothing done",
+            "noReply": false,
+            "about": {
+              "id": "20261015-100000-ab12",
+              "seq": 4,
+              "state": "queued",
+              "sessionId": "s-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "live": false
+            }
+          }
+        ],
+        "lastId": "MsG1",
+        "lastReplyAt": true,
+        "seen": ["n-1"],
+        "refused": [],
+        "uses": 1,
+        "permit": null,
+        "jobs": [{"state": "queued", "result": null, "why": null}],
+        "files": {},
+        "askState": null,
+        "log": [
+          "reply MsG1 to done #4: wake",
+          "-> Send now is for a usage alert about a reset - nothing done"
+        ]
+      }
+    },
+    {
+      "name": "permit",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "permit",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "permit",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": false,
+          "mark": "1|running|",
+          "permit": {
+            "run": "run-1",
+            "rid": "r-1",
+            "digest": "DiGeSt",
+            "until": "2026-10-15T12:05:00.0000000Z",
+            "state": "open",
+            "tool": "Bash",
+            "toolUseId": "tu-1",
+            "asked": "2026-10-15T11:55:00.0000000Z",
+            "answeredAt": null
+          }
+        },
+        "jobs": [
+          {
+            "id": "20261015-100000-ab12",
+            "seq": 4,
+            "state": "running",
+            "kind": "prompt",
+            "provider": "claude",
+            "title": "Fix the build",
+            "sessionId": "s-1",
+            "createdAt": "2026-10-15T10:30:00.0000000Z",
+            "attempts": 1,
+            "endedAt": null,
+            "runId": "run-1",
+            "history": []
+          }
+        ],
+        "fields": {"h": "DiGeSt"},
+        "request": {"rid": "r-1", "tool": "Bash"}
+      },
+      "expect": {
+        "result": "acted",
+        "sent": [
+          {
+            "say": "allowed - Bash for #4, the run goes on",
+            "noReply": false,
+            "about": {
+              "id": "20261015-100000-ab12",
+              "seq": 4,
+              "state": "running",
+              "sessionId": "s-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "live": false
+            }
+          }
+        ],
+        "lastId": "MsG1",
+        "lastReplyAt": true,
+        "seen": ["n-1"],
+        "refused": [],
+        "uses": 1,
+        "permit": {"state": "allowed", "answered": true},
+        "jobs": [{"state": "running", "result": null, "why": null}],
+        "files": {
+          "permit/20261015-100000-ab12/r-1.ans.json": {
+            "v": 1,
+            "rid": "r-1",
+            "aid": "a1",
+            "act": "permit",
+            "raw": "sealed-as-posted",
+            "at": true
+          }
+        },
+        "askState": null,
+        "log": [
+          "reply MsG1 to permit #4: permit",
+          "permit r-1 #4 Bash: allowed",
+          "-> allowed - Bash for #4, the run goes on"
+        ]
+      }
+    },
+    {
+      "name": "refuse",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "refuse",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "permit",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": false,
+          "mark": "1|running|",
+          "permit": {
+            "run": "run-1",
+            "rid": "r-1",
+            "digest": "DiGeSt",
+            "until": "2026-10-15T12:05:00.0000000Z",
+            "state": "open",
+            "tool": "Bash",
+            "toolUseId": "tu-1",
+            "asked": "2026-10-15T11:55:00.0000000Z",
+            "answeredAt": null
+          }
+        },
+        "jobs": [
+          {
+            "id": "20261015-100000-ab12",
+            "seq": 4,
+            "state": "running",
+            "kind": "prompt",
+            "provider": "claude",
+            "title": "Fix the build",
+            "sessionId": "s-1",
+            "createdAt": "2026-10-15T10:30:00.0000000Z",
+            "attempts": 1,
+            "endedAt": null,
+            "runId": "run-1",
+            "history": []
+          }
+        ],
+        "fields": {"h": "DiGeSt"},
+        "request": {"rid": "r-1", "tool": "Bash"}
+      },
+      "expect": {
+        "result": "acted",
+        "sent": [
+          {
+            "say": "denied - Bash for #4; Claude was told",
+            "noReply": false,
+            "about": {
+              "id": "20261015-100000-ab12",
+              "seq": 4,
+              "state": "running",
+              "sessionId": "s-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "live": false
+            }
+          }
+        ],
+        "lastId": "MsG1",
+        "lastReplyAt": true,
+        "seen": ["n-1"],
+        "refused": [],
+        "uses": 1,
+        "permit": {"state": "refused", "answered": true},
+        "jobs": [{"state": "running", "result": null, "why": null}],
+        "files": {
+          "permit/20261015-100000-ab12/r-1.ans.json": {
+            "v": 1,
+            "rid": "r-1",
+            "aid": "a1",
+            "act": "refuse",
+            "raw": "sealed-as-posted",
+            "at": true
+          }
+        },
+        "askState": null,
+        "log": [
+          "reply MsG1 to permit #4: refuse",
+          "permit r-1 #4 Bash: refused",
+          "-> denied - Bash for #4; Claude was told"
+        ]
+      }
+    },
+    {
+      "name": "refuse with a note",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "Refuse",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "permit",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": false,
+          "mark": "1|running|",
+          "permit": {
+            "run": "run-1",
+            "rid": "r-1",
+            "digest": "DiGeSt",
+            "until": "2026-10-15T12:05:00.0000000Z",
+            "state": "open",
+            "tool": "Bash",
+            "toolUseId": "tu-1",
+            "asked": "2026-10-15T11:55:00.0000000Z",
+            "answeredAt": null
+          }
+        },
+        "jobs": [
+          {
+            "id": "20261015-100000-ab12",
+            "seq": 4,
+            "state": "running",
+            "kind": "prompt",
+            "provider": "claude",
+            "title": "Fix the build",
+            "sessionId": "s-1",
+            "createdAt": "2026-10-15T10:30:00.0000000Z",
+            "attempts": 1,
+            "endedAt": null,
+            "runId": "run-1",
+            "history": []
+          }
+        ],
+        "fields": {"h": "other", "text": "not that"},
+        "request": {"rid": "r-1", "tool": "Bash"}
+      },
+      "expect": {
+        "result": "acted",
+        "sent": [
+          {
+            "say": "denied - Bash for #4; Claude was told (with your note)",
+            "noReply": false,
+            "about": {
+              "id": "20261015-100000-ab12",
+              "seq": 4,
+              "state": "running",
+              "sessionId": "s-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "live": false
+            }
+          }
+        ],
+        "lastId": "MsG1",
+        "lastReplyAt": true,
+        "seen": ["n-1"],
+        "refused": [],
+        "uses": 1,
+        "permit": {"state": "refused", "answered": true},
+        "jobs": [{"state": "running", "result": null, "why": null}],
+        "files": {
+          "permit/20261015-100000-ab12/r-1.ans.json": {
+            "v": 1,
+            "rid": "r-1",
+            "aid": "a1",
+            "act": "Refuse",
+            "raw": "sealed-as-posted",
+            "at": true
+          }
+        },
+        "askState": null,
+        "log": [
+          "reply MsG1 to permit #4: Refuse",
+          "permit r-1 #4 Bash: refused",
+          "-> denied - Bash for #4; Claude was told (with your note)"
+        ]
+      }
+    },
+    {
+      "name": "refuse with a blank note",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "refuse",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "permit",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": false,
+          "mark": "1|running|",
+          "permit": {
+            "run": "run-1",
+            "rid": "r-1",
+            "digest": "DiGeSt",
+            "until": "2026-10-15T12:05:00.0000000Z",
+            "state": "open",
+            "tool": "Bash",
+            "toolUseId": "tu-1",
+            "asked": "2026-10-15T11:55:00.0000000Z",
+            "answeredAt": null
+          }
+        },
+        "jobs": [
+          {
+            "id": "20261015-100000-ab12",
+            "seq": 4,
+            "state": "running",
+            "kind": "prompt",
+            "provider": "claude",
+            "title": "Fix the build",
+            "sessionId": "s-1",
+            "createdAt": "2026-10-15T10:30:00.0000000Z",
+            "attempts": 1,
+            "endedAt": null,
+            "runId": "run-1",
+            "history": []
+          }
+        ],
+        "fields": {"h": "DiGeSt", "text": "  "},
+        "request": {"rid": "r-1", "tool": "Bash"}
+      },
+      "expect": {
+        "result": "acted",
+        "sent": [
+          {
+            "say": "denied - Bash for #4; Claude was told",
+            "noReply": false,
+            "about": {
+              "id": "20261015-100000-ab12",
+              "seq": 4,
+              "state": "running",
+              "sessionId": "s-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "live": false
+            }
+          }
+        ],
+        "lastId": "MsG1",
+        "lastReplyAt": true,
+        "seen": ["n-1"],
+        "refused": [],
+        "uses": 1,
+        "permit": {"state": "refused", "answered": true},
+        "jobs": [{"state": "running", "result": null, "why": null}],
+        "files": {
+          "permit/20261015-100000-ab12/r-1.ans.json": {
+            "v": 1,
+            "rid": "r-1",
+            "aid": "a1",
+            "act": "refuse",
+            "raw": "sealed-as-posted",
+            "at": true
+          }
+        },
+        "askState": null,
+        "log": [
+          "reply MsG1 to permit #4: refuse",
+          "permit r-1 #4 Bash: refused",
+          "-> denied - Bash for #4; Claude was told"
+        ]
+      }
+    },
+    {
+      "name": "permit naming another request",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "permit",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "permit",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": false,
+          "mark": "1|running|",
+          "permit": {
+            "run": "run-1",
+            "rid": "r-1",
+            "digest": "DiGeSt",
+            "until": "2026-10-15T12:05:00.0000000Z",
+            "state": "open",
+            "tool": "Bash",
+            "toolUseId": "tu-1",
+            "asked": "2026-10-15T11:55:00.0000000Z",
+            "answeredAt": null
+          }
+        },
+        "jobs": [
+          {
+            "id": "20261015-100000-ab12",
+            "seq": 4,
+            "state": "running",
+            "kind": "prompt",
+            "provider": "claude",
+            "title": "Fix the build",
+            "sessionId": "s-1",
+            "createdAt": "2026-10-15T10:30:00.0000000Z",
+            "attempts": 1,
+            "endedAt": null,
+            "runId": "run-1",
+            "history": []
+          }
+        ],
+        "fields": {"h": "digest"},
+        "request": {"rid": "r-1", "tool": "Bash"}
+      },
+      "expect": {
+        "result": "acted",
+        "sent": [
+          {
+            "say": "the request changed after it was shown - nothing allowed",
+            "noReply": false,
+            "about": {
+              "id": "20261015-100000-ab12",
+              "seq": 4,
+              "state": "running",
+              "sessionId": "s-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "live": false
+            }
+          }
+        ],
+        "lastId": "MsG1",
+        "lastReplyAt": true,
+        "seen": ["n-1"],
+        "refused": [],
+        "uses": 1,
+        "permit": {"state": "open", "answered": false},
+        "jobs": [{"state": "running", "result": null, "why": null}],
+        "files": {},
+        "askState": null,
+        "log": [
+          "reply MsG1 to permit #4: permit",
+          "permit r-1 #4 Bash: declined the answer names another request",
+          "-> the request changed after it was shown - nothing allowed"
+        ]
+      }
+    },
+    {
+      "name": "permit already allowed",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "permit",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "permit",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": false,
+          "mark": "1|running|",
+          "permit": {
+            "run": "run-1",
+            "rid": "r-1",
+            "digest": "DiGeSt",
+            "until": "2026-10-15T12:05:00.0000000Z",
+            "state": "allowed",
+            "tool": "Bash",
+            "toolUseId": "tu-1",
+            "asked": "2026-10-15T11:55:00.0000000Z",
+            "answeredAt": "2026-10-15T11:58:00.0000000Z"
+          }
+        },
+        "jobs": [
+          {
+            "id": "20261015-100000-ab12",
+            "seq": 4,
+            "state": "running",
+            "kind": "prompt",
+            "provider": "claude",
+            "title": "Fix the build",
+            "sessionId": "s-1",
+            "createdAt": "2026-10-15T10:30:00.0000000Z",
+            "attempts": 1,
+            "endedAt": null,
+            "runId": "run-1",
+            "history": []
+          }
+        ],
+        "fields": {"h": "DiGeSt"},
+        "request": {"rid": "r-1", "tool": "Bash"}
+      },
+      "expect": {
+        "result": "acted",
+        "sent": [
+          {
+            "say": "already answered - allowed at 20:58",
+            "noReply": false,
+            "about": {
+              "id": "20261015-100000-ab12",
+              "seq": 4,
+              "state": "running",
+              "sessionId": "s-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "live": false
+            }
+          }
+        ],
+        "lastId": "MsG1",
+        "lastReplyAt": true,
+        "seen": ["n-1"],
+        "refused": [],
+        "uses": 1,
+        "permit": {"state": "allowed", "answered": true},
+        "jobs": [{"state": "running", "result": null, "why": null}],
+        "files": {},
+        "askState": null,
+        "log": ["reply MsG1 to permit #4: permit", "-> already answered - allowed at 20:58"]
+      }
+    },
+    {
+      "name": "permit already refused",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "permit",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "permit",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": false,
+          "mark": "1|running|",
+          "permit": {
+            "run": "run-1",
+            "rid": "r-1",
+            "digest": "DiGeSt",
+            "until": "2026-10-15T12:05:00.0000000Z",
+            "state": "refused",
+            "tool": "Bash",
+            "toolUseId": "tu-1",
+            "asked": "2026-10-15T11:55:00.0000000Z",
+            "answeredAt": "2026-10-15T11:58:00.0000000Z"
+          }
+        },
+        "jobs": [
+          {
+            "id": "20261015-100000-ab12",
+            "seq": 4,
+            "state": "running",
+            "kind": "prompt",
+            "provider": "claude",
+            "title": "Fix the build",
+            "sessionId": "s-1",
+            "createdAt": "2026-10-15T10:30:00.0000000Z",
+            "attempts": 1,
+            "endedAt": null,
+            "runId": "run-1",
+            "history": []
+          }
+        ],
+        "fields": {"h": "DiGeSt"},
+        "request": {"rid": "r-1", "tool": "Bash"}
+      },
+      "expect": {
+        "result": "acted",
+        "sent": [
+          {
+            "say": "already answered - denied at 20:58",
+            "noReply": false,
+            "about": {
+              "id": "20261015-100000-ab12",
+              "seq": 4,
+              "state": "running",
+              "sessionId": "s-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "live": false
+            }
+          }
+        ],
+        "lastId": "MsG1",
+        "lastReplyAt": true,
+        "seen": ["n-1"],
+        "refused": [],
+        "uses": 1,
+        "permit": {"state": "refused", "answered": true},
+        "jobs": [{"state": "running", "result": null, "why": null}],
+        "files": {},
+        "askState": null,
+        "log": ["reply MsG1 to permit #4: permit", "-> already answered - denied at 20:58"]
+      }
+    },
+    {
+      "name": "permit after its timeout",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "permit",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "permit",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": false,
+          "mark": "1|running|",
+          "permit": {
+            "run": "run-1",
+            "rid": "r-1",
+            "digest": "DiGeSt",
+            "until": "2026-10-15T12:05:00.0000000Z",
+            "state": "timeout",
+            "tool": "Bash",
+            "toolUseId": "tu-1",
+            "asked": "2026-10-15T11:55:00.0000000Z",
+            "answeredAt": null
+          }
+        },
+        "jobs": [
+          {
+            "id": "20261015-100000-ab12",
+            "seq": 4,
+            "state": "running",
+            "kind": "prompt",
+            "provider": "claude",
+            "title": "Fix the build",
+            "sessionId": "s-1",
+            "createdAt": "2026-10-15T10:30:00.0000000Z",
+            "attempts": 1,
+            "endedAt": null,
+            "runId": "run-1",
+            "history": []
+          }
+        ],
+        "fields": {"h": "DiGeSt"},
+        "request": {"rid": "r-1", "tool": "Bash"}
+      },
+      "expect": {
+        "result": "acted",
+        "sent": [
+          {
+            "say": "too late - at 21:05 nobody had answered, so Claude was told no",
+            "noReply": false,
+            "about": {
+              "id": "20261015-100000-ab12",
+              "seq": 4,
+              "state": "running",
+              "sessionId": "s-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "live": false
+            }
+          }
+        ],
+        "lastId": "MsG1",
+        "lastReplyAt": true,
+        "seen": ["n-1"],
+        "refused": [],
+        "uses": 1,
+        "permit": {"state": "timeout", "answered": false},
+        "jobs": [{"state": "running", "result": null, "why": null}],
+        "files": {},
+        "askState": null,
+        "log": [
+          "reply MsG1 to permit #4: permit",
+          "-> too late - at 21:05 nobody had answered, so Claude was told no"
+        ]
+      }
+    },
+    {
+      "name": "permit once gone",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "refuse",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "permit",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": false,
+          "mark": "1|running|",
+          "permit": {
+            "run": "run-1",
+            "rid": "r-1",
+            "digest": "DiGeSt",
+            "until": "2026-10-15T12:05:00.0000000Z",
+            "state": "gone",
+            "tool": "Bash",
+            "toolUseId": "tu-1",
+            "asked": "2026-10-15T11:55:00.0000000Z",
+            "answeredAt": null
+          }
+        },
+        "jobs": [
+          {
+            "id": "20261015-100000-ab12",
+            "seq": 4,
+            "state": "running",
+            "kind": "prompt",
+            "provider": "claude",
+            "title": "Fix the build",
+            "sessionId": "s-1",
+            "createdAt": "2026-10-15T10:30:00.0000000Z",
+            "attempts": 1,
+            "endedAt": null,
+            "runId": "run-1",
+            "history": []
+          }
+        ],
+        "fields": {"h": "DiGeSt"},
+        "request": {"rid": "r-1", "tool": "Bash"}
+      },
+      "expect": {
+        "result": "acted",
+        "sent": [
+          {
+            "say": "that run is over - nothing to deny",
+            "noReply": false,
+            "about": {
+              "id": "20261015-100000-ab12",
+              "seq": 4,
+              "state": "running",
+              "sessionId": "s-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "live": false
+            }
+          }
+        ],
+        "lastId": "MsG1",
+        "lastReplyAt": true,
+        "seen": ["n-1"],
+        "refused": [],
+        "uses": 1,
+        "permit": {"state": "gone", "answered": false},
+        "jobs": [{"state": "running", "result": null, "why": null}],
+        "files": {},
+        "askState": null,
+        "log": ["reply MsG1 to permit #4: refuse", "-> that run is over - nothing to deny"]
+      }
+    },
+    {
+      "name": "permit past its deadline",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "permit",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "permit",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": false,
+          "mark": "1|running|",
+          "permit": {
+            "run": "run-1",
+            "rid": "r-1",
+            "digest": "DiGeSt",
+            "until": "2026-10-15T11:59:00.0000000Z",
+            "state": "open",
+            "tool": "Bash",
+            "toolUseId": "tu-1",
+            "asked": "2026-10-15T11:55:00.0000000Z",
+            "answeredAt": null
+          }
+        },
+        "jobs": [
+          {
+            "id": "20261015-100000-ab12",
+            "seq": 4,
+            "state": "running",
+            "kind": "prompt",
+            "provider": "claude",
+            "title": "Fix the build",
+            "sessionId": "s-1",
+            "createdAt": "2026-10-15T10:30:00.0000000Z",
+            "attempts": 1,
+            "endedAt": null,
+            "runId": "run-1",
+            "history": []
+          }
+        ],
+        "fields": {"h": "DiGeSt"},
+        "request": {"rid": "r-1", "tool": "Bash"}
+      },
+      "expect": {
+        "result": "acted",
+        "sent": [
+          {
+            "say": "too late - at 20:59 nobody had answered, so Claude was told no",
+            "noReply": false,
+            "about": {
+              "id": "20261015-100000-ab12",
+              "seq": 4,
+              "state": "running",
+              "sessionId": "s-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "live": false
+            }
+          }
+        ],
+        "lastId": "MsG1",
+        "lastReplyAt": true,
+        "seen": ["n-1"],
+        "refused": [],
+        "uses": 1,
+        "permit": {"state": "timeout", "answered": false},
+        "jobs": [{"state": "running", "result": null, "why": null}],
+        "files": {},
+        "askState": null,
+        "log": [
+          "reply MsG1 to permit #4: permit",
+          "permit r-1 #4 Bash: timeout",
+          "-> too late - at 20:59 nobody had answered, so Claude was told no"
+        ]
+      }
+    },
+    {
+      "name": "permit the bridge already allowed",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "refuse",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "permit",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": false,
+          "mark": "1|running|",
+          "permit": {
+            "run": "run-1",
+            "rid": "r-1",
+            "digest": "DiGeSt",
+            "until": "2026-10-15T12:05:00.0000000Z",
+            "state": "open",
+            "tool": "Bash",
+            "toolUseId": "tu-1",
+            "asked": "2026-10-15T11:55:00.0000000Z",
+            "answeredAt": null
+          }
+        },
+        "jobs": [
+          {
+            "id": "20261015-100000-ab12",
+            "seq": 4,
+            "state": "running",
+            "kind": "prompt",
+            "provider": "claude",
+            "title": "Fix the build",
+            "sessionId": "s-1",
+            "createdAt": "2026-10-15T10:30:00.0000000Z",
+            "attempts": 1,
+            "endedAt": null,
+            "runId": "run-1",
+            "history": []
+          }
+        ],
+        "fields": {"h": "DiGeSt"},
+        "request": {"rid": "r-1", "answer": "allowed"}
+      },
+      "expect": {
+        "result": "acted",
+        "sent": [
+          {
+            "say": "already answered - allowed at 21:00",
+            "noReply": false,
+            "about": {
+              "id": "20261015-100000-ab12",
+              "seq": 4,
+              "state": "running",
+              "sessionId": "s-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "live": false
+            }
+          }
+        ],
+        "lastId": "MsG1",
+        "lastReplyAt": true,
+        "seen": ["n-1"],
+        "refused": [],
+        "uses": 1,
+        "permit": {"state": "allowed", "answered": true},
+        "jobs": [{"state": "running", "result": null, "why": null}],
+        "files": {},
+        "askState": null,
+        "log": [
+          "reply MsG1 to permit #4: refuse",
+          "permit r-1 #4 Bash: allowed",
+          "-> already answered - allowed at 21:00"
+        ]
+      }
+    },
+    {
+      "name": "permit the bridge already refused",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "permit",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "permit",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": false,
+          "mark": "1|running|",
+          "permit": {
+            "run": "run-1",
+            "rid": "r-1",
+            "digest": "DiGeSt",
+            "until": "2026-10-15T12:05:00.0000000Z",
+            "state": "open",
+            "tool": "Bash",
+            "toolUseId": "tu-1",
+            "asked": "2026-10-15T11:55:00.0000000Z",
+            "answeredAt": null
+          }
+        },
+        "jobs": [
+          {
+            "id": "20261015-100000-ab12",
+            "seq": 4,
+            "state": "running",
+            "kind": "prompt",
+            "provider": "claude",
+            "title": "Fix the build",
+            "sessionId": "s-1",
+            "createdAt": "2026-10-15T10:30:00.0000000Z",
+            "attempts": 1,
+            "endedAt": null,
+            "runId": "run-1",
+            "history": []
+          }
+        ],
+        "fields": {"h": "DiGeSt"},
+        "request": {"rid": "r-1", "answer": "refused"}
+      },
+      "expect": {
+        "result": "acted",
+        "sent": [
+          {
+            "say": "already answered - denied at 21:00",
+            "noReply": false,
+            "about": {
+              "id": "20261015-100000-ab12",
+              "seq": 4,
+              "state": "running",
+              "sessionId": "s-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "live": false
+            }
+          }
+        ],
+        "lastId": "MsG1",
+        "lastReplyAt": true,
+        "seen": ["n-1"],
+        "refused": [],
+        "uses": 1,
+        "permit": {"state": "refused", "answered": true},
+        "jobs": [{"state": "running", "result": null, "why": null}],
+        "files": {},
+        "askState": null,
+        "log": [
+          "reply MsG1 to permit #4: permit",
+          "permit r-1 #4 Bash: refused",
+          "-> already answered - denied at 21:00"
+        ]
+      }
+    },
+    {
+      "name": "permit with the request gone",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "permit",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "permit",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": false,
+          "mark": "1|running|",
+          "permit": {
+            "run": "run-1",
+            "rid": "r-1",
+            "digest": "DiGeSt",
+            "until": "2026-10-15T12:05:00.0000000Z",
+            "state": "open",
+            "tool": "Bash",
+            "toolUseId": "tu-1",
+            "asked": "2026-10-15T11:55:00.0000000Z",
+            "answeredAt": null
+          }
+        },
+        "jobs": [
+          {
+            "id": "20261015-100000-ab12",
+            "seq": 4,
+            "state": "running",
+            "kind": "prompt",
+            "provider": "claude",
+            "title": "Fix the build",
+            "sessionId": "s-1",
+            "createdAt": "2026-10-15T10:30:00.0000000Z",
+            "attempts": 1,
+            "endedAt": null,
+            "runId": "run-1",
+            "history": []
+          }
+        ],
+        "fields": {"h": "DiGeSt"},
+        "request": null
+      },
+      "expect": {
+        "result": "acted",
+        "sent": [
+          {
+            "say": "that run is over - nothing to allow",
+            "noReply": false,
+            "about": {
+              "id": "20261015-100000-ab12",
+              "seq": 4,
+              "state": "running",
+              "sessionId": "s-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "live": false
+            }
+          }
+        ],
+        "lastId": "MsG1",
+        "lastReplyAt": true,
+        "seen": ["n-1"],
+        "refused": [],
+        "uses": 1,
+        "permit": {"state": "gone", "answered": false},
+        "jobs": [{"state": "running", "result": null, "why": null}],
+        "files": {},
+        "askState": null,
+        "log": [
+          "reply MsG1 to permit #4: permit",
+          "permit r-1 #4 Bash: gone",
+          "-> that run is over - nothing to allow"
+        ]
+      }
+    },
+    {
+      "name": "permit with the request withdrawn",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "permit",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "permit",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": false,
+          "mark": "1|running|",
+          "permit": {
+            "run": "run-1",
+            "rid": "r-1",
+            "digest": "DiGeSt",
+            "until": "2026-10-15T12:05:00.0000000Z",
+            "state": "open",
+            "tool": "Bash",
+            "toolUseId": "tu-1",
+            "asked": "2026-10-15T11:55:00.0000000Z",
+            "answeredAt": null
+          }
+        },
+        "jobs": [
+          {
+            "id": "20261015-100000-ab12",
+            "seq": 4,
+            "state": "running",
+            "kind": "prompt",
+            "provider": "claude",
+            "title": "Fix the build",
+            "sessionId": "s-1",
+            "createdAt": "2026-10-15T10:30:00.0000000Z",
+            "attempts": 1,
+            "endedAt": null,
+            "runId": "run-1",
+            "history": []
+          }
+        ],
+        "fields": {"h": "DiGeSt"},
+        "request": {"rid": "r-1", "withdrawn": true}
+      },
+      "expect": {
+        "result": "acted",
+        "sent": [
+          {
+            "say": "that run is over - nothing to allow",
+            "noReply": false,
+            "about": {
+              "id": "20261015-100000-ab12",
+              "seq": 4,
+              "state": "running",
+              "sessionId": "s-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "live": false
+            }
+          }
+        ],
+        "lastId": "MsG1",
+        "lastReplyAt": true,
+        "seen": ["n-1"],
+        "refused": [],
+        "uses": 1,
+        "permit": {"state": "gone", "answered": false},
+        "jobs": [{"state": "running", "result": null, "why": null}],
+        "files": {},
+        "askState": null,
+        "log": [
+          "reply MsG1 to permit #4: permit",
+          "permit r-1 #4 Bash: gone",
+          "-> that run is over - nothing to allow"
+        ]
+      }
+    },
+    {
+      "name": "permit for another run",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "permit",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "permit",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": false,
+          "mark": "1|running|",
+          "permit": {
+            "run": "run-0",
+            "rid": "r-1",
+            "digest": "DiGeSt",
+            "until": "2026-10-15T12:05:00.0000000Z",
+            "state": "open",
+            "tool": "Bash",
+            "toolUseId": "tu-1",
+            "asked": "2026-10-15T11:55:00.0000000Z",
+            "answeredAt": null
+          }
+        },
+        "jobs": [
+          {
+            "id": "20261015-100000-ab12",
+            "seq": 4,
+            "state": "running",
+            "kind": "prompt",
+            "provider": "claude",
+            "title": "Fix the build",
+            "sessionId": "s-1",
+            "createdAt": "2026-10-15T10:30:00.0000000Z",
+            "attempts": 1,
+            "endedAt": null,
+            "runId": "run-1",
+            "history": []
+          }
+        ],
+        "fields": {"h": "DiGeSt"},
+        "request": {"rid": "r-1", "tool": "Bash"}
+      },
+      "expect": {
+        "result": "acted",
+        "sent": [
+          {
+            "say": "that run is over - nothing to allow",
+            "noReply": false,
+            "about": {
+              "id": "20261015-100000-ab12",
+              "seq": 4,
+              "state": "running",
+              "sessionId": "s-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "live": false
+            }
+          }
+        ],
+        "lastId": "MsG1",
+        "lastReplyAt": true,
+        "seen": ["n-1"],
+        "refused": [],
+        "uses": 1,
+        "permit": {"state": "gone", "answered": false},
+        "jobs": [{"state": "running", "result": null, "why": null}],
+        "files": {},
+        "askState": null,
+        "log": [
+          "reply MsG1 to permit #4: permit",
+          "permit r-1 #4 Bash: gone",
+          "-> that run is over - nothing to allow"
+        ]
+      }
+    },
+    {
+      "name": "permit for a job no longer running",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "permit",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "permit",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": false,
+          "mark": "1|running|",
+          "permit": {
+            "run": "run-1",
+            "rid": "r-1",
+            "digest": "DiGeSt",
+            "until": "2026-10-15T12:05:00.0000000Z",
+            "state": "open",
+            "tool": "Bash",
+            "toolUseId": "tu-1",
+            "asked": "2026-10-15T11:55:00.0000000Z",
+            "answeredAt": null
+          }
+        },
+        "jobs": [
+          {
+            "id": "20261015-100000-ab12",
+            "seq": 4,
+            "state": "done",
+            "kind": "prompt",
+            "provider": "claude",
+            "title": "Fix the build",
+            "sessionId": "s-1",
+            "createdAt": "2026-10-15T10:30:00.0000000Z",
+            "attempts": 1,
+            "endedAt": null,
+            "runId": "run-1",
+            "history": []
+          }
+        ],
+        "fields": {"h": "DiGeSt"},
+        "request": {"rid": "r-1", "tool": "Bash"}
+      },
+      "expect": {
+        "result": "acted",
+        "sent": [
+          {
+            "say": "that run is over - nothing to allow",
+            "noReply": false,
+            "about": {
+              "id": "20261015-100000-ab12",
+              "seq": 4,
+              "state": "done",
+              "sessionId": "s-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "live": false
+            }
+          }
+        ],
+        "lastId": "MsG1",
+        "lastReplyAt": true,
+        "seen": ["n-1"],
+        "refused": [],
+        "uses": 1,
+        "permit": {"state": "gone", "answered": false},
+        "jobs": [{"state": "done", "result": null, "why": null}],
+        "files": {},
+        "askState": null,
+        "log": [
+          "reply MsG1 to permit #4: permit",
+          "permit r-1 #4 Bash: gone",
+          "-> that run is over - nothing to allow"
+        ]
+      }
+    },
+    {
+      "name": "permit with the job gone",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "refuse",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "permit",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": false,
+          "mark": "1|running|",
+          "permit": {
+            "run": "run-1",
+            "rid": "r-1",
+            "digest": "DiGeSt",
+            "until": "2026-10-15T12:05:00.0000000Z",
+            "state": "open",
+            "tool": "Bash",
+            "toolUseId": "tu-1",
+            "asked": "2026-10-15T11:55:00.0000000Z",
+            "answeredAt": null
+          }
+        },
+        "jobs": [],
+        "fields": {"h": "DiGeSt"},
+        "request": {"rid": "r-1", "tool": "Bash"}
+      },
+      "expect": {
+        "result": "acted",
+        "sent": [{"say": "that run is over - nothing to deny", "noReply": false, "about": null}],
+        "lastId": "MsG1",
+        "lastReplyAt": true,
+        "seen": ["n-1"],
+        "refused": [],
+        "uses": 1,
+        "permit": {"state": "gone", "answered": false},
+        "jobs": [],
+        "files": {},
+        "askState": null,
+        "log": [
+          "reply MsG1 to permit #4: refuse",
+          "permit r-1 #4 Bash: gone",
+          "-> that run is over - nothing to deny"
+        ]
+      }
+    },
+    {
+      "name": "permit on an alert that asked nothing",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "permit",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "done",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": false,
+          "mark": "1|queued|"
+        },
+        "jobs": [
+          {
+            "id": "20261015-100000-ab12",
+            "seq": 4,
+            "state": "queued",
+            "kind": "prompt",
+            "provider": "claude",
+            "title": "Fix the build",
+            "sessionId": "s-1",
+            "createdAt": "2026-10-15T10:30:00.0000000Z",
+            "attempts": 1,
+            "endedAt": null,
+            "runId": "run-1",
+            "history": []
+          }
+        ]
+      },
+      "expect": {
+        "result": "acted",
+        "sent": [
+          {
+            "say": "that alert asks for no permission - nothing to allow",
+            "noReply": false,
+            "about": {
+              "id": "20261015-100000-ab12",
+              "seq": 4,
+              "state": "queued",
+              "sessionId": "s-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "live": false
+            }
+          }
+        ],
+        "lastId": "MsG1",
+        "lastReplyAt": true,
+        "seen": ["n-1"],
+        "refused": [],
+        "uses": 1,
+        "permit": null,
+        "jobs": [{"state": "queued", "result": null, "why": null}],
+        "files": {},
+        "askState": null,
+        "log": ["reply MsG1 to done #4: permit", "-> that alert asks for no permission - nothing to allow"]
+      }
+    },
+    {
+      "name": "refuse on an alert that asked nothing",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "refuse",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "done",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": false,
+          "mark": "1|queued|"
+        },
+        "jobs": [
+          {
+            "id": "20261015-100000-ab12",
+            "seq": 4,
+            "state": "queued",
+            "kind": "prompt",
+            "provider": "claude",
+            "title": "Fix the build",
+            "sessionId": "s-1",
+            "createdAt": "2026-10-15T10:30:00.0000000Z",
+            "attempts": 1,
+            "endedAt": null,
+            "runId": "run-1",
+            "history": []
+          }
+        ]
+      },
+      "expect": {
+        "result": "acted",
+        "sent": [
+          {
+            "say": "that alert asks for no permission - nothing to deny",
+            "noReply": false,
+            "about": {
+              "id": "20261015-100000-ab12",
+              "seq": 4,
+              "state": "queued",
+              "sessionId": "s-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "live": false
+            }
+          }
+        ],
+        "lastId": "MsG1",
+        "lastReplyAt": true,
+        "seen": ["n-1"],
+        "refused": [],
+        "uses": 1,
+        "permit": null,
+        "jobs": [{"state": "queued", "result": null, "why": null}],
+        "files": {},
+        "askState": null,
+        "log": ["reply MsG1 to done #4: refuse", "-> that alert asks for no permission - nothing to deny"]
+      }
+    },
+    {
+      "name": "answer",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "answer",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "needs-input",
+          "jobId": null,
+          "seq": null,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": true,
+          "mark": null
+        },
+        "jobs": [],
+        "fields": {"rid": "abcdefgh23", "qh": "24mtAar-C1Ys0jYBGWJw1w", "a": [[1]], "o": [""]},
+        "ask": {
+          "rid": "abcdefgh23",
+          "session": "s-1",
+          "until": "2026-10-15T12:30:00.0000000Z",
+          "state": "open",
+          "questionsRaw": "[{\"question\":\"Which colour?\",\"header\":\"Colour\",\"multiSelect\":false,\"options\":[{\"label\":\"Red\",\"description\":\"warm\"},{\"label\":\"Blue\",\"description\":\"cool\"}]}]",
+          "toolUseId": "tu-1"
+        },
+        "config": {"ask": {"on": true}},
+        "hookAlive": true,
+        "pending": {
+          "raw": "[{\"question\":\"Which colour?\",\"header\":\"Colour\",\"multiSelect\":false,\"options\":[{\"label\":\"Red\",\"description\":\"warm\"},{\"label\":\"Blue\",\"description\":\"cool\"}]}]",
+          "toolUseId": "tu-1"
+        }
+      },
+      "expect": {
+        "result": "acted",
+        "sent": [
+          {
+            "say": "sent your answer to Fix the build - it goes on, unless it was answered at the PC first",
+            "noReply": false,
+            "about": {
+              "id": null,
+              "seq": null,
+              "state": "live",
+              "sessionId": "s-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "live": true
+            }
+          }
+        ],
+        "lastId": "MsG1",
+        "lastReplyAt": true,
+        "seen": ["n-1"],
+        "refused": [],
+        "uses": 1,
+        "permit": null,
+        "jobs": [],
+        "files": {
+          "ask/abcdefgh23.ans.json": {"v": 1, "rid": "abcdefgh23", "via": "alert", "raw": "sealed-as-posted", "at": true}
+        },
+        "askState": "open",
+        "log": [
+          "reply MsG1 to needs-input: answer",
+          "ask abcdefgh23 - answer sent to the hook (alert)",
+          "-> sent your answer to Fix the build - it goes on, unless it was answered at the PC first"
+        ]
+      }
+    },
+    {
+      "name": "answer with Other text",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "answer",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "needs-input",
+          "jobId": null,
+          "seq": null,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": true,
+          "mark": null
+        },
+        "jobs": [],
+        "fields": {"rid": "abcdefgh23", "qh": "24mtAar-C1Ys0jYBGWJw1w", "a": [[]], "o": ["green"]},
+        "ask": {
+          "rid": "abcdefgh23",
+          "session": "s-1",
+          "until": "2026-10-15T12:30:00.0000000Z",
+          "state": "open",
+          "questionsRaw": "[{\"question\":\"Which colour?\",\"header\":\"Colour\",\"multiSelect\":false,\"options\":[{\"label\":\"Red\",\"description\":\"warm\"},{\"label\":\"Blue\",\"description\":\"cool\"}]}]",
+          "toolUseId": "tu-1"
+        },
+        "config": {"ask": {"on": true}},
+        "hookAlive": true,
+        "pending": {
+          "raw": "[{\"question\":\"Which colour?\",\"header\":\"Colour\",\"multiSelect\":false,\"options\":[{\"label\":\"Red\",\"description\":\"warm\"},{\"label\":\"Blue\",\"description\":\"cool\"}]}]",
+          "toolUseId": "tu-1"
+        }
+      },
+      "expect": {
+        "result": "acted",
+        "sent": [
+          {
+            "say": "sent your answer to Fix the build - it goes on, unless it was answered at the PC first",
+            "noReply": false,
+            "about": {
+              "id": null,
+              "seq": null,
+              "state": "live",
+              "sessionId": "s-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "live": true
+            }
+          }
+        ],
+        "lastId": "MsG1",
+        "lastReplyAt": true,
+        "seen": ["n-1"],
+        "refused": [],
+        "uses": 1,
+        "permit": null,
+        "jobs": [],
+        "files": {
+          "ask/abcdefgh23.ans.json": {"v": 1, "rid": "abcdefgh23", "via": "alert", "raw": "sealed-as-posted", "at": true}
+        },
+        "askState": "open",
+        "log": [
+          "reply MsG1 to needs-input: answer",
+          "ask abcdefgh23 - answer sent to the hook (alert)",
+          "-> sent your answer to Fix the build - it goes on, unless it was answered at the PC first"
+        ]
+      }
+    },
+    {
+      "name": "answer switched off",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "answer",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "needs-input",
+          "jobId": null,
+          "seq": null,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": true,
+          "mark": null
+        },
+        "jobs": [],
+        "fields": {"rid": "abcdefgh23", "qh": "24mtAar-C1Ys0jYBGWJw1w", "a": [[1]], "o": [""]},
+        "ask": {
+          "rid": "abcdefgh23",
+          "session": "s-1",
+          "until": "2026-10-15T12:30:00.0000000Z",
+          "state": "open",
+          "questionsRaw": "[{\"question\":\"Which colour?\",\"header\":\"Colour\",\"multiSelect\":false,\"options\":[{\"label\":\"Red\",\"description\":\"warm\"},{\"label\":\"Blue\",\"description\":\"cool\"}]}]",
+          "toolUseId": "tu-1"
+        },
+        "config": {"ask": {"on": false}},
+        "hookAlive": true,
+        "pending": {
+          "raw": "[{\"question\":\"Which colour?\",\"header\":\"Colour\",\"multiSelect\":false,\"options\":[{\"label\":\"Red\",\"description\":\"warm\"},{\"label\":\"Blue\",\"description\":\"cool\"}]}]",
+          "toolUseId": "tu-1"
+        }
+      },
+      "expect": {
+        "result": "acted",
+        "sent": [
+          {
+            "say": "nothing answered - the PC takes no answers from the phone (chatnotify -Ask on)",
+            "noReply": false,
+            "about": {
+              "id": null,
+              "seq": null,
+              "state": "live",
+              "sessionId": "s-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "live": true
+            }
+          }
+        ],
+        "lastId": "MsG1",
+        "lastReplyAt": true,
+        "seen": ["n-1"],
+        "refused": [],
+        "uses": 1,
+        "permit": null,
+        "jobs": [],
+        "files": {},
+        "askState": "open",
+        "log": [
+          "reply MsG1 to needs-input: answer",
+          "-> nothing answered - the PC takes no answers from the phone (chatnotify -Ask on)"
+        ]
+      }
+    },
+    {
+      "name": "answer with no request",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "answer",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "needs-input",
+          "jobId": null,
+          "seq": null,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": true,
+          "mark": null
+        },
+        "jobs": [],
+        "fields": {"rid": "zzzzzzzz22", "qh": "24mtAar-C1Ys0jYBGWJw1w", "a": [[1]], "o": [""]},
+        "ask": {
+          "rid": "abcdefgh23",
+          "session": "s-1",
+          "until": "2026-10-15T12:30:00.0000000Z",
+          "state": "open",
+          "questionsRaw": "[{\"question\":\"Which colour?\",\"header\":\"Colour\",\"multiSelect\":false,\"options\":[{\"label\":\"Red\",\"description\":\"warm\"},{\"label\":\"Blue\",\"description\":\"cool\"}]}]",
+          "toolUseId": "tu-1"
+        },
+        "config": {"ask": {"on": true}},
+        "hookAlive": true,
+        "pending": {
+          "raw": "[{\"question\":\"Which colour?\",\"header\":\"Colour\",\"multiSelect\":false,\"options\":[{\"label\":\"Red\",\"description\":\"warm\"},{\"label\":\"Blue\",\"description\":\"cool\"}]}]",
+          "toolUseId": "tu-1"
+        }
+      },
+      "expect": {
+        "result": "acted",
+        "sent": [
+          {
+            "say": "that question is no longer held - answer it at the PC",
+            "noReply": false,
+            "about": {
+              "id": null,
+              "seq": null,
+              "state": "live",
+              "sessionId": "s-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "live": true
+            }
+          }
+        ],
+        "lastId": "MsG1",
+        "lastReplyAt": true,
+        "seen": ["n-1"],
+        "refused": [],
+        "uses": 1,
+        "permit": null,
+        "jobs": [],
+        "files": {},
+        "askState": "open",
+        "log": [
+          "reply MsG1 to needs-input: answer",
+          "-> that question is no longer held - answer it at the PC"
+        ]
+      }
+    },
+    {
+      "name": "answer with an rid that names no file",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "answer",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "needs-input",
+          "jobId": null,
+          "seq": null,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": true,
+          "mark": null
+        },
+        "jobs": [],
+        "fields": {"rid": "..\\x", "qh": "24mtAar-C1Ys0jYBGWJw1w", "a": [[1]], "o": [""]},
+        "ask": {
+          "rid": "abcdefgh23",
+          "session": "s-1",
+          "until": "2026-10-15T12:30:00.0000000Z",
+          "state": "open",
+          "questionsRaw": "[{\"question\":\"Which colour?\",\"header\":\"Colour\",\"multiSelect\":false,\"options\":[{\"label\":\"Red\",\"description\":\"warm\"},{\"label\":\"Blue\",\"description\":\"cool\"}]}]",
+          "toolUseId": "tu-1"
+        },
+        "config": {"ask": {"on": true}},
+        "hookAlive": true,
+        "pending": {
+          "raw": "[{\"question\":\"Which colour?\",\"header\":\"Colour\",\"multiSelect\":false,\"options\":[{\"label\":\"Red\",\"description\":\"warm\"},{\"label\":\"Blue\",\"description\":\"cool\"}]}]",
+          "toolUseId": "tu-1"
+        }
+      },
+      "expect": {
+        "result": "acted",
+        "sent": [
+          {
+            "say": "that question is no longer held - answer it at the PC",
+            "noReply": false,
+            "about": {
+              "id": null,
+              "seq": null,
+              "state": "live",
+              "sessionId": "s-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "live": true
+            }
+          }
+        ],
+        "lastId": "MsG1",
+        "lastReplyAt": true,
+        "seen": ["n-1"],
+        "refused": [],
+        "uses": 1,
+        "permit": null,
+        "jobs": [],
+        "files": {},
+        "askState": "open",
+        "log": [
+          "reply MsG1 to needs-input: answer",
+          "-> that question is no longer held - answer it at the PC"
+        ]
+      }
+    },
+    {
+      "name": "answer for another chat",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "answer",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "needs-input",
+          "jobId": null,
+          "seq": null,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": true,
+          "mark": null
+        },
+        "jobs": [],
+        "fields": {"rid": "abcdefgh23", "qh": "24mtAar-C1Ys0jYBGWJw1w", "a": [[1]], "o": [""]},
+        "ask": {
+          "rid": "abcdefgh23",
+          "session": "s-2",
+          "until": "2026-10-15T12:30:00.0000000Z",
+          "state": "open",
+          "questionsRaw": "[{\"question\":\"Which colour?\",\"header\":\"Colour\",\"multiSelect\":false,\"options\":[{\"label\":\"Red\",\"description\":\"warm\"},{\"label\":\"Blue\",\"description\":\"cool\"}]}]",
+          "toolUseId": "tu-1"
+        },
+        "config": {"ask": {"on": true}},
+        "hookAlive": true,
+        "pending": {
+          "raw": "[{\"question\":\"Which colour?\",\"header\":\"Colour\",\"multiSelect\":false,\"options\":[{\"label\":\"Red\",\"description\":\"warm\"},{\"label\":\"Blue\",\"description\":\"cool\"}]}]",
+          "toolUseId": "tu-1"
+        }
+      },
+      "expect": {
+        "result": "acted",
+        "sent": [
+          {
+            "say": "that question is no longer held - answer it at the PC",
+            "noReply": false,
+            "about": {
+              "id": null,
+              "seq": null,
+              "state": "live",
+              "sessionId": "s-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "live": true
+            }
+          }
+        ],
+        "lastId": "MsG1",
+        "lastReplyAt": true,
+        "seen": ["n-1"],
+        "refused": [],
+        "uses": 1,
+        "permit": null,
+        "jobs": [],
+        "files": {},
+        "askState": "open",
+        "log": [
+          "reply MsG1 to needs-input: answer",
+          "ask abcdefgh23 - an answer for another chat's question",
+          "-> that question is no longer held - answer it at the PC"
+        ]
+      }
+    },
+    {
+      "name": "answer already answered at the PC",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "answer",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "needs-input",
+          "jobId": null,
+          "seq": null,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": true,
+          "mark": null
+        },
+        "jobs": [],
+        "fields": {"rid": "abcdefgh23", "qh": "24mtAar-C1Ys0jYBGWJw1w", "a": [[1]], "o": [""]},
+        "ask": {
+          "rid": "abcdefgh23",
+          "session": "s-1",
+          "until": "2026-10-15T12:30:00.0000000Z",
+          "state": "pc",
+          "questionsRaw": "[{\"question\":\"Which colour?\",\"header\":\"Colour\",\"multiSelect\":false,\"options\":[{\"label\":\"Red\",\"description\":\"warm\"},{\"label\":\"Blue\",\"description\":\"cool\"}]}]",
+          "toolUseId": "tu-1"
+        },
+        "config": {"ask": {"on": true}},
+        "hookAlive": true,
+        "pending": {
+          "raw": "[{\"question\":\"Which colour?\",\"header\":\"Colour\",\"multiSelect\":false,\"options\":[{\"label\":\"Red\",\"description\":\"warm\"},{\"label\":\"Blue\",\"description\":\"cool\"}]}]",
+          "toolUseId": "tu-1"
+        }
+      },
+      "expect": {
+        "result": "acted",
+        "sent": [
+          {
+            "say": "already answered at the PC",
+            "noReply": false,
+            "about": {
+              "id": null,
+              "seq": null,
+              "state": "live",
+              "sessionId": "s-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "live": true
+            }
+          }
+        ],
+        "lastId": "MsG1",
+        "lastReplyAt": true,
+        "seen": ["n-1"],
+        "refused": [],
+        "uses": 1,
+        "permit": null,
+        "jobs": [],
+        "files": {},
+        "askState": "pc",
+        "log": ["reply MsG1 to needs-input: answer", "-> already answered at the PC"]
+      }
+    },
+    {
+      "name": "answer already answered from the phone",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "answer",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "needs-input",
+          "jobId": null,
+          "seq": null,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": true,
+          "mark": null
+        },
+        "jobs": [],
+        "fields": {"rid": "abcdefgh23", "qh": "24mtAar-C1Ys0jYBGWJw1w", "a": [[1]], "o": [""]},
+        "ask": {
+          "rid": "abcdefgh23",
+          "session": "s-1",
+          "until": "2026-10-15T12:30:00.0000000Z",
+          "state": "answered",
+          "questionsRaw": "[{\"question\":\"Which colour?\",\"header\":\"Colour\",\"multiSelect\":false,\"options\":[{\"label\":\"Red\",\"description\":\"warm\"},{\"label\":\"Blue\",\"description\":\"cool\"}]}]",
+          "toolUseId": "tu-1",
+          "answeredAt": "2026-10-15T11:57:00.0000000Z"
+        },
+        "config": {"ask": {"on": true}},
+        "hookAlive": true,
+        "pending": {
+          "raw": "[{\"question\":\"Which colour?\",\"header\":\"Colour\",\"multiSelect\":false,\"options\":[{\"label\":\"Red\",\"description\":\"warm\"},{\"label\":\"Blue\",\"description\":\"cool\"}]}]",
+          "toolUseId": "tu-1"
+        }
+      },
+      "expect": {
+        "result": "acted",
+        "sent": [
+          {
+            "say": "already answered - from the phone at 20:57",
+            "noReply": false,
+            "about": {
+              "id": null,
+              "seq": null,
+              "state": "live",
+              "sessionId": "s-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "live": true
+            }
+          }
+        ],
+        "lastId": "MsG1",
+        "lastReplyAt": true,
+        "seen": ["n-1"],
+        "refused": [],
+        "uses": 1,
+        "permit": null,
+        "jobs": [],
+        "files": {},
+        "askState": "answered",
+        "log": ["reply MsG1 to needs-input: answer", "-> already answered - from the phone at 20:57"]
+      }
+    },
+    {
+      "name": "answer to a declined question",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "answer",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "needs-input",
+          "jobId": null,
+          "seq": null,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": true,
+          "mark": null
+        },
+        "jobs": [],
+        "fields": {"rid": "abcdefgh23", "qh": "24mtAar-C1Ys0jYBGWJw1w", "a": [[1]], "o": [""]},
+        "ask": {
+          "rid": "abcdefgh23",
+          "session": "s-1",
+          "until": "2026-10-15T12:30:00.0000000Z",
+          "state": "declined",
+          "questionsRaw": "[{\"question\":\"Which colour?\",\"header\":\"Colour\",\"multiSelect\":false,\"options\":[{\"label\":\"Red\",\"description\":\"warm\"},{\"label\":\"Blue\",\"description\":\"cool\"}]}]",
+          "toolUseId": "tu-1",
+          "why": "too long"
+        },
+        "config": {"ask": {"on": true}},
+        "hookAlive": true,
+        "pending": {
+          "raw": "[{\"question\":\"Which colour?\",\"header\":\"Colour\",\"multiSelect\":false,\"options\":[{\"label\":\"Red\",\"description\":\"warm\"},{\"label\":\"Blue\",\"description\":\"cool\"}]}]",
+          "toolUseId": "tu-1"
+        }
+      },
+      "expect": {
+        "result": "acted",
+        "sent": [
+          {
+            "say": "not answered - too long (see the page)",
+            "noReply": false,
+            "about": {
+              "id": null,
+              "seq": null,
+              "state": "live",
+              "sessionId": "s-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "live": true
+            }
+          }
+        ],
+        "lastId": "MsG1",
+        "lastReplyAt": true,
+        "seen": ["n-1"],
+        "refused": [],
+        "uses": 1,
+        "permit": null,
+        "jobs": [],
+        "files": {},
+        "askState": "declined",
+        "log": ["reply MsG1 to needs-input: answer", "-> not answered - too long (see the page)"]
+      }
+    },
+    {
+      "name": "answer to a gone question",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "answer",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "needs-input",
+          "jobId": null,
+          "seq": null,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": true,
+          "mark": null
+        },
+        "jobs": [],
+        "fields": {"rid": "abcdefgh23", "qh": "24mtAar-C1Ys0jYBGWJw1w", "a": [[1]], "o": [""]},
+        "ask": {
+          "rid": "abcdefgh23",
+          "session": "s-1",
+          "until": "2026-10-15T12:30:00.0000000Z",
+          "state": "gone",
+          "questionsRaw": "[{\"question\":\"Which colour?\",\"header\":\"Colour\",\"multiSelect\":false,\"options\":[{\"label\":\"Red\",\"description\":\"warm\"},{\"label\":\"Blue\",\"description\":\"cool\"}]}]",
+          "toolUseId": "tu-1"
+        },
+        "config": {"ask": {"on": true}},
+        "hookAlive": true,
+        "pending": {
+          "raw": "[{\"question\":\"Which colour?\",\"header\":\"Colour\",\"multiSelect\":false,\"options\":[{\"label\":\"Red\",\"description\":\"warm\"},{\"label\":\"Blue\",\"description\":\"cool\"}]}]",
+          "toolUseId": "tu-1"
+        }
+      },
+      "expect": {
+        "result": "acted",
+        "sent": [
+          {
+            "say": "too late - the phone could answer until 21:30; answer it at the PC",
+            "noReply": false,
+            "about": {
+              "id": null,
+              "seq": null,
+              "state": "live",
+              "sessionId": "s-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "live": true
+            }
+          }
+        ],
+        "lastId": "MsG1",
+        "lastReplyAt": true,
+        "seen": ["n-1"],
+        "refused": [],
+        "uses": 1,
+        "permit": null,
+        "jobs": [],
+        "files": {},
+        "askState": "gone",
+        "log": [
+          "reply MsG1 to needs-input: answer",
+          "-> too late - the phone could answer until 21:30; answer it at the PC"
+        ]
+      }
+    },
+    {
+      "name": "answer too late",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "answer",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "needs-input",
+          "jobId": null,
+          "seq": null,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": true,
+          "mark": null
+        },
+        "jobs": [],
+        "fields": {"rid": "abcdefgh23", "qh": "24mtAar-C1Ys0jYBGWJw1w", "a": [[1]], "o": [""]},
+        "ask": {
+          "rid": "abcdefgh23",
+          "session": "s-1",
+          "until": "2026-10-15T11:59:00.0000000Z",
+          "state": "open",
+          "questionsRaw": "[{\"question\":\"Which colour?\",\"header\":\"Colour\",\"multiSelect\":false,\"options\":[{\"label\":\"Red\",\"description\":\"warm\"},{\"label\":\"Blue\",\"description\":\"cool\"}]}]",
+          "toolUseId": "tu-1"
+        },
+        "config": {"ask": {"on": true}},
+        "hookAlive": true,
+        "pending": {
+          "raw": "[{\"question\":\"Which colour?\",\"header\":\"Colour\",\"multiSelect\":false,\"options\":[{\"label\":\"Red\",\"description\":\"warm\"},{\"label\":\"Blue\",\"description\":\"cool\"}]}]",
+          "toolUseId": "tu-1"
+        }
+      },
+      "expect": {
+        "result": "acted",
+        "sent": [
+          {
+            "say": "too late - the phone could answer until 20:59; answer it at the PC",
+            "noReply": false,
+            "about": {
+              "id": null,
+              "seq": null,
+              "state": "live",
+              "sessionId": "s-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "live": true
+            }
+          }
+        ],
+        "lastId": "MsG1",
+        "lastReplyAt": true,
+        "seen": ["n-1"],
+        "refused": [],
+        "uses": 1,
+        "permit": null,
+        "jobs": [],
+        "files": {},
+        "askState": "open",
+        "log": [
+          "reply MsG1 to needs-input: answer",
+          "-> too late - the phone could answer until 20:59; answer it at the PC"
+        ]
+      }
+    },
+    {
+      "name": "answer with the hook dead",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "answer",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "needs-input",
+          "jobId": null,
+          "seq": null,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": true,
+          "mark": null
+        },
+        "jobs": [],
+        "fields": {"rid": "abcdefgh23", "qh": "24mtAar-C1Ys0jYBGWJw1w", "a": [[1]], "o": [""]},
+        "ask": {
+          "rid": "abcdefgh23",
+          "session": "s-1",
+          "until": "2026-10-15T12:30:00.0000000Z",
+          "state": "open",
+          "questionsRaw": "[{\"question\":\"Which colour?\",\"header\":\"Colour\",\"multiSelect\":false,\"options\":[{\"label\":\"Red\",\"description\":\"warm\"},{\"label\":\"Blue\",\"description\":\"cool\"}]}]",
+          "toolUseId": "tu-1"
+        },
+        "config": {"ask": {"on": true}},
+        "hookAlive": false,
+        "pending": {
+          "raw": "[{\"question\":\"Which colour?\",\"header\":\"Colour\",\"multiSelect\":false,\"options\":[{\"label\":\"Red\",\"description\":\"warm\"},{\"label\":\"Blue\",\"description\":\"cool\"}]}]",
+          "toolUseId": "tu-1"
+        }
+      },
+      "expect": {
+        "result": "acted",
+        "sent": [
+          {
+            "say": "too late - the phone could answer until 21:30; answer it at the PC",
+            "noReply": false,
+            "about": {
+              "id": null,
+              "seq": null,
+              "state": "live",
+              "sessionId": "s-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "live": true
+            }
+          }
+        ],
+        "lastId": "MsG1",
+        "lastReplyAt": true,
+        "seen": ["n-1"],
+        "refused": [],
+        "uses": 1,
+        "permit": null,
+        "jobs": [],
+        "files": {},
+        "askState": "gone",
+        "log": [
+          "reply MsG1 to needs-input: answer",
+          "-> too late - the phone could answer until 21:30; answer it at the PC"
+        ]
+      }
+    },
+    {
+      "name": "answer to a changed question",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "answer",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "needs-input",
+          "jobId": null,
+          "seq": null,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": true,
+          "mark": null
+        },
+        "jobs": [],
+        "fields": {"rid": "abcdefgh23", "qh": "nope", "a": [[1]], "o": [""]},
+        "ask": {
+          "rid": "abcdefgh23",
+          "session": "s-1",
+          "until": "2026-10-15T12:30:00.0000000Z",
+          "state": "open",
+          "questionsRaw": "[{\"question\":\"Which colour?\",\"header\":\"Colour\",\"multiSelect\":false,\"options\":[{\"label\":\"Red\",\"description\":\"warm\"},{\"label\":\"Blue\",\"description\":\"cool\"}]}]",
+          "toolUseId": "tu-1"
+        },
+        "config": {"ask": {"on": true}},
+        "hookAlive": true,
+        "pending": {
+          "raw": "[{\"question\":\"Which colour?\",\"header\":\"Colour\",\"multiSelect\":false,\"options\":[{\"label\":\"Red\",\"description\":\"warm\"},{\"label\":\"Blue\",\"description\":\"cool\"}]}]",
+          "toolUseId": "tu-1"
+        }
+      },
+      "expect": {
+        "result": "acted",
+        "sent": [
+          {
+            "say": "that question changed after it was shown - nothing sent",
+            "noReply": false,
+            "about": {
+              "id": null,
+              "seq": null,
+              "state": "live",
+              "sessionId": "s-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "live": true
+            }
+          }
+        ],
+        "lastId": "MsG1",
+        "lastReplyAt": true,
+        "seen": ["n-1"],
+        "refused": [],
+        "uses": 1,
+        "permit": null,
+        "jobs": [],
+        "files": {},
+        "askState": "open",
+        "log": [
+          "reply MsG1 to needs-input: answer",
+          "ask abcdefgh23 - the digest does not match",
+          "-> that question changed after it was shown - nothing sent"
+        ]
+      }
+    },
+    {
+      "name": "answer, nothing pending",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "answer",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "needs-input",
+          "jobId": null,
+          "seq": null,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": true,
+          "mark": null
+        },
+        "jobs": [],
+        "fields": {"rid": "abcdefgh23", "qh": "24mtAar-C1Ys0jYBGWJw1w", "a": [[1]], "o": [""]},
+        "ask": {
+          "rid": "abcdefgh23",
+          "session": "s-1",
+          "until": "2026-10-15T12:30:00.0000000Z",
+          "state": "open",
+          "questionsRaw": "[{\"question\":\"Which colour?\",\"header\":\"Colour\",\"multiSelect\":false,\"options\":[{\"label\":\"Red\",\"description\":\"warm\"},{\"label\":\"Blue\",\"description\":\"cool\"}]}]",
+          "toolUseId": "tu-1"
+        },
+        "config": {"ask": {"on": true}},
+        "hookAlive": true,
+        "pending": null
+      },
+      "expect": {
+        "result": "acted",
+        "sent": [
+          {
+            "say": "that chat is not waiting on that question any more",
+            "noReply": false,
+            "about": {
+              "id": null,
+              "seq": null,
+              "state": "live",
+              "sessionId": "s-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "live": true
+            }
+          }
+        ],
+        "lastId": "MsG1",
+        "lastReplyAt": true,
+        "seen": ["n-1"],
+        "refused": [],
+        "uses": 1,
+        "permit": null,
+        "jobs": [],
+        "files": {},
+        "askState": "open",
+        "log": [
+          "reply MsG1 to needs-input: answer",
+          "-> that chat is not waiting on that question any more"
+        ]
+      }
+    },
+    {
+      "name": "answer, another call pending",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "answer",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "needs-input",
+          "jobId": null,
+          "seq": null,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": true,
+          "mark": null
+        },
+        "jobs": [],
+        "fields": {"rid": "abcdefgh23", "qh": "24mtAar-C1Ys0jYBGWJw1w", "a": [[1]], "o": [""]},
+        "ask": {
+          "rid": "abcdefgh23",
+          "session": "s-1",
+          "until": "2026-10-15T12:30:00.0000000Z",
+          "state": "open",
+          "questionsRaw": "[{\"question\":\"Which colour?\",\"header\":\"Colour\",\"multiSelect\":false,\"options\":[{\"label\":\"Red\",\"description\":\"warm\"},{\"label\":\"Blue\",\"description\":\"cool\"}]}]",
+          "toolUseId": "tu-1"
+        },
+        "config": {"ask": {"on": true}},
+        "hookAlive": true,
+        "pending": {
+          "raw": "[{\"question\":\"Which colour?\",\"header\":\"Colour\",\"multiSelect\":false,\"options\":[{\"label\":\"Red\",\"description\":\"warm\"},{\"label\":\"Blue\",\"description\":\"cool\"}]}]",
+          "toolUseId": "tu-2"
+        }
+      },
+      "expect": {
+        "result": "acted",
+        "sent": [
+          {
+            "say": "that chat is not waiting on that question any more",
+            "noReply": false,
+            "about": {
+              "id": null,
+              "seq": null,
+              "state": "live",
+              "sessionId": "s-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "live": true
+            }
+          }
+        ],
+        "lastId": "MsG1",
+        "lastReplyAt": true,
+        "seen": ["n-1"],
+        "refused": [],
+        "uses": 1,
+        "permit": null,
+        "jobs": [],
+        "files": {},
+        "askState": "open",
+        "log": [
+          "reply MsG1 to needs-input: answer",
+          "-> that chat is not waiting on that question any more"
+        ]
+      }
+    },
+    {
+      "name": "answer that answers nothing",
+      "input": {
+        "id": "MsG1",
+        "aid": "a1",
+        "hours": 12,
+        "act": "answer",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "entry": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "event": "needs-input",
+          "jobId": null,
+          "seq": null,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "Fix the build",
+          "uses": 0,
+          "path": null,
+          "cwd": "C:\\work\\app",
+          "home": null,
+          "live": true,
+          "mark": null
+        },
+        "jobs": [],
+        "fields": {"rid": "abcdefgh23", "qh": "24mtAar-C1Ys0jYBGWJw1w", "a": [[]], "o": [""]},
+        "ask": {
+          "rid": "abcdefgh23",
+          "session": "s-1",
+          "until": "2026-10-15T12:30:00.0000000Z",
+          "state": "open",
+          "questionsRaw": "[{\"question\":\"Which colour?\",\"header\":\"Colour\",\"multiSelect\":false,\"options\":[{\"label\":\"Red\",\"description\":\"warm\"},{\"label\":\"Blue\",\"description\":\"cool\"}]}]",
+          "toolUseId": "tu-1"
+        },
+        "config": {"ask": {"on": true}},
+        "hookAlive": true,
+        "pending": {
+          "raw": "[{\"question\":\"Which colour?\",\"header\":\"Colour\",\"multiSelect\":false,\"options\":[{\"label\":\"Red\",\"description\":\"warm\"},{\"label\":\"Blue\",\"description\":\"cool\"}]}]",
+          "toolUseId": "tu-1"
+        }
+      },
+      "expect": {
+        "result": "acted",
+        "sent": [
+          {
+            "say": "answer every question - nothing sent (question 1 takes one answer)",
+            "noReply": false,
+            "about": {
+              "id": null,
+              "seq": null,
+              "state": "live",
+              "sessionId": "s-1",
+              "provider": "claude",
+              "title": "Fix the build",
+              "live": true
+            }
+          }
+        ],
+        "lastId": "MsG1",
+        "lastReplyAt": true,
+        "seen": ["n-1"],
+        "refused": [],
+        "uses": 1,
+        "permit": null,
+        "jobs": [],
+        "files": {},
+        "askState": "open",
+        "log": [
+          "reply MsG1 to needs-input: answer",
+          "-> answer every question - nothing sent (question 1 takes one answer)"
+        ]
+      }
+    }
+  ]
+}

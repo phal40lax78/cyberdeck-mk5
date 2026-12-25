@@ -1,0 +1,219 @@
+{
+  "about": "VSCode_init.py's restore: copy(), map_key(), project_key() and the settings.json rewrite, hand-written (its restore installs with winget first and cannot run in a sandbox) and checked by tests/setup/check-reference.py, which runs the frozen script's restore in-process with install_tools, privacy, shutil.which and the home folders replaced. input: maps ([old, new] pairs, as --map=OLD=NEW), manifest (manifest.json's object), source (the export folder's files below it), target (files already below the home), dirs (empty folders below the home, so a project's path exists). The home is the sandbox's: the tokens <HOME> (backslashes), <HOME:slash>, <HOME:json> (each backslash doubled) and <HOME:bash> (the Git Bash form) in any text or key are put back in that form by the test, in input and expect alike; the old home C:\\Users\\old, the drives Z: and Y: and the folders named by them are invented and stay as written (no PC has Z: or Y: folders of these names). Paths in target, expect.target and backedUp are below the home, with /. expect.target: every file below the home when it is done; said: the facts the run prints before its closing lines, one list entry per line, compared as a set (the order is the project folder's listing). A case with by is where the port differs on purpose and its expect is the port's: D1 puts a copy of each replaced or merged file in the import's one backup folder (backedUp: path below the home -> the text it had) where the script writes <file>.pre-restore beside it, and writes MEMORY.md with \\n where the script, writing in text mode on Windows, ends its lines with CRLF; D2 rewrites the old home in every text file, not settings.json alone (the script's rewrite changes its slash and doubled-backslash forms only, case-sensitive). Line endings: the script reads and writes settings.json in text mode, so on Windows a rewritten settings.json ends every line with CRLF whatever it had; the vector keeps the file's own endings, the port rewriting raw text (maintenance-spec 5.2.6)",
+  "cases": [
+    {
+      "expect": {
+        "said": [
+          "Moved project Z--Workspace -> Y--new",
+          "Moved project Z--Workspace-app -> Y--new-app",
+          "Moved project Z--Other-q -> Y--other-q",
+          "Moved project z--workspace-lower -> Y--new-lower",
+          "Memory kept under paths not on this PC, so it won't load:",
+          "  Z:\\Workspaces\\x",
+          "  Y:\\gone\\app",
+          "If those repos live elsewhere here, rerun with --map=OLD=NEW, e.g. --map=D:/Workspace=C:/_Workspace",
+          "Rewrote C:\\Users\\old -> <HOME> in settings.json"
+        ],
+        "target": {
+          ".claude/CLAUDE.md": "# Rules\n",
+          ".claude/hooks/g.py": "print('g')\n",
+          ".claude/projects/C--gone-app/memory/MEMORY.md": "- [A](a.md) - note\n",
+          ".claude/projects/C--here/memory/MEMORY.md": "- [A](a.md) - note\n",
+          ".claude/projects/C--no-path/memory/MEMORY.md": "- [A](a.md) - note\n",
+          ".claude/projects/Y--new-app/memory/MEMORY.md": "- [A](a.md) - note\n",
+          ".claude/projects/Y--new-lower/memory/MEMORY.md": "- [A](a.md) - note\n",
+          ".claude/projects/Y--new/memory/MEMORY.md": "- [A](a.md) - note\n",
+          ".claude/projects/Y--other-q/memory/MEMORY.md": "- [A](a.md) - note\n",
+          ".claude/projects/Z--Workspaces-x/memory/MEMORY.md": "- [A](a.md) - note\n",
+          ".claude/settings.json": "{\n  \"hook\": \"python <HOME:slash>/.claude/hooks/g.py\",\n  \"dir\": \"<HOME:json>\\\\work\",\n  \"keep\": \"/c/Users/older/untouched-by-the-script\"\n}\n",
+          ".claude/skills/s/SKILL.md": "a skill\n",
+          ".codex/config.toml": "telemetry = false\n",
+          "AppData/Roaming/Code/User/settings.json": "{\n  \"editor.fontSize\": 14\n}\n",
+          "AppData/Roaming/Code/User/snippets/python.json": "{}\n"
+        }
+      },
+      "input": {
+        "dirs": [
+          "here"
+        ],
+        "manifest": {
+          "history": false,
+          "home": "C:\\Users\\old",
+          "projects": {
+            "C--gone-app": "Y:\\gone\\app",
+            "C--here": "<HOME>\\here",
+            "C--no-path": null,
+            "Z--Other-q": "Z:\\Other\\q",
+            "Z--Workspace": "Z:\\Workspace",
+            "Z--Workspace-app": "Z:\\Workspace\\app",
+            "Z--Workspaces-x": "Z:\\Workspaces\\x",
+            "z--workspace-lower": "z:\\workspace\\lower"
+          }
+        },
+        "maps": [
+          [
+            "Z:/Workspace",
+            "Y:/new"
+          ],
+          [
+            "Z:/Workspace/app",
+            "X:/never"
+          ],
+          [
+            "Z:/Other/",
+            "Y:/other"
+          ]
+        ],
+        "source": {
+          "claude/CLAUDE.md": "# Rules\n",
+          "claude/hooks/__pycache__/g.pyc": "pruned\n",
+          "claude/hooks/g.py": "print('g')\n",
+          "claude/projects/C--gone-app/memory/MEMORY.md": "- [A](a.md) - note\n",
+          "claude/projects/C--here/memory/MEMORY.md": "- [A](a.md) - note\n",
+          "claude/projects/C--no-path/memory/MEMORY.md": "- [A](a.md) - note\n",
+          "claude/projects/Z--Other-q/memory/MEMORY.md": "- [A](a.md) - note\n",
+          "claude/projects/Z--Workspace-app/memory/MEMORY.md": "- [A](a.md) - note\n",
+          "claude/projects/Z--Workspace/memory/MEMORY.md": "- [A](a.md) - note\n",
+          "claude/projects/Z--Workspaces-x/memory/MEMORY.md": "- [A](a.md) - note\n",
+          "claude/projects/z--workspace-lower/memory/MEMORY.md": "- [A](a.md) - note\n",
+          "claude/settings.json": "{\n  \"hook\": \"python C:/Users/old/.claude/hooks/g.py\",\n  \"dir\": \"C:\\\\Users\\\\old\\\\work\",\n  \"keep\": \"/c/Users/older/untouched-by-the-script\"\n}\n",
+          "claude/skills/s/SKILL.md": "a skill\n",
+          "claude/skills/s/data/x.txt": "pruned: data is in SKIP_DIRS\n",
+          "home/.codex/config.toml": "telemetry = false\n",
+          "vscode/settings.json": "{\n  \"editor.fontSize\": 14\n}\n",
+          "vscode/snippets/python.json": "{}\n"
+        },
+        "target": {}
+      },
+      "name": "keys move at a dash boundary, case-blind, first map wins; missing folders named; old home rewritten in settings.json"
+    },
+    {
+      "expect": {
+        "said": [
+          "Moved project Z--Workspace-app -> Y--new-app",
+          "Rewrote C:\\Users\\old -> <HOME> in settings.json"
+        ],
+        "target": {
+          ".claude/projects/Y--new-app/memory/MEMORY.md": "- [A](a.md) - note\n",
+          ".claude/settings.json": "{\n  \"hook\": \"python <HOME:slash>/.claude/hooks/g.py\",\n  \"dir\": \"<HOME:json>\\\\work\",\n  \"keep\": \"/c/Users/older/untouched-by-the-script\"\n}\n"
+        }
+      },
+      "input": {
+        "dirs": [],
+        "manifest": {
+          "history": false,
+          "home": "C:\\Users\\old"
+        },
+        "maps": [
+          [
+            "Z:/Workspace",
+            "Y:/new"
+          ]
+        ],
+        "source": {
+          "claude/projects/Z--Workspace-app/memory/MEMORY.md": "- [A](a.md) - note\n",
+          "claude/settings.json": "{\n  \"hook\": \"python C:/Users/old/.claude/hooks/g.py\",\n  \"dir\": \"C:\\\\Users\\\\old\\\\work\",\n  \"keep\": \"/c/Users/older/untouched-by-the-script\"\n}\n"
+        },
+        "target": {}
+      },
+      "name": "format 0: no projects in the manifest, so no moves and no missing-folder lines"
+    },
+    {
+      "expect": {
+        "said": [],
+        "target": {
+          ".claude/settings.json": "{\n  \"hook\": \"python C:/Users/old/.claude/hooks/g.py\",\n  \"dir\": \"C:\\\\Users\\\\old\\\\work\",\n  \"keep\": \"/c/Users/older/untouched-by-the-script\"\n}\n"
+        }
+      },
+      "input": {
+        "dirs": [],
+        "manifest": {
+          "history": false,
+          "home": "<HOME>",
+          "projects": {}
+        },
+        "maps": [],
+        "source": {
+          "claude/settings.json": "{\n  \"hook\": \"python C:/Users/old/.claude/hooks/g.py\",\n  \"dir\": \"C:\\\\Users\\\\old\\\\work\",\n  \"keep\": \"/c/Users/older/untouched-by-the-script\"\n}\n"
+        },
+        "target": {}
+      },
+      "name": "the same home, as written differently by nothing: no rewrite, no line"
+    },
+    {
+      "by": "D1",
+      "expect": {
+        "backedUp": {
+          ".claude/CLAUDE.md": "# Mine\n",
+          ".claude/projects/C--k/memory/MEMORY.md": "- a\n- b\n",
+          ".claude/settings.json": "{}\n",
+          "AppData/Roaming/Code/User/settings.json": "{\"mine\": 1}\n"
+        },
+        "said": [
+          "Rewrote C:\\Users\\old -> <HOME> in settings.json"
+        ],
+        "target": {
+          ".claude/CLAUDE.md": "# Theirs\n",
+          ".claude/notes.md": "stays\n",
+          ".claude/projects/C--k/memory/MEMORY.md": "- a\n- b\n- c\n- d\n",
+          ".claude/settings.json": "{\n  \"hook\": \"python <HOME:slash>/.claude/hooks/g.py\",\n  \"dir\": \"<HOME:json>\\\\work\",\n  \"keep\": \"/c/Users/older/untouched-by-the-script\"\n}\n",
+          "AppData/Roaming/Code/User/settings.json": "{\"theirs\": 2}\n"
+        }
+      },
+      "input": {
+        "dirs": [
+          "k"
+        ],
+        "manifest": {
+          "history": false,
+          "home": "C:\\Users\\old",
+          "projects": {
+            "C--k": "<HOME>\\k"
+          }
+        },
+        "maps": [],
+        "source": {
+          "claude/CLAUDE.md": "# Theirs\n",
+          "claude/projects/C--k/memory/MEMORY.md": "- b\n\n- c\n- a\n- d\n",
+          "claude/settings.json": "{\n  \"hook\": \"python C:/Users/old/.claude/hooks/g.py\",\n  \"dir\": \"C:\\\\Users\\\\old\\\\work\",\n  \"keep\": \"/c/Users/older/untouched-by-the-script\"\n}\n",
+          "vscode/settings.json": "{\"theirs\": 2}\n"
+        },
+        "target": {
+          ".claude/CLAUDE.md": "# Mine\n",
+          ".claude/notes.md": "stays\n",
+          ".claude/projects/C--k/memory/MEMORY.md": "- a\n- b\n",
+          ".claude/settings.json": "{}\n",
+          "AppData/Roaming/Code/User/settings.json": "{\"mine\": 1}\n"
+        }
+      },
+      "name": "D1 files already there: copies kept in one backup folder, no .pre-restore; MEMORY.md merged mine first, then their new lines"
+    },
+    {
+      "by": "D2",
+      "expect": {
+        "target": {
+          ".claude/CLAUDE.md": "Repo at <HOME>\\proj, bash <HOME:bash>/proj, also <HOME> end\n",
+          ".claude/projects/C--k/s.jsonl": "{\"cwd\":\"C:\\\\Users\\\\old\\\\k\"}\n",
+          ".claude/settings.json": "{\n  \"a\": \"<HOME:slash>/x\",\n  \"b\": \"<HOME:json>\\\\y\",\n  \"c\": \"<HOME:bash>/z\",\n  \"d\": \"<HOME:slash>/w\",\n  \"e\": \"C:/Users/old2/keep\",\n  \"f\": \"<HOME:json>\"\n}\n",
+          "AppData/Roaming/Code/User/settings.json": "{\"p\": \"<HOME:slash>/p\"}\n"
+        }
+      },
+      "input": {
+        "dirs": [],
+        "manifest": {
+          "history": true,
+          "home": "C:\\Users\\old"
+        },
+        "maps": [],
+        "source": {
+          "claude/CLAUDE.md": "Repo at C:\\Users\\old\\proj, bash /c/Users/old/proj, also c:\\users\\OLD end\n",
+          "claude/projects/C--k/s.jsonl": "{\"cwd\":\"C:\\\\Users\\\\old\\\\k\"}\n",
+          "claude/settings.json": "{\n  \"a\": \"C:/Users/old/x\",\n  \"b\": \"C:\\\\Users\\\\old\\\\y\",\n  \"c\": \"/c/Users/old/z\",\n  \"d\": \"c:/USERS/Old/w\",\n  \"e\": \"C:/Users/old2/keep\",\n  \"f\": \"C:\\\\Users\\\\old\"\n}\n",
+          "vscode/settings.json": "{\"p\": \"C:/Users/old/p\"}\n"
+        },
+        "target": {}
+      },
+      "name": "D2 the old home is rewritten in every text file written, four forms, case-blind, at a boundary; transcripts untouched"
+    }
+  ]
+}

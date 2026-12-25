@@ -1,0 +1,2 @@
+{"event":"init","conversation_id":"{{SESSION}}","init":{"cwd":"C:\\proj","tools":[]}}
+{"event":"result","result":{"conversation_id":"{{SESSION}}","status":"ERROR","response":"","error":"conversation \"{{SESSION}}\" not found","finished_reason":"error","duration_seconds":0.3,"num_turns":0}}

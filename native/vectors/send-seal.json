@@ -1,0 +1,695 @@
+{
+  "about": "The seal chatq-send puts on what the phone reads: Protect-ChatqDownMessage with its bytes given (-Deflated) or deflated by the function (compared by what opens, since no two deflaters agree), Protect-ChatqPermitCard, Get-ChatqDownTopic, Get-ChatqPickTag (an aid with one final line feed passes, as .NET's $ lets it), New-ChatqRandomName over fixed bytes, Expand-ChatqBytes over bytes .NET deflated (made under 5.1 and under pwsh 7.7) and ConvertTo-ChatqUriPart, whose answer is by edition for !*'() (5.1 keeps them) and for half of a surrogate pair (5.1 throws on some and writes a ? for each lone half, else U+FFFD; pwsh 7 writes U+FFFD). input.d is the phone's key D in hex, iv and random hex, units a text as UTF-16 code units.",
+  "cases": [
+    {
+      "name": "topic: D 1",
+      "input": {"op": "topic", "d": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"},
+      "expect": "chatq-qjrnxowjr2b54tknenolq3tt"
+    },
+    {
+      "name": "topic: D 2",
+      "input": {"op": "topic", "d": "f0e1d2c3b4a5968778695a4b3c2d1e0f00112233445566778899aabbccddeeff"},
+      "expect": "chatq-cnfaew22q35q77uzzlrbnaop"
+    },
+    {
+      "name": "topic: a key of 31 bytes",
+      "input": {"op": "topic", "d": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e"},
+      "expect": null
+    },
+    {
+      "name": "topic: a key of 33 bytes",
+      "input": {"op": "topic", "d": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20"},
+      "expect": null
+    },
+    {"name": "topic: an empty key", "input": {"op": "topic", "d": ""}, "expect": null},
+    {"name": "topic: no key", "input": {"op": "topic", "d": null}, "expect": null},
+    {
+      "name": "pick: D 1 and an aid",
+      "input": {
+        "op": "pick",
+        "d": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "aid": "abcdefghij"
+      },
+      "expect": "dwjppe3s"
+    },
+    {
+      "name": "pick: D 2 and another aid",
+      "input": {
+        "op": "pick",
+        "d": "f0e1d2c3b4a5968778695a4b3c2d1e0f00112233445566778899aabbccddeeff",
+        "aid": "mnopqr2345"
+      },
+      "expect": "6vhfnkul"
+    },
+    {
+      "name": "pick: an aid with a final line feed, which -cnotmatch lets by",
+      "input": {
+        "op": "pick",
+        "d": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "aid": "abcdefghij\n"
+      },
+      "expect": "ioyrz3ly"
+    },
+    {
+      "name": "pick: an aid with two final line feeds",
+      "input": {
+        "op": "pick",
+        "d": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "aid": "abcdefghij\n\n"
+      },
+      "expect": null
+    },
+    {
+      "name": "pick: an aid in capitals",
+      "input": {
+        "op": "pick",
+        "d": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "aid": "ABCDEFGHIJ"
+      },
+      "expect": null
+    },
+    {
+      "name": "pick: an aid of 9 letters",
+      "input": {
+        "op": "pick",
+        "d": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "aid": "abcdefghi"
+      },
+      "expect": null
+    },
+    {
+      "name": "pick: an aid with a 1",
+      "input": {
+        "op": "pick",
+        "d": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "aid": "abcdefghi1"
+      },
+      "expect": null
+    },
+    {
+      "name": "pick: no key",
+      "input": {"op": "pick", "d": null, "aid": "abcdefghij"},
+      "expect": null
+    },
+    {
+      "name": "pick: a key of 31 bytes",
+      "input": {
+        "op": "pick",
+        "d": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e",
+        "aid": "abcdefghij"
+      },
+      "expect": null
+    },
+    {
+      "name": "name: ten bytes at the edges of 32",
+      "input": {"op": "name", "len": 10, "random": "00011f20215fff80c8e0"},
+      "expect": "ab7ab77aia"
+    },
+    {
+      "name": "name: three bytes",
+      "input": {"op": "name", "len": 3, "random": "1a1b1c"},
+      "expect": "234"
+    },
+    {
+      "name": "seal down, deflated given: 3 bytes",
+      "input": {
+        "op": "seal-down-deflated",
+        "d": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "did": "abcdefghij",
+        "iv": "101112131415161718191a1b1c1d1e1f",
+        "deflated": "01080f"
+      },
+      "expect": "chatq3d.abcdefghij.EBESExQVFhcYGRobHB0eHw.Ol6CFiHv476U3XBMz-9KeA.pumYIdI4B_9kPEsRA3Y-FNfHLQpYoi5PexilohxjcM8"
+    },
+    {
+      "name": "seal down, deflated given: 16 bytes, one block",
+      "input": {
+        "op": "seal-down-deflated",
+        "d": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "did": "abcdefghij",
+        "iv": "101112131415161718191a1b1c1d1e1f",
+        "deflated": "01060b10151a1f24292e33383d42474c"
+      },
+      "expect": "chatq3d.abcdefghij.EBESExQVFhcYGRobHB0eHw.7yGIs9bCxOtExyXq502i85QLvBCMUk0kyQgda66Lj9E.fkkGApQ9CObzi20Ioet2RW90q8ULBG-n8575Xklpvp0"
+    },
+    {
+      "name": "seal down, deflated given: 17 bytes, a second block",
+      "input": {
+        "op": "seal-down-deflated",
+        "d": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "did": "abcdefghij",
+        "iv": "101112131415161718191a1b1c1d1e1f",
+        "deflated": "0104070a0d101316191c1f2225282b2e31"
+      },
+      "expect": "chatq3d.abcdefghij.EBESExQVFhcYGRobHB0eHw.Nxtsarr_gqyCEk4rxBdwt76L_SKtyx0gSqXN-A7NPtw.jX7TuCndDI7dGsZ0Y4hUCl8eWhci8kBwMXI6Vtn_1Yc"
+    },
+    {
+      "name": "seal down, deflated given: 100 bytes",
+      "input": {
+        "op": "seal-down-deflated",
+        "d": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "did": "abcdefghij",
+        "iv": "101112131415161718191a1b1c1d1e1f",
+        "deflated": "010c17222d38434e59646f7a85909ba6b1bcc7d2dde8f3fe09141f2a35404b56616c77828d98a3aeb9c4cfdae5f0fb06111c27323d48535e69747f8a95a0abb6c1ccd7e2edf8030e19242f3a45505b66717c87929da8b3bec9d4dfeaf5000b16212c3742"
+      },
+      "expect": "chatq3d.abcdefghij.EBESExQVFhcYGRobHB0eHw.8EUFEWjDB97S1D5HWyJ3LLKqFXo3d_zLQy-cf8eiLpy--z9W17LMQL5eEl4D7NSfnyffVoJgvtWT66NzWbmo5TaaJyiL0crLr81XB-4Sc8l3bUvYopmvjaWoa0S8hbemleGMXkuacPW7Xy15oS7GBQ.m1IFkSd8S-q2ORtsp9oiKCL7QkGyeiV0DtaRU7Mo7MA"
+    },
+    {
+      "name": "seal down, deflated given: D 2, another did and iv",
+      "input": {
+        "op": "seal-down-deflated",
+        "d": "f0e1d2c3b4a5968778695a4b3c2d1e0f00112233445566778899aabbccddeeff",
+        "did": "mnopqr2345",
+        "iv": "a0a1a2a3a4a5a6a7a8a9aaabacadaeaf",
+        "deflated": "010e1b2835424f5c697683909daab7c4d1deebf805121f2c394653606d7a8794a1aebbc8d5e2effc"
+      },
+      "expect": "chatq3d.mnopqr2345.oKGio6SlpqeoqaqrrK2urw.20gjY5snuGqtv09jOqz7RSLqT37uJNqzK4tyVaHG9z2U72PaRnj55is2RnisgVOU.zhkY0Iq61LGhUluO1iNbeoMRB1N6pSLFMzRcZWH47oY"
+    },
+    {
+      "name": "seal down, deflated given: a did with a final line feed",
+      "input": {
+        "op": "seal-down-deflated",
+        "d": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "did": "abcdefghij\n",
+        "iv": "101112131415161718191a1b1c1d1e1f",
+        "deflated": "0104070a0d101316191c1f2225282b2e3134373a"
+      },
+      "expect": "chatq3d.abcdefghij\n.EBESExQVFhcYGRobHB0eHw.NnXSgZpNrWBnW3A09ra66bHR7z4ep7p-U0F1QHnp_Bk.f_E70glL7oIuu35OO4CJlXkz6Z-Ezk-jCnvqvKx4mvc"
+    },
+    {
+      "name": "seal down: a key of 31 bytes throws",
+      "input": {
+        "op": "seal-down-error",
+        "d": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e",
+        "did": "abcdefghij",
+        "iv": "101112131415161718191a1b1c1d1e1f",
+        "deflated": "0104070a0d101316191c1f2225282b2e3134373a"
+      },
+      "expect": {"error": "the phone's key must be 32 bytes"}
+    },
+    {
+      "name": "seal down: no key throws",
+      "input": {
+        "op": "seal-down-error",
+        "d": null,
+        "did": "abcdefghij",
+        "iv": "101112131415161718191a1b1c1d1e1f",
+        "deflated": "0104070a0d101316191c1f2225282b2e3134373a"
+      },
+      "expect": {"error": "the phone's key must be 32 bytes"}
+    },
+    {
+      "name": "seal down: a did in capitals throws",
+      "input": {
+        "op": "seal-down-error",
+        "d": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "did": "ABCDEFGHIJ",
+        "iv": "101112131415161718191a1b1c1d1e1f",
+        "deflated": "0104070a0d101316191c1f2225282b2e3134373a"
+      },
+      "expect": {"error": "a message id is 10 of [a-z2-7]"}
+    },
+    {
+      "name": "seal down: a did of 9 letters throws",
+      "input": {
+        "op": "seal-down-error",
+        "d": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "did": "abcdefghi",
+        "iv": "101112131415161718191a1b1c1d1e1f",
+        "deflated": "0104070a0d101316191c1f2225282b2e3134373a"
+      },
+      "expect": {"error": "a message id is 10 of [a-z2-7]"}
+    },
+    {
+      "name": "seal down: a good key and did seal",
+      "input": {
+        "op": "seal-down-error",
+        "d": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "did": "abcdefghij",
+        "iv": "101112131415161718191a1b1c1d1e1f",
+        "deflated": "0104070a0d101316191c1f2225282b2e3134373a"
+      },
+      "expect": {
+        "message": "chatq3d.abcdefghij.EBESExQVFhcYGRobHB0eHw.Nxtsarr_gqyCEk4rxBdwt3BZwhD0doBUTEZBMiiQQIA.Gy5Pxw9keyimdbjHpQBMJoUBgWaMWHOd17dPKiB8qnY"
+      }
+    },
+    {
+      "name": "seal down, deflated here: a short answer",
+      "input": {
+        "op": "seal-down-json",
+        "d": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "did": "abcdefghij",
+        "iv": "101112131415161718191a1b1c1d1e1f",
+        "payload": "{\"v\":3,\"ref\":\"abcdefghij\",\"kind\":\"reply\",\"event\":\"done\",\"title\":\"docs\",\"parts\":[]}"
+      },
+      "expect": {
+        "ok": true,
+        "opened": "{\"v\":3,\"ref\":\"abcdefghij\",\"kind\":\"reply\",\"event\":\"done\",\"title\":\"docs\",\"parts\":[]}",
+        "shape": true
+      }
+    },
+    {
+      "name": "seal down, deflated here: Hangul",
+      "input": {
+        "op": "seal-down-json",
+        "d": "f0e1d2c3b4a5968778695a4b3c2d1e0f00112233445566778899aabbccddeeff",
+        "did": "mnopqr2345",
+        "iv": "a0a1a2a3a4a5a6a7a8a9aaabacadaeaf",
+        "payload": "{\"v\":3,\"ref\":\"mnopqr2345\",\"kind\":\"reply\",\"title\":\"\ud55c\uae00\",\"parts\":[{\"role\":\"assistant\",\"text\":\"\ud55c\uae00 \ud55c\uae00\"}]}"
+      },
+      "expect": {
+        "ok": true,
+        "opened": "{\"v\":3,\"ref\":\"mnopqr2345\",\"kind\":\"reply\",\"title\":\"\ud55c\uae00\",\"parts\":[{\"role\":\"assistant\",\"text\":\"\ud55c\uae00 \ud55c\uae00\"}]}",
+        "shape": true
+      }
+    },
+    {
+      "name": "seal down, deflated here: a long answer that compresses",
+      "input": {
+        "op": "seal-down-json",
+        "d": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "did": "abcdefghij",
+        "iv": "101112131415161718191a1b1c1d1e1f",
+        "payload": "{\"v\":3,\"ref\":\"abcdefghij\",\"kind\":\"reply\",\"parts\":[{\"role\":\"assistant\",\"text\":\"the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. \"}]}"
+      },
+      "expect": {
+        "ok": true,
+        "opened": "{\"v\":3,\"ref\":\"abcdefghij\",\"kind\":\"reply\",\"parts\":[{\"role\":\"assistant\",\"text\":\"the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. the same line again. \"}]}",
+        "shape": true
+      }
+    },
+    {
+      "name": "inflate: bytes 5.1 deflated",
+      "input": {
+        "op": "net-inflate",
+        "deflated": "ab562a53b232d6512a4a4d53b2524a4c4a4e494d4bcfc8cc52d2512a49ad28018abd9d3ae7d58e0685c4bce2f2d4221d1cb4522d00",
+        "max": 4194304
+      },
+      "expect": "7b2276223a332c22726566223a226162636465666768696a222c2274657874223a22ed959ceab88020616e737765722c20616e737765722c20616e737765722c20616e73776572227d"
+    },
+    {
+      "name": "inflate: bytes pwsh 7.7 deflated",
+      "input": {
+        "op": "net-inflate",
+        "deflated": "ab562a53b232d6512a4a4d53b2524a4c4a4e494d4bcfc8cc52d2512a49ad2851b2527a3b75ceab1d0d0a8979c5e5a9453a3868a55a00",
+        "max": 4194304
+      },
+      "expect": "7b2276223a332c22726566223a226162636465666768696a222c2274657874223a22ed959ceab88020616e737765722c20616e737765722c20616e737765722c20616e73776572227d"
+    },
+    {
+      "name": "inflate: 5000 bytes of one letter, 5.1 deflated, at the limit",
+      "input": {
+        "op": "net-inflate",
+        "deflated": "edc13101000000c2a0aceb5fc2147e4001000000006f03",
+        "max": 5000
+      },
+      "expect": "5000:c526c6222044dab5674de9c4ac7f4566ebb5e4d8bf9d8ea34c9cc8a7cc3c869c"
+    },
+    {
+      "name": "inflate: 5000 bytes of one letter, pwsh 7.7 deflated, at the limit",
+      "input": {
+        "op": "net-inflate",
+        "deflated": "edc13101000000c2a0aceb5fc2147e4001000000009d0d",
+        "max": 5000
+      },
+      "expect": "5000:c526c6222044dab5674de9c4ac7f4566ebb5e4d8bf9d8ea34c9cc8a7cc3c869c"
+    },
+    {
+      "name": "inflate: 5000 bytes of one letter, one over the limit",
+      "input": {
+        "op": "net-inflate",
+        "deflated": "edc13101000000c2a0aceb5fc2147e4001000000006f03",
+        "max": 4999
+      },
+      "expect": null
+    },
+    {
+      "name": "inflate: 5000 bytes of one letter, pwsh 7.7 deflated, one over the limit",
+      "input": {
+        "op": "net-inflate",
+        "deflated": "edc13101000000c2a0aceb5fc2147e4001000000009d0d",
+        "max": 4999
+      },
+      "expect": null
+    },
+    {
+      "name": "inflate: a block type no deflate has",
+      "input": {"op": "net-inflate", "deflated": "07", "max": 4194304},
+      "expect": null
+    },
+    {
+      "name": "inflate: a stored block",
+      "input": {"op": "net-inflate", "deflated": "010500faff68656c6c6f", "max": 4194304},
+      "expect": "68656c6c6f"
+    },
+    {
+      "name": "card: a card",
+      "input": {
+        "op": "card",
+        "d": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "aid": "abcdefghij",
+        "iv": "101112131415161718191a1b1c1d1e1f",
+        "card": "{\"v\":1,\"t\":\"Bash\",\"w\":\"git status\",\"d\":\"\",\"f\":\"proj\",\"c\":\"docs\",\"n\":3,\"h\":\"Ab3_Ab3_Ab3_Ab3_Ab3_Ab\",\"u\":1790000000000}"
+      },
+      "expect": "chatq1c.abcdefghij.EBESExQVFhcYGRobHB0eHw.7upzk-ErB6XmaROSKkAyZrYwm0Z-1Zc7UXbbYA7GCjQMtnIKpJVl6fdz4DBaGTN3T3RQ9jC4baBUmbsPviWTvp188s30sXpbtJH715FaS1ctH_2IKLdmuF8Yl6bO0cyEItA5J6r7JB6-NdS1GJdz4EVFyGCZ5dX8FqBdBpzs8Gs.3E3EJ8q-g1pprRfMmPAFUYncBYFuZPrqeVz0YhNZdVg"
+    },
+    {
+      "name": "card: a card in Hangul",
+      "input": {
+        "op": "card",
+        "d": "f0e1d2c3b4a5968778695a4b3c2d1e0f00112233445566778899aabbccddeeff",
+        "aid": "mnopqr2345",
+        "iv": "a0a1a2a3a4a5a6a7a8a9aaabacadaeaf",
+        "card": "{\"v\":1,\"t\":\"Bash\",\"w\":\"echo \ud55c\uae00\",\"u\":1790000000000,\"h\":\"Ab3_Ab3_Ab3_Ab3_Ab3_Ab\",\"x\":1}"
+      },
+      "expect": "chatq1c.mnopqr2345.oKGio6SlpqeoqaqrrK2urw._53tsjMTXgYJZsRTZkrVd-A1_gY3Exg7I0j922WceO3EmF7dTstjN6vePfqjCrsUFIPCSg9hhkVk6AKXiLthq0bcTZWHxc7Leswh1XV2jRMMEad7ewFIAstlsDs2C0ed.jnlAIZR0Q5x0rOGPD_m-rTHNlrkzQBMI5EYBqyq3TdQ"
+    },
+    {
+      "name": "card: a card of exactly 16 bytes",
+      "input": {
+        "op": "card",
+        "d": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "aid": "abcdefghij",
+        "iv": "a0a1a2a3a4a5a6a7a8a9aaabacadaeaf",
+        "card": "0123456789abcdef"
+      },
+      "expect": "chatq1c.abcdefghij.oKGio6SlpqeoqaqrrK2urw.YiuZgy9H4KgSIg9yowmHN_2NNO-FBCLJisHOUKEEBZc.qRi-L70YCk00BwPQclYNNegQqOTVSQVj0J0MKOatBkA"
+    },
+    {
+      "name": "card: an empty card",
+      "input": {
+        "op": "card",
+        "d": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "aid": "abcdefghij",
+        "iv": "101112131415161718191a1b1c1d1e1f",
+        "card": ""
+      },
+      "expect": "chatq1c.abcdefghij.EBESExQVFhcYGRobHB0eHw.HQoTvKDa1PMvz42ReCfV6Q.Dk3G2npz1iE1j-_GljdYs35UZPbpcwsbfJd9gHKAzp8"
+    },
+    {
+      "name": "uri: plain letters and digits",
+      "input": {"op": "uri", "units": [97, 98, 99, 88, 89, 90, 48, 49, 57]},
+      "expect": "abcXYZ019"
+    },
+    {
+      "name": "uri: the unreserved marks",
+      "input": {"op": "uri", "units": [45, 46, 95, 126]},
+      "expect": "-._~"
+    },
+    {
+      "name": "uri: what EscapeDataString does escape",
+      "input": {
+        "op": "uri",
+        "units": [
+          97,
+          32,
+          98,
+          38,
+          99,
+          61,
+          100,
+          47,
+          101,
+          63,
+          102,
+          35,
+          103,
+          33,
+          42,
+          39,
+          40,
+          41,
+          43,
+          44,
+          59,
+          58,
+          64,
+          36,
+          37
+        ]
+      },
+      "expectByEdition": {
+        "Desktop": "a%20b%26c%3Dd%2Fe%3Ff%23g!*'()%2B%2C%3B%3A%40%24%25",
+        "Core": "a%20b%26c%3Dd%2Fe%3Ff%23g%21%2A%27%28%29%2B%2C%3B%3A%40%24%25"
+      }
+    },
+    {
+      "name": "uri: Hangul",
+      "input": {"op": "uri", "units": [54620, 44544, 32, 54620, 44544]},
+      "expect": "%ED%95%9C%EA%B8%80%20%ED%95%9C%EA%B8%80"
+    },
+    {
+      "name": "uri: an emoji, a whole pair",
+      "input": {"op": "uri", "units": [97, 55357, 56832, 98]},
+      "expect": "a%F0%9F%98%80b"
+    },
+    {
+      "name": "uri: a line feed and a tab",
+      "input": {"op": "uri", "units": [97, 10, 98, 9, 99]},
+      "expect": "a%0Ab%09c"
+    },
+    {"name": "uri: an empty text", "input": {"op": "uri", "units": []}, "expect": ""},
+    {
+      "name": "uri: a high half alone",
+      "input": {"op": "uri", "units": [97, 55357, 98]},
+      "expectByEdition": {"Desktop": "a%3Fb", "Core": "a%EF%BF%BDb"}
+    },
+    {
+      "name": "uri: a low half alone",
+      "input": {"op": "uri", "units": [97, 56832, 98]},
+      "expect": "a%EF%BF%BDb"
+    },
+    {
+      "name": "uri: a high half at the end",
+      "input": {"op": "uri", "units": [97, 98, 55357]},
+      "expectByEdition": {"Desktop": "ab%3F", "Core": "ab%EF%BF%BD"}
+    },
+    {
+      "name": "uri: a low half at the start",
+      "input": {"op": "uri", "units": [56832, 97, 98]},
+      "expect": "%EF%BF%BDab"
+    },
+    {
+      "name": "uri: a low half then a high half",
+      "input": {"op": "uri", "units": [56832, 55357]},
+      "expectByEdition": {"Desktop": "%3F%3F", "Core": "%EF%BF%BD%EF%BF%BD"}
+    },
+    {
+      "name": "uri: two high halves then a low",
+      "input": {"op": "uri", "units": [55357, 55357, 56832]},
+      "expect": "%EF%BF%BD%F0%9F%98%80"
+    },
+    {
+      "name": "uri: a pair then a lone low",
+      "input": {"op": "uri", "units": [55357, 56832, 56832]},
+      "expect": "%F0%9F%98%80%EF%BF%BD"
+    },
+    {
+      "name": "uri: a cut emoji in a title",
+      "input": {"op": "uri", "units": [120, 32, 55357]},
+      "expectByEdition": {"Desktop": "x%20%3F", "Core": "x%20%EF%BF%BD"}
+    },
+    {
+      "name": "uri: Hangul, a high half, then a letter",
+      "input": {"op": "uri", "units": [54620, 44544, 55357, 98]},
+      "expectByEdition": {"Desktop": "%ED%95%9C%EA%B8%80%EF%BF%BD%62", "Core": "%ED%95%9C%EA%B8%80%EF%BF%BDb"}
+    },
+    {
+      "name": "uri: Hangul and a high half at the end",
+      "input": {"op": "uri", "units": [54620, 44544, 55357]},
+      "expectByEdition": {"Desktop": "%ED%95%9C%EA%B8%80%3F", "Core": "%ED%95%9C%EA%B8%80%EF%BF%BD"}
+    },
+    {
+      "name": "uri: Hangul, a high half, Hangul",
+      "input": {"op": "uri", "units": [54620, 44544, 55357, 54620, 44544]},
+      "expect": "%ED%95%9C%EA%B8%80%EF%BF%BD%ED%95%9C%EA%B8%80"
+    },
+    {
+      "name": "uri: a high half then Hangul",
+      "input": {"op": "uri", "units": [55357, 54620, 44544]},
+      "expect": "%EF%BF%BD%ED%95%9C%EA%B8%80"
+    },
+    {
+      "name": "uri: a letter, a high half, Hangul, a letter",
+      "input": {"op": "uri", "units": [97, 55357, 54620, 44544, 98]},
+      "expect": "a%EF%BF%BD%ED%95%9C%EA%B8%80b"
+    },
+    {
+      "name": "uri: Hangul, a pair, a high half, a letter",
+      "input": {"op": "uri", "units": [97, 54620, 44544, 55357, 56832, 55357, 98]},
+      "expectByEdition": {
+        "Desktop": "a%ED%95%9C%EA%B8%80%F0%9F%98%80%EF%BF%BD%62",
+        "Core": "a%ED%95%9C%EA%B8%80%F0%9F%98%80%EF%BF%BDb"
+      }
+    },
+    {
+      "name": "uri: two high halves and a letter",
+      "input": {"op": "uri", "units": [55357, 55357, 98]},
+      "expectByEdition": {"Desktop": "%EF%BF%BD%EF%BF%BD%62", "Core": "%EF%BF%BD%EF%BF%BDb"}
+    },
+    {
+      "name": "uri: a low half at the end",
+      "input": {"op": "uri", "units": [97, 56832]},
+      "expect": "a%EF%BF%BD"
+    },
+    {
+      "name": "uri: 38 Hangul, a high half, a letter",
+      "input": {
+        "op": "uri",
+        "units": [
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          55357,
+          98
+        ]
+      },
+      "expectByEdition": {
+        "Desktop": "%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%EF%BF%BD%62",
+        "Core": "%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%EF%BF%BDb"
+      }
+    },
+    {
+      "name": "uri: 39 Hangul, a high half, a letter",
+      "input": {
+        "op": "uri",
+        "units": [
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          55357,
+          98
+        ]
+      },
+      "expectByEdition": {
+        "Desktop": "%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%3Fb",
+        "Core": "%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%EF%BF%BDb"
+      }
+    },
+    {
+      "name": "uri: 40 Hangul, a high half, a letter",
+      "input": {
+        "op": "uri",
+        "units": [
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          54620,
+          55357,
+          98
+        ]
+      },
+      "expectByEdition": {
+        "Desktop": "%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%EF%BF%BD%62",
+        "Core": "%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%ED%95%9C%EF%BF%BDb"
+      }
+    }
+  ]
+}

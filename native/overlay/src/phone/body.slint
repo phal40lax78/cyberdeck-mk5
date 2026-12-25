@@ -1,0 +1,956 @@
+// The phone pages' body (docs/settings-window-spec.md 5.3): `PhoneUi`, the
+// one global Rust sets, reads and listens through, and `PhoneBody`, the
+// three tab pages drawn from it. The Settings window that hosts the body
+// (settings/view.rs `SettingsWindow`) draws the heading, the tabs, the unsaved
+// bar and the footer.
+
+import { Tipped } from "../kit/tipped.slint";
+import { DdRow } from "../kit/dropdown.slint";
+import { Pal } from "../kit/pal.slint";
+import { Across, FocusAsk, Icons, Button, Field, Tick, Note, Link, Pick, Head } from "../kit/widgets.slint";
+
+// what a list's closed box shows: the choice in force, and whether the
+// box opens (the model's rows say it; Slint cannot fold a model)
+export struct Dd {
+    summary: string,
+    enabled: bool,
+}
+
+// a pairing candidate's row (C16)
+export struct Cd {
+    id: string,
+    code: string,
+    label: string,
+    time: string,
+    tip: string,
+    confirm-tip: string,
+}
+
+// a note: words and tone
+export struct Nt {
+    text: string,
+    tone: string,
+}
+
+// a label that stands beside a control on its row, as tall as the control
+component Beside inherits Tipped {
+    in property <string> text;
+    // dim with the control it labels
+    in property <bool> enabled: true;
+    // the column every page's captions have (kit/widgets.slint `RowLabel`): the
+    // controls start 8 px after it, at 176 px
+    width: max(lbl.preferred-width, 168px);
+    height: 26px;
+    opacity: root.enabled ? 1.0 : 0.5;
+    lbl := Text {
+        x: 0px;
+        text: root.text;
+        color: Pal.text;
+        font-size: 12px;
+        vertical-alignment: center;
+    }
+}
+
+// everything Rust puts on the body and hears from it
+export global PhoneUi {
+    // a phone page is the page shown: the body is drawn and its footer is the
+    // window's
+    in property <bool> shown;
+    // false until the first `read` has answered: every control disabled
+    in property <bool> idle;
+    in property <bool> job-free: true;
+    in property <bool> find-on: true;
+    in property <string> find-label: "Find devices";
+    in property <bool> say-panel-on;
+    in property <bool> times-on;
+    in property <bool> usage-at-on;
+    // how many threshold boxes the row shows (1 to 3), and the text of the
+    // 2nd and 3rd; the first is `usage-at-text`
+    in property <int> usage-at-n: 1;
+    in property <bool> task-min-on;
+    in property <bool> save-on;
+    in property <bool> bar-shown;
+    // the tab shown (an index into model::Tab::ALL)
+    in property <int> tab;
+    // Retry: shown after a first read that failed, off while one runs
+    in property <bool> retry-on;
+    in property <bool> retry-enabled;
+
+    in-out property <string> key-text;
+    in-out property <string> quiet-text;
+    in-out property <string> topic-text;
+    in-out property <string> server-text;
+    in-out property <string> token-text;
+    in-out property <string> command-text;
+    in-out property <string> tunnel-text;
+    in-out property <string> relay-text;
+    in-out property <string> usage-at-text;
+    in-out property <string> usage-at-text-2;
+    in-out property <string> usage-at-text-3;
+    in-out property <string> task-min-text;
+    in-out property <string> from-text;
+    in-out property <string> to-text;
+    in property <string> key-ghost;
+    in property <string> topic-ghost;
+    in property <string> token-ghost;
+    in property <string> server-ghost;
+
+    in property <bool> present;
+    in property <bool> command-links;
+    in property <bool> reply;
+    in property <bool> trust-join;
+    in property <bool> listen;
+    in property <bool> usage;
+    in property <bool> tasks;
+    in property <bool> quiet-hours;
+
+    in property <[DdRow]> devices;
+    in property <[DdRow]> say;
+    in property <[DdRow]> may;
+    in property <[DdRow]> events;
+    in property <[DdRow]> urgent;
+    in property <[DdRow]> also;
+    in property <[Cd]> cands;
+    // each list's closed box
+    in property <Dd> devices-dd;
+    in property <Dd> say-dd;
+    in property <Dd> may-dd;
+    in property <Dd> events-dd;
+    in property <Dd> urgent-dd;
+    in property <Dd> also-dd;
+    // the two merged lists' tooltips
+    in property <string> may-tip;
+    in property <string> also-tip;
+
+    in property <Nt> device-note;
+    in property <Nt> test-note;
+    in property <Nt> say-note;
+    in property <Nt> reply-status;
+    in property <Nt> pair-note;
+    in property <Nt> server-note;
+    in property <Nt> relay-note;
+    in property <Nt> status;
+    in property <string> permit-hint;
+    in property <string> cand-hint;
+
+    // 7.2: Forget phone and Cancel pairing are shown by the state; the
+    // ask is the one line under the row
+    in property <bool> forget-on;
+    in property <bool> cancel-on;
+    in property <bool> forget-ask;
+    // 7.1: the code, its logical side and the two lines under it; `qr-info`
+    // is all the readback gives of it (10.3)
+    in property <bool> qr-shown;
+    in property <image> qr-img;
+    in property <length> qr-side;
+    in property <string> qr-info;
+    in property <string> qr-line1;
+    in property <string> qr-line2;
+    // 7.3: the countdown (dim), or after `until` the expiry line (warn)
+    in property <Nt> count-note;
+    // 7.4: the warn line after PairNote's words
+    in property <Nt> listener-note;
+
+    callback text-edited(string, string);
+    callback flag(string, bool);
+    callback list-tick(string, int, bool);
+    callback press(string);
+    callback key-box-enter();
+
+    // BarSave takes the keys when the bar is shown (B3): the bar's button
+    // is made after this is set, so it asks on its making
+    // a count, not a flag: Close asked again with the bar already shown
+    // must take the keys again
+    in property <int> bar-focus;
+}
+
+export component PhoneBody inherits Rectangle {
+    // the height of the window the body sits in: a list with no room under
+    // its box opens above it by this
+    in property <length> win-h;
+    // whether a list is open (the dropdowns' own state, for the tests)
+    out property <bool> list-open: dd-devices.is-open || dd-say.is-open || dd-may.is-open || dd-events.is-open || dd-urgent.is-open || dd-also.is-open;
+
+    // opens a list's dropdown by its list name and gives it the keys: what
+    // a test does in place of a click
+    public function open-drop(list: string) {
+        if (list == "devices") { dd-devices.open(); }
+        if (list == "say") { dd-say.open(); }
+        if (list == "may") { dd-may.open(); }
+        if (list == "events") { dd-events.open(); }
+        if (list == "urgent") { dd-urgent.open(); }
+        if (list == "also") { dd-also.open(); }
+    }
+
+    // what Effect::Focus asks of a box or a panel by the C-row's id; the
+    // window takes the rest
+    public function focus-id(id: string) {
+        if (id == "KeyBox") { key-box.take-keys(); }
+        else if (id == "DevicePanel") { dd-devices.take-keys(); }
+        else if (id == "EventsPanel") { dd-events.take-keys(); }
+        FocusAsk.want = id;
+        FocusAsk.n += 1;
+    }
+
+    // the tallest tab's body: the height that shows every tab whole
+    out property <length> body-h: 10px + max(max(tab-connections.preferred-height, tab-replies.preferred-height), tab-alerts.preferred-height) + 16px;
+    // the shown tab's: what the window scrolls
+    property <length> shown-h: 10px + (PhoneUi.tab == 0 ? tab-connections.preferred-height : PhoneUi.tab == 1 ? tab-replies.preferred-height : tab-alerts.preferred-height) + 16px;
+    property <int> tab: PhoneUi.tab;
+    // a tab is shown from its top
+    changed tab => { fl.content-y = 0px; }
+
+    VerticalLayout {
+            Rectangle {
+                vertical-stretch: 1;
+                fl := Flickable {
+                    content-height: root.shown-h;
+                    // the three tabs lie one on the other and one shows; a
+                    // tab not shown is not drawn, takes no click and is no
+                    // stop of the Tab key
+                    Rectangle {
+                        // at the top: taller than what scrolls, it would be
+                        // centred over it
+                        y: 0px;
+                        width: parent.width;
+                        height: root.body-h;
+
+                        // CONNECTIONS: the services you connect once, a block
+                        // each, their captions in one column so the boxes
+                        // start at one edge
+                        Rectangle {
+                            visible: PhoneUi.tab == 0;
+                            tab-connections := VerticalLayout {
+                                x: 18px;
+                                y: 10px;
+                                width: min(parent.width, 600px) - 36px;
+                                alignment: start;
+
+                                Head { text: "Join"; }
+                                HorizontalLayout {
+                                    padding-top: 4px;
+                                    spacing: 8px;
+                                    Beside { text: "API key"; }
+                                    key-box := Field {
+                                        horizontal-stretch: 1;
+                                        secret: true;
+                                        box-id: "KeyBox";
+                                        tip: "Enter finds your devices";
+                                        text <=> PhoneUi.key-text;
+                                        ghost: PhoneUi.key-ghost;
+                                        enabled: PhoneUi.idle;
+                                        edited(t) => { PhoneUi.text-edited("KeyBox", t); }
+                                        accepted => { PhoneUi.key-box-enter(); }
+                                    }
+                                }
+                                HorizontalLayout {
+                                    padding-left: 176px;
+                                    padding-top: 3px;
+                                    alignment: start;
+                                    Text { text: "From "; color: Pal.dim; font-size: 11.5px; }
+                                    Link {
+                                        text: "joinjoaomgcd.appspot.com";
+                                        tip: "https://joinjoaomgcd.appspot.com";
+                                        open => { PhoneUi.press("Link"); }
+                                    }
+                                    Text { text: " (Join API)."; color: Pal.dim; font-size: 11.5px; }
+                                }
+                                // Devices: its label, its list (up to 5 devices or
+                                // one group) and the Find button on one line
+                                HorizontalLayout {
+                                    padding-top: 5px;
+                                    spacing: 8px;
+                                    Beside { text: "Devices"; enabled: PhoneUi.devices-dd.enabled; }
+                                    VerticalLayout {
+                                        horizontal-stretch: 1;
+                                        alignment: center;
+                                        dd-devices := Pick {
+                                            // a list with no room under its box opens above it
+                                            win-h: root.win-h;
+                                            tip: "Up to 5 devices, or one group";
+                                            rows: PhoneUi.devices;
+                                            summary: PhoneUi.devices-dd.summary;
+                                            enabled: PhoneUi.devices-dd.enabled;
+                                            chosen(i, on) => { PhoneUi.list-tick("devices", i, on); }
+                                        }
+                                    }
+                                    Button {
+                                        label: PhoneUi.find-label;
+                                        icon: Icons.search;
+                                        // an icon shows no label: the tip says
+                                        // it, its other states included
+                                        tip: PhoneUi.find-label == "Find devices" ? "Find devices: ask Join which devices this key has" : PhoneUi.find-label;
+                                        enabled: PhoneUi.idle && PhoneUi.find-on;
+                                        clicked => { PhoneUi.press("Find"); }
+                                    }
+                                    // Send test shares the Devices line: it is
+                                    // about the same Join key and device
+                                    Button {
+                                        label: "Send test";
+                                        icon: Icons.send;
+                                        tip: "Send test: saves first, then sends a test alert";
+                                        enabled: PhoneUi.idle && PhoneUi.job-free;
+                                        clicked => { PhoneUi.press("Test"); }
+                                    }
+                                }
+                                HorizontalLayout {
+                                    padding-left: 176px;
+                                    Note { text: PhoneUi.device-note.text; tone: PhoneUi.device-note.tone; }
+                                }
+                                HorizontalLayout {
+                                    padding-left: 176px;
+                                    Note {
+                                        horizontal-stretch: 1;
+                                        text: PhoneUi.test-note.text;
+                                        tone: PhoneUi.test-note.tone;
+                                    }
+                                }
+
+                                Head { before: 8px; text: "ntfy"; }
+                                HorizontalLayout {
+                                    padding-top: 4px;
+                                    spacing: 8px;
+                                    Beside { text: "Topic"; }
+                                    Field {
+                                        horizontal-stretch: 1;
+                                        secret: true;
+                                        box-id: "NtfyTopicBox";
+                                        tip: "Alerts through ntfy as well. Anyone with the topic reads them: make it long.";
+                                        text <=> PhoneUi.topic-text;
+                                        ghost: PhoneUi.topic-ghost;
+                                        enabled: PhoneUi.idle;
+                                        edited(t) => { PhoneUi.text-edited("NtfyTopicBox", t); }
+                                    }
+                                }
+                                HorizontalLayout {
+                                    padding-top: 5px;
+                                    spacing: 8px;
+                                    Beside { text: "Server"; }
+                                    Field {
+                                        horizontal-stretch: 1;
+                                        box-id: "NtfyServerBox";
+                                        tip: "Blank for ntfy.sh. https only.";
+                                        text <=> PhoneUi.server-text;
+                                        ghost: PhoneUi.server-ghost;
+                                        enabled: PhoneUi.idle;
+                                        edited(t) => { PhoneUi.text-edited("NtfyServerBox", t); }
+                                    }
+                                }
+                                HorizontalLayout {
+                                    padding-left: 176px;
+                                    padding-top: 0px;
+                                    Note { text: PhoneUi.server-note.text; tone: PhoneUi.server-note.tone; }
+                                }
+                                HorizontalLayout {
+                                    padding-top: 5px;
+                                    spacing: 8px;
+                                    Beside { text: "Token"; }
+                                    Field {
+                                        horizontal-stretch: 1;
+                                        secret: true;
+                                        box-id: "NtfyTokenBox";
+                                        tip: "Only for a server that asks for one";
+                                        text <=> PhoneUi.token-text;
+                                        ghost: PhoneUi.token-ghost;
+                                        enabled: PhoneUi.idle;
+                                        edited(t) => { PhoneUi.text-edited("NtfyTokenBox", t); }
+                                    }
+                                }
+
+                                Head { before: 8px; text: "Cloudflare relay"; }
+                                HorizontalLayout {
+                                    padding-top: 4px;
+                                    spacing: 8px;
+                                    Beside { text: "Worker"; }
+                                    // a workers.dev address is ~45 characters
+                                    Field {
+                                        horizontal-stretch: 1;
+                                        box-id: "RelayBox";
+                                        tip: "Your Cloudflare Worker's https address, https://chatq-relay.<you>.workers.dev (README, 'A relay for the phone's sends'). ntfy.sh refuses sends from the phone's page, so the page sends through this. Empty: straight to ntfy.sh. A change reaches the phone when you pair it again.";
+                                        text <=> PhoneUi.relay-text;
+                                        ghost: "none - straight to ntfy.sh";
+                                        enabled: PhoneUi.idle;
+                                        edited(t) => { PhoneUi.text-edited("RelayBox", t); }
+                                    }
+                                }
+                                HorizontalLayout {
+                                    padding-left: 176px;
+                                    Note { text: PhoneUi.relay-note.text; tone: PhoneUi.relay-note.tone; }
+                                }
+
+                                Head { before: 8px; text: "Command"; hint: "PowerShell, every alert"; }
+                                HorizontalLayout {
+                                    padding-top: 4px;
+                                    spacing: 8px;
+                                    Beside { text: "Command"; }
+                                    Field {
+                                        horizontal-stretch: 1;
+                                        box-id: "CommandBox";
+                                        tip: "Runs as -EncodedCommand with the alert in $env:CHATQ_EVENT, CHATQ_TITLE, CHATQ_TEXT, CHATQ_PRIORITY, CHATQ_JOB, CHATQ_PRESENT";
+                                        text <=> PhoneUi.command-text;
+                                        enabled: PhoneUi.idle;
+                                        edited(t) => { PhoneUi.text-edited("CommandBox", t); }
+                                    }
+                                }
+                                HorizontalLayout {
+                                    padding-left: 176px;
+                                    padding-top: 2px;
+                                    Tick {
+                                        label: "Give it the reply link too";
+                                        tip: "In $env:CHATQ_LINK. For a Pushover or Telegram command, with neither Join nor ntfy over https: it gets the link on an alert that reaches the phone, runs without one at the PC, and can carry the pairing. The link goes wherever your command sends it.";
+                                        on: PhoneUi.command-links;
+                                        enabled: PhoneUi.idle;
+                                        toggled(on) => { PhoneUi.flag("CommandLinks", on); }
+                                    }
+                                }
+                            }
+                        }
+
+                        // REPLIES: whether the phone answers and who it is,
+                        // what it may do, and how it opens a chat here
+                        Rectangle {
+                            visible: PhoneUi.tab == 1;
+                            tab-replies := VerticalLayout {
+                                x: 18px;
+                                y: 10px;
+                                width: min(parent.width, 600px) - 36px;
+                                alignment: start;
+
+                                Tick {
+                                    label: "Reply from the phone";
+                                    tip: "Tap an alert, type the next prompt: it comes back encrypted through ntfy.sh. Needs a paired phone.";
+                                    on: PhoneUi.reply;
+                                    enabled: PhoneUi.idle;
+                                    toggled(on) => { PhoneUi.flag("Reply", on); }
+                                }
+
+                                // the pairing row: where it stands, and the
+                                // buttons that change it
+                                HorizontalLayout {
+                                    padding-top: 8px;
+                                    spacing: 10px;
+                                    Note {
+                                        horizontal-stretch: 1;
+                                        keep: true;
+                                        size: 12px;
+                                        text: PhoneUi.reply-status.text;
+                                        tone: PhoneUi.reply-status.tone;
+                                    }
+                                    HorizontalLayout {
+                                        spacing: 6px;
+                                        VerticalLayout {
+                                            alignment: center;
+                                            Button {
+                                                label: "Pair phone";
+                                                // a chain link joins the phone to this PC
+                                                icon: Icons.pair;
+                                                icon-scale: 1.7;
+                                                tip: "Saves, then sends the phone a pairing alert: tap it within 15 min, then confirm its code here. The phone's pairing with this PC is replaced; its pairings with other PCs stay.";
+                                                enabled: PhoneUi.idle && PhoneUi.job-free;
+                                                clicked => { PhoneUi.press("Pair"); }
+                                            }
+                                        }
+                                        VerticalLayout {
+                                            alignment: center;
+                                            Button {
+                                                label: "QR code";
+                                                icon: Icons.qr;
+                                                icon-scale: 1.7;
+                                                tip: "Saves, then shows a code for the phone's camera: scan it within 15 min, then confirm its code here. The phone's pairing with this PC is replaced; its pairings with other PCs stay.";
+                                                enabled: PhoneUi.idle && PhoneUi.job-free;
+                                                clicked => { PhoneUi.press("Qr"); }
+                                            }
+                                        }
+                                        if PhoneUi.forget-on : VerticalLayout {
+                                            alignment: center;
+                                            Button {
+                                                label: "Forget phone";
+                                                // a bin removes something, and asks first
+                                                icon: Icons.bin;
+                                                icon-scale: 1.7;
+                                                tip: "This PC stops taking replies from the phone until it pairs again. Its pairings with other PCs stay.";
+                                                enabled: PhoneUi.idle && PhoneUi.job-free;
+                                                clicked => { PhoneUi.press("Forget"); }
+                                            }
+                                        }
+                                        if PhoneUi.cancel-on : VerticalLayout {
+                                            alignment: center;
+                                            Button {
+                                                label: "Cancel pairing";
+                                                // an x stops something, and asks nothing
+                                                icon: Icons.close;
+                                                icon-w: 9;
+                                                icon-h: 9;
+                                                tip: "The pairing alert or QR code stops working now. No phone is paired until you pair again.";
+                                                enabled: PhoneUi.idle && PhoneUi.job-free;
+                                                clicked => { PhoneUi.press("Cancel"); }
+                                            }
+                                        }
+                                    }
+                                }
+                                // 7.2: Forget asks first, in one line (Esc keeps)
+                                if PhoneUi.forget-ask : VerticalLayout {
+                                    padding-top: 6px;
+                                    spacing: 6px;
+                                    Note {
+                                        fixed: true;
+                                        keep: true;
+                                        tone: "text";
+                                        text: "Forget this phone? Alerts it has stop opening the reply page.";
+                                    }
+                                    HorizontalLayout {
+                                        spacing: 8px;
+                                        alignment: start;
+                                        Button {
+                                            label: "Forget";
+                                            primary: true;
+                                            clicked => { PhoneUi.press("ForgetYes"); }
+                                        }
+                                        Button {
+                                            label: "Keep";
+                                            clicked => { PhoneUi.press("ForgetKeep"); }
+                                        }
+                                    }
+                                }
+                                // 7.1: the code under the Pair row, at whole device pixels
+                                // the two lines stand beside the code, not under it,
+                                // so the code costs the tab its side and no more
+                                if PhoneUi.qr-shown : HorizontalLayout {
+                                    padding-top: 10px;
+                                    spacing: 12px;
+                                    Image {
+                                        source: PhoneUi.qr-img;
+                                        width: PhoneUi.qr-side;
+                                        height: PhoneUi.qr-side;
+                                        image-rendering: pixelated;
+                                    }
+                                    VerticalLayout {
+                                        horizontal-stretch: 1;
+                                        alignment: center;
+                                        spacing: 6px;
+                                        Note { fixed: true; keep: true; tone: "ok"; text: PhoneUi.qr-line1; }
+                                        Note { fixed: true; keep: true; tone: "dim"; text: PhoneUi.qr-line2; }
+                                    }
+                                }
+                                // 7.3: the countdown, or the expiry line in its place
+                                if PhoneUi.count-note.text != "" : HorizontalLayout {
+                                    padding-top: 4px;
+                                    Note {
+                                        horizontal-stretch: 1;
+                                        fixed: true;
+                                        text: PhoneUi.count-note.text;
+                                        tone: PhoneUi.count-note.tone;
+                                    }
+                                }
+                                if PhoneUi.cands.length > 0 : VerticalLayout {
+                                    padding-top: 10px;
+                                    Across { background: Pal.line; }
+                                    VerticalLayout {
+                                        padding-top: 8px;
+                                        padding-bottom: 6px;
+                                        Note { fixed: true; text: PhoneUi.cand-hint; }
+                                    }
+                                    for c in PhoneUi.cands : HorizontalLayout {
+                                        height: 30px;
+                                        spacing: 10px;
+                                        Text {
+                                            width: 72px;
+                                            text: c.code;
+                                            font-size: 17px;
+                                            font-weight: 600;
+                                            font-family: "Consolas";
+                                            color: Pal.text;
+                                            vertical-alignment: center;
+                                        }
+                                        Tipped {
+                                            horizontal-stretch: 1;
+                                            tip: c.tip;
+                                            Text {
+                                                width: parent.width;
+                                                text: c.label;
+                                                color: Pal.text;
+                                                font-size: 12px;
+                                                horizontal-alignment: left;
+                                                vertical-alignment: center;
+                                                overflow: elide;
+                                            }
+                                        }
+                                        Text {
+                                            text: c.time;
+                                            color: Pal.dim;
+                                            font-size: 11.5px;
+                                            vertical-alignment: center;
+                                        }
+                                        VerticalLayout {
+                                            alignment: center;
+                                            Button {
+                                                label: "Confirm";
+                                                tip: c.confirm-tip;
+                                                enabled: PhoneUi.idle && PhoneUi.job-free;
+                                                clicked => { PhoneUi.press("Confirm:" + c.id); }
+                                            }
+                                        }
+                                    }
+                                }
+                                VerticalLayout {
+                                    padding-top: 4px;
+                                    Note {
+                                        horizontal-stretch: 1;
+                                        text: PhoneUi.pair-note.text;
+                                        tone: PhoneUi.pair-note.tone;
+                                    }
+                                    if PhoneUi.listener-note.text != "" : Note {
+                                        horizontal-stretch: 1;
+                                        text: PhoneUi.listener-note.text;
+                                        tone: PhoneUi.listener-note.tone;
+                                    }
+                                }
+                                HorizontalLayout {
+                                    padding-top: 12px;
+                                    spacing: 8px;
+                                    Beside { text: "Phone may"; enabled: PhoneUi.may-dd.enabled; }
+                                    VerticalLayout {
+                                        horizontal-stretch: 1;
+                                        alignment: center;
+                                        dd-may := Pick {
+                                            // a list with no room under its box opens above it
+                                            win-h: root.win-h;
+                                            tip: PhoneUi.may-tip;
+                                            // in a small window the box is too narrow
+                                            // for these rows: the list then starts
+                                            // left of it, by what they lack
+                                            list-left: max(0px, 290px - self.width);
+                                            rows: PhoneUi.may;
+                                            summary: PhoneUi.may-dd.summary;
+                                            enabled: PhoneUi.may-dd.enabled;
+                                            chosen(i, on) => { PhoneUi.list-tick("may", i, on); }
+                                        }
+                                    }
+                                }
+                                VerticalLayout {
+                                    padding-top: 8px;
+                                    Tick {
+                                        label: "Pair at once when only Join carries the pairing alert";
+                                        tip: "Off: the phone shows a code you confirm here. On: if Join alone carried the pairing alert, the first phone to answer is paired - you trust Join's servers, which log every push, with control of this PC. Never when ntfy or your command carried it too.";
+                                        on: PhoneUi.trust-join;
+                                        enabled: PhoneUi.idle;
+                                        toggled(on) => { PhoneUi.flag("TrustJoin", on); }
+                                    }
+                                    Tick {
+                                        label: "Listen all the time";
+                                        tip: "For the phone board and new chats: without it the PC reads the phone only while an alert is out. A hidden PowerShell asks ntfy.sh every 20 s.";
+                                        on: PhoneUi.listen;
+                                        enabled: PhoneUi.idle;
+                                        toggled(on) => { PhoneUi.flag("Listen", on); }
+                                    }
+                                }
+                                HorizontalLayout {
+                                    padding-top: 6px;
+                                    spacing: 8px;
+                                    Beside { text: "Open in VS Code via tunnel"; }
+                                    Field {
+                                        horizontal-stretch: 1;
+                                        box-id: "TunnelBox";
+                                        ghost: "none - no link";
+                                        tip: "The name code tunnel gave this PC. The phone's board then has Open in VS Code, to vscode.dev/tunnel/<name>. chatq does not start the tunnel. Empty for no link.";
+                                        text <=> PhoneUi.tunnel-text;
+                                        enabled: PhoneUi.idle;
+                                        edited(t) => { PhoneUi.text-edited("TunnelBox", t); }
+                                    }
+                                }
+                            }
+                        }
+
+                        // ALERTS: which alerts go to the phone, and when
+                        Rectangle {
+                            visible: PhoneUi.tab == 2;
+                            tab-alerts := VerticalLayout {
+                                x: 18px;
+                                y: 10px;
+                                width: min(parent.width, 600px) - 36px;
+                                alignment: start;
+
+                                HorizontalLayout {
+                                    spacing: 8px;
+                                    Beside { text: "Alert on"; enabled: PhoneUi.events-dd.enabled; }
+                                    VerticalLayout {
+                                        horizontal-stretch: 1;
+                                        alignment: center;
+                                        dd-events := Pick {
+                                            // a list with no room under its box opens above it
+                                            win-h: root.win-h;
+                                            tip: "Which alerts go to the phone - the others only reach the toast and your command";
+                                            rows: PhoneUi.events;
+                                            summary: PhoneUi.events-dd.summary;
+                                            enabled: PhoneUi.events-dd.enabled;
+                                            chosen(i, on) => { PhoneUi.list-tick("events", i, on); }
+                                        }
+                                    }
+                                }
+                                HorizontalLayout {
+                                    padding-top: 8px;
+                                    spacing: 8px;
+                                    Beside {
+                                        enabled: PhoneUi.say-dd.enabled;
+                                        text: "Read aloud";
+                                        tip: "Join speaks these alerts on the phone - through its speaker if no headphones are in";
+                                    }
+                                    VerticalLayout {
+                                        horizontal-stretch: 1;
+                                        alignment: center;
+                                        dd-say := Pick {
+                                            // a list with no room under its box opens above it
+                                            win-h: root.win-h;
+                                            rows: PhoneUi.say;
+                                            summary: PhoneUi.say-dd.summary;
+                                            enabled: PhoneUi.say-dd.enabled;
+                                            chosen(i, on) => { PhoneUi.list-tick("say", i, on); }
+                                        }
+                                    }
+                                }
+                                HorizontalLayout {
+                                    padding-left: 176px;
+                                    Note { text: PhoneUi.say-note.text; tone: PhoneUi.say-note.tone; }
+                                }
+                                HorizontalLayout {
+                                    padding-top: 8px;
+                                    padding-bottom: 4px;
+                                    spacing: 8px;
+                                    alignment: start;
+                                    Beside { text: "Quiet while I use this PC for"; }
+                                    Field {
+                                        width: 46px;
+                                        box-id: "QuietBox";
+                                        centered: true;
+                                        tip: "Keyboard or mouse used this recently means you are here: the phone stays quiet. 0 always sends.";
+                                        text <=> PhoneUi.quiet-text;
+                                        enabled: PhoneUi.idle;
+                                        edited(t) => { PhoneUi.text-edited("QuietBox", t); }
+                                    }
+                                    Text {
+                                        text: "min";
+                                        color: Pal.text;
+                                        font-size: 12px;
+                                        vertical-alignment: center;
+                                    }
+                                }
+                                Tick {
+                                    label: "Send even while I use this PC";
+                                    tip: "Sends to the phone at the PC too, as soon as it happens. A window still reloads only once you are away.";
+                                    on: PhoneUi.present;
+                                    enabled: PhoneUi.idle;
+                                    toggled(on) => { PhoneUi.flag("Present", on); }
+                                }
+                                HorizontalLayout {
+                                    padding-top: 4px;
+                                    padding-bottom: 4px;
+                                    spacing: 8px;
+                                    alignment: start;
+                                    Tick {
+                                        // the captions' column, so the boxes start at one edge
+                                        width: 168px;
+                                        label: "Quiet hours";
+                                        tip: "Phone alerts wait until the end, then come as one summary; the toast and your command still run";
+                                        on: PhoneUi.quiet-hours;
+                                        enabled: PhoneUi.idle;
+                                        toggled(on) => { PhoneUi.flag("QuietHours", on); }
+                                    }
+                                    Field {
+                                        width: 54px;
+                                        centered: true;
+                                        box-id: "QuietFromBox";
+                                        tip: "From, 24-hour, this PC's clock: 00:00";
+                                        text <=> PhoneUi.from-text;
+                                        enabled: PhoneUi.idle && PhoneUi.times-on;
+                                        edited(t) => { PhoneUi.text-edited("QuietFromBox", t); }
+                                    }
+                                    Text {
+                                        text: "to";
+                                        color: Pal.text;
+                                        font-size: 12px;
+                                        vertical-alignment: center;
+                                    }
+                                    Field {
+                                        width: 54px;
+                                        centered: true;
+                                        box-id: "QuietToBox";
+                                        tip: "To, 24-hour, this PC's clock: 07:00";
+                                        text <=> PhoneUi.to-text;
+                                        enabled: PhoneUi.idle && PhoneUi.times-on;
+                                        edited(t) => { PhoneUi.text-edited("QuietToBox", t); }
+                                    }
+                                }
+                                HorizontalLayout {
+                                    padding-bottom: 6px;
+                                    spacing: 8px;
+                                    Beside { text: "Still send in quiet hours"; enabled: PhoneUi.urgent-dd.enabled; }
+                                    VerticalLayout {
+                                        horizontal-stretch: 1;
+                                        alignment: center;
+                                        dd-urgent := Pick {
+                                            // a list with no room under its box opens above it
+                                            win-h: root.win-h;
+                                            rows: PhoneUi.urgent;
+                                            summary: PhoneUi.urgent-dd.summary;
+                                            enabled: PhoneUi.urgent-dd.enabled;
+                                            chosen(i, on) => { PhoneUi.list-tick("urgent", i, on); }
+                                        }
+                                    }
+                                }
+                                HorizontalLayout {
+                                    padding-top: 4px;
+                                    padding-bottom: 4px;
+                                    spacing: 8px;
+                                    alignment: start;
+                                    Tick {
+                                        width: 168px;
+                                        label: "Usage at";
+                                        tip: "A heads-up when a 5-hour or weekly window (Claude, Codex, Antigravity) reaches one of these - needs the overlay";
+                                        on: PhoneUi.usage;
+                                        enabled: PhoneUi.idle;
+                                        toggled(on) => { PhoneUi.flag("Usage", on); }
+                                    }
+                                    HorizontalLayout {
+                                        spacing: 2px;
+                                        Field {
+                                            width: 36px;
+                                            centered: true;
+                                            box-id: "UsageAtBox";
+                                            tip: "A whole percent, 1 to 99";
+                                            text <=> PhoneUi.usage-at-text;
+                                            enabled: PhoneUi.idle && PhoneUi.usage-at-on;
+                                            edited(t) => { PhoneUi.text-edited("UsageAtBox", t); }
+                                        }
+                                        if PhoneUi.usage-at-n >= 2 : Button {
+                                            label: "Remove";
+                                            icon: Icons.close;
+                                            icon-w: 9;
+                                            icon-h: 9;
+                                            tip: "Remove this threshold";
+                                            enabled: PhoneUi.idle && PhoneUi.usage-at-on;
+                                            clicked => { PhoneUi.press("UsageDrop1"); }
+                                        }
+                                    }
+                                    if PhoneUi.usage-at-n >= 2 : HorizontalLayout {
+                                        spacing: 2px;
+                                        Field {
+                                            width: 36px;
+                                            centered: true;
+                                            box-id: "UsageAt2Box";
+                                            tip: "A whole percent, 1 to 99";
+                                            text <=> PhoneUi.usage-at-text-2;
+                                            enabled: PhoneUi.idle && PhoneUi.usage-at-on;
+                                            edited(t) => { PhoneUi.text-edited("UsageAt2Box", t); }
+                                        }
+                                        Button {
+                                            label: "Remove";
+                                            icon: Icons.close;
+                                            icon-w: 9;
+                                            icon-h: 9;
+                                            tip: "Remove this threshold";
+                                            enabled: PhoneUi.idle && PhoneUi.usage-at-on;
+                                            clicked => { PhoneUi.press("UsageDrop2"); }
+                                        }
+                                    }
+                                    if PhoneUi.usage-at-n >= 3 : HorizontalLayout {
+                                        spacing: 2px;
+                                        Field {
+                                            width: 36px;
+                                            centered: true;
+                                            box-id: "UsageAt3Box";
+                                            tip: "A whole percent, 1 to 99";
+                                            text <=> PhoneUi.usage-at-text-3;
+                                            enabled: PhoneUi.idle && PhoneUi.usage-at-on;
+                                            edited(t) => { PhoneUi.text-edited("UsageAt3Box", t); }
+                                        }
+                                        Button {
+                                            label: "Remove";
+                                            icon: Icons.close;
+                                            icon-w: 9;
+                                            icon-h: 9;
+                                            tip: "Remove this threshold";
+                                            enabled: PhoneUi.idle && PhoneUi.usage-at-on;
+                                            clicked => { PhoneUi.press("UsageDrop3"); }
+                                        }
+                                    }
+                                    // the unit after the boxes, the + after the unit
+                                    Text {
+                                        text: "%";
+                                        color: Pal.text;
+                                        font-size: 12px;
+                                        vertical-alignment: center;
+                                    }
+                                    if PhoneUi.usage-at-n < 3 : Button {
+                                        label: "Add";
+                                        icon: Icons.plus;
+                                        icon-w: 10;
+                                        icon-h: 10;
+                                        tip: "Add a threshold - up to three";
+                                        enabled: PhoneUi.idle && PhoneUi.usage-at-on;
+                                        clicked => { PhoneUi.press("UsageAdd"); }
+                                    }
+                                }
+                                HorizontalLayout {
+                                    padding-top: 4px;
+                                    padding-bottom: 4px;
+                                    spacing: 8px;
+                                    alignment: start;
+                                    Tick {
+                                        width: 168px;
+                                        label: "VS Code tasks over";
+                                        tip: "An alert when a VS Code task ends after running this long: done, or failed with its exit code. A task you stop, and a background one, never alert - needs the overlay";
+                                        on: PhoneUi.tasks;
+                                        enabled: PhoneUi.idle;
+                                        toggled(on) => { PhoneUi.flag("Tasks", on); }
+                                    }
+                                    Field {
+                                        width: 54px;
+                                        centered: true;
+                                        box-id: "TaskMinBox";
+                                        tip: "Seconds, 0 to 86400: a shorter task never alerts";
+                                        text <=> PhoneUi.task-min-text;
+                                        enabled: PhoneUi.idle && PhoneUi.task-min-on;
+                                        edited(t) => { PhoneUi.text-edited("TaskMinBox", t); }
+                                    }
+                                    Text {
+                                        text: "s";
+                                        color: Pal.text;
+                                        font-size: 12px;
+                                        vertical-alignment: center;
+                                    }
+                                }
+                                HorizontalLayout {
+                                    padding-top: 6px;
+                                    spacing: 8px;
+                                    Beside { text: "Also alert on"; enabled: PhoneUi.also-dd.enabled; }
+                                    VerticalLayout {
+                                        horizontal-stretch: 1;
+                                        alignment: center;
+                                        dd-also := Pick {
+                                            // a list with no room under its box opens above it
+                                            win-h: root.win-h;
+                                            tip: PhoneUi.also-tip;
+                                            rows: PhoneUi.also;
+                                            summary: PhoneUi.also-dd.summary;
+                                            enabled: PhoneUi.also-dd.enabled;
+                                            chosen(i, on) => { PhoneUi.list-tick("also", i, on); }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                // where the body is in its length, when it is longer than the window
+                Rectangle {
+                    x: parent.width - 6px;
+                    width: 4px;
+                    border-radius: 2px;
+                    background: Pal.faint;
+                    visible: fl.content-height > fl.height;
+                    height: fl.height * (fl.height / max(fl.content-height, fl.height));
+                    y: -fl.content-y * (fl.height / max(fl.content-height, fl.height));
+                }
+            }
+    }
+}

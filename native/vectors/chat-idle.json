@@ -1,0 +1,2255 @@
+{
+  "about": "Test-ChatIdle (src/chatrm.ps1) over a made project: its index, transcripts, registry and the live list, with Get-ChatLastWritten, Test-ChatWrittenSince and Test-ChatTranscriptBusy under it, the cwd-less registry branch included - true, false or null. Rust: live::chatidle::chat_idle",
+  "cases": [
+    {
+      "name": "idle: the turn ended an hour ago",
+      "input": {
+        "zone": "Korea Standard Time",
+        "now": "2026-12-04T05:00:00.0000000Z",
+        "cwd": "{D}\\p",
+        "seconds": 60,
+        "envHome": "home",
+        "except": null,
+        "files": [
+          {
+            "at": "@",
+            "name": "",
+            "mtime": "2026-12-04T04:00:00.000Z",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-12-04T03:50:00.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\"}",
+              "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"done\"}]},\"timestamp\":\"2026-12-04T04:00:00.000Z\"}"
+            ]
+          }
+        ],
+        "index": [{"at": "@", "name": "", "group": "@"}],
+        "live": [],
+        "registry": []
+      },
+      "expect": {"idle": true}
+    },
+    {
+      "name": "no index: cannot tell",
+      "input": {
+        "zone": "Korea Standard Time",
+        "now": "2026-12-04T05:00:00.0000000Z",
+        "cwd": "{D}\\p",
+        "seconds": 60,
+        "envHome": "home",
+        "except": null,
+        "files": [
+          {
+            "at": "@",
+            "name": "",
+            "mtime": "2026-12-04T04:00:00.000Z",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-12-04T03:50:00.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\"}",
+              "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"done\"}]},\"timestamp\":\"2026-12-04T04:00:00.000Z\"}"
+            ]
+          }
+        ],
+        "index": [],
+        "live": [],
+        "registry": []
+      },
+      "expect": {"idle": null}
+    },
+    {
+      "name": "a session with nothing out",
+      "input": {
+        "zone": "Korea Standard Time",
+        "now": "2026-12-04T05:00:00.0000000Z",
+        "cwd": "{D}\\p",
+        "seconds": 60,
+        "envHome": "home",
+        "except": null,
+        "files": [
+          {
+            "at": "@",
+            "name": "",
+            "mtime": "2026-12-04T04:00:00.000Z",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-12-04T03:50:00.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\"}",
+              "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"done\"}]},\"timestamp\":\"2026-12-04T04:00:00.000Z\"}"
+            ]
+          }
+        ],
+        "index": [{"at": "@", "name": "", "group": "@"}],
+        "live": [
+          {
+            "pid": 4000001,
+            "sid": "aaaaaaaa-1111-4111-8111-000000000001",
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1796353200000
+          }
+        ],
+        "registry": []
+      },
+      "expect": {"idle": true}
+    },
+    {
+      "name": "a busy session",
+      "input": {
+        "zone": "Korea Standard Time",
+        "now": "2026-12-04T05:00:00.0000000Z",
+        "cwd": "{D}\\p",
+        "seconds": 60,
+        "envHome": "home",
+        "except": null,
+        "files": [
+          {
+            "at": "@",
+            "name": "",
+            "mtime": "2026-12-04T04:00:00.000Z",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-12-04T03:50:00.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\"}",
+              "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"done\"}]},\"timestamp\":\"2026-12-04T04:00:00.000Z\"}"
+            ]
+          }
+        ],
+        "index": [{"at": "@", "name": "", "group": "@"}],
+        "live": [
+          {
+            "pid": 4000001,
+            "sid": "aaaaaaaa-1111-4111-8111-000000000001",
+            "status": "busy",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1796353200000
+          }
+        ],
+        "registry": []
+      },
+      "expect": {"idle": false}
+    },
+    {
+      "name": "a waiting session",
+      "input": {
+        "zone": "Korea Standard Time",
+        "now": "2026-12-04T05:00:00.0000000Z",
+        "cwd": "{D}\\p",
+        "seconds": 60,
+        "envHome": "home",
+        "except": null,
+        "files": [
+          {
+            "at": "@",
+            "name": "",
+            "mtime": "2026-12-04T04:00:00.000Z",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-12-04T03:50:00.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\"}",
+              "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"done\"}]},\"timestamp\":\"2026-12-04T04:00:00.000Z\"}"
+            ]
+          }
+        ],
+        "index": [{"at": "@", "name": "", "group": "@"}],
+        "live": [
+          {
+            "pid": 4000001,
+            "sid": "aaaaaaaa-1111-4111-8111-000000000001",
+            "status": "waiting",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1796353200000
+          }
+        ],
+        "registry": []
+      },
+      "expect": {"idle": false}
+    },
+    {
+      "name": "a busy session, its id in another case",
+      "input": {
+        "zone": "Korea Standard Time",
+        "now": "2026-12-04T05:00:00.0000000Z",
+        "cwd": "{D}\\p",
+        "seconds": 60,
+        "envHome": "home",
+        "except": null,
+        "files": [
+          {
+            "at": "@",
+            "name": "",
+            "mtime": "2026-12-04T04:00:00.000Z",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-12-04T03:50:00.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\"}",
+              "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"done\"}]},\"timestamp\":\"2026-12-04T04:00:00.000Z\"}"
+            ]
+          }
+        ],
+        "index": [{"at": "@", "name": "", "group": "@"}],
+        "live": [
+          {
+            "pid": 4000001,
+            "sid": "AAAAAAAA-1111-4111-8111-000000000001",
+            "status": "busy",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1796353200000
+          }
+        ],
+        "registry": []
+      },
+      "expect": {"idle": false}
+    },
+    {
+      "name": "a busy session, its status in another case",
+      "input": {
+        "zone": "Korea Standard Time",
+        "now": "2026-12-04T05:00:00.0000000Z",
+        "cwd": "{D}\\p",
+        "seconds": 60,
+        "envHome": "home",
+        "except": null,
+        "files": [
+          {
+            "at": "@",
+            "name": "",
+            "mtime": "2026-12-04T04:00:00.000Z",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-12-04T03:50:00.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\"}",
+              "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"done\"}]},\"timestamp\":\"2026-12-04T04:00:00.000Z\"}"
+            ]
+          }
+        ],
+        "index": [{"at": "@", "name": "", "group": "@"}],
+        "live": [
+          {
+            "pid": 4000001,
+            "sid": "aaaaaaaa-1111-4111-8111-000000000001",
+            "status": "BUSY",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1796353200000
+          }
+        ],
+        "registry": []
+      },
+      "expect": {"idle": false}
+    },
+    {
+      "name": "busy, its transcript not among the files, its cwd given",
+      "input": {
+        "zone": "Korea Standard Time",
+        "now": "2026-12-04T05:00:00.0000000Z",
+        "cwd": "{D}\\p",
+        "seconds": 60,
+        "envHome": "home",
+        "except": null,
+        "files": [
+          {
+            "at": "@",
+            "name": "",
+            "mtime": "2026-12-04T04:00:00.000Z",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-12-04T03:50:00.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\"}",
+              "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"done\"}]},\"timestamp\":\"2026-12-04T04:00:00.000Z\"}"
+            ]
+          }
+        ],
+        "index": [{"at": "@", "name": "", "group": "@"}],
+        "live": [
+          {
+            "pid": 4000002,
+            "sid": "bbbbbbbb-2222-4222-8222-000000000002",
+            "status": "busy",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1796353200000,
+            "cwd": "{D}\\p"
+          }
+        ],
+        "registry": []
+      },
+      "expect": {"idle": false}
+    },
+    {
+      "name": "busy, its transcript not among the files, its cwd in the registry",
+      "input": {
+        "zone": "Korea Standard Time",
+        "now": "2026-12-04T05:00:00.0000000Z",
+        "cwd": "{D}\\p",
+        "seconds": 60,
+        "envHome": "home",
+        "except": null,
+        "files": [
+          {
+            "at": "@",
+            "name": "",
+            "mtime": "2026-12-04T04:00:00.000Z",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-12-04T03:50:00.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\"}",
+              "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"done\"}]},\"timestamp\":\"2026-12-04T04:00:00.000Z\"}"
+            ]
+          }
+        ],
+        "index": [{"at": "@", "name": "", "group": "@"}],
+        "live": [
+          {
+            "pid": 4000002,
+            "sid": "bbbbbbbb-2222-4222-8222-000000000002",
+            "status": "busy",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1796353200000
+          }
+        ],
+        "registry": [{"pid": 4000010, "sid": "bbbbbbbb-2222-4222-8222-000000000002", "cwd": "{D}\\p"}]
+      },
+      "expect": {"idle": false}
+    },
+    {
+      "name": "busy, its cwd nowhere: cannot tell",
+      "input": {
+        "zone": "Korea Standard Time",
+        "now": "2026-12-04T05:00:00.0000000Z",
+        "cwd": "{D}\\p",
+        "seconds": 60,
+        "envHome": "home",
+        "except": null,
+        "files": [
+          {
+            "at": "@",
+            "name": "",
+            "mtime": "2026-12-04T04:00:00.000Z",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-12-04T03:50:00.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\"}",
+              "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"done\"}]},\"timestamp\":\"2026-12-04T04:00:00.000Z\"}"
+            ]
+          }
+        ],
+        "index": [{"at": "@", "name": "", "group": "@"}],
+        "live": [
+          {
+            "pid": 4000002,
+            "sid": "bbbbbbbb-2222-4222-8222-000000000002",
+            "status": "busy",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1796353200000
+          }
+        ],
+        "registry": []
+      },
+      "expect": {"idle": null}
+    },
+    {
+      "name": "busy, a registry entry that names no cwd: cannot tell",
+      "input": {
+        "zone": "Korea Standard Time",
+        "now": "2026-12-04T05:00:00.0000000Z",
+        "cwd": "{D}\\p",
+        "seconds": 60,
+        "envHome": "home",
+        "except": null,
+        "files": [
+          {
+            "at": "@",
+            "name": "",
+            "mtime": "2026-12-04T04:00:00.000Z",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-12-04T03:50:00.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\"}",
+              "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"done\"}]},\"timestamp\":\"2026-12-04T04:00:00.000Z\"}"
+            ]
+          }
+        ],
+        "index": [{"at": "@", "name": "", "group": "@"}],
+        "live": [
+          {
+            "pid": 4000002,
+            "sid": "bbbbbbbb-2222-4222-8222-000000000002",
+            "status": "busy",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1796353200000
+          }
+        ],
+        "registry": [{"pid": 4000010, "sid": "bbbbbbbb-2222-4222-8222-000000000002"}]
+      },
+      "expect": {"idle": null}
+    },
+    {
+      "name": "waiting, its cwd nowhere: cannot tell",
+      "input": {
+        "zone": "Korea Standard Time",
+        "now": "2026-12-04T05:00:00.0000000Z",
+        "cwd": "{D}\\p",
+        "seconds": 60,
+        "envHome": "home",
+        "except": null,
+        "files": [
+          {
+            "at": "@",
+            "name": "",
+            "mtime": "2026-12-04T04:00:00.000Z",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-12-04T03:50:00.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\"}",
+              "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"done\"}]},\"timestamp\":\"2026-12-04T04:00:00.000Z\"}"
+            ]
+          }
+        ],
+        "index": [{"at": "@", "name": "", "group": "@"}],
+        "live": [
+          {
+            "pid": 4000002,
+            "sid": "bbbbbbbb-2222-4222-8222-000000000002",
+            "status": "waiting",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1796353200000
+          }
+        ],
+        "registry": []
+      },
+      "expect": {"idle": null}
+    },
+    {
+      "name": "busy in another project",
+      "input": {
+        "zone": "Korea Standard Time",
+        "now": "2026-12-04T05:00:00.0000000Z",
+        "cwd": "{D}\\p",
+        "seconds": 60,
+        "envHome": "home",
+        "except": null,
+        "files": [
+          {
+            "at": "@",
+            "name": "",
+            "mtime": "2026-12-04T04:00:00.000Z",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-12-04T03:50:00.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\"}",
+              "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"done\"}]},\"timestamp\":\"2026-12-04T04:00:00.000Z\"}"
+            ]
+          }
+        ],
+        "index": [{"at": "@", "name": "", "group": "@"}],
+        "live": [
+          {
+            "pid": 4000002,
+            "sid": "bbbbbbbb-2222-4222-8222-000000000002",
+            "status": "busy",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1796353200000,
+            "cwd": "{D}\\other"
+          }
+        ],
+        "registry": []
+      },
+      "expect": {"idle": true}
+    },
+    {
+      "name": "busy in this project, its cwd in another case",
+      "input": {
+        "zone": "Korea Standard Time",
+        "now": "2026-12-04T05:00:00.0000000Z",
+        "cwd": "{D}\\p",
+        "seconds": 60,
+        "envHome": "home",
+        "except": null,
+        "files": [
+          {
+            "at": "@",
+            "name": "",
+            "mtime": "2026-12-04T04:00:00.000Z",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-12-04T03:50:00.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\"}",
+              "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"done\"}]},\"timestamp\":\"2026-12-04T04:00:00.000Z\"}"
+            ]
+          }
+        ],
+        "index": [{"at": "@", "name": "", "group": "@"}],
+        "live": [
+          {
+            "pid": 4000002,
+            "sid": "bbbbbbbb-2222-4222-8222-000000000002",
+            "status": "busy",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1796353200000,
+            "cwd": "{D}\\P"
+          }
+        ],
+        "registry": []
+      },
+      "expect": {"idle": false}
+    },
+    {
+      "name": "idle, its cwd nowhere",
+      "input": {
+        "zone": "Korea Standard Time",
+        "now": "2026-12-04T05:00:00.0000000Z",
+        "cwd": "{D}\\p",
+        "seconds": 60,
+        "envHome": "home",
+        "except": null,
+        "files": [
+          {
+            "at": "@",
+            "name": "",
+            "mtime": "2026-12-04T04:00:00.000Z",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-12-04T03:50:00.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\"}",
+              "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"done\"}]},\"timestamp\":\"2026-12-04T04:00:00.000Z\"}"
+            ]
+          }
+        ],
+        "index": [{"at": "@", "name": "", "group": "@"}],
+        "live": [
+          {
+            "pid": 4000002,
+            "sid": "bbbbbbbb-2222-4222-8222-000000000002",
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1796353200000
+          }
+        ],
+        "registry": []
+      },
+      "expect": {"idle": true}
+    },
+    {
+      "name": "idle, its cwd given, no transcript anywhere",
+      "input": {
+        "zone": "Korea Standard Time",
+        "now": "2026-12-04T05:00:00.0000000Z",
+        "cwd": "{D}\\p",
+        "seconds": 60,
+        "envHome": "home",
+        "except": null,
+        "files": [
+          {
+            "at": "@",
+            "name": "",
+            "mtime": "2026-12-04T04:00:00.000Z",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-12-04T03:50:00.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\"}",
+              "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"done\"}]},\"timestamp\":\"2026-12-04T04:00:00.000Z\"}"
+            ]
+          }
+        ],
+        "index": [{"at": "@", "name": "", "group": "@"}],
+        "live": [
+          {
+            "pid": 4000002,
+            "sid": "bbbbbbbb-2222-4222-8222-000000000002",
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1796353200000,
+            "cwd": "{D}\\p"
+          }
+        ],
+        "registry": []
+      },
+      "expect": {"idle": true}
+    },
+    {
+      "name": "idle, found under the Claude home, work out",
+      "input": {
+        "zone": "Korea Standard Time",
+        "now": "2026-12-04T05:00:00.0000000Z",
+        "cwd": "{D}\\p",
+        "seconds": 60,
+        "envHome": "env",
+        "except": null,
+        "files": [
+          {
+            "at": "@",
+            "name": "",
+            "mtime": "2026-12-04T04:00:00.000Z",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-12-04T03:50:00.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\"}",
+              "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"done\"}]},\"timestamp\":\"2026-12-04T04:00:00.000Z\"}"
+            ]
+          },
+          {
+            "at": "c@",
+            "name": "bbbbbbbb-2222-4222-8222-000000000002.jsonl",
+            "mtime": "2026-12-04T04:30:00.000Z",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-12-04T03:50:00.000Z\",\"sessionId\":\"bbbbbbbb-2222-4222-8222-000000000002\"}",
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-12-04T04:20:00.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\",\"entrypoint\":\"claude-vscode\"}",
+              "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"done\"}]},\"timestamp\":\"2026-12-04T04:30:00.000Z\"}"
+            ]
+          }
+        ],
+        "index": [{"at": "@", "name": "", "group": "@"}],
+        "live": [
+          {
+            "pid": 4000002,
+            "sid": "bbbbbbbb-2222-4222-8222-000000000002",
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1796353200000,
+            "cwd": "{D}\\p"
+          }
+        ],
+        "registry": []
+      },
+      "expect": {"idle": false}
+    },
+    {
+      "name": "idle, found under the Claude home, its cwd in the registry",
+      "input": {
+        "zone": "Korea Standard Time",
+        "now": "2026-12-04T05:00:00.0000000Z",
+        "cwd": "{D}\\p",
+        "seconds": 60,
+        "envHome": "env",
+        "except": null,
+        "files": [
+          {
+            "at": "@",
+            "name": "",
+            "mtime": "2026-12-04T04:00:00.000Z",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-12-04T03:50:00.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\"}",
+              "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"done\"}]},\"timestamp\":\"2026-12-04T04:00:00.000Z\"}"
+            ]
+          },
+          {
+            "at": "c@",
+            "name": "bbbbbbbb-2222-4222-8222-000000000002.jsonl",
+            "mtime": "2026-12-04T04:30:00.000Z",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-12-04T03:50:00.000Z\",\"sessionId\":\"bbbbbbbb-2222-4222-8222-000000000002\"}",
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-12-04T04:20:00.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\",\"entrypoint\":\"claude-vscode\"}",
+              "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"done\"}]},\"timestamp\":\"2026-12-04T04:30:00.000Z\"}"
+            ]
+          }
+        ],
+        "index": [{"at": "@", "name": "", "group": "@"}],
+        "live": [
+          {
+            "pid": 4000002,
+            "sid": "bbbbbbbb-2222-4222-8222-000000000002",
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1796353200000
+          }
+        ],
+        "registry": [{"pid": 4000010, "sid": "bbbbbbbb-2222-4222-8222-000000000002", "cwd": "{D}\\p"}]
+      },
+      "expect": {"idle": false}
+    },
+    {
+      "name": "idle, found under the Claude home, the work reported back",
+      "input": {
+        "zone": "Korea Standard Time",
+        "now": "2026-12-04T05:00:00.0000000Z",
+        "cwd": "{D}\\p",
+        "seconds": 60,
+        "envHome": "env",
+        "except": null,
+        "files": [
+          {
+            "at": "@",
+            "name": "",
+            "mtime": "2026-12-04T04:00:00.000Z",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-12-04T03:50:00.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\"}",
+              "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"done\"}]},\"timestamp\":\"2026-12-04T04:00:00.000Z\"}"
+            ]
+          },
+          {
+            "at": "c@",
+            "name": "bbbbbbbb-2222-4222-8222-000000000002.jsonl",
+            "mtime": "2026-12-04T04:30:00.000Z",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-12-04T03:50:00.000Z\",\"sessionId\":\"bbbbbbbb-2222-4222-8222-000000000002\"}",
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-12-04T04:20:00.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\",\"entrypoint\":\"claude-vscode\"}",
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"<task-notification>\\n<task-id>w1</task-id>\\n<status>completed</status>\\n</task-notification>\"},\"timestamp\":\"2026-12-04T04:25:00.000Z\"}",
+              "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"done\"}]},\"timestamp\":\"2026-12-04T04:30:00.000Z\"}"
+            ]
+          }
+        ],
+        "index": [{"at": "@", "name": "", "group": "@"}],
+        "live": [
+          {
+            "pid": 4000002,
+            "sid": "bbbbbbbb-2222-4222-8222-000000000002",
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1796353200000,
+            "cwd": "{D}\\p"
+          }
+        ],
+        "registry": []
+      },
+      "expect": {"idle": true}
+    },
+    {
+      "name": "idle, found in another project folder of the Claude home",
+      "input": {
+        "zone": "Korea Standard Time",
+        "now": "2026-12-04T05:00:00.0000000Z",
+        "cwd": "{D}\\p",
+        "seconds": 60,
+        "envHome": "env",
+        "except": null,
+        "files": [
+          {
+            "at": "@",
+            "name": "",
+            "mtime": "2026-12-04T04:00:00.000Z",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-12-04T03:50:00.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\"}",
+              "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"done\"}]},\"timestamp\":\"2026-12-04T04:00:00.000Z\"}"
+            ]
+          },
+          {
+            "at": "c:zz-other",
+            "name": "bbbbbbbb-2222-4222-8222-000000000002.jsonl",
+            "mtime": "2026-12-04T04:30:00.000Z",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-12-04T03:50:00.000Z\",\"sessionId\":\"bbbbbbbb-2222-4222-8222-000000000002\"}",
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-12-04T04:20:00.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\",\"entrypoint\":\"claude-vscode\"}",
+              "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"done\"}]},\"timestamp\":\"2026-12-04T04:30:00.000Z\"}"
+            ]
+          }
+        ],
+        "index": [{"at": "@", "name": "", "group": "@"}],
+        "live": [
+          {
+            "pid": 4000002,
+            "sid": "bbbbbbbb-2222-4222-8222-000000000002",
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1796353200000,
+            "cwd": "{D}\\p"
+          }
+        ],
+        "registry": []
+      },
+      "expect": {"idle": false}
+    },
+    {
+      "name": "idle, found under the Claude home, untouched since it started",
+      "input": {
+        "zone": "Korea Standard Time",
+        "now": "2026-12-04T05:00:00.0000000Z",
+        "cwd": "{D}\\p",
+        "seconds": 60,
+        "envHome": "env",
+        "except": null,
+        "files": [
+          {
+            "at": "@",
+            "name": "",
+            "mtime": "2026-12-04T04:00:00.000Z",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-12-04T03:50:00.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\"}",
+              "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"done\"}]},\"timestamp\":\"2026-12-04T04:00:00.000Z\"}"
+            ]
+          },
+          {
+            "at": "c@",
+            "name": "bbbbbbbb-2222-4222-8222-000000000002.jsonl",
+            "mtime": "2026-12-04T04:30:00.000Z",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-12-04T03:50:00.000Z\",\"sessionId\":\"bbbbbbbb-2222-4222-8222-000000000002\"}",
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-12-04T04:20:00.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\",\"entrypoint\":\"claude-vscode\"}",
+              "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"done\"}]},\"timestamp\":\"2026-12-04T04:30:00.000Z\"}"
+            ]
+          }
+        ],
+        "index": [{"at": "@", "name": "", "group": "@"}],
+        "live": [
+          {
+            "pid": 4000002,
+            "sid": "bbbbbbbb-2222-4222-8222-000000000002",
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1796359200000,
+            "cwd": "{D}\\p"
+          }
+        ],
+        "registry": []
+      },
+      "expect": {"idle": true}
+    },
+    {
+      "name": "a background workflow out since the start",
+      "input": {
+        "zone": "Korea Standard Time",
+        "now": "2026-12-04T05:00:00.0000000Z",
+        "cwd": "{D}\\p",
+        "seconds": 60,
+        "envHome": "home",
+        "except": null,
+        "files": [
+          {
+            "at": "@",
+            "name": "",
+            "mtime": "2026-12-04T04:30:00.000Z",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-12-04T03:50:00.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\"}",
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-12-04T04:20:00.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\",\"entrypoint\":\"claude-vscode\"}",
+              "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"done\"}]},\"timestamp\":\"2026-12-04T04:30:00.000Z\"}"
+            ]
+          }
+        ],
+        "index": [{"at": "@", "name": "", "group": "@"}],
+        "live": [
+          {
+            "pid": 4000001,
+            "sid": "aaaaaaaa-1111-4111-8111-000000000001",
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1796353200000
+          }
+        ],
+        "registry": []
+      },
+      "expect": {"idle": false}
+    },
+    {
+      "name": "a background agent out since the start",
+      "input": {
+        "zone": "Korea Standard Time",
+        "now": "2026-12-04T05:00:00.0000000Z",
+        "cwd": "{D}\\p",
+        "seconds": 60,
+        "envHome": "home",
+        "except": null,
+        "files": [
+          {
+            "at": "@",
+            "name": "",
+            "mtime": "2026-12-04T04:30:00.000Z",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-12-04T03:50:00.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\"}",
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"isAsync\":true,\"status\":\"async_launched\",\"agentId\":\"a1\",\"description\":\"map it\"},\"timestamp\":\"2026-12-04T04:20:00.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\",\"entrypoint\":\"claude-vscode\"}",
+              "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"done\"}]},\"timestamp\":\"2026-12-04T04:30:00.000Z\"}"
+            ]
+          }
+        ],
+        "index": [{"at": "@", "name": "", "group": "@"}],
+        "live": [
+          {
+            "pid": 4000001,
+            "sid": "aaaaaaaa-1111-4111-8111-000000000001",
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1796353200000
+          }
+        ],
+        "registry": []
+      },
+      "expect": {"idle": false}
+    },
+    {
+      "name": "a background workflow that reported back",
+      "input": {
+        "zone": "Korea Standard Time",
+        "now": "2026-12-04T05:00:00.0000000Z",
+        "cwd": "{D}\\p",
+        "seconds": 60,
+        "envHome": "home",
+        "except": null,
+        "files": [
+          {
+            "at": "@",
+            "name": "",
+            "mtime": "2026-12-04T04:30:00.000Z",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-12-04T03:50:00.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\"}",
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-12-04T04:20:00.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\",\"entrypoint\":\"claude-vscode\"}",
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"<task-notification>\\n<task-id>w1</task-id>\\n<status>completed</status>\\n</task-notification>\"},\"timestamp\":\"2026-12-04T04:25:00.000Z\"}",
+              "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"done\"}]},\"timestamp\":\"2026-12-04T04:30:00.000Z\"}"
+            ]
+          }
+        ],
+        "index": [{"at": "@", "name": "", "group": "@"}],
+        "live": [
+          {
+            "pid": 4000001,
+            "sid": "aaaaaaaa-1111-4111-8111-000000000001",
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1796353200000
+          }
+        ],
+        "registry": []
+      },
+      "expect": {"idle": true}
+    },
+    {
+      "name": "a background workflow started before the process",
+      "input": {
+        "zone": "Korea Standard Time",
+        "now": "2026-12-04T05:00:00.0000000Z",
+        "cwd": "{D}\\p",
+        "seconds": 60,
+        "envHome": "home",
+        "except": null,
+        "files": [
+          {
+            "at": "@",
+            "name": "",
+            "mtime": "2026-12-04T04:30:00.000Z",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-12-04T03:50:00.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\"}",
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-12-04T02:00:00.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\",\"entrypoint\":\"claude-vscode\"}",
+              "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"done\"}]},\"timestamp\":\"2026-12-04T04:30:00.000Z\"}"
+            ]
+          }
+        ],
+        "index": [{"at": "@", "name": "", "group": "@"}],
+        "live": [
+          {
+            "pid": 4000001,
+            "sid": "aaaaaaaa-1111-4111-8111-000000000001",
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1796353200000
+          }
+        ],
+        "registry": []
+      },
+      "expect": {"idle": true}
+    },
+    {
+      "name": "a background workflow, the file untouched since the process started",
+      "input": {
+        "zone": "Korea Standard Time",
+        "now": "2026-12-04T05:00:00.0000000Z",
+        "cwd": "{D}\\p",
+        "seconds": 60,
+        "envHome": "home",
+        "except": null,
+        "files": [
+          {
+            "at": "@",
+            "name": "",
+            "mtime": "2026-12-04T04:00:00.000Z",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-12-04T03:50:00.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\"}",
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-12-04T03:55:00.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\",\"entrypoint\":\"claude-vscode\"}",
+              "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"done\"}]},\"timestamp\":\"2026-12-04T04:30:00.000Z\"}"
+            ]
+          }
+        ],
+        "index": [{"at": "@", "name": "", "group": "@"}],
+        "live": [
+          {
+            "pid": 4000001,
+            "sid": "aaaaaaaa-1111-4111-8111-000000000001",
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1796358600000
+          }
+        ],
+        "registry": []
+      },
+      "expect": {"idle": true}
+    },
+    {
+      "name": "a background workflow, the process start unknown",
+      "input": {
+        "zone": "Korea Standard Time",
+        "now": "2026-12-04T05:00:00.0000000Z",
+        "cwd": "{D}\\p",
+        "seconds": 60,
+        "envHome": "home",
+        "except": null,
+        "files": [
+          {
+            "at": "@",
+            "name": "",
+            "mtime": "2026-12-04T04:30:00.000Z",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-12-04T03:50:00.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\"}",
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-12-04T02:00:00.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\",\"entrypoint\":\"claude-vscode\"}",
+              "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"done\"}]},\"timestamp\":\"2026-12-04T04:30:00.000Z\"}"
+            ]
+          }
+        ],
+        "index": [{"at": "@", "name": "", "group": "@"}],
+        "live": [
+          {
+            "pid": 4000001,
+            "sid": "aaaaaaaa-1111-4111-8111-000000000001",
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode"
+          }
+        ],
+        "registry": []
+      },
+      "expect": {"idle": false}
+    },
+    {
+      "name": "a print-mode run's workflow, no print-mode process of the chat",
+      "input": {
+        "zone": "Korea Standard Time",
+        "now": "2026-12-04T05:00:00.0000000Z",
+        "cwd": "{D}\\p",
+        "seconds": 60,
+        "envHome": "home",
+        "except": null,
+        "files": [
+          {
+            "at": "@",
+            "name": "",
+            "mtime": "2026-12-04T04:30:00.000Z",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-12-04T03:50:00.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\"}",
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-12-04T04:20:00.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\",\"entrypoint\":\"sdk-cli\"}",
+              "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"done\"}]},\"timestamp\":\"2026-12-04T04:30:00.000Z\"}"
+            ]
+          }
+        ],
+        "index": [{"at": "@", "name": "", "group": "@"}],
+        "live": [
+          {
+            "pid": 4000001,
+            "sid": "aaaaaaaa-1111-4111-8111-000000000001",
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1796353200000
+          }
+        ],
+        "registry": []
+      },
+      "expect": {"idle": true}
+    },
+    {
+      "name": "a print-mode run's workflow, a print-mode process of the chat alive",
+      "input": {
+        "zone": "Korea Standard Time",
+        "now": "2026-12-04T05:00:00.0000000Z",
+        "cwd": "{D}\\p",
+        "seconds": 60,
+        "envHome": "home",
+        "except": null,
+        "files": [
+          {
+            "at": "@",
+            "name": "",
+            "mtime": "2026-12-04T04:30:00.000Z",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-12-04T03:50:00.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\"}",
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-12-04T04:20:00.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\",\"entrypoint\":\"sdk-cli\"}",
+              "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"done\"}]},\"timestamp\":\"2026-12-04T04:30:00.000Z\"}"
+            ]
+          }
+        ],
+        "index": [{"at": "@", "name": "", "group": "@"}],
+        "live": [
+          {
+            "pid": 4000001,
+            "sid": "aaaaaaaa-1111-4111-8111-000000000001",
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1796353200000
+          },
+          {
+            "pid": 4000003,
+            "sid": "aaaaaaaa-1111-4111-8111-000000000001",
+            "status": "idle",
+            "kind": "print",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1796353200000
+          }
+        ],
+        "registry": []
+      },
+      "expect": {"idle": false}
+    },
+    {
+      "name": "a print-mode run's workflow, an sdk-cli process of the chat alive",
+      "input": {
+        "zone": "Korea Standard Time",
+        "now": "2026-12-04T05:00:00.0000000Z",
+        "cwd": "{D}\\p",
+        "seconds": 60,
+        "envHome": "home",
+        "except": null,
+        "files": [
+          {
+            "at": "@",
+            "name": "",
+            "mtime": "2026-12-04T04:30:00.000Z",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-12-04T03:50:00.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\"}",
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-12-04T04:20:00.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\",\"entrypoint\":\"sdk-cli\"}",
+              "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"done\"}]},\"timestamp\":\"2026-12-04T04:30:00.000Z\"}"
+            ]
+          }
+        ],
+        "index": [{"at": "@", "name": "", "group": "@"}],
+        "live": [
+          {
+            "pid": 4000001,
+            "sid": "aaaaaaaa-1111-4111-8111-000000000001",
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1796353200000
+          },
+          {
+            "pid": 4000003,
+            "sid": "aaaaaaaa-1111-4111-8111-000000000001",
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "sdk-cli",
+            "startedAt": 1796353200000
+          }
+        ],
+        "registry": []
+      },
+      "expect": {"idle": false}
+    },
+    {
+      "name": "a print-mode run's workflow, the print-mode process of another chat",
+      "input": {
+        "zone": "Korea Standard Time",
+        "now": "2026-12-04T05:00:00.0000000Z",
+        "cwd": "{D}\\p",
+        "seconds": 60,
+        "envHome": "home",
+        "except": null,
+        "files": [
+          {
+            "at": "@",
+            "name": "",
+            "mtime": "2026-12-04T04:30:00.000Z",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-12-04T03:50:00.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\"}",
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-12-04T04:20:00.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\",\"entrypoint\":\"sdk-cli\"}",
+              "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"done\"}]},\"timestamp\":\"2026-12-04T04:30:00.000Z\"}"
+            ]
+          }
+        ],
+        "index": [{"at": "@", "name": "", "group": "@"}],
+        "live": [
+          {
+            "pid": 4000001,
+            "sid": "aaaaaaaa-1111-4111-8111-000000000001",
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1796353200000
+          },
+          {
+            "pid": 4000003,
+            "sid": "bbbbbbbb-2222-4222-8222-000000000002",
+            "status": "idle",
+            "kind": "print",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1796353200000
+          }
+        ],
+        "registry": []
+      },
+      "expect": {"idle": true}
+    },
+    {
+      "name": "written within the seconds",
+      "input": {
+        "zone": "Korea Standard Time",
+        "now": "2026-12-04T05:00:00.0000000Z",
+        "cwd": "{D}\\p",
+        "seconds": 60,
+        "envHome": "home",
+        "except": null,
+        "files": [
+          {
+            "at": "@",
+            "name": "",
+            "mtime": "2026-12-04T04:59:30.000Z",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-12-04T04:59:00.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\"}",
+              "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"done\"}]},\"timestamp\":\"2026-12-04T04:59:30.000Z\"}"
+            ]
+          }
+        ],
+        "index": [{"at": "@", "name": "", "group": "@"}],
+        "live": [],
+        "registry": []
+      },
+      "expect": {"idle": false}
+    },
+    {
+      "name": "touched with no record: stays idle",
+      "input": {
+        "zone": "Korea Standard Time",
+        "now": "2026-12-04T05:00:00.0000000Z",
+        "cwd": "{D}\\p",
+        "seconds": 60,
+        "envHome": "home",
+        "except": null,
+        "files": [
+          {
+            "at": "@",
+            "name": "",
+            "mtime": "2026-12-04T04:59:30.000Z",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-12-04T03:50:00.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\"}",
+              "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"done\"}]},\"timestamp\":\"2026-12-04T04:00:00.000Z\"}"
+            ]
+          }
+        ],
+        "index": [{"at": "@", "name": "", "group": "@"}],
+        "live": [],
+        "registry": []
+      },
+      "expect": {"idle": true}
+    },
+    {
+      "name": "a record time past the file's is capped at it",
+      "input": {
+        "zone": "Korea Standard Time",
+        "now": "2026-12-04T05:00:00.0000000Z",
+        "cwd": "{D}\\p",
+        "seconds": 60,
+        "envHome": "home",
+        "except": null,
+        "files": [
+          {
+            "at": "@",
+            "name": "",
+            "mtime": "2026-12-04T04:30:00.000Z",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-12-04T03:50:00.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\"}",
+              "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"done\"}]},\"timestamp\":\"2026-12-04T05:30:00.000Z\"}"
+            ]
+          }
+        ],
+        "index": [{"at": "@", "name": "", "group": "@"}],
+        "live": [],
+        "registry": []
+      },
+      "expect": {"idle": true}
+    },
+    {
+      "name": "written exactly at the cut",
+      "input": {
+        "zone": "Korea Standard Time",
+        "now": "2026-12-04T05:00:00.0000000Z",
+        "cwd": "{D}\\p",
+        "seconds": 60,
+        "envHome": "home",
+        "except": null,
+        "files": [
+          {
+            "at": "@",
+            "name": "",
+            "mtime": "2026-12-04T04:59:00.000Z",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-12-04T04:58:00.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\"}",
+              "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"done\"}]},\"timestamp\":\"2026-12-04T04:59:00.000Z\"}"
+            ]
+          }
+        ],
+        "index": [{"at": "@", "name": "", "group": "@"}],
+        "live": [],
+        "registry": []
+      },
+      "expect": {"idle": true}
+    },
+    {
+      "name": "written one second inside the cut",
+      "input": {
+        "zone": "Korea Standard Time",
+        "now": "2026-12-04T05:00:00.0000000Z",
+        "cwd": "{D}\\p",
+        "seconds": 60,
+        "envHome": "home",
+        "except": null,
+        "files": [
+          {
+            "at": "@",
+            "name": "",
+            "mtime": "2026-12-04T04:59:01.000Z",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-12-04T04:58:00.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\"}",
+              "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"done\"}]},\"timestamp\":\"2026-12-04T04:59:01.000Z\"}"
+            ]
+          }
+        ],
+        "index": [{"at": "@", "name": "", "group": "@"}],
+        "live": [],
+        "registry": []
+      },
+      "expect": {"idle": false}
+    },
+    {
+      "name": "a wider window reaches back",
+      "input": {
+        "zone": "Korea Standard Time",
+        "now": "2026-12-04T05:00:00.0000000Z",
+        "cwd": "{D}\\p",
+        "seconds": 600,
+        "envHome": "home",
+        "except": null,
+        "files": [
+          {
+            "at": "@",
+            "name": "",
+            "mtime": "2026-12-04T04:55:00.000Z",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-12-04T04:54:00.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\"}",
+              "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"done\"}]},\"timestamp\":\"2026-12-04T04:55:00.000Z\"}"
+            ]
+          }
+        ],
+        "index": [{"at": "@", "name": "", "group": "@"}],
+        "live": [],
+        "registry": []
+      },
+      "expect": {"idle": false}
+    },
+    {
+      "name": "the default window does not",
+      "input": {
+        "zone": "Korea Standard Time",
+        "now": "2026-12-04T05:00:00.0000000Z",
+        "cwd": "{D}\\p",
+        "seconds": 60,
+        "envHome": "home",
+        "except": null,
+        "files": [
+          {
+            "at": "@",
+            "name": "",
+            "mtime": "2026-12-04T04:55:00.000Z",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-12-04T04:54:00.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\"}",
+              "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"done\"}]},\"timestamp\":\"2026-12-04T04:55:00.000Z\"}"
+            ]
+          }
+        ],
+        "index": [{"at": "@", "name": "", "group": "@"}],
+        "live": [],
+        "registry": []
+      },
+      "expect": {"idle": true}
+    },
+    {
+      "name": "mid-turn: a tool_use last",
+      "input": {
+        "zone": "Korea Standard Time",
+        "now": "2026-12-04T05:00:00.0000000Z",
+        "cwd": "{D}\\p",
+        "seconds": 60,
+        "envHome": "home",
+        "except": null,
+        "files": [
+          {
+            "at": "@",
+            "name": "",
+            "mtime": "2026-12-04T04:00:00.000Z",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-12-04T03:50:00.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\"}",
+              "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"tool_use\",\"content\":[{\"type\":\"text\",\"text\":\"done\"}]},\"timestamp\":\"2026-12-04T04:00:00.000Z\"}"
+            ]
+          }
+        ],
+        "index": [{"at": "@", "name": "", "group": "@"}],
+        "live": [],
+        "registry": []
+      },
+      "expect": {"idle": false}
+    },
+    {
+      "name": "mid-turn: a user record last",
+      "input": {
+        "zone": "Korea Standard Time",
+        "now": "2026-12-04T05:00:00.0000000Z",
+        "cwd": "{D}\\p",
+        "seconds": 60,
+        "envHome": "home",
+        "except": null,
+        "files": [
+          {
+            "at": "@",
+            "name": "",
+            "mtime": "2026-12-04T04:00:00.000Z",
+            "lines": [
+              "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"done\"}]},\"timestamp\":\"2026-12-04T03:50:00.000Z\"}",
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-12-04T04:00:00.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\"}"
+            ]
+          }
+        ],
+        "index": [{"at": "@", "name": "", "group": "@"}],
+        "live": [],
+        "registry": []
+      },
+      "expect": {"idle": false}
+    },
+    {
+      "name": "mid-turn: the stop reason in upper case",
+      "input": {
+        "zone": "Korea Standard Time",
+        "now": "2026-12-04T05:00:00.0000000Z",
+        "cwd": "{D}\\p",
+        "seconds": 60,
+        "envHome": "home",
+        "except": null,
+        "files": [
+          {
+            "at": "@",
+            "name": "",
+            "mtime": "2026-12-04T04:00:00.000Z",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-12-04T03:50:00.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\"}",
+              "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"TOOL_USE\",\"content\":[{\"type\":\"text\",\"text\":\"done\"}]},\"timestamp\":\"2026-12-04T04:00:00.000Z\"}"
+            ]
+          }
+        ],
+        "index": [{"at": "@", "name": "", "group": "@"}],
+        "live": [],
+        "registry": []
+      },
+      "expect": {"idle": false}
+    },
+    {
+      "name": "an unknown type with a message last: idle",
+      "input": {
+        "zone": "Korea Standard Time",
+        "now": "2026-12-04T05:00:00.0000000Z",
+        "cwd": "{D}\\p",
+        "seconds": 60,
+        "envHome": "home",
+        "except": null,
+        "files": [
+          {
+            "at": "@",
+            "name": "",
+            "mtime": "2026-12-04T04:00:00.000Z",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-12-04T03:50:00.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\"}",
+              "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"tool_use\",\"content\":[{\"type\":\"text\",\"text\":\"done\"}]},\"timestamp\":\"2026-12-04T03:55:00.000Z\"}",
+              "{\"type\":\"system\",\"message\":{\"level\":\"info\"}}"
+            ]
+          }
+        ],
+        "index": [{"at": "@", "name": "", "group": "@"}],
+        "live": [],
+        "registry": []
+      },
+      "expect": {"idle": true}
+    },
+    {
+      "name": "an assistant record whose message is empty is skipped",
+      "input": {
+        "zone": "Korea Standard Time",
+        "now": "2026-12-04T05:00:00.0000000Z",
+        "cwd": "{D}\\p",
+        "seconds": 60,
+        "envHome": "home",
+        "except": null,
+        "files": [
+          {
+            "at": "@",
+            "name": "",
+            "mtime": "2026-12-04T04:00:00.000Z",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-12-04T03:50:00.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\"}",
+              "{\"type\":\"assistant\",\"message\":\"\",\"timestamp\":\"2026-12-04T04:00:00.000Z\"}"
+            ]
+          }
+        ],
+        "index": [{"at": "@", "name": "", "group": "@"}],
+        "live": [],
+        "registry": []
+      },
+      "expect": {"idle": false}
+    },
+    {
+      "name": "a line that does not parse is skipped",
+      "input": {
+        "zone": "Korea Standard Time",
+        "now": "2026-12-04T05:00:00.0000000Z",
+        "cwd": "{D}\\p",
+        "seconds": 60,
+        "envHome": "home",
+        "except": null,
+        "files": [
+          {
+            "at": "@",
+            "name": "",
+            "mtime": "2026-12-04T04:00:00.000Z",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-12-04T03:50:00.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\"}",
+              "not json at all"
+            ]
+          }
+        ],
+        "index": [{"at": "@", "name": "", "group": "@"}],
+        "live": [],
+        "registry": []
+      },
+      "expect": {"idle": false}
+    },
+    {
+      "name": "records with no message trail the turn",
+      "input": {
+        "zone": "Korea Standard Time",
+        "now": "2026-12-04T05:00:00.0000000Z",
+        "cwd": "{D}\\p",
+        "seconds": 60,
+        "envHome": "home",
+        "except": null,
+        "files": [
+          {
+            "at": "@",
+            "name": "",
+            "mtime": "2026-12-04T04:00:00.000Z",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-12-04T03:50:00.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\"}",
+              "{\"type\":\"ai-title\",\"aiTitle\":\"a chat\"}",
+              "{\"type\":\"mode\",\"mode\":\"plan\"}"
+            ]
+          }
+        ],
+        "index": [{"at": "@", "name": "", "group": "@"}],
+        "live": [],
+        "registry": []
+      },
+      "expect": {"idle": false}
+    },
+    {
+      "name": "an upper-case .JSONL transcript, mid-turn",
+      "input": {
+        "zone": "Korea Standard Time",
+        "now": "2026-12-04T05:00:00.0000000Z",
+        "cwd": "{D}\\p",
+        "seconds": 60,
+        "envHome": "home",
+        "except": null,
+        "files": [
+          {
+            "at": "@",
+            "name": "aaaaaaaa-1111-4111-8111-000000000001.JSONL",
+            "mtime": "2026-12-04T04:00:00.000Z",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-12-04T03:50:00.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\"}",
+              "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"tool_use\",\"content\":[{\"type\":\"text\",\"text\":\"done\"}]},\"timestamp\":\"2026-12-04T04:00:00.000Z\"}"
+            ]
+          }
+        ],
+        "index": [{"at": "@", "name": "", "group": "@"}],
+        "live": [],
+        "registry": []
+      },
+      "expect": {"idle": false}
+    },
+    {
+      "name": "a busy session whose transcript is an upper-case .JSONL",
+      "input": {
+        "zone": "Korea Standard Time",
+        "now": "2026-12-04T05:00:00.0000000Z",
+        "cwd": "{D}\\p",
+        "seconds": 60,
+        "envHome": "home",
+        "except": null,
+        "files": [
+          {
+            "at": "@",
+            "name": "aaaaaaaa-1111-4111-8111-000000000001.JSONL",
+            "mtime": "2026-12-04T04:00:00.000Z",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-12-04T03:50:00.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\"}",
+              "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"done\"}]},\"timestamp\":\"2026-12-04T04:00:00.000Z\"}"
+            ]
+          }
+        ],
+        "index": [{"at": "@", "name": "", "group": "@"}],
+        "live": [
+          {
+            "pid": 4000001,
+            "sid": "aaaaaaaa-1111-4111-8111-000000000001",
+            "status": "busy",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1796353200000
+          }
+        ],
+        "registry": []
+      },
+      "expect": {"idle": false}
+    },
+    {
+      "name": "older than 12 hours is not opened",
+      "input": {
+        "zone": "Korea Standard Time",
+        "now": "2026-12-04T05:00:00.0000000Z",
+        "cwd": "{D}\\p",
+        "seconds": 60,
+        "envHome": "home",
+        "except": null,
+        "files": [
+          {
+            "at": "@",
+            "name": "",
+            "mtime": "2026-12-03T16:30:00.000Z",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-12-03T15:50:00.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\"}",
+              "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"tool_use\",\"content\":[{\"type\":\"text\",\"text\":\"done\"}]},\"timestamp\":\"2026-12-03T16:00:00.000Z\"}"
+            ]
+          }
+        ],
+        "index": [{"at": "@", "name": "", "group": "@"}],
+        "live": [],
+        "registry": []
+      },
+      "expect": {"idle": true}
+    },
+    {
+      "name": "just inside 12 hours is",
+      "input": {
+        "zone": "Korea Standard Time",
+        "now": "2026-12-04T05:00:00.0000000Z",
+        "cwd": "{D}\\p",
+        "seconds": 60,
+        "envHome": "home",
+        "except": null,
+        "files": [
+          {
+            "at": "@",
+            "name": "",
+            "mtime": "2026-12-03T17:30:00.000Z",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-12-03T17:20:00.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\"}",
+              "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"tool_use\",\"content\":[{\"type\":\"text\",\"text\":\"done\"}]},\"timestamp\":\"2026-12-03T17:30:00.000Z\"}"
+            ]
+          }
+        ],
+        "index": [{"at": "@", "name": "", "group": "@"}],
+        "live": [],
+        "registry": []
+      },
+      "expect": {"idle": false}
+    },
+    {
+      "name": "a byte-order mark at the head",
+      "input": {
+        "zone": "Korea Standard Time",
+        "now": "2026-12-04T05:00:00.0000000Z",
+        "cwd": "{D}\\p",
+        "seconds": 60,
+        "envHome": "home",
+        "except": null,
+        "files": [
+          {
+            "at": "@",
+            "name": "",
+            "mtime": "2026-12-04T04:00:00.000Z",
+            "lines": [
+              "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"tool_use\",\"content\":[{\"type\":\"text\",\"text\":\"done\"}]},\"timestamp\":\"2026-12-04T04:00:00.000Z\"}"
+            ],
+            "bom": true
+          }
+        ],
+        "index": [{"at": "@", "name": "", "group": "@"}],
+        "live": [],
+        "registry": []
+      },
+      "expect": {"idle": false}
+    },
+    {
+      "name": "CRLF line ends",
+      "input": {
+        "zone": "Korea Standard Time",
+        "now": "2026-12-04T05:00:00.0000000Z",
+        "cwd": "{D}\\p",
+        "seconds": 60,
+        "envHome": "home",
+        "except": null,
+        "files": [
+          {
+            "at": "@",
+            "name": "",
+            "mtime": "2026-12-04T04:00:00.000Z",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-12-04T03:50:00.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\"}",
+              "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"tool_use\",\"content\":[{\"type\":\"text\",\"text\":\"done\"}]},\"timestamp\":\"2026-12-04T04:00:00.000Z\"}"
+            ],
+            "crlf": true
+          }
+        ],
+        "index": [{"at": "@", "name": "", "group": "@"}],
+        "live": [],
+        "registry": []
+      },
+      "expect": {"idle": false}
+    },
+    {
+      "name": "a long transcript: the tail decides, mid-turn",
+      "input": {
+        "zone": "Korea Standard Time",
+        "now": "2026-12-04T05:00:00.0000000Z",
+        "cwd": "{D}\\p",
+        "seconds": 60,
+        "envHome": "home",
+        "except": null,
+        "files": [
+          {
+            "at": "@",
+            "name": "",
+            "mtime": "2026-12-04T04:00:00.000Z",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-12-04T03:50:00.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\"}",
+              "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"tool_use\",\"content\":[{\"type\":\"text\",\"text\":\"done\"}]},\"timestamp\":\"2026-12-04T04:00:00.000Z\"}"
+            ],
+            "pad": 400
+          }
+        ],
+        "index": [{"at": "@", "name": "", "group": "@"}],
+        "live": [],
+        "registry": []
+      },
+      "expect": {"idle": false}
+    },
+    {
+      "name": "a long transcript: the tail decides, ended",
+      "input": {
+        "zone": "Korea Standard Time",
+        "now": "2026-12-04T05:00:00.0000000Z",
+        "cwd": "{D}\\p",
+        "seconds": 60,
+        "envHome": "home",
+        "except": null,
+        "files": [
+          {
+            "at": "@",
+            "name": "",
+            "mtime": "2026-12-04T04:00:00.000Z",
+            "lines": [
+              "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"tool_use\",\"content\":[{\"type\":\"text\",\"text\":\"done\"}]},\"timestamp\":\"2026-12-04T03:50:00.000Z\"}",
+              "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"done\"}]},\"timestamp\":\"2026-12-04T04:00:00.000Z\"}"
+            ],
+            "pad": 400
+          }
+        ],
+        "index": [{"at": "@", "name": "", "group": "@"}],
+        "live": [],
+        "registry": []
+      },
+      "expect": {"idle": true}
+    },
+    {
+      "name": "a hot transcript, except none",
+      "input": {
+        "zone": "Korea Standard Time",
+        "now": "2026-12-04T05:00:00.0000000Z",
+        "cwd": "{D}\\p",
+        "seconds": 60,
+        "envHome": "home",
+        "except": null,
+        "files": [
+          {
+            "at": "@",
+            "name": "",
+            "mtime": "2026-12-04T04:59:50.000Z",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-12-04T04:59:40.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\"}",
+              "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"tool_use\",\"content\":[{\"type\":\"text\",\"text\":\"done\"}]},\"timestamp\":\"2026-12-04T04:59:50.000Z\"}"
+            ]
+          }
+        ],
+        "index": [{"at": "@", "name": "", "group": "@"}],
+        "live": [],
+        "registry": []
+      },
+      "expect": {"idle": false}
+    },
+    {
+      "name": "except: that transcript, exactly",
+      "input": {
+        "zone": "Korea Standard Time",
+        "now": "2026-12-04T05:00:00.0000000Z",
+        "cwd": "{D}\\p",
+        "seconds": 60,
+        "envHome": "home",
+        "except": {"at": "@", "name": "", "upper": false},
+        "files": [
+          {
+            "at": "@",
+            "name": "",
+            "mtime": "2026-12-04T04:59:50.000Z",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-12-04T04:59:40.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\"}",
+              "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"tool_use\",\"content\":[{\"type\":\"text\",\"text\":\"done\"}]},\"timestamp\":\"2026-12-04T04:59:50.000Z\"}"
+            ]
+          }
+        ],
+        "index": [{"at": "@", "name": "", "group": "@"}],
+        "live": [],
+        "registry": []
+      },
+      "expect": {"idle": true}
+    },
+    {
+      "name": "except: that transcript, in another case",
+      "input": {
+        "zone": "Korea Standard Time",
+        "now": "2026-12-04T05:00:00.0000000Z",
+        "cwd": "{D}\\p",
+        "seconds": 60,
+        "envHome": "home",
+        "except": {"at": "@", "name": "", "upper": true},
+        "files": [
+          {
+            "at": "@",
+            "name": "",
+            "mtime": "2026-12-04T04:59:50.000Z",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-12-04T04:59:40.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\"}",
+              "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"tool_use\",\"content\":[{\"type\":\"text\",\"text\":\"done\"}]},\"timestamp\":\"2026-12-04T04:59:50.000Z\"}"
+            ]
+          }
+        ],
+        "index": [{"at": "@", "name": "", "group": "@"}],
+        "live": [],
+        "registry": []
+      },
+      "expect": {"idle": true}
+    },
+    {
+      "name": "except: another file",
+      "input": {
+        "zone": "Korea Standard Time",
+        "now": "2026-12-04T05:00:00.0000000Z",
+        "cwd": "{D}\\p",
+        "seconds": 60,
+        "envHome": "home",
+        "except": {"at": "@", "name": "other.jsonl", "upper": false},
+        "files": [
+          {
+            "at": "@",
+            "name": "",
+            "mtime": "2026-12-04T04:59:50.000Z",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-12-04T04:59:40.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\"}",
+              "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"tool_use\",\"content\":[{\"type\":\"text\",\"text\":\"done\"}]},\"timestamp\":\"2026-12-04T04:59:50.000Z\"}"
+            ]
+          }
+        ],
+        "index": [{"at": "@", "name": "", "group": "@"}],
+        "live": [],
+        "registry": []
+      },
+      "expect": {"idle": false}
+    },
+    {
+      "name": "except leaves what a busy session says",
+      "input": {
+        "zone": "Korea Standard Time",
+        "now": "2026-12-04T05:00:00.0000000Z",
+        "cwd": "{D}\\p",
+        "seconds": 60,
+        "envHome": "home",
+        "except": {"at": "@", "name": "", "upper": false},
+        "files": [
+          {
+            "at": "@",
+            "name": "",
+            "mtime": "2026-12-04T04:59:50.000Z",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-12-04T04:59:40.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\"}",
+              "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"tool_use\",\"content\":[{\"type\":\"text\",\"text\":\"done\"}]},\"timestamp\":\"2026-12-04T04:59:50.000Z\"}"
+            ]
+          }
+        ],
+        "index": [{"at": "@", "name": "", "group": "@"}],
+        "live": [
+          {
+            "pid": 4000001,
+            "sid": "aaaaaaaa-1111-4111-8111-000000000001",
+            "status": "busy",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1796353200000
+          }
+        ],
+        "registry": []
+      },
+      "expect": {"idle": false}
+    },
+    {
+      "name": "a .json sidecar written just now",
+      "input": {
+        "zone": "Korea Standard Time",
+        "now": "2026-12-04T05:00:00.0000000Z",
+        "cwd": "{D}\\p",
+        "seconds": 60,
+        "envHome": "home",
+        "except": null,
+        "files": [
+          {
+            "at": "@",
+            "name": "",
+            "mtime": "2026-12-04T04:00:00.000Z",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-12-04T03:50:00.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\"}",
+              "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"done\"}]},\"timestamp\":\"2026-12-04T04:00:00.000Z\"}"
+            ]
+          },
+          {"at": "@", "name": "meta.json", "mtime": "2026-12-04T04:59:50.000Z", "lines": ["{}"]}
+        ],
+        "index": [{"at": "@", "name": "", "group": "@"}],
+        "live": [],
+        "registry": []
+      },
+      "expect": {"idle": false}
+    },
+    {
+      "name": "a .txt written just now",
+      "input": {
+        "zone": "Korea Standard Time",
+        "now": "2026-12-04T05:00:00.0000000Z",
+        "cwd": "{D}\\p",
+        "seconds": 60,
+        "envHome": "home",
+        "except": null,
+        "files": [
+          {
+            "at": "@",
+            "name": "",
+            "mtime": "2026-12-04T04:00:00.000Z",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-12-04T03:50:00.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\"}",
+              "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"done\"}]},\"timestamp\":\"2026-12-04T04:00:00.000Z\"}"
+            ]
+          },
+          {"at": "@", "name": "notes.txt", "mtime": "2026-12-04T04:59:50.000Z", "lines": ["{}"]}
+        ],
+        "index": [{"at": "@", "name": "", "group": "@"}],
+        "live": [],
+        "registry": []
+      },
+      "expect": {"idle": false}
+    },
+    {
+      "name": "a sidecar written long ago",
+      "input": {
+        "zone": "Korea Standard Time",
+        "now": "2026-12-04T05:00:00.0000000Z",
+        "cwd": "{D}\\p",
+        "seconds": 60,
+        "envHome": "home",
+        "except": null,
+        "files": [
+          {
+            "at": "@",
+            "name": "",
+            "mtime": "2026-12-04T04:00:00.000Z",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-12-04T03:50:00.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\"}",
+              "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"done\"}]},\"timestamp\":\"2026-12-04T04:00:00.000Z\"}"
+            ]
+          },
+          {"at": "@", "name": "meta.json", "mtime": "2026-12-04T03:00:00.000Z", "lines": ["{}"]}
+        ],
+        "index": [{"at": "@", "name": "", "group": "@"}],
+        "live": [],
+        "registry": []
+      },
+      "expect": {"idle": true}
+    },
+    {
+      "name": "a renamed project: the index folder is gone",
+      "input": {
+        "zone": "Korea Standard Time",
+        "now": "2026-12-04T05:00:00.0000000Z",
+        "cwd": "{D}\\p",
+        "seconds": 60,
+        "envHome": "home",
+        "except": null,
+        "files": [
+          {
+            "at": "@",
+            "name": "",
+            "mtime": "2026-12-04T04:00:00.000Z",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-12-04T03:50:00.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\"}",
+              "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"done\"}]},\"timestamp\":\"2026-12-04T04:00:00.000Z\"}"
+            ]
+          }
+        ],
+        "index": [{"at": "e:old", "name": "", "group": "@"}],
+        "live": [],
+        "registry": []
+      },
+      "expect": {"idle": true}
+    },
+    {
+      "name": "a renamed project: the index folder is gone, mid-turn",
+      "input": {
+        "zone": "Korea Standard Time",
+        "now": "2026-12-04T05:00:00.0000000Z",
+        "cwd": "{D}\\p",
+        "seconds": 60,
+        "envHome": "home",
+        "except": null,
+        "files": [
+          {
+            "at": "@",
+            "name": "",
+            "mtime": "2026-12-04T04:00:00.000Z",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-12-04T03:50:00.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\"}",
+              "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"tool_use\",\"content\":[{\"type\":\"text\",\"text\":\"done\"}]},\"timestamp\":\"2026-12-04T04:00:00.000Z\"}"
+            ]
+          }
+        ],
+        "index": [{"at": "e:old", "name": "", "group": "@"}],
+        "live": [],
+        "registry": []
+      },
+      "expect": {"idle": false}
+    },
+    {
+      "name": "no row in the project: every row's folder, a recent write",
+      "input": {
+        "zone": "Korea Standard Time",
+        "now": "2026-12-04T05:00:00.0000000Z",
+        "cwd": "{D}\\p",
+        "seconds": 60,
+        "envHome": "home",
+        "except": null,
+        "files": [
+          {
+            "at": "e:other",
+            "name": "x.jsonl",
+            "mtime": "2026-12-04T04:59:50.000Z",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-12-04T04:59:40.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\"}",
+              "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"tool_use\",\"content\":[{\"type\":\"text\",\"text\":\"done\"}]},\"timestamp\":\"2026-12-04T04:59:50.000Z\"}"
+            ]
+          }
+        ],
+        "index": [{"at": "e:other", "name": "", "group": "other-project"}],
+        "live": [],
+        "registry": []
+      },
+      "expect": {"idle": false}
+    },
+    {
+      "name": "a row in the project: only its folders",
+      "input": {
+        "zone": "Korea Standard Time",
+        "now": "2026-12-04T05:00:00.0000000Z",
+        "cwd": "{D}\\p",
+        "seconds": 60,
+        "envHome": "home",
+        "except": null,
+        "files": [
+          {
+            "at": "@",
+            "name": "",
+            "mtime": "2026-12-04T04:00:00.000Z",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-12-04T03:50:00.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\"}",
+              "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"done\"}]},\"timestamp\":\"2026-12-04T04:00:00.000Z\"}"
+            ]
+          },
+          {
+            "at": "e:other",
+            "name": "x.jsonl",
+            "mtime": "2026-12-04T04:59:50.000Z",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-12-04T04:59:40.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\"}",
+              "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"tool_use\",\"content\":[{\"type\":\"text\",\"text\":\"done\"}]},\"timestamp\":\"2026-12-04T04:59:50.000Z\"}"
+            ]
+          }
+        ],
+        "index": [
+          {"at": "@", "name": "", "group": "@"},
+          {"at": "e:other", "name": "", "group": "other-project"}
+        ],
+        "live": [],
+        "registry": []
+      },
+      "expect": {"idle": true}
+    },
+    {
+      "name": "index folders that differ only in case",
+      "input": {
+        "zone": "Korea Standard Time",
+        "now": "2026-12-04T05:00:00.0000000Z",
+        "cwd": "{D}\\p",
+        "seconds": 60,
+        "envHome": "home",
+        "except": null,
+        "files": [
+          {
+            "at": "e:Dir",
+            "name": "x.jsonl",
+            "mtime": "2026-12-04T04:59:50.000Z",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-12-04T04:59:40.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\"}",
+              "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"tool_use\",\"content\":[{\"type\":\"text\",\"text\":\"done\"}]},\"timestamp\":\"2026-12-04T04:59:50.000Z\"}"
+            ]
+          }
+        ],
+        "index": [{"at": "e:Dir", "name": "", "group": "@"}, {"at": "e:dir", "name": "", "group": "@"}],
+        "live": [],
+        "registry": []
+      },
+      "expect": {"idle": false}
+    },
+    {
+      "name": "one id in two folders: the last wins, ended",
+      "input": {
+        "zone": "Korea Standard Time",
+        "now": "2026-12-04T05:00:00.0000000Z",
+        "cwd": "{D}\\p",
+        "seconds": 60,
+        "envHome": "home",
+        "except": null,
+        "files": [
+          {
+            "at": "e:yy",
+            "name": "",
+            "mtime": "2026-12-04T04:30:00.000Z",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-12-04T03:50:00.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\"}",
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-12-04T04:20:00.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\",\"entrypoint\":\"claude-vscode\"}",
+              "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"done\"}]},\"timestamp\":\"2026-12-04T04:30:00.000Z\"}"
+            ]
+          },
+          {
+            "at": "e:zz",
+            "name": "",
+            "mtime": "2026-12-04T04:00:00.000Z",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-12-04T03:50:00.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\"}",
+              "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"done\"}]},\"timestamp\":\"2026-12-04T04:00:00.000Z\"}"
+            ]
+          }
+        ],
+        "index": [{"at": "e:yy", "name": "", "group": "@"}, {"at": "e:zz", "name": "", "group": "@"}],
+        "live": [
+          {
+            "pid": 4000001,
+            "sid": "aaaaaaaa-1111-4111-8111-000000000001",
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1796357400000
+          }
+        ],
+        "registry": []
+      },
+      "expect": {"idle": true}
+    },
+    {
+      "name": "one id in two folders: the last wins, work out",
+      "input": {
+        "zone": "Korea Standard Time",
+        "now": "2026-12-04T05:00:00.0000000Z",
+        "cwd": "{D}\\p",
+        "seconds": 60,
+        "envHome": "home",
+        "except": null,
+        "files": [
+          {
+            "at": "e:yy",
+            "name": "",
+            "mtime": "2026-12-04T04:00:00.000Z",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-12-04T03:50:00.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\"}",
+              "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"done\"}]},\"timestamp\":\"2026-12-04T04:00:00.000Z\"}"
+            ]
+          },
+          {
+            "at": "e:zz",
+            "name": "",
+            "mtime": "2026-12-04T04:30:00.000Z",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-12-04T03:50:00.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\"}",
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-12-04T04:20:00.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\",\"entrypoint\":\"claude-vscode\"}",
+              "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"done\"}]},\"timestamp\":\"2026-12-04T04:30:00.000Z\"}"
+            ]
+          }
+        ],
+        "index": [{"at": "e:yy", "name": "", "group": "@"}, {"at": "e:zz", "name": "", "group": "@"}],
+        "live": [
+          {
+            "pid": 4000001,
+            "sid": "aaaaaaaa-1111-4111-8111-000000000001",
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1796357400000
+          }
+        ],
+        "registry": []
+      },
+      "expect": {"idle": false}
+    },
+    {
+      "name": "CLAUDE_CONFIG_DIR apart from the Claude home",
+      "input": {
+        "zone": "Korea Standard Time",
+        "now": "2026-12-04T05:00:00.0000000Z",
+        "cwd": "{D}\\p",
+        "seconds": 60,
+        "envHome": "env",
+        "except": null,
+        "files": [
+          {
+            "at": "@",
+            "name": "",
+            "mtime": "2026-12-04T04:00:00.000Z",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-12-04T03:50:00.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\"}",
+              "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"done\"}]},\"timestamp\":\"2026-12-04T04:00:00.000Z\"}"
+            ]
+          }
+        ],
+        "index": [{"at": "@", "name": "", "group": "@"}],
+        "live": [],
+        "registry": []
+      },
+      "expect": {"idle": true}
+    },
+    {
+      "name": "CLAUDE_CONFIG_DIR apart from the Claude home, mid-turn",
+      "input": {
+        "zone": "Korea Standard Time",
+        "now": "2026-12-04T05:00:00.0000000Z",
+        "cwd": "{D}\\p",
+        "seconds": 60,
+        "envHome": "env",
+        "except": null,
+        "files": [
+          {
+            "at": "@",
+            "name": "",
+            "mtime": "2026-12-04T04:00:00.000Z",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-12-04T03:50:00.000Z\",\"sessionId\":\"aaaaaaaa-1111-4111-8111-000000000001\"}",
+              "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"tool_use\",\"content\":[{\"type\":\"text\",\"text\":\"done\"}]},\"timestamp\":\"2026-12-04T04:00:00.000Z\"}"
+            ]
+          }
+        ],
+        "index": [{"at": "@", "name": "", "group": "@"}],
+        "live": [],
+        "registry": []
+      },
+      "expect": {"idle": false}
+    }
+  ]
+}

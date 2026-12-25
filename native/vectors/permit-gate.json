@@ -1,0 +1,3259 @@
+{
+  "about": "A run's permission requests over a series of ticks (Update-ChatqPermitRequests of src/permit.ps1). input: start, runId, waitMinutes, config (on or off), pushFails, askedBefore (pushes this process made ten minutes before), ticks: each {at (seconds from start), ops, quiet (the gate must say no)}. An op is write (file, and body, a JSON value, or text, as the file holds it), delete (file), tool (id, name: a tool_use the stream showed) or gone (the folder is removed). expect.ticks, one per tick: {acted (a call recorded, a sent.json that came or went, or Open's keys changed), asking, seen, open (after the tick), lines (the stubs' calls: push, entry, line, save), sent (each sent.json's text by its name)}. Rust: permitgate and permittick",
+  "cases": [
+    {
+      "name": "sent at once, then answered",
+      "input": {
+        "start": "2026-10-15T09:00:00.0000000Z",
+        "runId": "run1",
+        "waitMinutes": 10,
+        "config": "on",
+        "pushFails": false,
+        "askedBefore": 0,
+        "ticks": [
+          {
+            "at": 0,
+            "ops": [
+              {
+                "op": "tool",
+                "file": null,
+                "body": null,
+                "text": null,
+                "id": "tu-r1",
+                "name": "Bash"
+              },
+              {
+                "op": "write",
+                "file": "r1.req.json",
+                "body": {
+                  "v": 1,
+                  "rid": "r1",
+                  "run": "run1",
+                  "tool": "Bash",
+                  "inputRaw": "{\"command\":\"ls\"}",
+                  "toolUseId": "tu-r1",
+                  "until": "2026-10-15T09:10:00.0000000Z",
+                  "digest": "mFKlhSOdqR7tdvt-SqQ0TQ"
+                },
+                "text": null,
+                "id": null,
+                "name": null
+              }
+            ],
+            "quiet": false
+          },
+          {"at": 5, "ops": [], "quiet": true},
+          {
+            "at": 30,
+            "ops": [
+              {
+                "op": "write",
+                "file": "r1.req.json",
+                "body": {
+                  "v": 1,
+                  "rid": "r1",
+                  "run": "run1",
+                  "tool": "Bash",
+                  "inputRaw": "{\"command\":\"ls\"}",
+                  "toolUseId": "tu-r1",
+                  "until": "2026-10-15T09:10:00.0000000Z",
+                  "digest": "mFKlhSOdqR7tdvt-SqQ0TQ",
+                  "answer": "allowed"
+                },
+                "text": null,
+                "id": null,
+                "name": null
+              }
+            ],
+            "quiet": false
+          },
+          {"at": 31, "ops": [], "quiet": true}
+        ]
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "ticks": [
+            {
+              "acted": true,
+              "asking": true,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {"r1": {"until": "2026-10-15T09:10:00.0000000Z", "tool": "Bash"}},
+              "lines": ["push r1", "save", "line r1 asked, alert aid-r1, until 09:10"],
+              "sent": {
+                "r1.sent.json": "{\n    \"v\":  1,\n    \"rid\":  \"r1\",\n    \"aid\":  \"aid-r1\",\n    \"until\":  \"2026-10-15T09:10:00.0000000Z\",\n    \"at\":  \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            },
+            {
+              "acted": false,
+              "asking": true,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {"r1": {"until": "2026-10-15T09:10:00.0000000Z", "tool": "Bash"}},
+              "lines": [],
+              "sent": {
+                "r1.sent.json": "{\n    \"v\":  1,\n    \"rid\":  \"r1\",\n    \"aid\":  \"aid-r1\",\n    \"until\":  \"2026-10-15T09:10:00.0000000Z\",\n    \"at\":  \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            },
+            {
+              "acted": true,
+              "asking": false,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {},
+              "lines": ["entry r1 allowed", "line r1 allowed", "save"],
+              "sent": {
+                "r1.sent.json": "{\n    \"v\":  1,\n    \"rid\":  \"r1\",\n    \"aid\":  \"aid-r1\",\n    \"until\":  \"2026-10-15T09:10:00.0000000Z\",\n    \"at\":  \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            },
+            {
+              "acted": false,
+              "asking": false,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {},
+              "lines": [],
+              "sent": {
+                "r1.sent.json": "{\n    \"v\":  1,\n    \"rid\":  \"r1\",\n    \"aid\":  \"aid-r1\",\n    \"until\":  \"2026-10-15T09:10:00.0000000Z\",\n    \"at\":  \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            }
+          ]
+        },
+        "Core": {
+          "ticks": [
+            {
+              "acted": true,
+              "asking": true,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {"r1": {"until": "2026-10-15T09:10:00.0000000Z", "tool": "Bash"}},
+              "lines": ["push r1", "save", "line r1 asked, alert aid-r1, until 09:10"],
+              "sent": {
+                "r1.sent.json": "{\n  \"v\": 1,\n  \"rid\": \"r1\",\n  \"aid\": \"aid-r1\",\n  \"until\": \"2026-10-15T09:10:00.0000000Z\",\n  \"at\": \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            },
+            {
+              "acted": false,
+              "asking": true,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {"r1": {"until": "2026-10-15T09:10:00.0000000Z", "tool": "Bash"}},
+              "lines": [],
+              "sent": {
+                "r1.sent.json": "{\n  \"v\": 1,\n  \"rid\": \"r1\",\n  \"aid\": \"aid-r1\",\n  \"until\": \"2026-10-15T09:10:00.0000000Z\",\n  \"at\": \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            },
+            {
+              "acted": true,
+              "asking": false,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {},
+              "lines": ["entry r1 allowed", "line r1 allowed", "save"],
+              "sent": {
+                "r1.sent.json": "{\n  \"v\": 1,\n  \"rid\": \"r1\",\n  \"aid\": \"aid-r1\",\n  \"until\": \"2026-10-15T09:10:00.0000000Z\",\n  \"at\": \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            },
+            {
+              "acted": false,
+              "asking": false,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {},
+              "lines": [],
+              "sent": {
+                "r1.sent.json": "{\n  \"v\": 1,\n  \"rid\": \"r1\",\n  \"aid\": \"aid-r1\",\n  \"until\": \"2026-10-15T09:10:00.0000000Z\",\n  \"at\": \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "sent at once, then refused",
+      "input": {
+        "start": "2026-10-15T09:00:00.0000000Z",
+        "runId": "run1",
+        "waitMinutes": 10,
+        "config": "on",
+        "pushFails": false,
+        "askedBefore": 0,
+        "ticks": [
+          {
+            "at": 0,
+            "ops": [
+              {
+                "op": "tool",
+                "file": null,
+                "body": null,
+                "text": null,
+                "id": "tu-r1",
+                "name": "Bash"
+              },
+              {
+                "op": "write",
+                "file": "r1.req.json",
+                "body": {
+                  "v": 1,
+                  "rid": "r1",
+                  "run": "run1",
+                  "tool": "Bash",
+                  "inputRaw": "{\"command\":\"ls\"}",
+                  "toolUseId": "tu-r1",
+                  "until": "2026-10-15T09:10:00.0000000Z",
+                  "digest": "mFKlhSOdqR7tdvt-SqQ0TQ"
+                },
+                "text": null,
+                "id": null,
+                "name": null
+              }
+            ],
+            "quiet": false
+          },
+          {
+            "at": 30,
+            "ops": [
+              {
+                "op": "write",
+                "file": "r1.req.json",
+                "body": {
+                  "v": 1,
+                  "rid": "r1",
+                  "run": "run1",
+                  "tool": "Bash",
+                  "inputRaw": "{\"command\":\"ls\"}",
+                  "toolUseId": "tu-r1",
+                  "until": "2026-10-15T09:10:00.0000000Z",
+                  "digest": "mFKlhSOdqR7tdvt-SqQ0TQ",
+                  "answer": "refused"
+                },
+                "text": null,
+                "id": null,
+                "name": null
+              }
+            ],
+            "quiet": false
+          },
+          {"at": 31, "ops": [], "quiet": true}
+        ]
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "ticks": [
+            {
+              "acted": true,
+              "asking": true,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {"r1": {"until": "2026-10-15T09:10:00.0000000Z", "tool": "Bash"}},
+              "lines": ["push r1", "save", "line r1 asked, alert aid-r1, until 09:10"],
+              "sent": {
+                "r1.sent.json": "{\n    \"v\":  1,\n    \"rid\":  \"r1\",\n    \"aid\":  \"aid-r1\",\n    \"until\":  \"2026-10-15T09:10:00.0000000Z\",\n    \"at\":  \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            },
+            {
+              "acted": true,
+              "asking": false,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {},
+              "lines": ["entry r1 refused", "line r1 refused", "save"],
+              "sent": {
+                "r1.sent.json": "{\n    \"v\":  1,\n    \"rid\":  \"r1\",\n    \"aid\":  \"aid-r1\",\n    \"until\":  \"2026-10-15T09:10:00.0000000Z\",\n    \"at\":  \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            },
+            {
+              "acted": false,
+              "asking": false,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {},
+              "lines": [],
+              "sent": {
+                "r1.sent.json": "{\n    \"v\":  1,\n    \"rid\":  \"r1\",\n    \"aid\":  \"aid-r1\",\n    \"until\":  \"2026-10-15T09:10:00.0000000Z\",\n    \"at\":  \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            }
+          ]
+        },
+        "Core": {
+          "ticks": [
+            {
+              "acted": true,
+              "asking": true,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {"r1": {"until": "2026-10-15T09:10:00.0000000Z", "tool": "Bash"}},
+              "lines": ["push r1", "save", "line r1 asked, alert aid-r1, until 09:10"],
+              "sent": {
+                "r1.sent.json": "{\n  \"v\": 1,\n  \"rid\": \"r1\",\n  \"aid\": \"aid-r1\",\n  \"until\": \"2026-10-15T09:10:00.0000000Z\",\n  \"at\": \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            },
+            {
+              "acted": true,
+              "asking": false,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {},
+              "lines": ["entry r1 refused", "line r1 refused", "save"],
+              "sent": {
+                "r1.sent.json": "{\n  \"v\": 1,\n  \"rid\": \"r1\",\n  \"aid\": \"aid-r1\",\n  \"until\": \"2026-10-15T09:10:00.0000000Z\",\n  \"at\": \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            },
+            {
+              "acted": false,
+              "asking": false,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {},
+              "lines": [],
+              "sent": {
+                "r1.sent.json": "{\n  \"v\": 1,\n  \"rid\": \"r1\",\n  \"aid\": \"aid-r1\",\n  \"until\": \"2026-10-15T09:10:00.0000000Z\",\n  \"at\": \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "the tool call shown after the request",
+      "input": {
+        "start": "2026-10-15T09:00:00.0000000Z",
+        "runId": "run1",
+        "waitMinutes": 10,
+        "config": "on",
+        "pushFails": false,
+        "askedBefore": 0,
+        "ticks": [
+          {
+            "at": 0,
+            "ops": [
+              {
+                "op": "write",
+                "file": "r1.req.json",
+                "body": {
+                  "v": 1,
+                  "rid": "r1",
+                  "run": "run1",
+                  "tool": "Bash",
+                  "inputRaw": "{\"command\":\"ls\"}",
+                  "toolUseId": "tu-r1",
+                  "until": "2026-10-15T09:10:00.0000000Z",
+                  "digest": "mFKlhSOdqR7tdvt-SqQ0TQ"
+                },
+                "text": null,
+                "id": null,
+                "name": null
+              }
+            ],
+            "quiet": false
+          },
+          {"at": 3, "ops": [], "quiet": true},
+          {
+            "at": 4,
+            "ops": [
+              {
+                "op": "tool",
+                "file": null,
+                "body": null,
+                "text": null,
+                "id": "tu-r1",
+                "name": "Bash"
+              }
+            ],
+            "quiet": false
+          },
+          {"at": 5, "ops": [], "quiet": true}
+        ]
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "ticks": [
+            {
+              "acted": false,
+              "asking": false,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": false}},
+              "open": {},
+              "lines": [],
+              "sent": {}
+            },
+            {
+              "acted": false,
+              "asking": false,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": false}},
+              "open": {},
+              "lines": [],
+              "sent": {}
+            },
+            {
+              "acted": true,
+              "asking": true,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {"r1": {"until": "2026-10-15T09:10:00.0000000Z", "tool": "Bash"}},
+              "lines": ["push r1", "save", "line r1 asked, alert aid-r1, until 09:10"],
+              "sent": {
+                "r1.sent.json": "{\n    \"v\":  1,\n    \"rid\":  \"r1\",\n    \"aid\":  \"aid-r1\",\n    \"until\":  \"2026-10-15T09:10:00.0000000Z\",\n    \"at\":  \"2026-10-15T09:00:04.0000000Z\"\n}"
+              }
+            },
+            {
+              "acted": false,
+              "asking": true,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {"r1": {"until": "2026-10-15T09:10:00.0000000Z", "tool": "Bash"}},
+              "lines": [],
+              "sent": {
+                "r1.sent.json": "{\n    \"v\":  1,\n    \"rid\":  \"r1\",\n    \"aid\":  \"aid-r1\",\n    \"until\":  \"2026-10-15T09:10:00.0000000Z\",\n    \"at\":  \"2026-10-15T09:00:04.0000000Z\"\n}"
+              }
+            }
+          ]
+        },
+        "Core": {
+          "ticks": [
+            {
+              "acted": false,
+              "asking": false,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": false}},
+              "open": {},
+              "lines": [],
+              "sent": {}
+            },
+            {
+              "acted": false,
+              "asking": false,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": false}},
+              "open": {},
+              "lines": [],
+              "sent": {}
+            },
+            {
+              "acted": true,
+              "asking": true,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {"r1": {"until": "2026-10-15T09:10:00.0000000Z", "tool": "Bash"}},
+              "lines": ["push r1", "save", "line r1 asked, alert aid-r1, until 09:10"],
+              "sent": {
+                "r1.sent.json": "{\n  \"v\": 1,\n  \"rid\": \"r1\",\n  \"aid\": \"aid-r1\",\n  \"until\": \"2026-10-15T09:10:00.0000000Z\",\n  \"at\": \"2026-10-15T09:00:04.0000000Z\"\n}"
+              }
+            },
+            {
+              "acted": false,
+              "asking": true,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {"r1": {"until": "2026-10-15T09:10:00.0000000Z", "tool": "Bash"}},
+              "lines": [],
+              "sent": {
+                "r1.sent.json": "{\n  \"v\": 1,\n  \"rid\": \"r1\",\n  \"aid\": \"aid-r1\",\n  \"until\": \"2026-10-15T09:10:00.0000000Z\",\n  \"at\": \"2026-10-15T09:00:04.0000000Z\"\n}"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "no tool call in ten seconds",
+      "input": {
+        "start": "2026-10-15T09:00:00.0000000Z",
+        "runId": "run1",
+        "waitMinutes": 10,
+        "config": "on",
+        "pushFails": false,
+        "askedBefore": 0,
+        "ticks": [
+          {
+            "at": 0,
+            "ops": [
+              {
+                "op": "write",
+                "file": "r1.req.json",
+                "body": {
+                  "v": 1,
+                  "rid": "r1",
+                  "run": "run1",
+                  "tool": "Bash",
+                  "inputRaw": "{\"command\":\"ls\"}",
+                  "toolUseId": "tu-r1",
+                  "until": "2026-10-15T09:10:00.0000000Z",
+                  "digest": "mFKlhSOdqR7tdvt-SqQ0TQ"
+                },
+                "text": null,
+                "id": null,
+                "name": null
+              }
+            ],
+            "quiet": false
+          },
+          {"at": 9, "ops": [], "quiet": true},
+          {"at": 10, "ops": [], "quiet": false},
+          {"at": 11, "ops": [], "quiet": true}
+        ]
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "ticks": [
+            {
+              "acted": false,
+              "asking": false,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": false}},
+              "open": {},
+              "lines": [],
+              "sent": {}
+            },
+            {
+              "acted": false,
+              "asking": false,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": false}},
+              "open": {},
+              "lines": [],
+              "sent": {}
+            },
+            {
+              "acted": true,
+              "asking": false,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {},
+              "lines": ["line r1 declined not a tool call of this run's"],
+              "sent": {
+                "r1.sent.json": "{\n    \"v\":  1,\n    \"rid\":  \"r1\",\n    \"declined\":  \"not a tool call of this run\\u0027s\",\n    \"at\":  \"2026-10-15T09:00:10.0000000Z\"\n}"
+              }
+            },
+            {
+              "acted": false,
+              "asking": false,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {},
+              "lines": [],
+              "sent": {
+                "r1.sent.json": "{\n    \"v\":  1,\n    \"rid\":  \"r1\",\n    \"declined\":  \"not a tool call of this run\\u0027s\",\n    \"at\":  \"2026-10-15T09:00:10.0000000Z\"\n}"
+              }
+            }
+          ]
+        },
+        "Core": {
+          "ticks": [
+            {
+              "acted": false,
+              "asking": false,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": false}},
+              "open": {},
+              "lines": [],
+              "sent": {}
+            },
+            {
+              "acted": false,
+              "asking": false,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": false}},
+              "open": {},
+              "lines": [],
+              "sent": {}
+            },
+            {
+              "acted": true,
+              "asking": false,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {},
+              "lines": ["line r1 declined not a tool call of this run's"],
+              "sent": {
+                "r1.sent.json": "{\n  \"v\": 1,\n  \"rid\": \"r1\",\n  \"declined\": \"not a tool call of this run's\",\n  \"at\": \"2026-10-15T09:00:10.0000000Z\"\n}"
+              }
+            },
+            {
+              "acted": false,
+              "asking": false,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {},
+              "lines": [],
+              "sent": {
+                "r1.sent.json": "{\n  \"v\": 1,\n  \"rid\": \"r1\",\n  \"declined\": \"not a tool call of this run's\",\n  \"at\": \"2026-10-15T09:00:10.0000000Z\"\n}"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a tool call of another name",
+      "input": {
+        "start": "2026-10-15T09:00:00.0000000Z",
+        "runId": "run1",
+        "waitMinutes": 10,
+        "config": "on",
+        "pushFails": false,
+        "askedBefore": 0,
+        "ticks": [
+          {
+            "at": 0,
+            "ops": [
+              {
+                "op": "tool",
+                "file": null,
+                "body": null,
+                "text": null,
+                "id": "tu-r1",
+                "name": "Edit"
+              },
+              {
+                "op": "write",
+                "file": "r1.req.json",
+                "body": {
+                  "v": 1,
+                  "rid": "r1",
+                  "run": "run1",
+                  "tool": "Bash",
+                  "inputRaw": "{\"command\":\"ls\"}",
+                  "toolUseId": "tu-r1",
+                  "until": "2026-10-15T09:10:00.0000000Z",
+                  "digest": "mFKlhSOdqR7tdvt-SqQ0TQ"
+                },
+                "text": null,
+                "id": null,
+                "name": null
+              }
+            ],
+            "quiet": false
+          },
+          {"at": 1, "ops": [], "quiet": true}
+        ]
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "ticks": [
+            {
+              "acted": true,
+              "asking": false,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {},
+              "lines": ["line r1 declined not a tool call of this run's"],
+              "sent": {
+                "r1.sent.json": "{\n    \"v\":  1,\n    \"rid\":  \"r1\",\n    \"declined\":  \"not a tool call of this run\\u0027s\",\n    \"at\":  \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            },
+            {
+              "acted": false,
+              "asking": false,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {},
+              "lines": [],
+              "sent": {
+                "r1.sent.json": "{\n    \"v\":  1,\n    \"rid\":  \"r1\",\n    \"declined\":  \"not a tool call of this run\\u0027s\",\n    \"at\":  \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            }
+          ]
+        },
+        "Core": {
+          "ticks": [
+            {
+              "acted": true,
+              "asking": false,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {},
+              "lines": ["line r1 declined not a tool call of this run's"],
+              "sent": {
+                "r1.sent.json": "{\n  \"v\": 1,\n  \"rid\": \"r1\",\n  \"declined\": \"not a tool call of this run's\",\n  \"at\": \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            },
+            {
+              "acted": false,
+              "asking": false,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {},
+              "lines": [],
+              "sent": {
+                "r1.sent.json": "{\n  \"v\": 1,\n  \"rid\": \"r1\",\n  \"declined\": \"not a tool call of this run's\",\n  \"at\": \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "the permit tool asking for itself",
+      "input": {
+        "start": "2026-10-15T09:00:00.0000000Z",
+        "runId": "run1",
+        "waitMinutes": 10,
+        "config": "on",
+        "pushFails": false,
+        "askedBefore": 0,
+        "ticks": [
+          {
+            "at": 0,
+            "ops": [
+              {
+                "op": "tool",
+                "file": null,
+                "body": null,
+                "text": null,
+                "id": "tu-r1",
+                "name": "mcp__chatqpermit__decide"
+              },
+              {
+                "op": "write",
+                "file": "r1.req.json",
+                "body": {
+                  "v": 1,
+                  "rid": "r1",
+                  "run": "run1",
+                  "tool": "mcp__chatqpermit__decide",
+                  "inputRaw": "{\"command\":\"ls\"}",
+                  "toolUseId": "tu-r1",
+                  "until": "2026-10-15T09:10:00.0000000Z",
+                  "digest": "YTPxLr9hNTf2bw_ZgVorfw"
+                },
+                "text": null,
+                "id": null,
+                "name": null
+              }
+            ],
+            "quiet": false
+          },
+          {"at": 9, "ops": [], "quiet": true},
+          {"at": 10, "ops": [], "quiet": false}
+        ]
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "ticks": [
+            {
+              "acted": false,
+              "asking": false,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": false}},
+              "open": {},
+              "lines": [],
+              "sent": {}
+            },
+            {
+              "acted": false,
+              "asking": false,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": false}},
+              "open": {},
+              "lines": [],
+              "sent": {}
+            },
+            {
+              "acted": true,
+              "asking": false,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {},
+              "lines": ["line r1 declined not a tool call of this run's"],
+              "sent": {
+                "r1.sent.json": "{\n    \"v\":  1,\n    \"rid\":  \"r1\",\n    \"declined\":  \"not a tool call of this run\\u0027s\",\n    \"at\":  \"2026-10-15T09:00:10.0000000Z\"\n}"
+              }
+            }
+          ]
+        },
+        "Core": {
+          "ticks": [
+            {
+              "acted": false,
+              "asking": false,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": false}},
+              "open": {},
+              "lines": [],
+              "sent": {}
+            },
+            {
+              "acted": false,
+              "asking": false,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": false}},
+              "open": {},
+              "lines": [],
+              "sent": {}
+            },
+            {
+              "acted": true,
+              "asking": false,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {},
+              "lines": ["line r1 declined not a tool call of this run's"],
+              "sent": {
+                "r1.sent.json": "{\n  \"v\": 1,\n  \"rid\": \"r1\",\n  \"declined\": \"not a tool call of this run's\",\n  \"at\": \"2026-10-15T09:00:10.0000000Z\"\n}"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a request of another run",
+      "input": {
+        "start": "2026-10-15T09:00:00.0000000Z",
+        "runId": "run1",
+        "waitMinutes": 10,
+        "config": "on",
+        "pushFails": false,
+        "askedBefore": 0,
+        "ticks": [
+          {
+            "at": 0,
+            "ops": [
+              {
+                "op": "tool",
+                "file": null,
+                "body": null,
+                "text": null,
+                "id": "tu-r1",
+                "name": "Bash"
+              },
+              {
+                "op": "write",
+                "file": "r1.req.json",
+                "body": {
+                  "v": 1,
+                  "rid": "r1",
+                  "run": "run2",
+                  "tool": "Bash",
+                  "inputRaw": "{\"command\":\"ls\"}",
+                  "toolUseId": "tu-r1",
+                  "until": "2026-10-15T09:10:00.0000000Z",
+                  "digest": "mFKlhSOdqR7tdvt-SqQ0TQ"
+                },
+                "text": null,
+                "id": null,
+                "name": null
+              }
+            ],
+            "quiet": false
+          },
+          {"at": 1, "ops": [], "quiet": true}
+        ]
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "ticks": [
+            {
+              "acted": true,
+              "asking": false,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {},
+              "lines": ["line r1 declined not a request of this run's"],
+              "sent": {
+                "r1.sent.json": "{\n    \"v\":  1,\n    \"rid\":  \"r1\",\n    \"declined\":  \"not a request of this run\\u0027s\",\n    \"at\":  \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            },
+            {
+              "acted": false,
+              "asking": false,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {},
+              "lines": [],
+              "sent": {
+                "r1.sent.json": "{\n    \"v\":  1,\n    \"rid\":  \"r1\",\n    \"declined\":  \"not a request of this run\\u0027s\",\n    \"at\":  \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            }
+          ]
+        },
+        "Core": {
+          "ticks": [
+            {
+              "acted": true,
+              "asking": false,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {},
+              "lines": ["line r1 declined not a request of this run's"],
+              "sent": {
+                "r1.sent.json": "{\n  \"v\": 1,\n  \"rid\": \"r1\",\n  \"declined\": \"not a request of this run's\",\n  \"at\": \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            },
+            {
+              "acted": false,
+              "asking": false,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {},
+              "lines": [],
+              "sent": {
+                "r1.sent.json": "{\n  \"v\": 1,\n  \"rid\": \"r1\",\n  \"declined\": \"not a request of this run's\",\n  \"at\": \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a request id that is not the file's",
+      "input": {
+        "start": "2026-10-15T09:00:00.0000000Z",
+        "runId": "run1",
+        "waitMinutes": 10,
+        "config": "on",
+        "pushFails": false,
+        "askedBefore": 0,
+        "ticks": [
+          {
+            "at": 0,
+            "ops": [
+              {
+                "op": "tool",
+                "file": null,
+                "body": null,
+                "text": null,
+                "id": "tu-r9",
+                "name": "Bash"
+              },
+              {
+                "op": "write",
+                "file": "r1.req.json",
+                "body": {
+                  "v": 1,
+                  "rid": "r9",
+                  "run": "run1",
+                  "tool": "Bash",
+                  "inputRaw": "{\"command\":\"ls\"}",
+                  "toolUseId": "tu-r9",
+                  "until": "2026-10-15T09:10:00.0000000Z",
+                  "digest": "cyCjfnIO3EHUUqv6-5DbkA"
+                },
+                "text": null,
+                "id": null,
+                "name": null
+              }
+            ],
+            "quiet": false
+          }
+        ]
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "ticks": [
+            {
+              "acted": true,
+              "asking": false,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {},
+              "lines": ["line r1 declined not a request of this run's"],
+              "sent": {
+                "r1.sent.json": "{\n    \"v\":  1,\n    \"rid\":  \"r1\",\n    \"declined\":  \"not a request of this run\\u0027s\",\n    \"at\":  \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            }
+          ]
+        },
+        "Core": {
+          "ticks": [
+            {
+              "acted": true,
+              "asking": false,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {},
+              "lines": ["line r1 declined not a request of this run's"],
+              "sent": {
+                "r1.sent.json": "{\n  \"v\": 1,\n  \"rid\": \"r1\",\n  \"declined\": \"not a request of this run's\",\n  \"at\": \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a deadline too far",
+      "input": {
+        "start": "2026-10-15T09:00:00.0000000Z",
+        "runId": "run1",
+        "waitMinutes": 10,
+        "config": "on",
+        "pushFails": false,
+        "askedBefore": 0,
+        "ticks": [
+          {
+            "at": 0,
+            "ops": [
+              {
+                "op": "tool",
+                "file": null,
+                "body": null,
+                "text": null,
+                "id": "tu-r1",
+                "name": "Bash"
+              },
+              {
+                "op": "write",
+                "file": "r1.req.json",
+                "body": {
+                  "v": 1,
+                  "rid": "r1",
+                  "run": "run1",
+                  "tool": "Bash",
+                  "inputRaw": "{\"command\":\"ls\"}",
+                  "toolUseId": "tu-r1",
+                  "until": "2026-10-15T09:15:00.0000000Z",
+                  "digest": "mFKlhSOdqR7tdvt-SqQ0TQ"
+                },
+                "text": null,
+                "id": null,
+                "name": null
+              }
+            ],
+            "quiet": false
+          }
+        ]
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "ticks": [
+            {
+              "acted": true,
+              "asking": false,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {},
+              "lines": ["line r1 declined not a request of this run's"],
+              "sent": {
+                "r1.sent.json": "{\n    \"v\":  1,\n    \"rid\":  \"r1\",\n    \"declined\":  \"not a request of this run\\u0027s\",\n    \"at\":  \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            }
+          ]
+        },
+        "Core": {
+          "ticks": [
+            {
+              "acted": true,
+              "asking": false,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {},
+              "lines": ["line r1 declined not a request of this run's"],
+              "sent": {
+                "r1.sent.json": "{\n  \"v\": 1,\n  \"rid\": \"r1\",\n  \"declined\": \"not a request of this run's\",\n  \"at\": \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a deadline just in range",
+      "input": {
+        "start": "2026-10-15T09:00:00.0000000Z",
+        "runId": "run1",
+        "waitMinutes": 10,
+        "config": "on",
+        "pushFails": false,
+        "askedBefore": 0,
+        "ticks": [
+          {
+            "at": 0,
+            "ops": [
+              {
+                "op": "tool",
+                "file": null,
+                "body": null,
+                "text": null,
+                "id": "tu-r1",
+                "name": "Bash"
+              },
+              {
+                "op": "write",
+                "file": "r1.req.json",
+                "body": {
+                  "v": 1,
+                  "rid": "r1",
+                  "run": "run1",
+                  "tool": "Bash",
+                  "inputRaw": "{\"command\":\"ls\"}",
+                  "toolUseId": "tu-r1",
+                  "until": "2026-10-15T09:10:30.0000000Z",
+                  "digest": "mFKlhSOdqR7tdvt-SqQ0TQ"
+                },
+                "text": null,
+                "id": null,
+                "name": null
+              }
+            ],
+            "quiet": false
+          }
+        ]
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "ticks": [
+            {
+              "acted": true,
+              "asking": true,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {"r1": {"until": "2026-10-15T09:10:30.0000000Z", "tool": "Bash"}},
+              "lines": ["push r1", "save", "line r1 asked, alert aid-r1, until 09:10"],
+              "sent": {
+                "r1.sent.json": "{\n    \"v\":  1,\n    \"rid\":  \"r1\",\n    \"aid\":  \"aid-r1\",\n    \"until\":  \"2026-10-15T09:10:30.0000000Z\",\n    \"at\":  \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            }
+          ]
+        },
+        "Core": {
+          "ticks": [
+            {
+              "acted": true,
+              "asking": true,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {"r1": {"until": "2026-10-15T09:10:30.0000000Z", "tool": "Bash"}},
+              "lines": ["push r1", "save", "line r1 asked, alert aid-r1, until 09:10"],
+              "sent": {
+                "r1.sent.json": "{\n  \"v\": 1,\n  \"rid\": \"r1\",\n  \"aid\": \"aid-r1\",\n  \"until\": \"2026-10-15T09:10:30.0000000Z\",\n  \"at\": \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "no deadline",
+      "input": {
+        "start": "2026-10-15T09:00:00.0000000Z",
+        "runId": "run1",
+        "waitMinutes": 10,
+        "config": "on",
+        "pushFails": false,
+        "askedBefore": 0,
+        "ticks": [
+          {
+            "at": 0,
+            "ops": [
+              {
+                "op": "tool",
+                "file": null,
+                "body": null,
+                "text": null,
+                "id": "tu-r1",
+                "name": "Bash"
+              },
+              {
+                "op": "write",
+                "file": "r1.req.json",
+                "body": {
+                  "v": 1,
+                  "rid": "r1",
+                  "run": "run1",
+                  "tool": "Bash",
+                  "inputRaw": "{\"command\":\"ls\"}",
+                  "toolUseId": "tu-r1",
+                  "until": null,
+                  "digest": "mFKlhSOdqR7tdvt-SqQ0TQ"
+                },
+                "text": null,
+                "id": null,
+                "name": null
+              }
+            ],
+            "quiet": false
+          }
+        ]
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "ticks": [
+            {
+              "acted": true,
+              "asking": false,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {},
+              "lines": ["line r1 declined not a request of this run's"],
+              "sent": {
+                "r1.sent.json": "{\n    \"v\":  1,\n    \"rid\":  \"r1\",\n    \"declined\":  \"not a request of this run\\u0027s\",\n    \"at\":  \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            }
+          ]
+        },
+        "Core": {
+          "ticks": [
+            {
+              "acted": true,
+              "asking": false,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {},
+              "lines": ["line r1 declined not a request of this run's"],
+              "sent": {
+                "r1.sent.json": "{\n  \"v\": 1,\n  \"rid\": \"r1\",\n  \"declined\": \"not a request of this run's\",\n  \"at\": \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a digest that does not fit",
+      "input": {
+        "start": "2026-10-15T09:00:00.0000000Z",
+        "runId": "run1",
+        "waitMinutes": 10,
+        "config": "on",
+        "pushFails": false,
+        "askedBefore": 0,
+        "ticks": [
+          {
+            "at": 0,
+            "ops": [
+              {
+                "op": "tool",
+                "file": null,
+                "body": null,
+                "text": null,
+                "id": "tu-r1",
+                "name": "Bash"
+              },
+              {
+                "op": "write",
+                "file": "r1.req.json",
+                "body": {
+                  "v": 1,
+                  "rid": "r1",
+                  "run": "run1",
+                  "tool": "Bash",
+                  "inputRaw": "{\"command\":\"ls\"}",
+                  "toolUseId": "tu-r1",
+                  "until": "2026-10-15T09:10:00.0000000Z",
+                  "digest": "forged"
+                },
+                "text": null,
+                "id": null,
+                "name": null
+              }
+            ],
+            "quiet": false
+          }
+        ]
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "ticks": [
+            {
+              "acted": true,
+              "asking": false,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {},
+              "lines": ["line r1 declined the request changed on disk after it was asked"],
+              "sent": {
+                "r1.sent.json": "{\n    \"v\":  1,\n    \"rid\":  \"r1\",\n    \"declined\":  \"the request changed on disk after it was asked\",\n    \"at\":  \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            }
+          ]
+        },
+        "Core": {
+          "ticks": [
+            {
+              "acted": true,
+              "asking": false,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {},
+              "lines": ["line r1 declined the request changed on disk after it was asked"],
+              "sent": {
+                "r1.sent.json": "{\n  \"v\": 1,\n  \"rid\": \"r1\",\n  \"declined\": \"the request changed on disk after it was asked\",\n  \"at\": \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "the phone cannot be reached",
+      "input": {
+        "start": "2026-10-15T09:00:00.0000000Z",
+        "runId": "run1",
+        "waitMinutes": 10,
+        "config": "on",
+        "pushFails": true,
+        "askedBefore": 0,
+        "ticks": [
+          {
+            "at": 0,
+            "ops": [
+              {
+                "op": "tool",
+                "file": null,
+                "body": null,
+                "text": null,
+                "id": "tu-r1",
+                "name": "Bash"
+              },
+              {
+                "op": "write",
+                "file": "r1.req.json",
+                "body": {
+                  "v": 1,
+                  "rid": "r1",
+                  "run": "run1",
+                  "tool": "Bash",
+                  "inputRaw": "{\"command\":\"ls\"}",
+                  "toolUseId": "tu-r1",
+                  "until": "2026-10-15T09:10:00.0000000Z",
+                  "digest": "mFKlhSOdqR7tdvt-SqQ0TQ"
+                },
+                "text": null,
+                "id": null,
+                "name": null
+              }
+            ],
+            "quiet": false
+          },
+          {"at": 1, "ops": [], "quiet": true}
+        ]
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "ticks": [
+            {
+              "acted": true,
+              "asking": false,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {},
+              "lines": ["push r1", "line r1 declined could not reach the phone - no phone"],
+              "sent": {
+                "r1.sent.json": "{\n    \"v\":  1,\n    \"rid\":  \"r1\",\n    \"declined\":  \"could not reach the phone - no phone\",\n    \"at\":  \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            },
+            {
+              "acted": false,
+              "asking": false,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {},
+              "lines": [],
+              "sent": {
+                "r1.sent.json": "{\n    \"v\":  1,\n    \"rid\":  \"r1\",\n    \"declined\":  \"could not reach the phone - no phone\",\n    \"at\":  \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            }
+          ]
+        },
+        "Core": {
+          "ticks": [
+            {
+              "acted": true,
+              "asking": false,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {},
+              "lines": ["push r1", "line r1 declined could not reach the phone - no phone"],
+              "sent": {
+                "r1.sent.json": "{\n  \"v\": 1,\n  \"rid\": \"r1\",\n  \"declined\": \"could not reach the phone - no phone\",\n  \"at\": \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            },
+            {
+              "acted": false,
+              "asking": false,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {},
+              "lines": [],
+              "sent": {
+                "r1.sent.json": "{\n  \"v\": 1,\n  \"rid\": \"r1\",\n  \"declined\": \"could not reach the phone - no phone\",\n  \"at\": \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "permissions from the phone are off",
+      "input": {
+        "start": "2026-10-15T09:00:00.0000000Z",
+        "runId": "run1",
+        "waitMinutes": 10,
+        "config": "off",
+        "pushFails": false,
+        "askedBefore": 0,
+        "ticks": [
+          {
+            "at": 0,
+            "ops": [
+              {
+                "op": "tool",
+                "file": null,
+                "body": null,
+                "text": null,
+                "id": "tu-r1",
+                "name": "Bash"
+              },
+              {
+                "op": "write",
+                "file": "r1.req.json",
+                "body": {
+                  "v": 1,
+                  "rid": "r1",
+                  "run": "run1",
+                  "tool": "Bash",
+                  "inputRaw": "{\"command\":\"ls\"}",
+                  "toolUseId": "tu-r1",
+                  "until": "2026-10-15T09:10:00.0000000Z",
+                  "digest": "mFKlhSOdqR7tdvt-SqQ0TQ"
+                },
+                "text": null,
+                "id": null,
+                "name": null
+              }
+            ],
+            "quiet": false
+          }
+        ]
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "ticks": [
+            {
+              "acted": true,
+              "asking": false,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {},
+              "lines": ["line r1 declined permissions from the phone are off"],
+              "sent": {
+                "r1.sent.json": "{\n    \"v\":  1,\n    \"rid\":  \"r1\",\n    \"declined\":  \"permissions from the phone are off\",\n    \"at\":  \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            }
+          ]
+        },
+        "Core": {
+          "ticks": [
+            {
+              "acted": true,
+              "asking": false,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {},
+              "lines": ["line r1 declined permissions from the phone are off"],
+              "sent": {
+                "r1.sent.json": "{\n  \"v\": 1,\n  \"rid\": \"r1\",\n  \"declined\": \"permissions from the phone are off\",\n  \"at\": \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "the twenty-first push of an hour",
+      "input": {
+        "start": "2026-10-15T09:00:00.0000000Z",
+        "runId": "run1",
+        "waitMinutes": 10,
+        "config": "on",
+        "pushFails": false,
+        "askedBefore": 19,
+        "ticks": [
+          {
+            "at": 0,
+            "ops": [
+              {
+                "op": "tool",
+                "file": null,
+                "body": null,
+                "text": null,
+                "id": "tu-r1",
+                "name": "Bash"
+              },
+              {
+                "op": "tool",
+                "file": null,
+                "body": null,
+                "text": null,
+                "id": "tu-r2",
+                "name": "Bash"
+              },
+              {
+                "op": "write",
+                "file": "r1.req.json",
+                "body": {
+                  "v": 1,
+                  "rid": "r1",
+                  "run": "run1",
+                  "tool": "Bash",
+                  "inputRaw": "{\"command\":\"ls\"}",
+                  "toolUseId": "tu-r1",
+                  "until": "2026-10-15T09:10:00.0000000Z",
+                  "digest": "mFKlhSOdqR7tdvt-SqQ0TQ"
+                },
+                "text": null,
+                "id": null,
+                "name": null
+              },
+              {
+                "op": "write",
+                "file": "r2.req.json",
+                "body": {
+                  "v": 1,
+                  "rid": "r2",
+                  "run": "run1",
+                  "tool": "Bash",
+                  "inputRaw": "{\"command\":\"ls\"}",
+                  "toolUseId": "tu-r2",
+                  "until": "2026-10-15T09:10:00.0000000Z",
+                  "digest": "Y1GOCAddL73UPYmGU6690Q"
+                },
+                "text": null,
+                "id": null,
+                "name": null
+              }
+            ],
+            "quiet": false
+          },
+          {"at": 1, "ops": [], "quiet": true}
+        ]
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "ticks": [
+            {
+              "acted": true,
+              "asking": true,
+              "seen": {
+                "r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true},
+                "r2": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}
+              },
+              "open": {"r1": {"until": "2026-10-15T09:10:00.0000000Z", "tool": "Bash"}},
+              "lines": [
+                "push r1",
+                "save",
+                "line r1 asked, alert aid-r1, until 09:10",
+                "line r2 declined 20 permission alerts went out in the last hour"
+              ],
+              "sent": {
+                "r1.sent.json": "{\n    \"v\":  1,\n    \"rid\":  \"r1\",\n    \"aid\":  \"aid-r1\",\n    \"until\":  \"2026-10-15T09:10:00.0000000Z\",\n    \"at\":  \"2026-10-15T09:00:00.0000000Z\"\n}",
+                "r2.sent.json": "{\n    \"v\":  1,\n    \"rid\":  \"r2\",\n    \"declined\":  \"20 permission alerts went out in the last hour\",\n    \"at\":  \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            },
+            {
+              "acted": false,
+              "asking": true,
+              "seen": {
+                "r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true},
+                "r2": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}
+              },
+              "open": {"r1": {"until": "2026-10-15T09:10:00.0000000Z", "tool": "Bash"}},
+              "lines": [],
+              "sent": {
+                "r1.sent.json": "{\n    \"v\":  1,\n    \"rid\":  \"r1\",\n    \"aid\":  \"aid-r1\",\n    \"until\":  \"2026-10-15T09:10:00.0000000Z\",\n    \"at\":  \"2026-10-15T09:00:00.0000000Z\"\n}",
+                "r2.sent.json": "{\n    \"v\":  1,\n    \"rid\":  \"r2\",\n    \"declined\":  \"20 permission alerts went out in the last hour\",\n    \"at\":  \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            }
+          ]
+        },
+        "Core": {
+          "ticks": [
+            {
+              "acted": true,
+              "asking": true,
+              "seen": {
+                "r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true},
+                "r2": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}
+              },
+              "open": {"r1": {"until": "2026-10-15T09:10:00.0000000Z", "tool": "Bash"}},
+              "lines": [
+                "push r1",
+                "save",
+                "line r1 asked, alert aid-r1, until 09:10",
+                "line r2 declined 20 permission alerts went out in the last hour"
+              ],
+              "sent": {
+                "r1.sent.json": "{\n  \"v\": 1,\n  \"rid\": \"r1\",\n  \"aid\": \"aid-r1\",\n  \"until\": \"2026-10-15T09:10:00.0000000Z\",\n  \"at\": \"2026-10-15T09:00:00.0000000Z\"\n}",
+                "r2.sent.json": "{\n  \"v\": 1,\n  \"rid\": \"r2\",\n  \"declined\": \"20 permission alerts went out in the last hour\",\n  \"at\": \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            },
+            {
+              "acted": false,
+              "asking": true,
+              "seen": {
+                "r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true},
+                "r2": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}
+              },
+              "open": {"r1": {"until": "2026-10-15T09:10:00.0000000Z", "tool": "Bash"}},
+              "lines": [],
+              "sent": {
+                "r1.sent.json": "{\n  \"v\": 1,\n  \"rid\": \"r1\",\n  \"aid\": \"aid-r1\",\n  \"until\": \"2026-10-15T09:10:00.0000000Z\",\n  \"at\": \"2026-10-15T09:00:00.0000000Z\"\n}",
+                "r2.sent.json": "{\n  \"v\": 1,\n  \"rid\": \"r2\",\n  \"declined\": \"20 permission alerts went out in the last hour\",\n  \"at\": \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "withdrawn before it is sent",
+      "input": {
+        "start": "2026-10-15T09:00:00.0000000Z",
+        "runId": "run1",
+        "waitMinutes": 10,
+        "config": "on",
+        "pushFails": false,
+        "askedBefore": 0,
+        "ticks": [
+          {
+            "at": 0,
+            "ops": [
+              {
+                "op": "write",
+                "file": "r1.req.json",
+                "body": {
+                  "v": 1,
+                  "rid": "r1",
+                  "run": "run1",
+                  "tool": "Bash",
+                  "inputRaw": "{\"command\":\"ls\"}",
+                  "toolUseId": "tu-r1",
+                  "until": "2026-10-15T09:10:00.0000000Z",
+                  "digest": "mFKlhSOdqR7tdvt-SqQ0TQ",
+                  "withdrawn": true
+                },
+                "text": null,
+                "id": null,
+                "name": null
+              }
+            ],
+            "quiet": false
+          },
+          {"at": 1, "ops": [], "quiet": true},
+          {"at": 20, "ops": [], "quiet": true}
+        ]
+      },
+      "expect": {
+        "ticks": [
+          {
+            "acted": false,
+            "asking": false,
+            "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+            "open": {},
+            "lines": [],
+            "sent": {}
+          },
+          {
+            "acted": false,
+            "asking": false,
+            "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+            "open": {},
+            "lines": [],
+            "sent": {}
+          },
+          {
+            "acted": false,
+            "asking": false,
+            "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+            "open": {},
+            "lines": [],
+            "sent": {}
+          }
+        ]
+      }
+    },
+    {
+      "name": "withdrawn while it waits for its tool call",
+      "input": {
+        "start": "2026-10-15T09:00:00.0000000Z",
+        "runId": "run1",
+        "waitMinutes": 10,
+        "config": "on",
+        "pushFails": false,
+        "askedBefore": 0,
+        "ticks": [
+          {
+            "at": 0,
+            "ops": [
+              {
+                "op": "write",
+                "file": "r1.req.json",
+                "body": {
+                  "v": 1,
+                  "rid": "r1",
+                  "run": "run1",
+                  "tool": "Bash",
+                  "inputRaw": "{\"command\":\"ls\"}",
+                  "toolUseId": "tu-r1",
+                  "until": "2026-10-15T09:10:00.0000000Z",
+                  "digest": "mFKlhSOdqR7tdvt-SqQ0TQ"
+                },
+                "text": null,
+                "id": null,
+                "name": null
+              }
+            ],
+            "quiet": false
+          },
+          {
+            "at": 4,
+            "ops": [
+              {
+                "op": "write",
+                "file": "r1.req.json",
+                "body": {
+                  "v": 1,
+                  "rid": "r1",
+                  "run": "run1",
+                  "tool": "Bash",
+                  "inputRaw": "{\"command\":\"ls\"}",
+                  "toolUseId": "tu-r1",
+                  "until": "2026-10-15T09:10:00.0000000Z",
+                  "digest": "mFKlhSOdqR7tdvt-SqQ0TQ",
+                  "withdrawn": true
+                },
+                "text": null,
+                "id": null,
+                "name": null
+              }
+            ],
+            "quiet": true
+          },
+          {"at": 12, "ops": [], "quiet": false},
+          {"at": 13, "ops": [], "quiet": true}
+        ]
+      },
+      "expect": {
+        "ticks": [
+          {
+            "acted": false,
+            "asking": false,
+            "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": false}},
+            "open": {},
+            "lines": [],
+            "sent": {}
+          },
+          {
+            "acted": false,
+            "asking": false,
+            "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+            "open": {},
+            "lines": [],
+            "sent": {}
+          },
+          {
+            "acted": false,
+            "asking": false,
+            "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+            "open": {},
+            "lines": [],
+            "sent": {}
+          },
+          {
+            "acted": false,
+            "asking": false,
+            "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+            "open": {},
+            "lines": [],
+            "sent": {}
+          }
+        ]
+      }
+    },
+    {
+      "name": "withdrawn after it is sent",
+      "input": {
+        "start": "2026-10-15T09:00:00.0000000Z",
+        "runId": "run1",
+        "waitMinutes": 10,
+        "config": "on",
+        "pushFails": false,
+        "askedBefore": 0,
+        "ticks": [
+          {
+            "at": 0,
+            "ops": [
+              {
+                "op": "tool",
+                "file": null,
+                "body": null,
+                "text": null,
+                "id": "tu-r1",
+                "name": "Bash"
+              },
+              {
+                "op": "write",
+                "file": "r1.req.json",
+                "body": {
+                  "v": 1,
+                  "rid": "r1",
+                  "run": "run1",
+                  "tool": "Bash",
+                  "inputRaw": "{\"command\":\"ls\"}",
+                  "toolUseId": "tu-r1",
+                  "until": "2026-10-15T09:10:00.0000000Z",
+                  "digest": "mFKlhSOdqR7tdvt-SqQ0TQ"
+                },
+                "text": null,
+                "id": null,
+                "name": null
+              }
+            ],
+            "quiet": false
+          },
+          {
+            "at": 20,
+            "ops": [
+              {
+                "op": "write",
+                "file": "r1.req.json",
+                "body": {
+                  "v": 1,
+                  "rid": "r1",
+                  "run": "run1",
+                  "tool": "Bash",
+                  "inputRaw": "{\"command\":\"ls\"}",
+                  "toolUseId": "tu-r1",
+                  "until": "2026-10-15T09:10:00.0000000Z",
+                  "digest": "mFKlhSOdqR7tdvt-SqQ0TQ",
+                  "withdrawn": true
+                },
+                "text": null,
+                "id": null,
+                "name": null
+              }
+            ],
+            "quiet": false
+          },
+          {"at": 21, "ops": [], "quiet": true}
+        ]
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "ticks": [
+            {
+              "acted": true,
+              "asking": true,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {"r1": {"until": "2026-10-15T09:10:00.0000000Z", "tool": "Bash"}},
+              "lines": ["push r1", "save", "line r1 asked, alert aid-r1, until 09:10"],
+              "sent": {
+                "r1.sent.json": "{\n    \"v\":  1,\n    \"rid\":  \"r1\",\n    \"aid\":  \"aid-r1\",\n    \"until\":  \"2026-10-15T09:10:00.0000000Z\",\n    \"at\":  \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            },
+            {
+              "acted": true,
+              "asking": false,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {},
+              "lines": ["entry r1 gone", "line r1 gone - claude stopped waiting", "save"],
+              "sent": {
+                "r1.sent.json": "{\n    \"v\":  1,\n    \"rid\":  \"r1\",\n    \"aid\":  \"aid-r1\",\n    \"until\":  \"2026-10-15T09:10:00.0000000Z\",\n    \"at\":  \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            },
+            {
+              "acted": false,
+              "asking": false,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {},
+              "lines": [],
+              "sent": {
+                "r1.sent.json": "{\n    \"v\":  1,\n    \"rid\":  \"r1\",\n    \"aid\":  \"aid-r1\",\n    \"until\":  \"2026-10-15T09:10:00.0000000Z\",\n    \"at\":  \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            }
+          ]
+        },
+        "Core": {
+          "ticks": [
+            {
+              "acted": true,
+              "asking": true,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {"r1": {"until": "2026-10-15T09:10:00.0000000Z", "tool": "Bash"}},
+              "lines": ["push r1", "save", "line r1 asked, alert aid-r1, until 09:10"],
+              "sent": {
+                "r1.sent.json": "{\n  \"v\": 1,\n  \"rid\": \"r1\",\n  \"aid\": \"aid-r1\",\n  \"until\": \"2026-10-15T09:10:00.0000000Z\",\n  \"at\": \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            },
+            {
+              "acted": true,
+              "asking": false,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {},
+              "lines": ["entry r1 gone", "line r1 gone - claude stopped waiting", "save"],
+              "sent": {
+                "r1.sent.json": "{\n  \"v\": 1,\n  \"rid\": \"r1\",\n  \"aid\": \"aid-r1\",\n  \"until\": \"2026-10-15T09:10:00.0000000Z\",\n  \"at\": \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            },
+            {
+              "acted": false,
+              "asking": false,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {},
+              "lines": [],
+              "sent": {
+                "r1.sent.json": "{\n  \"v\": 1,\n  \"rid\": \"r1\",\n  \"aid\": \"aid-r1\",\n  \"until\": \"2026-10-15T09:10:00.0000000Z\",\n  \"at\": \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "withdrawn and answered",
+      "input": {
+        "start": "2026-10-15T09:00:00.0000000Z",
+        "runId": "run1",
+        "waitMinutes": 10,
+        "config": "on",
+        "pushFails": false,
+        "askedBefore": 0,
+        "ticks": [
+          {
+            "at": 0,
+            "ops": [
+              {
+                "op": "tool",
+                "file": null,
+                "body": null,
+                "text": null,
+                "id": "tu-r1",
+                "name": "Bash"
+              },
+              {
+                "op": "write",
+                "file": "r1.req.json",
+                "body": {
+                  "v": 1,
+                  "rid": "r1",
+                  "run": "run1",
+                  "tool": "Bash",
+                  "inputRaw": "{\"command\":\"ls\"}",
+                  "toolUseId": "tu-r1",
+                  "until": "2026-10-15T09:10:00.0000000Z",
+                  "digest": "mFKlhSOdqR7tdvt-SqQ0TQ"
+                },
+                "text": null,
+                "id": null,
+                "name": null
+              }
+            ],
+            "quiet": false
+          },
+          {
+            "at": 20,
+            "ops": [
+              {
+                "op": "write",
+                "file": "r1.req.json",
+                "body": {
+                  "v": 1,
+                  "rid": "r1",
+                  "run": "run1",
+                  "tool": "Bash",
+                  "inputRaw": "{\"command\":\"ls\"}",
+                  "toolUseId": "tu-r1",
+                  "until": "2026-10-15T09:10:00.0000000Z",
+                  "digest": "mFKlhSOdqR7tdvt-SqQ0TQ",
+                  "answer": "allowed",
+                  "withdrawn": true
+                },
+                "text": null,
+                "id": null,
+                "name": null
+              }
+            ],
+            "quiet": false
+          }
+        ]
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "ticks": [
+            {
+              "acted": true,
+              "asking": true,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {"r1": {"until": "2026-10-15T09:10:00.0000000Z", "tool": "Bash"}},
+              "lines": ["push r1", "save", "line r1 asked, alert aid-r1, until 09:10"],
+              "sent": {
+                "r1.sent.json": "{\n    \"v\":  1,\n    \"rid\":  \"r1\",\n    \"aid\":  \"aid-r1\",\n    \"until\":  \"2026-10-15T09:10:00.0000000Z\",\n    \"at\":  \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            },
+            {
+              "acted": true,
+              "asking": false,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {},
+              "lines": ["entry r1 allowed", "line r1 allowed", "save"],
+              "sent": {
+                "r1.sent.json": "{\n    \"v\":  1,\n    \"rid\":  \"r1\",\n    \"aid\":  \"aid-r1\",\n    \"until\":  \"2026-10-15T09:10:00.0000000Z\",\n    \"at\":  \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            }
+          ]
+        },
+        "Core": {
+          "ticks": [
+            {
+              "acted": true,
+              "asking": true,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {"r1": {"until": "2026-10-15T09:10:00.0000000Z", "tool": "Bash"}},
+              "lines": ["push r1", "save", "line r1 asked, alert aid-r1, until 09:10"],
+              "sent": {
+                "r1.sent.json": "{\n  \"v\": 1,\n  \"rid\": \"r1\",\n  \"aid\": \"aid-r1\",\n  \"until\": \"2026-10-15T09:10:00.0000000Z\",\n  \"at\": \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            },
+            {
+              "acted": true,
+              "asking": false,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {},
+              "lines": ["entry r1 allowed", "line r1 allowed", "save"],
+              "sent": {
+                "r1.sent.json": "{\n  \"v\": 1,\n  \"rid\": \"r1\",\n  \"aid\": \"aid-r1\",\n  \"until\": \"2026-10-15T09:10:00.0000000Z\",\n  \"at\": \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "an open request runs out",
+      "input": {
+        "start": "2026-10-15T09:00:00.0000000Z",
+        "runId": "run1",
+        "waitMinutes": 10,
+        "config": "on",
+        "pushFails": false,
+        "askedBefore": 0,
+        "ticks": [
+          {
+            "at": 0,
+            "ops": [
+              {
+                "op": "tool",
+                "file": null,
+                "body": null,
+                "text": null,
+                "id": "tu-r1",
+                "name": "Bash"
+              },
+              {
+                "op": "write",
+                "file": "r1.req.json",
+                "body": {
+                  "v": 1,
+                  "rid": "r1",
+                  "run": "run1",
+                  "tool": "Bash",
+                  "inputRaw": "{\"command\":\"ls\"}",
+                  "toolUseId": "tu-r1",
+                  "until": "2026-10-15T09:02:00.0000000Z",
+                  "digest": "mFKlhSOdqR7tdvt-SqQ0TQ"
+                },
+                "text": null,
+                "id": null,
+                "name": null
+              }
+            ],
+            "quiet": false
+          },
+          {"at": 119, "ops": [], "quiet": true},
+          {"at": 120, "ops": [], "quiet": true},
+          {"at": 121, "ops": [], "quiet": false},
+          {"at": 122, "ops": [], "quiet": true}
+        ]
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "ticks": [
+            {
+              "acted": true,
+              "asking": true,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {"r1": {"until": "2026-10-15T09:02:00.0000000Z", "tool": "Bash"}},
+              "lines": ["push r1", "save", "line r1 asked, alert aid-r1, until 09:02"],
+              "sent": {
+                "r1.sent.json": "{\n    \"v\":  1,\n    \"rid\":  \"r1\",\n    \"aid\":  \"aid-r1\",\n    \"until\":  \"2026-10-15T09:02:00.0000000Z\",\n    \"at\":  \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            },
+            {
+              "acted": false,
+              "asking": true,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {"r1": {"until": "2026-10-15T09:02:00.0000000Z", "tool": "Bash"}},
+              "lines": [],
+              "sent": {
+                "r1.sent.json": "{\n    \"v\":  1,\n    \"rid\":  \"r1\",\n    \"aid\":  \"aid-r1\",\n    \"until\":  \"2026-10-15T09:02:00.0000000Z\",\n    \"at\":  \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            },
+            {
+              "acted": false,
+              "asking": true,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {"r1": {"until": "2026-10-15T09:02:00.0000000Z", "tool": "Bash"}},
+              "lines": [],
+              "sent": {
+                "r1.sent.json": "{\n    \"v\":  1,\n    \"rid\":  \"r1\",\n    \"aid\":  \"aid-r1\",\n    \"until\":  \"2026-10-15T09:02:00.0000000Z\",\n    \"at\":  \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            },
+            {
+              "acted": true,
+              "asking": false,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {},
+              "lines": ["entry r1 timeout", "line r1 timeout", "save"],
+              "sent": {
+                "r1.sent.json": "{\n    \"v\":  1,\n    \"rid\":  \"r1\",\n    \"aid\":  \"aid-r1\",\n    \"until\":  \"2026-10-15T09:02:00.0000000Z\",\n    \"at\":  \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            },
+            {
+              "acted": false,
+              "asking": false,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {},
+              "lines": [],
+              "sent": {
+                "r1.sent.json": "{\n    \"v\":  1,\n    \"rid\":  \"r1\",\n    \"aid\":  \"aid-r1\",\n    \"until\":  \"2026-10-15T09:02:00.0000000Z\",\n    \"at\":  \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            }
+          ]
+        },
+        "Core": {
+          "ticks": [
+            {
+              "acted": true,
+              "asking": true,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {"r1": {"until": "2026-10-15T09:02:00.0000000Z", "tool": "Bash"}},
+              "lines": ["push r1", "save", "line r1 asked, alert aid-r1, until 09:02"],
+              "sent": {
+                "r1.sent.json": "{\n  \"v\": 1,\n  \"rid\": \"r1\",\n  \"aid\": \"aid-r1\",\n  \"until\": \"2026-10-15T09:02:00.0000000Z\",\n  \"at\": \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            },
+            {
+              "acted": false,
+              "asking": true,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {"r1": {"until": "2026-10-15T09:02:00.0000000Z", "tool": "Bash"}},
+              "lines": [],
+              "sent": {
+                "r1.sent.json": "{\n  \"v\": 1,\n  \"rid\": \"r1\",\n  \"aid\": \"aid-r1\",\n  \"until\": \"2026-10-15T09:02:00.0000000Z\",\n  \"at\": \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            },
+            {
+              "acted": false,
+              "asking": true,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {"r1": {"until": "2026-10-15T09:02:00.0000000Z", "tool": "Bash"}},
+              "lines": [],
+              "sent": {
+                "r1.sent.json": "{\n  \"v\": 1,\n  \"rid\": \"r1\",\n  \"aid\": \"aid-r1\",\n  \"until\": \"2026-10-15T09:02:00.0000000Z\",\n  \"at\": \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            },
+            {
+              "acted": true,
+              "asking": false,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {},
+              "lines": ["entry r1 timeout", "line r1 timeout", "save"],
+              "sent": {
+                "r1.sent.json": "{\n  \"v\": 1,\n  \"rid\": \"r1\",\n  \"aid\": \"aid-r1\",\n  \"until\": \"2026-10-15T09:02:00.0000000Z\",\n  \"at\": \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            },
+            {
+              "acted": false,
+              "asking": false,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {},
+              "lines": [],
+              "sent": {
+                "r1.sent.json": "{\n  \"v\": 1,\n  \"rid\": \"r1\",\n  \"aid\": \"aid-r1\",\n  \"until\": \"2026-10-15T09:02:00.0000000Z\",\n  \"at\": \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "an open request rewritten and not answered",
+      "input": {
+        "start": "2026-10-15T09:00:00.0000000Z",
+        "runId": "run1",
+        "waitMinutes": 10,
+        "config": "on",
+        "pushFails": false,
+        "askedBefore": 0,
+        "ticks": [
+          {
+            "at": 0,
+            "ops": [
+              {
+                "op": "tool",
+                "file": null,
+                "body": null,
+                "text": null,
+                "id": "tu-r1",
+                "name": "Bash"
+              },
+              {
+                "op": "write",
+                "file": "r1.req.json",
+                "body": {
+                  "v": 1,
+                  "rid": "r1",
+                  "run": "run1",
+                  "tool": "Bash",
+                  "inputRaw": "{\"command\":\"ls\"}",
+                  "toolUseId": "tu-r1",
+                  "until": "2026-10-15T09:10:00.0000000Z",
+                  "digest": "mFKlhSOdqR7tdvt-SqQ0TQ"
+                },
+                "text": null,
+                "id": null,
+                "name": null
+              }
+            ],
+            "quiet": false
+          },
+          {
+            "at": 10,
+            "ops": [
+              {
+                "op": "write",
+                "file": "r1.req.json",
+                "body": {
+                  "v": 1,
+                  "rid": "r1",
+                  "run": "run1",
+                  "tool": "Bash",
+                  "inputRaw": "{\"command\":\"ls\"}",
+                  "toolUseId": "tu-r1",
+                  "until": "2026-10-15T09:10:00.0000000Z",
+                  "digest": "mFKlhSOdqR7tdvt-SqQ0TQ"
+                },
+                "text": null,
+                "id": null,
+                "name": null
+              }
+            ],
+            "quiet": false
+          },
+          {"at": 11, "ops": [], "quiet": true}
+        ]
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "ticks": [
+            {
+              "acted": true,
+              "asking": true,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {"r1": {"until": "2026-10-15T09:10:00.0000000Z", "tool": "Bash"}},
+              "lines": ["push r1", "save", "line r1 asked, alert aid-r1, until 09:10"],
+              "sent": {
+                "r1.sent.json": "{\n    \"v\":  1,\n    \"rid\":  \"r1\",\n    \"aid\":  \"aid-r1\",\n    \"until\":  \"2026-10-15T09:10:00.0000000Z\",\n    \"at\":  \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            },
+            {
+              "acted": false,
+              "asking": true,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {"r1": {"until": "2026-10-15T09:10:00.0000000Z", "tool": "Bash"}},
+              "lines": [],
+              "sent": {
+                "r1.sent.json": "{\n    \"v\":  1,\n    \"rid\":  \"r1\",\n    \"aid\":  \"aid-r1\",\n    \"until\":  \"2026-10-15T09:10:00.0000000Z\",\n    \"at\":  \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            },
+            {
+              "acted": false,
+              "asking": true,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {"r1": {"until": "2026-10-15T09:10:00.0000000Z", "tool": "Bash"}},
+              "lines": [],
+              "sent": {
+                "r1.sent.json": "{\n    \"v\":  1,\n    \"rid\":  \"r1\",\n    \"aid\":  \"aid-r1\",\n    \"until\":  \"2026-10-15T09:10:00.0000000Z\",\n    \"at\":  \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            }
+          ]
+        },
+        "Core": {
+          "ticks": [
+            {
+              "acted": true,
+              "asking": true,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {"r1": {"until": "2026-10-15T09:10:00.0000000Z", "tool": "Bash"}},
+              "lines": ["push r1", "save", "line r1 asked, alert aid-r1, until 09:10"],
+              "sent": {
+                "r1.sent.json": "{\n  \"v\": 1,\n  \"rid\": \"r1\",\n  \"aid\": \"aid-r1\",\n  \"until\": \"2026-10-15T09:10:00.0000000Z\",\n  \"at\": \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            },
+            {
+              "acted": false,
+              "asking": true,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {"r1": {"until": "2026-10-15T09:10:00.0000000Z", "tool": "Bash"}},
+              "lines": [],
+              "sent": {
+                "r1.sent.json": "{\n  \"v\": 1,\n  \"rid\": \"r1\",\n  \"aid\": \"aid-r1\",\n  \"until\": \"2026-10-15T09:10:00.0000000Z\",\n  \"at\": \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            },
+            {
+              "acted": false,
+              "asking": true,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {"r1": {"until": "2026-10-15T09:10:00.0000000Z", "tool": "Bash"}},
+              "lines": [],
+              "sent": {
+                "r1.sent.json": "{\n  \"v\": 1,\n  \"rid\": \"r1\",\n  \"aid\": \"aid-r1\",\n  \"until\": \"2026-10-15T09:10:00.0000000Z\",\n  \"at\": \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "an open request with an empty answer",
+      "input": {
+        "start": "2026-10-15T09:00:00.0000000Z",
+        "runId": "run1",
+        "waitMinutes": 10,
+        "config": "on",
+        "pushFails": false,
+        "askedBefore": 0,
+        "ticks": [
+          {
+            "at": 0,
+            "ops": [
+              {
+                "op": "tool",
+                "file": null,
+                "body": null,
+                "text": null,
+                "id": "tu-r1",
+                "name": "Bash"
+              },
+              {
+                "op": "write",
+                "file": "r1.req.json",
+                "body": {
+                  "v": 1,
+                  "rid": "r1",
+                  "run": "run1",
+                  "tool": "Bash",
+                  "inputRaw": "{\"command\":\"ls\"}",
+                  "toolUseId": "tu-r1",
+                  "until": "2026-10-15T09:10:00.0000000Z",
+                  "digest": "mFKlhSOdqR7tdvt-SqQ0TQ"
+                },
+                "text": null,
+                "id": null,
+                "name": null
+              }
+            ],
+            "quiet": false
+          },
+          {
+            "at": 10,
+            "ops": [
+              {
+                "op": "write",
+                "file": "r1.req.json",
+                "body": {
+                  "v": 1,
+                  "rid": "r1",
+                  "run": "run1",
+                  "tool": "Bash",
+                  "inputRaw": "{\"command\":\"ls\"}",
+                  "toolUseId": "tu-r1",
+                  "until": "2026-10-15T09:10:00.0000000Z",
+                  "digest": "mFKlhSOdqR7tdvt-SqQ0TQ",
+                  "answer": "",
+                  "withdrawn": false
+                },
+                "text": null,
+                "id": null,
+                "name": null
+              }
+            ],
+            "quiet": false
+          },
+          {"at": 11, "ops": [], "quiet": true}
+        ]
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "ticks": [
+            {
+              "acted": true,
+              "asking": true,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {"r1": {"until": "2026-10-15T09:10:00.0000000Z", "tool": "Bash"}},
+              "lines": ["push r1", "save", "line r1 asked, alert aid-r1, until 09:10"],
+              "sent": {
+                "r1.sent.json": "{\n    \"v\":  1,\n    \"rid\":  \"r1\",\n    \"aid\":  \"aid-r1\",\n    \"until\":  \"2026-10-15T09:10:00.0000000Z\",\n    \"at\":  \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            },
+            {
+              "acted": false,
+              "asking": true,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {"r1": {"until": "2026-10-15T09:10:00.0000000Z", "tool": "Bash"}},
+              "lines": [],
+              "sent": {
+                "r1.sent.json": "{\n    \"v\":  1,\n    \"rid\":  \"r1\",\n    \"aid\":  \"aid-r1\",\n    \"until\":  \"2026-10-15T09:10:00.0000000Z\",\n    \"at\":  \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            },
+            {
+              "acted": false,
+              "asking": true,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {"r1": {"until": "2026-10-15T09:10:00.0000000Z", "tool": "Bash"}},
+              "lines": [],
+              "sent": {
+                "r1.sent.json": "{\n    \"v\":  1,\n    \"rid\":  \"r1\",\n    \"aid\":  \"aid-r1\",\n    \"until\":  \"2026-10-15T09:10:00.0000000Z\",\n    \"at\":  \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            }
+          ]
+        },
+        "Core": {
+          "ticks": [
+            {
+              "acted": true,
+              "asking": true,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {"r1": {"until": "2026-10-15T09:10:00.0000000Z", "tool": "Bash"}},
+              "lines": ["push r1", "save", "line r1 asked, alert aid-r1, until 09:10"],
+              "sent": {
+                "r1.sent.json": "{\n  \"v\": 1,\n  \"rid\": \"r1\",\n  \"aid\": \"aid-r1\",\n  \"until\": \"2026-10-15T09:10:00.0000000Z\",\n  \"at\": \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            },
+            {
+              "acted": false,
+              "asking": true,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {"r1": {"until": "2026-10-15T09:10:00.0000000Z", "tool": "Bash"}},
+              "lines": [],
+              "sent": {
+                "r1.sent.json": "{\n  \"v\": 1,\n  \"rid\": \"r1\",\n  \"aid\": \"aid-r1\",\n  \"until\": \"2026-10-15T09:10:00.0000000Z\",\n  \"at\": \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            },
+            {
+              "acted": false,
+              "asking": true,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {"r1": {"until": "2026-10-15T09:10:00.0000000Z", "tool": "Bash"}},
+              "lines": [],
+              "sent": {
+                "r1.sent.json": "{\n  \"v\": 1,\n  \"rid\": \"r1\",\n  \"aid\": \"aid-r1\",\n  \"until\": \"2026-10-15T09:10:00.0000000Z\",\n  \"at\": \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "an open request whose file is gone",
+      "input": {
+        "start": "2026-10-15T09:00:00.0000000Z",
+        "runId": "run1",
+        "waitMinutes": 10,
+        "config": "on",
+        "pushFails": false,
+        "askedBefore": 0,
+        "ticks": [
+          {
+            "at": 0,
+            "ops": [
+              {
+                "op": "tool",
+                "file": null,
+                "body": null,
+                "text": null,
+                "id": "tu-r1",
+                "name": "Bash"
+              },
+              {
+                "op": "write",
+                "file": "r1.req.json",
+                "body": {
+                  "v": 1,
+                  "rid": "r1",
+                  "run": "run1",
+                  "tool": "Bash",
+                  "inputRaw": "{\"command\":\"ls\"}",
+                  "toolUseId": "tu-r1",
+                  "until": "2026-10-15T09:02:00.0000000Z",
+                  "digest": "mFKlhSOdqR7tdvt-SqQ0TQ"
+                },
+                "text": null,
+                "id": null,
+                "name": null
+              }
+            ],
+            "quiet": false
+          },
+          {
+            "at": 5,
+            "ops": [
+              {
+                "op": "delete",
+                "file": "r1.req.json",
+                "body": null,
+                "text": null,
+                "id": null,
+                "name": null
+              }
+            ],
+            "quiet": true
+          },
+          {"at": 6, "ops": [], "quiet": true},
+          {"at": 121, "ops": [], "quiet": false}
+        ]
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "ticks": [
+            {
+              "acted": true,
+              "asking": true,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {"r1": {"until": "2026-10-15T09:02:00.0000000Z", "tool": "Bash"}},
+              "lines": ["push r1", "save", "line r1 asked, alert aid-r1, until 09:02"],
+              "sent": {
+                "r1.sent.json": "{\n    \"v\":  1,\n    \"rid\":  \"r1\",\n    \"aid\":  \"aid-r1\",\n    \"until\":  \"2026-10-15T09:02:00.0000000Z\",\n    \"at\":  \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            },
+            {
+              "acted": false,
+              "asking": true,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {"r1": {"until": "2026-10-15T09:02:00.0000000Z", "tool": "Bash"}},
+              "lines": [],
+              "sent": {
+                "r1.sent.json": "{\n    \"v\":  1,\n    \"rid\":  \"r1\",\n    \"aid\":  \"aid-r1\",\n    \"until\":  \"2026-10-15T09:02:00.0000000Z\",\n    \"at\":  \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            },
+            {
+              "acted": false,
+              "asking": true,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {"r1": {"until": "2026-10-15T09:02:00.0000000Z", "tool": "Bash"}},
+              "lines": [],
+              "sent": {
+                "r1.sent.json": "{\n    \"v\":  1,\n    \"rid\":  \"r1\",\n    \"aid\":  \"aid-r1\",\n    \"until\":  \"2026-10-15T09:02:00.0000000Z\",\n    \"at\":  \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            },
+            {
+              "acted": true,
+              "asking": false,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {},
+              "lines": ["entry r1 timeout", "line r1 timeout", "save"],
+              "sent": {
+                "r1.sent.json": "{\n    \"v\":  1,\n    \"rid\":  \"r1\",\n    \"aid\":  \"aid-r1\",\n    \"until\":  \"2026-10-15T09:02:00.0000000Z\",\n    \"at\":  \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            }
+          ]
+        },
+        "Core": {
+          "ticks": [
+            {
+              "acted": true,
+              "asking": true,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {"r1": {"until": "2026-10-15T09:02:00.0000000Z", "tool": "Bash"}},
+              "lines": ["push r1", "save", "line r1 asked, alert aid-r1, until 09:02"],
+              "sent": {
+                "r1.sent.json": "{\n  \"v\": 1,\n  \"rid\": \"r1\",\n  \"aid\": \"aid-r1\",\n  \"until\": \"2026-10-15T09:02:00.0000000Z\",\n  \"at\": \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            },
+            {
+              "acted": false,
+              "asking": true,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {"r1": {"until": "2026-10-15T09:02:00.0000000Z", "tool": "Bash"}},
+              "lines": [],
+              "sent": {
+                "r1.sent.json": "{\n  \"v\": 1,\n  \"rid\": \"r1\",\n  \"aid\": \"aid-r1\",\n  \"until\": \"2026-10-15T09:02:00.0000000Z\",\n  \"at\": \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            },
+            {
+              "acted": false,
+              "asking": true,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {"r1": {"until": "2026-10-15T09:02:00.0000000Z", "tool": "Bash"}},
+              "lines": [],
+              "sent": {
+                "r1.sent.json": "{\n  \"v\": 1,\n  \"rid\": \"r1\",\n  \"aid\": \"aid-r1\",\n  \"until\": \"2026-10-15T09:02:00.0000000Z\",\n  \"at\": \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            },
+            {
+              "acted": true,
+              "asking": false,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {},
+              "lines": ["entry r1 timeout", "line r1 timeout", "save"],
+              "sent": {
+                "r1.sent.json": "{\n  \"v\": 1,\n  \"rid\": \"r1\",\n  \"aid\": \"aid-r1\",\n  \"until\": \"2026-10-15T09:02:00.0000000Z\",\n  \"at\": \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "the folder is gone",
+      "input": {
+        "start": "2026-10-15T09:00:00.0000000Z",
+        "runId": "run1",
+        "waitMinutes": 10,
+        "config": "on",
+        "pushFails": false,
+        "askedBefore": 0,
+        "ticks": [
+          {
+            "at": 0,
+            "ops": [
+              {
+                "op": "tool",
+                "file": null,
+                "body": null,
+                "text": null,
+                "id": "tu-r1",
+                "name": "Bash"
+              },
+              {
+                "op": "write",
+                "file": "r1.req.json",
+                "body": {
+                  "v": 1,
+                  "rid": "r1",
+                  "run": "run1",
+                  "tool": "Bash",
+                  "inputRaw": "{\"command\":\"ls\"}",
+                  "toolUseId": "tu-r1",
+                  "until": "2026-10-15T09:02:00.0000000Z",
+                  "digest": "mFKlhSOdqR7tdvt-SqQ0TQ"
+                },
+                "text": null,
+                "id": null,
+                "name": null
+              }
+            ],
+            "quiet": false
+          },
+          {
+            "at": 5,
+            "ops": [{"op": "gone", "file": null, "body": null, "text": null, "id": null, "name": null}],
+            "quiet": true
+          },
+          {"at": 500, "ops": [], "quiet": true}
+        ]
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "ticks": [
+            {
+              "acted": true,
+              "asking": true,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {"r1": {"until": "2026-10-15T09:02:00.0000000Z", "tool": "Bash"}},
+              "lines": ["push r1", "save", "line r1 asked, alert aid-r1, until 09:02"],
+              "sent": {
+                "r1.sent.json": "{\n    \"v\":  1,\n    \"rid\":  \"r1\",\n    \"aid\":  \"aid-r1\",\n    \"until\":  \"2026-10-15T09:02:00.0000000Z\",\n    \"at\":  \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            },
+            {
+              "acted": false,
+              "asking": false,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {"r1": {"until": "2026-10-15T09:02:00.0000000Z", "tool": "Bash"}},
+              "lines": [],
+              "sent": {}
+            },
+            {
+              "acted": false,
+              "asking": false,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {"r1": {"until": "2026-10-15T09:02:00.0000000Z", "tool": "Bash"}},
+              "lines": [],
+              "sent": {}
+            }
+          ]
+        },
+        "Core": {
+          "ticks": [
+            {
+              "acted": true,
+              "asking": true,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {"r1": {"until": "2026-10-15T09:02:00.0000000Z", "tool": "Bash"}},
+              "lines": ["push r1", "save", "line r1 asked, alert aid-r1, until 09:02"],
+              "sent": {
+                "r1.sent.json": "{\n  \"v\": 1,\n  \"rid\": \"r1\",\n  \"aid\": \"aid-r1\",\n  \"until\": \"2026-10-15T09:02:00.0000000Z\",\n  \"at\": \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            },
+            {
+              "acted": false,
+              "asking": false,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {"r1": {"until": "2026-10-15T09:02:00.0000000Z", "tool": "Bash"}},
+              "lines": [],
+              "sent": {}
+            },
+            {
+              "acted": false,
+              "asking": false,
+              "seen": {"r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {"r1": {"until": "2026-10-15T09:02:00.0000000Z", "tool": "Bash"}},
+              "lines": [],
+              "sent": {}
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "two requests, one answered and one withdrawn together",
+      "input": {
+        "start": "2026-10-15T09:00:00.0000000Z",
+        "runId": "run1",
+        "waitMinutes": 10,
+        "config": "on",
+        "pushFails": false,
+        "askedBefore": 0,
+        "ticks": [
+          {
+            "at": 0,
+            "ops": [
+              {
+                "op": "tool",
+                "file": null,
+                "body": null,
+                "text": null,
+                "id": "tu-r1",
+                "name": "Bash"
+              },
+              {
+                "op": "write",
+                "file": "r1.req.json",
+                "body": {
+                  "v": 1,
+                  "rid": "r1",
+                  "run": "run1",
+                  "tool": "Bash",
+                  "inputRaw": "{\"command\":\"ls\"}",
+                  "toolUseId": "tu-r1",
+                  "until": "2026-10-15T09:10:00.0000000Z",
+                  "digest": "mFKlhSOdqR7tdvt-SqQ0TQ"
+                },
+                "text": null,
+                "id": null,
+                "name": null
+              },
+              {
+                "op": "write",
+                "file": "r2.req.json",
+                "body": {
+                  "v": 1,
+                  "rid": "r2",
+                  "run": "run1",
+                  "tool": "Bash",
+                  "inputRaw": "{\"command\":\"ls\"}",
+                  "toolUseId": "tu-r2",
+                  "until": "2026-10-15T09:10:00.0000000Z",
+                  "digest": "Y1GOCAddL73UPYmGU6690Q"
+                },
+                "text": null,
+                "id": null,
+                "name": null
+              }
+            ],
+            "quiet": false
+          },
+          {"at": 4, "ops": [], "quiet": true},
+          {
+            "at": 5,
+            "ops": [
+              {
+                "op": "tool",
+                "file": null,
+                "body": null,
+                "text": null,
+                "id": "tu-r2",
+                "name": "Bash"
+              }
+            ],
+            "quiet": false
+          },
+          {
+            "at": 30,
+            "ops": [
+              {
+                "op": "write",
+                "file": "r1.req.json",
+                "body": {
+                  "v": 1,
+                  "rid": "r1",
+                  "run": "run1",
+                  "tool": "Bash",
+                  "inputRaw": "{\"command\":\"ls\"}",
+                  "toolUseId": "tu-r1",
+                  "until": "2026-10-15T09:10:00.0000000Z",
+                  "digest": "mFKlhSOdqR7tdvt-SqQ0TQ",
+                  "answer": "allowed"
+                },
+                "text": null,
+                "id": null,
+                "name": null
+              },
+              {
+                "op": "write",
+                "file": "r2.req.json",
+                "body": {
+                  "v": 1,
+                  "rid": "r2",
+                  "run": "run1",
+                  "tool": "Bash",
+                  "inputRaw": "{\"command\":\"ls\"}",
+                  "toolUseId": "tu-r2",
+                  "until": "2026-10-15T09:10:00.0000000Z",
+                  "digest": "Y1GOCAddL73UPYmGU6690Q",
+                  "withdrawn": true
+                },
+                "text": null,
+                "id": null,
+                "name": null
+              }
+            ],
+            "quiet": false
+          },
+          {"at": 31, "ops": [], "quiet": true}
+        ]
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "ticks": [
+            {
+              "acted": true,
+              "asking": true,
+              "seen": {
+                "r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true},
+                "r2": {"first": "2026-10-15T09:00:00.0000000Z", "done": false}
+              },
+              "open": {"r1": {"until": "2026-10-15T09:10:00.0000000Z", "tool": "Bash"}},
+              "lines": ["push r1", "save", "line r1 asked, alert aid-r1, until 09:10"],
+              "sent": {
+                "r1.sent.json": "{\n    \"v\":  1,\n    \"rid\":  \"r1\",\n    \"aid\":  \"aid-r1\",\n    \"until\":  \"2026-10-15T09:10:00.0000000Z\",\n    \"at\":  \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            },
+            {
+              "acted": false,
+              "asking": true,
+              "seen": {
+                "r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true},
+                "r2": {"first": "2026-10-15T09:00:00.0000000Z", "done": false}
+              },
+              "open": {"r1": {"until": "2026-10-15T09:10:00.0000000Z", "tool": "Bash"}},
+              "lines": [],
+              "sent": {
+                "r1.sent.json": "{\n    \"v\":  1,\n    \"rid\":  \"r1\",\n    \"aid\":  \"aid-r1\",\n    \"until\":  \"2026-10-15T09:10:00.0000000Z\",\n    \"at\":  \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            },
+            {
+              "acted": true,
+              "asking": true,
+              "seen": {
+                "r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true},
+                "r2": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}
+              },
+              "open": {
+                "r1": {"until": "2026-10-15T09:10:00.0000000Z", "tool": "Bash"},
+                "r2": {"until": "2026-10-15T09:10:00.0000000Z", "tool": "Bash"}
+              },
+              "lines": ["push r2", "save", "line r2 asked, alert aid-r2, until 09:10"],
+              "sent": {
+                "r1.sent.json": "{\n    \"v\":  1,\n    \"rid\":  \"r1\",\n    \"aid\":  \"aid-r1\",\n    \"until\":  \"2026-10-15T09:10:00.0000000Z\",\n    \"at\":  \"2026-10-15T09:00:00.0000000Z\"\n}",
+                "r2.sent.json": "{\n    \"v\":  1,\n    \"rid\":  \"r2\",\n    \"aid\":  \"aid-r2\",\n    \"until\":  \"2026-10-15T09:10:00.0000000Z\",\n    \"at\":  \"2026-10-15T09:00:05.0000000Z\"\n}"
+              }
+            },
+            {
+              "acted": true,
+              "asking": false,
+              "seen": {
+                "r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true},
+                "r2": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}
+              },
+              "open": {},
+              "lines": [
+                "entry r1 allowed",
+                "line r1 allowed",
+                "entry r2 gone",
+                "line r2 gone - claude stopped waiting",
+                "save"
+              ],
+              "sent": {
+                "r1.sent.json": "{\n    \"v\":  1,\n    \"rid\":  \"r1\",\n    \"aid\":  \"aid-r1\",\n    \"until\":  \"2026-10-15T09:10:00.0000000Z\",\n    \"at\":  \"2026-10-15T09:00:00.0000000Z\"\n}",
+                "r2.sent.json": "{\n    \"v\":  1,\n    \"rid\":  \"r2\",\n    \"aid\":  \"aid-r2\",\n    \"until\":  \"2026-10-15T09:10:00.0000000Z\",\n    \"at\":  \"2026-10-15T09:00:05.0000000Z\"\n}"
+              }
+            },
+            {
+              "acted": false,
+              "asking": false,
+              "seen": {
+                "r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true},
+                "r2": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}
+              },
+              "open": {},
+              "lines": [],
+              "sent": {
+                "r1.sent.json": "{\n    \"v\":  1,\n    \"rid\":  \"r1\",\n    \"aid\":  \"aid-r1\",\n    \"until\":  \"2026-10-15T09:10:00.0000000Z\",\n    \"at\":  \"2026-10-15T09:00:00.0000000Z\"\n}",
+                "r2.sent.json": "{\n    \"v\":  1,\n    \"rid\":  \"r2\",\n    \"aid\":  \"aid-r2\",\n    \"until\":  \"2026-10-15T09:10:00.0000000Z\",\n    \"at\":  \"2026-10-15T09:00:05.0000000Z\"\n}"
+              }
+            }
+          ]
+        },
+        "Core": {
+          "ticks": [
+            {
+              "acted": true,
+              "asking": true,
+              "seen": {
+                "r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true},
+                "r2": {"first": "2026-10-15T09:00:00.0000000Z", "done": false}
+              },
+              "open": {"r1": {"until": "2026-10-15T09:10:00.0000000Z", "tool": "Bash"}},
+              "lines": ["push r1", "save", "line r1 asked, alert aid-r1, until 09:10"],
+              "sent": {
+                "r1.sent.json": "{\n  \"v\": 1,\n  \"rid\": \"r1\",\n  \"aid\": \"aid-r1\",\n  \"until\": \"2026-10-15T09:10:00.0000000Z\",\n  \"at\": \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            },
+            {
+              "acted": false,
+              "asking": true,
+              "seen": {
+                "r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true},
+                "r2": {"first": "2026-10-15T09:00:00.0000000Z", "done": false}
+              },
+              "open": {"r1": {"until": "2026-10-15T09:10:00.0000000Z", "tool": "Bash"}},
+              "lines": [],
+              "sent": {
+                "r1.sent.json": "{\n  \"v\": 1,\n  \"rid\": \"r1\",\n  \"aid\": \"aid-r1\",\n  \"until\": \"2026-10-15T09:10:00.0000000Z\",\n  \"at\": \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            },
+            {
+              "acted": true,
+              "asking": true,
+              "seen": {
+                "r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true},
+                "r2": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}
+              },
+              "open": {
+                "r1": {"until": "2026-10-15T09:10:00.0000000Z", "tool": "Bash"},
+                "r2": {"until": "2026-10-15T09:10:00.0000000Z", "tool": "Bash"}
+              },
+              "lines": ["push r2", "save", "line r2 asked, alert aid-r2, until 09:10"],
+              "sent": {
+                "r1.sent.json": "{\n  \"v\": 1,\n  \"rid\": \"r1\",\n  \"aid\": \"aid-r1\",\n  \"until\": \"2026-10-15T09:10:00.0000000Z\",\n  \"at\": \"2026-10-15T09:00:00.0000000Z\"\n}",
+                "r2.sent.json": "{\n  \"v\": 1,\n  \"rid\": \"r2\",\n  \"aid\": \"aid-r2\",\n  \"until\": \"2026-10-15T09:10:00.0000000Z\",\n  \"at\": \"2026-10-15T09:00:05.0000000Z\"\n}"
+              }
+            },
+            {
+              "acted": true,
+              "asking": false,
+              "seen": {
+                "r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true},
+                "r2": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}
+              },
+              "open": {},
+              "lines": [
+                "entry r1 allowed",
+                "line r1 allowed",
+                "entry r2 gone",
+                "line r2 gone - claude stopped waiting",
+                "save"
+              ],
+              "sent": {
+                "r1.sent.json": "{\n  \"v\": 1,\n  \"rid\": \"r1\",\n  \"aid\": \"aid-r1\",\n  \"until\": \"2026-10-15T09:10:00.0000000Z\",\n  \"at\": \"2026-10-15T09:00:00.0000000Z\"\n}",
+                "r2.sent.json": "{\n  \"v\": 1,\n  \"rid\": \"r2\",\n  \"aid\": \"aid-r2\",\n  \"until\": \"2026-10-15T09:10:00.0000000Z\",\n  \"at\": \"2026-10-15T09:00:05.0000000Z\"\n}"
+              }
+            },
+            {
+              "acted": false,
+              "asking": false,
+              "seen": {
+                "r1": {"first": "2026-10-15T09:00:00.0000000Z", "done": true},
+                "r2": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}
+              },
+              "open": {},
+              "lines": [],
+              "sent": {
+                "r1.sent.json": "{\n  \"v\": 1,\n  \"rid\": \"r1\",\n  \"aid\": \"aid-r1\",\n  \"until\": \"2026-10-15T09:10:00.0000000Z\",\n  \"at\": \"2026-10-15T09:00:00.0000000Z\"\n}",
+                "r2.sent.json": "{\n  \"v\": 1,\n  \"rid\": \"r2\",\n  \"aid\": \"aid-r2\",\n  \"until\": \"2026-10-15T09:10:00.0000000Z\",\n  \"at\": \"2026-10-15T09:00:05.0000000Z\"\n}"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a file mid-write, then whole",
+      "input": {
+        "start": "2026-10-15T09:00:00.0000000Z",
+        "runId": "run1",
+        "waitMinutes": 10,
+        "config": "on",
+        "pushFails": false,
+        "askedBefore": 0,
+        "ticks": [
+          {
+            "at": 0,
+            "ops": [
+              {
+                "op": "tool",
+                "file": null,
+                "body": null,
+                "text": null,
+                "id": "tu-r1",
+                "name": "Bash"
+              },
+              {
+                "op": "write",
+                "file": "r1.req.json",
+                "body": null,
+                "text": "{ \"v\": 1, \"rid\": \"r1\"",
+                "id": null,
+                "name": null
+              }
+            ],
+            "quiet": true
+          },
+          {
+            "at": 1,
+            "ops": [
+              {
+                "op": "write",
+                "file": "r1.req.json",
+                "body": {
+                  "v": 1,
+                  "rid": "r1",
+                  "run": "run1",
+                  "tool": "Bash",
+                  "inputRaw": "{\"command\":\"ls\"}",
+                  "toolUseId": "tu-r1",
+                  "until": "2026-10-15T09:10:00.0000000Z",
+                  "digest": "mFKlhSOdqR7tdvt-SqQ0TQ"
+                },
+                "text": null,
+                "id": null,
+                "name": null
+              }
+            ],
+            "quiet": false
+          },
+          {"at": 2, "ops": [], "quiet": true}
+        ]
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "ticks": [
+            {"acted": false, "asking": false, "seen": {}, "open": {}, "lines": [], "sent": {}},
+            {
+              "acted": true,
+              "asking": true,
+              "seen": {"r1": {"first": "2026-10-15T09:00:01.0000000Z", "done": true}},
+              "open": {"r1": {"until": "2026-10-15T09:10:00.0000000Z", "tool": "Bash"}},
+              "lines": ["push r1", "save", "line r1 asked, alert aid-r1, until 09:10"],
+              "sent": {
+                "r1.sent.json": "{\n    \"v\":  1,\n    \"rid\":  \"r1\",\n    \"aid\":  \"aid-r1\",\n    \"until\":  \"2026-10-15T09:10:00.0000000Z\",\n    \"at\":  \"2026-10-15T09:00:01.0000000Z\"\n}"
+              }
+            },
+            {
+              "acted": false,
+              "asking": true,
+              "seen": {"r1": {"first": "2026-10-15T09:00:01.0000000Z", "done": true}},
+              "open": {"r1": {"until": "2026-10-15T09:10:00.0000000Z", "tool": "Bash"}},
+              "lines": [],
+              "sent": {
+                "r1.sent.json": "{\n    \"v\":  1,\n    \"rid\":  \"r1\",\n    \"aid\":  \"aid-r1\",\n    \"until\":  \"2026-10-15T09:10:00.0000000Z\",\n    \"at\":  \"2026-10-15T09:00:01.0000000Z\"\n}"
+              }
+            }
+          ]
+        },
+        "Core": {
+          "ticks": [
+            {"acted": false, "asking": false, "seen": {}, "open": {}, "lines": [], "sent": {}},
+            {
+              "acted": true,
+              "asking": true,
+              "seen": {"r1": {"first": "2026-10-15T09:00:01.0000000Z", "done": true}},
+              "open": {"r1": {"until": "2026-10-15T09:10:00.0000000Z", "tool": "Bash"}},
+              "lines": ["push r1", "save", "line r1 asked, alert aid-r1, until 09:10"],
+              "sent": {
+                "r1.sent.json": "{\n  \"v\": 1,\n  \"rid\": \"r1\",\n  \"aid\": \"aid-r1\",\n  \"until\": \"2026-10-15T09:10:00.0000000Z\",\n  \"at\": \"2026-10-15T09:00:01.0000000Z\"\n}"
+              }
+            },
+            {
+              "acted": false,
+              "asking": true,
+              "seen": {"r1": {"first": "2026-10-15T09:00:01.0000000Z", "done": true}},
+              "open": {"r1": {"until": "2026-10-15T09:10:00.0000000Z", "tool": "Bash"}},
+              "lines": [],
+              "sent": {
+                "r1.sent.json": "{\n  \"v\": 1,\n  \"rid\": \"r1\",\n  \"aid\": \"aid-r1\",\n  \"until\": \"2026-10-15T09:10:00.0000000Z\",\n  \"at\": \"2026-10-15T09:00:01.0000000Z\"\n}"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "files that read as nothing",
+      "input": {
+        "start": "2026-10-15T09:00:00.0000000Z",
+        "runId": "run1",
+        "waitMinutes": 10,
+        "config": "on",
+        "pushFails": false,
+        "askedBefore": 0,
+        "ticks": [
+          {
+            "at": 0,
+            "ops": [
+              {
+                "op": "write",
+                "file": "a.req.json",
+                "body": null,
+                "text": "null",
+                "id": null,
+                "name": null
+              },
+              {
+                "op": "write",
+                "file": "b.req.json",
+                "body": null,
+                "text": "0",
+                "id": null,
+                "name": null
+              },
+              {
+                "op": "write",
+                "file": "c.req.json",
+                "body": null,
+                "text": "[]",
+                "id": null,
+                "name": null
+              },
+              {
+                "op": "write",
+                "file": "d.req.json",
+                "body": null,
+                "text": "\"\"",
+                "id": null,
+                "name": null
+              },
+              {
+                "op": "write",
+                "file": "e.req.json",
+                "body": null,
+                "text": "false",
+                "id": null,
+                "name": null
+              },
+              {
+                "op": "write",
+                "file": "f.req.json",
+                "body": null,
+                "text": "",
+                "id": null,
+                "name": null
+              }
+            ],
+            "quiet": true
+          },
+          {"at": 20, "ops": [], "quiet": true}
+        ]
+      },
+      "expect": {
+        "ticks": [
+          {"acted": false, "asking": false, "seen": {}, "open": {}, "lines": [], "sent": {}},
+          {"acted": false, "asking": false, "seen": {}, "open": {}, "lines": [], "sent": {}}
+        ]
+      }
+    },
+    {
+      "name": "an empty object is a request that is not this run's",
+      "input": {
+        "start": "2026-10-15T09:00:00.0000000Z",
+        "runId": "run1",
+        "waitMinutes": 10,
+        "config": "on",
+        "pushFails": false,
+        "askedBefore": 0,
+        "ticks": [
+          {
+            "at": 0,
+            "ops": [
+              {
+                "op": "write",
+                "file": "a.req.json",
+                "body": null,
+                "text": "{}",
+                "id": null,
+                "name": null
+              }
+            ],
+            "quiet": false
+          },
+          {"at": 1, "ops": [], "quiet": true}
+        ]
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "ticks": [
+            {
+              "acted": true,
+              "asking": false,
+              "seen": {"a": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {},
+              "lines": ["line a declined not a request of this run's"],
+              "sent": {
+                "a.sent.json": "{\n    \"v\":  1,\n    \"rid\":  \"a\",\n    \"declined\":  \"not a request of this run\\u0027s\",\n    \"at\":  \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            },
+            {
+              "acted": false,
+              "asking": false,
+              "seen": {"a": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {},
+              "lines": [],
+              "sent": {
+                "a.sent.json": "{\n    \"v\":  1,\n    \"rid\":  \"a\",\n    \"declined\":  \"not a request of this run\\u0027s\",\n    \"at\":  \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            }
+          ]
+        },
+        "Core": {
+          "ticks": [
+            {
+              "acted": true,
+              "asking": false,
+              "seen": {"a": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {},
+              "lines": ["line a declined not a request of this run's"],
+              "sent": {
+                "a.sent.json": "{\n  \"v\": 1,\n  \"rid\": \"a\",\n  \"declined\": \"not a request of this run's\",\n  \"at\": \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            },
+            {
+              "acted": false,
+              "asking": false,
+              "seen": {"a": {"first": "2026-10-15T09:00:00.0000000Z", "done": true}},
+              "open": {},
+              "lines": [],
+              "sent": {
+                "a.sent.json": "{\n  \"v\": 1,\n  \"rid\": \"a\",\n  \"declined\": \"not a request of this run's\",\n  \"at\": \"2026-10-15T09:00:00.0000000Z\"\n}"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "other files in the folder",
+      "input": {
+        "start": "2026-10-15T09:00:00.0000000Z",
+        "runId": "run1",
+        "waitMinutes": 10,
+        "config": "on",
+        "pushFails": false,
+        "askedBefore": 0,
+        "ticks": [
+          {
+            "at": 0,
+            "ops": [
+              {
+                "op": "write",
+                "file": "mcp.json",
+                "body": null,
+                "text": "{}",
+                "id": null,
+                "name": null
+              },
+              {
+                "op": "write",
+                "file": "r1.req.json.tmp",
+                "body": null,
+                "text": "{}",
+                "id": null,
+                "name": null
+              },
+              {
+                "op": "write",
+                "file": "r1.sent.json.bak",
+                "body": null,
+                "text": "{}",
+                "id": null,
+                "name": null
+              }
+            ],
+            "quiet": true
+          },
+          {"at": 20, "ops": [], "quiet": true}
+        ]
+      },
+      "expect": {
+        "ticks": [
+          {"acted": false, "asking": false, "seen": {}, "open": {}, "lines": [], "sent": {}},
+          {"acted": false, "asking": false, "seen": {}, "open": {}, "lines": [], "sent": {}}
+        ]
+      }
+    }
+  ]
+}

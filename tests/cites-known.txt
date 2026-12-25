@@ -1,0 +1,129 @@
+# Known-unresolved citations: one "class<TAB>source<TAB>cite" per line, sorted; the check fails on a dangling cite not here and on a line here that no longer dangles.
+# Each line is a debt to fix (make the cite resolve, then delete the line), never an exemption to add.
+# Regenerate after a deliberate fix or a reviewed parser change: node tests/cites-check.js --write-known
+link	native/brain/SPEC.md	crates/brain-rules/src/catalogue.rs
+link	native/brain/SPEC.md	crates/brain-rules/src/client.rs
+section	docs/m7-spec.md	SPEC 10.2
+section	native/overlay/collect/src/cycle.rs	gaps.md 1
+section	native/overlay/collect/src/cycle.rs	gaps.md 3
+section	native/overlay/collect/src/diff.rs	gaps.md 3
+step	native/SPEC.md	TESTING.md M0
+step	native/SPEC.md	TESTING.md S63
+symbol	DEFERRED.md	http.get (native/crates/chatqd/src/http.rs)
+symbol	FUTURE_WORK.md	Get-ChatqCodexWiderSay (src/commands.ps1)
+symbol	FUTURE_WORK.md	model::open_busy_text (native/overlay/src/model.rs)
+symbol	docs/console-slint-spec.md	Add-ChatConsoleAutoLine (src/auto-continue.ps1)
+symbol	docs/console-slint-spec.md	ENV (native/overlay/collect/src/host/console.rs)
+symbol	docs/console-slint-spec.md	Get-ChatqAutoJobNote (src/auto-continue.ps1)
+symbol	docs/console-slint-spec.md	Invoke-ChatConsoleDontContinue (src/auto-continue.ps1)
+symbol	docs/console-slint-spec.md	Os (native/overlay/collect/src/host/console.rs)
+symbol	docs/console-slint-spec.md	Set-ChatConsoleAutoChat (src/auto-continue.ps1)
+symbol	docs/console-slint-spec.md	console_command (native/overlay/collect/src/host/console.rs)
+symbol	docs/console-slint-spec.md	phone_args (native/overlay/collect/src/host/console.rs)
+symbol	docs/console-slint-spec.md	phone_command (native/overlay/collect/src/host/console.rs)
+symbol	docs/m7-spec.md	gates::stray_maybe (../native/crates/chatq-core/src/gates.rs)
+symbol	docs/phone-setup-slint-spec.md	Add-ChatqBoardSetupChanges (src/phone-board.ps1)
+symbol	docs/phone-setup-slint-spec.md	Add-ChatqPhoneSetupExtrasChanges (src/phone-extras.ps1)
+symbol	docs/phone-setup-slint-spec.md	Clear-ChatqPhoneSetupOrphans (src/phone-setup.ps1)
+symbol	docs/phone-setup-slint-spec.md	Close-ChatqPhoneSetup (src/phone-setup.ps1)
+symbol	docs/phone-setup-slint-spec.md	Complete-ChatqPhoneSetupAsk (src/phone-setup.ps1)
+symbol	docs/phone-setup-slint-spec.md	Complete-ChatqPhoneSetupConfirm (src/phone-setup.ps1)
+symbol	docs/phone-setup-slint-spec.md	Complete-ChatqPhoneSetupPair (src/phone-setup.ps1)
+symbol	docs/phone-setup-slint-spec.md	Complete-ChatqPhoneSetupTest (src/phone-setup.ps1)
+symbol	docs/phone-setup-slint-spec.md	ENV (native/overlay/collect/src/host/console.rs)
+symbol	docs/phone-setup-slint-spec.md	Get-ChatqPhoneSetupChanges (src/phone-setup.ps1)
+symbol	docs/phone-setup-slint-spec.md	Get-ChatqPhoneSetupExtrasSnapshot (src/phone-extras.ps1)
+symbol	docs/phone-setup-slint-spec.md	Get-ChatqPhoneSetupLaunch (src/phone-setup.ps1)
+symbol	docs/phone-setup-slint-spec.md	Get-ChatqPhoneSetupReplyText (src/phone-setup.ps1)
+symbol	docs/phone-setup-slint-spec.md	Get-ChatqPhoneSetupSnapshot (src/phone-setup.ps1)
+symbol	docs/phone-setup-slint-spec.md	Invoke-ChatqPhoneSetupAction (src/phone-setup.ps1)
+symbol	docs/phone-setup-slint-spec.md	Invoke-ChatqPhoneSetupConfirm (src/phone-setup.ps1)
+symbol	docs/phone-setup-slint-spec.md	Invoke-ChatqPhoneSetupPair (src/phone-setup.ps1)
+symbol	docs/phone-setup-slint-spec.md	Invoke-ChatqPhoneSetupTest (src/phone-setup.ps1)
+symbol	docs/phone-setup-slint-spec.md	New-ChatqPhoneSetupWindow (src/phone-setup.ps1)
+symbol	docs/phone-setup-slint-spec.md	Read-ChatqPhoneSetupForm (src/phone-setup.ps1)
+symbol	docs/phone-setup-slint-spec.md	Request-ChatqPhoneSetupClose (src/phone-setup.ps1)
+symbol	docs/phone-setup-slint-spec.md	Save-ChatqPhoneSetup (src/phone-setup.ps1)
+symbol	docs/phone-setup-slint-spec.md	Select-ChatqPhoneSetupDevice (src/phone-setup.ps1)
+symbol	docs/phone-setup-slint-spec.md	Set-ChatqPhoneSetupCandidates (src/phone-setup.ps1)
+symbol	docs/phone-setup-slint-spec.md	Set-ChatqPhoneSetupDevices (src/phone-setup.ps1)
+symbol	docs/phone-setup-slint-spec.md	Set-ChatqPhoneSetupNote (src/phone-setup.ps1)
+symbol	docs/phone-setup-slint-spec.md	Show-ChatqPhoneSetup (src/phone-setup.ps1)
+symbol	docs/phone-setup-slint-spec.md	Show-ChatqPhoneSetupBar (src/phone-setup.ps1)
+symbol	docs/phone-setup-slint-spec.md	Start-ChatqPhoneSetupFind (src/phone-setup.ps1)
+symbol	docs/phone-setup-slint-spec.md	Start-ChatqPhoneSetupJob (src/phone-setup.ps1)
+symbol	docs/phone-setup-slint-spec.md	Start-ChatqPhoneSetupTimer (src/phone-setup.ps1)
+symbol	docs/phone-setup-slint-spec.md	Stop-ChatqPhoneSetupJob (src/phone-setup.ps1)
+symbol	docs/phone-setup-slint-spec.md	Test-ChatqPhoneSetupReplyDirty (src/phone-setup.ps1)
+symbol	docs/phone-setup-slint-spec.md	Update-ChatqPhoneSetupBusy (src/phone-setup.ps1)
+symbol	docs/phone-setup-slint-spec.md	Update-ChatqPhoneSetupDeviceTick (src/phone-setup.ps1)
+symbol	docs/phone-setup-slint-spec.md	Update-ChatqPhoneSetupExtrasEnabled (src/phone-extras.ps1)
+symbol	docs/phone-setup-slint-spec.md	Update-ChatqPhoneSetupFind (src/phone-setup.ps1)
+symbol	docs/phone-setup-slint-spec.md	Update-ChatqPhoneSetupGhosts (src/phone-setup.ps1)
+symbol	docs/phone-setup-slint-spec.md	Update-ChatqPhoneSetupJob (src/phone-setup.ps1)
+symbol	docs/phone-setup-slint-spec.md	Update-ChatqPhoneSetupKey (src/phone-setup.ps1)
+symbol	docs/phone-setup-slint-spec.md	Update-ChatqPhoneSetupReplyStatus (src/phone-setup.ps1)
+symbol	docs/phone-setup-slint-spec.md	Update-ChatqPhoneSetupTick (src/phone-setup.ps1)
+symbol	docs/phone-setup-slint-spec.md	phone_args (native/overlay/collect/src/host/console.rs)
+symbol	docs/phone-setup-slint-spec.md	phone_command (native/overlay/collect/src/host/console.rs)
+symbol	docs/provider-core-spec.md	Get-ChatqCli (../src/queue.ps1)
+symbol	docs/provider-core-spec.md	cli_name (../native/crates/chatqd/src/watch/probe.rs)
+symbol	docs/skin-pack.md	Get-ChatOverlayWornSkin (../src/overlay-data.ps1)
+symbol	native/SPEC.md	App.relock (native/overlay/src/app.rs)
+symbol	native/SPEC.md	App.set_locked (native/overlay/src/app.rs)
+symbol	native/SPEC.md	Format-ChatOverlayTooltip (src/overlay-data.ps1)
+symbol	native/SPEC.md	Start-ChatGhostWatch (src/chatrm.ps1)
+symbol	native/SPEC.md	Update-ChatOverlayEvents (src/overlay-host.ps1)
+symbol	native/SPEC.md	a_busy_chats_delete_is_greyed_and_takes_no_click (native/overlay/src/chip.rs)
+symbol	native/SPEC.md	a_chats_card_waits_for_its_model (native/overlay/src/card.rs)
+symbol	native/SPEC.md	a_click_on_a_gauge_asks_for_usage_even_locked (native/overlay/src/app/pointer.rs)
+symbol	native/SPEC.md	a_slider_moves_to_a_press_and_follows_its_thumb (native/overlay/src/controls.rs)
+symbol	native/SPEC.md	a_usage_mark_takes_a_click_and_its_segments_pulse (native/overlay/src/hud.rs)
+symbol	native/SPEC.md	chip.delete (native/overlay/src/chip.rs)
+symbol	native/SPEC.md	controls.settings (native/overlay/src/controls.rs)
+symbol	native/SPEC.md	delete_asks_sure_then_deletes_on_a_second_click_in_time (native/overlay/src/chip.rs)
+symbol	native/SPEC.md	golden_chip_ask_words_and_a_greyed_delete (native/overlay/src/chip.rs)
+symbol	native/SPEC.md	golden_chip_continue_light (native/overlay/src/chip.rs)
+symbol	native/SPEC.md	golden_chip_open_delete_sure (native/overlay/src/chip.rs)
+symbol	native/SPEC.md	golden_controls_box_above_folded_and_spinning (native/overlay/src/controls.rs)
+symbol	native/SPEC.md	golden_controls_box_below_light (native/overlay/src/controls.rs)
+symbol	native/SPEC.md	golden_panel_light_unlocked_said (native/overlay/src/panel.rs)
+symbol	native/SPEC.md	http.get (native/crates/chatqd/src/http.rs)
+symbol	native/SPEC.md	it_locks_again_two_minutes_after_it_is_left (native/overlay/src/app.rs)
+symbol	native/SPEC.md	marks::bodies (native/overlay/collect/src/marks.rs)
+symbol	native/SPEC.md	model.unlocked_notice (native/overlay/src/model.rs)
+symbol	native/SPEC.md	shadow::Stall (native/overlay/collect/src/shadow.rs)
+symbol	native/SPEC.md	shadow::run (native/overlay/collect/src/shadow.rs)
+symbol	native/SPEC.md	the_box_says_its_values_and_fills_the_chip_in_force (native/overlay/src/controls.rs)
+symbol	native/SPEC.md	the_menu_has_the_wpf_items_in_their_order (native/overlay/src/trayicon.rs)
+symbol	native/crates/chatq-core/src/timers.rs	Invoke-ChatqWatchAutoScan (src/watcher.ps1)
+symbol	native/crates/chatq-send/src/env.rs	Get-ChatqAskView (src/phone-down.ps1)
+symbol	native/crates/chatqd/src/watch/loop.rs	Get-ChatqConfig (src/queue.ps1)
+symbol	native/crates/chatqd/src/watch/loop.rs	Send-ChatqAlert (src/phone-extras.ps1)
+symbol	native/overlay/collect/src/host/events.rs	Update-ChatOverlayEvents (src/overlay-host.ps1)
+symbol	native/overlay/collect/src/restarts.rs	Set-ChatqProp (src/queue.ps1)
+symbol	native/overlay/src/console/acts.rs	Invoke-ChatConsoleDontContinue (src/auto-continue.ps1)
+symbol	native/overlay/src/console/model/auto_note.rs	Get-ChatqAutoJobNote (src/auto-continue.ps1)
+symbol	native/overlay/src/phone/model.rs	Close-ChatqPhoneSetup (src/phone-setup.ps1)
+symbol	native/overlay/src/phone/model.rs	Request-ChatqPhoneSetupClose (src/phone-setup.ps1)
+symbol	native/overlay/src/phone/model.rs	Select-ChatqPhoneSetupDevice (src/phone-setup.ps1)
+symbol	native/overlay/src/phone/model.rs	Start-ChatqPhoneSetupFind (src/phone-setup.ps1)
+symbol	native/overlay/src/phone/model.rs	Test-ChatqPhoneSetupDirty (src/phone-setup.ps1)
+symbol	native/overlay/src/phone/model.rs	Test-ChatqPhoneSetupReplyDirty (src/phone-setup.ps1)
+title	docs/console-slint-spec.md	DEFERRED.md "The console's index stays after it closes"
+title	docs/console-slint-spec.md	DEFERRED.md "The console's job buttons as steps"
+title	docs/console-slint-spec.md	FUTURE_WORK.md "The console in Slint"
+title	docs/console-slint-spec.md	FUTURE_WORK.md "The prompt unfocused when the console opens again after back"
+title	docs/m7-spec.md	FUTURE_WORK "One copy of the transcript readers"
+title	docs/m7-spec.md	FUTURE_WORK "The block scan's readers are native"
+title	docs/phone-setup-slint-spec.md	README "the setup window"
+title	docs/provider-core-spec.md	FUTURE_WORK "Open a sidebar chat by its URI"
+title	docs/provider-core-spec.md	README "Antigravity CLI chats"
+title	docs/rust-port-spec.md	DEFERRED "A lighter launcher for the ask hook"
+title	docs/rust-port-spec.md	DEFERRED "The parent-name audit"
+title	docs/rust-port-spec.md	FUTURE_WORK "The console in Slint"
+title	native/SPEC.md	DEFERRED.md "A lighter launcher for the ask hook"
+title	native/SPEC.md	FUTURE_WORK.md "The console in Slint"
+title	native/overlay/src/gate/sample.rs	m9-plan.md "Memory method"
+title	native/overlay/src/phone/body.slint	README "A relay for the phone"
+title	native/spikes/overlay/src/gate/sample.rs	m9-plan.md "Memory method"

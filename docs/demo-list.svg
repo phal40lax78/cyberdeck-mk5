@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="244" viewBox="0 0 880 244" role="img" aria-label="chatqlist showing two queued prompts, the usage and the limit reset">
+<rect width="880" height="244" rx="8" fill="#1e1e1e"/>
+<circle cx="18" cy="16" r="6" fill="#ff5f57"/>
+<circle cx="38" cy="16" r="6" fill="#febc2e"/>
+<circle cx="58" cy="16" r="6" fill="#28c840"/>
+<g font-family="Cascadia Mono, Consolas, Menlo, monospace" font-size="14" xml:space="preserve" style="white-space:pre">
+<text x="16" y="38"><tspan fill="#8a8a8a">PS&gt;&#160;</tspan><tspan fill="#e5c07b">chatqlist</tspan></text>
+<text x="16" y="57"></text>
+<text x="16" y="76"><tspan fill="#8a8a8a">&#160;chatq&#160;&#xB7;&#160;2&#160;queued&#160;&#xB7;&#160;Claude&#160;limited&#160;until&#160;07:46&#160;(five_hour)&#160;&#xB7;&#160;watcher&#160;running</tspan></text>
+<text x="16" y="95"><tspan fill="#8a8a8a">&#160;&#160;usage&#160;&#160;Claude&#160;5h&#160;limited&#160;&#xB7;&#160;week&#160;46%&#160;-&#160;runs&#160;out&#160;~Sun&#160;18:33&#160;(as&#160;of&#160;06:07)</tspan></text>
+<text x="16" y="114"><tspan fill="#8a8a8a">&#160;&#160;#&#160;&#160;&#160;chat&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;prompt&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;sends</tspan></text>
+<text x="16" y="133"><tspan fill="#d4d4d4">&#160;&#160;1&#160;&#160;&#160;</tspan><tspan fill="#4fc1ff">Parser&#160;rewrite&#160;and&#160;plugin...&#160;</tspan><tspan fill="#d4d4d4">Also&#160;update&#160;the&#160;changelog&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;</tspan><tspan fill="#d4d4d4">07:47</tspan></text>
+<text x="16" y="152"><tspan fill="#d4d4d4">&#160;&#160;2&#160;&#160;&#160;</tspan><tspan fill="#4fc1ff">Card&#160;layout&#160;redesign&#160;(1h)&#160;&#160;&#160;&#160;</tspan><tspan fill="#d4d4d4">Assess&#160;this&#160;new&#160;card&#160;idea&#160;before&#160;we...&#160;</tspan><tspan fill="#d4d4d4">after&#160;#1</tspan></text>
+<text x="16" y="171"><tspan fill="#8a8a8a">&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#x21B3;&#160;1,234&#160;chars&#160;&#xB7;&#160;3&#160;lines</tspan></text>
+<text x="16" y="190"><tspan fill="#8a8a8a">&#160;&#160;chatq&#160;&lt;n&gt;&#160;opens&#160;prompt&#160;n&#160;&#xB7;&#160;chatqlist&#160;-Board&#160;=&#160;live&#160;board&#160;in&#160;VS&#160;Code&#160;&#xB7;&#160;chatqlog&#160;&lt;n&gt;&#160;=&#160;what&#160;a&#160;run&#160;did</tspan></text>
+<text x="16" y="209"></text>
+</g>
+</svg>

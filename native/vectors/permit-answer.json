@@ -1,0 +1,2096 @@
+{
+  "about": "Test-ChatqPermitAnswer (src/permit.ps1) over input.ans {raw, act}, a sealed message opened with input.master (the phone's key D, hex; null is no phone paired), against input.req {aid, digest, atMs, untilMs}, with input.used {nonces, aids} taken already. -> {verdict (wait, allow, refuse or refuse-unverified), note, why (cut at 'could not be read' where .NET's exception text follows), nonce, aid: what the call took}. Rust: chatq_send::answer::permit",
+  "cases": [
+    {
+      "name": "permit: the fixture permit, sealed by Node",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "req": {
+          "aid": "abcdefghij",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "permit",
+          "raw": "chatq1.abcdefghij.EBESExQVFhcYGRobHB0eHw.qHVligj43ybikGlHQXCWFQxhrSb9vuQOyxxYfF8s3VLOGQLUMneEy-0gtPMkBz2OLZhfC9oQO425ThCjftsS4AXmc-6HtVu8rAydBMqhZaXNsAOKlNboYVzAQSJphw_z3BLc9lTWSRfGFFdOSGIqpRGQiRdrQDijUKWsRTT-y7c.MQI7W4K2oXHOF9wFI2ae9zVDlAeunm0elTQ18364OzM"
+        },
+        "used": {"nonces": [], "aids": []}
+      },
+      "expect": {
+        "verdict": "allow",
+        "note": null,
+        "why": null,
+        "nonce": "AAAAAAAAAAAAAAAAAAAAAA",
+        "aid": "abcdefghij"
+      }
+    },
+    {
+      "name": "permit: a permit",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "req": {
+          "aid": "abcdefghij",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "permit",
+          "raw": "chatq1.abcdefghij.EBESExQVFhcYGRobHB0eHw.qHVligj43ybikGlHQXCWFQxhrSb9vuQOyxxYfF8s3VLOGQLUMneEy-0gtPMkBz2OLZhfC9oQO425ThCjftsS4AXmc-6HtVu8rAydBMqhZaXNsAOKlNboYVzAQSJphw_z3BLc9lTWSRfGFFdOSGIqpRGQiRdrQDijUKWsRTT-y7c.MQI7W4K2oXHOF9wFI2ae9zVDlAeunm0elTQ18364OzM"
+        },
+        "used": {"nonces": [], "aids": []}
+      },
+      "expect": {
+        "verdict": "allow",
+        "note": null,
+        "why": null,
+        "nonce": "AAAAAAAAAAAAAAAAAAAAAA",
+        "aid": "abcdefghij"
+      }
+    },
+    {
+      "name": "permit: a permit, the file claiming nothing",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "req": {
+          "aid": "abcdefghij",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "",
+          "raw": "chatq1.abcdefghij.EBESExQVFhcYGRobHB0eHw.qHVligj43ybikGlHQXCWFQxhrSb9vuQOyxxYfF8s3VLOGQLUMneEy-0gtPMkBz2OLZhfC9oQO425ThCjftsS4AXmc-6HtVu8rAydBMqhZaXNsAOKlNboYVzAQSJphw_z3BLc9lTWSRfGFFdOSGIqpRGQiRdrQDijUKWsRTT-y7c.MQI7W4K2oXHOF9wFI2ae9zVDlAeunm0elTQ18364OzM"
+        },
+        "used": {"nonces": [], "aids": []}
+      },
+      "expect": {
+        "verdict": "allow",
+        "note": null,
+        "why": null,
+        "nonce": "AAAAAAAAAAAAAAAAAAAAAA",
+        "aid": "abcdefghij"
+      }
+    },
+    {
+      "name": "permit: a refuse with no note",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "req": {
+          "aid": "abcdefghij",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "refuse",
+          "raw": "chatq1.abcdefghij.EBESExQVFhcYGRobHB0eHw.lqRue6sPhgPhSjXirA1ALNItOSY1GWJNpbGLc3GYNoxp4VCtEcT6xsye5oIYq2YAy5sjy3EYzGeDaKx8j8dLuyqKXnsjj41LRMU1LEcdfwqJKLZ4ZxeYrOVBYjuf35Co.YbdiIw_WT2hs_7Ie-BLe8kl3wQ5UaWIucfFtTQp2iQI"
+        },
+        "used": {"nonces": [], "aids": []}
+      },
+      "expect": {
+        "verdict": "refuse",
+        "note": null,
+        "why": null,
+        "nonce": "AAAAAAAAAAAAAAAAAAAAAA",
+        "aid": "abcdefghij"
+      }
+    },
+    {
+      "name": "permit: a refuse with a note",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "req": {
+          "aid": "abcdefghij",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "refuse",
+          "raw": "chatq1.abcdefghij.EBESExQVFhcYGRobHB0eHw.lqRue6sPhgPhSjXirA1ALGKuANbjKun8jFuHvRPdF_t-X2M9h5-FfFnwRO1drgwk9rN-1nqIR-w2i02-YJDSJhT8MiB2P5duRkhfGjEGdsMQIhpJktMlbJsM1kVkiTRNFrJFJiDLSXBvJVnXrmqEtQ.Z_J3BRkIGxUStbsGmwayeRGTwv0gNpROayHhK8aIL8U"
+        },
+        "used": {"nonces": [], "aids": []}
+      },
+      "expect": {
+        "verdict": "refuse",
+        "note": "not that one",
+        "why": null,
+        "nonce": "AAAAAAAAAAAAAAAAAAAAAA",
+        "aid": "abcdefghij"
+      }
+    },
+    {
+      "name": "permit: a refuse note with control characters, trimmed",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "req": {
+          "aid": "abcdefghij",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "refuse",
+          "raw": "chatq1.abcdefghij.EBESExQVFhcYGRobHB0eHw.lqRue6sPhgPhSjXirA1ALCeei8PsM2tTXPnTbghQ8cs0SNVJ1Nl6kfdh0alfuZvKWtQZ_VpmV_g9PVzBqQWXbn9PPeJRnuNBN21DjlTtQdBI6keUceqGLX3TIYpSV06ozYP9mU88CiOjbTObL8YjTg.O3ETLmWXCexpoApHPqE1lWG9IBm9cG_KvxCUVMJFXss"
+        },
+        "used": {"nonces": [], "aids": []}
+      },
+      "expect": {
+        "verdict": "refuse",
+        "note": "no way",
+        "why": null,
+        "nonce": "AAAAAAAAAAAAAAAAAAAAAA",
+        "aid": "abcdefghij"
+      }
+    },
+    {
+      "name": "permit: a refuse note of white space only",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "req": {
+          "aid": "abcdefghij",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "refuse",
+          "raw": "chatq1.abcdefghij.EBESExQVFhcYGRobHB0eHw.lqRue6sPhgPhSjXirA1ALCeei8PsM2tTXPnTbghQ8cslz6pPY8tZ1-rJLNOGQjDnCBJWtjFY31v6M7ZeQAJtUyloOQq5vsvrXbafj3cK68Pk6UnbJNW5jgj2b1_l76mS.fzt7b-Vgubr7tLdu3RvcEK5aeuKyNtVnHUViEw4tmhg"
+        },
+        "used": {"nonces": [], "aids": []}
+      },
+      "expect": {
+        "verdict": "refuse",
+        "note": null,
+        "why": null,
+        "nonce": "AAAAAAAAAAAAAAAAAAAAAA",
+        "aid": "abcdefghij"
+      }
+    },
+    {
+      "name": "permit: a refuse note in Hangul",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "req": {
+          "aid": "abcdefghij",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "refuse",
+          "raw": "chatq1.abcdefghij.EBESExQVFhcYGRobHB0eHw.lqRue6sPhgPhSjXirA1ALABYgabSeDQuw85BpBEx9RaOlGdyHKAIi0i7e0Vfev7lgkuruqQVWMJCIu28AGR9oeyWCmDOvfGY3AMN_vp0SPW6lFcrrwg9-xM7uHyNomahkMNzNgB9zejSWeK2d7n7vQ.FSGUAzG5ARp8Nn-thEzR9VmUOmFiuQZLqZgiDVmCE9A"
+        },
+        "used": {"nonces": [], "aids": []}
+      },
+      "expect": {
+        "verdict": "refuse",
+        "note": "\ud55c\uae00",
+        "why": null,
+        "nonce": "AAAAAAAAAAAAAAAAAAAAAA",
+        "aid": "abcdefghij"
+      }
+    },
+    {
+      "name": "permit: a refuse note of 501 characters",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "req": {
+          "aid": "abcdefghij",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "refuse",
+          "raw": "chatq1.abcdefghij.EBESExQVFhcYGRobHB0eHw.lqRue6sPhgPhSjXirA1ALIHVM5k1WUeQANoGxvlwxcfhsh2IEyxPj41OIT-CLJep9VGGjaEmZ__OO8OtUJnKj_8RFFKESTRaCnMqxPEVKzcpFgILQDLPIoCBAQFWpZBCTSdBOF41bW8bhHuPngHhTPt35Iv6M7yKCfWFhKmeyoLSOSUsBVRj9APsfyZXGZNUJU-aIiKivz6iBWXrwx8YPqIMNXutNfmW5klXTPs9lGbBq_ffkyZmbTikGfslG9gnMn6d_l6VWdtzxM0FfgG8RKsWKH7EKuzYL3Hk54-yu7mDFLYk5SqS-QqUDNY1ju0ROxI0IpXsvt4iJzZNGO8OqlbvjOmVKTP-9LY4tUx8s7gNe50qycvl7dWJ_NpttNMltBxU7NEOObvqxo9pJwBy4DkX0gV5QRNAxlgn34xOUmkTlJ0jP-A140a8cv7tdr_y7B7nHHKrsz8Hi4VxRZAXw879t87ZZR549BW8MLtACsOH_C7ViKVhndZKES9USxVTQHUWwAhfkBpkM45ERnsjW9Tlpdk6ksPsnXKS189eeAb0I2pmdGhhZ5Qwju0vc7e7JvNcJPmY0ywiIJSg8BJx7mTFv3vSGbu7yPuZrd6plTgzrv85xMrS6IVJQCVcN6u_X_UCuJm6G9TXx2c9rMmG17Aug7KpJEfe1oy1OSxBcmZvdoXF9MiMv4NUaTXPLTRSyy6qoXD-7Lcj7pd4zkerlQsbAINhZTNbuzko6kglPD6scEAgf_tGFCHRqhpyrT2JixwSkU2Y7ubqyMf-rlajdA.AlCAl7I2y9ukB4USxsjNwXAEivTXm-4Sgjeq8sdObRI"
+        },
+        "used": {"nonces": [], "aids": []}
+      },
+      "expect": {
+        "verdict": "refuse",
+        "note": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",
+        "why": null,
+        "nonce": "AAAAAAAAAAAAAAAAAAAAAA",
+        "aid": "abcdefghij"
+      }
+    },
+    {
+      "name": "permit: a refuse note cut between the halves of an emoji",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "req": {
+          "aid": "abcdefghij",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "refuse",
+          "raw": "chatq1.abcdefghij.EBESExQVFhcYGRobHB0eHw.lqRue6sPhgPhSjXirA1ALIHVM5k1WUeQANoGxvlwxcfhsh2IEyxPj41OIT-CLJep9VGGjaEmZ__OO8OtUJnKj_8RFFKESTRaCnMqxPEVKzcpFgILQDLPIoCBAQFWpZBCTSdBOF41bW8bhHuPngHhTPt35Iv6M7yKCfWFhKmeyoLSOSUsBVRj9APsfyZXGZNUJU-aIiKivz6iBWXrwx8YPqIMNXutNfmW5klXTPs9lGbBq_ffkyZmbTikGfslG9gnMn6d_l6VWdtzxM0FfgG8RKsWKH7EKuzYL3Hk54-yu7mDFLYk5SqS-QqUDNY1ju0ROxI0IpXsvt4iJzZNGO8OqlbvjOmVKTP-9LY4tUx8s7gNe50qycvl7dWJ_NpttNMltBxU7NEOObvqxo9pJwBy4DkX0gV5QRNAxlgn34xOUmkTlJ0jP-A140a8cv7tdr_y7B7nHHKrsz8Hi4VxRZAXw879t87ZZR549BW8MLtACsOH_C7ViKVhndZKES9USxVTQHUWwAhfkBpkM45ERnsjW9Tlpdk6ksPsnXKS189eeAb0I2pmdGhhZ5Qwju0vc7e7JvNcJPmY0ywiIJSg8BJx7mTFv3vSGbu7yPuZrd6plTgzrv85xMrS6IVJQCVcN6u_X_UCuJm6G9TXx2c9rMmG17Aug7KpJEfe1oy1OSxBcmZvdoXF9MiMv4NUaTXPLTRS7l3xBuheZE9pan9Y9d7i2S8pGpJlslAeaRJh4QUScVsmVPIgoM-TwwnrYTGdOtfjoqV6q4PjEwf_buQ5cIqHvozblkyZO8Z6EtBp6Jrm8oE.VcIy0npRNGiadjHo151ExWAIJhZI1RMEF3CxkOSkiio"
+        },
+        "used": {"nonces": [], "aids": []}
+      },
+      "expect": {
+        "verdict": "refuse",
+        "note": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",
+        "why": null,
+        "nonce": "AAAAAAAAAAAAAAAAAAAAAA",
+        "aid": "abcdefghij"
+      }
+    },
+    {
+      "name": "permit: a refuse note that is a number",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "req": {
+          "aid": "abcdefghij",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "refuse",
+          "raw": "chatq1.abcdefghij.EBESExQVFhcYGRobHB0eHw.lqRue6sPhgPhSjXirA1ALPNBKMsg4RJ191PzwTwazHSdmj29t5qFRQI8mctIvQ9DWxq5w_lVWQ97rrnNs3sdnaMAXqxsECiEP9zXiHKal8526hZakT2zVX9pyJGwcRLL.rH-gsTfKBqBsbZY6f4PLgVScvBxCR7FrvpAOCRUBZPE"
+        },
+        "used": {"nonces": [], "aids": []}
+      },
+      "expect": {
+        "verdict": "refuse",
+        "note": "12",
+        "why": null,
+        "nonce": "AAAAAAAAAAAAAAAAAAAAAA",
+        "aid": "abcdefghij"
+      }
+    },
+    {
+      "name": "permit: a refuse with no text field",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "req": {
+          "aid": "abcdefghij",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "refuse",
+          "raw": "chatq1.abcdefghij.EBESExQVFhcYGRobHB0eHw.lqRue6sPhgPhSjXirA1ALH_-9sE2vb88rhZcgu2tRtaw--JCUOBd67hrmyewPfJ7kLoAI-waaGLrZC7xhcLPc6rI_NkWjPEXfqG8aOZcPJQ.PZGqvRgxstE8GM_6sOs3ss0WJ4UqsuiEA46FB6YIUBk"
+        },
+        "used": {"nonces": [], "aids": []}
+      },
+      "expect": {
+        "verdict": "refuse",
+        "note": null,
+        "why": null,
+        "nonce": "AAAAAAAAAAAAAAAAAAAAAA",
+        "aid": "abcdefghij"
+      }
+    },
+    {
+      "name": "permit: a refuse naming no request",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "req": {
+          "aid": "abcdefghij",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "refuse",
+          "raw": "chatq1.abcdefghij.EBESExQVFhcYGRobHB0eHw.lqRue6sPhgPhSjXirA1ALNItOSY1GWJNpbGLc3GYNoxp4VCtEcT6xsye5oIYq2YAy5sjy3EYzGeDaKx8j8dLuyqKXnsjj41LRMU1LEcdfwqJKLZ4ZxeYrOVBYjuf35Co.YbdiIw_WT2hs_7Ie-BLe8kl3wQ5UaWIucfFtTQp2iQI"
+        },
+        "used": {"nonces": [], "aids": []}
+      },
+      "expect": {
+        "verdict": "refuse",
+        "note": null,
+        "why": null,
+        "nonce": "AAAAAAAAAAAAAAAAAAAAAA",
+        "aid": "abcdefghij"
+      }
+    },
+    {
+      "name": "permit: a refuse naming another request",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "req": {
+          "aid": "abcdefghij",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "refuse",
+          "raw": "chatq1.abcdefghij.EBESExQVFhcYGRobHB0eHw.lqRue6sPhgPhSjXirA1ALNItOSY1GWJNpbGLc3GYNoxp4VCtEcT6xsye5oIYq2YAy5sjy3EYzGeDaKx8j8dLuyqKXnsjj41LRMU1LEcdfwotvOq1FPsKUbpzVf4MSoZqmeYrhMX_avHYyCj3orOtZw.JuT8uAhC6IaiVX9L2UjsJVm_DghvLvcKAtF3iDbj6Oo"
+        },
+        "used": {"nonces": [], "aids": []}
+      },
+      "expect": {
+        "verdict": "refuse",
+        "note": null,
+        "why": null,
+        "nonce": "AAAAAAAAAAAAAAAAAAAAAA",
+        "aid": "abcdefghij"
+      }
+    },
+    {
+      "name": "permit: version 2",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "req": {
+          "aid": "abcdefghij",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "permit",
+          "raw": "chatq1.abcdefghij.EBESExQVFhcYGRobHB0eHw.Wtnihf-19Njv6pBfCbAgMwMdn4XIJOMi21BgKNAxhjeLXE7BTtVTYDKDyA2SO7gHME2MCR7vQnmfspvr167caM2qStUk8Oj6AVMUFfnNlgBBkoJn-gUVS3DnwyAXiYs07PXx3VFr1MYUJzP_rCsJCu2OXlgfyCf9QbLsFkKle0g.nEr1eAxzkK15HERBIjPCt7A8lDG4LfZJALWjdOfXR2U"
+        },
+        "used": {"nonces": [], "aids": []}
+      },
+      "expect": {
+        "verdict": "allow",
+        "note": null,
+        "why": null,
+        "nonce": "AAAAAAAAAAAAAAAAAAAAAA",
+        "aid": "abcdefghij"
+      }
+    },
+    {
+      "name": "permit: version 1 written as text",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "req": {
+          "aid": "abcdefghij",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "permit",
+          "raw": "chatq1.abcdefghij.EBESExQVFhcYGRobHB0eHw.Tfv21VLIDF4f83WAD2YIE02ZdM340hZJ8AsDi6Iqaoitrx9GnU6CNwg16NC37KWiatbxzWMZpydG3WC5YCTM9YjLILNHU4nzc0EvF6BbWwi2BEv3HgC5YlWMuYaIfrrQvuFZmx-4owxe3Bluv6Luv8CQDbPJ3oJVi0dznZNgcrY.SC1TJp55DfJcUg9vr93yhStHoiST8iG2GA40-oPjpOQ"
+        },
+        "used": {"nonces": [], "aids": []}
+      },
+      "expect": {
+        "verdict": "allow",
+        "note": null,
+        "why": null,
+        "nonce": "AAAAAAAAAAAAAAAAAAAAAA",
+        "aid": "abcdefghij"
+      }
+    },
+    {
+      "name": "permit: the act in other case, a permit",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "req": {
+          "aid": "abcdefghij",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "permit",
+          "raw": "chatq1.abcdefghij.EBESExQVFhcYGRobHB0eHw.hFqKX_VdldaX4V7rf3K6cAO8wzn7UfYKhavdQVijd2CCkBuYV6CHbKXK0GP6cuw1yvUFa1W2eAlBqajHMzhKXkFwjTUqNIaZt131GNExnQluQJkmiC2a9o3asEc4fykViIodra5YPIldoCWDs07L5xy3DKbCNR4ArcSR0-7vhdA.BPU_6h1qnvPqZrOrwHlCNX2P6pvu54Ygc2PdvDnnaJk"
+        },
+        "used": {"nonces": [], "aids": []}
+      },
+      "expect": {
+        "verdict": "allow",
+        "note": null,
+        "why": null,
+        "nonce": "AAAAAAAAAAAAAAAAAAAAAA",
+        "aid": "abcdefghij"
+      }
+    },
+    {
+      "name": "permit: the act in other case, a refuse",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "req": {
+          "aid": "abcdefghij",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "refuse",
+          "raw": "chatq1.abcdefghij.EBESExQVFhcYGRobHB0eHw.SLt_WeRO2eFqH4eTGcWvpyD_9FAcbb8TrIPEsUtxJzOEOgIn1D7Awbzi__degxy1k4Cqu6WyQI-1n-Mr3-Y7n14hIYu5_yHuMMYQatav8NSTvvIFZSjocW1zlsE_mMaU._XuDOLXxf4sMN10N49cWo9GG63LjBFoyhaEjTAQ6RoA"
+        },
+        "used": {"nonces": [], "aids": []}
+      },
+      "expect": {
+        "verdict": "refuse",
+        "note": null,
+        "why": null,
+        "nonce": "AAAAAAAAAAAAAAAAAAAAAA",
+        "aid": "abcdefghij"
+      }
+    },
+    {
+      "name": "permit: the claim in other case, a permit that fails",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "req": {
+          "aid": "abcdefghij",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "PERMIT",
+          "raw": "chatq1.abcdefghij.EBESExQVFhcYGRobHB0eHw.qHVligj43ybikGlHQXCWFQxhrSb9vuQOyxxYfF8s3VLOGQLUMneEy-0gtPMkBz2OLZhfC9oQO425ThCjftsS4AXmc-6HtVu8rAydBMqhZaWcJyIYSYSdZuV2GwyTxPMg.pA1ihUVc9oCABOWZLvnKA5uRZDfKf51aUJt-z0opCMg"
+        },
+        "used": {"nonces": [], "aids": []}
+      },
+      "expect": {
+        "verdict": "wait",
+        "note": null,
+        "why": "another request's digest",
+        "nonce": null,
+        "aid": null
+      }
+    },
+    {
+      "name": "permit: a permit for another request",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "req": {
+          "aid": "abcdefghij",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "permit",
+          "raw": "chatq1.abcdefghij.EBESExQVFhcYGRobHB0eHw.qHVligj43ybikGlHQXCWFQxhrSb9vuQOyxxYfF8s3VLOGQLUMneEy-0gtPMkBz2OLZhfC9oQO425ThCjftsS4AXmc-6HtVu8rAydBMqhZaXNsAOKlNboYVzAQSJphw_zgQaCVGicmZIolV3NmdI1JEnnbSApXLQnM0uw-pHtk_c.XNkanP6mQTUSXcxXUz7x0-7WWtaWEzDiPNbIrTU_WdQ"
+        },
+        "used": {"nonces": [], "aids": []}
+      },
+      "expect": {
+        "verdict": "wait",
+        "note": null,
+        "why": "another request's digest",
+        "nonce": null,
+        "aid": null
+      }
+    },
+    {
+      "name": "permit: a permit with its digest in other case",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "req": {
+          "aid": "abcdefghij",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "permit",
+          "raw": "chatq1.abcdefghij.EBESExQVFhcYGRobHB0eHw.qHVligj43ybikGlHQXCWFQxhrSb9vuQOyxxYfF8s3VLOGQLUMneEy-0gtPMkBz2OLZhfC9oQO425ThCjftsS4AXmc-6HtVu8rAydBMqhZaW7Q_1zIEz69WzJJMez7u23SCWdQgaxM16HdzOL_4zVRWp8Qpd70sKJA6XyzeHnAvk.xuxxO9c_JtODxhhJqMbDWItL7nzADokBQN6p5lZpuP0"
+        },
+        "used": {"nonces": [], "aids": []}
+      },
+      "expect": {
+        "verdict": "wait",
+        "note": null,
+        "why": "another request's digest",
+        "nonce": null,
+        "aid": null
+      }
+    },
+    {
+      "name": "permit: a permit naming no request",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "req": {
+          "aid": "abcdefghij",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "permit",
+          "raw": "chatq1.abcdefghij.EBESExQVFhcYGRobHB0eHw.qHVligj43ybikGlHQXCWFQxhrSb9vuQOyxxYfF8s3VLOGQLUMneEy-0gtPMkBz2OLZhfC9oQO425ThCjftsS4AXmc-6HtVu8rAydBMqhZaVkBi128N9r7_KkyZW8R7Tv.jXmpGlJNSbpVujZyHPFkPHJxAYPLIQuePpQctzbPhJU"
+        },
+        "used": {"nonces": [], "aids": []}
+      },
+      "expect": {
+        "verdict": "wait",
+        "note": null,
+        "why": "another request's digest",
+        "nonce": null,
+        "aid": null
+      }
+    },
+    {
+      "name": "permit: a permit the file claims as a refuse, which it is not",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "req": {
+          "aid": "abcdefghij",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "refuse",
+          "raw": "chatq1.abcdefghij.EBESExQVFhcYGRobHB0eHw.qHVligj43ybikGlHQXCWFQxhrSb9vuQOyxxYfF8s3VLOGQLUMneEy-0gtPMkBz2OLZhfC9oQO425ThCjftsS4AXmc-6HtVu8rAydBMqhZaWcJyIYSYSdZuV2GwyTxPMg.pA1ihUVc9oCABOWZLvnKA5uRZDfKf51aUJt-z0opCMg"
+        },
+        "used": {"nonces": [], "aids": []}
+      },
+      "expect": {
+        "verdict": "wait",
+        "note": null,
+        "why": "another request's digest",
+        "nonce": null,
+        "aid": null
+      }
+    },
+    {
+      "name": "permit: a refuse the file claims as a permit, with a ts outside",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "req": {
+          "aid": "abcdefghij",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "permit",
+          "raw": "chatq1.abcdefghij.EBESExQVFhcYGRobHB0eHw.lqRue6sPhgPhSjXirA1ALNItOSY1GWJNpbGLc3GYNoxp4VCtEcT6xsye5oIYq2YAy5sjy3EYzGeDaKx8j8dLu-R1NrkQVUJ8SxLbWe-TxN8.9Q7MVaKg8oz2qgEzzd4eRturc58TZ2gq5XUBrvI5db0"
+        },
+        "used": {"nonces": [], "aids": []}
+      },
+      "expect": {
+        "verdict": "refuse-unverified",
+        "note": null,
+        "why": "sent outside the request's time",
+        "nonce": null,
+        "aid": null
+      }
+    },
+    {
+      "name": "permit: act prompt",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "req": {
+          "aid": "abcdefghij",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "refuse",
+          "raw": "chatq1.abcdefghij.EBESExQVFhcYGRobHB0eHw.xO-98YQ9Jd0jup8AecpTNDAfIsXu441DnHgHxRukj_2JPoyX41Mr2wRMRphQXy-jWrn0J673bzE4qWDHNEHeP_2qwImW5qJV4YOhhuDtYhCJ347ZxBkTi1VQHZeYWPqN5tMNWHMMi1WfB0-r8e_bW32ORCwYrkuPcf1LViz0pZE.kp3ts2_Q80sEjTrsYjqH8czKrU8BfePPhmjQVjX1T5Y"
+        },
+        "used": {"nonces": [], "aids": []}
+      },
+      "expect": {
+        "verdict": "refuse-unverified",
+        "note": null,
+        "why": "act prompt",
+        "nonce": null,
+        "aid": null
+      }
+    },
+    {
+      "name": "permit: act prompt, claimed as a permit",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "req": {
+          "aid": "abcdefghij",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "permit",
+          "raw": "chatq1.abcdefghij.EBESExQVFhcYGRobHB0eHw.xO-98YQ9Jd0jup8AecpTNDAfIsXu441DnHgHxRukj_2JPoyX41Mr2wRMRphQXy-jWrn0J673bzE4qWDHNEHeP_2qwImW5qJV4YOhhuDtYhCJ347ZxBkTi1VQHZeYWPqN5tMNWHMMi1WfB0-r8e_bW32ORCwYrkuPcf1LViz0pZE.kp3ts2_Q80sEjTrsYjqH8czKrU8BfePPhmjQVjX1T5Y"
+        },
+        "used": {"nonces": [], "aids": []}
+      },
+      "expect": {"verdict": "wait", "note": null, "why": "act prompt", "nonce": null, "aid": null}
+    },
+    {
+      "name": "permit: act answer",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "req": {
+          "aid": "abcdefghij",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "",
+          "raw": "chatq1.abcdefghij.EBESExQVFhcYGRobHB0eHw.p1emFN6iA8m2zQ1GPLZYSxX4LA44VOqAFQ1gc3fc5qIoLdJXao68FH3GStIl_dKKBUFcsieoNcZi4CXoW8VBcFyndXNPd63prHaEbM-_AIR0L6DW9-1-r9VUjiSIjmh87mWiLCvUEevyP8gsjuSebf0byxPIxMJL8vg8nmAWxIw.oM2TxbczvXI5M8pzkCT4Yl2pWD9LkRYeOgtJUotjt50"
+        },
+        "used": {"nonces": [], "aids": []}
+      },
+      "expect": {"verdict": "wait", "note": null, "why": "act answer", "nonce": null, "aid": null}
+    },
+    {
+      "name": "permit: no act, which the opener refuses",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "req": {
+          "aid": "abcdefghij",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "refuse",
+          "raw": "chatq1.abcdefghij.EBESExQVFhcYGRobHB0eHw.VBxgBp_oM3XqWKtrKlvzWo2lyRdXV7ygkrc7i9Mm90jDo2R1wKtj-EF_P4YLJDFLRJFsaVcl2sTxcQ9Nl-T3VDhkpJ74tLbzBydjdaexc8hs0rMptnZJKxmdTD2A66IBQxKS5f10kvdY9QFihvbYUA.7KFXK_LTgSspNK8PpdJtXrgQN-XqUx4wJN1Je-0oz-A"
+        },
+        "used": {"nonces": [], "aids": []}
+      },
+      "expect": {
+        "verdict": "refuse-unverified",
+        "note": null,
+        "why": "not sealed by the phone (decrypt: not a chatq reply payload)",
+        "nonce": null,
+        "aid": null
+      }
+    },
+    {
+      "name": "permit: version 3, which a chatq1 does not take",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "req": {
+          "aid": "abcdefghij",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "refuse",
+          "raw": "chatq1.abcdefghij.EBESExQVFhcYGRobHB0eHw.-i5e1umoo87UTfeNjJD62XFfUX0ne2ENCJ7KMmfMZtw2W70t135I3ho9S3xF04ksrQghRGu50ZAdrMwRg3hCog7ZfNcsCYdJ2Vu7jhzQqvlE6Ii55usTyLl3MbXsSGge.MeenSl1UqojM1KwmPApTwpzN8JKGKkmIxCbbQQeSlcQ"
+        },
+        "used": {"nonces": [], "aids": []}
+      },
+      "expect": {
+        "verdict": "refuse-unverified",
+        "note": null,
+        "why": "not sealed by the phone (decrypt: not a chatq reply payload)",
+        "nonce": null,
+        "aid": null
+      }
+    },
+    {
+      "name": "permit: version 3, claimed as a permit",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "req": {
+          "aid": "abcdefghij",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "permit",
+          "raw": "chatq1.abcdefghij.EBESExQVFhcYGRobHB0eHw.ALJ1BHJuxaoSIM-Fl7v8Jw5yL-SWukeeF908knbufMh4IQXmXRGEcKKo-GV8MlMUHLmXg8vtTzteYPoMya6DDKLQbXSGU3j7-4MnosFSDNcH7-rwhOauz10aQDz5FPz2-FVO2fc84zATTM2j9PY-HVYcIvSMrnSYMy5codBlX6I.wiFEePgkhexkMcXqRZengYT9fpmEIsazX51NflIZcIM"
+        },
+        "used": {"nonces": [], "aids": []}
+      },
+      "expect": {
+        "verdict": "wait",
+        "note": null,
+        "why": "not sealed by the phone (decrypt: not a chatq reply payload)",
+        "nonce": null,
+        "aid": null
+      }
+    },
+    {
+      "name": "permit: another aid in the request",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "req": {
+          "aid": "mnopqr2345",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "refuse",
+          "raw": "chatq1.abcdefghij.EBESExQVFhcYGRobHB0eHw.lqRue6sPhgPhSjXirA1ALNItOSY1GWJNpbGLc3GYNoxp4VCtEcT6xsye5oIYq2YAy5sjy3EYzGeDaKx8j8dLuyqKXnsjj41LRMU1LEcdfwqJKLZ4ZxeYrOVBYjuf35Co.YbdiIw_WT2hs_7Ie-BLe8kl3wQ5UaWIucfFtTQp2iQI"
+        },
+        "used": {"nonces": [], "aids": []}
+      },
+      "expect": {
+        "verdict": "refuse-unverified",
+        "note": null,
+        "why": "another alert's answer",
+        "nonce": null,
+        "aid": null
+      }
+    },
+    {
+      "name": "permit: another aid in the request, a permit",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "req": {
+          "aid": "mnopqr2345",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "permit",
+          "raw": "chatq1.abcdefghij.EBESExQVFhcYGRobHB0eHw.qHVligj43ybikGlHQXCWFQxhrSb9vuQOyxxYfF8s3VLOGQLUMneEy-0gtPMkBz2OLZhfC9oQO425ThCjftsS4AXmc-6HtVu8rAydBMqhZaXNsAOKlNboYVzAQSJphw_z3BLc9lTWSRfGFFdOSGIqpRGQiRdrQDijUKWsRTT-y7c.MQI7W4K2oXHOF9wFI2ae9zVDlAeunm0elTQ18364OzM"
+        },
+        "used": {"nonces": [], "aids": []}
+      },
+      "expect": {"verdict": "wait", "note": null, "why": "another alert's answer", "nonce": null, "aid": null}
+    },
+    {
+      "name": "permit: the aid in capitals in the request",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "req": {
+          "aid": "ABCDEFGHIJ",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "refuse",
+          "raw": "chatq1.abcdefghij.EBESExQVFhcYGRobHB0eHw.lqRue6sPhgPhSjXirA1ALNItOSY1GWJNpbGLc3GYNoxp4VCtEcT6xsye5oIYq2YAy5sjy3EYzGeDaKx8j8dLuyqKXnsjj41LRMU1LEcdfwqJKLZ4ZxeYrOVBYjuf35Co.YbdiIw_WT2hs_7Ie-BLe8kl3wQ5UaWIucfFtTQp2iQI"
+        },
+        "used": {"nonces": [], "aids": []}
+      },
+      "expect": {
+        "verdict": "refuse-unverified",
+        "note": null,
+        "why": "another alert's answer",
+        "nonce": null,
+        "aid": null
+      }
+    },
+    {
+      "name": "permit: no aid in the request yet",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "req": {
+          "aid": null,
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "refuse",
+          "raw": "chatq1.abcdefghij.EBESExQVFhcYGRobHB0eHw.lqRue6sPhgPhSjXirA1ALNItOSY1GWJNpbGLc3GYNoxp4VCtEcT6xsye5oIYq2YAy5sjy3EYzGeDaKx8j8dLuyqKXnsjj41LRMU1LEcdfwqJKLZ4ZxeYrOVBYjuf35Co.YbdiIw_WT2hs_7Ie-BLe8kl3wQ5UaWIucfFtTQp2iQI"
+        },
+        "used": {"nonces": [], "aids": []}
+      },
+      "expect": {
+        "verdict": "refuse-unverified",
+        "note": null,
+        "why": "another alert's answer",
+        "nonce": null,
+        "aid": null
+      }
+    },
+    {
+      "name": "permit: an empty aid in the request",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "req": {
+          "aid": "",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "refuse",
+          "raw": "chatq1.abcdefghij.EBESExQVFhcYGRobHB0eHw.lqRue6sPhgPhSjXirA1ALNItOSY1GWJNpbGLc3GYNoxp4VCtEcT6xsye5oIYq2YAy5sjy3EYzGeDaKx8j8dLuyqKXnsjj41LRMU1LEcdfwqJKLZ4ZxeYrOVBYjuf35Co.YbdiIw_WT2hs_7Ie-BLe8kl3wQ5UaWIucfFtTQp2iQI"
+        },
+        "used": {"nonces": [], "aids": []}
+      },
+      "expect": {
+        "verdict": "refuse-unverified",
+        "note": null,
+        "why": "another alert's answer",
+        "nonce": null,
+        "aid": null
+      }
+    },
+    {
+      "name": "permit: sealed under another aid than the request's",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "req": {
+          "aid": "abcdefghij",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "refuse",
+          "raw": "chatq1.mnopqr2345.EBESExQVFhcYGRobHB0eHw.pNobRkqVHrmeyaNdMpuC6adoz6BMgrnrTlE9seFIWpWd1QuCeLPlSK7r8HAKoTFsO5LmZGFeXKdN1MQ2uUIqvASrKV0rNSA51xplkb_exrHgNGsVu0illpkjKJjdZ0kP.FAO8TKC9zv2DZ2X4obEgj5kUb11rYqqFz0rFr8WN_UE"
+        },
+        "used": {"nonces": [], "aids": []}
+      },
+      "expect": {
+        "verdict": "refuse-unverified",
+        "note": null,
+        "why": "another alert's answer",
+        "nonce": null,
+        "aid": null
+      }
+    },
+    {
+      "name": "permit: a ts a minute before the ask",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "req": {
+          "aid": "abcdefghij",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "refuse",
+          "raw": "chatq1.abcdefghij.EBESExQVFhcYGRobHB0eHw.lqRue6sPhgPhSjXirA1ALNItOSY1GWJNpbGLc3GYNoxp4VCtEcT6xsye5oIYq2YAy5sjy3EYzGeDaKx8j8dLuyHOHRhl-epoP5CGbNgUtqQLaI8TheJUPY7sbofO-rrU.PUaKJJ2ihyIDo8Qdh8W3f682B1skYN2V34LiqnAtlxE"
+        },
+        "used": {"nonces": [], "aids": []}
+      },
+      "expect": {
+        "verdict": "refuse",
+        "note": null,
+        "why": null,
+        "nonce": "AAAAAAAAAAAAAAAAAAAAAA",
+        "aid": "abcdefghij"
+      }
+    },
+    {
+      "name": "permit: a ts a millisecond too early",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "req": {
+          "aid": "abcdefghij",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "refuse",
+          "raw": "chatq1.abcdefghij.EBESExQVFhcYGRobHB0eHw.lqRue6sPhgPhSjXirA1ALNItOSY1GWJNpbGLc3GYNoxp4VCtEcT6xsye5oIYq2YAy5sjy3EYzGeDaKx8j8dLu-Bj8CNXDoj38Yqv-WDzMb1ubKkRGQyPZbKzc7PnRkmK.CKSTm3Ffz-iYnpKoBSsu95_EjrdWhMjTiryHhTTkLSk"
+        },
+        "used": {"nonces": [], "aids": []}
+      },
+      "expect": {
+        "verdict": "refuse-unverified",
+        "note": null,
+        "why": "sent outside the request's time",
+        "nonce": null,
+        "aid": null
+      }
+    },
+    {
+      "name": "permit: a ts a minute after the deadline",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "req": {
+          "aid": "abcdefghij",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "refuse",
+          "raw": "chatq1.abcdefghij.EBESExQVFhcYGRobHB0eHw.lqRue6sPhgPhSjXirA1ALNItOSY1GWJNpbGLc3GYNoxp4VCtEcT6xsye5oIYq2YAy5sjy3EYzGeDaKx8j8dLu2x84TWZKM3Hc20ioI8tybhoVA_GL7VqD-A5lH1KOTbU.dLXM58wYDqzu8w2xF_7FXg0B6DE3V11nlpzQsCZ6Z6M"
+        },
+        "used": {"nonces": [], "aids": []}
+      },
+      "expect": {
+        "verdict": "refuse",
+        "note": null,
+        "why": null,
+        "nonce": "AAAAAAAAAAAAAAAAAAAAAA",
+        "aid": "abcdefghij"
+      }
+    },
+    {
+      "name": "permit: a ts a millisecond too late",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "req": {
+          "aid": "abcdefghij",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "refuse",
+          "raw": "chatq1.abcdefghij.EBESExQVFhcYGRobHB0eHw.lqRue6sPhgPhSjXirA1ALNItOSY1GWJNpbGLc3GYNoxp4VCtEcT6xsye5oIYq2YAy5sjy3EYzGeDaKx8j8dLu2x84TWZKM3Hc20ioI8tybikx8yXqKpL2z5RzK2jFIil.tjt2C6rmhgj_OP4LWiwqQIwgafGKVG2TalwcK4bMKjY"
+        },
+        "used": {"nonces": [], "aids": []}
+      },
+      "expect": {
+        "verdict": "refuse-unverified",
+        "note": null,
+        "why": "sent outside the request's time",
+        "nonce": null,
+        "aid": null
+      }
+    },
+    {
+      "name": "permit: a late ts of a permit",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "req": {
+          "aid": "abcdefghij",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "permit",
+          "raw": "chatq1.abcdefghij.EBESExQVFhcYGRobHB0eHw.qHVligj43ybikGlHQXCWFQxhrSb9vuQOyxxYfF8s3VLOGQLUMneEy-0gtPMkBz2OLZhfC9oQO425ThCjftsS4JS8rIJ-ocFJ5hxxObY4W79ycIQOL6nWkDgxCcc0s7ZocJWKYv1u1ZiF5M_E-ehnmXzD9bjgTdcNAEU4R7Wjk1s.PayaVjIFA1tO_bT-VZY1LiCj7cIVa3Gf-yv_xJiT1CA"
+        },
+        "used": {"nonces": [], "aids": []}
+      },
+      "expect": {
+        "verdict": "wait",
+        "note": null,
+        "why": "sent outside the request's time",
+        "nonce": null,
+        "aid": null
+      }
+    },
+    {
+      "name": "permit: a ts as text",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "req": {
+          "aid": "abcdefghij",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "permit",
+          "raw": "chatq1.abcdefghij.EBESExQVFhcYGRobHB0eHw.qHVligj43ybikGlHQXCWFQxhrSb9vuQOyxxYfF8s3VLOGQLUMneEy-0gtPMkBz2OLZhfC9oQO425ThCjftsS4IcF9Tpx5A5kUUpO6YlL5mJ67tLRsGx1UK5Ab258t1IBqwsvZH5U6P3TaSxF8DNAlgybhxmvDaK-4R1syNaF54Y.yEgVpgB45oeb9CqhMCO45kcParYY5j02aopFBODIVi0"
+        },
+        "used": {"nonces": [], "aids": []}
+      },
+      "expect": {
+        "verdict": "allow",
+        "note": null,
+        "why": null,
+        "nonce": "AAAAAAAAAAAAAAAAAAAAAA",
+        "aid": "abcdefghij"
+      }
+    },
+    {
+      "name": "permit: a ts that is no number",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "req": {
+          "aid": "abcdefghij",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "refuse",
+          "raw": "chatq1.abcdefghij.EBESExQVFhcYGRobHB0eHw.lqRue6sPhgPhSjXirA1ALNItOSY1GWJNpbGLc3GYNoxp4VCtEcT6xsye5oIYq2YAy5sjy3EYzGeDaKx8j8dLuyQaOT9Mz-1KNS2GdI3hzaY.GyHnVa64UsptG1A9eoeFRXxsaRSp3s1Ipl90MZOybmk"
+        },
+        "used": {"nonces": [], "aids": []}
+      },
+      "expect": {
+        "verdict": "refuse-unverified",
+        "note": null,
+        "why": "sent outside the request's time",
+        "nonce": null,
+        "aid": null
+      }
+    },
+    {
+      "name": "permit: no ts",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "req": {
+          "aid": "abcdefghij",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "refuse",
+          "raw": "chatq1.abcdefghij.EBESExQVFhcYGRobHB0eHw.lqRue6sPhgPhSjXirA1ALNItOSY1GWJNpbGLc3GYNoxp4VCtEcT6xsye5oIYq2YAy5sjy3EYzGeDaKx8j8dLu4cumYyMqmPMkcTvQ33xLaU.ANGVRvfJ2rHcLG_WTM0WwndkR3yyAzKZg2uXgpLavNE"
+        },
+        "used": {"nonces": [], "aids": []}
+      },
+      "expect": {
+        "verdict": "refuse-unverified",
+        "note": null,
+        "why": "sent outside the request's time",
+        "nonce": null,
+        "aid": null
+      }
+    },
+    {
+      "name": "permit: a ts of NaN as text, which neither bound rejects",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "req": {
+          "aid": "abcdefghij",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "permit",
+          "raw": "chatq1.abcdefghij.EBESExQVFhcYGRobHB0eHw.qHVligj43ybikGlHQXCWFQxhrSb9vuQOyxxYfF8s3VLOGQLUMneEy-0gtPMkBz2OLZhfC9oQO425ThCjftsS4BZc9bE6-2jQVG0tEF2LERLsKWVRr9o1g6AhEt_4s4PTCwsDSApiDKyyNdObMFSI8g.xoY_-0d4wLB8POZ1s2NdXdI-xJU9yZLec6igzH9xKyc"
+        },
+        "used": {"nonces": [], "aids": []}
+      },
+      "expect": {
+        "verdict": "allow",
+        "note": null,
+        "why": null,
+        "nonce": "AAAAAAAAAAAAAAAAAAAAAA",
+        "aid": "abcdefghij"
+      }
+    },
+    {
+      "name": "permit: a ts of nan in lower case (only pwsh 7 reads a NaN)",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "req": {
+          "aid": "abcdefghij",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "permit",
+          "raw": "chatq1.abcdefghij.EBESExQVFhcYGRobHB0eHw.qHVligj43ybikGlHQXCWFQxhrSb9vuQOyxxYfF8s3VLOGQLUMneEy-0gtPMkBz2OLZhfC9oQO425ThCjftsS4Mkw28JvXG4JY2Rcsldr6E9RXnAX5Z2FPYFVpN-XcTpV3bSfnlUQg-7-dbK9StoRSg.5AYwI3mh4L8g6pCA4H-vDIrEEPOnskkOiRKrKfSBqR4"
+        },
+        "used": {"nonces": [], "aids": []}
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "verdict": "wait",
+          "note": null,
+          "why": "sent outside the request's time",
+          "nonce": null,
+          "aid": null
+        },
+        "Core": {
+          "verdict": "allow",
+          "note": null,
+          "why": null,
+          "nonce": "AAAAAAAAAAAAAAAAAAAAAA",
+          "aid": "abcdefghij"
+        }
+      }
+    },
+    {
+      "name": "permit: a ts of -NaN (only pwsh 7 reads a NaN)",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "req": {
+          "aid": "abcdefghij",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "permit",
+          "raw": "chatq1.abcdefghij.EBESExQVFhcYGRobHB0eHw.qHVligj43ybikGlHQXCWFQxhrSb9vuQOyxxYfF8s3VLOGQLUMneEy-0gtPMkBz2OLZhfC9oQO425ThCjftsS4O-P8Dhv4FFarTkZaERc3WqLcW-xJPHBdO-QBcgNjhiW0fER081yWZuecoc9Hoql1Q.G_ugsgO0Ab1L6YSKpQ_oiZYu9NEA1b-IJfq8V0SB8II"
+        },
+        "used": {"nonces": [], "aids": []}
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "verdict": "wait",
+          "note": null,
+          "why": "sent outside the request's time",
+          "nonce": null,
+          "aid": null
+        },
+        "Core": {
+          "verdict": "allow",
+          "note": null,
+          "why": null,
+          "nonce": "AAAAAAAAAAAAAAAAAAAAAA",
+          "aid": "abcdefghij"
+        }
+      }
+    },
+    {
+      "name": "permit: a nonce used before",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "req": {
+          "aid": "abcdefghij",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "refuse",
+          "raw": "chatq1.abcdefghij.EBESExQVFhcYGRobHB0eHw.lqRue6sPhgPhSjXirA1ALNItOSY1GWJNpbGLc3GYNoxp4VCtEcT6xsye5oIYq2YAy5sjy3EYzGeDaKx8j8dLuyqKXnsjj41LRMU1LEcdfwqJKLZ4ZxeYrOVBYjuf35Co.YbdiIw_WT2hs_7Ie-BLe8kl3wQ5UaWIucfFtTQp2iQI"
+        },
+        "used": {"nonces": ["AAAAAAAAAAAAAAAAAAAAAA"], "aids": []}
+      },
+      "expect": {
+        "verdict": "refuse-unverified",
+        "note": null,
+        "why": "a nonce used before",
+        "nonce": null,
+        "aid": null
+      }
+    },
+    {
+      "name": "permit: a nonce used before, in other case",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "req": {
+          "aid": "abcdefghij",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "refuse",
+          "raw": "chatq1.abcdefghij.EBESExQVFhcYGRobHB0eHw.lqRue6sPhgPhSjXirA1ALNItOSY1GWJNpbGLc3GYNoxp4VCtEcT6xsye5oIYq2YAy5sjy3EYzGeDaKx8j8dLuyqKXnsjj41LRMU1LEcdfwqJKLZ4ZxeYrOVBYjuf35Co.YbdiIw_WT2hs_7Ie-BLe8kl3wQ5UaWIucfFtTQp2iQI"
+        },
+        "used": {"nonces": ["aaaaaaaaaaaaaaaaaaaaaa"], "aids": []}
+      },
+      "expect": {
+        "verdict": "refuse-unverified",
+        "note": null,
+        "why": "a nonce used before",
+        "nonce": null,
+        "aid": null
+      }
+    },
+    {
+      "name": "permit: a nonce used before, on a permit",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "req": {
+          "aid": "abcdefghij",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "permit",
+          "raw": "chatq1.abcdefghij.EBESExQVFhcYGRobHB0eHw.qHVligj43ybikGlHQXCWFQxhrSb9vuQOyxxYfF8s3VLOGQLUMneEy-0gtPMkBz2OLZhfC9oQO425ThCjftsS4AXmc-6HtVu8rAydBMqhZaXNsAOKlNboYVzAQSJphw_z3BLc9lTWSRfGFFdOSGIqpRGQiRdrQDijUKWsRTT-y7c.MQI7W4K2oXHOF9wFI2ae9zVDlAeunm0elTQ18364OzM"
+        },
+        "used": {"nonces": ["AAAAAAAAAAAAAAAAAAAAAA"], "aids": []}
+      },
+      "expect": {"verdict": "wait", "note": null, "why": "a nonce used before", "nonce": null, "aid": null}
+    },
+    {
+      "name": "permit: another nonce used before",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "req": {
+          "aid": "abcdefghij",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "permit",
+          "raw": "chatq1.abcdefghij.EBESExQVFhcYGRobHB0eHw.qHVligj43ybikGlHQXCWFQxhrSb9vuQOyxxYfF8s3VLOGQLUMneEy-0gtPMkBz2OLZhfC9oQO425ThCjftsS4AXmc-6HtVu8rAydBMqhZaXNsAOKlNboYVzAQSJphw_z3BLc9lTWSRfGFFdOSGIqpRGQiRdrQDijUKWsRTT-y7c.MQI7W4K2oXHOF9wFI2ae9zVDlAeunm0elTQ18364OzM"
+        },
+        "used": {"nonces": ["BBBBBBBBBBBBBBBBBBBBBB"], "aids": []}
+      },
+      "expect": {
+        "verdict": "allow",
+        "note": null,
+        "why": null,
+        "nonce": "AAAAAAAAAAAAAAAAAAAAAA",
+        "aid": "abcdefghij"
+      }
+    },
+    {
+      "name": "permit: no nonce",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "req": {
+          "aid": "abcdefghij",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "refuse",
+          "raw": "chatq1.abcdefghij.EBESExQVFhcYGRobHB0eHw.lqRue6sPhgPhSjXirA1ALNItOSY1GWJNpbGLc3GYNoybwKyXwQIel3JzsueWRWeELL5arrqXlPGUy5iCTcEylw.Jf3Moj301X3rG6K3puzvdG7m3AKV0uE3cSycb27sz4I"
+        },
+        "used": {"nonces": [], "aids": []}
+      },
+      "expect": {
+        "verdict": "refuse-unverified",
+        "note": null,
+        "why": "a nonce used before",
+        "nonce": null,
+        "aid": null
+      }
+    },
+    {
+      "name": "permit: an empty nonce",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "req": {
+          "aid": "abcdefghij",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "permit",
+          "raw": "chatq1.abcdefghij.EBESExQVFhcYGRobHB0eHw.qHVligj43ybikGlHQXCWFQxhrSb9vuQOyxxYfF8s3VJp3EAXxUd4T1kaJGvGTXAVbLlIk5aVxMkN1NaPKnJ91Tgs34N6t31Xvut4PyaxdDZDUwR4kTt5jMTpmzPCN3o2.V0gXiS3Bal-vGAxLurY1BsxoxETWnzxMrwYu1EU1evk"
+        },
+        "used": {"nonces": [], "aids": []}
+      },
+      "expect": {"verdict": "wait", "note": null, "why": "a nonce used before", "nonce": null, "aid": null}
+    },
+    {
+      "name": "permit: an alert answered before",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "req": {
+          "aid": "abcdefghij",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "refuse",
+          "raw": "chatq1.abcdefghij.EBESExQVFhcYGRobHB0eHw.lqRue6sPhgPhSjXirA1ALNItOSY1GWJNpbGLc3GYNoxp4VCtEcT6xsye5oIYq2YAy5sjy3EYzGeDaKx8j8dLuyqKXnsjj41LRMU1LEcdfwqJKLZ4ZxeYrOVBYjuf35Co.YbdiIw_WT2hs_7Ie-BLe8kl3wQ5UaWIucfFtTQp2iQI"
+        },
+        "used": {"nonces": [], "aids": ["abcdefghij"]}
+      },
+      "expect": {
+        "verdict": "refuse-unverified",
+        "note": null,
+        "why": "an alert answered before",
+        "nonce": null,
+        "aid": null
+      }
+    },
+    {
+      "name": "permit: an alert answered before, on a permit",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "req": {
+          "aid": "abcdefghij",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "permit",
+          "raw": "chatq1.abcdefghij.EBESExQVFhcYGRobHB0eHw.qHVligj43ybikGlHQXCWFQxhrSb9vuQOyxxYfF8s3VLOGQLUMneEy-0gtPMkBz2OLZhfC9oQO425ThCjftsS4AXmc-6HtVu8rAydBMqhZaXNsAOKlNboYVzAQSJphw_z3BLc9lTWSRfGFFdOSGIqpRGQiRdrQDijUKWsRTT-y7c.MQI7W4K2oXHOF9wFI2ae9zVDlAeunm0elTQ18364OzM"
+        },
+        "used": {"nonces": [], "aids": ["abcdefghij"]}
+      },
+      "expect": {
+        "verdict": "wait",
+        "note": null,
+        "why": "an alert answered before",
+        "nonce": null,
+        "aid": null
+      }
+    },
+    {
+      "name": "permit: an alert answered before, in capitals",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "req": {
+          "aid": "abcdefghij",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "permit",
+          "raw": "chatq1.abcdefghij.EBESExQVFhcYGRobHB0eHw.qHVligj43ybikGlHQXCWFQxhrSb9vuQOyxxYfF8s3VLOGQLUMneEy-0gtPMkBz2OLZhfC9oQO425ThCjftsS4AXmc-6HtVu8rAydBMqhZaXNsAOKlNboYVzAQSJphw_z3BLc9lTWSRfGFFdOSGIqpRGQiRdrQDijUKWsRTT-y7c.MQI7W4K2oXHOF9wFI2ae9zVDlAeunm0elTQ18364OzM"
+        },
+        "used": {"nonces": [], "aids": ["ABCDEFGHIJ"]}
+      },
+      "expect": {
+        "verdict": "wait",
+        "note": null,
+        "why": "an alert answered before",
+        "nonce": null,
+        "aid": null
+      }
+    },
+    {
+      "name": "permit: another alert answered before",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "req": {
+          "aid": "abcdefghij",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "permit",
+          "raw": "chatq1.abcdefghij.EBESExQVFhcYGRobHB0eHw.qHVligj43ybikGlHQXCWFQxhrSb9vuQOyxxYfF8s3VLOGQLUMneEy-0gtPMkBz2OLZhfC9oQO425ThCjftsS4AXmc-6HtVu8rAydBMqhZaXNsAOKlNboYVzAQSJphw_z3BLc9lTWSRfGFFdOSGIqpRGQiRdrQDijUKWsRTT-y7c.MQI7W4K2oXHOF9wFI2ae9zVDlAeunm0elTQ18364OzM"
+        },
+        "used": {"nonces": [], "aids": ["mnopqr2345"]}
+      },
+      "expect": {
+        "verdict": "allow",
+        "note": null,
+        "why": null,
+        "nonce": "AAAAAAAAAAAAAAAAAAAAAA",
+        "aid": "abcdefghij"
+      }
+    },
+    {
+      "name": "permit: a bad MAC, claimed a refuse",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "req": {
+          "aid": "abcdefghij",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "refuse",
+          "raw": "chatq1.abcdefghij.EBESExQVFhcYGRobHB0eHw.lqRue6sPhgPhSjXirA1ALNItOSY1GWJNpbGLc3GYNoxp4VCtEcT6xsye5oIYq2YAy5sjy3EYzGeDaKx8j8dLuyqKXnsjj41LRMU1LEcdfwqJKLZ4ZxeYrOVBYjuf35Co.AbdiIw_WT2hs_7Ie-BLe8kl3wQ5UaWIucfFtTQp2iQI"
+        },
+        "used": {"nonces": [], "aids": []}
+      },
+      "expect": {
+        "verdict": "refuse-unverified",
+        "note": null,
+        "why": "not sealed by the phone (mac: the MAC does not match)",
+        "nonce": null,
+        "aid": null
+      }
+    },
+    {
+      "name": "permit: a bad MAC, claimed a refuse in other case",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "req": {
+          "aid": "abcdefghij",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "REFUSE",
+          "raw": "chatq1.abcdefghij.EBESExQVFhcYGRobHB0eHw.lqRue6sPhgPhSjXirA1ALNItOSY1GWJNpbGLc3GYNoxp4VCtEcT6xsye5oIYq2YAy5sjy3EYzGeDaKx8j8dLuyqKXnsjj41LRMU1LEcdfwqJKLZ4ZxeYrOVBYjuf35Co.AbdiIw_WT2hs_7Ie-BLe8kl3wQ5UaWIucfFtTQp2iQI"
+        },
+        "used": {"nonces": [], "aids": []}
+      },
+      "expect": {
+        "verdict": "refuse-unverified",
+        "note": null,
+        "why": "not sealed by the phone (mac: the MAC does not match)",
+        "nonce": null,
+        "aid": null
+      }
+    },
+    {
+      "name": "permit: a bad MAC, claimed a permit",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "req": {
+          "aid": "abcdefghij",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "permit",
+          "raw": "chatq1.abcdefghij.EBESExQVFhcYGRobHB0eHw.qHVligj43ybikGlHQXCWFQxhrSb9vuQOyxxYfF8s3VLOGQLUMneEy-0gtPMkBz2OLZhfC9oQO425ThCjftsS4AXmc-6HtVu8rAydBMqhZaXNsAOKlNboYVzAQSJphw_z3BLc9lTWSRfGFFdOSGIqpRGQiRdrQDijUKWsRTT-y7c.AQI7W4K2oXHOF9wFI2ae9zVDlAeunm0elTQ18364OzM"
+        },
+        "used": {"nonces": [], "aids": []}
+      },
+      "expect": {
+        "verdict": "wait",
+        "note": null,
+        "why": "not sealed by the phone (mac: the MAC does not match)",
+        "nonce": null,
+        "aid": null
+      }
+    },
+    {
+      "name": "permit: a bad MAC, no claim",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "req": {
+          "aid": "abcdefghij",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "",
+          "raw": "chatq1.abcdefghij.EBESExQVFhcYGRobHB0eHw.qHVligj43ybikGlHQXCWFQxhrSb9vuQOyxxYfF8s3VLOGQLUMneEy-0gtPMkBz2OLZhfC9oQO425ThCjftsS4AXmc-6HtVu8rAydBMqhZaXNsAOKlNboYVzAQSJphw_z3BLc9lTWSRfGFFdOSGIqpRGQiRdrQDijUKWsRTT-y7c.AQI7W4K2oXHOF9wFI2ae9zVDlAeunm0elTQ18364OzM"
+        },
+        "used": {"nonces": [], "aids": []}
+      },
+      "expect": {
+        "verdict": "wait",
+        "note": null,
+        "why": "not sealed by the phone (mac: the MAC does not match)",
+        "nonce": null,
+        "aid": null
+      }
+    },
+    {
+      "name": "permit: sealed under another key, claimed a refuse",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "req": {
+          "aid": "abcdefghij",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "refuse",
+          "raw": "chatq1.abcdefghij.EBESExQVFhcYGRobHB0eHw.YUNDmgt5eOrUuSJRUL6qEuq3vX3_f39g9FaBVEn265uysjfTdGjTUb3RuVy6SbbZi0mF-vn9zShFzq_cIuVDtvPJ3DHfumKYmrLgDWhKktrkbNmEGR8o-U4nxvcL03cO.t2v5tkFzUNFBbZP3aY0NCh7FwV2nWsjL1t0VDOGv6jQ"
+        },
+        "used": {"nonces": [], "aids": []}
+      },
+      "expect": {
+        "verdict": "refuse-unverified",
+        "note": null,
+        "why": "not sealed by the phone (mac: the MAC does not match)",
+        "nonce": null,
+        "aid": null
+      }
+    },
+    {
+      "name": "permit: sealed under another key, claimed a permit",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "req": {
+          "aid": "abcdefghij",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "permit",
+          "raw": "chatq1.abcdefghij.EBESExQVFhcYGRobHB0eHw.EprAA5TNYI9j66HNArd8KHmX4csUWjOVzjYLE6HLahDT91U-m0ztOPCppdnt0G32B8se9e3c6tN12ctobsObKsVyXW761xp7KOnF_chF-PTQ5bgNDiSZk9c2_Xc9auPp3BhHgh38zqMZRQZp0ip-gTVoShqQzahSebg9wBERNAM.H9-WGh82nTWLayHFCUefsYlau7JvdFc40mVTXjJZ6LM"
+        },
+        "used": {"nonces": [], "aids": []}
+      },
+      "expect": {
+        "verdict": "wait",
+        "note": null,
+        "why": "not sealed by the phone (mac: the MAC does not match)",
+        "nonce": null,
+        "aid": null
+      }
+    },
+    {
+      "name": "permit: no phone paired, claimed a refuse",
+      "input": {
+        "master": null,
+        "req": {
+          "aid": "abcdefghij",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "refuse",
+          "raw": "chatq1.abcdefghij.EBESExQVFhcYGRobHB0eHw.lqRue6sPhgPhSjXirA1ALNItOSY1GWJNpbGLc3GYNoxp4VCtEcT6xsye5oIYq2YAy5sjy3EYzGeDaKx8j8dLuyqKXnsjj41LRMU1LEcdfwqJKLZ4ZxeYrOVBYjuf35Co.YbdiIw_WT2hs_7Ie-BLe8kl3wQ5UaWIucfFtTQp2iQI"
+        },
+        "used": {"nonces": [], "aids": []}
+      },
+      "expect": {
+        "verdict": "refuse-unverified",
+        "note": null,
+        "why": "not sealed by the phone (format: no phone paired)",
+        "nonce": null,
+        "aid": null
+      }
+    },
+    {
+      "name": "permit: a phone key of 31 bytes, claimed a permit",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e",
+        "req": {
+          "aid": "abcdefghij",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "permit",
+          "raw": "chatq1.abcdefghij.EBESExQVFhcYGRobHB0eHw.qHVligj43ybikGlHQXCWFQxhrSb9vuQOyxxYfF8s3VLOGQLUMneEy-0gtPMkBz2OLZhfC9oQO425ThCjftsS4AXmc-6HtVu8rAydBMqhZaXNsAOKlNboYVzAQSJphw_z3BLc9lTWSRfGFFdOSGIqpRGQiRdrQDijUKWsRTT-y7c.MQI7W4K2oXHOF9wFI2ae9zVDlAeunm0elTQ18364OzM"
+        },
+        "used": {"nonces": [], "aids": []}
+      },
+      "expect": {
+        "verdict": "wait",
+        "note": null,
+        "why": "not sealed by the phone (format: no phone paired)",
+        "nonce": null,
+        "aid": null
+      }
+    },
+    {
+      "name": "permit: a chatq3c, claimed a refuse",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "req": {
+          "aid": "abcdefghij",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "refuse",
+          "raw": "chatq3c.klmnopqrst.EBESExQVFhcYGRobHB0eHw.3Mbd8TFMy7AnYX3mIW6cFnnO4cyRQftOmYLwnPLH9Bt6mIf_NcLa60vC-mBG41LBhg-BUYSb17F17BkeUTX33GcB-cSo9SETsgcPVy0P6Hg.Lzf_WqVrr-0uCuj9l1xb3ehzy3_ihkepSIAk8Yv80xA"
+        },
+        "used": {"nonces": [], "aids": []}
+      },
+      "expect": {
+        "verdict": "refuse-unverified",
+        "note": null,
+        "why": "not sealed by the phone (format: not a chatq reply)",
+        "nonce": null,
+        "aid": null
+      }
+    },
+    {
+      "name": "permit: a chatq3c, claimed a permit",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "req": {
+          "aid": "abcdefghij",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "permit",
+          "raw": "chatq3c.klmnopqrst.EBESExQVFhcYGRobHB0eHw.3Mbd8TFMy7AnYX3mIW6cFnnO4cyRQftOmYLwnPLH9Bt6mIf_NcLa60vC-mBG41LBhg-BUYSb17F17BkeUTX33GcB-cSo9SETsgcPVy0P6Hg.Lzf_WqVrr-0uCuj9l1xb3ehzy3_ihkepSIAk8Yv80xA"
+        },
+        "used": {"nonces": [], "aids": []}
+      },
+      "expect": {
+        "verdict": "wait",
+        "note": null,
+        "why": "not sealed by the phone (format: not a chatq reply)",
+        "nonce": null,
+        "aid": null
+      }
+    },
+    {
+      "name": "permit: a chatq3c carrying an answer, claimed a refuse",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "req": {
+          "aid": "abcdefghij",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "refuse",
+          "raw": "chatq3c.abcdefghij.EBESExQVFhcYGRobHB0eHw.9yFbz5fcm2pYwCDHe9fr-tBQHGF2EMJ4gTWmp7HO41rtLZk5F5h9hFak6XUwWwmt1kVOCP9VTrc4bBWBfGt2Jikm35ahNIff5Q7sSU6g34Mfm2uy9z6m8rvPuOWdCYRB.0G7URcY0d-PowLHIocWJWux05W4S4olDhChDBulrhaU"
+        },
+        "used": {"nonces": [], "aids": []}
+      },
+      "expect": {
+        "verdict": "refuse-unverified",
+        "note": null,
+        "why": "not sealed by the phone (format: not a chatq reply)",
+        "nonce": null,
+        "aid": null
+      }
+    },
+    {
+      "name": "permit: white space around the message",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "req": {
+          "aid": "abcdefghij",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "permit",
+          "raw": "  \r\nchatq1.abcdefghij.EBESExQVFhcYGRobHB0eHw.qHVligj43ybikGlHQXCWFQxhrSb9vuQOyxxYfF8s3VLOGQLUMneEy-0gtPMkBz2OLZhfC9oQO425ThCjftsS4AXmc-6HtVu8rAydBMqhZaXNsAOKlNboYVzAQSJphw_z3BLc9lTWSRfGFFdOSGIqpRGQiRdrQDijUKWsRTT-y7c.MQI7W4K2oXHOF9wFI2ae9zVDlAeunm0elTQ18364OzM\t "
+        },
+        "used": {"nonces": [], "aids": []}
+      },
+      "expect": {
+        "verdict": "allow",
+        "note": null,
+        "why": null,
+        "nonce": "AAAAAAAAAAAAAAAAAAAAAA",
+        "aid": "abcdefghij"
+      }
+    },
+    {
+      "name": "permit: an empty message, claimed a refuse",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "req": {
+          "aid": "abcdefghij",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {"act": "refuse", "raw": ""},
+        "used": {"nonces": [], "aids": []}
+      },
+      "expect": {
+        "verdict": "refuse-unverified",
+        "note": null,
+        "why": "not sealed by the phone (format: not a chatq reply)",
+        "nonce": null,
+        "aid": null
+      }
+    },
+    {
+      "name": "permit: a message of another kind",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "req": {
+          "aid": "abcdefghij",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "refuse",
+          "raw": "chatq1c.abcdefghij.EBESExQVFhcYGRobHB0eHw.lqRue6sPhgPhSjXirA1ALNItOSY1GWJNpbGLc3GYNoxp4VCtEcT6xsye5oIYq2YAy5sjy3EYzGeDaKx8j8dLuyqKXnsjj41LRMU1LEcdfwqJKLZ4ZxeYrOVBYjuf35Co.YbdiIw_WT2hs_7Ie-BLe8kl3wQ5UaWIucfFtTQp2iQI"
+        },
+        "used": {"nonces": [], "aids": []}
+      },
+      "expect": {
+        "verdict": "refuse-unverified",
+        "note": null,
+        "why": "not sealed by the phone (format: not a chatq reply)",
+        "nonce": null,
+        "aid": null
+      }
+    },
+    {
+      "name": "permit: the prefix in capitals",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "req": {
+          "aid": "abcdefghij",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "refuse",
+          "raw": "CHATQ1.abcdefghij.EBESExQVFhcYGRobHB0eHw.lqRue6sPhgPhSjXirA1ALNItOSY1GWJNpbGLc3GYNoxp4VCtEcT6xsye5oIYq2YAy5sjy3EYzGeDaKx8j8dLuyqKXnsjj41LRMU1LEcdfwqJKLZ4ZxeYrOVBYjuf35Co.YbdiIw_WT2hs_7Ie-BLe8kl3wQ5UaWIucfFtTQp2iQI"
+        },
+        "used": {"nonces": [], "aids": []}
+      },
+      "expect": {
+        "verdict": "refuse-unverified",
+        "note": null,
+        "why": "not sealed by the phone (format: not a chatq reply)",
+        "nonce": null,
+        "aid": null
+      }
+    },
+    {
+      "name": "permit: an iv that is not 16 bytes",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "req": {
+          "aid": "abcdefghij",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "refuse",
+          "raw": "chatq1.abcdefghij.EBES.lqRue6sPhgPhSjXirA1ALNItOSY1GWJNpbGLc3GYNoxp4VCtEcT6xsye5oIYq2YAy5sjy3EYzGeDaKx8j8dLuyqKXnsjj41LRMU1LEcdfwqJKLZ4ZxeYrOVBYjuf35Co.YbdiIw_WT2hs_7Ie-BLe8kl3wQ5UaWIucfFtTQp2iQI"
+        },
+        "used": {"nonces": [], "aids": []}
+      },
+      "expect": {
+        "verdict": "refuse-unverified",
+        "note": null,
+        "why": "not sealed by the phone (format: bad encoding)",
+        "nonce": null,
+        "aid": null
+      }
+    },
+    {
+      "name": "permit: no raw, claimed a refuse",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "req": {
+          "aid": "abcdefghij",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {"act": "refuse"},
+        "used": {"nonces": [], "aids": []}
+      },
+      "expect": {
+        "verdict": "refuse-unverified",
+        "note": null,
+        "why": "not sealed by the phone (format: not a chatq reply)",
+        "nonce": null,
+        "aid": null
+      }
+    },
+    {
+      "name": "permit: the raw and act in other case of the names",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "req": {
+          "aid": "abcdefghij",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "ACT": "refuse",
+          "Raw": "chatq1.abcdefghij.EBESExQVFhcYGRobHB0eHw.lqRue6sPhgPhSjXirA1ALNItOSY1GWJNpbGLc3GYNoxp4VCtEcT6xsye5oIYq2YAy5sjy3EYzGeDaKx8j8dLuyqKXnsjj41LRMU1LEcdfwqJKLZ4ZxeYrOVBYjuf35Co.AbdiIw_WT2hs_7Ie-BLe8kl3wQ5UaWIucfFtTQp2iQI"
+        },
+        "used": {"nonces": [], "aids": []}
+      },
+      "expect": {
+        "verdict": "refuse-unverified",
+        "note": null,
+        "why": "not sealed by the phone (mac: the MAC does not match)",
+        "nonce": null,
+        "aid": null
+      }
+    },
+    {
+      "name": "permit: a claim that is a list",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "req": {
+          "aid": "abcdefghij",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": ["refuse"],
+          "raw": "chatq1.abcdefghij.EBESExQVFhcYGRobHB0eHw.lqRue6sPhgPhSjXirA1ALNItOSY1GWJNpbGLc3GYNoxp4VCtEcT6xsye5oIYq2YAy5sjy3EYzGeDaKx8j8dLuyqKXnsjj41LRMU1LEcdfwqJKLZ4ZxeYrOVBYjuf35Co.AbdiIw_WT2hs_7Ie-BLe8kl3wQ5UaWIucfFtTQp2iQI"
+        },
+        "used": {"nonces": [], "aids": []}
+      },
+      "expect": {
+        "verdict": "refuse-unverified",
+        "note": null,
+        "why": "not sealed by the phone (mac: the MAC does not match)",
+        "nonce": null,
+        "aid": null
+      }
+    },
+    {
+      "name": "permit: a payload that is no JSON, claimed a refuse",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "req": {
+          "aid": "abcdefghij",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "refuse",
+          "raw": "chatq1.abcdefghij.EBESExQVFhcYGRobHB0eHw.Q4AQkZXdQs_m3jHkUpvqeg.vUYmRswvWMF-Eiw3kTAkGiWfLdSwhl5fzzLodUOOed8"
+        },
+        "used": {"nonces": [], "aids": []}
+      },
+      "expect": {
+        "verdict": "refuse-unverified",
+        "note": null,
+        "why": "not sealed by the phone (decrypt: could not be read)",
+        "nonce": null,
+        "aid": null
+      }
+    },
+    {
+      "name": "permit: a payload that is null, claimed a refuse",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "req": {
+          "aid": "abcdefghij",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "refuse",
+          "raw": "chatq1.abcdefghij.EBESExQVFhcYGRobHB0eHw.50LwGLn7QG61AxYpU78Y7A.sSlpHXiFp-Aqz0ZMtyW-jUEAiHwkoM791An0W_B8wQk"
+        },
+        "used": {"nonces": [], "aids": []}
+      },
+      "expect": {
+        "verdict": "refuse-unverified",
+        "note": null,
+        "why": "not sealed by the phone (decrypt: not a chatq reply payload)",
+        "nonce": null,
+        "aid": null
+      }
+    },
+    {
+      "name": "permit: a payload that is not UTF-8, claimed a permit",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "req": {
+          "aid": "abcdefghij",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "permit",
+          "raw": "chatq1.abcdefghij.EBESExQVFhcYGRobHB0eHw.nQR2h7HtELAcyUl1Cx2zmQ.U0su70whQyI6QNsjgq5HGpeptPdYpqLCoosoKyyxylI"
+        },
+        "used": {"nonces": [], "aids": []}
+      },
+      "expect": {
+        "verdict": "wait",
+        "note": null,
+        "why": "not sealed by the phone (decrypt: could not be read)",
+        "nonce": null,
+        "aid": null
+      }
+    },
+    {
+      "name": "permit: the device key's Allow",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "device": "f0e1d2c3b4a5968778695a4b3c2d1e0f00112233445566778899aabbccddeeff",
+        "req": {
+          "aid": "abcdefghij",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "permit",
+          "raw": "chatq1.abcdefghij.EBESExQVFhcYGRobHB0eHw.EprAA5TNYI9j66HNArd8KHmX4csUWjOVzjYLE6HLahDT91U-m0ztOPCppdnt0G32B8se9e3c6tN12ctobsObKsVyXW761xp7KOnF_chF-PTQ5bgNDiSZk9c2_Xc9auPp3BhHgh38zqMZRQZp0ip-gTVoShqQzahSebg9wBERNAM.H9-WGh82nTWLayHFCUefsYlau7JvdFc40mVTXjJZ6LM"
+        },
+        "used": {"nonces": [], "aids": []}
+      },
+      "expect": {
+        "verdict": "allow",
+        "note": null,
+        "why": null,
+        "nonce": "AAAAAAAAAAAAAAAAAAAAAA",
+        "aid": "abcdefghij"
+      }
+    },
+    {
+      "name": "permit: the device key's Deny",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "device": "f0e1d2c3b4a5968778695a4b3c2d1e0f00112233445566778899aabbccddeeff",
+        "req": {
+          "aid": "abcdefghij",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "refuse",
+          "raw": "chatq1.abcdefghij.EBESExQVFhcYGRobHB0eHw.YUNDmgt5eOrUuSJRUL6qEuq3vX3_f39g9FaBVEn265uysjfTdGjTUb3RuVy6SbbZi0mF-vn9zShFzq_cIuVDtvPJ3DHfumKYmrLgDWhKktrkbNmEGR8o-U4nxvcL03cO.t2v5tkFzUNFBbZP3aY0NCh7FwV2nWsjL1t0VDOGv6jQ"
+        },
+        "used": {"nonces": [], "aids": []}
+      },
+      "expect": {
+        "verdict": "refuse",
+        "note": null,
+        "why": null,
+        "nonce": "AAAAAAAAAAAAAAAAAAAAAA",
+        "aid": "abcdefghij"
+      }
+    },
+    {
+      "name": "permit: sealed under neither key, claimed an allow",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "device": "f0e1d2c3b4a5968778695a4b3c2d1e0f00112233445566778899aabbccddeeff",
+        "req": {
+          "aid": "abcdefghij",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "permit",
+          "raw": "chatq1.abcdefghij.EBESExQVFhcYGRobHB0eHw.-fLqjYL44RRmLgbVp8mDR3UXRf0wkl5g0fYqbC-9keYY85w7DNSHe0wThi9VxqP35_Xry3Nh4twsn1arXQ4QDB1V3U-g93nL70vZvAyYV04U2wwBWKCgRCH0uNvlFme6YC_Ejhq_PAAcwd2xHLKKtWQM829kxQUTtIdDGlkFxqc.2wKt_KoLqsIXn5w4GrQrnXHEekALhc3ITEK-b2XrOJc"
+        },
+        "used": {"nonces": [], "aids": []}
+      },
+      "expect": {
+        "verdict": "wait",
+        "note": null,
+        "why": "not sealed by the phone (mac: the MAC does not match)",
+        "nonce": null,
+        "aid": null
+      }
+    },
+    {
+      "name": "permit: sealed under neither key, claimed a refuse",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "device": "f0e1d2c3b4a5968778695a4b3c2d1e0f00112233445566778899aabbccddeeff",
+        "req": {
+          "aid": "abcdefghij",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "refuse",
+          "raw": "chatq1.abcdefghij.EBESExQVFhcYGRobHB0eHw.mozFiUU9VXz1UIBppEo35GQi0ocVnYa8yF0PRX1npJ1TdsDk70wc724imbUpNLPnocUHAKgpqdi2gFqe6SY2168MCh0MkyyfNo3TuxWa8EAuWLe4zdSYHymfrNhPHGHS.KmrJ-dcgwAIp179A4vi30leQKyA8q2_XmoPx-d8BwUY"
+        },
+        "used": {"nonces": [], "aids": []}
+      },
+      "expect": {
+        "verdict": "refuse-unverified",
+        "note": null,
+        "why": "not sealed by the phone (mac: the MAC does not match)",
+        "nonce": null,
+        "aid": null
+      }
+    },
+    {
+      "name": "permit: the phone's Allow with a device key present",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "device": "f0e1d2c3b4a5968778695a4b3c2d1e0f00112233445566778899aabbccddeeff",
+        "req": {
+          "aid": "abcdefghij",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "permit",
+          "raw": "chatq1.abcdefghij.EBESExQVFhcYGRobHB0eHw.qHVligj43ybikGlHQXCWFQxhrSb9vuQOyxxYfF8s3VLOGQLUMneEy-0gtPMkBz2OLZhfC9oQO425ThCjftsS4AXmc-6HtVu8rAydBMqhZaXNsAOKlNboYVzAQSJphw_z3BLc9lTWSRfGFFdOSGIqpRGQiRdrQDijUKWsRTT-y7c.MQI7W4K2oXHOF9wFI2ae9zVDlAeunm0elTQ18364OzM"
+        },
+        "used": {"nonces": [], "aids": []}
+      },
+      "expect": {
+        "verdict": "allow",
+        "note": null,
+        "why": null,
+        "nonce": "AAAAAAAAAAAAAAAAAAAAAA",
+        "aid": "abcdefghij"
+      }
+    },
+    {
+      "name": "permit: the device's Allow with a nonce the phone used",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "device": "f0e1d2c3b4a5968778695a4b3c2d1e0f00112233445566778899aabbccddeeff",
+        "req": {
+          "aid": "abcdefghij",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "permit",
+          "raw": "chatq1.abcdefghij.EBESExQVFhcYGRobHB0eHw.EprAA5TNYI9j66HNArd8KHmX4csUWjOVzjYLE6HLahDT91U-m0ztOPCppdnt0G32B8se9e3c6tN12ctobsObKsVyXW761xp7KOnF_chF-PTQ5bgNDiSZk9c2_Xc9auPp3BhHgh38zqMZRQZp0ip-gTVoShqQzahSebg9wBERNAM.H9-WGh82nTWLayHFCUefsYlau7JvdFc40mVTXjJZ6LM"
+        },
+        "used": {"nonces": ["AAAAAAAAAAAAAAAAAAAAAA"], "aids": []}
+      },
+      "expect": {"verdict": "wait", "note": null, "why": "a nonce used before", "nonce": null, "aid": null}
+    },
+    {
+      "name": "permit: the phone's Allow with a nonce the device used",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "device": "f0e1d2c3b4a5968778695a4b3c2d1e0f00112233445566778899aabbccddeeff",
+        "req": {
+          "aid": "abcdefghij",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "permit",
+          "raw": "chatq1.abcdefghij.EBESExQVFhcYGRobHB0eHw.qHVligj43ybikGlHQXCWFQxhrSb9vuQOyxxYfF8s3VLOGQLUMneEy-0gtPMkBz2OLZhfC9oQO425ThCjftsS4AXmc-6HtVu8rAydBMqhZaXNsAOKlNboYVzAQSJphw_z3BLc9lTWSRfGFFdOSGIqpRGQiRdrQDijUKWsRTT-y7c.MQI7W4K2oXHOF9wFI2ae9zVDlAeunm0elTQ18364OzM"
+        },
+        "used": {"nonces": ["AAAAAAAAAAAAAAAAAAAAAA"], "aids": []}
+      },
+      "expect": {"verdict": "wait", "note": null, "why": "a nonce used before", "nonce": null, "aid": null}
+    },
+    {
+      "name": "permit: the device's Allow for an alert answered before",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "device": "f0e1d2c3b4a5968778695a4b3c2d1e0f00112233445566778899aabbccddeeff",
+        "req": {
+          "aid": "abcdefghij",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "permit",
+          "raw": "chatq1.abcdefghij.EBESExQVFhcYGRobHB0eHw.EprAA5TNYI9j66HNArd8KHmX4csUWjOVzjYLE6HLahDT91U-m0ztOPCppdnt0G32B8se9e3c6tN12ctobsObKsVyXW761xp7KOnF_chF-PTQ5bgNDiSZk9c2_Xc9auPp3BhHgh38zqMZRQZp0ip-gTVoShqQzahSebg9wBERNAM.H9-WGh82nTWLayHFCUefsYlau7JvdFc40mVTXjJZ6LM"
+        },
+        "used": {"nonces": [], "aids": ["abcdefghij"]}
+      },
+      "expect": {
+        "verdict": "wait",
+        "note": null,
+        "why": "an alert answered before",
+        "nonce": null,
+        "aid": null
+      }
+    },
+    {
+      "name": "permit: a late device Allow",
+      "input": {
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "device": "f0e1d2c3b4a5968778695a4b3c2d1e0f00112233445566778899aabbccddeeff",
+        "req": {
+          "aid": "abcdefghij",
+          "digest": "4toRh710vsr7n0tJt7X02Q",
+          "atMs": 1789999990000,
+          "untilMs": 1790000600000
+        },
+        "ans": {
+          "act": "permit",
+          "raw": "chatq1.abcdefghij.EBESExQVFhcYGRobHB0eHw.EprAA5TNYI9j66HNArd8KHmX4csUWjOVzjYLE6HLahDT91U-m0ztOPCppdnt0G32B8se9e3c6tN12ctobsObKqIJ-5F3FA4cX5pLcykRB6_kFbrX17uW3WcGpnIAIuhoodRdznDROl_AaUbgHOxYtJzIqcF2uE3Jl7i2Omuy4d8.f05yP_GlRsiJSzGsxru3Y60IgortgFS_RY0rS-d1Slc"
+        },
+        "used": {"nonces": [], "aids": []}
+      },
+      "expect": {
+        "verdict": "wait",
+        "note": null,
+        "why": "sent outside the request's time",
+        "nonce": null,
+        "aid": null
+      }
+    }
+  ]
+}

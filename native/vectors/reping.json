@@ -1,0 +1,1268 @@
+{
+  "about": "Invoke-ChatqReping (src/watcher.ps1): the reminders of the jobs parked on needs-input. An input is {mins, passes, jobs, [chats]}, {D} the case's folder: the setting, the clock of each call, the job files and the transcripts. The answer is one {next, pings, log, repingAt} a pass: the time the next falls due, the alerts, the watcher log's lines and what each job file holds after. The zone is UTC+9.",
+  "cases": [
+    {
+      "name": "when: due now",
+      "input": {
+        "mins": 30,
+        "passes": ["2026-10-19T03:00:00.0000000Z"],
+        "jobs": [
+          {
+            "name": "j1.json",
+            "text": "{\"id\":\"j1\",\"seq\":1,\"kind\":\"prompt\",\"state\":\"needs-input\",\"provider\":\"claude\",\"sessionId\":\"sess-1\",\"title\":\"Job 1\",\"createdAt\":\"2026-10-19T01:30:00.0000000Z\",\"endedAt\":\"2026-10-19T02:30:00.0000000Z\",\"path\":\"{D}\\\\chat.jsonl\",\"result\":{\"kind\":\"needs-input\",\"reason\":\"asks which one\"}}"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "next": "2026-10-19T03:30:00.0000000Z",
+          "pings": [
+            {
+              "event": "needs input",
+              "text": "Job 1 \u00b7 still waiting on you \u00b7 asks which one",
+              "priority": 2,
+              "job": "j1"
+            }
+          ],
+          "log": ["#1 still needs input: reminder 1 of 2"],
+          "repingAt": {"j1.json": ["2026-10-19T03:00:00.0000000Z"]}
+        }
+      ]
+    },
+    {
+      "name": "when: a second early",
+      "input": {
+        "mins": 30,
+        "passes": ["2026-10-19T03:00:00.0000000Z"],
+        "jobs": [
+          {
+            "name": "j1.json",
+            "text": "{\"id\":\"j1\",\"seq\":1,\"kind\":\"prompt\",\"state\":\"needs-input\",\"provider\":\"claude\",\"sessionId\":\"sess-1\",\"title\":\"Job 1\",\"createdAt\":\"2026-10-19T01:30:01.0000000Z\",\"endedAt\":\"2026-10-19T02:30:01.0000000Z\",\"path\":\"{D}\\\\chat.jsonl\",\"result\":{\"kind\":\"needs-input\",\"reason\":\"asks which one\"}}"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "next": "2026-10-19T03:00:01.0000000Z",
+          "pings": [],
+          "log": [],
+          "repingAt": {"j1.json": null}
+        }
+      ]
+    },
+    {
+      "name": "when: three hours late",
+      "input": {
+        "mins": 30,
+        "passes": ["2026-10-19T03:00:00.0000000Z"],
+        "jobs": [
+          {
+            "name": "j1.json",
+            "text": "{\"id\":\"j1\",\"seq\":1,\"kind\":\"prompt\",\"state\":\"needs-input\",\"provider\":\"claude\",\"sessionId\":\"sess-1\",\"title\":\"Job 1\",\"createdAt\":\"2026-10-18T22:30:00.0000000Z\",\"endedAt\":\"2026-10-18T23:30:00.0000000Z\",\"path\":\"{D}\\\\chat.jsonl\",\"result\":{\"kind\":\"needs-input\",\"reason\":\"asks which one\"}}"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "next": "2026-10-19T03:30:00.0000000Z",
+          "pings": [
+            {
+              "event": "needs input",
+              "text": "Job 1 \u00b7 still waiting on you \u00b7 asks which one",
+              "priority": 2,
+              "job": "j1"
+            }
+          ],
+          "log": ["#1 still needs input: reminder 1 of 2"],
+          "repingAt": {"j1.json": ["2026-10-19T03:00:00.0000000Z"]}
+        }
+      ]
+    },
+    {
+      "name": "when: past three hours late",
+      "input": {
+        "mins": 30,
+        "passes": ["2026-10-19T03:00:00.0000000Z"],
+        "jobs": [
+          {
+            "name": "j1.json",
+            "text": "{\"id\":\"j1\",\"seq\":1,\"kind\":\"prompt\",\"state\":\"needs-input\",\"provider\":\"claude\",\"sessionId\":\"sess-1\",\"title\":\"Job 1\",\"createdAt\":\"2026-10-18T22:29:59.0000000Z\",\"endedAt\":\"2026-10-18T23:29:59.0000000Z\",\"path\":\"{D}\\\\chat.jsonl\",\"result\":{\"kind\":\"needs-input\",\"reason\":\"asks which one\"}}"
+          }
+        ]
+      },
+      "expect": [{"next": null, "pings": [], "log": [], "repingAt": {"j1.json": null}}]
+    },
+    {
+      "name": "when: 720 minutes",
+      "input": {
+        "mins": 720,
+        "passes": ["2026-10-19T03:00:00.0000000Z"],
+        "jobs": [
+          {
+            "name": "j1.json",
+            "text": "{\"id\":\"j1\",\"seq\":1,\"kind\":\"prompt\",\"state\":\"needs-input\",\"provider\":\"claude\",\"sessionId\":\"sess-1\",\"title\":\"Job 1\",\"createdAt\":\"2026-10-18T13:59:00.0000000Z\",\"endedAt\":\"2026-10-18T14:59:00.0000000Z\",\"path\":\"{D}\\\\chat.jsonl\",\"result\":{\"kind\":\"needs-input\",\"reason\":\"asks which one\"}}"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "next": "2026-10-19T15:00:00.0000000Z",
+          "pings": [
+            {
+              "event": "needs input",
+              "text": "Job 1 \u00b7 still waiting on you \u00b7 asks which one",
+              "priority": 2,
+              "job": "j1"
+            }
+          ],
+          "log": ["#1 still needs input: reminder 1 of 2"],
+          "repingAt": {"j1.json": ["2026-10-19T03:00:00.0000000Z"]}
+        }
+      ]
+    },
+    {
+      "name": "when: no job",
+      "input": {"mins": 30, "passes": ["2026-10-19T03:00:00.0000000Z"], "jobs": []},
+      "expect": [{"next": null, "pings": [], "log": [], "repingAt": {}}]
+    },
+    {
+      "name": "when: no endedAt",
+      "input": {
+        "mins": 30,
+        "passes": ["2026-10-19T03:00:00.0000000Z"],
+        "jobs": [
+          {
+            "name": "j1.json",
+            "text": "{\"id\":\"j1\",\"seq\":1,\"kind\":\"prompt\",\"state\":\"needs-input\",\"provider\":\"claude\",\"sessionId\":\"sess-1\",\"title\":\"Job 1\",\"createdAt\":\"2026-10-19T01:30:00.0000000Z\",\"path\":\"{D}\\\\chat.jsonl\",\"result\":{\"kind\":\"needs-input\",\"reason\":\"asks which one\"}}"
+          }
+        ]
+      },
+      "expect": [{"next": null, "pings": [], "log": [], "repingAt": {"j1.json": null}}]
+    },
+    {
+      "name": "when: an endedAt that is no date",
+      "input": {
+        "mins": 30,
+        "passes": ["2026-10-19T03:00:00.0000000Z"],
+        "jobs": [
+          {
+            "name": "j1.json",
+            "text": "{\"id\":\"j1\",\"seq\":1,\"kind\":\"prompt\",\"state\":\"needs-input\",\"provider\":\"claude\",\"sessionId\":\"sess-1\",\"title\":\"Job 1\",\"createdAt\":\"2026-10-19T01:30:00.0000000Z\",\"endedAt\":\"soon\",\"path\":\"{D}\\\\chat.jsonl\",\"result\":{\"kind\":\"needs-input\",\"reason\":\"asks which one\"}}"
+          }
+        ]
+      },
+      "expect": [{"next": null, "pings": [], "log": [], "repingAt": {"j1.json": null}}]
+    },
+    {
+      "name": "when: endedAt with an offset",
+      "input": {
+        "mins": 30,
+        "passes": ["2026-10-19T03:00:00.0000000Z"],
+        "jobs": [
+          {
+            "name": "j1.json",
+            "text": "{\"id\":\"j1\",\"seq\":1,\"kind\":\"prompt\",\"state\":\"needs-input\",\"provider\":\"claude\",\"sessionId\":\"sess-1\",\"title\":\"Job 1\",\"createdAt\":\"2026-10-19T01:30:00.0000000Z\",\"endedAt\":\"2026-10-19T11:30:00+09:00\",\"path\":\"{D}\\\\chat.jsonl\",\"result\":{\"kind\":\"needs-input\",\"reason\":\"asks which one\"}}"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "next": "2026-10-19T03:30:00.0000000Z",
+          "pings": [
+            {
+              "event": "needs input",
+              "text": "Job 1 \u00b7 still waiting on you \u00b7 asks which one",
+              "priority": 2,
+              "job": "j1"
+            }
+          ],
+          "log": ["#1 still needs input: reminder 1 of 2"],
+          "repingAt": {"j1.json": ["2026-10-19T03:00:00.0000000Z"]}
+        }
+      ]
+    },
+    {
+      "name": "when: a queued job",
+      "input": {
+        "mins": 30,
+        "passes": ["2026-10-19T03:00:00.0000000Z"],
+        "jobs": [
+          {
+            "name": "j1.json",
+            "text": "{\"id\":\"j1\",\"seq\":1,\"kind\":\"prompt\",\"state\":\"queued\",\"provider\":\"claude\",\"sessionId\":\"sess-1\",\"title\":\"Job 1\",\"createdAt\":\"2026-10-19T01:30:00.0000000Z\",\"endedAt\":\"2026-10-19T02:30:00.0000000Z\",\"path\":\"{D}\\\\chat.jsonl\",\"result\":{\"kind\":\"needs-input\",\"reason\":\"asks which one\"}}"
+          }
+        ]
+      },
+      "expect": [{"next": null, "pings": [], "log": [], "repingAt": {"j1.json": null}}]
+    },
+    {
+      "name": "when: a running job",
+      "input": {
+        "mins": 30,
+        "passes": ["2026-10-19T03:00:00.0000000Z"],
+        "jobs": [
+          {
+            "name": "j1.json",
+            "text": "{\"id\":\"j1\",\"seq\":1,\"kind\":\"prompt\",\"state\":\"running\",\"provider\":\"claude\",\"sessionId\":\"sess-1\",\"title\":\"Job 1\",\"createdAt\":\"2026-10-19T01:30:00.0000000Z\",\"endedAt\":\"2026-10-19T02:30:00.0000000Z\",\"path\":\"{D}\\\\chat.jsonl\",\"result\":{\"kind\":\"needs-input\",\"reason\":\"asks which one\"}}"
+          }
+        ]
+      },
+      "expect": [{"next": null, "pings": [], "log": [], "repingAt": {"j1.json": null}}]
+    },
+    {
+      "name": "when: a done job",
+      "input": {
+        "mins": 30,
+        "passes": ["2026-10-19T03:00:00.0000000Z"],
+        "jobs": [
+          {
+            "name": "j1.json",
+            "text": "{\"id\":\"j1\",\"seq\":1,\"kind\":\"prompt\",\"state\":\"done\",\"provider\":\"claude\",\"sessionId\":\"sess-1\",\"title\":\"Job 1\",\"createdAt\":\"2026-10-19T01:30:00.0000000Z\",\"endedAt\":\"2026-10-19T02:30:00.0000000Z\",\"path\":\"{D}\\\\chat.jsonl\",\"result\":{\"kind\":\"needs-input\",\"reason\":\"asks which one\"}}"
+          }
+        ]
+      },
+      "expect": [{"next": null, "pings": [], "log": [], "repingAt": {"j1.json": null}}]
+    },
+    {
+      "name": "when: a failed job",
+      "input": {
+        "mins": 30,
+        "passes": ["2026-10-19T03:00:00.0000000Z"],
+        "jobs": [
+          {
+            "name": "j1.json",
+            "text": "{\"id\":\"j1\",\"seq\":1,\"kind\":\"prompt\",\"state\":\"failed\",\"provider\":\"claude\",\"sessionId\":\"sess-1\",\"title\":\"Job 1\",\"createdAt\":\"2026-10-19T01:30:00.0000000Z\",\"endedAt\":\"2026-10-19T02:30:00.0000000Z\",\"path\":\"{D}\\\\chat.jsonl\",\"result\":{\"kind\":\"needs-input\",\"reason\":\"asks which one\"}}"
+          }
+        ]
+      },
+      "expect": [{"next": null, "pings": [], "log": [], "repingAt": {"j1.json": null}}]
+    },
+    {
+      "name": "when: a skipped job",
+      "input": {
+        "mins": 30,
+        "passes": ["2026-10-19T03:00:00.0000000Z"],
+        "jobs": [
+          {
+            "name": "j1.json",
+            "text": "{\"id\":\"j1\",\"seq\":1,\"kind\":\"prompt\",\"state\":\"skipped\",\"provider\":\"claude\",\"sessionId\":\"sess-1\",\"title\":\"Job 1\",\"createdAt\":\"2026-10-19T01:30:00.0000000Z\",\"endedAt\":\"2026-10-19T02:30:00.0000000Z\",\"path\":\"{D}\\\\chat.jsonl\",\"result\":{\"kind\":\"needs-input\",\"reason\":\"asks which one\"}}"
+          }
+        ]
+      },
+      "expect": [{"next": null, "pings": [], "log": [], "repingAt": {"j1.json": null}}]
+    },
+    {
+      "name": "when: a Needs-Input job",
+      "input": {
+        "mins": 30,
+        "passes": ["2026-10-19T03:00:00.0000000Z"],
+        "jobs": [
+          {
+            "name": "j1.json",
+            "text": "{\"id\":\"j1\",\"seq\":1,\"kind\":\"prompt\",\"state\":\"Needs-Input\",\"provider\":\"claude\",\"sessionId\":\"sess-1\",\"title\":\"Job 1\",\"createdAt\":\"2026-10-19T01:30:00.0000000Z\",\"endedAt\":\"2026-10-19T02:30:00.0000000Z\",\"path\":\"{D}\\\\chat.jsonl\",\"result\":{\"kind\":\"needs-input\",\"reason\":\"asks which one\"}}"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "next": "2026-10-19T03:30:00.0000000Z",
+          "pings": [
+            {
+              "event": "needs input",
+              "text": "Job 1 \u00b7 still waiting on you \u00b7 asks which one",
+              "priority": 2,
+              "job": "j1"
+            }
+          ],
+          "log": ["#1 still needs input: reminder 1 of 2"],
+          "repingAt": {"j1.json": ["2026-10-19T03:00:00.0000000Z"]}
+        }
+      ]
+    },
+    {
+      "name": "twice, then never again",
+      "input": {
+        "mins": 30,
+        "passes": [
+          "2026-10-19T03:00:00.0000000Z",
+          "2026-10-19T03:10:00.0000000Z",
+          "2026-10-19T03:30:00.0000000Z",
+          "2026-10-19T04:00:00.0000000Z",
+          "2026-10-19T04:30:00.0000000Z"
+        ],
+        "jobs": [
+          {
+            "name": "j1.json",
+            "text": "{\"id\":\"j1\",\"seq\":1,\"kind\":\"prompt\",\"state\":\"needs-input\",\"provider\":\"claude\",\"sessionId\":\"sess-1\",\"title\":\"Job 1\",\"createdAt\":\"2026-10-19T01:30:00.0000000Z\",\"endedAt\":\"2026-10-19T02:30:00.0000000Z\",\"path\":\"{D}\\\\chat.jsonl\",\"result\":{\"kind\":\"needs-input\",\"reason\":\"asks which one\"}}"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "next": "2026-10-19T03:30:00.0000000Z",
+          "pings": [
+            {
+              "event": "needs input",
+              "text": "Job 1 \u00b7 still waiting on you \u00b7 asks which one",
+              "priority": 2,
+              "job": "j1"
+            }
+          ],
+          "log": ["#1 still needs input: reminder 1 of 2"],
+          "repingAt": {"j1.json": ["2026-10-19T03:00:00.0000000Z"]}
+        },
+        {
+          "next": "2026-10-19T03:30:00.0000000Z",
+          "pings": [],
+          "log": [],
+          "repingAt": {"j1.json": ["2026-10-19T03:00:00.0000000Z"]}
+        },
+        {
+          "next": null,
+          "pings": [
+            {
+              "event": "needs input",
+              "text": "Job 1 \u00b7 still waiting on you \u00b7 asks which one \u00b7 last reminder",
+              "priority": 2,
+              "job": "j1"
+            }
+          ],
+          "log": ["#1 still needs input: reminder 2 of 2"],
+          "repingAt": {"j1.json": ["2026-10-19T03:00:00.0000000Z", "2026-10-19T03:30:00.0000000Z"]}
+        },
+        {
+          "next": null,
+          "pings": [],
+          "log": [],
+          "repingAt": {"j1.json": ["2026-10-19T03:00:00.0000000Z", "2026-10-19T03:30:00.0000000Z"]}
+        },
+        {
+          "next": null,
+          "pings": [],
+          "log": [],
+          "repingAt": {"j1.json": ["2026-10-19T03:00:00.0000000Z", "2026-10-19T03:30:00.0000000Z"]}
+        }
+      ]
+    },
+    {
+      "name": "one sent, the second due",
+      "input": {
+        "mins": 30,
+        "passes": ["2026-10-19T03:00:00.0000000Z"],
+        "jobs": [
+          {
+            "name": "j1.json",
+            "text": "{\"id\":\"j1\",\"seq\":1,\"kind\":\"prompt\",\"state\":\"needs-input\",\"provider\":\"claude\",\"sessionId\":\"sess-1\",\"title\":\"Job 1\",\"createdAt\":\"2026-10-19T00:50:00.0000000Z\",\"endedAt\":\"2026-10-19T01:50:00.0000000Z\",\"path\":\"{D}\\\\chat.jsonl\",\"result\":{\"kind\":\"needs-input\",\"reason\":\"asks which one\"},\"repingAt\":[\"2026-10-19T02:25:00.0000000Z\"]}"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "next": null,
+          "pings": [
+            {
+              "event": "needs input",
+              "text": "Job 1 \u00b7 still waiting on you \u00b7 asks which one \u00b7 last reminder",
+              "priority": 2,
+              "job": "j1"
+            }
+          ],
+          "log": ["#1 still needs input: reminder 2 of 2"],
+          "repingAt": {"j1.json": ["2026-10-19T02:25:00.0000000Z", "2026-10-19T03:00:00.0000000Z"]}
+        }
+      ]
+    },
+    {
+      "name": "one sent, the second to come",
+      "input": {
+        "mins": 30,
+        "passes": ["2026-10-19T03:00:00.0000000Z"],
+        "jobs": [
+          {
+            "name": "j1.json",
+            "text": "{\"id\":\"j1\",\"seq\":1,\"kind\":\"prompt\",\"state\":\"needs-input\",\"provider\":\"claude\",\"sessionId\":\"sess-1\",\"title\":\"Job 1\",\"createdAt\":\"2026-10-19T00:50:00.0000000Z\",\"endedAt\":\"2026-10-19T01:50:00.0000000Z\",\"path\":\"{D}\\\\chat.jsonl\",\"result\":{\"kind\":\"needs-input\",\"reason\":\"asks which one\"},\"repingAt\":[\"2026-10-19T02:50:00.0000000Z\"]}"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "next": "2026-10-19T03:20:00.0000000Z",
+          "pings": [],
+          "log": [],
+          "repingAt": {"j1.json": ["2026-10-19T02:50:00.0000000Z"]}
+        }
+      ]
+    },
+    {
+      "name": "two sent",
+      "input": {
+        "mins": 30,
+        "passes": ["2026-10-19T03:00:00.0000000Z"],
+        "jobs": [
+          {
+            "name": "j1.json",
+            "text": "{\"id\":\"j1\",\"seq\":1,\"kind\":\"prompt\",\"state\":\"needs-input\",\"provider\":\"claude\",\"sessionId\":\"sess-1\",\"title\":\"Job 1\",\"createdAt\":\"2026-10-19T00:50:00.0000000Z\",\"endedAt\":\"2026-10-19T01:50:00.0000000Z\",\"path\":\"{D}\\\\chat.jsonl\",\"result\":{\"kind\":\"needs-input\",\"reason\":\"asks which one\"},\"repingAt\":[\"2026-10-19T02:25:00.0000000Z\",\"2026-10-19T02:55:00.0000000Z\"]}"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "next": null,
+          "pings": [],
+          "log": [],
+          "repingAt": {"j1.json": ["2026-10-19T02:25:00.0000000Z", "2026-10-19T02:55:00.0000000Z"]}
+        }
+      ]
+    },
+    {
+      "name": "two sent for an earlier stop",
+      "input": {
+        "mins": 30,
+        "passes": ["2026-10-19T03:00:00.0000000Z"],
+        "jobs": [
+          {
+            "name": "j1.json",
+            "text": "{\"id\":\"j1\",\"seq\":1,\"kind\":\"prompt\",\"state\":\"needs-input\",\"provider\":\"claude\",\"sessionId\":\"sess-1\",\"title\":\"Job 1\",\"createdAt\":\"2026-10-19T01:30:00.0000000Z\",\"endedAt\":\"2026-10-19T02:30:00.0000000Z\",\"path\":\"{D}\\\\chat.jsonl\",\"result\":{\"kind\":\"needs-input\",\"reason\":\"asks which one\"},\"repingAt\":[\"2026-10-18T23:40:00.0000000Z\",\"2026-10-19T01:20:00.0000000Z\"]}"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "next": "2026-10-19T03:30:00.0000000Z",
+          "pings": [
+            {
+              "event": "needs input",
+              "text": "Job 1 \u00b7 still waiting on you \u00b7 asks which one",
+              "priority": 2,
+              "job": "j1"
+            }
+          ],
+          "log": ["#1 still needs input: reminder 1 of 2"],
+          "repingAt": {"j1.json": ["2026-10-19T03:00:00.0000000Z"]}
+        }
+      ]
+    },
+    {
+      "name": "one sent for an earlier stop, one for this",
+      "input": {
+        "mins": 30,
+        "passes": ["2026-10-19T03:00:00.0000000Z"],
+        "jobs": [
+          {
+            "name": "j1.json",
+            "text": "{\"id\":\"j1\",\"seq\":1,\"kind\":\"prompt\",\"state\":\"needs-input\",\"provider\":\"claude\",\"sessionId\":\"sess-1\",\"title\":\"Job 1\",\"createdAt\":\"2026-10-19T00:50:00.0000000Z\",\"endedAt\":\"2026-10-19T01:50:00.0000000Z\",\"path\":\"{D}\\\\chat.jsonl\",\"result\":{\"kind\":\"needs-input\",\"reason\":\"asks which one\"},\"repingAt\":[\"2026-10-18T23:40:00.0000000Z\",\"2026-10-19T02:29:00.0000000Z\"]}"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "next": null,
+          "pings": [
+            {
+              "event": "needs input",
+              "text": "Job 1 \u00b7 still waiting on you \u00b7 asks which one \u00b7 last reminder",
+              "priority": 2,
+              "job": "j1"
+            }
+          ],
+          "log": ["#1 still needs input: reminder 2 of 2"],
+          "repingAt": {"j1.json": ["2026-10-19T02:29:00.0000000Z", "2026-10-19T03:00:00.0000000Z"]}
+        }
+      ]
+    },
+    {
+      "name": "the stamps out of order",
+      "input": {
+        "mins": 30,
+        "passes": ["2026-10-19T03:00:00.0000000Z"],
+        "jobs": [
+          {
+            "name": "j1.json",
+            "text": "{\"id\":\"j1\",\"seq\":1,\"kind\":\"prompt\",\"state\":\"needs-input\",\"provider\":\"claude\",\"sessionId\":\"sess-1\",\"title\":\"Job 1\",\"createdAt\":\"2026-10-19T00:50:00.0000000Z\",\"endedAt\":\"2026-10-19T01:50:00.0000000Z\",\"path\":\"{D}\\\\chat.jsonl\",\"result\":{\"kind\":\"needs-input\",\"reason\":\"asks which one\"},\"repingAt\":[\"2026-10-19T02:29:00.0000000Z\",\"2026-10-18T23:40:00.0000000Z\"]}"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "next": null,
+          "pings": [
+            {
+              "event": "needs input",
+              "text": "Job 1 \u00b7 still waiting on you \u00b7 asks which one \u00b7 last reminder",
+              "priority": 2,
+              "job": "j1"
+            }
+          ],
+          "log": ["#1 still needs input: reminder 2 of 2"],
+          "repingAt": {"j1.json": ["2026-10-19T02:29:00.0000000Z", "2026-10-19T03:00:00.0000000Z"]}
+        }
+      ]
+    },
+    {
+      "name": "one stamp, not in a list",
+      "input": {
+        "mins": 30,
+        "passes": ["2026-10-19T03:00:00.0000000Z"],
+        "jobs": [
+          {
+            "name": "j1.json",
+            "text": "{\"id\":\"j1\",\"seq\":1,\"kind\":\"prompt\",\"state\":\"needs-input\",\"provider\":\"claude\",\"sessionId\":\"sess-1\",\"title\":\"Job 1\",\"createdAt\":\"2026-10-19T00:50:00.0000000Z\",\"endedAt\":\"2026-10-19T01:50:00.0000000Z\",\"path\":\"{D}\\\\chat.jsonl\",\"result\":{\"kind\":\"needs-input\",\"reason\":\"asks which one\"},\"repingAt\":\"2026-10-19T02:25:00.0000000Z\"}"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "next": null,
+          "pings": [
+            {
+              "event": "needs input",
+              "text": "Job 1 \u00b7 still waiting on you \u00b7 asks which one \u00b7 last reminder",
+              "priority": 2,
+              "job": "j1"
+            }
+          ],
+          "log": ["#1 still needs input: reminder 2 of 2"],
+          "repingAt": {"j1.json": ["2026-10-19T02:25:00.0000000Z", "2026-10-19T03:00:00.0000000Z"]}
+        }
+      ]
+    },
+    {
+      "name": "a stamp that is no date",
+      "input": {
+        "mins": 30,
+        "passes": ["2026-10-19T03:00:00.0000000Z"],
+        "jobs": [
+          {
+            "name": "j1.json",
+            "text": "{\"id\":\"j1\",\"seq\":1,\"kind\":\"prompt\",\"state\":\"needs-input\",\"provider\":\"claude\",\"sessionId\":\"sess-1\",\"title\":\"Job 1\",\"createdAt\":\"2026-10-19T01:30:00.0000000Z\",\"endedAt\":\"2026-10-19T02:30:00.0000000Z\",\"path\":\"{D}\\\\chat.jsonl\",\"result\":{\"kind\":\"needs-input\",\"reason\":\"asks which one\"},\"repingAt\":[\"soon\"]}"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "next": "2026-10-19T03:30:00.0000000Z",
+          "pings": [
+            {
+              "event": "needs input",
+              "text": "Job 1 \u00b7 still waiting on you \u00b7 asks which one",
+              "priority": 2,
+              "job": "j1"
+            }
+          ],
+          "log": ["#1 still needs input: reminder 1 of 2"],
+          "repingAt": {"j1.json": ["2026-10-19T03:00:00.0000000Z"]}
+        }
+      ]
+    },
+    {
+      "name": "a stamp at the end itself",
+      "input": {
+        "mins": 30,
+        "passes": ["2026-10-19T03:00:00.0000000Z"],
+        "jobs": [
+          {
+            "name": "j1.json",
+            "text": "{\"id\":\"j1\",\"seq\":1,\"kind\":\"prompt\",\"state\":\"needs-input\",\"provider\":\"claude\",\"sessionId\":\"sess-1\",\"title\":\"Job 1\",\"createdAt\":\"2026-10-19T01:30:00.0000000Z\",\"endedAt\":\"2026-10-19T02:30:00.0000000Z\",\"path\":\"{D}\\\\chat.jsonl\",\"result\":{\"kind\":\"needs-input\",\"reason\":\"asks which one\"},\"repingAt\":[\"2026-10-19T02:30:00.0000000Z\"]}"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "next": "2026-10-19T03:30:00.0000000Z",
+          "pings": [
+            {
+              "event": "needs input",
+              "text": "Job 1 \u00b7 still waiting on you \u00b7 asks which one",
+              "priority": 2,
+              "job": "j1"
+            }
+          ],
+          "log": ["#1 still needs input: reminder 1 of 2"],
+          "repingAt": {"j1.json": ["2026-10-19T03:00:00.0000000Z"]}
+        }
+      ]
+    },
+    {
+      "name": "an empty list of stamps",
+      "input": {
+        "mins": 30,
+        "passes": ["2026-10-19T03:00:00.0000000Z"],
+        "jobs": [
+          {
+            "name": "j1.json",
+            "text": "{\"id\":\"j1\",\"seq\":1,\"kind\":\"prompt\",\"state\":\"needs-input\",\"provider\":\"claude\",\"sessionId\":\"sess-1\",\"title\":\"Job 1\",\"createdAt\":\"2026-10-19T01:30:00.0000000Z\",\"endedAt\":\"2026-10-19T02:30:00.0000000Z\",\"path\":\"{D}\\\\chat.jsonl\",\"result\":{\"kind\":\"needs-input\",\"reason\":\"asks which one\"},\"repingAt\":[]}"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "next": "2026-10-19T03:30:00.0000000Z",
+          "pings": [
+            {
+              "event": "needs input",
+              "text": "Job 1 \u00b7 still waiting on you \u00b7 asks which one",
+              "priority": 2,
+              "job": "j1"
+            }
+          ],
+          "log": ["#1 still needs input: reminder 1 of 2"],
+          "repingAt": {"j1.json": ["2026-10-19T03:00:00.0000000Z"]}
+        }
+      ]
+    },
+    {
+      "name": "answered: a queued job of the same chat",
+      "input": {
+        "mins": 30,
+        "passes": ["2026-10-19T03:00:00.0000000Z"],
+        "jobs": [
+          {
+            "name": "j1.json",
+            "text": "{\"id\":\"j1\",\"seq\":1,\"kind\":\"prompt\",\"state\":\"needs-input\",\"provider\":\"claude\",\"sessionId\":\"sess-1\",\"title\":\"Job 1\",\"createdAt\":\"2026-10-19T01:30:00.0000000Z\",\"endedAt\":\"2026-10-19T02:30:00.0000000Z\",\"path\":\"{D}\\\\chat.jsonl\",\"result\":{\"kind\":\"needs-input\",\"reason\":\"asks which one\"}}"
+          },
+          {
+            "name": "j2.json",
+            "text": "{\"id\":\"j2\",\"seq\":2,\"kind\":\"prompt\",\"state\":\"queued\",\"provider\":\"claude\",\"sessionId\":\"sess-1\",\"title\":\"Job 2\",\"createdAt\":\"2026-10-19T02:50:00.0000000Z\",\"endedAt\":\"2026-10-19T02:50:00.0000000Z\",\"path\":\"{D}\\\\chat.jsonl\",\"result\":{\"kind\":\"needs-input\",\"reason\":\"asks which one\"}}"
+          }
+        ]
+      },
+      "expect": [{"next": null, "pings": [], "log": [], "repingAt": {"j1.json": null, "j2.json": null}}]
+    },
+    {
+      "name": "answered: a running job of the same chat, in other letters",
+      "input": {
+        "mins": 30,
+        "passes": ["2026-10-19T03:00:00.0000000Z"],
+        "jobs": [
+          {
+            "name": "j1.json",
+            "text": "{\"id\":\"j1\",\"seq\":1,\"kind\":\"prompt\",\"state\":\"needs-input\",\"provider\":\"claude\",\"sessionId\":\"sess-1\",\"title\":\"Job 1\",\"createdAt\":\"2026-10-19T01:30:00.0000000Z\",\"endedAt\":\"2026-10-19T02:30:00.0000000Z\",\"path\":\"{D}\\\\chat.jsonl\",\"result\":{\"kind\":\"needs-input\",\"reason\":\"asks which one\"}}"
+          },
+          {
+            "name": "j2.json",
+            "text": "{\"id\":\"j2\",\"seq\":2,\"kind\":\"prompt\",\"state\":\"running\",\"provider\":\"claude\",\"sessionId\":\"SESS-1\",\"title\":\"Job 2\",\"createdAt\":\"2026-10-19T02:50:00.0000000Z\",\"endedAt\":\"2026-10-19T02:50:00.0000000Z\",\"path\":\"{D}\\\\chat.jsonl\",\"result\":{\"kind\":\"needs-input\",\"reason\":\"asks which one\"}}"
+          }
+        ]
+      },
+      "expect": [{"next": null, "pings": [], "log": [], "repingAt": {"j1.json": null, "j2.json": null}}]
+    },
+    {
+      "name": "not answered: the queued job is older",
+      "input": {
+        "mins": 30,
+        "passes": ["2026-10-19T03:00:00.0000000Z"],
+        "jobs": [
+          {
+            "name": "j1.json",
+            "text": "{\"id\":\"j1\",\"seq\":1,\"kind\":\"prompt\",\"state\":\"needs-input\",\"provider\":\"claude\",\"sessionId\":\"sess-1\",\"title\":\"Job 1\",\"createdAt\":\"2026-10-19T01:30:00.0000000Z\",\"endedAt\":\"2026-10-19T02:30:00.0000000Z\",\"path\":\"{D}\\\\chat.jsonl\",\"result\":{\"kind\":\"needs-input\",\"reason\":\"asks which one\"}}"
+          },
+          {
+            "name": "j2.json",
+            "text": "{\"id\":\"j2\",\"seq\":2,\"kind\":\"prompt\",\"state\":\"queued\",\"provider\":\"claude\",\"sessionId\":\"sess-1\",\"title\":\"Job 2\",\"createdAt\":\"2026-10-19T02:20:00.0000000Z\",\"endedAt\":\"2026-10-19T02:50:00.0000000Z\",\"path\":\"{D}\\\\chat.jsonl\",\"result\":{\"kind\":\"needs-input\",\"reason\":\"asks which one\"}}"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "next": "2026-10-19T03:30:00.0000000Z",
+          "pings": [
+            {
+              "event": "needs input",
+              "text": "Job 1 \u00b7 still waiting on you \u00b7 asks which one",
+              "priority": 2,
+              "job": "j1"
+            }
+          ],
+          "log": ["#1 still needs input: reminder 1 of 2"],
+          "repingAt": {"j1.json": ["2026-10-19T03:00:00.0000000Z"], "j2.json": null}
+        }
+      ]
+    },
+    {
+      "name": "not answered: the later job is done",
+      "input": {
+        "mins": 30,
+        "passes": ["2026-10-19T03:00:00.0000000Z"],
+        "jobs": [
+          {
+            "name": "j1.json",
+            "text": "{\"id\":\"j1\",\"seq\":1,\"kind\":\"prompt\",\"state\":\"needs-input\",\"provider\":\"claude\",\"sessionId\":\"sess-1\",\"title\":\"Job 1\",\"createdAt\":\"2026-10-19T01:30:00.0000000Z\",\"endedAt\":\"2026-10-19T02:30:00.0000000Z\",\"path\":\"{D}\\\\chat.jsonl\",\"result\":{\"kind\":\"needs-input\",\"reason\":\"asks which one\"}}"
+          },
+          {
+            "name": "j2.json",
+            "text": "{\"id\":\"j2\",\"seq\":2,\"kind\":\"prompt\",\"state\":\"done\",\"provider\":\"claude\",\"sessionId\":\"sess-1\",\"title\":\"Job 2\",\"createdAt\":\"2026-10-19T02:50:00.0000000Z\",\"endedAt\":\"2026-10-19T02:50:00.0000000Z\",\"path\":\"{D}\\\\chat.jsonl\",\"result\":{\"kind\":\"needs-input\",\"reason\":\"asks which one\"}}"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "next": "2026-10-19T03:30:00.0000000Z",
+          "pings": [
+            {
+              "event": "needs input",
+              "text": "Job 1 \u00b7 still waiting on you \u00b7 asks which one",
+              "priority": 2,
+              "job": "j1"
+            }
+          ],
+          "log": ["#1 still needs input: reminder 1 of 2"],
+          "repingAt": {"j1.json": ["2026-10-19T03:00:00.0000000Z"], "j2.json": null}
+        }
+      ]
+    },
+    {
+      "name": "not answered: a queued job of another chat",
+      "input": {
+        "mins": 30,
+        "passes": ["2026-10-19T03:00:00.0000000Z"],
+        "jobs": [
+          {
+            "name": "j1.json",
+            "text": "{\"id\":\"j1\",\"seq\":1,\"kind\":\"prompt\",\"state\":\"needs-input\",\"provider\":\"claude\",\"sessionId\":\"sess-1\",\"title\":\"Job 1\",\"createdAt\":\"2026-10-19T01:30:00.0000000Z\",\"endedAt\":\"2026-10-19T02:30:00.0000000Z\",\"path\":\"{D}\\\\chat.jsonl\",\"result\":{\"kind\":\"needs-input\",\"reason\":\"asks which one\"}}"
+          },
+          {
+            "name": "j2.json",
+            "text": "{\"id\":\"j2\",\"seq\":2,\"kind\":\"prompt\",\"state\":\"queued\",\"provider\":\"claude\",\"sessionId\":\"sess-2\",\"title\":\"Job 2\",\"createdAt\":\"2026-10-19T02:50:00.0000000Z\",\"endedAt\":\"2026-10-19T02:50:00.0000000Z\",\"path\":\"{D}\\\\chat.jsonl\",\"result\":{\"kind\":\"needs-input\",\"reason\":\"asks which one\"}}"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "next": "2026-10-19T03:30:00.0000000Z",
+          "pings": [
+            {
+              "event": "needs input",
+              "text": "Job 1 \u00b7 still waiting on you \u00b7 asks which one",
+              "priority": 2,
+              "job": "j1"
+            }
+          ],
+          "log": ["#1 still needs input: reminder 1 of 2"],
+          "repingAt": {"j1.json": ["2026-10-19T03:00:00.0000000Z"], "j2.json": null}
+        }
+      ]
+    },
+    {
+      "name": "not answered: neither job has a session",
+      "input": {
+        "mins": 30,
+        "passes": ["2026-10-19T03:00:00.0000000Z"],
+        "jobs": [
+          {
+            "name": "j1.json",
+            "text": "{\"id\":\"j1\",\"seq\":1,\"kind\":\"prompt\",\"state\":\"needs-input\",\"provider\":\"claude\",\"title\":\"Job 1\",\"createdAt\":\"2026-10-19T01:30:00.0000000Z\",\"endedAt\":\"2026-10-19T02:30:00.0000000Z\",\"path\":\"{D}\\\\chat.jsonl\",\"result\":{\"kind\":\"needs-input\",\"reason\":\"asks which one\"}}"
+          },
+          {
+            "name": "j2.json",
+            "text": "{\"id\":\"j2\",\"seq\":2,\"kind\":\"prompt\",\"state\":\"queued\",\"provider\":\"claude\",\"title\":\"Job 2\",\"createdAt\":\"2026-10-19T02:50:00.0000000Z\",\"endedAt\":\"2026-10-19T02:50:00.0000000Z\",\"path\":\"{D}\\\\chat.jsonl\",\"result\":{\"kind\":\"needs-input\",\"reason\":\"asks which one\"}}"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "next": "2026-10-19T03:30:00.0000000Z",
+          "pings": [
+            {
+              "event": "needs input",
+              "text": "Job 1 \u00b7 still waiting on you \u00b7 asks which one",
+              "priority": 2,
+              "job": "j1"
+            }
+          ],
+          "log": ["#1 still needs input: reminder 1 of 2"],
+          "repingAt": {"j1.json": ["2026-10-19T03:00:00.0000000Z"], "j2.json": null}
+        }
+      ]
+    },
+    {
+      "name": "answered: typed into since",
+      "input": {
+        "mins": 30,
+        "passes": ["2026-10-19T03:00:00.0000000Z"],
+        "jobs": [
+          {
+            "name": "j1.json",
+            "text": "{\"id\":\"j1\",\"seq\":1,\"kind\":\"prompt\",\"state\":\"needs-input\",\"provider\":\"claude\",\"sessionId\":\"sess-1\",\"title\":\"Job 1\",\"createdAt\":\"2026-10-19T01:30:00.0000000Z\",\"endedAt\":\"2026-10-19T02:30:00.0000000Z\",\"path\":\"{D}\\\\chat.jsonl\",\"result\":{\"kind\":\"needs-input\",\"reason\":\"asks which one\"}}"
+          }
+        ],
+        "chats": [
+          {
+            "name": "chat.jsonl",
+            "mtime": "2026-10-19T02:55:00.0000000Z",
+            "lines": [
+              "{\"type\":\"user\",\"timestamp\":\"2026-10-19T02:54:00.000Z\",\"message\":{\"role\":\"user\",\"content\":\"go on\"}}",
+              "{\"type\":\"assistant\",\"timestamp\":\"2026-10-19T02:54:00.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]}}"
+            ]
+          }
+        ]
+      },
+      "expect": [{"next": null, "pings": [], "log": [], "repingAt": {"j1.json": null}}]
+    },
+    {
+      "name": "not answered: typed into before it stopped",
+      "input": {
+        "mins": 30,
+        "passes": ["2026-10-19T03:00:00.0000000Z"],
+        "jobs": [
+          {
+            "name": "j1.json",
+            "text": "{\"id\":\"j1\",\"seq\":1,\"kind\":\"prompt\",\"state\":\"needs-input\",\"provider\":\"claude\",\"sessionId\":\"sess-1\",\"title\":\"Job 1\",\"createdAt\":\"2026-10-19T01:30:00.0000000Z\",\"endedAt\":\"2026-10-19T02:30:00.0000000Z\",\"path\":\"{D}\\\\chat.jsonl\",\"result\":{\"kind\":\"needs-input\",\"reason\":\"asks which one\"}}"
+          }
+        ],
+        "chats": [
+          {
+            "name": "chat.jsonl",
+            "mtime": "2026-10-19T02:55:00.0000000Z",
+            "lines": [
+              "{\"type\":\"user\",\"timestamp\":\"2026-10-19T02:20:00.000Z\",\"message\":{\"role\":\"user\",\"content\":\"go on\"}}",
+              "{\"type\":\"assistant\",\"timestamp\":\"2026-10-19T02:20:00.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]}}"
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "next": "2026-10-19T03:30:00.0000000Z",
+          "pings": [
+            {
+              "event": "needs input",
+              "text": "Job 1 \u00b7 still waiting on you \u00b7 asks which one",
+              "priority": 2,
+              "job": "j1"
+            }
+          ],
+          "log": ["#1 still needs input: reminder 1 of 2"],
+          "repingAt": {"j1.json": ["2026-10-19T03:00:00.0000000Z"]}
+        }
+      ]
+    },
+    {
+      "name": "not answered: typed at the end itself",
+      "input": {
+        "mins": 30,
+        "passes": ["2026-10-19T03:00:00.0000000Z"],
+        "jobs": [
+          {
+            "name": "j1.json",
+            "text": "{\"id\":\"j1\",\"seq\":1,\"kind\":\"prompt\",\"state\":\"needs-input\",\"provider\":\"claude\",\"sessionId\":\"sess-1\",\"title\":\"Job 1\",\"createdAt\":\"2026-10-19T01:30:00.0000000Z\",\"endedAt\":\"2026-10-19T02:30:00.0000000Z\",\"path\":\"{D}\\\\chat.jsonl\",\"result\":{\"kind\":\"needs-input\",\"reason\":\"asks which one\"}}"
+          }
+        ],
+        "chats": [
+          {
+            "name": "chat.jsonl",
+            "mtime": "2026-10-19T02:55:00.0000000Z",
+            "lines": [
+              "{\"type\":\"user\",\"timestamp\":\"2026-10-19T02:30:00.000Z\",\"message\":{\"role\":\"user\",\"content\":\"go on\"}}",
+              "{\"type\":\"assistant\",\"timestamp\":\"2026-10-19T02:30:00.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]}}"
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "next": "2026-10-19T03:30:00.0000000Z",
+          "pings": [
+            {
+              "event": "needs input",
+              "text": "Job 1 \u00b7 still waiting on you \u00b7 asks which one",
+              "priority": 2,
+              "job": "j1"
+            }
+          ],
+          "log": ["#1 still needs input: reminder 1 of 2"],
+          "repingAt": {"j1.json": ["2026-10-19T03:00:00.0000000Z"]}
+        }
+      ]
+    },
+    {
+      "name": "answered: a slash command since",
+      "input": {
+        "mins": 30,
+        "passes": ["2026-10-19T03:00:00.0000000Z"],
+        "jobs": [
+          {
+            "name": "j1.json",
+            "text": "{\"id\":\"j1\",\"seq\":1,\"kind\":\"prompt\",\"state\":\"needs-input\",\"provider\":\"claude\",\"sessionId\":\"sess-1\",\"title\":\"Job 1\",\"createdAt\":\"2026-10-19T01:30:00.0000000Z\",\"endedAt\":\"2026-10-19T02:30:00.0000000Z\",\"path\":\"{D}\\\\chat.jsonl\",\"result\":{\"kind\":\"needs-input\",\"reason\":\"asks which one\"}}"
+          }
+        ],
+        "chats": [
+          {
+            "name": "chat.jsonl",
+            "mtime": "2026-10-19T02:55:00.0000000Z",
+            "lines": [
+              "{\"type\":\"user\",\"timestamp\":\"2026-10-19T02:54:00.000Z\",\"message\":{\"role\":\"user\",\"content\":\"<command-name>/compact</command-name>\\n<command-message>compact</command-message>\\n<command-args></command-args>\"}}",
+              "{\"type\":\"assistant\",\"timestamp\":\"2026-10-19T02:54:00.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]}}"
+            ]
+          }
+        ]
+      },
+      "expect": [{"next": null, "pings": [], "log": [], "repingAt": {"j1.json": null}}]
+    },
+    {
+      "name": "not answered: a transcript not written since",
+      "input": {
+        "mins": 30,
+        "passes": ["2026-10-19T03:00:00.0000000Z"],
+        "jobs": [
+          {
+            "name": "j1.json",
+            "text": "{\"id\":\"j1\",\"seq\":1,\"kind\":\"prompt\",\"state\":\"needs-input\",\"provider\":\"claude\",\"sessionId\":\"sess-1\",\"title\":\"Job 1\",\"createdAt\":\"2026-10-19T01:30:00.0000000Z\",\"endedAt\":\"2026-10-19T02:30:00.0000000Z\",\"path\":\"{D}\\\\chat.jsonl\",\"result\":{\"kind\":\"needs-input\",\"reason\":\"asks which one\"}}"
+          }
+        ],
+        "chats": [
+          {
+            "name": "chat.jsonl",
+            "mtime": "2026-10-19T02:29:00.0000000Z",
+            "lines": [
+              "{\"type\":\"user\",\"timestamp\":\"2026-10-19T02:54:00.000Z\",\"message\":{\"role\":\"user\",\"content\":\"go on\"}}",
+              "{\"type\":\"assistant\",\"timestamp\":\"2026-10-19T02:54:00.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]}}"
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "next": "2026-10-19T03:30:00.0000000Z",
+          "pings": [
+            {
+              "event": "needs input",
+              "text": "Job 1 \u00b7 still waiting on you \u00b7 asks which one",
+              "priority": 2,
+              "job": "j1"
+            }
+          ],
+          "log": ["#1 still needs input: reminder 1 of 2"],
+          "repingAt": {"j1.json": ["2026-10-19T03:00:00.0000000Z"]}
+        }
+      ]
+    },
+    {
+      "name": "not answered: a codex chat is not read",
+      "input": {
+        "mins": 30,
+        "passes": ["2026-10-19T03:00:00.0000000Z"],
+        "jobs": [
+          {
+            "name": "j1.json",
+            "text": "{\"id\":\"j1\",\"seq\":1,\"kind\":\"prompt\",\"state\":\"needs-input\",\"provider\":\"codex\",\"sessionId\":\"sess-1\",\"title\":\"Job 1\",\"createdAt\":\"2026-10-19T01:30:00.0000000Z\",\"endedAt\":\"2026-10-19T02:30:00.0000000Z\",\"path\":\"{D}\\\\chat.jsonl\",\"result\":{\"kind\":\"needs-input\",\"reason\":\"asks which one\"}}"
+          }
+        ],
+        "chats": [
+          {
+            "name": "chat.jsonl",
+            "mtime": "2026-10-19T02:55:00.0000000Z",
+            "lines": [
+              "{\"type\":\"user\",\"timestamp\":\"2026-10-19T02:54:00.000Z\",\"message\":{\"role\":\"user\",\"content\":\"go on\"}}",
+              "{\"type\":\"assistant\",\"timestamp\":\"2026-10-19T02:54:00.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]}}"
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "next": "2026-10-19T03:30:00.0000000Z",
+          "pings": [
+            {
+              "event": "needs input",
+              "text": "Job 1 \u00b7 still waiting on you \u00b7 asks which one",
+              "priority": 2,
+              "job": "j1"
+            }
+          ],
+          "log": ["#1 still needs input: reminder 1 of 2"],
+          "repingAt": {"j1.json": ["2026-10-19T03:00:00.0000000Z"]}
+        }
+      ]
+    },
+    {
+      "name": "not answered: no path",
+      "input": {
+        "mins": 30,
+        "passes": ["2026-10-19T03:00:00.0000000Z"],
+        "jobs": [
+          {
+            "name": "j1.json",
+            "text": "{\"id\":\"j1\",\"seq\":1,\"kind\":\"prompt\",\"state\":\"needs-input\",\"provider\":\"claude\",\"sessionId\":\"sess-1\",\"title\":\"Job 1\",\"createdAt\":\"2026-10-19T01:30:00.0000000Z\",\"endedAt\":\"2026-10-19T02:30:00.0000000Z\",\"result\":{\"kind\":\"needs-input\",\"reason\":\"asks which one\"}}"
+          }
+        ],
+        "chats": [
+          {
+            "name": "chat.jsonl",
+            "mtime": "2026-10-19T02:55:00.0000000Z",
+            "lines": [
+              "{\"type\":\"user\",\"timestamp\":\"2026-10-19T02:54:00.000Z\",\"message\":{\"role\":\"user\",\"content\":\"go on\"}}",
+              "{\"type\":\"assistant\",\"timestamp\":\"2026-10-19T02:54:00.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]}}"
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "next": "2026-10-19T03:30:00.0000000Z",
+          "pings": [
+            {
+              "event": "needs input",
+              "text": "Job 1 \u00b7 still waiting on you \u00b7 asks which one",
+              "priority": 2,
+              "job": "j1"
+            }
+          ],
+          "log": ["#1 still needs input: reminder 1 of 2"],
+          "repingAt": {"j1.json": ["2026-10-19T03:00:00.0000000Z"]}
+        }
+      ]
+    },
+    {
+      "name": "says: no reason",
+      "input": {
+        "mins": 30,
+        "passes": ["2026-10-19T03:00:00.0000000Z"],
+        "jobs": [
+          {
+            "name": "j1.json",
+            "text": "{\"id\":\"j1\",\"seq\":1,\"kind\":\"prompt\",\"state\":\"needs-input\",\"provider\":\"claude\",\"sessionId\":\"sess-1\",\"title\":\"Job 1\",\"createdAt\":\"2026-10-19T01:30:00.0000000Z\",\"endedAt\":\"2026-10-19T02:30:00.0000000Z\",\"path\":\"{D}\\\\chat.jsonl\",\"result\":{\"kind\":\"needs-input\"}}"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "next": "2026-10-19T03:30:00.0000000Z",
+          "pings": [
+            {
+              "event": "needs input",
+              "text": "Job 1 \u00b7 still waiting on you",
+              "priority": 2,
+              "job": "j1"
+            }
+          ],
+          "log": ["#1 still needs input: reminder 1 of 2"],
+          "repingAt": {"j1.json": ["2026-10-19T03:00:00.0000000Z"]}
+        }
+      ]
+    },
+    {
+      "name": "says: no result",
+      "input": {
+        "mins": 30,
+        "passes": ["2026-10-19T03:00:00.0000000Z"],
+        "jobs": [
+          {
+            "name": "j1.json",
+            "text": "{\"id\":\"j1\",\"seq\":1,\"kind\":\"prompt\",\"state\":\"needs-input\",\"provider\":\"claude\",\"sessionId\":\"sess-1\",\"title\":\"Job 1\",\"createdAt\":\"2026-10-19T01:30:00.0000000Z\",\"endedAt\":\"2026-10-19T02:30:00.0000000Z\",\"path\":\"{D}\\\\chat.jsonl\"}"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "next": "2026-10-19T03:30:00.0000000Z",
+          "pings": [
+            {
+              "event": "needs input",
+              "text": "Job 1 \u00b7 still waiting on you",
+              "priority": 2,
+              "job": "j1"
+            }
+          ],
+          "log": ["#1 still needs input: reminder 1 of 2"],
+          "repingAt": {"j1.json": ["2026-10-19T03:00:00.0000000Z"]}
+        }
+      ]
+    },
+    {
+      "name": "says: no title",
+      "input": {
+        "mins": 30,
+        "passes": ["2026-10-19T03:00:00.0000000Z"],
+        "jobs": [
+          {
+            "name": "j1.json",
+            "text": "{\"id\":\"j1\",\"seq\":1,\"kind\":\"prompt\",\"state\":\"needs-input\",\"provider\":\"claude\",\"sessionId\":\"sess-1\",\"createdAt\":\"2026-10-19T01:30:00.0000000Z\",\"endedAt\":\"2026-10-19T02:30:00.0000000Z\",\"path\":\"{D}\\\\chat.jsonl\",\"result\":{\"kind\":\"needs-input\",\"reason\":\"asks which one\"}}"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "next": "2026-10-19T03:30:00.0000000Z",
+          "pings": [
+            {
+              "event": "needs input",
+              "text": " \u00b7 still waiting on you \u00b7 asks which one",
+              "priority": 2,
+              "job": "j1"
+            }
+          ],
+          "log": ["#1 still needs input: reminder 1 of 2"],
+          "repingAt": {"j1.json": ["2026-10-19T03:00:00.0000000Z"]}
+        }
+      ]
+    },
+    {
+      "name": "says: the last one",
+      "input": {
+        "mins": 30,
+        "passes": ["2026-10-19T03:00:00.0000000Z"],
+        "jobs": [
+          {
+            "name": "j1.json",
+            "text": "{\"id\":\"j1\",\"seq\":1,\"kind\":\"prompt\",\"state\":\"needs-input\",\"provider\":\"claude\",\"sessionId\":\"sess-1\",\"title\":\"Job 1\",\"createdAt\":\"2026-10-19T00:50:00.0000000Z\",\"endedAt\":\"2026-10-19T01:50:00.0000000Z\",\"path\":\"{D}\\\\chat.jsonl\",\"result\":{\"kind\":\"needs-input\",\"reason\":\"asks which one\"},\"repingAt\":[\"2026-10-19T02:25:00.0000000Z\"]}"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "next": null,
+          "pings": [
+            {
+              "event": "needs input",
+              "text": "Job 1 \u00b7 still waiting on you \u00b7 asks which one \u00b7 last reminder",
+              "priority": 2,
+              "job": "j1"
+            }
+          ],
+          "log": ["#1 still needs input: reminder 2 of 2"],
+          "repingAt": {"j1.json": ["2026-10-19T02:25:00.0000000Z", "2026-10-19T03:00:00.0000000Z"]}
+        }
+      ]
+    },
+    {
+      "name": "says: Korean text",
+      "input": {
+        "mins": 30,
+        "passes": ["2026-10-19T03:00:00.0000000Z"],
+        "jobs": [
+          {
+            "name": "j1.json",
+            "text": "{\"id\":\"j1\",\"seq\":1,\"kind\":\"prompt\",\"state\":\"needs-input\",\"provider\":\"claude\",\"sessionId\":\"sess-1\",\"title\":\"\\ube4c\\ub4dc\",\"createdAt\":\"2026-10-19T01:30:00.0000000Z\",\"endedAt\":\"2026-10-19T02:30:00.0000000Z\",\"path\":\"{D}\\\\chat.jsonl\",\"result\":{\"kind\":\"needs-input\",\"reason\":\"\\uc5b4\\ub290 \\uac83?\"}}"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "next": "2026-10-19T03:30:00.0000000Z",
+          "pings": [
+            {
+              "event": "needs input",
+              "text": "\ube4c\ub4dc \u00b7 still waiting on you \u00b7 \uc5b4\ub290 \uac83?",
+              "priority": 2,
+              "job": "j1"
+            }
+          ],
+          "log": ["#1 still needs input: reminder 1 of 2"],
+          "repingAt": {"j1.json": ["2026-10-19T03:00:00.0000000Z"]}
+        }
+      ]
+    },
+    {
+      "name": "several: one due, two to come",
+      "input": {
+        "mins": 30,
+        "passes": ["2026-10-19T03:00:00.0000000Z"],
+        "jobs": [
+          {
+            "name": "j1.json",
+            "text": "{\"id\":\"j1\",\"seq\":1,\"kind\":\"prompt\",\"state\":\"needs-input\",\"provider\":\"claude\",\"sessionId\":\"sess-1\",\"title\":\"Job 1\",\"createdAt\":\"2026-10-19T01:30:00.0000000Z\",\"endedAt\":\"2026-10-19T02:30:00.0000000Z\",\"path\":\"{D}\\\\chat.jsonl\",\"result\":{\"kind\":\"needs-input\",\"reason\":\"asks which one\"}}"
+          },
+          {
+            "name": "j2.json",
+            "text": "{\"id\":\"j2\",\"seq\":2,\"kind\":\"prompt\",\"state\":\"needs-input\",\"provider\":\"claude\",\"sessionId\":\"sess-2\",\"title\":\"Job 2\",\"createdAt\":\"2026-10-19T01:50:00.0000000Z\",\"endedAt\":\"2026-10-19T02:50:00.0000000Z\",\"path\":\"{D}\\\\chat.jsonl\",\"result\":{\"kind\":\"needs-input\",\"reason\":\"asks which one\"}}"
+          },
+          {
+            "name": "j3.json",
+            "text": "{\"id\":\"j3\",\"seq\":3,\"kind\":\"prompt\",\"state\":\"needs-input\",\"provider\":\"claude\",\"sessionId\":\"sess-3\",\"title\":\"Job 3\",\"createdAt\":\"2026-10-19T01:40:00.0000000Z\",\"endedAt\":\"2026-10-19T02:40:00.0000000Z\",\"path\":\"{D}\\\\chat.jsonl\",\"result\":{\"kind\":\"needs-input\",\"reason\":\"asks which one\"}}"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "next": "2026-10-19T03:10:00.0000000Z",
+          "pings": [
+            {
+              "event": "needs input",
+              "text": "Job 1 \u00b7 still waiting on you \u00b7 asks which one",
+              "priority": 2,
+              "job": "j1"
+            }
+          ],
+          "log": ["#1 still needs input: reminder 1 of 2"],
+          "repingAt": {"j1.json": ["2026-10-19T03:00:00.0000000Z"], "j2.json": null, "j3.json": null}
+        }
+      ]
+    },
+    {
+      "name": "several: two due",
+      "input": {
+        "mins": 30,
+        "passes": ["2026-10-19T03:00:00.0000000Z"],
+        "jobs": [
+          {
+            "name": "j2.json",
+            "text": "{\"id\":\"j2\",\"seq\":2,\"kind\":\"prompt\",\"state\":\"needs-input\",\"provider\":\"claude\",\"sessionId\":\"sess-2\",\"title\":\"Job 2\",\"createdAt\":\"2026-10-19T01:20:00.0000000Z\",\"endedAt\":\"2026-10-19T02:20:00.0000000Z\",\"path\":\"{D}\\\\chat.jsonl\",\"result\":{\"kind\":\"needs-input\",\"reason\":\"asks which one\"}}"
+          },
+          {
+            "name": "j1.json",
+            "text": "{\"id\":\"j1\",\"seq\":1,\"kind\":\"prompt\",\"state\":\"needs-input\",\"provider\":\"claude\",\"sessionId\":\"sess-1\",\"title\":\"Job 1\",\"createdAt\":\"2026-10-19T01:30:00.0000000Z\",\"endedAt\":\"2026-10-19T02:30:00.0000000Z\",\"path\":\"{D}\\\\chat.jsonl\",\"result\":{\"kind\":\"needs-input\",\"reason\":\"asks which one\"}}"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "next": "2026-10-19T03:30:00.0000000Z",
+          "pings": [
+            {
+              "event": "needs input",
+              "text": "Job 2 \u00b7 still waiting on you \u00b7 asks which one",
+              "priority": 2,
+              "job": "j2"
+            },
+            {
+              "event": "needs input",
+              "text": "Job 1 \u00b7 still waiting on you \u00b7 asks which one",
+              "priority": 2,
+              "job": "j1"
+            }
+          ],
+          "log": ["#2 still needs input: reminder 1 of 2", "#1 still needs input: reminder 1 of 2"],
+          "repingAt": {"j2.json": ["2026-10-19T03:00:00.0000000Z"], "j1.json": ["2026-10-19T03:00:00.0000000Z"]}
+        }
+      ]
+    },
+    {
+      "name": "several: one written as a list, one not",
+      "input": {
+        "mins": 30,
+        "passes": ["2026-10-19T03:00:00.0000000Z"],
+        "jobs": [
+          {
+            "name": "j1.json",
+            "text": "[{\"id\":\"j1\",\"seq\":1,\"kind\":\"prompt\",\"state\":\"needs-input\",\"provider\":\"claude\",\"sessionId\":\"sess-1\",\"title\":\"Job 1\",\"createdAt\":\"2026-10-19T01:30:00.0000000Z\",\"endedAt\":\"2026-10-19T02:30:00.0000000Z\",\"path\":\"{D}\\\\chat.jsonl\",\"result\":{\"kind\":\"needs-input\",\"reason\":\"asks which one\"}}]"
+          },
+          {
+            "name": "j2.json",
+            "text": "{\"id\":\"j2\",\"seq\":2,\"kind\":\"prompt\",\"state\":\"needs-input\",\"provider\":\"claude\",\"sessionId\":\"sess-2\",\"title\":\"Job 2\",\"createdAt\":\"2026-10-19T01:20:00.0000000Z\",\"endedAt\":\"2026-10-19T02:20:00.0000000Z\",\"path\":\"{D}\\\\chat.jsonl\",\"result\":{\"kind\":\"needs-input\",\"reason\":\"asks which one\"}}"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "next": "2026-10-19T03:30:00.0000000Z",
+          "pings": [
+            {
+              "event": "needs input",
+              "text": "Job 2 \u00b7 still waiting on you \u00b7 asks which one",
+              "priority": 2,
+              "job": "j2"
+            },
+            {
+              "event": "needs input",
+              "text": "Job 1 \u00b7 still waiting on you \u00b7 asks which one",
+              "priority": 2,
+              "job": "j1"
+            }
+          ],
+          "log": ["#2 still needs input: reminder 1 of 2", "#1 still needs input: reminder 1 of 2"],
+          "repingAt": {"j1.json": ["2026-10-19T03:00:00.0000000Z"], "j2.json": ["2026-10-19T03:00:00.0000000Z"]}
+        }
+      ]
+    }
+  ]
+}

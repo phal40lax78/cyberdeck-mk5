@@ -1,0 +1,1912 @@
+{
+  "about": "the console-auto step the Rust host would run itself (native/overlay/collect/src/autochat.rs): Invoke-ChatOverlayActStep's console-auto op, so Invoke-ChatOverlayConsoleAuto - Set-ChatqAutoChat by 'the console' (a chat's always, never or default in data/auto-continue.json under Update-ChatqAutoState's lock, never removing the continues auto-continue queued for it through Remove-ChatqJob), its messages trimmed and joined - as the step's {done, say, request}, the state file after, and the jobs, prompts and jobs.log lines left; the input is one call over a data folder",
+  "cases": [
+    {
+      "name": "default: drops the chat's entry, the switch is on",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "config": "{\"autoContinue\":\"on\"}",
+        "state": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{\"01010101-0c0c-40c0-80c0-0c0c0c0c0001\":{\"auto\":\"never\",\"at\":\"earlier\",\"title\":\"Fix the build\"}},\"streak\":{}}",
+        "args": {"id": "01010101-0c0c-40c0-80c0-0c0c0c0c0001", "title": "Fix the build", "value": "default"}
+      },
+      "expect": {
+        "answer": {
+          "done": true,
+          "say": [
+            {
+              "kind": "said",
+              "text": "'Fix the build': follows the switch - auto-continue is on",
+              "tone": "dim"
+            }
+          ],
+          "request": {"id": "01010101-0c0c-40c0-80c0-0c0c0c0c0001", "value": "default", "removed": 0}
+        },
+        "state": {"chats": {}, "noticed": false, "since": null, "streak": {}, "told": false, "v": 1},
+        "data": ["auto-continue.json", "auto-continue.lock", "config.json"],
+        "queue": [],
+        "jobs": {},
+        "prompts": {},
+        "jobsLog": []
+      }
+    },
+    {
+      "name": "default: the switch is ask",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "config": "{\"autoContinue\":\"ask\"}",
+        "state": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{\"01010101-0c0c-40c0-80c0-0c0c0c0c0001\":{\"auto\":\"never\",\"at\":\"earlier\",\"title\":\"Fix the build\"}},\"streak\":{}}",
+        "args": {"id": "01010101-0c0c-40c0-80c0-0c0c0c0c0001", "title": "Fix the build", "value": "default"}
+      },
+      "expect": {
+        "answer": {
+          "done": true,
+          "say": [
+            {
+              "kind": "said",
+              "text": "'Fix the build': follows the switch - auto-continue is ask",
+              "tone": "dim"
+            }
+          ],
+          "request": {"id": "01010101-0c0c-40c0-80c0-0c0c0c0c0001", "value": "default", "removed": 0}
+        },
+        "state": {"chats": {}, "noticed": false, "since": null, "streak": {}, "told": false, "v": 1},
+        "data": ["auto-continue.json", "auto-continue.lock", "config.json"],
+        "queue": [],
+        "jobs": {},
+        "prompts": {},
+        "jobsLog": []
+      }
+    },
+    {
+      "name": "default: the switch is off",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "config": "{\"autoContinue\":\"off\"}",
+        "state": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{\"01010101-0c0c-40c0-80c0-0c0c0c0c0001\":{\"auto\":\"never\",\"at\":\"earlier\",\"title\":\"Fix the build\"}},\"streak\":{}}",
+        "args": {"id": "01010101-0c0c-40c0-80c0-0c0c0c0c0001", "title": "Fix the build", "value": "default"}
+      },
+      "expect": {
+        "answer": {
+          "done": true,
+          "say": [
+            {
+              "kind": "said",
+              "text": "'Fix the build': follows the switch - auto-continue is off",
+              "tone": "dim"
+            }
+          ],
+          "request": {"id": "01010101-0c0c-40c0-80c0-0c0c0c0c0001", "value": "default", "removed": 0}
+        },
+        "state": {"chats": {}, "noticed": false, "since": null, "streak": {}, "told": false, "v": 1},
+        "data": ["auto-continue.json", "auto-continue.lock", "config.json"],
+        "queue": [],
+        "jobs": {},
+        "prompts": {},
+        "jobsLog": []
+      }
+    },
+    {
+      "name": "default: no config.json, the switch reads ask",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "state": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{\"01010101-0c0c-40c0-80c0-0c0c0c0c0001\":{\"auto\":\"never\",\"at\":\"earlier\",\"title\":\"Fix the build\"}},\"streak\":{}}",
+        "args": {"id": "01010101-0c0c-40c0-80c0-0c0c0c0c0001", "title": "Fix the build", "value": "default"}
+      },
+      "expect": {
+        "answer": {
+          "done": true,
+          "say": [
+            {
+              "kind": "said",
+              "text": "'Fix the build': follows the switch - auto-continue is ask",
+              "tone": "dim"
+            }
+          ],
+          "request": {"id": "01010101-0c0c-40c0-80c0-0c0c0c0c0001", "value": "default", "removed": 0}
+        },
+        "state": {"chats": {}, "noticed": false, "since": null, "streak": {}, "told": false, "v": 1},
+        "data": ["auto-continue.json", "auto-continue.lock"],
+        "queue": [],
+        "jobs": {},
+        "prompts": {},
+        "jobsLog": []
+      }
+    },
+    {
+      "name": "default: no entry and no state file writes the file",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "config": "{\"autoContinue\":\"on\"}",
+        "args": {"id": "01010101-0c0c-40c0-80c0-0c0c0c0c0001", "title": "Fix the build", "value": "default"}
+      },
+      "expect": {
+        "answer": {
+          "done": true,
+          "say": [
+            {
+              "kind": "said",
+              "text": "'Fix the build': follows the switch - auto-continue is on",
+              "tone": "dim"
+            }
+          ],
+          "request": {"id": "01010101-0c0c-40c0-80c0-0c0c0c0c0001", "value": "default", "removed": 0}
+        },
+        "state": {"chats": {}, "noticed": false, "since": null, "streak": {}, "told": false, "v": 1},
+        "data": ["auto-continue.json", "auto-continue.lock", "config.json"],
+        "queue": [],
+        "jobs": {},
+        "prompts": {},
+        "jobsLog": []
+      }
+    },
+    {
+      "name": "default: the other chats' entries stay",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "config": "{\"autoContinue\":\"on\"}",
+        "state": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{\"01010101-0c0c-40c0-80c0-0c0c0c0c0001\":{\"auto\":\"never\",\"at\":\"earlier\",\"title\":\"Fix the build\"},\"02020202-0c0c-40c0-80c0-0c0c0c0c0002\":{\"auto\":\"always\",\"at\":\"earlier\",\"title\":\"Other chat\"}},\"streak\":{}}",
+        "args": {"id": "01010101-0c0c-40c0-80c0-0c0c0c0c0001", "title": "Fix the build", "value": "default"}
+      },
+      "expect": {
+        "answer": {
+          "done": true,
+          "say": [
+            {
+              "kind": "said",
+              "text": "'Fix the build': follows the switch - auto-continue is on",
+              "tone": "dim"
+            }
+          ],
+          "request": {"id": "01010101-0c0c-40c0-80c0-0c0c0c0c0001", "value": "default", "removed": 0}
+        },
+        "state": {
+          "chats": {
+            "02020202-0c0c-40c0-80c0-0c0c0c0c0002": {"at": "earlier", "auto": "always", "title": "Other chat"}
+          },
+          "noticed": false,
+          "since": null,
+          "streak": {},
+          "told": false,
+          "v": 1
+        },
+        "data": ["auto-continue.json", "auto-continue.lock", "config.json"],
+        "queue": [],
+        "jobs": {},
+        "prompts": {},
+        "jobsLog": []
+      }
+    },
+    {
+      "name": "default: the id in another case drops the entry",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "config": "{\"autoContinue\":\"on\"}",
+        "state": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{\"01010101-0c0c-40c0-80c0-0c0c0c0c0001\":{\"auto\":\"never\",\"at\":\"earlier\",\"title\":\"Fix the build\"}},\"streak\":{}}",
+        "args": {"id": "01010101-0C0C-40C0-80C0-0C0C0C0C0001", "title": "Fix the build", "value": "default"}
+      },
+      "expect": {
+        "answer": {
+          "done": true,
+          "say": [
+            {
+              "kind": "said",
+              "text": "'Fix the build': follows the switch - auto-continue is on",
+              "tone": "dim"
+            }
+          ],
+          "request": {"id": "01010101-0C0C-40C0-80C0-0C0C0C0C0001", "value": "default", "removed": 0}
+        },
+        "state": {"chats": {}, "noticed": false, "since": null, "streak": {}, "told": false, "v": 1},
+        "data": ["auto-continue.json", "auto-continue.lock", "config.json"],
+        "queue": [],
+        "jobs": {},
+        "prompts": {},
+        "jobsLog": []
+      }
+    },
+    {
+      "name": "default: its streak stays",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "config": "{\"autoContinue\":\"on\"}",
+        "state": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{\"01010101-0c0c-40c0-80c0-0c0c0c0c0001\":{\"auto\":\"never\",\"at\":\"earlier\",\"title\":\"Fix the build\"},\"02020202-0c0c-40c0-80c0-0c0c0c0c0002\":{\"auto\":\"always\",\"at\":\"earlier\",\"title\":\"Other chat\"}},\"streak\":{\"01010101-0c0c-40c0-80c0-0c0c0c0c0001\":{\"n\":2,\"uuid\":\"u-9\"},\"02020202-0c0c-40c0-80c0-0c0c0c0c0002\":{\"n\":1,\"uuid\":null},\"03030303-0c0c-40c0-80c0-0c0c0c0c0003\":2}}",
+        "args": {"id": "01010101-0c0c-40c0-80c0-0c0c0c0c0001", "title": "Fix the build", "value": "default"}
+      },
+      "expect": {
+        "answer": {
+          "done": true,
+          "say": [
+            {
+              "kind": "said",
+              "text": "'Fix the build': follows the switch - auto-continue is on",
+              "tone": "dim"
+            }
+          ],
+          "request": {"id": "01010101-0c0c-40c0-80c0-0c0c0c0c0001", "value": "default", "removed": 0}
+        },
+        "state": {
+          "chats": {
+            "02020202-0c0c-40c0-80c0-0c0c0c0c0002": {"at": "earlier", "auto": "always", "title": "Other chat"}
+          },
+          "noticed": false,
+          "since": null,
+          "streak": {
+            "01010101-0c0c-40c0-80c0-0c0c0c0c0001": {"n": 2, "uuid": "u-9"},
+            "02020202-0c0c-40c0-80c0-0c0c0c0c0002": {"n": 1, "uuid": null},
+            "03030303-0c0c-40c0-80c0-0c0c0c0c0003": {"n": 2, "uuid": null}
+          },
+          "told": false,
+          "v": 1
+        },
+        "data": ["auto-continue.json", "auto-continue.lock", "config.json"],
+        "queue": [],
+        "jobs": {},
+        "prompts": {},
+        "jobsLog": []
+      }
+    },
+    {
+      "name": "default: an auto job queued for it stays",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "config": "{\"autoContinue\":\"on\"}",
+        "state": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{\"01010101-0c0c-40c0-80c0-0c0c0c0c0001\":{\"auto\":\"never\",\"at\":\"earlier\",\"title\":\"Fix the build\"}},\"streak\":{}}",
+        "queue": [
+          {
+            "name": "20261019-120001-ac01.json",
+            "text": "{\"id\":\"20261019-120001-ac01\",\"seq\":1,\"kind\":\"continue\",\"state\":\"queued\",\"provider\":\"claude\",\"sessionId\":\"01010101-0c0c-40c0-80c0-0c0c0c0c0001\",\"title\":\"Fix the build\",\"createdAt\":\"2026-10-19T01:01:00.0000000Z\",\"promptFile\":\"20261019-120001-ac01.md\",\"rule\":\"auto\",\"home\":null,\"auto\":true,\"cutUuid\":\"u-1\"}"
+          },
+          {"name": "20261019-120001-ac01.md", "text": "Continue from where you left off."}
+        ],
+        "args": {"id": "01010101-0c0c-40c0-80c0-0c0c0c0c0001", "title": "Fix the build", "value": "default"}
+      },
+      "expect": {
+        "answer": {
+          "done": true,
+          "say": [
+            {
+              "kind": "said",
+              "text": "'Fix the build': follows the switch - auto-continue is on",
+              "tone": "dim"
+            }
+          ],
+          "request": {"id": "01010101-0c0c-40c0-80c0-0c0c0c0c0001", "value": "default", "removed": 0}
+        },
+        "state": {"chats": {}, "noticed": false, "since": null, "streak": {}, "told": false, "v": 1},
+        "data": ["auto-continue.json", "auto-continue.lock", "config.json", "queue"],
+        "queue": ["20261019-120001-ac01.json", "20261019-120001-ac01.md"],
+        "jobs": {
+          "20261019-120001-ac01.json": {
+            "auto": true,
+            "createdAt": "2026-10-19T01:01:00.0000000Z",
+            "cutUuid": "u-1",
+            "home": null,
+            "id": "20261019-120001-ac01",
+            "kind": "continue",
+            "promptFile": "20261019-120001-ac01.md",
+            "provider": "claude",
+            "rule": "auto",
+            "seq": 1,
+            "sessionId": "01010101-0c0c-40c0-80c0-0c0c0c0c0001",
+            "state": "queued",
+            "title": "Fix the build"
+          }
+        },
+        "prompts": {"20261019-120001-ac01.md": "Continue from where you left off."},
+        "jobsLog": []
+      }
+    },
+    {
+      "name": "always: no state file",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "config": "{\"autoContinue\":\"on\"}",
+        "args": {"id": "01010101-0c0c-40c0-80c0-0c0c0c0c0001", "title": "Fix the build", "value": "always"}
+      },
+      "expect": {
+        "answer": {
+          "done": true,
+          "say": [
+            {
+              "kind": "said",
+              "text": "'Fix the build': always auto-continued, even with the switch on ask or off",
+              "tone": "dim"
+            }
+          ],
+          "request": {"id": "01010101-0c0c-40c0-80c0-0c0c0c0c0001", "value": "always", "removed": 0}
+        },
+        "state": {
+          "chats": {
+            "01010101-0c0c-40c0-80c0-0c0c0c0c0001": {"at": "2026-10-19T03:00:00.0000000Z", "auto": "always", "title": "Fix the build"}
+          },
+          "noticed": false,
+          "since": null,
+          "streak": {},
+          "told": false,
+          "v": 1
+        },
+        "data": ["auto-continue.json", "auto-continue.lock", "config.json"],
+        "queue": [],
+        "jobs": {},
+        "prompts": {},
+        "jobsLog": []
+      }
+    },
+    {
+      "name": "always: replaces never, its streak goes, the others stay",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "config": "{\"autoContinue\":\"on\"}",
+        "state": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{\"01010101-0c0c-40c0-80c0-0c0c0c0c0001\":{\"auto\":\"never\",\"at\":\"earlier\",\"title\":\"Fix the build\"},\"02020202-0c0c-40c0-80c0-0c0c0c0c0002\":{\"auto\":\"always\",\"at\":\"earlier\",\"title\":\"Other chat\"}},\"streak\":{\"01010101-0c0c-40c0-80c0-0c0c0c0c0001\":{\"n\":2,\"uuid\":\"u-9\"},\"02020202-0c0c-40c0-80c0-0c0c0c0c0002\":{\"n\":1,\"uuid\":null},\"03030303-0c0c-40c0-80c0-0c0c0c0c0003\":2}}",
+        "args": {"id": "01010101-0c0c-40c0-80c0-0c0c0c0c0001", "title": "Fix the build", "value": "always"}
+      },
+      "expect": {
+        "answer": {
+          "done": true,
+          "say": [
+            {
+              "kind": "said",
+              "text": "'Fix the build': always auto-continued, even with the switch on ask or off",
+              "tone": "dim"
+            }
+          ],
+          "request": {"id": "01010101-0c0c-40c0-80c0-0c0c0c0c0001", "value": "always", "removed": 0}
+        },
+        "state": {
+          "chats": {
+            "01010101-0c0c-40c0-80c0-0c0c0c0c0001": {"at": "2026-10-19T03:00:00.0000000Z", "auto": "always", "title": "Fix the build"},
+            "02020202-0c0c-40c0-80c0-0c0c0c0c0002": {"at": "earlier", "auto": "always", "title": "Other chat"}
+          },
+          "noticed": false,
+          "since": null,
+          "streak": {
+            "02020202-0c0c-40c0-80c0-0c0c0c0c0002": {"n": 1, "uuid": null},
+            "03030303-0c0c-40c0-80c0-0c0c0c0c0003": {"n": 2, "uuid": null}
+          },
+          "told": false,
+          "v": 1
+        },
+        "data": ["auto-continue.json", "auto-continue.lock", "config.json"],
+        "queue": [],
+        "jobs": {},
+        "prompts": {},
+        "jobsLog": []
+      }
+    },
+    {
+      "name": "always: a bare number streak of the chat goes",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "state": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"01010101-0c0c-40c0-80c0-0c0c0c0c0001\":{\"n\":2,\"uuid\":\"u-9\"},\"02020202-0c0c-40c0-80c0-0c0c0c0c0002\":{\"n\":1,\"uuid\":null},\"03030303-0c0c-40c0-80c0-0c0c0c0c0003\":2}}",
+        "args": {"id": "03030303-0c0c-40c0-80c0-0c0c0c0c0003", "title": "Third chat", "value": "always"}
+      },
+      "expect": {
+        "answer": {
+          "done": true,
+          "say": [
+            {
+              "kind": "said",
+              "text": "'Third chat': always auto-continued, even with the switch on ask or off",
+              "tone": "dim"
+            }
+          ],
+          "request": {"id": "03030303-0c0c-40c0-80c0-0c0c0c0c0003", "value": "always", "removed": 0}
+        },
+        "state": {
+          "chats": {
+            "03030303-0c0c-40c0-80c0-0c0c0c0c0003": {"at": "2026-10-19T03:00:00.0000000Z", "auto": "always", "title": "Third chat"}
+          },
+          "noticed": false,
+          "since": null,
+          "streak": {
+            "01010101-0c0c-40c0-80c0-0c0c0c0c0001": {"n": 2, "uuid": "u-9"},
+            "02020202-0c0c-40c0-80c0-0c0c0c0c0002": {"n": 1, "uuid": null}
+          },
+          "told": false,
+          "v": 1
+        },
+        "data": ["auto-continue.json", "auto-continue.lock"],
+        "queue": [],
+        "jobs": {},
+        "prompts": {},
+        "jobsLog": []
+      }
+    },
+    {
+      "name": "always: the id in another case keeps the entry's spelling",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "state": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{\"01010101-0c0c-40c0-80c0-0c0c0c0c0001\":{\"auto\":\"never\",\"at\":\"earlier\",\"title\":\"Fix the build\"}},\"streak\":{}}",
+        "args": {"id": "01010101-0C0C-40C0-80C0-0C0C0C0C0001", "title": "Fix the build", "value": "always"}
+      },
+      "expect": {
+        "answer": {
+          "done": true,
+          "say": [
+            {
+              "kind": "said",
+              "text": "'Fix the build': always auto-continued, even with the switch on ask or off",
+              "tone": "dim"
+            }
+          ],
+          "request": {"id": "01010101-0C0C-40C0-80C0-0C0C0C0C0001", "value": "always", "removed": 0}
+        },
+        "state": {
+          "chats": {
+            "01010101-0c0c-40c0-80c0-0c0c0c0c0001": {"at": "2026-10-19T03:00:00.0000000Z", "auto": "always", "title": "Fix the build"}
+          },
+          "noticed": false,
+          "since": null,
+          "streak": {},
+          "told": false,
+          "v": 1
+        },
+        "data": ["auto-continue.json", "auto-continue.lock"],
+        "queue": [],
+        "jobs": {},
+        "prompts": {},
+        "jobsLog": []
+      }
+    },
+    {
+      "name": "always: since, noticed and told stay",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "state": "{\"v\":1,\"since\":\"2026-10-18T05:00:00.0000000Z\",\"noticed\":true,\"told\":true,\"chats\":{\"02020202-0c0c-40c0-80c0-0c0c0c0c0002\":{\"auto\":\"always\",\"at\":\"earlier\",\"title\":\"Other chat\"},\"03030303-0c0c-40c0-80c0-0c0c0c0c0003\":{\"auto\":\"never\",\"at\":\"earlier\",\"title\":\"Third chat\"}},\"streak\":{}}",
+        "args": {"id": "01010101-0c0c-40c0-80c0-0c0c0c0c0001", "title": "Fix the build", "value": "always"}
+      },
+      "expect": {
+        "answer": {
+          "done": true,
+          "say": [
+            {
+              "kind": "said",
+              "text": "'Fix the build': always auto-continued, even with the switch on ask or off",
+              "tone": "dim"
+            }
+          ],
+          "request": {"id": "01010101-0c0c-40c0-80c0-0c0c0c0c0001", "value": "always", "removed": 0}
+        },
+        "state": {
+          "chats": {
+            "01010101-0c0c-40c0-80c0-0c0c0c0c0001": {"at": "2026-10-19T03:00:00.0000000Z", "auto": "always", "title": "Fix the build"},
+            "02020202-0c0c-40c0-80c0-0c0c0c0c0002": {"at": "earlier", "auto": "always", "title": "Other chat"},
+            "03030303-0c0c-40c0-80c0-0c0c0c0c0003": {"at": "earlier", "auto": "never", "title": "Third chat"}
+          },
+          "noticed": true,
+          "since": "2026-10-18T05:00:00.0000000Z",
+          "streak": {},
+          "told": true,
+          "v": 1
+        },
+        "data": ["auto-continue.json", "auto-continue.lock"],
+        "queue": [],
+        "jobs": {},
+        "prompts": {},
+        "jobsLog": []
+      }
+    },
+    {
+      "name": "always: an entry that says neither always nor never is not kept",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "state": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{\"02020202-0c0c-40c0-80c0-0c0c0c0c0002\":{\"auto\":\"maybe\",\"at\":\"earlier\",\"title\":\"Odd\"},\"03030303-0c0c-40c0-80c0-0c0c0c0c0003\":{\"auto\":\"never\",\"at\":\"earlier\",\"title\":\"Third chat\"}},\"streak\":{}}",
+        "args": {"id": "01010101-0c0c-40c0-80c0-0c0c0c0c0001", "title": "Fix the build", "value": "always"}
+      },
+      "expect": {
+        "answer": {
+          "done": true,
+          "say": [
+            {
+              "kind": "said",
+              "text": "'Fix the build': always auto-continued, even with the switch on ask or off",
+              "tone": "dim"
+            }
+          ],
+          "request": {"id": "01010101-0c0c-40c0-80c0-0c0c0c0c0001", "value": "always", "removed": 0}
+        },
+        "state": {
+          "chats": {
+            "01010101-0c0c-40c0-80c0-0c0c0c0c0001": {"at": "2026-10-19T03:00:00.0000000Z", "auto": "always", "title": "Fix the build"},
+            "03030303-0c0c-40c0-80c0-0c0c0c0c0003": {"at": "earlier", "auto": "never", "title": "Third chat"}
+          },
+          "noticed": false,
+          "since": null,
+          "streak": {},
+          "told": false,
+          "v": 1
+        },
+        "data": ["auto-continue.json", "auto-continue.lock"],
+        "queue": [],
+        "jobs": {},
+        "prompts": {},
+        "jobsLog": []
+      }
+    },
+    {
+      "name": "always: the title with a quote and spaces",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "args": {
+          "id": "01010101-0c0c-40c0-80c0-0c0c0c0c0001",
+          "title": "  Fix the \"build\"  ",
+          "value": "always"
+        }
+      },
+      "expect": {
+        "answer": {
+          "done": true,
+          "say": [
+            {
+              "kind": "said",
+              "text": "'  Fix the \"build\"  ': always auto-continued, even with the switch on ask or off",
+              "tone": "dim"
+            }
+          ],
+          "request": {"id": "01010101-0c0c-40c0-80c0-0c0c0c0c0001", "value": "always", "removed": 0}
+        },
+        "state": {
+          "chats": {
+            "01010101-0c0c-40c0-80c0-0c0c0c0c0001": {
+              "at": "2026-10-19T03:00:00.0000000Z",
+              "auto": "always",
+              "title": "  Fix the \"build\"  "
+            }
+          },
+          "noticed": false,
+          "since": null,
+          "streak": {},
+          "told": false,
+          "v": 1
+        },
+        "data": ["auto-continue.json", "auto-continue.lock"],
+        "queue": [],
+        "jobs": {},
+        "prompts": {},
+        "jobsLog": []
+      }
+    },
+    {
+      "name": "always: an empty title",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "args": {"id": "01010101-0c0c-40c0-80c0-0c0c0c0c0001", "title": "", "value": "always"}
+      },
+      "expect": {
+        "answer": {
+          "done": true,
+          "say": [
+            {
+              "kind": "said",
+              "text": "'': always auto-continued, even with the switch on ask or off",
+              "tone": "dim"
+            }
+          ],
+          "request": {"id": "01010101-0c0c-40c0-80c0-0c0c0c0c0001", "value": "always", "removed": 0}
+        },
+        "state": {
+          "chats": {
+            "01010101-0c0c-40c0-80c0-0c0c0c0c0001": {"at": "2026-10-19T03:00:00.0000000Z", "auto": "always", "title": ""}
+          },
+          "noticed": false,
+          "since": null,
+          "streak": {},
+          "told": false,
+          "v": 1
+        },
+        "data": ["auto-continue.json", "auto-continue.lock"],
+        "queue": [],
+        "jobs": {},
+        "prompts": {},
+        "jobsLog": []
+      }
+    },
+    {
+      "name": "always: a Korean title",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "args": {"id": "01010101-0c0c-40c0-80c0-0c0c0c0c0001", "title": "\ud55c\uae00 3", "value": "always"}
+      },
+      "expect": {
+        "answer": {
+          "done": true,
+          "say": [
+            {
+              "kind": "said",
+              "text": "'\ud55c\uae00 3': always auto-continued, even with the switch on ask or off",
+              "tone": "dim"
+            }
+          ],
+          "request": {"id": "01010101-0c0c-40c0-80c0-0c0c0c0c0001", "value": "always", "removed": 0}
+        },
+        "state": {
+          "chats": {
+            "01010101-0c0c-40c0-80c0-0c0c0c0c0001": {"at": "2026-10-19T03:00:00.0000000Z", "auto": "always", "title": "\ud55c\uae00 3"}
+          },
+          "noticed": false,
+          "since": null,
+          "streak": {},
+          "told": false,
+          "v": 1
+        },
+        "data": ["auto-continue.json", "auto-continue.lock"],
+        "queue": [],
+        "jobs": {},
+        "prompts": {},
+        "jobsLog": []
+      }
+    },
+    {
+      "name": "always: an auto job queued for it stays",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "queue": [
+          {
+            "name": "20261019-120001-ac01.json",
+            "text": "{\"id\":\"20261019-120001-ac01\",\"seq\":1,\"kind\":\"continue\",\"state\":\"queued\",\"provider\":\"claude\",\"sessionId\":\"01010101-0c0c-40c0-80c0-0c0c0c0c0001\",\"title\":\"Fix the build\",\"createdAt\":\"2026-10-19T01:01:00.0000000Z\",\"promptFile\":\"20261019-120001-ac01.md\",\"rule\":\"auto\",\"home\":null,\"auto\":true,\"cutUuid\":\"u-1\"}"
+          },
+          {"name": "20261019-120001-ac01.md", "text": "Continue from where you left off."}
+        ],
+        "args": {"id": "01010101-0c0c-40c0-80c0-0c0c0c0c0001", "title": "Fix the build", "value": "always"}
+      },
+      "expect": {
+        "answer": {
+          "done": true,
+          "say": [
+            {
+              "kind": "said",
+              "text": "'Fix the build': always auto-continued, even with the switch on ask or off",
+              "tone": "dim"
+            }
+          ],
+          "request": {"id": "01010101-0c0c-40c0-80c0-0c0c0c0c0001", "value": "always", "removed": 0}
+        },
+        "state": {
+          "chats": {
+            "01010101-0c0c-40c0-80c0-0c0c0c0c0001": {"at": "2026-10-19T03:00:00.0000000Z", "auto": "always", "title": "Fix the build"}
+          },
+          "noticed": false,
+          "since": null,
+          "streak": {},
+          "told": false,
+          "v": 1
+        },
+        "data": ["auto-continue.json", "auto-continue.lock", "queue"],
+        "queue": ["20261019-120001-ac01.json", "20261019-120001-ac01.md"],
+        "jobs": {
+          "20261019-120001-ac01.json": {
+            "auto": true,
+            "createdAt": "2026-10-19T01:01:00.0000000Z",
+            "cutUuid": "u-1",
+            "home": null,
+            "id": "20261019-120001-ac01",
+            "kind": "continue",
+            "promptFile": "20261019-120001-ac01.md",
+            "provider": "claude",
+            "rule": "auto",
+            "seq": 1,
+            "sessionId": "01010101-0c0c-40c0-80c0-0c0c0c0c0001",
+            "state": "queued",
+            "title": "Fix the build"
+          }
+        },
+        "prompts": {"20261019-120001-ac01.md": "Continue from where you left off."},
+        "jobsLog": []
+      }
+    },
+    {
+      "name": "never: no state file and no job",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "args": {"id": "01010101-0c0c-40c0-80c0-0c0c0c0c0001", "title": "Fix the build", "value": "never"}
+      },
+      "expect": {
+        "answer": {
+          "done": true,
+          "say": [{"kind": "said", "text": "'Fix the build': never auto-continued", "tone": "dim"}],
+          "request": {"id": "01010101-0c0c-40c0-80c0-0c0c0c0c0001", "value": "never", "removed": 0}
+        },
+        "state": {
+          "chats": {
+            "01010101-0c0c-40c0-80c0-0c0c0c0c0001": {"at": "2026-10-19T03:00:00.0000000Z", "auto": "never", "title": "Fix the build"}
+          },
+          "noticed": false,
+          "since": null,
+          "streak": {},
+          "told": false,
+          "v": 1
+        },
+        "data": ["auto-continue.json", "auto-continue.lock"],
+        "queue": [],
+        "jobs": {},
+        "prompts": {},
+        "jobsLog": []
+      }
+    },
+    {
+      "name": "never: its auto job is removed and said",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "state": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{\"02020202-0c0c-40c0-80c0-0c0c0c0c0002\":{\"auto\":\"always\",\"at\":\"earlier\",\"title\":\"Other chat\"},\"03030303-0c0c-40c0-80c0-0c0c0c0c0003\":{\"auto\":\"never\",\"at\":\"earlier\",\"title\":\"Third chat\"}},\"streak\":{}}",
+        "queue": [
+          {
+            "name": "20261019-120001-ac01.json",
+            "text": "{\"id\":\"20261019-120001-ac01\",\"seq\":1,\"kind\":\"continue\",\"state\":\"queued\",\"provider\":\"claude\",\"sessionId\":\"01010101-0c0c-40c0-80c0-0c0c0c0c0001\",\"title\":\"Fix the build\",\"createdAt\":\"2026-10-19T01:01:00.0000000Z\",\"promptFile\":\"20261019-120001-ac01.md\",\"rule\":\"auto\",\"home\":null,\"auto\":true,\"cutUuid\":\"u-1\"}"
+          },
+          {"name": "20261019-120001-ac01.md", "text": "Continue from where you left off."}
+        ],
+        "args": {"id": "01010101-0c0c-40c0-80c0-0c0c0c0c0001", "title": "Fix the build", "value": "never"}
+      },
+      "expect": {
+        "answer": {
+          "done": true,
+          "say": [
+            {
+              "kind": "said",
+              "text": "'Fix the build': never auto-continued - dropped #1, its auto-continue",
+              "tone": "dim"
+            }
+          ],
+          "request": {"id": "01010101-0c0c-40c0-80c0-0c0c0c0c0001", "value": "never", "removed": 1}
+        },
+        "state": {
+          "chats": {
+            "01010101-0c0c-40c0-80c0-0c0c0c0c0001": {"at": "2026-10-19T03:00:00.0000000Z", "auto": "never", "title": "Fix the build"},
+            "02020202-0c0c-40c0-80c0-0c0c0c0c0002": {"at": "earlier", "auto": "always", "title": "Other chat"},
+            "03030303-0c0c-40c0-80c0-0c0c0c0c0003": {"at": "earlier", "auto": "never", "title": "Third chat"}
+          },
+          "noticed": false,
+          "since": null,
+          "streak": {},
+          "told": false,
+          "v": 1
+        },
+        "data": ["auto-continue.json", "auto-continue.lock", "logs", "queue"],
+        "queue": [],
+        "jobs": {},
+        "prompts": {},
+        "jobsLog": ["#1 removed by the console (was queued) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "never: two auto jobs go, the others stay",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "queue": [
+          {
+            "name": "20261019-120001-ac01.json",
+            "text": "{\"id\":\"20261019-120001-ac01\",\"seq\":1,\"kind\":\"continue\",\"state\":\"queued\",\"provider\":\"claude\",\"sessionId\":\"01010101-0c0c-40c0-80c0-0c0c0c0c0001\",\"title\":\"Fix the build\",\"createdAt\":\"2026-10-19T01:01:00.0000000Z\",\"promptFile\":\"20261019-120001-ac01.md\",\"rule\":\"auto\",\"home\":null,\"auto\":true,\"cutUuid\":\"u-1\"}"
+          },
+          {"name": "20261019-120001-ac01.md", "text": "Continue from where you left off."},
+          {
+            "name": "20261019-120002-ac02.json",
+            "text": "{\"id\":\"20261019-120002-ac02\",\"seq\":2,\"kind\":\"continue\",\"state\":\"queued\",\"provider\":\"claude\",\"sessionId\":\"01010101-0c0c-40c0-80c0-0c0c0c0c0001\",\"title\":\"Fix the build\",\"createdAt\":\"2026-10-19T01:02:00.0000000Z\",\"promptFile\":\"20261019-120002-ac02.md\",\"rule\":\"auto\",\"home\":null,\"auto\":true,\"cutUuid\":\"u-2\"}"
+          },
+          {"name": "20261019-120002-ac02.md", "text": "Continue from where you left off."},
+          {
+            "name": "20261019-120003-ac03.json",
+            "text": "{\"id\":\"20261019-120003-ac03\",\"seq\":3,\"kind\":\"continue\",\"state\":\"queued\",\"provider\":\"claude\",\"sessionId\":\"01010101-0c0c-40c0-80c0-0c0c0c0c0001\",\"title\":\"Fix the build\",\"createdAt\":\"2026-10-19T01:03:00.0000000Z\",\"promptFile\":\"20261019-120003-ac03.md\",\"rule\":\"continue\",\"home\":null}"
+          },
+          {"name": "20261019-120003-ac03.md", "text": "Continue from where you left off."},
+          {
+            "name": "20261019-120004-ac04.json",
+            "text": "{\"id\":\"20261019-120004-ac04\",\"seq\":4,\"kind\":\"continue\",\"state\":\"queued\",\"provider\":\"claude\",\"sessionId\":\"02020202-0c0c-40c0-80c0-0c0c0c0c0002\",\"title\":\"Fix the build\",\"createdAt\":\"2026-10-19T01:04:00.0000000Z\",\"promptFile\":\"20261019-120004-ac04.md\",\"rule\":\"auto\",\"home\":null,\"auto\":true,\"cutUuid\":\"u-4\"}"
+          },
+          {"name": "20261019-120004-ac04.md", "text": "Continue from where you left off."},
+          {
+            "name": "20261019-120005-ac05.json",
+            "text": "{\"id\":\"20261019-120005-ac05\",\"seq\":5,\"kind\":\"continue\",\"state\":\"running\",\"provider\":\"claude\",\"sessionId\":\"01010101-0c0c-40c0-80c0-0c0c0c0c0001\",\"title\":\"Fix the build\",\"createdAt\":\"2026-10-19T01:05:00.0000000Z\",\"promptFile\":\"20261019-120005-ac05.md\",\"rule\":\"auto\",\"home\":null,\"auto\":true,\"cutUuid\":\"u-5\"}"
+          },
+          {"name": "20261019-120005-ac05.md", "text": "Continue from where you left off."},
+          {
+            "name": "20261019-120006-ac06.json",
+            "text": "{\"id\":\"20261019-120006-ac06\",\"seq\":6,\"kind\":\"continue\",\"state\":\"done\",\"provider\":\"claude\",\"sessionId\":\"01010101-0c0c-40c0-80c0-0c0c0c0c0001\",\"title\":\"Fix the build\",\"createdAt\":\"2026-10-19T01:06:00.0000000Z\",\"promptFile\":\"20261019-120006-ac06.md\",\"rule\":\"auto\",\"home\":null,\"auto\":true,\"cutUuid\":\"u-6\"}"
+          },
+          {"name": "20261019-120006-ac06.md", "text": "Continue from where you left off."}
+        ],
+        "args": {"id": "01010101-0c0c-40c0-80c0-0c0c0c0c0001", "title": "Fix the build", "value": "never"}
+      },
+      "expect": {
+        "answer": {
+          "done": true,
+          "say": [
+            {
+              "kind": "said",
+              "text": "'Fix the build': never auto-continued - dropped #1, its auto-continue - dropped #2, its auto-continue",
+              "tone": "dim"
+            }
+          ],
+          "request": {"id": "01010101-0c0c-40c0-80c0-0c0c0c0c0001", "value": "never", "removed": 2}
+        },
+        "state": {
+          "chats": {
+            "01010101-0c0c-40c0-80c0-0c0c0c0c0001": {"at": "2026-10-19T03:00:00.0000000Z", "auto": "never", "title": "Fix the build"}
+          },
+          "noticed": false,
+          "since": null,
+          "streak": {},
+          "told": false,
+          "v": 1
+        },
+        "data": ["auto-continue.json", "auto-continue.lock", "logs", "queue"],
+        "queue": [
+          "20261019-120003-ac03.json",
+          "20261019-120003-ac03.md",
+          "20261019-120004-ac04.json",
+          "20261019-120004-ac04.md",
+          "20261019-120005-ac05.json",
+          "20261019-120005-ac05.md",
+          "20261019-120006-ac06.json",
+          "20261019-120006-ac06.md"
+        ],
+        "jobs": {
+          "20261019-120003-ac03.json": {
+            "createdAt": "2026-10-19T01:03:00.0000000Z",
+            "home": null,
+            "id": "20261019-120003-ac03",
+            "kind": "continue",
+            "promptFile": "20261019-120003-ac03.md",
+            "provider": "claude",
+            "rule": "continue",
+            "seq": 3,
+            "sessionId": "01010101-0c0c-40c0-80c0-0c0c0c0c0001",
+            "state": "queued",
+            "title": "Fix the build"
+          },
+          "20261019-120004-ac04.json": {
+            "auto": true,
+            "createdAt": "2026-10-19T01:04:00.0000000Z",
+            "cutUuid": "u-4",
+            "home": null,
+            "id": "20261019-120004-ac04",
+            "kind": "continue",
+            "promptFile": "20261019-120004-ac04.md",
+            "provider": "claude",
+            "rule": "auto",
+            "seq": 4,
+            "sessionId": "02020202-0c0c-40c0-80c0-0c0c0c0c0002",
+            "state": "queued",
+            "title": "Fix the build"
+          },
+          "20261019-120005-ac05.json": {
+            "auto": true,
+            "createdAt": "2026-10-19T01:05:00.0000000Z",
+            "cutUuid": "u-5",
+            "home": null,
+            "id": "20261019-120005-ac05",
+            "kind": "continue",
+            "promptFile": "20261019-120005-ac05.md",
+            "provider": "claude",
+            "rule": "auto",
+            "seq": 5,
+            "sessionId": "01010101-0c0c-40c0-80c0-0c0c0c0c0001",
+            "state": "running",
+            "title": "Fix the build"
+          },
+          "20261019-120006-ac06.json": {
+            "auto": true,
+            "createdAt": "2026-10-19T01:06:00.0000000Z",
+            "cutUuid": "u-6",
+            "home": null,
+            "id": "20261019-120006-ac06",
+            "kind": "continue",
+            "promptFile": "20261019-120006-ac06.md",
+            "provider": "claude",
+            "rule": "auto",
+            "seq": 6,
+            "sessionId": "01010101-0c0c-40c0-80c0-0c0c0c0c0001",
+            "state": "done",
+            "title": "Fix the build"
+          }
+        },
+        "prompts": {
+          "20261019-120003-ac03.md": "Continue from where you left off.",
+          "20261019-120004-ac04.md": "Continue from where you left off.",
+          "20261019-120005-ac05.md": "Continue from where you left off.",
+          "20261019-120006-ac06.md": "Continue from where you left off."
+        },
+        "jobsLog": [
+          "#1 removed by the console (was queued) \u00b7 Fix the build",
+          "#2 removed by the console (was queued) \u00b7 Fix the build"
+        ]
+      }
+    },
+    {
+      "name": "never: a job you queued stays",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "queue": [
+          {
+            "name": "20261019-120001-ac01.json",
+            "text": "{\"id\":\"20261019-120001-ac01\",\"seq\":1,\"kind\":\"continue\",\"state\":\"queued\",\"provider\":\"claude\",\"sessionId\":\"01010101-0c0c-40c0-80c0-0c0c0c0c0001\",\"title\":\"Fix the build\",\"createdAt\":\"2026-10-19T01:01:00.0000000Z\",\"promptFile\":\"20261019-120001-ac01.md\",\"rule\":\"continue\",\"home\":null}"
+          },
+          {"name": "20261019-120001-ac01.md", "text": "Continue from where you left off."}
+        ],
+        "args": {"id": "01010101-0c0c-40c0-80c0-0c0c0c0c0001", "title": "Fix the build", "value": "never"}
+      },
+      "expect": {
+        "answer": {
+          "done": true,
+          "say": [{"kind": "said", "text": "'Fix the build': never auto-continued", "tone": "dim"}],
+          "request": {"id": "01010101-0c0c-40c0-80c0-0c0c0c0c0001", "value": "never", "removed": 0}
+        },
+        "state": {
+          "chats": {
+            "01010101-0c0c-40c0-80c0-0c0c0c0c0001": {"at": "2026-10-19T03:00:00.0000000Z", "auto": "never", "title": "Fix the build"}
+          },
+          "noticed": false,
+          "since": null,
+          "streak": {},
+          "told": false,
+          "v": 1
+        },
+        "data": ["auto-continue.json", "auto-continue.lock", "queue"],
+        "queue": ["20261019-120001-ac01.json", "20261019-120001-ac01.md"],
+        "jobs": {
+          "20261019-120001-ac01.json": {
+            "createdAt": "2026-10-19T01:01:00.0000000Z",
+            "home": null,
+            "id": "20261019-120001-ac01",
+            "kind": "continue",
+            "promptFile": "20261019-120001-ac01.md",
+            "provider": "claude",
+            "rule": "continue",
+            "seq": 1,
+            "sessionId": "01010101-0c0c-40c0-80c0-0c0c0c0c0001",
+            "state": "queued",
+            "title": "Fix the build"
+          }
+        },
+        "prompts": {"20261019-120001-ac01.md": "Continue from where you left off."},
+        "jobsLog": []
+      }
+    },
+    {
+      "name": "never: the chat's job by its session id in another case",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "queue": [
+          {
+            "name": "20261019-120001-ac01.json",
+            "text": "{\"id\":\"20261019-120001-ac01\",\"seq\":1,\"kind\":\"continue\",\"state\":\"queued\",\"provider\":\"claude\",\"sessionId\":\"01010101-0c0c-40c0-80c0-0c0c0c0c0001\",\"title\":\"Fix the build\",\"createdAt\":\"2026-10-19T01:01:00.0000000Z\",\"promptFile\":\"20261019-120001-ac01.md\",\"rule\":\"auto\",\"home\":null,\"auto\":true,\"cutUuid\":\"u-1\"}"
+          },
+          {"name": "20261019-120001-ac01.md", "text": "Continue from where you left off."}
+        ],
+        "args": {"id": "01010101-0C0C-40C0-80C0-0C0C0C0C0001", "title": "Fix the build", "value": "never"}
+      },
+      "expect": {
+        "answer": {
+          "done": true,
+          "say": [
+            {
+              "kind": "said",
+              "text": "'Fix the build': never auto-continued - dropped #1, its auto-continue",
+              "tone": "dim"
+            }
+          ],
+          "request": {"id": "01010101-0C0C-40C0-80C0-0C0C0C0C0001", "value": "never", "removed": 1}
+        },
+        "state": {
+          "chats": {
+            "01010101-0C0C-40C0-80C0-0C0C0C0C0001": {"at": "2026-10-19T03:00:00.0000000Z", "auto": "never", "title": "Fix the build"}
+          },
+          "noticed": false,
+          "since": null,
+          "streak": {},
+          "told": false,
+          "v": 1
+        },
+        "data": ["auto-continue.json", "auto-continue.lock", "logs", "queue"],
+        "queue": [],
+        "jobs": {},
+        "prompts": {},
+        "jobsLog": ["#1 removed by the console (was queued) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "never: its streak stays",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "state": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{\"01010101-0c0c-40c0-80c0-0c0c0c0c0001\":{\"auto\":\"never\",\"at\":\"earlier\",\"title\":\"Fix the build\"},\"02020202-0c0c-40c0-80c0-0c0c0c0c0002\":{\"auto\":\"always\",\"at\":\"earlier\",\"title\":\"Other chat\"}},\"streak\":{\"01010101-0c0c-40c0-80c0-0c0c0c0c0001\":{\"n\":2,\"uuid\":\"u-9\"},\"02020202-0c0c-40c0-80c0-0c0c0c0c0002\":{\"n\":1,\"uuid\":null},\"03030303-0c0c-40c0-80c0-0c0c0c0c0003\":2}}",
+        "args": {"id": "01010101-0c0c-40c0-80c0-0c0c0c0c0001", "title": "Fix the build", "value": "never"}
+      },
+      "expect": {
+        "answer": {
+          "done": true,
+          "say": [{"kind": "said", "text": "'Fix the build': never auto-continued", "tone": "dim"}],
+          "request": {"id": "01010101-0c0c-40c0-80c0-0c0c0c0c0001", "value": "never", "removed": 0}
+        },
+        "state": {
+          "chats": {
+            "01010101-0c0c-40c0-80c0-0c0c0c0c0001": {"at": "2026-10-19T03:00:00.0000000Z", "auto": "never", "title": "Fix the build"},
+            "02020202-0c0c-40c0-80c0-0c0c0c0c0002": {"at": "earlier", "auto": "always", "title": "Other chat"}
+          },
+          "noticed": false,
+          "since": null,
+          "streak": {
+            "01010101-0c0c-40c0-80c0-0c0c0c0c0001": {"n": 2, "uuid": "u-9"},
+            "02020202-0c0c-40c0-80c0-0c0c0c0c0002": {"n": 1, "uuid": null},
+            "03030303-0c0c-40c0-80c0-0c0c0c0c0003": {"n": 2, "uuid": null}
+          },
+          "told": false,
+          "v": 1
+        },
+        "data": ["auto-continue.json", "auto-continue.lock"],
+        "queue": [],
+        "jobs": {},
+        "prompts": {},
+        "jobsLog": []
+      }
+    },
+    {
+      "name": "never: replaces always",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "state": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{\"01010101-0c0c-40c0-80c0-0c0c0c0c0001\":{\"auto\":\"never\",\"at\":\"earlier\",\"title\":\"Fix the build\"},\"02020202-0c0c-40c0-80c0-0c0c0c0c0002\":{\"auto\":\"always\",\"at\":\"earlier\",\"title\":\"Other chat\"}},\"streak\":{}}",
+        "args": {"id": "02020202-0c0c-40c0-80c0-0c0c0c0c0002", "title": "Other chat", "value": "never"}
+      },
+      "expect": {
+        "answer": {
+          "done": true,
+          "say": [{"kind": "said", "text": "'Other chat': never auto-continued", "tone": "dim"}],
+          "request": {"id": "02020202-0c0c-40c0-80c0-0c0c0c0c0002", "value": "never", "removed": 0}
+        },
+        "state": {
+          "chats": {
+            "01010101-0c0c-40c0-80c0-0c0c0c0c0001": {"at": "earlier", "auto": "never", "title": "Fix the build"},
+            "02020202-0c0c-40c0-80c0-0c0c0c0c0002": {"at": "2026-10-19T03:00:00.0000000Z", "auto": "never", "title": "Other chat"}
+          },
+          "noticed": false,
+          "since": null,
+          "streak": {},
+          "told": false,
+          "v": 1
+        },
+        "data": ["auto-continue.json", "auto-continue.lock"],
+        "queue": [],
+        "jobs": {},
+        "prompts": {},
+        "jobsLog": []
+      }
+    },
+    {
+      "name": "never: the job file is in use, so it stays and is not said",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "hold": "queue/20261019-120001-ac01.json",
+        "queue": [
+          {
+            "name": "20261019-120001-ac01.json",
+            "text": "{\"id\":\"20261019-120001-ac01\",\"seq\":1,\"kind\":\"continue\",\"state\":\"queued\",\"provider\":\"claude\",\"sessionId\":\"01010101-0c0c-40c0-80c0-0c0c0c0c0001\",\"title\":\"Fix the build\",\"createdAt\":\"2026-10-19T01:01:00.0000000Z\",\"promptFile\":\"20261019-120001-ac01.md\",\"rule\":\"auto\",\"home\":null,\"auto\":true,\"cutUuid\":\"u-1\"}"
+          },
+          {"name": "20261019-120001-ac01.md", "text": "Continue from where you left off."}
+        ],
+        "args": {"id": "01010101-0c0c-40c0-80c0-0c0c0c0c0001", "title": "Fix the build", "value": "never"}
+      },
+      "expect": {
+        "answer": {
+          "done": true,
+          "say": [{"kind": "said", "text": "'Fix the build': never auto-continued", "tone": "dim"}],
+          "request": {"id": "01010101-0c0c-40c0-80c0-0c0c0c0c0001", "value": "never", "removed": 0}
+        },
+        "state": {
+          "chats": {
+            "01010101-0c0c-40c0-80c0-0c0c0c0c0001": {"at": "2026-10-19T03:00:00.0000000Z", "auto": "never", "title": "Fix the build"}
+          },
+          "noticed": false,
+          "since": null,
+          "streak": {},
+          "told": false,
+          "v": 1
+        },
+        "data": ["auto-continue.json", "auto-continue.lock", "queue"],
+        "queue": ["20261019-120001-ac01.json", "20261019-120001-ac01.md"],
+        "jobs": {
+          "20261019-120001-ac01.json": {
+            "auto": true,
+            "createdAt": "2026-10-19T01:01:00.0000000Z",
+            "cutUuid": "u-1",
+            "home": null,
+            "id": "20261019-120001-ac01",
+            "kind": "continue",
+            "promptFile": "20261019-120001-ac01.md",
+            "provider": "claude",
+            "rule": "auto",
+            "seq": 1,
+            "sessionId": "01010101-0c0c-40c0-80c0-0c0c0c0c0001",
+            "state": "queued",
+            "title": "Fix the build"
+          }
+        },
+        "prompts": {"20261019-120001-ac01.md": "Continue from where you left off."},
+        "jobsLog": []
+      }
+    },
+    {
+      "name": "never: an id in two job files is no one job, so neither goes",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "queue": [
+          {
+            "name": "20261019-120001-ac01.json",
+            "text": "{\"id\":\"20261019-120001-ac01\",\"seq\":1,\"kind\":\"continue\",\"state\":\"queued\",\"provider\":\"claude\",\"sessionId\":\"01010101-0c0c-40c0-80c0-0c0c0c0c0001\",\"title\":\"Fix the build\",\"createdAt\":\"2026-10-19T01:01:00.0000000Z\",\"promptFile\":\"20261019-120001-ac01.md\",\"rule\":\"auto\",\"home\":null,\"auto\":true,\"cutUuid\":\"u-1\"}"
+          },
+          {"name": "20261019-120001-ac01.md", "text": "Continue from where you left off."},
+          {
+            "name": "20261019-120001-ac01-copy.json",
+            "text": "{\"id\":\"20261019-120001-ac01\",\"seq\":1,\"kind\":\"continue\",\"state\":\"queued\",\"provider\":\"claude\",\"sessionId\":\"01010101-0c0c-40c0-80c0-0c0c0c0c0001\",\"title\":\"Fix the build\",\"createdAt\":\"2026-10-19T01:01:00.0000000Z\",\"promptFile\":\"20261019-120001-ac01.md\",\"rule\":\"auto\",\"home\":null,\"auto\":true,\"cutUuid\":\"u-1\"}"
+          }
+        ],
+        "args": {"id": "01010101-0c0c-40c0-80c0-0c0c0c0c0001", "title": "Fix the build", "value": "never"}
+      },
+      "expect": {
+        "answer": {
+          "done": true,
+          "say": [{"kind": "said", "text": "'Fix the build': never auto-continued", "tone": "dim"}],
+          "request": {"id": "01010101-0c0c-40c0-80c0-0c0c0c0c0001", "value": "never", "removed": 0}
+        },
+        "state": {
+          "chats": {
+            "01010101-0c0c-40c0-80c0-0c0c0c0c0001": {"at": "2026-10-19T03:00:00.0000000Z", "auto": "never", "title": "Fix the build"}
+          },
+          "noticed": false,
+          "since": null,
+          "streak": {},
+          "told": false,
+          "v": 1
+        },
+        "data": ["auto-continue.json", "auto-continue.lock", "logs", "queue"],
+        "queue": ["20261019-120001-ac01-copy.json", "20261019-120001-ac01.json", "20261019-120001-ac01.md"],
+        "jobs": {
+          "20261019-120001-ac01-copy.json": {
+            "auto": true,
+            "createdAt": "2026-10-19T01:01:00.0000000Z",
+            "cutUuid": "u-1",
+            "home": null,
+            "id": "20261019-120001-ac01",
+            "kind": "continue",
+            "promptFile": "20261019-120001-ac01.md",
+            "provider": "claude",
+            "rule": "auto",
+            "seq": 1,
+            "sessionId": "01010101-0c0c-40c0-80c0-0c0c0c0c0001",
+            "state": "queued",
+            "title": "Fix the build"
+          },
+          "20261019-120001-ac01.json": {
+            "auto": true,
+            "createdAt": "2026-10-19T01:01:00.0000000Z",
+            "cutUuid": "u-1",
+            "home": null,
+            "id": "20261019-120001-ac01",
+            "kind": "continue",
+            "promptFile": "20261019-120001-ac01.md",
+            "provider": "claude",
+            "rule": "auto",
+            "seq": 1,
+            "sessionId": "01010101-0c0c-40c0-80c0-0c0c0c0c0001",
+            "state": "queued",
+            "title": "Fix the build"
+          }
+        },
+        "prompts": {"20261019-120001-ac01.md": "Continue from where you left off."},
+        "jobsLog": [
+          "#1 not removed - its id is in 2 job files \u00b7 Fix the build",
+          "#1 not removed - its id is in 2 job files \u00b7 Fix the build"
+        ]
+      }
+    },
+    {
+      "name": "never: a jobs.log line says who removed it",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "queue": [
+          {
+            "name": "20261019-120001-ac01.json",
+            "text": "{\"id\":\"20261019-120001-ac01\",\"seq\":1,\"kind\":\"continue\",\"state\":\"queued\",\"provider\":\"claude\",\"sessionId\":\"01010101-0c0c-40c0-80c0-0c0c0c0c0001\",\"title\":\"Fix: the build\",\"createdAt\":\"2026-10-19T01:01:00.0000000Z\",\"promptFile\":\"20261019-120001-ac01.md\",\"rule\":\"auto\",\"home\":null,\"auto\":true,\"cutUuid\":\"u-1\"}"
+          },
+          {"name": "20261019-120001-ac01.md", "text": "Continue from where you left off."}
+        ],
+        "args": {"id": "01010101-0c0c-40c0-80c0-0c0c0c0c0001", "title": "Fix the build", "value": "never"}
+      },
+      "expect": {
+        "answer": {
+          "done": true,
+          "say": [
+            {
+              "kind": "said",
+              "text": "'Fix the build': never auto-continued - dropped #1, its auto-continue",
+              "tone": "dim"
+            }
+          ],
+          "request": {"id": "01010101-0c0c-40c0-80c0-0c0c0c0c0001", "value": "never", "removed": 1}
+        },
+        "state": {
+          "chats": {
+            "01010101-0c0c-40c0-80c0-0c0c0c0c0001": {"at": "2026-10-19T03:00:00.0000000Z", "auto": "never", "title": "Fix the build"}
+          },
+          "noticed": false,
+          "since": null,
+          "streak": {},
+          "told": false,
+          "v": 1
+        },
+        "data": ["auto-continue.json", "auto-continue.lock", "logs", "queue"],
+        "queue": [],
+        "jobs": {},
+        "prompts": {},
+        "jobsLog": ["#1 removed by the console (was queued) \u00b7 Fix: the build"]
+      }
+    },
+    {
+      "name": "never: the title with a quote",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "queue": [
+          {
+            "name": "20261019-120001-ac01.json",
+            "text": "{\"id\":\"20261019-120001-ac01\",\"seq\":1,\"kind\":\"continue\",\"state\":\"queued\",\"provider\":\"claude\",\"sessionId\":\"01010101-0c0c-40c0-80c0-0c0c0c0c0001\",\"title\":\"Fix the build\",\"createdAt\":\"2026-10-19T01:01:00.0000000Z\",\"promptFile\":\"20261019-120001-ac01.md\",\"rule\":\"auto\",\"home\":null,\"auto\":true,\"cutUuid\":\"u-1\"}"
+          },
+          {"name": "20261019-120001-ac01.md", "text": "Continue from where you left off."}
+        ],
+        "args": {"id": "01010101-0c0c-40c0-80c0-0c0c0c0c0001", "title": "Fix 'the' build", "value": "never"}
+      },
+      "expect": {
+        "answer": {
+          "done": true,
+          "say": [
+            {
+              "kind": "said",
+              "text": "'Fix 'the' build': never auto-continued - dropped #1, its auto-continue",
+              "tone": "dim"
+            }
+          ],
+          "request": {"id": "01010101-0c0c-40c0-80c0-0c0c0c0c0001", "value": "never", "removed": 1}
+        },
+        "state": {
+          "chats": {
+            "01010101-0c0c-40c0-80c0-0c0c0c0c0001": {"at": "2026-10-19T03:00:00.0000000Z", "auto": "never", "title": "Fix 'the' build"}
+          },
+          "noticed": false,
+          "since": null,
+          "streak": {},
+          "told": false,
+          "v": 1
+        },
+        "data": ["auto-continue.json", "auto-continue.lock", "logs", "queue"],
+        "queue": [],
+        "jobs": {},
+        "prompts": {},
+        "jobsLog": ["#1 removed by the console (was queued) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "refused: no chat picked",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "state": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{\"01010101-0c0c-40c0-80c0-0c0c0c0c0001\":{\"auto\":\"never\",\"at\":\"earlier\",\"title\":\"Fix the build\"}},\"streak\":{}}",
+        "queue": [
+          {
+            "name": "20261019-120001-ac01.json",
+            "text": "{\"id\":\"20261019-120001-ac01\",\"seq\":1,\"kind\":\"continue\",\"state\":\"queued\",\"provider\":\"claude\",\"sessionId\":\"01010101-0c0c-40c0-80c0-0c0c0c0c0001\",\"title\":\"Fix the build\",\"createdAt\":\"2026-10-19T01:01:00.0000000Z\",\"promptFile\":\"20261019-120001-ac01.md\",\"rule\":\"auto\",\"home\":null,\"auto\":true,\"cutUuid\":\"u-1\"}"
+          },
+          {"name": "20261019-120001-ac01.md", "text": "Continue from where you left off."}
+        ],
+        "args": {"id": "", "title": "Fix the build", "value": "never"}
+      },
+      "expect": {
+        "answer": {
+          "done": false,
+          "say": [{"kind": "said", "text": "pick a Claude chat first", "tone": "warn"}],
+          "request": null
+        },
+        "state": {
+          "chats": {
+            "01010101-0c0c-40c0-80c0-0c0c0c0c0001": {"at": "earlier", "auto": "never", "title": "Fix the build"}
+          },
+          "noticed": false,
+          "since": null,
+          "streak": {},
+          "told": false,
+          "v": 1
+        },
+        "data": ["auto-continue.json", "queue"],
+        "queue": ["20261019-120001-ac01.json", "20261019-120001-ac01.md"],
+        "jobs": {
+          "20261019-120001-ac01.json": {
+            "auto": true,
+            "createdAt": "2026-10-19T01:01:00.0000000Z",
+            "cutUuid": "u-1",
+            "home": null,
+            "id": "20261019-120001-ac01",
+            "kind": "continue",
+            "promptFile": "20261019-120001-ac01.md",
+            "provider": "claude",
+            "rule": "auto",
+            "seq": 1,
+            "sessionId": "01010101-0c0c-40c0-80c0-0c0c0c0c0001",
+            "state": "queued",
+            "title": "Fix the build"
+          }
+        },
+        "prompts": {"20261019-120001-ac01.md": "Continue from where you left off."},
+        "jobsLog": []
+      }
+    },
+    {
+      "name": "refused: no such choice, another case",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "state": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{\"01010101-0c0c-40c0-80c0-0c0c0c0c0001\":{\"auto\":\"never\",\"at\":\"earlier\",\"title\":\"Fix the build\"}},\"streak\":{}}",
+        "args": {"id": "01010101-0c0c-40c0-80c0-0c0c0c0c0001", "title": "Fix the build", "value": "Never"}
+      },
+      "expect": {
+        "answer": {
+          "done": false,
+          "say": [{"kind": "said", "text": "no such choice: Never", "tone": "warn"}],
+          "request": null
+        },
+        "state": {
+          "chats": {
+            "01010101-0c0c-40c0-80c0-0c0c0c0c0001": {"at": "earlier", "auto": "never", "title": "Fix the build"}
+          },
+          "noticed": false,
+          "since": null,
+          "streak": {},
+          "told": false,
+          "v": 1
+        },
+        "data": ["auto-continue.json"],
+        "queue": [],
+        "jobs": {},
+        "prompts": {},
+        "jobsLog": []
+      }
+    },
+    {
+      "name": "refused: no such choice, a word",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "args": {"id": "01010101-0c0c-40c0-80c0-0c0c0c0c0001", "title": "Fix the build", "value": "maybe"}
+      },
+      "expect": {
+        "answer": {
+          "done": false,
+          "say": [{"kind": "said", "text": "no such choice: maybe", "tone": "warn"}],
+          "request": null
+        },
+        "state": null,
+        "data": [],
+        "queue": [],
+        "jobs": {},
+        "prompts": {},
+        "jobsLog": []
+      }
+    },
+    {
+      "name": "refused: no value",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "args": {"id": "01010101-0c0c-40c0-80c0-0c0c0c0c0001", "title": "Fix the build", "value": ""}
+      },
+      "expect": {
+        "answer": {
+          "done": false,
+          "say": [{"kind": "said", "text": "no such choice: ", "tone": "warn"}],
+          "request": null
+        },
+        "state": null,
+        "data": [],
+        "queue": [],
+        "jobs": {},
+        "prompts": {},
+        "jobsLog": []
+      }
+    },
+    {
+      "name": "state: a file that is no json is written over",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "state": "this is not json {",
+        "args": {"id": "01010101-0c0c-40c0-80c0-0c0c0c0c0001", "title": "Fix the build", "value": "always"}
+      },
+      "expect": {
+        "answer": {
+          "done": true,
+          "say": [
+            {
+              "kind": "said",
+              "text": "'Fix the build': always auto-continued, even with the switch on ask or off",
+              "tone": "dim"
+            }
+          ],
+          "request": {"id": "01010101-0c0c-40c0-80c0-0c0c0c0c0001", "value": "always", "removed": 0}
+        },
+        "state": {
+          "chats": {
+            "01010101-0c0c-40c0-80c0-0c0c0c0c0001": {"at": "2026-10-19T03:00:00.0000000Z", "auto": "always", "title": "Fix the build"}
+          },
+          "noticed": false,
+          "since": null,
+          "streak": {},
+          "told": false,
+          "v": 1
+        },
+        "data": ["auto-continue.json", "auto-continue.lock"],
+        "queue": [],
+        "jobs": {},
+        "prompts": {},
+        "jobsLog": []
+      }
+    },
+    {
+      "name": "state: an empty file is written over",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "state": "",
+        "queue": [
+          {
+            "name": "20261019-120001-ac01.json",
+            "text": "{\"id\":\"20261019-120001-ac01\",\"seq\":1,\"kind\":\"continue\",\"state\":\"queued\",\"provider\":\"claude\",\"sessionId\":\"01010101-0c0c-40c0-80c0-0c0c0c0c0001\",\"title\":\"Fix the build\",\"createdAt\":\"2026-10-19T01:01:00.0000000Z\",\"promptFile\":\"20261019-120001-ac01.md\",\"rule\":\"auto\",\"home\":null,\"auto\":true,\"cutUuid\":\"u-1\"}"
+          },
+          {"name": "20261019-120001-ac01.md", "text": "Continue from where you left off."}
+        ],
+        "args": {"id": "01010101-0c0c-40c0-80c0-0c0c0c0c0001", "title": "Fix the build", "value": "never"}
+      },
+      "expect": {
+        "answer": {
+          "done": true,
+          "say": [
+            {
+              "kind": "said",
+              "text": "'Fix the build': never auto-continued - dropped #1, its auto-continue",
+              "tone": "dim"
+            }
+          ],
+          "request": {"id": "01010101-0c0c-40c0-80c0-0c0c0c0c0001", "value": "never", "removed": 1}
+        },
+        "state": {
+          "chats": {
+            "01010101-0c0c-40c0-80c0-0c0c0c0c0001": {"at": "2026-10-19T03:00:00.0000000Z", "auto": "never", "title": "Fix the build"}
+          },
+          "noticed": false,
+          "since": null,
+          "streak": {},
+          "told": false,
+          "v": 1
+        },
+        "data": ["auto-continue.json", "auto-continue.lock", "logs", "queue"],
+        "queue": [],
+        "jobs": {},
+        "prompts": {},
+        "jobsLog": ["#1 removed by the console (was queued) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "state: an object with none of its parts",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "state": "{}",
+        "args": {"id": "01010101-0c0c-40c0-80c0-0c0c0c0c0001", "title": "Fix the build", "value": "always"}
+      },
+      "expect": {
+        "answer": {
+          "done": true,
+          "say": [
+            {
+              "kind": "said",
+              "text": "'Fix the build': always auto-continued, even with the switch on ask or off",
+              "tone": "dim"
+            }
+          ],
+          "request": {"id": "01010101-0c0c-40c0-80c0-0c0c0c0c0001", "value": "always", "removed": 0}
+        },
+        "state": {
+          "chats": {
+            "01010101-0c0c-40c0-80c0-0c0c0c0c0001": {"at": "2026-10-19T03:00:00.0000000Z", "auto": "always", "title": "Fix the build"}
+          },
+          "noticed": false,
+          "since": null,
+          "streak": {},
+          "told": false,
+          "v": 1
+        },
+        "data": ["auto-continue.json", "auto-continue.lock"],
+        "queue": [],
+        "jobs": {},
+        "prompts": {},
+        "jobsLog": []
+      }
+    },
+    {
+      "name": "state: a list of two entries is no entry",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "state": "[1,2]",
+        "args": {"id": "01010101-0c0c-40c0-80c0-0c0c0c0c0001", "title": "Fix the build", "value": "always"}
+      },
+      "expect": {
+        "answer": {
+          "done": true,
+          "say": [
+            {
+              "kind": "said",
+              "text": "'Fix the build': always auto-continued, even with the switch on ask or off",
+              "tone": "dim"
+            }
+          ],
+          "request": {"id": "01010101-0c0c-40c0-80c0-0c0c0c0c0001", "value": "always", "removed": 0}
+        },
+        "state": {
+          "chats": {
+            "01010101-0c0c-40c0-80c0-0c0c0c0c0001": {"at": "2026-10-19T03:00:00.0000000Z", "auto": "always", "title": "Fix the build"}
+          },
+          "noticed": false,
+          "since": null,
+          "streak": {},
+          "told": false,
+          "v": 1
+        },
+        "data": ["auto-continue.json", "auto-continue.lock"],
+        "queue": [],
+        "jobs": {},
+        "prompts": {},
+        "jobsLog": []
+      }
+    },
+    {
+      "name": "state: held open, nothing is written and no job is removed",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "state": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{\"01010101-0c0c-40c0-80c0-0c0c0c0c0001\":{\"auto\":\"never\",\"at\":\"earlier\",\"title\":\"Fix the build\"}},\"streak\":{}}",
+        "hold": "auto-continue.json",
+        "queue": [
+          {
+            "name": "20261019-120001-ac01.json",
+            "text": "{\"id\":\"20261019-120001-ac01\",\"seq\":1,\"kind\":\"continue\",\"state\":\"queued\",\"provider\":\"claude\",\"sessionId\":\"01010101-0c0c-40c0-80c0-0c0c0c0c0001\",\"title\":\"Fix the build\",\"createdAt\":\"2026-10-19T01:01:00.0000000Z\",\"promptFile\":\"20261019-120001-ac01.md\",\"rule\":\"auto\",\"home\":null,\"auto\":true,\"cutUuid\":\"u-1\"}"
+          },
+          {"name": "20261019-120001-ac01.md", "text": "Continue from where you left off."}
+        ],
+        "args": {"id": "01010101-0c0c-40c0-80c0-0c0c0c0c0001", "title": "Fix the build", "value": "never"}
+      },
+      "expect": {
+        "answer": {
+          "done": false,
+          "say": [{"kind": "said", "text": "auto-continue: <in use>", "tone": "warn"}],
+          "request": null
+        },
+        "state": {
+          "chats": {
+            "01010101-0c0c-40c0-80c0-0c0c0c0c0001": {"at": "earlier", "auto": "never", "title": "Fix the build"}
+          },
+          "noticed": false,
+          "since": null,
+          "streak": {},
+          "told": false,
+          "v": 1
+        },
+        "data": ["auto-continue.json", "auto-continue.json.tmp", "auto-continue.lock", "queue"],
+        "queue": ["20261019-120001-ac01.json", "20261019-120001-ac01.md"],
+        "jobs": {
+          "20261019-120001-ac01.json": {
+            "auto": true,
+            "createdAt": "2026-10-19T01:01:00.0000000Z",
+            "cutUuid": "u-1",
+            "home": null,
+            "id": "20261019-120001-ac01",
+            "kind": "continue",
+            "promptFile": "20261019-120001-ac01.md",
+            "provider": "claude",
+            "rule": "auto",
+            "seq": 1,
+            "sessionId": "01010101-0c0c-40c0-80c0-0c0c0c0c0001",
+            "state": "queued",
+            "title": "Fix the build"
+          }
+        },
+        "prompts": {"20261019-120001-ac01.md": "Continue from where you left off."},
+        "jobsLog": []
+      }
+    },
+    {
+      "name": "lock: held, nothing is written",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "state": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{\"01010101-0c0c-40c0-80c0-0c0c0c0c0001\":{\"auto\":\"never\",\"at\":\"earlier\",\"title\":\"Fix the build\"}},\"streak\":{}}",
+        "lock": true,
+        "args": {"id": "01010101-0c0c-40c0-80c0-0c0c0c0c0001", "title": "Fix the build", "value": "always"}
+      },
+      "expect": {
+        "answer": {
+          "done": false,
+          "say": [
+            {
+              "kind": "said",
+              "text": "auto-continue: data/auto-continue.lock is held by another process",
+              "tone": "warn"
+            }
+          ],
+          "request": null
+        },
+        "state": {
+          "chats": {
+            "01010101-0c0c-40c0-80c0-0c0c0c0c0001": {"at": "earlier", "auto": "never", "title": "Fix the build"}
+          },
+          "noticed": false,
+          "since": null,
+          "streak": {},
+          "told": false,
+          "v": 1
+        },
+        "data": ["auto-continue.json", "auto-continue.lock"],
+        "queue": [],
+        "jobs": {},
+        "prompts": {},
+        "jobsLog": []
+      }
+    },
+    {
+      "name": "lock: held, never removes no job",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "lock": true,
+        "queue": [
+          {
+            "name": "20261019-120001-ac01.json",
+            "text": "{\"id\":\"20261019-120001-ac01\",\"seq\":1,\"kind\":\"continue\",\"state\":\"queued\",\"provider\":\"claude\",\"sessionId\":\"01010101-0c0c-40c0-80c0-0c0c0c0c0001\",\"title\":\"Fix the build\",\"createdAt\":\"2026-10-19T01:01:00.0000000Z\",\"promptFile\":\"20261019-120001-ac01.md\",\"rule\":\"auto\",\"home\":null,\"auto\":true,\"cutUuid\":\"u-1\"}"
+          },
+          {"name": "20261019-120001-ac01.md", "text": "Continue from where you left off."}
+        ],
+        "args": {"id": "01010101-0c0c-40c0-80c0-0c0c0c0c0001", "title": "Fix the build", "value": "never"}
+      },
+      "expect": {
+        "answer": {
+          "done": false,
+          "say": [
+            {
+              "kind": "said",
+              "text": "auto-continue: data/auto-continue.lock is held by another process",
+              "tone": "warn"
+            }
+          ],
+          "request": null
+        },
+        "state": null,
+        "data": ["auto-continue.lock", "queue"],
+        "queue": ["20261019-120001-ac01.json", "20261019-120001-ac01.md"],
+        "jobs": {
+          "20261019-120001-ac01.json": {
+            "auto": true,
+            "createdAt": "2026-10-19T01:01:00.0000000Z",
+            "cutUuid": "u-1",
+            "home": null,
+            "id": "20261019-120001-ac01",
+            "kind": "continue",
+            "promptFile": "20261019-120001-ac01.md",
+            "provider": "claude",
+            "rule": "auto",
+            "seq": 1,
+            "sessionId": "01010101-0c0c-40c0-80c0-0c0c0c0c0001",
+            "state": "queued",
+            "title": "Fix the build"
+          }
+        },
+        "prompts": {"20261019-120001-ac01.md": "Continue from where you left off."},
+        "jobsLog": []
+      }
+    },
+    {
+      "name": "step: a streak that will not cast",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "state": "{\"v\":1,\"since\":null,\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{\"02020202-0c0c-40c0-80c0-0c0c0c0c0002\":{\"n\":\"many\",\"uuid\":null}}}",
+        "step": true,
+        "args": {"id": "01010101-0c0c-40c0-80c0-0c0c0c0c0001", "title": "Fix the build", "value": "always"}
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "answer": {
+            "done": false,
+            "say": [
+              {
+                "kind": "said",
+                "text": "auto-continue: Cannot convert value \"many\" to type \"System.Int32\". Error: \"Input string was not in a correct format.\"",
+                "tone": "warn"
+              }
+            ],
+            "request": null
+          },
+          "state": {
+            "chats": {},
+            "noticed": false,
+            "since": null,
+            "streak": {"02020202-0c0c-40c0-80c0-0c0c0c0c0002": {"n": "many", "uuid": null}},
+            "told": false,
+            "v": 1
+          },
+          "data": ["auto-continue.json", "auto-continue.lock"],
+          "queue": [],
+          "jobs": {},
+          "prompts": {},
+          "jobsLog": []
+        },
+        "Core": {
+          "answer": {
+            "done": false,
+            "say": [
+              {
+                "kind": "said",
+                "text": "auto-continue: Cannot convert value \"many\" to type \"System.Int32\". Error: \"The input string 'many' was not in a correct format.\"",
+                "tone": "warn"
+              }
+            ],
+            "request": null
+          },
+          "state": {
+            "chats": {},
+            "noticed": false,
+            "since": null,
+            "streak": {"02020202-0c0c-40c0-80c0-0c0c0c0c0002": {"n": "many", "uuid": null}},
+            "told": false,
+            "v": 1
+          },
+          "data": ["auto-continue.json", "auto-continue.lock"],
+          "queue": [],
+          "jobs": {},
+          "prompts": {},
+          "jobsLog": []
+        }
+      }
+    },
+    {
+      "name": "step: a state file read as repaired (a lone surrogate escape)",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "state": "{\"v\":1,\"chats\":{\"02020202-0c0c-40c0-80c0-0c0c0c0c0002\":{\"auto\":\"never\",\"at\":\"earlier\",\"title\":\"x\\ud800\"}},\"streak\":{}}",
+        "step": true,
+        "args": {"id": "01010101-0c0c-40c0-80c0-0c0c0c0c0001", "title": "Fix the build", "value": "always"}
+      },
+      "expect": {
+        "answer": {
+          "done": true,
+          "say": [
+            {
+              "kind": "said",
+              "text": "'Fix the build': always auto-continued, even with the switch on ask or off",
+              "tone": "dim"
+            }
+          ],
+          "request": {"id": "01010101-0c0c-40c0-80c0-0c0c0c0c0001", "value": "always", "removed": 0}
+        },
+        "state": {
+          "chats": {
+            "01010101-0c0c-40c0-80c0-0c0c0c0c0001": {"at": "2026-10-19T03:00:00.0000000Z", "auto": "always", "title": "Fix the build"},
+            "02020202-0c0c-40c0-80c0-0c0c0c0c0002": {"at": "earlier", "auto": "never", "title": "x\ufffd"}
+          },
+          "noticed": false,
+          "since": null,
+          "streak": {},
+          "told": false,
+          "v": 1
+        },
+        "data": ["auto-continue.json", "auto-continue.lock"],
+        "queue": [],
+        "jobs": {},
+        "prompts": {},
+        "jobsLog": []
+      }
+    },
+    {
+      "name": "step: never, the queue is a file where the folder would be",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "queueFile": "not a folder",
+        "step": true,
+        "args": {"id": "01010101-0c0c-40c0-80c0-0c0c0c0c0001", "title": "Fix the build", "value": "never"}
+      },
+      "expect": {
+        "answer": {
+          "done": true,
+          "say": [{"kind": "said", "text": "'Fix the build': never auto-continued", "tone": "dim"}],
+          "request": {"id": "01010101-0c0c-40c0-80c0-0c0c0c0c0001", "value": "never", "removed": 0}
+        },
+        "state": {
+          "chats": {
+            "01010101-0c0c-40c0-80c0-0c0c0c0c0001": {"at": "2026-10-19T03:00:00.0000000Z", "auto": "never", "title": "Fix the build"}
+          },
+          "noticed": false,
+          "since": null,
+          "streak": {},
+          "told": false,
+          "v": 1
+        },
+        "data": ["auto-continue.json", "auto-continue.lock", "queue"],
+        "queue": [],
+        "jobs": {},
+        "prompts": {},
+        "jobsLog": []
+      }
+    },
+    {
+      "name": "native: always, the queue is a file where the folder would be",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "queueFile": "not a folder",
+        "args": {"id": "01010101-0c0c-40c0-80c0-0c0c0c0c0001", "title": "Fix the build", "value": "always"}
+      },
+      "expect": {
+        "answer": {
+          "done": true,
+          "say": [
+            {
+              "kind": "said",
+              "text": "'Fix the build': always auto-continued, even with the switch on ask or off",
+              "tone": "dim"
+            }
+          ],
+          "request": {"id": "01010101-0c0c-40c0-80c0-0c0c0c0c0001", "value": "always", "removed": 0}
+        },
+        "state": {
+          "chats": {
+            "01010101-0c0c-40c0-80c0-0c0c0c0c0001": {"at": "2026-10-19T03:00:00.0000000Z", "auto": "always", "title": "Fix the build"}
+          },
+          "noticed": false,
+          "since": null,
+          "streak": {},
+          "told": false,
+          "v": 1
+        },
+        "data": ["auto-continue.json", "auto-continue.lock", "queue"],
+        "queue": [],
+        "jobs": {},
+        "prompts": {},
+        "jobsLog": []
+      }
+    }
+  ]
+}

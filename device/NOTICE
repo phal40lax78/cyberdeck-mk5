@@ -1,0 +1,73 @@
+chatq desk device firmware (device/): third-party material
+
+Versions and licences below were read from each library's own source or
+licence file, at the version the build uses. "not read" means nobody has
+opened that licence yet; M0 is not done until that line is filled in.
+(The pioarduino platform and ESP-IDF licence files are not among the
+downloaded material; read them from the installed platform at the first
+build.)
+
+Copied into the repo with their licence files. No file is edited; files the
+build never compiles were removed to keep the repo small (2026-12-22):
+GFX's seven CJK u8g2 font headers in src/font/ (used only with U8g2lib), and
+SensorLib's src/BoschFirmware.h and src/bosch/firmware/ (BHI260 sensor
+firmware blobs):
+(from the vendor's example set, Waveshare ESP32-S3-Touch-AMOLED-1.75C):
+
+  GFX Library for Arduino   1.6.4   lib/GFX_Library_for_Arduino
+      licence: BSD, "Copyright (c) 2012 Adafruit Industries" (license.txt)
+  SensorLib                 0.3.3   lib/SensorLib
+      licence: MIT, "Copyright (c) 2022 lewis he" (LICENSE)
+  XPowersLib                0.2.6   lib/XPowersLib
+      licence: MIT, "Copyright (c) 2022 lewis he" (LICENSE)
+
+Fonts, compiled into the firmware (src/ui/fonts/*.c, made with lv_font_conv
+from native/overlay/fonts/, a subset of the characters), with the licence
+file beside them:
+
+  Rajdhani                  Medium, SemiBold, Bold  src/ui/fonts
+      licence: SIL Open Font License 1.1, "Copyright (c) 2014, Indian Type
+      Foundry" (Rajdhani-OFL.txt)
+  Barlow Semi Condensed     Medium                  src/ui/fonts
+      (from its own file there, not native/overlay/fonts/)
+      licence: SIL Open Font License 1.1, "Copyright 2017 The Barlow
+      Project Authors (https://github.com/jpt/barlow)" (Barlow-OFL.txt)
+  IBM Plex Sans KR          Medium                  src/ui/fonts/font_ko*.c
+      (from https://github.com/google/fonts, ofl/ibmplexsanskr; the .ttf is
+      not in the repo)
+      licence: SIL Open Font License 1.1, "Copyright (c) 2017 IBM Corp. with
+      Reserved Font Name "Plex"" (IBMPlexSansKR-OFL.txt)
+
+Fetched by PlatformIO at build time (platformio.ini, lib_deps), by tag:
+
+  LVGL                      9.6.1   tag v9.6.1
+      licence: MIT, "Copyright 2025 LVGL Kft" (LICENCE.txt)
+  JPEGDEC                   1.8.5   tag 1.8.5 (its library.json still says 1.2.7)
+      licence: Apache-2.0, "Copyright 2020 BitBank Software" (LICENSE)
+      changed at build time: src/jpeg.inl, by tools/fix_jpegdec.py
+  NimBLE-Arduino            2.6.1   tag 2.6.1
+      licence: Apache-2.0 (LICENSE); its NOTICE names "Copyright 2020-2026
+      Ryan Powell and contributors"
+  ArduinoJson               7.4.3   tag v7.4.3 (listed for M0 to prove it
+                                    fetches; M0's code does not call it)
+      licence: MIT, "Copyright 2014-2026 Benoit Blanchon" (LICENSE.txt)
+
+Toolchain, not copied into the repo:
+
+  pioarduino platform       55.03.311
+      licence: not read
+  Arduino-ESP32 core        3.3.11 (comes with the platform; includes
+                                    LittleFS, ESPmDNS, Wire and the rest)
+      licence: LGPL-2.1 (LICENSE.md)
+  ESP-IDF                   5.5.5 (inside the core's prebuilt libraries)
+      licence: not read
+
+Vendor example code that M0 read but did not copy:
+
+  Waveshare ESP32-S3-Touch-AMOLED-1.75C examples: repo root Apache-2.0
+  (from its LICENSE). The ES7210 driver source in its examples
+  (06_ES7210/es7210.cpp, .h) carries the "ESPRESSIF MIT License" header,
+  "Copyright (c) 2021 ESPRESSIF SYSTEMS (SHANGHAI) CO., LTD"; the ES8311
+  driver (07_ES8311/es8311.c, .h) is SPDX Apache-2.0, "Copyright
+  2015-2022 Espressif Systems (Shanghai) CO LTD". Neither is used until
+  the audio milestone.

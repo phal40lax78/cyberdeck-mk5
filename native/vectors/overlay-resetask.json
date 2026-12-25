@@ -1,0 +1,3009 @@
+{
+  "about": "The reset ask: Get-ChatqResetAsk over scripted cut-offs, held chats, answered keys and jobs, and the header.ask the overlay cycle makes of it; the deadline the shadow shows; times are UTC, the zone Korea Standard Time unless a case says",
+  "cases": [
+    {
+      "name": "ask one limit chat, its reset an hour behind",
+      "input": {
+        "kind": "ask",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-20T03:00:00Z",
+        "cuts": [
+          {
+            "id": "sid1",
+            "title": "a chat",
+            "why": "limit",
+            "at": "2026-10-20T01:00:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "u1",
+            "cause": ""
+          }
+        ],
+        "held": [],
+        "asked": [],
+        "jobs": [],
+        "limited": false,
+        "restartOnly": false
+      },
+      "expect": {
+        "count": 1,
+        "resetsAt": 1792461600000,
+        "keys": ["sid1_u1"],
+        "restart": 0,
+        "cause": "",
+        "titles": ["a chat"],
+        "left": []
+      }
+    },
+    {
+      "name": "ask the reset exactly five minutes behind",
+      "input": {
+        "kind": "ask",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-20T03:00:00Z",
+        "cuts": [
+          {
+            "id": "sid1",
+            "title": "a chat",
+            "why": "limit",
+            "at": "2026-10-20T01:00:00Z",
+            "resetsAt": "2026-10-20T02:55:00Z",
+            "limitUuid": "u1",
+            "cause": ""
+          }
+        ],
+        "held": [],
+        "asked": [],
+        "jobs": [],
+        "limited": false,
+        "restartOnly": false
+      },
+      "expect": {
+        "count": 1,
+        "resetsAt": 1792464900000,
+        "keys": ["sid1_u1"],
+        "restart": 0,
+        "cause": "",
+        "titles": ["a chat"],
+        "left": []
+      }
+    },
+    {
+      "name": "ask the reset a second short of five minutes",
+      "input": {
+        "kind": "ask",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-20T03:00:00Z",
+        "cuts": [
+          {
+            "id": "sid1",
+            "title": "a chat",
+            "why": "limit",
+            "at": "2026-10-20T01:00:00Z",
+            "resetsAt": "2026-10-20T02:55:01Z",
+            "limitUuid": "u1",
+            "cause": ""
+          }
+        ],
+        "held": [],
+        "asked": [],
+        "jobs": [],
+        "limited": false,
+        "restartOnly": false
+      },
+      "expect": null
+    },
+    {
+      "name": "ask the reset ahead",
+      "input": {
+        "kind": "ask",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-20T03:00:00Z",
+        "cuts": [
+          {
+            "id": "sid1",
+            "title": "a chat",
+            "why": "limit",
+            "at": "2026-10-20T01:00:00Z",
+            "resetsAt": "2026-10-20T04:00:00Z",
+            "limitUuid": "u1",
+            "cause": ""
+          }
+        ],
+        "held": [],
+        "asked": [],
+        "jobs": [],
+        "limited": false,
+        "restartOnly": false
+      },
+      "expect": null
+    },
+    {
+      "name": "ask the reset exactly twelve hours behind",
+      "input": {
+        "kind": "ask",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-20T03:00:00Z",
+        "cuts": [
+          {
+            "id": "sid1",
+            "title": "a chat",
+            "why": "limit",
+            "at": "2026-10-19T14:00:00Z",
+            "resetsAt": "2026-10-19T15:00:00Z",
+            "limitUuid": "u1",
+            "cause": ""
+          }
+        ],
+        "held": [],
+        "asked": [],
+        "jobs": [],
+        "limited": false,
+        "restartOnly": false
+      },
+      "expect": null
+    },
+    {
+      "name": "ask the reset a second inside twelve hours",
+      "input": {
+        "kind": "ask",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-20T03:00:00Z",
+        "cuts": [
+          {
+            "id": "sid1",
+            "title": "a chat",
+            "why": "limit",
+            "at": "2026-10-19T14:00:00Z",
+            "resetsAt": "2026-10-19T15:00:01Z",
+            "limitUuid": "u1",
+            "cause": ""
+          }
+        ],
+        "held": [],
+        "asked": [],
+        "jobs": [],
+        "limited": false,
+        "restartOnly": false
+      },
+      "expect": {
+        "count": 1,
+        "resetsAt": 1792422001000,
+        "keys": ["sid1_u1"],
+        "restart": 0,
+        "cause": "",
+        "titles": ["a chat"],
+        "left": []
+      }
+    },
+    {
+      "name": "ask the reset a day behind",
+      "input": {
+        "kind": "ask",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-20T03:00:00Z",
+        "cuts": [
+          {
+            "id": "sid1",
+            "title": "a chat",
+            "why": "limit",
+            "at": "2026-10-18T14:00:00Z",
+            "resetsAt": "2026-10-18T15:00:00Z",
+            "limitUuid": "u1",
+            "cause": ""
+          }
+        ],
+        "held": [],
+        "asked": [],
+        "jobs": [],
+        "limited": false,
+        "restartOnly": false
+      },
+      "expect": null
+    },
+    {
+      "name": "ask a limit with no reset",
+      "input": {
+        "kind": "ask",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-20T03:00:00Z",
+        "cuts": [
+          {
+            "id": "sid1",
+            "title": "a chat",
+            "why": "limit",
+            "at": "2026-10-20T01:00:00Z",
+            "resetsAt": null,
+            "limitUuid": "u1",
+            "cause": ""
+          }
+        ],
+        "held": [],
+        "asked": [],
+        "jobs": [],
+        "limited": false,
+        "restartOnly": false
+      },
+      "expect": null
+    },
+    {
+      "name": "ask a limit with no cut-off time but a reset",
+      "input": {
+        "kind": "ask",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-20T03:00:00Z",
+        "cuts": [
+          {
+            "id": "sid1",
+            "title": "a chat",
+            "why": "limit",
+            "at": null,
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "u1",
+            "cause": ""
+          }
+        ],
+        "held": [],
+        "asked": [],
+        "jobs": [],
+        "limited": false,
+        "restartOnly": false
+      },
+      "expect": {
+        "count": 1,
+        "resetsAt": 1792461600000,
+        "keys": ["sid1_u1"],
+        "restart": 0,
+        "cause": "",
+        "titles": ["a chat"],
+        "left": []
+      }
+    },
+    {
+      "name": "ask a limit with no cut-off time, no uuid",
+      "input": {
+        "kind": "ask",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-20T03:00:00Z",
+        "cuts": [
+          {
+            "id": "sid1",
+            "title": "a chat",
+            "why": "limit",
+            "at": null,
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "",
+            "cause": ""
+          }
+        ],
+        "held": [],
+        "asked": [],
+        "jobs": [],
+        "limited": false,
+        "restartOnly": false
+      },
+      "expect": null
+    },
+    {
+      "name": "ask a limit, no uuid: the time names it",
+      "input": {
+        "kind": "ask",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-20T03:00:00Z",
+        "cuts": [
+          {
+            "id": "sid1",
+            "title": "a chat",
+            "why": "limit",
+            "at": "2026-10-20T01:00:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "",
+            "cause": ""
+          }
+        ],
+        "held": [],
+        "asked": [],
+        "jobs": [],
+        "limited": false,
+        "restartOnly": false
+      },
+      "expect": {
+        "count": 1,
+        "resetsAt": 1792461600000,
+        "keys": ["sid1_639280548000000000"],
+        "restart": 0,
+        "cause": "",
+        "titles": ["a chat"],
+        "left": []
+      }
+    },
+    {
+      "name": "ask a limit, why in capitals",
+      "input": {
+        "kind": "ask",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-20T03:00:00Z",
+        "cuts": [
+          {
+            "id": "sid1",
+            "title": "t",
+            "why": "LIMIT",
+            "at": "2026-10-20T01:00:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "u1",
+            "cause": ""
+          }
+        ],
+        "held": [],
+        "asked": [],
+        "jobs": [],
+        "limited": false,
+        "restartOnly": false
+      },
+      "expect": {
+        "count": 1,
+        "resetsAt": 1792461600000,
+        "keys": ["sid1_u1"],
+        "restart": 0,
+        "cause": "",
+        "titles": ["t"],
+        "left": []
+      }
+    },
+    {
+      "name": "ask a 529 is no limit",
+      "input": {
+        "kind": "ask",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-20T03:00:00Z",
+        "cuts": [
+          {
+            "id": "sid1",
+            "title": "t",
+            "why": "overloaded",
+            "at": "2026-10-20T01:00:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "u1",
+            "cause": ""
+          }
+        ],
+        "held": [],
+        "asked": [],
+        "jobs": [],
+        "limited": false,
+        "restartOnly": false
+      },
+      "expect": null
+    },
+    {
+      "name": "ask no id",
+      "input": {
+        "kind": "ask",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-20T03:00:00Z",
+        "cuts": [
+          {
+            "id": "",
+            "title": "a chat",
+            "why": "limit",
+            "at": "2026-10-20T01:00:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "u1",
+            "cause": ""
+          }
+        ],
+        "held": [],
+        "asked": [],
+        "jobs": [],
+        "limited": false,
+        "restartOnly": false
+      },
+      "expect": null
+    },
+    {
+      "name": "ask no cut-offs",
+      "input": {
+        "kind": "ask",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-20T03:00:00Z",
+        "cuts": [],
+        "held": [],
+        "asked": [],
+        "jobs": [],
+        "limited": false,
+        "restartOnly": false
+      },
+      "expect": null
+    },
+    {
+      "name": "ask a null among the cut-offs",
+      "input": {
+        "kind": "ask",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-20T03:00:00Z",
+        "cuts": [
+          null,
+          {
+            "id": "sid1",
+            "title": "a chat",
+            "why": "limit",
+            "at": "2026-10-20T01:00:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "u1",
+            "cause": ""
+          }
+        ],
+        "held": [],
+        "asked": [],
+        "jobs": [],
+        "limited": false,
+        "restartOnly": false
+      },
+      "expect": {
+        "count": 1,
+        "resetsAt": 1792461600000,
+        "keys": ["sid1_u1"],
+        "restart": 0,
+        "cause": "",
+        "titles": ["a chat"],
+        "left": []
+      }
+    },
+    {
+      "name": "ask two limits, the later cut-off first",
+      "input": {
+        "kind": "ask",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-20T03:00:00Z",
+        "cuts": [
+          {
+            "id": "sidA",
+            "title": "old one",
+            "why": "limit",
+            "at": "2026-10-20T00:30:00Z",
+            "resetsAt": "2026-10-20T01:30:00Z",
+            "limitUuid": "uA",
+            "cause": ""
+          },
+          {
+            "id": "sidB",
+            "title": "new one",
+            "why": "limit",
+            "at": "2026-10-20T01:00:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "uB",
+            "cause": ""
+          }
+        ],
+        "held": [],
+        "asked": [],
+        "jobs": [],
+        "limited": false,
+        "restartOnly": false
+      },
+      "expect": {
+        "count": 2,
+        "resetsAt": 1792461600000,
+        "keys": ["sidB_uB", "sidA_uA"],
+        "restart": 0,
+        "cause": "",
+        "titles": ["new one", "old one"],
+        "left": []
+      }
+    },
+    {
+      "name": "ask two limits, the later reset is the ask's",
+      "input": {
+        "kind": "ask",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-20T03:00:00Z",
+        "cuts": [
+          {
+            "id": "sidA",
+            "title": "a chat",
+            "why": "limit",
+            "at": "2026-10-20T01:30:00Z",
+            "resetsAt": "2026-10-20T01:40:00Z",
+            "limitUuid": "uA",
+            "cause": ""
+          },
+          {
+            "id": "sidB",
+            "title": "a chat",
+            "why": "limit",
+            "at": "2026-10-20T01:00:00Z",
+            "resetsAt": "2026-10-20T02:20:00Z",
+            "limitUuid": "uB",
+            "cause": ""
+          }
+        ],
+        "held": [],
+        "asked": [],
+        "jobs": [],
+        "limited": false,
+        "restartOnly": false
+      },
+      "expect": {
+        "count": 2,
+        "resetsAt": 1792462800000,
+        "keys": ["sidA_uA", "sidB_uB"],
+        "restart": 0,
+        "cause": "",
+        "titles": ["a chat", "a chat"],
+        "left": []
+      }
+    },
+    {
+      "name": "ask two limits, one reset not yet",
+      "input": {
+        "kind": "ask",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-20T03:00:00Z",
+        "cuts": [
+          {
+            "id": "sidA",
+            "title": "a chat",
+            "why": "limit",
+            "at": "2026-10-20T01:30:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "uA",
+            "cause": ""
+          },
+          {
+            "id": "sidB",
+            "title": "a chat",
+            "why": "limit",
+            "at": "2026-10-20T01:00:00Z",
+            "resetsAt": "2026-10-20T04:00:00Z",
+            "limitUuid": "uB",
+            "cause": ""
+          }
+        ],
+        "held": [],
+        "asked": [],
+        "jobs": [],
+        "limited": false,
+        "restartOnly": false
+      },
+      "expect": {
+        "count": 1,
+        "resetsAt": 1792461600000,
+        "keys": ["sidA_uA"],
+        "restart": 0,
+        "cause": "",
+        "titles": ["a chat"],
+        "left": []
+      }
+    },
+    {
+      "name": "ask two limits cut off at the same time",
+      "input": {
+        "kind": "ask",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-20T03:00:00Z",
+        "cuts": [
+          {
+            "id": "sidA",
+            "title": "a chat",
+            "why": "limit",
+            "at": "2026-10-20T01:00:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "uA",
+            "cause": ""
+          },
+          {
+            "id": "sidB",
+            "title": "a chat",
+            "why": "limit",
+            "at": "2026-10-20T01:00:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "uB",
+            "cause": ""
+          }
+        ],
+        "held": [],
+        "asked": [],
+        "jobs": [],
+        "limited": false,
+        "restartOnly": false
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "count": 2,
+          "resetsAt": 1792461600000,
+          "keys": ["sidB_uB", "sidA_uA"],
+          "restart": 0,
+          "cause": "",
+          "titles": ["a chat", "a chat"],
+          "left": []
+        },
+        "Core": {
+          "count": 2,
+          "resetsAt": 1792461600000,
+          "keys": ["sidA_uA", "sidB_uB"],
+          "restart": 0,
+          "cause": "",
+          "titles": ["a chat", "a chat"],
+          "left": []
+        }
+      }
+    },
+    {
+      "name": "ask three limits cut off at the same time, in the order given",
+      "input": {
+        "kind": "ask",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-20T03:00:00Z",
+        "cuts": [
+          {
+            "id": "sidC",
+            "title": "a chat",
+            "why": "limit",
+            "at": "2026-10-20T01:00:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "uC",
+            "cause": ""
+          },
+          {
+            "id": "sidA",
+            "title": "a chat",
+            "why": "limit",
+            "at": "2026-10-20T01:00:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "uA",
+            "cause": ""
+          },
+          {
+            "id": "sidB",
+            "title": "a chat",
+            "why": "limit",
+            "at": "2026-10-20T01:00:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "uB",
+            "cause": ""
+          }
+        ],
+        "held": [],
+        "asked": [],
+        "jobs": [],
+        "limited": false,
+        "restartOnly": false
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "count": 3,
+          "resetsAt": 1792461600000,
+          "keys": ["sidB_uB", "sidA_uA", "sidC_uC"],
+          "restart": 0,
+          "cause": "",
+          "titles": ["a chat", "a chat", "a chat"],
+          "left": []
+        },
+        "Core": {
+          "count": 3,
+          "resetsAt": 1792461600000,
+          "keys": ["sidC_uC", "sidA_uA", "sidB_uB"],
+          "restart": 0,
+          "cause": "",
+          "titles": ["a chat", "a chat", "a chat"],
+          "left": []
+        }
+      }
+    },
+    {
+      "name": "ask a limit with no cut-off time sorts last",
+      "input": {
+        "kind": "ask",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-20T03:00:00Z",
+        "cuts": [
+          {
+            "id": "sidA",
+            "title": "a chat",
+            "why": "limit",
+            "at": null,
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "uA",
+            "cause": ""
+          },
+          {
+            "id": "sidB",
+            "title": "a chat",
+            "why": "limit",
+            "at": "2026-10-20T01:00:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "uB",
+            "cause": ""
+          }
+        ],
+        "held": [],
+        "asked": [],
+        "jobs": [],
+        "limited": false,
+        "restartOnly": false
+      },
+      "expect": {
+        "count": 2,
+        "resetsAt": 1792461600000,
+        "keys": ["sidB_uB", "sidA_uA"],
+        "restart": 0,
+        "cause": "",
+        "titles": ["a chat", "a chat"],
+        "left": []
+      }
+    },
+    {
+      "name": "ask twenty limit chats, four cut-off times",
+      "input": {
+        "kind": "ask",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-20T03:00:00Z",
+        "cuts": [
+          {
+            "id": "sid01",
+            "title": "chat 1",
+            "why": "limit",
+            "at": "2026-10-20T01:01:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "u01",
+            "cause": ""
+          },
+          {
+            "id": "sid02",
+            "title": "chat 2",
+            "why": "limit",
+            "at": "2026-10-20T01:02:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "u02",
+            "cause": ""
+          },
+          {
+            "id": "sid03",
+            "title": "chat 3",
+            "why": "limit",
+            "at": "2026-10-20T01:03:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "u03",
+            "cause": ""
+          },
+          {
+            "id": "sid04",
+            "title": "chat 4",
+            "why": "limit",
+            "at": "2026-10-20T01:00:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "u04",
+            "cause": ""
+          },
+          {
+            "id": "sid05",
+            "title": "chat 5",
+            "why": "limit",
+            "at": "2026-10-20T01:01:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "u05",
+            "cause": ""
+          },
+          {
+            "id": "sid06",
+            "title": "chat 6",
+            "why": "limit",
+            "at": "2026-10-20T01:02:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "u06",
+            "cause": ""
+          },
+          {
+            "id": "sid07",
+            "title": "chat 7",
+            "why": "limit",
+            "at": "2026-10-20T01:03:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "u07",
+            "cause": ""
+          },
+          {
+            "id": "sid08",
+            "title": "chat 8",
+            "why": "limit",
+            "at": "2026-10-20T01:00:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "u08",
+            "cause": ""
+          },
+          {
+            "id": "sid09",
+            "title": "chat 9",
+            "why": "limit",
+            "at": "2026-10-20T01:01:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "u09",
+            "cause": ""
+          },
+          {
+            "id": "sid10",
+            "title": "chat 10",
+            "why": "limit",
+            "at": "2026-10-20T01:02:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "u10",
+            "cause": ""
+          },
+          {
+            "id": "sid11",
+            "title": "chat 11",
+            "why": "limit",
+            "at": "2026-10-20T01:03:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "u11",
+            "cause": ""
+          },
+          {
+            "id": "sid12",
+            "title": "chat 12",
+            "why": "limit",
+            "at": "2026-10-20T01:00:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "u12",
+            "cause": ""
+          },
+          {
+            "id": "sid13",
+            "title": "chat 13",
+            "why": "limit",
+            "at": "2026-10-20T01:01:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "u13",
+            "cause": ""
+          },
+          {
+            "id": "sid14",
+            "title": "chat 14",
+            "why": "limit",
+            "at": "2026-10-20T01:02:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "u14",
+            "cause": ""
+          },
+          {
+            "id": "sid15",
+            "title": "chat 15",
+            "why": "limit",
+            "at": "2026-10-20T01:03:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "u15",
+            "cause": ""
+          },
+          {
+            "id": "sid16",
+            "title": "chat 16",
+            "why": "limit",
+            "at": "2026-10-20T01:00:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "u16",
+            "cause": ""
+          },
+          {
+            "id": "sid17",
+            "title": "chat 17",
+            "why": "limit",
+            "at": "2026-10-20T01:01:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "u17",
+            "cause": ""
+          },
+          {
+            "id": "sid18",
+            "title": "chat 18",
+            "why": "limit",
+            "at": "2026-10-20T01:02:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "u18",
+            "cause": ""
+          },
+          {
+            "id": "sid19",
+            "title": "chat 19",
+            "why": "limit",
+            "at": "2026-10-20T01:03:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "u19",
+            "cause": ""
+          },
+          {
+            "id": "sid20",
+            "title": "chat 20",
+            "why": "limit",
+            "at": "2026-10-20T01:00:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "u20",
+            "cause": ""
+          }
+        ],
+        "held": [],
+        "asked": [],
+        "jobs": [],
+        "limited": false,
+        "restartOnly": false
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "count": 20,
+          "resetsAt": 1792461600000,
+          "keys": [
+            "sid19_u19",
+            "sid15_u15",
+            "sid07_u07",
+            "sid11_u11",
+            "sid03_u03",
+            "sid14_u14",
+            "sid02_u02",
+            "sid10_u10",
+            "sid18_u18",
+            "sid06_u06",
+            "sid13_u13",
+            "sid17_u17",
+            "sid05_u05",
+            "sid01_u01",
+            "sid09_u09",
+            "sid20_u20",
+            "sid04_u04",
+            "sid12_u12",
+            "sid16_u16",
+            "sid08_u08"
+          ],
+          "restart": 0,
+          "cause": "",
+          "titles": ["chat 19", "chat 15", "chat 7", "chat 11", "chat 3"],
+          "left": []
+        },
+        "Core": {
+          "count": 20,
+          "resetsAt": 1792461600000,
+          "keys": [
+            "sid03_u03",
+            "sid07_u07",
+            "sid15_u15",
+            "sid19_u19",
+            "sid11_u11",
+            "sid10_u10",
+            "sid02_u02",
+            "sid18_u18",
+            "sid06_u06",
+            "sid14_u14",
+            "sid17_u17",
+            "sid13_u13",
+            "sid01_u01",
+            "sid09_u09",
+            "sid05_u05",
+            "sid08_u08",
+            "sid16_u16",
+            "sid04_u04",
+            "sid12_u12",
+            "sid20_u20"
+          ],
+          "restart": 0,
+          "cause": "",
+          "titles": ["chat 3", "chat 7", "chat 15", "chat 19", "chat 11"],
+          "left": []
+        }
+      }
+    },
+    {
+      "name": "ask twenty limit chats cut off at once",
+      "input": {
+        "kind": "ask",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-20T03:00:00Z",
+        "cuts": [
+          {
+            "id": "sid01",
+            "title": "chat 1",
+            "why": "limit",
+            "at": "2026-10-20T01:00:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "u01",
+            "cause": ""
+          },
+          {
+            "id": "sid02",
+            "title": "chat 2",
+            "why": "limit",
+            "at": "2026-10-20T01:00:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "u02",
+            "cause": ""
+          },
+          {
+            "id": "sid03",
+            "title": "chat 3",
+            "why": "limit",
+            "at": "2026-10-20T01:00:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "u03",
+            "cause": ""
+          },
+          {
+            "id": "sid04",
+            "title": "chat 4",
+            "why": "limit",
+            "at": "2026-10-20T01:00:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "u04",
+            "cause": ""
+          },
+          {
+            "id": "sid05",
+            "title": "chat 5",
+            "why": "limit",
+            "at": "2026-10-20T01:00:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "u05",
+            "cause": ""
+          },
+          {
+            "id": "sid06",
+            "title": "chat 6",
+            "why": "limit",
+            "at": "2026-10-20T01:00:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "u06",
+            "cause": ""
+          },
+          {
+            "id": "sid07",
+            "title": "chat 7",
+            "why": "limit",
+            "at": "2026-10-20T01:00:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "u07",
+            "cause": ""
+          },
+          {
+            "id": "sid08",
+            "title": "chat 8",
+            "why": "limit",
+            "at": "2026-10-20T01:00:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "u08",
+            "cause": ""
+          },
+          {
+            "id": "sid09",
+            "title": "chat 9",
+            "why": "limit",
+            "at": "2026-10-20T01:00:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "u09",
+            "cause": ""
+          },
+          {
+            "id": "sid10",
+            "title": "chat 10",
+            "why": "limit",
+            "at": "2026-10-20T01:00:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "u10",
+            "cause": ""
+          },
+          {
+            "id": "sid11",
+            "title": "chat 11",
+            "why": "limit",
+            "at": "2026-10-20T01:00:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "u11",
+            "cause": ""
+          },
+          {
+            "id": "sid12",
+            "title": "chat 12",
+            "why": "limit",
+            "at": "2026-10-20T01:00:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "u12",
+            "cause": ""
+          },
+          {
+            "id": "sid13",
+            "title": "chat 13",
+            "why": "limit",
+            "at": "2026-10-20T01:00:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "u13",
+            "cause": ""
+          },
+          {
+            "id": "sid14",
+            "title": "chat 14",
+            "why": "limit",
+            "at": "2026-10-20T01:00:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "u14",
+            "cause": ""
+          },
+          {
+            "id": "sid15",
+            "title": "chat 15",
+            "why": "limit",
+            "at": "2026-10-20T01:00:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "u15",
+            "cause": ""
+          },
+          {
+            "id": "sid16",
+            "title": "chat 16",
+            "why": "limit",
+            "at": "2026-10-20T01:00:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "u16",
+            "cause": ""
+          },
+          {
+            "id": "sid17",
+            "title": "chat 17",
+            "why": "limit",
+            "at": "2026-10-20T01:00:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "u17",
+            "cause": ""
+          },
+          {
+            "id": "sid18",
+            "title": "chat 18",
+            "why": "limit",
+            "at": "2026-10-20T01:00:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "u18",
+            "cause": ""
+          },
+          {
+            "id": "sid19",
+            "title": "chat 19",
+            "why": "limit",
+            "at": "2026-10-20T01:00:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "u19",
+            "cause": ""
+          },
+          {
+            "id": "sid20",
+            "title": "chat 20",
+            "why": "limit",
+            "at": "2026-10-20T01:00:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "u20",
+            "cause": ""
+          }
+        ],
+        "held": [],
+        "asked": [],
+        "jobs": [],
+        "limited": false,
+        "restartOnly": false
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "count": 20,
+          "resetsAt": 1792461600000,
+          "keys": [
+            "sid14_u14",
+            "sid15_u15",
+            "sid13_u13",
+            "sid11_u11",
+            "sid12_u12",
+            "sid19_u19",
+            "sid20_u20",
+            "sid18_u18",
+            "sid16_u16",
+            "sid17_u17",
+            "sid04_u04",
+            "sid05_u05",
+            "sid03_u03",
+            "sid01_u01",
+            "sid02_u02",
+            "sid09_u09",
+            "sid10_u10",
+            "sid08_u08",
+            "sid06_u06",
+            "sid07_u07"
+          ],
+          "restart": 0,
+          "cause": "",
+          "titles": ["chat 14", "chat 15", "chat 13", "chat 11", "chat 12"],
+          "left": []
+        },
+        "Core": {
+          "count": 20,
+          "resetsAt": 1792461600000,
+          "keys": [
+            "sid01_u01",
+            "sid18_u18",
+            "sid17_u17",
+            "sid16_u16",
+            "sid15_u15",
+            "sid14_u14",
+            "sid13_u13",
+            "sid12_u12",
+            "sid11_u11",
+            "sid10_u10",
+            "sid09_u09",
+            "sid08_u08",
+            "sid07_u07",
+            "sid06_u06",
+            "sid05_u05",
+            "sid04_u04",
+            "sid03_u03",
+            "sid02_u02",
+            "sid19_u19",
+            "sid20_u20"
+          ],
+          "restart": 0,
+          "cause": "",
+          "titles": ["chat 1", "chat 18", "chat 17", "chat 16", "chat 15"],
+          "left": []
+        }
+      }
+    },
+    {
+      "name": "ask seven chats: five titles",
+      "input": {
+        "kind": "ask",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-20T03:00:00Z",
+        "cuts": [
+          {
+            "id": "sid1",
+            "title": "chat 1",
+            "why": "limit",
+            "at": "2026-10-20T01:07:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "u1",
+            "cause": ""
+          },
+          {
+            "id": "sid2",
+            "title": "chat 2",
+            "why": "limit",
+            "at": "2026-10-20T01:06:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "u2",
+            "cause": ""
+          },
+          {
+            "id": "sid3",
+            "title": "chat 3",
+            "why": "limit",
+            "at": "2026-10-20T01:05:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "u3",
+            "cause": ""
+          },
+          {
+            "id": "sid4",
+            "title": "chat 4",
+            "why": "limit",
+            "at": "2026-10-20T01:04:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "u4",
+            "cause": ""
+          },
+          {
+            "id": "sid5",
+            "title": "chat 5",
+            "why": "limit",
+            "at": "2026-10-20T01:03:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "u5",
+            "cause": ""
+          },
+          {
+            "id": "sid6",
+            "title": "chat 6",
+            "why": "limit",
+            "at": "2026-10-20T01:02:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "u6",
+            "cause": ""
+          },
+          {
+            "id": "sid7",
+            "title": "chat 7",
+            "why": "limit",
+            "at": "2026-10-20T01:01:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "u7",
+            "cause": ""
+          }
+        ],
+        "held": [],
+        "asked": [],
+        "jobs": [],
+        "limited": false,
+        "restartOnly": false
+      },
+      "expect": {
+        "count": 7,
+        "resetsAt": 1792461600000,
+        "keys": ["sid1_u1", "sid2_u2", "sid3_u3", "sid4_u4", "sid5_u5", "sid6_u6", "sid7_u7"],
+        "restart": 0,
+        "cause": "",
+        "titles": ["chat 1", "chat 2", "chat 3", "chat 4", "chat 5"],
+        "left": []
+      }
+    },
+    {
+      "name": "ask a restart alone",
+      "input": {
+        "kind": "ask",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-20T03:00:00Z",
+        "cuts": [
+          {
+            "id": "sid2",
+            "title": "a restarted chat",
+            "why": "restart",
+            "at": "2026-10-20T02:30:00Z",
+            "resetsAt": null,
+            "limitUuid": "r2",
+            "cause": "oom"
+          }
+        ],
+        "held": [],
+        "asked": [],
+        "jobs": [],
+        "limited": false,
+        "restartOnly": false
+      },
+      "expect": {
+        "count": 1,
+        "resetsAt": null,
+        "keys": ["sid2_r2"],
+        "restart": 1,
+        "cause": "oom",
+        "titles": ["a restarted chat"],
+        "left": []
+      }
+    },
+    {
+      "name": "ask a restart is no reset: resetsAt null",
+      "input": {
+        "kind": "ask",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-20T03:00:00Z",
+        "cuts": [
+          {
+            "id": "sid2",
+            "title": "a restarted chat",
+            "why": "restart",
+            "at": "2026-10-20T02:59:00Z",
+            "resetsAt": null,
+            "limitUuid": "r2",
+            "cause": "crash"
+          }
+        ],
+        "held": [],
+        "asked": [],
+        "jobs": [],
+        "limited": false,
+        "restartOnly": false
+      },
+      "expect": {
+        "count": 1,
+        "resetsAt": null,
+        "keys": ["sid2_r2"],
+        "restart": 1,
+        "cause": "crash",
+        "titles": ["a restarted chat"],
+        "left": []
+      }
+    },
+    {
+      "name": "ask a restart just inside twelve hours",
+      "input": {
+        "kind": "ask",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-20T03:00:00Z",
+        "cuts": [
+          {
+            "id": "sid2",
+            "title": "a restarted chat",
+            "why": "restart",
+            "at": "2026-10-19T15:00:01Z",
+            "resetsAt": null,
+            "limitUuid": "r2",
+            "cause": "oom"
+          }
+        ],
+        "held": [],
+        "asked": [],
+        "jobs": [],
+        "limited": false,
+        "restartOnly": false
+      },
+      "expect": {
+        "count": 1,
+        "resetsAt": null,
+        "keys": ["sid2_r2"],
+        "restart": 1,
+        "cause": "oom",
+        "titles": ["a restarted chat"],
+        "left": []
+      }
+    },
+    {
+      "name": "ask a restart exactly twelve hours old",
+      "input": {
+        "kind": "ask",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-20T03:00:00Z",
+        "cuts": [
+          {
+            "id": "sid2",
+            "title": "a restarted chat",
+            "why": "restart",
+            "at": "2026-10-19T15:00:00Z",
+            "resetsAt": null,
+            "limitUuid": "r2",
+            "cause": "oom"
+          }
+        ],
+        "held": [],
+        "asked": [],
+        "jobs": [],
+        "limited": false,
+        "restartOnly": false
+      },
+      "expect": null
+    },
+    {
+      "name": "ask a restart older than twelve hours",
+      "input": {
+        "kind": "ask",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-20T03:00:00Z",
+        "cuts": [
+          {
+            "id": "sid2",
+            "title": "a restarted chat",
+            "why": "restart",
+            "at": "2026-10-19T10:00:00Z",
+            "resetsAt": null,
+            "limitUuid": "r2",
+            "cause": "oom"
+          }
+        ],
+        "held": [],
+        "asked": [],
+        "jobs": [],
+        "limited": false,
+        "restartOnly": false
+      },
+      "expect": null
+    },
+    {
+      "name": "ask a restart with no time",
+      "input": {
+        "kind": "ask",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-20T03:00:00Z",
+        "cuts": [
+          {
+            "id": "sid2",
+            "title": "a restarted chat",
+            "why": "restart",
+            "at": null,
+            "resetsAt": null,
+            "limitUuid": "r2",
+            "cause": "oom"
+          }
+        ],
+        "held": [],
+        "asked": [],
+        "jobs": [],
+        "limited": false,
+        "restartOnly": false
+      },
+      "expect": null
+    },
+    {
+      "name": "ask a restart in the future",
+      "input": {
+        "kind": "ask",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-20T03:00:00Z",
+        "cuts": [
+          {
+            "id": "sid2",
+            "title": "a restarted chat",
+            "why": "restart",
+            "at": "2026-10-20T05:00:00Z",
+            "resetsAt": null,
+            "limitUuid": "r2",
+            "cause": "oom"
+          }
+        ],
+        "held": [],
+        "asked": [],
+        "jobs": [],
+        "limited": false,
+        "restartOnly": false
+      },
+      "expect": {
+        "count": 1,
+        "resetsAt": null,
+        "keys": ["sid2_r2"],
+        "restart": 1,
+        "cause": "oom",
+        "titles": ["a restarted chat"],
+        "left": []
+      }
+    },
+    {
+      "name": "ask a restart, why in capitals",
+      "input": {
+        "kind": "ask",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-20T03:00:00Z",
+        "cuts": [
+          {
+            "id": "sid2",
+            "title": "t",
+            "why": "RESTART",
+            "at": "2026-10-20T02:30:00Z",
+            "resetsAt": null,
+            "limitUuid": "r2",
+            "cause": "oom"
+          }
+        ],
+        "held": [],
+        "asked": [],
+        "jobs": [],
+        "limited": false,
+        "restartOnly": false
+      },
+      "expect": {
+        "count": 1,
+        "resetsAt": null,
+        "keys": ["sid2_r2"],
+        "restart": 1,
+        "cause": "oom",
+        "titles": ["t"],
+        "left": []
+      }
+    },
+    {
+      "name": "ask a restart and a limit: the newer cut-off first",
+      "input": {
+        "kind": "ask",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-20T03:00:00Z",
+        "cuts": [
+          {
+            "id": "sid1",
+            "title": "a chat",
+            "why": "limit",
+            "at": "2026-10-20T01:00:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "u1",
+            "cause": ""
+          },
+          {
+            "id": "sid2",
+            "title": "a restarted chat",
+            "why": "restart",
+            "at": "2026-10-20T02:30:00Z",
+            "resetsAt": null,
+            "limitUuid": "r2",
+            "cause": "oom"
+          }
+        ],
+        "held": [],
+        "asked": [],
+        "jobs": [],
+        "limited": false,
+        "restartOnly": false
+      },
+      "expect": {
+        "count": 2,
+        "resetsAt": 1792461600000,
+        "keys": ["sid2_r2", "sid1_u1"],
+        "restart": 1,
+        "cause": "oom",
+        "titles": ["a restarted chat", "a chat"],
+        "left": []
+      }
+    },
+    {
+      "name": "ask a restart and a limit: the limit is newer",
+      "input": {
+        "kind": "ask",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-20T03:00:00Z",
+        "cuts": [
+          {
+            "id": "sid2",
+            "title": "a restarted chat",
+            "why": "restart",
+            "at": "2026-10-20T00:30:00Z",
+            "resetsAt": null,
+            "limitUuid": "r2",
+            "cause": "oom"
+          },
+          {
+            "id": "sid1",
+            "title": "a chat",
+            "why": "limit",
+            "at": "2026-10-20T01:00:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "u1",
+            "cause": ""
+          }
+        ],
+        "held": [],
+        "asked": [],
+        "jobs": [],
+        "limited": false,
+        "restartOnly": false
+      },
+      "expect": {
+        "count": 2,
+        "resetsAt": 1792461600000,
+        "keys": ["sid1_u1", "sid2_r2"],
+        "restart": 1,
+        "cause": "oom",
+        "titles": ["a chat", "a restarted chat"],
+        "left": []
+      }
+    },
+    {
+      "name": "ask a restart, no uuid: the time names it",
+      "input": {
+        "kind": "ask",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-20T03:00:00Z",
+        "cuts": [
+          {
+            "id": "sid2",
+            "title": "a restarted chat",
+            "why": "restart",
+            "at": "2026-10-20T02:30:00Z",
+            "resetsAt": null,
+            "limitUuid": "",
+            "cause": "oom"
+          }
+        ],
+        "held": [],
+        "asked": [],
+        "jobs": [],
+        "limited": false,
+        "restartOnly": false
+      },
+      "expect": {
+        "count": 1,
+        "resetsAt": null,
+        "keys": ["sid2_639280602000000000"],
+        "restart": 1,
+        "cause": "oom",
+        "titles": ["a restarted chat"],
+        "left": []
+      }
+    },
+    {
+      "name": "ask a restart, no uuid, no time",
+      "input": {
+        "kind": "ask",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-20T03:00:00Z",
+        "cuts": [
+          {
+            "id": "sid2",
+            "title": "a restarted chat",
+            "why": "restart",
+            "at": null,
+            "resetsAt": null,
+            "limitUuid": "",
+            "cause": "oom"
+          }
+        ],
+        "held": [],
+        "asked": [],
+        "jobs": [],
+        "limited": false,
+        "restartOnly": false
+      },
+      "expect": null
+    },
+    {
+      "name": "ask restart only: the limit's chats are out",
+      "input": {
+        "kind": "ask",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-20T03:00:00Z",
+        "cuts": [
+          {
+            "id": "sid1",
+            "title": "a chat",
+            "why": "limit",
+            "at": "2026-10-20T01:00:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "u1",
+            "cause": ""
+          },
+          {
+            "id": "sid2",
+            "title": "a restarted chat",
+            "why": "restart",
+            "at": "2026-10-20T02:30:00Z",
+            "resetsAt": null,
+            "limitUuid": "r2",
+            "cause": "oom"
+          }
+        ],
+        "held": [],
+        "asked": [],
+        "jobs": [],
+        "limited": false,
+        "restartOnly": true
+      },
+      "expect": {
+        "count": 1,
+        "resetsAt": null,
+        "keys": ["sid2_r2"],
+        "restart": 1,
+        "cause": "oom",
+        "titles": ["a restarted chat"],
+        "left": []
+      }
+    },
+    {
+      "name": "ask restart only, no restarts",
+      "input": {
+        "kind": "ask",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-20T03:00:00Z",
+        "cuts": [
+          {
+            "id": "sid1",
+            "title": "a chat",
+            "why": "limit",
+            "at": "2026-10-20T01:00:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "u1",
+            "cause": ""
+          }
+        ],
+        "held": [],
+        "asked": [],
+        "jobs": [],
+        "limited": false,
+        "restartOnly": true
+      },
+      "expect": null
+    },
+    {
+      "name": "ask cause: every restart oom",
+      "input": {
+        "kind": "ask",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-20T03:00:00Z",
+        "cuts": [
+          {
+            "id": "sidA",
+            "title": "a restarted chat",
+            "why": "restart",
+            "at": "2026-10-20T02:30:00Z",
+            "resetsAt": null,
+            "limitUuid": "rA",
+            "cause": "oom"
+          },
+          {
+            "id": "sidB",
+            "title": "a restarted chat",
+            "why": "restart",
+            "at": "2026-10-20T02:20:00Z",
+            "resetsAt": null,
+            "limitUuid": "rB",
+            "cause": "oom"
+          }
+        ],
+        "held": [],
+        "asked": [],
+        "jobs": [],
+        "limited": false,
+        "restartOnly": false
+      },
+      "expect": {
+        "count": 2,
+        "resetsAt": null,
+        "keys": ["sidA_rA", "sidB_rB"],
+        "restart": 2,
+        "cause": "oom",
+        "titles": ["a restarted chat", "a restarted chat"],
+        "left": []
+      }
+    },
+    {
+      "name": "ask cause: oom and crash",
+      "input": {
+        "kind": "ask",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-20T03:00:00Z",
+        "cuts": [
+          {
+            "id": "sidA",
+            "title": "a restarted chat",
+            "why": "restart",
+            "at": "2026-10-20T02:30:00Z",
+            "resetsAt": null,
+            "limitUuid": "rA",
+            "cause": "oom"
+          },
+          {
+            "id": "sidB",
+            "title": "a restarted chat",
+            "why": "restart",
+            "at": "2026-10-20T02:20:00Z",
+            "resetsAt": null,
+            "limitUuid": "rB",
+            "cause": "crash"
+          }
+        ],
+        "held": [],
+        "asked": [],
+        "jobs": [],
+        "limited": false,
+        "restartOnly": false
+      },
+      "expect": {
+        "count": 2,
+        "resetsAt": null,
+        "keys": ["sidA_rA", "sidB_rB"],
+        "restart": 2,
+        "cause": "crash",
+        "titles": ["a restarted chat", "a restarted chat"],
+        "left": []
+      }
+    },
+    {
+      "name": "ask cause: every restart a crash",
+      "input": {
+        "kind": "ask",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-20T03:00:00Z",
+        "cuts": [
+          {
+            "id": "sidA",
+            "title": "a restarted chat",
+            "why": "restart",
+            "at": "2026-10-20T02:30:00Z",
+            "resetsAt": null,
+            "limitUuid": "rA",
+            "cause": "crash"
+          },
+          {
+            "id": "sidB",
+            "title": "a restarted chat",
+            "why": "restart",
+            "at": "2026-10-20T02:20:00Z",
+            "resetsAt": null,
+            "limitUuid": "rB",
+            "cause": "crash"
+          }
+        ],
+        "held": [],
+        "asked": [],
+        "jobs": [],
+        "limited": false,
+        "restartOnly": false
+      },
+      "expect": {
+        "count": 2,
+        "resetsAt": null,
+        "keys": ["sidA_rA", "sidB_rB"],
+        "restart": 2,
+        "cause": "crash",
+        "titles": ["a restarted chat", "a restarted chat"],
+        "left": []
+      }
+    },
+    {
+      "name": "ask cause: a restart with none",
+      "input": {
+        "kind": "ask",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-20T03:00:00Z",
+        "cuts": [
+          {
+            "id": "sidA",
+            "title": "a restarted chat",
+            "why": "restart",
+            "at": "2026-10-20T02:30:00Z",
+            "resetsAt": null,
+            "limitUuid": "rA",
+            "cause": "oom"
+          },
+          {
+            "id": "sidB",
+            "title": "a restarted chat",
+            "why": "restart",
+            "at": "2026-10-20T02:20:00Z",
+            "resetsAt": null,
+            "limitUuid": "rB",
+            "cause": ""
+          }
+        ],
+        "held": [],
+        "asked": [],
+        "jobs": [],
+        "limited": false,
+        "restartOnly": false
+      },
+      "expect": {
+        "count": 2,
+        "resetsAt": null,
+        "keys": ["sidA_rA", "sidB_rB"],
+        "restart": 2,
+        "cause": "",
+        "titles": ["a restarted chat", "a restarted chat"],
+        "left": []
+      }
+    },
+    {
+      "name": "ask cause: one it does not know",
+      "input": {
+        "kind": "ask",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-20T03:00:00Z",
+        "cuts": [
+          {
+            "id": "sidA",
+            "title": "a restarted chat",
+            "why": "restart",
+            "at": "2026-10-20T02:30:00Z",
+            "resetsAt": null,
+            "limitUuid": "rA",
+            "cause": "crash"
+          },
+          {
+            "id": "sidB",
+            "title": "a restarted chat",
+            "why": "restart",
+            "at": "2026-10-20T02:20:00Z",
+            "resetsAt": null,
+            "limitUuid": "rB",
+            "cause": "reboot"
+          }
+        ],
+        "held": [],
+        "asked": [],
+        "jobs": [],
+        "limited": false,
+        "restartOnly": false
+      },
+      "expect": {
+        "count": 2,
+        "resetsAt": null,
+        "keys": ["sidA_rA", "sidB_rB"],
+        "restart": 2,
+        "cause": "",
+        "titles": ["a restarted chat", "a restarted chat"],
+        "left": []
+      }
+    },
+    {
+      "name": "ask cause: in capitals",
+      "input": {
+        "kind": "ask",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-20T03:00:00Z",
+        "cuts": [
+          {
+            "id": "sidA",
+            "title": "a restarted chat",
+            "why": "restart",
+            "at": "2026-10-20T02:30:00Z",
+            "resetsAt": null,
+            "limitUuid": "rA",
+            "cause": "OOM"
+          },
+          {
+            "id": "sidB",
+            "title": "a restarted chat",
+            "why": "restart",
+            "at": "2026-10-20T02:20:00Z",
+            "resetsAt": null,
+            "limitUuid": "rB",
+            "cause": "Crash"
+          }
+        ],
+        "held": [],
+        "asked": [],
+        "jobs": [],
+        "limited": false,
+        "restartOnly": false
+      },
+      "expect": {
+        "count": 2,
+        "resetsAt": null,
+        "keys": ["sidA_rA", "sidB_rB"],
+        "restart": 2,
+        "cause": "crash",
+        "titles": ["a restarted chat", "a restarted chat"],
+        "left": []
+      }
+    },
+    {
+      "name": "ask cause: a limit chat among them says nothing",
+      "input": {
+        "kind": "ask",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-20T03:00:00Z",
+        "cuts": [
+          {
+            "id": "sid1",
+            "title": "a chat",
+            "why": "limit",
+            "at": "2026-10-20T01:00:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "u1",
+            "cause": ""
+          },
+          {
+            "id": "sidA",
+            "title": "a restarted chat",
+            "why": "restart",
+            "at": "2026-10-20T02:30:00Z",
+            "resetsAt": null,
+            "limitUuid": "rA",
+            "cause": "crash"
+          }
+        ],
+        "held": [],
+        "asked": [],
+        "jobs": [],
+        "limited": false,
+        "restartOnly": false
+      },
+      "expect": {
+        "count": 2,
+        "resetsAt": 1792461600000,
+        "keys": ["sidA_rA", "sid1_u1"],
+        "restart": 1,
+        "cause": "crash",
+        "titles": ["a restarted chat", "a chat"],
+        "left": []
+      }
+    },
+    {
+      "name": "ask cause: none of the restarts in",
+      "input": {
+        "kind": "ask",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-20T03:00:00Z",
+        "cuts": [
+          {
+            "id": "sid1",
+            "title": "a chat",
+            "why": "limit",
+            "at": "2026-10-20T01:00:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "u1",
+            "cause": ""
+          },
+          {
+            "id": "sidA",
+            "title": "a restarted chat",
+            "why": "restart",
+            "at": "2026-10-19T02:30:00Z",
+            "resetsAt": null,
+            "limitUuid": "rA",
+            "cause": "crash"
+          }
+        ],
+        "held": [],
+        "asked": [],
+        "jobs": [],
+        "limited": false,
+        "restartOnly": false
+      },
+      "expect": {
+        "count": 1,
+        "resetsAt": 1792461600000,
+        "keys": ["sid1_u1"],
+        "restart": 0,
+        "cause": "",
+        "titles": ["a chat"],
+        "left": []
+      }
+    },
+    {
+      "name": "ask the usage at its limit: nothing",
+      "input": {
+        "kind": "ask",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-20T03:00:00Z",
+        "cuts": [
+          {
+            "id": "sid1",
+            "title": "a chat",
+            "why": "limit",
+            "at": "2026-10-20T01:00:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "u1",
+            "cause": ""
+          }
+        ],
+        "held": [],
+        "asked": [],
+        "jobs": [],
+        "limited": true,
+        "restartOnly": false
+      },
+      "expect": null
+    },
+    {
+      "name": "ask the usage at its limit: nothing, restarts too",
+      "input": {
+        "kind": "ask",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-20T03:00:00Z",
+        "cuts": [
+          {
+            "id": "sid1",
+            "title": "a chat",
+            "why": "limit",
+            "at": "2026-10-20T01:00:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "u1",
+            "cause": ""
+          },
+          {
+            "id": "sid2",
+            "title": "a restarted chat",
+            "why": "restart",
+            "at": "2026-10-20T02:30:00Z",
+            "resetsAt": null,
+            "limitUuid": "r2",
+            "cause": "oom"
+          }
+        ],
+        "held": [],
+        "asked": [],
+        "jobs": [],
+        "limited": true,
+        "restartOnly": false
+      },
+      "expect": null
+    },
+    {
+      "name": "ask a queued job for the chat",
+      "input": {
+        "kind": "ask",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-20T03:00:00Z",
+        "cuts": [
+          {
+            "id": "sid1",
+            "title": "a chat",
+            "why": "limit",
+            "at": "2026-10-20T01:00:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "u1",
+            "cause": ""
+          }
+        ],
+        "held": [],
+        "asked": [],
+        "jobs": [{"sessionId": "sid1", "state": "queued"}],
+        "limited": false,
+        "restartOnly": false
+      },
+      "expect": null
+    },
+    {
+      "name": "ask a running job for the chat",
+      "input": {
+        "kind": "ask",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-20T03:00:00Z",
+        "cuts": [
+          {
+            "id": "sid1",
+            "title": "a chat",
+            "why": "limit",
+            "at": "2026-10-20T01:00:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "u1",
+            "cause": ""
+          }
+        ],
+        "held": [],
+        "asked": [],
+        "jobs": [{"sessionId": "sid1", "state": "running"}],
+        "limited": false,
+        "restartOnly": false
+      },
+      "expect": null
+    },
+    {
+      "name": "ask a finished job for the chat",
+      "input": {
+        "kind": "ask",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-20T03:00:00Z",
+        "cuts": [
+          {
+            "id": "sid1",
+            "title": "a chat",
+            "why": "limit",
+            "at": "2026-10-20T01:00:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "u1",
+            "cause": ""
+          }
+        ],
+        "held": [],
+        "asked": [],
+        "jobs": [{"sessionId": "sid1", "state": "done"}],
+        "limited": false,
+        "restartOnly": false
+      },
+      "expect": {
+        "count": 1,
+        "resetsAt": 1792461600000,
+        "keys": ["sid1_u1"],
+        "restart": 0,
+        "cause": "",
+        "titles": ["a chat"],
+        "left": []
+      }
+    },
+    {
+      "name": "ask a waiting job for the chat",
+      "input": {
+        "kind": "ask",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-20T03:00:00Z",
+        "cuts": [
+          {
+            "id": "sid1",
+            "title": "a chat",
+            "why": "limit",
+            "at": "2026-10-20T01:00:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "u1",
+            "cause": ""
+          }
+        ],
+        "held": [],
+        "asked": [],
+        "jobs": [{"sessionId": "sid1", "state": "needs-input"}],
+        "limited": false,
+        "restartOnly": false
+      },
+      "expect": {
+        "count": 1,
+        "resetsAt": 1792461600000,
+        "keys": ["sid1_u1"],
+        "restart": 0,
+        "cause": "",
+        "titles": ["a chat"],
+        "left": []
+      }
+    },
+    {
+      "name": "ask a queued job for another chat",
+      "input": {
+        "kind": "ask",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-20T03:00:00Z",
+        "cuts": [
+          {
+            "id": "sid1",
+            "title": "a chat",
+            "why": "limit",
+            "at": "2026-10-20T01:00:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "u1",
+            "cause": ""
+          }
+        ],
+        "held": [],
+        "asked": [],
+        "jobs": [{"sessionId": "sid9", "state": "queued"}],
+        "limited": false,
+        "restartOnly": false
+      },
+      "expect": {
+        "count": 1,
+        "resetsAt": 1792461600000,
+        "keys": ["sid1_u1"],
+        "restart": 0,
+        "cause": "",
+        "titles": ["a chat"],
+        "left": []
+      }
+    },
+    {
+      "name": "ask a queued job with no session",
+      "input": {
+        "kind": "ask",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-20T03:00:00Z",
+        "cuts": [
+          {
+            "id": "sid1",
+            "title": "a chat",
+            "why": "limit",
+            "at": "2026-10-20T01:00:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "u1",
+            "cause": ""
+          }
+        ],
+        "held": [],
+        "asked": [],
+        "jobs": [{"sessionId": "", "state": "queued"}],
+        "limited": false,
+        "restartOnly": false
+      },
+      "expect": {
+        "count": 1,
+        "resetsAt": 1792461600000,
+        "keys": ["sid1_u1"],
+        "restart": 0,
+        "cause": "",
+        "titles": ["a chat"],
+        "left": []
+      }
+    },
+    {
+      "name": "ask a queued job, the session id in capitals",
+      "input": {
+        "kind": "ask",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-20T03:00:00Z",
+        "cuts": [
+          {
+            "id": "sid1",
+            "title": "a chat",
+            "why": "limit",
+            "at": "2026-10-20T01:00:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "u1",
+            "cause": ""
+          }
+        ],
+        "held": [],
+        "asked": [],
+        "jobs": [{"sessionId": "SID1", "state": "queued"}],
+        "limited": false,
+        "restartOnly": false
+      },
+      "expect": null
+    },
+    {
+      "name": "ask a queued job for a restart",
+      "input": {
+        "kind": "ask",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-20T03:00:00Z",
+        "cuts": [
+          {
+            "id": "sid2",
+            "title": "a restarted chat",
+            "why": "restart",
+            "at": "2026-10-20T02:30:00Z",
+            "resetsAt": null,
+            "limitUuid": "r2",
+            "cause": "oom"
+          }
+        ],
+        "held": [],
+        "asked": [],
+        "jobs": [{"sessionId": "sid2", "state": "queued"}],
+        "limited": false,
+        "restartOnly": false
+      },
+      "expect": null
+    },
+    {
+      "name": "ask the chat answered",
+      "input": {
+        "kind": "ask",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-20T03:00:00Z",
+        "cuts": [
+          {
+            "id": "sid1",
+            "title": "a chat",
+            "why": "limit",
+            "at": "2026-10-20T01:00:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "u1",
+            "cause": ""
+          }
+        ],
+        "held": [],
+        "asked": ["sid1_u1"],
+        "jobs": [],
+        "limited": false,
+        "restartOnly": false
+      },
+      "expect": null
+    },
+    {
+      "name": "ask the chat answered, the key in capitals",
+      "input": {
+        "kind": "ask",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-20T03:00:00Z",
+        "cuts": [
+          {
+            "id": "sid1",
+            "title": "a chat",
+            "why": "limit",
+            "at": "2026-10-20T01:00:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "u1",
+            "cause": ""
+          }
+        ],
+        "held": [],
+        "asked": ["SID1_U1"],
+        "jobs": [],
+        "limited": false,
+        "restartOnly": false
+      },
+      "expect": null
+    },
+    {
+      "name": "ask another chat answered",
+      "input": {
+        "kind": "ask",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-20T03:00:00Z",
+        "cuts": [
+          {
+            "id": "sid1",
+            "title": "a chat",
+            "why": "limit",
+            "at": "2026-10-20T01:00:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "u1",
+            "cause": ""
+          }
+        ],
+        "held": [],
+        "asked": ["sid9_u9"],
+        "jobs": [],
+        "limited": false,
+        "restartOnly": false
+      },
+      "expect": {
+        "count": 1,
+        "resetsAt": 1792461600000,
+        "keys": ["sid1_u1"],
+        "restart": 0,
+        "cause": "",
+        "titles": ["a chat"],
+        "left": []
+      }
+    },
+    {
+      "name": "ask a restart answered",
+      "input": {
+        "kind": "ask",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-20T03:00:00Z",
+        "cuts": [
+          {
+            "id": "sid2",
+            "title": "a restarted chat",
+            "why": "restart",
+            "at": "2026-10-20T02:30:00Z",
+            "resetsAt": null,
+            "limitUuid": "r2",
+            "cause": "oom"
+          }
+        ],
+        "held": [],
+        "asked": ["sid2_r2"],
+        "jobs": [],
+        "limited": false,
+        "restartOnly": false
+      },
+      "expect": null
+    },
+    {
+      "name": "ask the chat held in a terminal",
+      "input": {
+        "kind": "ask",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-20T03:00:00Z",
+        "cuts": [
+          {
+            "id": "sid1",
+            "title": "a chat",
+            "why": "limit",
+            "at": "2026-10-20T01:00:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "u1",
+            "cause": ""
+          }
+        ],
+        "held": ["sid1"],
+        "asked": [],
+        "jobs": [],
+        "limited": false,
+        "restartOnly": false
+      },
+      "expect": null
+    },
+    {
+      "name": "ask the chat held, the id in capitals",
+      "input": {
+        "kind": "ask",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-20T03:00:00Z",
+        "cuts": [
+          {
+            "id": "sid1",
+            "title": "a chat",
+            "why": "limit",
+            "at": "2026-10-20T01:00:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "u1",
+            "cause": ""
+          }
+        ],
+        "held": ["SID1"],
+        "asked": [],
+        "jobs": [],
+        "limited": false,
+        "restartOnly": false
+      },
+      "expect": null
+    },
+    {
+      "name": "ask a held chat among others",
+      "input": {
+        "kind": "ask",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-20T03:00:00Z",
+        "cuts": [
+          {
+            "id": "sidA",
+            "title": "free",
+            "why": "limit",
+            "at": "2026-10-20T01:30:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "uA",
+            "cause": ""
+          },
+          {
+            "id": "sidB",
+            "title": "held",
+            "why": "limit",
+            "at": "2026-10-20T01:00:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "uB",
+            "cause": ""
+          }
+        ],
+        "held": ["sidB"],
+        "asked": [],
+        "jobs": [],
+        "limited": false,
+        "restartOnly": false
+      },
+      "expect": {
+        "count": 1,
+        "resetsAt": 1792461600000,
+        "keys": ["sidA_uA"],
+        "restart": 0,
+        "cause": "",
+        "titles": ["free"],
+        "left": ["held - open in a terminal; its own claude continues it"]
+      }
+    },
+    {
+      "name": "ask a held chat with a long title",
+      "input": {
+        "kind": "ask",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-20T03:00:00Z",
+        "cuts": [
+          {
+            "id": "sid1",
+            "title": "word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word ",
+            "why": "limit",
+            "at": "2026-10-20T01:00:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "u1",
+            "cause": ""
+          }
+        ],
+        "held": ["sid1"],
+        "asked": [],
+        "jobs": [],
+        "limited": false,
+        "restartOnly": false
+      },
+      "expect": null
+    },
+    {
+      "name": "ask a held chat that is answered is not named",
+      "input": {
+        "kind": "ask",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-20T03:00:00Z",
+        "cuts": [
+          {
+            "id": "sid1",
+            "title": "a chat",
+            "why": "limit",
+            "at": "2026-10-20T01:00:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "u1",
+            "cause": ""
+          }
+        ],
+        "held": ["sid1"],
+        "asked": ["sid1_u1"],
+        "jobs": [],
+        "limited": false,
+        "restartOnly": false
+      },
+      "expect": null
+    },
+    {
+      "name": "ask a held chat that is busy is not named",
+      "input": {
+        "kind": "ask",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-20T03:00:00Z",
+        "cuts": [
+          {
+            "id": "sid1",
+            "title": "a chat",
+            "why": "limit",
+            "at": "2026-10-20T01:00:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "u1",
+            "cause": ""
+          }
+        ],
+        "held": ["sid1"],
+        "asked": [],
+        "jobs": [{"sessionId": "sid1", "state": "running"}],
+        "limited": false,
+        "restartOnly": false
+      },
+      "expect": null
+    },
+    {
+      "name": "ask a held restart",
+      "input": {
+        "kind": "ask",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-20T03:00:00Z",
+        "cuts": [
+          {
+            "id": "sid2",
+            "title": "a restarted chat",
+            "why": "restart",
+            "at": "2026-10-20T02:30:00Z",
+            "resetsAt": null,
+            "limitUuid": "r2",
+            "cause": "oom"
+          },
+          {
+            "id": "sid1",
+            "title": "a chat",
+            "why": "limit",
+            "at": "2026-10-20T01:00:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "u1",
+            "cause": ""
+          }
+        ],
+        "held": ["sid2"],
+        "asked": [],
+        "jobs": [],
+        "limited": false,
+        "restartOnly": false
+      },
+      "expect": {
+        "count": 1,
+        "resetsAt": 1792461600000,
+        "keys": ["sid1_u1"],
+        "restart": 0,
+        "cause": "",
+        "titles": ["a chat"],
+        "left": ["a restarted chat - open in a terminal; its own claude continues it"]
+      }
+    },
+    {
+      "name": "ask a held chat with no title",
+      "input": {
+        "kind": "ask",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-20T03:00:00Z",
+        "cuts": [
+          {
+            "id": "sid1",
+            "title": "",
+            "why": "limit",
+            "at": "2026-10-20T01:00:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "u1",
+            "cause": ""
+          }
+        ],
+        "held": ["sid1"],
+        "asked": [],
+        "jobs": [],
+        "limited": false,
+        "restartOnly": false
+      },
+      "expect": null
+    },
+    {
+      "name": "ask a title with runs of spaces and a long tail",
+      "input": {
+        "kind": "ask",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-20T03:00:00Z",
+        "cuts": [
+          {
+            "id": "sid1",
+            "title": "a   b\t c xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "why": "limit",
+            "at": "2026-10-20T01:00:00Z",
+            "resetsAt": "2026-10-20T02:00:00Z",
+            "limitUuid": "u1",
+            "cause": ""
+          }
+        ],
+        "held": [],
+        "asked": [],
+        "jobs": [],
+        "limited": false,
+        "restartOnly": false
+      },
+      "expect": {
+        "count": 1,
+        "resetsAt": 1792461600000,
+        "keys": ["sid1_u1"],
+        "restart": 0,
+        "cause": "",
+        "titles": ["a b c xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx..."],
+        "left": []
+      }
+    },
+    {
+      "name": "ask across the fall-back change: the reset five minutes behind",
+      "input": {
+        "kind": "ask",
+        "zone": {
+          "id": "Pacific Standard Time",
+          "change": "2026-11-01T09:00:00Z",
+          "before": -420,
+          "after": -480
+        },
+        "now": "2026-11-01T09:30:00Z",
+        "cuts": [
+          {
+            "id": "sid1",
+            "title": "a chat",
+            "why": "limit",
+            "at": "2026-11-01T08:00:00Z",
+            "resetsAt": "2026-11-01T09:25:00Z",
+            "limitUuid": "u1",
+            "cause": ""
+          }
+        ],
+        "held": [],
+        "asked": [],
+        "jobs": [],
+        "limited": false,
+        "restartOnly": false
+      },
+      "expect": {
+        "count": 1,
+        "resetsAt": 1793525100000,
+        "keys": ["sid1_u1"],
+        "restart": 0,
+        "cause": "",
+        "titles": ["a chat"],
+        "left": []
+      }
+    },
+    {
+      "name": "ask across the fall-back change: a second short",
+      "input": {
+        "kind": "ask",
+        "zone": {
+          "id": "Pacific Standard Time",
+          "change": "2026-11-01T09:00:00Z",
+          "before": -420,
+          "after": -480
+        },
+        "now": "2026-11-01T09:30:00Z",
+        "cuts": [
+          {
+            "id": "sid1",
+            "title": "a chat",
+            "why": "limit",
+            "at": "2026-11-01T08:00:00Z",
+            "resetsAt": "2026-11-01T09:25:01Z",
+            "limitUuid": "u1",
+            "cause": ""
+          }
+        ],
+        "held": [],
+        "asked": [],
+        "jobs": [],
+        "limited": false,
+        "restartOnly": false
+      },
+      "expect": null
+    },
+    {
+      "name": "ask across the fall-back change: twelve hours of wall time",
+      "input": {
+        "kind": "ask",
+        "zone": {
+          "id": "Pacific Standard Time",
+          "change": "2026-11-01T09:00:00Z",
+          "before": -420,
+          "after": -480
+        },
+        "now": "2026-11-01T14:00:00Z",
+        "cuts": [
+          {
+            "id": "sid1",
+            "title": "a chat",
+            "why": "limit",
+            "at": "2026-11-01T01:00:00Z",
+            "resetsAt": "2026-11-01T02:00:00Z",
+            "limitUuid": "u1",
+            "cause": ""
+          }
+        ],
+        "held": [],
+        "asked": [],
+        "jobs": [],
+        "limited": false,
+        "restartOnly": false
+      },
+      "expect": {
+        "count": 1,
+        "resetsAt": 1793498400000,
+        "keys": ["sid1_u1"],
+        "restart": 0,
+        "cause": "",
+        "titles": ["a chat"],
+        "left": []
+      }
+    },
+    {
+      "name": "ask across the fall-back change: a restart on the wall",
+      "input": {
+        "kind": "ask",
+        "zone": {
+          "id": "Pacific Standard Time",
+          "change": "2026-11-01T09:00:00Z",
+          "before": -420,
+          "after": -480
+        },
+        "now": "2026-11-01T14:00:00Z",
+        "cuts": [
+          {
+            "id": "sid2",
+            "title": "a restarted chat",
+            "why": "restart",
+            "at": "2026-11-01T02:30:00Z",
+            "resetsAt": null,
+            "limitUuid": "r2",
+            "cause": "oom"
+          }
+        ],
+        "held": [],
+        "asked": [],
+        "jobs": [],
+        "limited": false,
+        "restartOnly": false
+      },
+      "expect": {
+        "count": 1,
+        "resetsAt": null,
+        "keys": ["sid2_r2"],
+        "restart": 1,
+        "cause": "oom",
+        "titles": ["a restarted chat"],
+        "left": []
+      }
+    },
+    {
+      "name": "deadline no ask of either",
+      "input": {"kind": "deadline", "ps": null, "ask": null},
+      "expect": {"deadline": "own"}
+    },
+    {
+      "name": "deadline only the shadow's ask",
+      "input": {"kind": "deadline", "ps": null, "ask": {"keys": ["sid1_u1"], "restart": 0}},
+      "expect": {"deadline": "own"}
+    },
+    {
+      "name": "deadline only PowerShell's ask",
+      "input": {"kind": "deadline", "ps": {"keys": ["sid1_u1"], "restart": 0, "deadline": 5}, "ask": null},
+      "expect": {"deadline": "own"}
+    },
+    {
+      "name": "deadline the same keys",
+      "input": {
+        "kind": "deadline",
+        "ps": {"keys": ["sid1_u1"], "restart": 0, "deadline": 5},
+        "ask": {"keys": ["sid1_u1"], "restart": 0}
+      },
+      "expect": {"deadline": "ps"}
+    },
+    {
+      "name": "deadline the same keys, a restart in each",
+      "input": {
+        "kind": "deadline",
+        "ps": {"keys": ["sid2_r2", "sid1_u1"], "restart": 1, "deadline": 5},
+        "ask": {"keys": ["sid2_r2", "sid1_u1"], "restart": 1}
+      },
+      "expect": {"deadline": "ps"}
+    },
+    {
+      "name": "deadline the keys in another order",
+      "input": {
+        "kind": "deadline",
+        "ps": {"keys": ["a_1", "b_2"], "restart": 0, "deadline": 5},
+        "ask": {"keys": ["b_2", "a_1"], "restart": 0}
+      },
+      "expect": {"deadline": "own"}
+    },
+    {
+      "name": "deadline the keys in another case",
+      "input": {
+        "kind": "deadline",
+        "ps": {"keys": ["SID1_U1"], "restart": 0, "deadline": 5},
+        "ask": {"keys": ["sid1_u1"], "restart": 0}
+      },
+      "expect": {"deadline": "own"}
+    },
+    {
+      "name": "deadline one more key",
+      "input": {
+        "kind": "deadline",
+        "ps": {"keys": ["sid1_u1", "b_2"], "restart": 0, "deadline": 5},
+        "ask": {"keys": ["sid1_u1"], "restart": 0}
+      },
+      "expect": {"deadline": "own"}
+    },
+    {
+      "name": "deadline one key less",
+      "input": {
+        "kind": "deadline",
+        "ps": {"keys": [], "restart": 0, "deadline": 5},
+        "ask": {"keys": ["sid1_u1"], "restart": 0}
+      },
+      "expect": {"deadline": "own"}
+    },
+    {
+      "name": "deadline another restart count",
+      "input": {
+        "kind": "deadline",
+        "ps": {"keys": ["sid1_u1"], "restart": 1, "deadline": 5},
+        "ask": {"keys": ["sid1_u1"], "restart": 0}
+      },
+      "expect": {"deadline": "own"}
+    }
+  ]
+}

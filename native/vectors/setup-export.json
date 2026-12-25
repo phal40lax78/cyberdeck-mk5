@@ -1,0 +1,437 @@
+{
+  "about": "The export of VSCode_init.py (frozen copy tests/setup/VSCode_init.py, sha256 4b4cad71c68a451a7cbf42872398e8ec6d994fe395248f51a0685aacb18c59cd, the copy at ~/.claude/scripts on 2026-12-11) run over each input home with USERPROFILE set to it and a PATH without npm; made by tests/setup/make-export-vector.py from tests/setup/export-homes.py, then frozen (hand edits name their D-row). input: {history, home:{path below the home: text}}; the generator also makes an empty .claude/projects/. In every text the fixture home is a token: <HOME> backslashes, <HOME:slash> forward slashes, <HOME:json> each backslash doubled, <HOME:bash> the Git Bash form (the drive as a lower-case folder); the test puts its sandbox's home back, in the same form, in input and expect alike. expect.entries: every file of the zip by its name below the top folder, sorted, with its UTF-8 text, except manifest.json (its script keys home, history, projects are expect.manifest), VSCode_init.py and VSCode_init.cmd (the port has neither, D16); no folder entries; no times. A case with by is where the port differs on purpose: its expect is the port's, the script's output with that D-row's change. Line endings are the script's on Windows: vscode-extensions.txt, which it writes in text mode, ends its lines with CRLF; copied files keep their bytes",
+  "cases": [
+    {
+      "expect": {
+        "entries": [
+          {
+            "name": "claude/CLAUDE.md",
+            "text": "x\n"
+          },
+          {
+            "name": "vscode-extensions.txt",
+            "text": "\r\n"
+          }
+        ],
+        "manifest": {
+          "history": false,
+          "home": "<HOME>",
+          "projects": {}
+        }
+      },
+      "input": {
+        "history": false,
+        "home": {
+          ".claude/CLAUDE.md": "x\n",
+          ".vscode/extensions/extensions.json": "[]\n"
+        }
+      },
+      "name": "bare home: one file and an empty extension list"
+    },
+    {
+      "expect": {
+        "entries": [
+          {
+            "name": "claude/CLAUDE.md",
+            "text": "# Rules\nBe brief.\n"
+          },
+          {
+            "name": "claude/hooks/guard.py",
+            "text": "print('guard')\n"
+          },
+          {
+            "name": "claude/memory/note.md",
+            "text": "A note outside any project.\n"
+          },
+          {
+            "name": "claude/ollama.md",
+            "text": "Use the spare model for bulk text.\n"
+          },
+          {
+            "name": "claude/output-styles/terse.md",
+            "text": "Short.\n"
+          },
+          {
+            "name": "claude/plans/p.md",
+            "text": "# Plan\n"
+          },
+          {
+            "name": "claude/scripts/run.py",
+            "text": "print('run')\n"
+          },
+          {
+            "name": "claude/settings.json",
+            "text": "{\n  \"permissions\": {\"additionalDirectories\": [\"<HOME:json>\\\\work\"]},\n  \"hooks\": {\"PreToolUse\": [{\"matcher\": \"Bash\", \"hooks\": [{\"type\": \"command\", \"command\": \"python <HOME:slash>/.claude/hooks/guard.py\"}]}]},\n  \"statusLine\": {\"type\": \"command\", \"command\": \"bash <HOME:bash>/.claude/statusline.sh\"}\n}\n"
+          },
+          {
+            "name": "claude/skills/demo/SKILL.md",
+            "text": "---\nname: demo\n---\nA skill.\n"
+          },
+          {
+            "name": "home/.codex/config.toml",
+            "text": "telemetry = false\n"
+          },
+          {
+            "name": "vscode-extensions.txt",
+            "text": "GitHub.copilot\r\nanthropic.claude-code\r\nms-python.python\r\n"
+          },
+          {
+            "name": "vscode/keybindings.json",
+            "text": "[]\n"
+          },
+          {
+            "name": "vscode/settings.json",
+            "text": "{\n  \"editor.fontSize\": 14\n}\n"
+          },
+          {
+            "name": "vscode/snippets/nested/x.code-snippets",
+            "text": "{}\n"
+          },
+          {
+            "name": "vscode/snippets/python.json",
+            "text": "{\"p\": {\"prefix\": \"p\", \"body\": \"print()\"}}\n"
+          }
+        ],
+        "manifest": {
+          "history": false,
+          "home": "<HOME>",
+          "projects": {}
+        }
+      },
+      "input": {
+        "history": false,
+        "home": {
+          ".claude/.credentials.json": "{\"claudeAiOauth\": {\"accessToken\": \"FAKE-NOT-A-TOKEN\"}}\n",
+          ".claude/CLAUDE.md": "# Rules\nBe brief.\n",
+          ".claude/history.jsonl": "{\"display\":\"x\"}\n",
+          ".claude/hooks/__pycache__/guard.pyc": "bytecode, pruned\n",
+          ".claude/hooks/data/guard.log": "runtime log, pruned\n",
+          ".claude/hooks/guard.py": "print('guard')\n",
+          ".claude/memory/note.md": "A note outside any project.\n",
+          ".claude/ollama.md": "Use the spare model for bulk text.\n",
+          ".claude/output-styles/terse.md": "Short.\n",
+          ".claude/plans/p.md": "# Plan\n",
+          ".claude/plugins/installed_plugins.json": "{}\n",
+          ".claude/scripts/data/usage.log": "pruned\n",
+          ".claude/scripts/run.py": "print('run')\n",
+          ".claude/sessions/s.json": "{}\n",
+          ".claude/settings.json": "{\n  \"permissions\": {\"additionalDirectories\": [\"<HOME:json>\\\\work\"]},\n  \"hooks\": {\"PreToolUse\": [{\"matcher\": \"Bash\", \"hooks\": [{\"type\": \"command\", \"command\": \"python <HOME:slash>/.claude/hooks/guard.py\"}]}]},\n  \"statusLine\": {\"type\": \"command\", \"command\": \"bash <HOME:bash>/.claude/statusline.sh\"}\n}\n",
+          ".claude/skills/demo/.venv/pyvenv.cfg": "pruned\n",
+          ".claude/skills/demo/SKILL.md": "---\nname: demo\n---\nA skill.\n",
+          ".claude/skills/demo/data/cache.txt": "pruned at parity, a skill's data/ too\n",
+          ".claude/skills/demo/node_modules/x/index.js": "pruned\n",
+          ".claude/skills/demo/venv/pyvenv.cfg": "pruned\n",
+          ".codex/auth.json": "{\"tokens\": \"FAKE\"}\n",
+          ".codex/config.toml": "telemetry = false\n",
+          ".vscode/extensions/extensions.json": "[\n  {\"identifier\": {\"id\": \"ms-python.python\"}, \"version\": \"2026.1.0\"},\n  {\"identifier\": {\"id\": \"GitHub.copilot\"}, \"version\": \"1.0.0\"},\n  {\"identifier\": {\"id\": \"anthropic.claude-code\"}, \"version\": \"2.0.0\"},\n  {\"identifier\": {\"id\": \"ms-python.python\"}, \"version\": \"2026.0.0\"}\n]\n",
+          "AppData/Roaming/Code/User/keybindings.json": "[]\n",
+          "AppData/Roaming/Code/User/settings.json": "{\n  \"editor.fontSize\": 14\n}\n",
+          "AppData/Roaming/Code/User/snippets/nested/x.code-snippets": "{}\n",
+          "AppData/Roaming/Code/User/snippets/python.json": "{\"p\": {\"prefix\": \"p\", \"body\": \"print()\"}}\n",
+          "AppData/Roaming/Code/User/tasks.json": "{}\n"
+        }
+      },
+      "name": "items, vscode and codex; the pruned dirs and what stays behind"
+    },
+    {
+      "expect": {
+        "entries": [
+          {
+            "name": "claude/projects/C--no-transcript/memory/MEMORY.md",
+            "text": "- [Alone](a.md) - note\n"
+          },
+          {
+            "name": "claude/projects/C--slashy/memory/MEMORY.md",
+            "text": "- [Slashy](s.md) - note\n"
+          },
+          {
+            "name": "claude/projects/C--spaced/memory/MEMORY.md",
+            "text": "- [Spaced](s.md) - note\n"
+          },
+          {
+            "name": "claude/projects/C--work-app/memory/MEMORY.md",
+            "text": "- [User](user.md) - who they are\n"
+          },
+          {
+            "name": "claude/projects/C--work-app/memory/user.md",
+            "text": "Likes short answers. 안녕\n"
+          },
+          {
+            "name": "vscode-extensions.txt",
+            "text": "\r\n"
+          }
+        ],
+        "manifest": {
+          "history": false,
+          "home": "<HOME>",
+          "projects": {
+            "C--no-transcript": null,
+            "C--slashy": "<HOME:slash>/slashy",
+            "C--spaced": null,
+            "C--work-app": "<HOME>\\work\\app"
+          }
+        }
+      },
+      "input": {
+        "history": false,
+        "home": {
+          ".claude/projects/C--no-memory/e.jsonl": "{\"cwd\":\"<HOME:json>\\\\nomem\"}\n",
+          ".claude/projects/C--no-transcript/memory/MEMORY.md": "- [Alone](a.md) - note\n",
+          ".claude/projects/C--slashy/c.jsonl": "{\"cwd\":\"<HOME:slash>/slashy\"}\n",
+          ".claude/projects/C--slashy/memory/MEMORY.md": "- [Slashy](s.md) - note\n",
+          ".claude/projects/C--spaced/d.jsonl": "{\"cwd\": \"<HOME:json>\\\\spaced\"}\n",
+          ".claude/projects/C--spaced/memory/MEMORY.md": "- [Spaced](s.md) - note\n",
+          ".claude/projects/C--work-app/3f2a/subagents/x.jsonl": "{\"type\":\"user\",\"cwd\":\"<HOME:json>\\\\work\\\\app\"}\n",
+          ".claude/projects/C--work-app/a-first.jsonl": "{\"type\":\"summary\",\"summary\":\"no folder here\"}\n",
+          ".claude/projects/C--work-app/b-second.jsonl": "{\"type\":\"user\",\"cwd\":\"<HOME:json>\\\\work\\\\app\",\"message\":\"hello\"}\n{\"type\":\"user\",\"cwd\":\"<HOME:json>\\\\other\",\"message\":\"later\"}\n",
+          ".claude/projects/C--work-app/memory/MEMORY.md": "- [User](user.md) - who they are\n",
+          ".claude/projects/C--work-app/memory/node_modules/n.txt": "kept in a history copy only\n",
+          ".claude/projects/C--work-app/memory/user.md": "Likes short answers. 안녕\n",
+          ".vscode/extensions/extensions.json": "[]\n"
+        }
+      },
+      "name": "memory only: projects name their folder from the first transcript line"
+    },
+    {
+      "by": "D3",
+      "expect": {
+        "entries": [
+          {
+            "name": "claude/projects/C--no-memory/e.jsonl",
+            "text": "{\"cwd\":\"<HOME:json>\\\\nomem\"}\n"
+          },
+          {
+            "name": "claude/projects/C--no-transcript/memory/MEMORY.md",
+            "text": "- [Alone](a.md) - note\n"
+          },
+          {
+            "name": "claude/projects/C--slashy/c.jsonl",
+            "text": "{\"cwd\":\"<HOME:slash>/slashy\"}\n"
+          },
+          {
+            "name": "claude/projects/C--slashy/memory/MEMORY.md",
+            "text": "- [Slashy](s.md) - note\n"
+          },
+          {
+            "name": "claude/projects/C--spaced/d.jsonl",
+            "text": "{\"cwd\": \"<HOME:json>\\\\spaced\"}\n"
+          },
+          {
+            "name": "claude/projects/C--spaced/memory/MEMORY.md",
+            "text": "- [Spaced](s.md) - note\n"
+          },
+          {
+            "name": "claude/projects/C--work-app/3f2a/subagents/x.jsonl",
+            "text": "{\"type\":\"user\",\"cwd\":\"<HOME:json>\\\\work\\\\app\"}\n"
+          },
+          {
+            "name": "claude/projects/C--work-app/a-first.jsonl",
+            "text": "{\"type\":\"summary\",\"summary\":\"no folder here\"}\n"
+          },
+          {
+            "name": "claude/projects/C--work-app/b-second.jsonl",
+            "text": "{\"type\":\"user\",\"cwd\":\"<HOME:json>\\\\work\\\\app\",\"message\":\"hello\"}\n{\"type\":\"user\",\"cwd\":\"<HOME:json>\\\\other\",\"message\":\"later\"}\n"
+          },
+          {
+            "name": "claude/projects/C--work-app/memory/MEMORY.md",
+            "text": "- [User](user.md) - who they are\n"
+          },
+          {
+            "name": "claude/projects/C--work-app/memory/node_modules/n.txt",
+            "text": "kept in a history copy only\n"
+          },
+          {
+            "name": "claude/projects/C--work-app/memory/user.md",
+            "text": "Likes short answers. 안녕\n"
+          },
+          {
+            "name": "vscode-extensions.txt",
+            "text": "\r\n"
+          }
+        ],
+        "manifest": {
+          "history": true,
+          "home": "<HOME>",
+          "projects": {
+            "C--no-memory": "<HOME>\\nomem",
+            "C--no-transcript": null,
+            "C--slashy": "<HOME:slash>/slashy",
+            "C--spaced": null,
+            "C--work-app": "<HOME>\\work\\app"
+          }
+        }
+      },
+      "input": {
+        "history": true,
+        "home": {
+          ".claude/projects/C--no-memory/e.jsonl": "{\"cwd\":\"<HOME:json>\\\\nomem\"}\n",
+          ".claude/projects/C--no-transcript/memory/MEMORY.md": "- [Alone](a.md) - note\n",
+          ".claude/projects/C--slashy/c.jsonl": "{\"cwd\":\"<HOME:slash>/slashy\"}\n",
+          ".claude/projects/C--slashy/memory/MEMORY.md": "- [Slashy](s.md) - note\n",
+          ".claude/projects/C--spaced/d.jsonl": "{\"cwd\": \"<HOME:json>\\\\spaced\"}\n",
+          ".claude/projects/C--spaced/memory/MEMORY.md": "- [Spaced](s.md) - note\n",
+          ".claude/projects/C--work-app/3f2a/subagents/x.jsonl": "{\"type\":\"user\",\"cwd\":\"<HOME:json>\\\\work\\\\app\"}\n",
+          ".claude/projects/C--work-app/a-first.jsonl": "{\"type\":\"summary\",\"summary\":\"no folder here\"}\n",
+          ".claude/projects/C--work-app/b-second.jsonl": "{\"type\":\"user\",\"cwd\":\"<HOME:json>\\\\work\\\\app\",\"message\":\"hello\"}\n{\"type\":\"user\",\"cwd\":\"<HOME:json>\\\\other\",\"message\":\"later\"}\n",
+          ".claude/projects/C--work-app/memory/MEMORY.md": "- [User](user.md) - who they are\n",
+          ".claude/projects/C--work-app/memory/node_modules/n.txt": "kept in a history copy only\n",
+          ".claude/projects/C--work-app/memory/user.md": "Likes short answers. 안녕\n",
+          ".vscode/extensions/extensions.json": "[]\n"
+        }
+      },
+      "name": "history: every project folder whole, unfiltered"
+    },
+    {
+      "by": "D3",
+      "expect": {
+        "entries": [
+          {
+            "name": "claude/projects/C--has-memory/g.jsonl",
+            "text": "{\"cwd\":\"<HOME:json>\\\\has\"}\n"
+          },
+          {
+            "name": "claude/projects/C--has-memory/memory/MEMORY.md",
+            "text": "- [M](m.md) - note\n"
+          },
+          {
+            "name": "claude/projects/C--hist-only/f.jsonl",
+            "text": "{\"cwd\":\"<HOME:json>\\\\hist\"}\n"
+          },
+          {
+            "name": "vscode-extensions.txt",
+            "text": "\r\n"
+          }
+        ],
+        "manifest": {
+          "history": true,
+          "home": "<HOME>",
+          "projects": {
+            "C--has-memory": "<HOME>\\has",
+            "C--hist-only": "<HOME>\\hist"
+          }
+        }
+      },
+      "input": {
+        "history": true,
+        "home": {
+          ".claude/projects/C--has-memory/g.jsonl": "{\"cwd\":\"<HOME:json>\\\\has\"}\n",
+          ".claude/projects/C--has-memory/memory/MEMORY.md": "- [M](m.md) - note\n",
+          ".claude/projects/C--hist-only/f.jsonl": "{\"cwd\":\"<HOME:json>\\\\hist\"}\n",
+          ".vscode/extensions/extensions.json": "[]\n"
+        }
+      },
+      "name": "D3 a project with history and no memory is named in projects"
+    },
+    {
+      "by": "D4",
+      "expect": {
+        "entries": [
+          {
+            "name": "claude/CLAUDE.md",
+            "text": "# Rules\n"
+          },
+          {
+            "name": "claude/agents/reviewer.md",
+            "text": "---\nname: reviewer\n---\n"
+          },
+          {
+            "name": "claude/commands/ship.md",
+            "text": "Ship it.\n"
+          },
+          {
+            "name": "claude/keybindings.json",
+            "text": "{}\n"
+          },
+          {
+            "name": "claude/rules/style.md",
+            "text": "Tabs.\n"
+          },
+          {
+            "name": "vscode-extensions.txt",
+            "text": "\r\n"
+          }
+        ],
+        "manifest": {
+          "history": false,
+          "home": "<HOME>",
+          "projects": {}
+        }
+      },
+      "input": {
+        "history": false,
+        "home": {
+          ".claude/CLAUDE.md": "# Rules\n",
+          ".claude/agents/reviewer.md": "---\nname: reviewer\n---\n",
+          ".claude/commands/ship.md": "Ship it.\n",
+          ".claude/keybindings.json": "{}\n",
+          ".claude/rules/style.md": "Tabs.\n",
+          ".vscode/extensions/extensions.json": "[]\n"
+        }
+      },
+      "name": "D4 agents, commands, rules and keybindings of ~/.claude are carried"
+    },
+    {
+      "by": "D5",
+      "expect": {
+        "entries": [
+          {
+            "name": "claude/CLAUDE.md",
+            "text": "# Rules\n"
+          },
+          {
+            "name": "claude/skills/demo/SKILL.md",
+            "text": "new\n"
+          },
+          {
+            "name": "vscode-extensions.txt",
+            "text": "\r\n"
+          }
+        ],
+        "manifest": {
+          "history": false,
+          "home": "<HOME>",
+          "projects": {}
+        }
+      },
+      "input": {
+        "history": false,
+        "home": {
+          ".claude/CLAUDE.md": "# Rules\n",
+          ".claude/CLAUDE.md.pre-restore": "# Older\n",
+          ".claude/skills/demo/SKILL.md": "new\n",
+          ".claude/skills/demo/SKILL.md.pre-restore": "old\n",
+          ".vscode/extensions/extensions.json": "[]\n"
+        }
+      },
+      "name": "D5 pre-restore leftovers are never exported"
+    },
+    {
+      "by": "D27",
+      "expect": {
+        "entries": [
+          {
+            "name": "claude/CLAUDE.md",
+            "text": "x\n"
+          },
+          {
+            "name": "vscode-extensions.txt",
+            "text": "ms-python.python\r\n"
+          }
+        ],
+        "manifest": {
+          "history": false,
+          "home": "<HOME>",
+          "projects": {}
+        }
+      },
+      "input": {
+        "history": false,
+        "home": {
+          ".claude/CLAUDE.md": "x\n",
+          ".vscode/extensions/extensions.json": "[{\"identifier\": {\"id\": \"redaechan.chat-session-agent-mk5\"}}, {\"identifier\": {\"id\": \"ms-python.python\"}}]\n"
+        }
+      },
+      "name": "D27 Chat Manager's own extension id is left out of the list"
+    }
+  ]
+}

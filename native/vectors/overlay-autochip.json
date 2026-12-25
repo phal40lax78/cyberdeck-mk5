@@ -1,0 +1,3463 @@
+{
+  "about": "the auto-chip step the Rust host would run itself (native/overlay/collect/src/host/act.rs): Invoke-ChatOverlayActStep's auto-chip op, so Invoke-ChatOverlayAutoChip - don't continue (Find-ChatqJob -Exact, Get-ChatqAutoJobs, Get-ChatqAutoWhen, Remove-ChatqJob) and continue (Invoke-ChatqContinueChats, Request-ChatqWatcher), each said in a balloon with Format-ChatqAutoTitle's title - as the step's {done, say, request}, the overlay log lines, the watcher's calls, and the jobs, prompts, jobs.log lines and data/auto markers they leave; the input is one call over a data folder, {D}, {d} and {G} standing for it and the slug of its proj folder",
+  "cases": [
+    {
+      "name": "dont: by the row's job id",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "mkdirs": ["proj"],
+        "queue": [
+          {
+            "name": "20261019-110001-ab01.json",
+            "text": "{\"id\":\"20261019-110001-ab01\",\"seq\":1,\"kind\":\"continue\",\"state\":\"queued\",\"provider\":\"claude\",\"sessionId\":\"01010101-0b0b-40b0-80b0-0b0b0b0b0001\",\"title\":\"Fix the build\",\"createdAt\":\"2026-10-19T01:01:00.0000000Z\",\"promptFile\":\"20261019-110001-ab01.md\",\"rule\":\"auto\",\"home\":null,\"auto\":true,\"cutUuid\":\"u-1\"}"
+          },
+          {"name": "20261019-110001-ab01.md", "text": "Continue from where you left off."}
+        ],
+        "markers": [
+          {
+            "name": "01010101-0b0b-40b0-80b0-0b0b0b0b0001_u-1.json",
+            "text": "{\"at\":\"2026-10-19T02:01:00.0000000Z\",\"answer\":\"continue\",\"source\":\"overlay\",\"seq\":[],\"sessionId\":\"01010101-0b0b-40b0-80b0-0b0b0b0b0001\",\"cutUuid\":\"u-1\",\"cutAt\":\"2026-10-19T02:00:00.0000000Z\",\"resetsAt\":\"2026-10-19T04:00:00.0000000Z\",\"jobId\":\"20261019-110001-ab01\",\"why\":\"limit\"}",
+            "mtime": "2026-10-19T02:30:00Z"
+          }
+        ],
+        "args": {
+          "verb": "auto-chip s:01010101-0b0b-40b0-80b0-0b0b0b0b0001 dont",
+          "row": {
+            "key": "s:01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "kind": "session",
+            "title": "Fix the build",
+            "path": "{D}\\claude\\projects\\{G}\\01010101-0b0b-40b0-80b0-0b0b0b0b0001.jsonl",
+            "cwd": "{D}\\proj",
+            "auto": {"state": "armed", "at": "13:00", "tag": "", "jobId": "20261019-110001-ab01"}
+          },
+          "claudeHome": "{D}\\claude"
+        }
+      },
+      "expect": {
+        "answer": {
+          "done": true,
+          "say": [
+            {
+              "kind": "balloon",
+              "click": "",
+              "icon": "None",
+              "keys": [],
+              "ms": 6000,
+              "text": "Fix the build will not be continued after this reset.",
+              "title": "Mk.5"
+            }
+          ],
+          "request": null
+        },
+        "log": [{"text": "auto-continue: don't continue 01010101 from the chip", "always": true}],
+        "watcher": [],
+        "queue": [],
+        "jobs": {},
+        "prompts": {},
+        "jobsLog": ["#1 removed by chip (was queued) \u00b7 Fix the build"],
+        "markers": {
+          "01010101-0b0b-40b0-80b0-0b0b0b0b0001_u-1.json": {
+            "answer": "continue",
+            "at": "2026-10-19T02:01:00.0000000Z",
+            "cutAt": "2026-10-19T02:00:00.0000000Z",
+            "cutUuid": "u-1",
+            "jobId": "20261019-110001-ab01",
+            "resetsAt": "2026-10-19T04:00:00.0000000Z",
+            "seq": [],
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "source": "overlay",
+            "why": "limit"
+          }
+        }
+      }
+    },
+    {
+      "name": "dont: by job id, a 529 has no reset",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "mkdirs": ["proj"],
+        "queue": [
+          {
+            "name": "20261019-110001-ab01.json",
+            "text": "{\"id\":\"20261019-110001-ab01\",\"seq\":1,\"kind\":\"continue\",\"state\":\"queued\",\"provider\":\"claude\",\"sessionId\":\"01010101-0b0b-40b0-80b0-0b0b0b0b0001\",\"title\":\"Fix the build\",\"createdAt\":\"2026-10-19T01:01:00.0000000Z\",\"promptFile\":\"20261019-110001-ab01.md\",\"rule\":\"auto\",\"home\":null,\"auto\":true,\"cutUuid\":\"u-1\"}"
+          },
+          {"name": "20261019-110001-ab01.md", "text": "Continue from where you left off."}
+        ],
+        "markers": [
+          {
+            "name": "01010101-0b0b-40b0-80b0-0b0b0b0b0001_u-1.json",
+            "text": "{\"at\":\"2026-10-19T02:01:00.0000000Z\",\"answer\":\"continue\",\"source\":\"overlay\",\"seq\":[],\"sessionId\":\"01010101-0b0b-40b0-80b0-0b0b0b0b0001\",\"cutUuid\":\"u-1\",\"cutAt\":\"2026-10-19T02:00:00.0000000Z\",\"resetsAt\":null,\"jobId\":\"20261019-110001-ab01\",\"why\":\"overloaded\"}",
+            "mtime": "2026-10-19T02:30:00Z"
+          }
+        ],
+        "args": {
+          "verb": "auto-chip s:01010101-0b0b-40b0-80b0-0b0b0b0b0001 dont",
+          "row": {
+            "key": "s:01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "kind": "session",
+            "title": "Fix the build",
+            "path": "{D}\\claude\\projects\\{G}\\01010101-0b0b-40b0-80b0-0b0b0b0b0001.jsonl",
+            "cwd": "{D}\\proj",
+            "auto": {"state": "armed", "at": "13:00", "tag": "", "jobId": "20261019-110001-ab01"}
+          },
+          "claudeHome": "{D}\\claude"
+        }
+      },
+      "expect": {
+        "answer": {
+          "done": true,
+          "say": [
+            {
+              "kind": "balloon",
+              "click": "",
+              "icon": "None",
+              "keys": [],
+              "ms": 6000,
+              "text": "Fix the build will not be continued for this 529.",
+              "title": "Mk.5"
+            }
+          ],
+          "request": null
+        },
+        "log": [{"text": "auto-continue: don't continue 01010101 from the chip", "always": true}],
+        "watcher": [],
+        "queue": [],
+        "jobs": {},
+        "prompts": {},
+        "jobsLog": ["#1 removed by chip (was queued) \u00b7 Fix the build"],
+        "markers": {
+          "01010101-0b0b-40b0-80b0-0b0b0b0b0001_u-1.json": {
+            "answer": "continue",
+            "at": "2026-10-19T02:01:00.0000000Z",
+            "cutAt": "2026-10-19T02:00:00.0000000Z",
+            "cutUuid": "u-1",
+            "jobId": "20261019-110001-ab01",
+            "resetsAt": null,
+            "seq": [],
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "source": "overlay",
+            "why": "overloaded"
+          }
+        }
+      }
+    },
+    {
+      "name": "dont: by job id, no marker left",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "mkdirs": ["proj"],
+        "queue": [
+          {
+            "name": "20261019-110001-ab01.json",
+            "text": "{\"id\":\"20261019-110001-ab01\",\"seq\":1,\"kind\":\"continue\",\"state\":\"queued\",\"provider\":\"claude\",\"sessionId\":\"01010101-0b0b-40b0-80b0-0b0b0b0b0001\",\"title\":\"Fix the build\",\"createdAt\":\"2026-10-19T01:01:00.0000000Z\",\"promptFile\":\"20261019-110001-ab01.md\",\"rule\":\"auto\",\"home\":null,\"auto\":true,\"cutUuid\":\"u-1\"}"
+          },
+          {"name": "20261019-110001-ab01.md", "text": "Continue from where you left off."}
+        ],
+        "args": {
+          "verb": "auto-chip s:01010101-0b0b-40b0-80b0-0b0b0b0b0001 dont",
+          "row": {
+            "key": "s:01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "kind": "session",
+            "title": "Fix the build",
+            "path": "{D}\\claude\\projects\\{G}\\01010101-0b0b-40b0-80b0-0b0b0b0b0001.jsonl",
+            "cwd": "{D}\\proj",
+            "auto": {"state": "armed", "at": "13:00", "tag": "", "jobId": "20261019-110001-ab01"}
+          },
+          "claudeHome": "{D}\\claude"
+        }
+      },
+      "expect": {
+        "answer": {
+          "done": true,
+          "say": [
+            {
+              "kind": "balloon",
+              "click": "",
+              "icon": "None",
+              "keys": [],
+              "ms": 6000,
+              "text": "Fix the build will not be continued after this reset.",
+              "title": "Mk.5"
+            }
+          ],
+          "request": null
+        },
+        "log": [{"text": "auto-continue: don't continue 01010101 from the chip", "always": true}],
+        "watcher": [],
+        "queue": [],
+        "jobs": {},
+        "prompts": {},
+        "jobsLog": ["#1 removed by chip (was queued) \u00b7 Fix the build"],
+        "markers": {}
+      }
+    },
+    {
+      "name": "dont: by job id, a job with no cut uuid",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "mkdirs": ["proj"],
+        "queue": [
+          {
+            "name": "20261019-110001-ab01.json",
+            "text": "{\"id\":\"20261019-110001-ab01\",\"seq\":1,\"kind\":\"continue\",\"state\":\"queued\",\"provider\":\"claude\",\"sessionId\":\"01010101-0b0b-40b0-80b0-0b0b0b0b0001\",\"title\":\"Fix the build\",\"createdAt\":\"2026-10-19T01:01:00.0000000Z\",\"promptFile\":\"20261019-110001-ab01.md\",\"rule\":\"auto\",\"home\":null,\"auto\":true,\"cutUuid\":null}"
+          },
+          {"name": "20261019-110001-ab01.md", "text": "Continue from where you left off."}
+        ],
+        "markers": [
+          {
+            "name": "01010101-0b0b-40b0-80b0-0b0b0b0b0001_u-1.json",
+            "text": "{\"at\":\"2026-10-19T02:01:00.0000000Z\",\"answer\":\"continue\",\"source\":\"overlay\",\"seq\":[],\"sessionId\":\"01010101-0b0b-40b0-80b0-0b0b0b0b0001\",\"cutUuid\":\"u-1\",\"cutAt\":\"2026-10-19T02:00:00.0000000Z\",\"resetsAt\":null,\"jobId\":\"20261019-110001-ab01\",\"why\":\"overloaded\"}",
+            "mtime": "2026-10-19T02:30:00Z"
+          }
+        ],
+        "args": {
+          "verb": "auto-chip s:01010101-0b0b-40b0-80b0-0b0b0b0b0001 dont",
+          "row": {
+            "key": "s:01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "kind": "session",
+            "title": "Fix the build",
+            "path": "{D}\\claude\\projects\\{G}\\01010101-0b0b-40b0-80b0-0b0b0b0b0001.jsonl",
+            "cwd": "{D}\\proj",
+            "auto": {"state": "armed", "at": "13:00", "tag": "", "jobId": "20261019-110001-ab01"}
+          },
+          "claudeHome": "{D}\\claude"
+        }
+      },
+      "expect": {
+        "answer": {
+          "done": true,
+          "say": [
+            {
+              "kind": "balloon",
+              "click": "",
+              "icon": "None",
+              "keys": [],
+              "ms": 6000,
+              "text": "Fix the build will not be continued after this reset.",
+              "title": "Mk.5"
+            }
+          ],
+          "request": null
+        },
+        "log": [{"text": "auto-continue: don't continue 01010101 from the chip", "always": true}],
+        "watcher": [],
+        "queue": [],
+        "jobs": {},
+        "prompts": {},
+        "jobsLog": ["#1 removed by chip (was queued) \u00b7 Fix the build"],
+        "markers": {
+          "01010101-0b0b-40b0-80b0-0b0b0b0b0001_u-1.json": {
+            "answer": "continue",
+            "at": "2026-10-19T02:01:00.0000000Z",
+            "cutAt": "2026-10-19T02:00:00.0000000Z",
+            "cutUuid": "u-1",
+            "jobId": "20261019-110001-ab01",
+            "resetsAt": null,
+            "seq": [],
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "source": "overlay",
+            "why": "overloaded"
+          }
+        }
+      }
+    },
+    {
+      "name": "dont: by job id in another case",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "mkdirs": ["proj"],
+        "queue": [
+          {
+            "name": "20261019-110001-ab01.json",
+            "text": "{\"id\":\"20261019-110001-ab01\",\"seq\":1,\"kind\":\"continue\",\"state\":\"queued\",\"provider\":\"claude\",\"sessionId\":\"01010101-0b0b-40b0-80b0-0b0b0b0b0001\",\"title\":\"Fix the build\",\"createdAt\":\"2026-10-19T01:01:00.0000000Z\",\"promptFile\":\"20261019-110001-ab01.md\",\"rule\":\"auto\",\"home\":null,\"auto\":true,\"cutUuid\":\"u-1\"}"
+          },
+          {"name": "20261019-110001-ab01.md", "text": "Continue from where you left off."}
+        ],
+        "markers": [
+          {
+            "name": "01010101-0b0b-40b0-80b0-0b0b0b0b0001_u-1.json",
+            "text": "{\"at\":\"2026-10-19T02:01:00.0000000Z\",\"answer\":\"continue\",\"source\":\"overlay\",\"seq\":[],\"sessionId\":\"01010101-0b0b-40b0-80b0-0b0b0b0b0001\",\"cutUuid\":\"u-1\",\"cutAt\":\"2026-10-19T02:00:00.0000000Z\",\"resetsAt\":\"2026-10-19T04:00:00.0000000Z\",\"jobId\":\"20261019-110001-ab01\",\"why\":\"limit\"}",
+            "mtime": "2026-10-19T02:30:00Z"
+          }
+        ],
+        "args": {
+          "verb": "auto-chip s:01010101-0b0b-40b0-80b0-0b0b0b0b0001 dont",
+          "row": {
+            "key": "s:01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "kind": "session",
+            "title": "Fix the build",
+            "path": "{D}\\claude\\projects\\{G}\\01010101-0b0b-40b0-80b0-0b0b0b0b0001.jsonl",
+            "cwd": "{D}\\proj",
+            "auto": {"state": "armed", "at": "13:00", "tag": "", "jobId": "20261019-110001-AB01"}
+          },
+          "claudeHome": "{D}\\claude"
+        }
+      },
+      "expect": {
+        "answer": {
+          "done": true,
+          "say": [
+            {
+              "kind": "balloon",
+              "click": "",
+              "icon": "None",
+              "keys": [],
+              "ms": 6000,
+              "text": "Fix the build will not be continued after this reset.",
+              "title": "Mk.5"
+            }
+          ],
+          "request": null
+        },
+        "log": [{"text": "auto-continue: don't continue 01010101 from the chip", "always": true}],
+        "watcher": [],
+        "queue": [],
+        "jobs": {},
+        "prompts": {},
+        "jobsLog": ["#1 removed by chip (was queued) \u00b7 Fix the build"],
+        "markers": {
+          "01010101-0b0b-40b0-80b0-0b0b0b0b0001_u-1.json": {
+            "answer": "continue",
+            "at": "2026-10-19T02:01:00.0000000Z",
+            "cutAt": "2026-10-19T02:00:00.0000000Z",
+            "cutUuid": "u-1",
+            "jobId": "20261019-110001-ab01",
+            "resetsAt": "2026-10-19T04:00:00.0000000Z",
+            "seq": [],
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "source": "overlay",
+            "why": "limit"
+          }
+        }
+      }
+    },
+    {
+      "name": "dont: by job id, a job done already is removed too",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "mkdirs": ["proj"],
+        "queue": [
+          {
+            "name": "20261019-110001-ab01.json",
+            "text": "{\"id\":\"20261019-110001-ab01\",\"seq\":1,\"kind\":\"continue\",\"state\":\"done\",\"provider\":\"claude\",\"sessionId\":\"01010101-0b0b-40b0-80b0-0b0b0b0b0001\",\"title\":\"Fix the build\",\"createdAt\":\"2026-10-19T01:01:00.0000000Z\",\"promptFile\":\"20261019-110001-ab01.md\",\"rule\":\"auto\",\"home\":null,\"auto\":true,\"cutUuid\":\"u-1\"}"
+          },
+          {"name": "20261019-110001-ab01.md", "text": "Continue from where you left off."}
+        ],
+        "markers": [
+          {
+            "name": "01010101-0b0b-40b0-80b0-0b0b0b0b0001_u-1.json",
+            "text": "{\"at\":\"2026-10-19T02:01:00.0000000Z\",\"answer\":\"continue\",\"source\":\"overlay\",\"seq\":[],\"sessionId\":\"01010101-0b0b-40b0-80b0-0b0b0b0b0001\",\"cutUuid\":\"u-1\",\"cutAt\":\"2026-10-19T02:00:00.0000000Z\",\"resetsAt\":\"2026-10-19T04:00:00.0000000Z\",\"jobId\":\"20261019-110001-ab01\",\"why\":\"limit\"}",
+            "mtime": "2026-10-19T02:30:00Z"
+          }
+        ],
+        "args": {
+          "verb": "auto-chip s:01010101-0b0b-40b0-80b0-0b0b0b0b0001 dont",
+          "row": {
+            "key": "s:01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "kind": "session",
+            "title": "Fix the build",
+            "path": "{D}\\claude\\projects\\{G}\\01010101-0b0b-40b0-80b0-0b0b0b0b0001.jsonl",
+            "cwd": "{D}\\proj",
+            "auto": {"state": "armed", "at": "13:00", "tag": "", "jobId": "20261019-110001-ab01"}
+          },
+          "claudeHome": "{D}\\claude"
+        }
+      },
+      "expect": {
+        "answer": {
+          "done": true,
+          "say": [
+            {
+              "kind": "balloon",
+              "click": "",
+              "icon": "None",
+              "keys": [],
+              "ms": 6000,
+              "text": "Fix the build will not be continued after this reset.",
+              "title": "Mk.5"
+            }
+          ],
+          "request": null
+        },
+        "log": [{"text": "auto-continue: don't continue 01010101 from the chip", "always": true}],
+        "watcher": [],
+        "queue": [],
+        "jobs": {},
+        "prompts": {},
+        "jobsLog": ["#1 removed by chip (was done) \u00b7 Fix the build"],
+        "markers": {
+          "01010101-0b0b-40b0-80b0-0b0b0b0b0001_u-1.json": {
+            "answer": "continue",
+            "at": "2026-10-19T02:01:00.0000000Z",
+            "cutAt": "2026-10-19T02:00:00.0000000Z",
+            "cutUuid": "u-1",
+            "jobId": "20261019-110001-ab01",
+            "resetsAt": "2026-10-19T04:00:00.0000000Z",
+            "seq": [],
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "source": "overlay",
+            "why": "limit"
+          }
+        }
+      }
+    },
+    {
+      "name": "dont: by session, a row with no auto",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "mkdirs": ["proj"],
+        "queue": [
+          {
+            "name": "20261019-110001-ab01.json",
+            "text": "{\"id\":\"20261019-110001-ab01\",\"seq\":1,\"kind\":\"continue\",\"state\":\"queued\",\"provider\":\"claude\",\"sessionId\":\"01010101-0b0b-40b0-80b0-0b0b0b0b0001\",\"title\":\"Fix the build\",\"createdAt\":\"2026-10-19T01:01:00.0000000Z\",\"promptFile\":\"20261019-110001-ab01.md\",\"rule\":\"auto\",\"home\":null,\"auto\":true,\"cutUuid\":\"u-1\"}"
+          },
+          {"name": "20261019-110001-ab01.md", "text": "Continue from where you left off."}
+        ],
+        "markers": [
+          {
+            "name": "01010101-0b0b-40b0-80b0-0b0b0b0b0001_u-1.json",
+            "text": "{\"at\":\"2026-10-19T02:01:00.0000000Z\",\"answer\":\"continue\",\"source\":\"overlay\",\"seq\":[],\"sessionId\":\"01010101-0b0b-40b0-80b0-0b0b0b0b0001\",\"cutUuid\":\"u-1\",\"cutAt\":\"2026-10-19T02:00:00.0000000Z\",\"resetsAt\":\"2026-10-19T04:00:00.0000000Z\",\"jobId\":\"20261019-110001-ab01\",\"why\":\"limit\"}",
+            "mtime": "2026-10-19T02:30:00Z"
+          }
+        ],
+        "args": {
+          "verb": "auto-chip s:01010101-0b0b-40b0-80b0-0b0b0b0b0001 dont",
+          "row": {
+            "key": "s:01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "kind": "session",
+            "title": "Fix the build",
+            "path": "{D}\\claude\\projects\\{G}\\01010101-0b0b-40b0-80b0-0b0b0b0b0001.jsonl",
+            "cwd": "{D}\\proj",
+            "auto": null
+          },
+          "claudeHome": "{D}\\claude"
+        }
+      },
+      "expect": {
+        "answer": {
+          "done": true,
+          "say": [
+            {
+              "kind": "balloon",
+              "click": "",
+              "icon": "None",
+              "keys": [],
+              "ms": 6000,
+              "text": "Fix the build will not be continued after this reset.",
+              "title": "Mk.5"
+            }
+          ],
+          "request": null
+        },
+        "log": [{"text": "auto-continue: don't continue 01010101 from the chip", "always": true}],
+        "watcher": [],
+        "queue": [],
+        "jobs": {},
+        "prompts": {},
+        "jobsLog": ["#1 removed by chip (was queued) \u00b7 Fix the build"],
+        "markers": {
+          "01010101-0b0b-40b0-80b0-0b0b0b0b0001_u-1.json": {
+            "answer": "continue",
+            "at": "2026-10-19T02:01:00.0000000Z",
+            "cutAt": "2026-10-19T02:00:00.0000000Z",
+            "cutUuid": "u-1",
+            "jobId": "20261019-110001-ab01",
+            "resetsAt": "2026-10-19T04:00:00.0000000Z",
+            "seq": [],
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "source": "overlay",
+            "why": "limit"
+          }
+        }
+      }
+    },
+    {
+      "name": "dont: by session, the row names no job",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "mkdirs": ["proj"],
+        "queue": [
+          {
+            "name": "20261019-110001-ab01.json",
+            "text": "{\"id\":\"20261019-110001-ab01\",\"seq\":1,\"kind\":\"continue\",\"state\":\"queued\",\"provider\":\"claude\",\"sessionId\":\"01010101-0b0b-40b0-80b0-0b0b0b0b0001\",\"title\":\"Fix the build\",\"createdAt\":\"2026-10-19T01:01:00.0000000Z\",\"promptFile\":\"20261019-110001-ab01.md\",\"rule\":\"auto\",\"home\":null,\"auto\":true,\"cutUuid\":\"u-1\"}"
+          },
+          {"name": "20261019-110001-ab01.md", "text": "Continue from where you left off."}
+        ],
+        "markers": [
+          {
+            "name": "01010101-0b0b-40b0-80b0-0b0b0b0b0001_u-1.json",
+            "text": "{\"at\":\"2026-10-19T02:01:00.0000000Z\",\"answer\":\"continue\",\"source\":\"overlay\",\"seq\":[],\"sessionId\":\"01010101-0b0b-40b0-80b0-0b0b0b0b0001\",\"cutUuid\":\"u-1\",\"cutAt\":\"2026-10-19T02:00:00.0000000Z\",\"resetsAt\":\"2026-10-19T04:00:00.0000000Z\",\"jobId\":\"20261019-110001-ab01\",\"why\":\"limit\"}",
+            "mtime": "2026-10-19T02:30:00Z"
+          }
+        ],
+        "args": {
+          "verb": "auto-chip s:01010101-0b0b-40b0-80b0-0b0b0b0b0001 dont",
+          "row": {
+            "key": "s:01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "kind": "session",
+            "title": "Fix the build",
+            "path": "{D}\\claude\\projects\\{G}\\01010101-0b0b-40b0-80b0-0b0b0b0b0001.jsonl",
+            "cwd": "{D}\\proj",
+            "auto": {"state": "armed", "at": "13:00", "tag": "", "jobId": null}
+          },
+          "claudeHome": "{D}\\claude"
+        }
+      },
+      "expect": {
+        "answer": {
+          "done": true,
+          "say": [
+            {
+              "kind": "balloon",
+              "click": "",
+              "icon": "None",
+              "keys": [],
+              "ms": 6000,
+              "text": "Fix the build will not be continued after this reset.",
+              "title": "Mk.5"
+            }
+          ],
+          "request": null
+        },
+        "log": [{"text": "auto-continue: don't continue 01010101 from the chip", "always": true}],
+        "watcher": [],
+        "queue": [],
+        "jobs": {},
+        "prompts": {},
+        "jobsLog": ["#1 removed by chip (was queued) \u00b7 Fix the build"],
+        "markers": {
+          "01010101-0b0b-40b0-80b0-0b0b0b0b0001_u-1.json": {
+            "answer": "continue",
+            "at": "2026-10-19T02:01:00.0000000Z",
+            "cutAt": "2026-10-19T02:00:00.0000000Z",
+            "cutUuid": "u-1",
+            "jobId": "20261019-110001-ab01",
+            "resetsAt": "2026-10-19T04:00:00.0000000Z",
+            "seq": [],
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "source": "overlay",
+            "why": "limit"
+          }
+        }
+      }
+    },
+    {
+      "name": "dont: by session, the row's job id is empty",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "mkdirs": ["proj"],
+        "queue": [
+          {
+            "name": "20261019-110001-ab01.json",
+            "text": "{\"id\":\"20261019-110001-ab01\",\"seq\":1,\"kind\":\"continue\",\"state\":\"queued\",\"provider\":\"claude\",\"sessionId\":\"01010101-0b0b-40b0-80b0-0b0b0b0b0001\",\"title\":\"Fix the build\",\"createdAt\":\"2026-10-19T01:01:00.0000000Z\",\"promptFile\":\"20261019-110001-ab01.md\",\"rule\":\"auto\",\"home\":null,\"auto\":true,\"cutUuid\":\"u-1\"}"
+          },
+          {"name": "20261019-110001-ab01.md", "text": "Continue from where you left off."}
+        ],
+        "markers": [
+          {
+            "name": "01010101-0b0b-40b0-80b0-0b0b0b0b0001_u-1.json",
+            "text": "{\"at\":\"2026-10-19T02:01:00.0000000Z\",\"answer\":\"continue\",\"source\":\"overlay\",\"seq\":[],\"sessionId\":\"01010101-0b0b-40b0-80b0-0b0b0b0b0001\",\"cutUuid\":\"u-1\",\"cutAt\":\"2026-10-19T02:00:00.0000000Z\",\"resetsAt\":null,\"jobId\":\"20261019-110001-ab01\",\"why\":\"overloaded\"}",
+            "mtime": "2026-10-19T02:30:00Z"
+          }
+        ],
+        "args": {
+          "verb": "auto-chip s:01010101-0b0b-40b0-80b0-0b0b0b0b0001 dont",
+          "row": {
+            "key": "s:01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "kind": "session",
+            "title": "Fix the build",
+            "path": "{D}\\claude\\projects\\{G}\\01010101-0b0b-40b0-80b0-0b0b0b0b0001.jsonl",
+            "cwd": "{D}\\proj",
+            "auto": {"state": "armed", "at": "13:00", "tag": "", "jobId": ""}
+          },
+          "claudeHome": "{D}\\claude"
+        }
+      },
+      "expect": {
+        "answer": {
+          "done": true,
+          "say": [
+            {
+              "kind": "balloon",
+              "click": "",
+              "icon": "None",
+              "keys": [],
+              "ms": 6000,
+              "text": "Fix the build will not be continued for this 529.",
+              "title": "Mk.5"
+            }
+          ],
+          "request": null
+        },
+        "log": [{"text": "auto-continue: don't continue 01010101 from the chip", "always": true}],
+        "watcher": [],
+        "queue": [],
+        "jobs": {},
+        "prompts": {},
+        "jobsLog": ["#1 removed by chip (was queued) \u00b7 Fix the build"],
+        "markers": {
+          "01010101-0b0b-40b0-80b0-0b0b0b0b0001_u-1.json": {
+            "answer": "continue",
+            "at": "2026-10-19T02:01:00.0000000Z",
+            "cutAt": "2026-10-19T02:00:00.0000000Z",
+            "cutUuid": "u-1",
+            "jobId": "20261019-110001-ab01",
+            "resetsAt": null,
+            "seq": [],
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "source": "overlay",
+            "why": "overloaded"
+          }
+        }
+      }
+    },
+    {
+      "name": "dont: by session, the oldest of two auto jobs of the chat",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "mkdirs": ["proj"],
+        "queue": [
+          {
+            "name": "20261019-110001-ab01.json",
+            "text": "{\"id\":\"20261019-110001-ab01\",\"seq\":1,\"kind\":\"continue\",\"state\":\"queued\",\"provider\":\"claude\",\"sessionId\":\"02020202-0b0b-40b0-80b0-0b0b0b0b0002\",\"title\":\"Fix the build\",\"createdAt\":\"2026-10-19T01:01:00.0000000Z\",\"promptFile\":\"20261019-110001-ab01.md\",\"rule\":\"auto\",\"home\":null,\"auto\":true,\"cutUuid\":\"u-1\"}"
+          },
+          {"name": "20261019-110001-ab01.md", "text": "Continue from where you left off."},
+          {
+            "name": "20261019-110002-ab02.json",
+            "text": "{\"id\":\"20261019-110002-ab02\",\"seq\":2,\"kind\":\"continue\",\"state\":\"queued\",\"provider\":\"claude\",\"sessionId\":\"01010101-0b0b-40b0-80b0-0b0b0b0b0001\",\"title\":\"Fix the build\",\"createdAt\":\"2026-10-19T01:02:00.0000000Z\",\"promptFile\":\"20261019-110002-ab02.md\",\"rule\":\"continue\",\"home\":null}"
+          },
+          {"name": "20261019-110002-ab02.md", "text": "Continue from where you left off."},
+          {
+            "name": "20261019-110003-ab03.json",
+            "text": "{\"id\":\"20261019-110003-ab03\",\"seq\":3,\"kind\":\"continue\",\"state\":\"queued\",\"provider\":\"claude\",\"sessionId\":\"01010101-0b0b-40b0-80b0-0b0b0b0b0001\",\"title\":\"Fix the build\",\"createdAt\":\"2026-10-19T01:03:00.0000000Z\",\"promptFile\":\"20261019-110003-ab03.md\",\"rule\":\"auto\",\"home\":null,\"auto\":true,\"cutUuid\":\"u-3\"}"
+          },
+          {"name": "20261019-110003-ab03.md", "text": "Continue from where you left off."},
+          {
+            "name": "20261019-100004-ab04.json",
+            "text": "{\"id\":\"20261019-100004-ab04\",\"seq\":4,\"kind\":\"continue\",\"state\":\"queued\",\"provider\":\"claude\",\"sessionId\":\"01010101-0b0b-40b0-80b0-0b0b0b0b0001\",\"title\":\"Fix the build\",\"createdAt\":\"2026-10-19T01:04:00.0000000Z\",\"promptFile\":\"20261019-100004-ab04.md\",\"rule\":\"auto\",\"home\":null,\"auto\":true,\"cutUuid\":\"u-4\"}"
+          },
+          {"name": "20261019-100004-ab04.md", "text": "Continue from where you left off."}
+        ],
+        "markers": [
+          {
+            "name": "01010101-0b0b-40b0-80b0-0b0b0b0b0001_u-3.json",
+            "text": "{\"at\":\"2026-10-19T02:01:00.0000000Z\",\"answer\":\"continue\",\"source\":\"overlay\",\"seq\":[],\"sessionId\":\"01010101-0b0b-40b0-80b0-0b0b0b0b0001\",\"cutUuid\":\"u-3\",\"cutAt\":\"2026-10-19T02:00:00.0000000Z\",\"resetsAt\":null,\"jobId\":\"20261019-110003-ab03\",\"why\":\"overloaded\"}",
+            "mtime": "2026-10-19T02:30:00Z"
+          },
+          {
+            "name": "01010101-0b0b-40b0-80b0-0b0b0b0b0001_u-4.json",
+            "text": "{\"at\":\"2026-10-19T02:01:00.0000000Z\",\"answer\":\"continue\",\"source\":\"overlay\",\"seq\":[],\"sessionId\":\"01010101-0b0b-40b0-80b0-0b0b0b0b0001\",\"cutUuid\":\"u-4\",\"cutAt\":\"2026-10-19T02:00:00.0000000Z\",\"resetsAt\":\"2026-10-19T04:00:00.0000000Z\",\"jobId\":\"20261019-100004-ab04\",\"why\":\"limit\"}",
+            "mtime": "2026-10-19T02:30:00Z"
+          }
+        ],
+        "args": {
+          "verb": "auto-chip s:01010101-0b0b-40b0-80b0-0b0b0b0b0001 dont",
+          "row": {
+            "key": "s:01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "kind": "session",
+            "title": "Fix the build",
+            "path": "{D}\\claude\\projects\\{G}\\01010101-0b0b-40b0-80b0-0b0b0b0b0001.jsonl",
+            "cwd": "{D}\\proj",
+            "auto": {"state": "armed", "at": "13:00", "tag": "", "jobId": null}
+          },
+          "claudeHome": "{D}\\claude"
+        }
+      },
+      "expect": {
+        "answer": {
+          "done": true,
+          "say": [
+            {
+              "kind": "balloon",
+              "click": "",
+              "icon": "None",
+              "keys": [],
+              "ms": 6000,
+              "text": "Fix the build will not be continued for this 529.",
+              "title": "Mk.5"
+            }
+          ],
+          "request": null
+        },
+        "log": [{"text": "auto-continue: don't continue 01010101 from the chip", "always": true}],
+        "watcher": [],
+        "queue": [
+          "20261019-100004-ab04.json",
+          "20261019-100004-ab04.md",
+          "20261019-110001-ab01.json",
+          "20261019-110001-ab01.md",
+          "20261019-110002-ab02.json",
+          "20261019-110002-ab02.md"
+        ],
+        "jobs": {
+          "20261019-100004-ab04.json": {
+            "auto": true,
+            "createdAt": "2026-10-19T01:04:00.0000000Z",
+            "cutUuid": "u-4",
+            "home": null,
+            "id": "20261019-100004-ab04",
+            "kind": "continue",
+            "promptFile": "20261019-100004-ab04.md",
+            "provider": "claude",
+            "rule": "auto",
+            "seq": 4,
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "state": "queued",
+            "title": "Fix the build"
+          },
+          "20261019-110001-ab01.json": {
+            "auto": true,
+            "createdAt": "2026-10-19T01:01:00.0000000Z",
+            "cutUuid": "u-1",
+            "home": null,
+            "id": "20261019-110001-ab01",
+            "kind": "continue",
+            "promptFile": "20261019-110001-ab01.md",
+            "provider": "claude",
+            "rule": "auto",
+            "seq": 1,
+            "sessionId": "02020202-0b0b-40b0-80b0-0b0b0b0b0002",
+            "state": "queued",
+            "title": "Fix the build"
+          },
+          "20261019-110002-ab02.json": {
+            "createdAt": "2026-10-19T01:02:00.0000000Z",
+            "home": null,
+            "id": "20261019-110002-ab02",
+            "kind": "continue",
+            "promptFile": "20261019-110002-ab02.md",
+            "provider": "claude",
+            "rule": "continue",
+            "seq": 2,
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "state": "queued",
+            "title": "Fix the build"
+          }
+        },
+        "prompts": {
+          "20261019-100004-ab04.md": "Continue from where you left off.",
+          "20261019-110001-ab01.md": "Continue from where you left off.",
+          "20261019-110002-ab02.md": "Continue from where you left off."
+        },
+        "jobsLog": ["#3 removed by chip (was queued) \u00b7 Fix the build"],
+        "markers": {
+          "01010101-0b0b-40b0-80b0-0b0b0b0b0001_u-3.json": {
+            "answer": "continue",
+            "at": "2026-10-19T02:01:00.0000000Z",
+            "cutAt": "2026-10-19T02:00:00.0000000Z",
+            "cutUuid": "u-3",
+            "jobId": "20261019-110003-ab03",
+            "resetsAt": null,
+            "seq": [],
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "source": "overlay",
+            "why": "overloaded"
+          },
+          "01010101-0b0b-40b0-80b0-0b0b0b0b0001_u-4.json": {
+            "answer": "continue",
+            "at": "2026-10-19T02:01:00.0000000Z",
+            "cutAt": "2026-10-19T02:00:00.0000000Z",
+            "cutUuid": "u-4",
+            "jobId": "20261019-100004-ab04",
+            "resetsAt": "2026-10-19T04:00:00.0000000Z",
+            "seq": [],
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "source": "overlay",
+            "why": "limit"
+          }
+        }
+      }
+    },
+    {
+      "name": "dont: the job id is gone, the chat's own auto job is taken",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "mkdirs": ["proj"],
+        "queue": [
+          {
+            "name": "20261019-110002-ab02.json",
+            "text": "{\"id\":\"20261019-110002-ab02\",\"seq\":2,\"kind\":\"continue\",\"state\":\"queued\",\"provider\":\"claude\",\"sessionId\":\"01010101-0b0b-40b0-80b0-0b0b0b0b0001\",\"title\":\"Fix the build\",\"createdAt\":\"2026-10-19T01:02:00.0000000Z\",\"promptFile\":\"20261019-110002-ab02.md\",\"rule\":\"auto\",\"home\":null,\"auto\":true,\"cutUuid\":\"u-2\"}"
+          },
+          {"name": "20261019-110002-ab02.md", "text": "Continue from where you left off."}
+        ],
+        "markers": [
+          {
+            "name": "01010101-0b0b-40b0-80b0-0b0b0b0b0001_u-2.json",
+            "text": "{\"at\":\"2026-10-19T02:01:00.0000000Z\",\"answer\":\"continue\",\"source\":\"overlay\",\"seq\":[],\"sessionId\":\"01010101-0b0b-40b0-80b0-0b0b0b0b0001\",\"cutUuid\":\"u-2\",\"cutAt\":\"2026-10-19T02:00:00.0000000Z\",\"resetsAt\":\"2026-10-19T04:00:00.0000000Z\",\"jobId\":\"20261019-110002-ab02\",\"why\":\"limit\"}",
+            "mtime": "2026-10-19T02:30:00Z"
+          }
+        ],
+        "args": {
+          "verb": "auto-chip s:01010101-0b0b-40b0-80b0-0b0b0b0b0001 dont",
+          "row": {
+            "key": "s:01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "kind": "session",
+            "title": "Fix the build",
+            "path": "{D}\\claude\\projects\\{G}\\01010101-0b0b-40b0-80b0-0b0b0b0b0001.jsonl",
+            "cwd": "{D}\\proj",
+            "auto": {"state": "armed", "at": "13:00", "tag": "", "jobId": "20261019-110099-zz99"}
+          },
+          "claudeHome": "{D}\\claude"
+        }
+      },
+      "expect": {
+        "answer": {
+          "done": true,
+          "say": [
+            {
+              "kind": "balloon",
+              "click": "",
+              "icon": "None",
+              "keys": [],
+              "ms": 6000,
+              "text": "Fix the build will not be continued after this reset.",
+              "title": "Mk.5"
+            }
+          ],
+          "request": null
+        },
+        "log": [{"text": "auto-continue: don't continue 01010101 from the chip", "always": true}],
+        "watcher": [],
+        "queue": [],
+        "jobs": {},
+        "prompts": {},
+        "jobsLog": ["#2 removed by chip (was queued) \u00b7 Fix the build"],
+        "markers": {
+          "01010101-0b0b-40b0-80b0-0b0b0b0b0001_u-2.json": {
+            "answer": "continue",
+            "at": "2026-10-19T02:01:00.0000000Z",
+            "cutAt": "2026-10-19T02:00:00.0000000Z",
+            "cutUuid": "u-2",
+            "jobId": "20261019-110002-ab02",
+            "resetsAt": "2026-10-19T04:00:00.0000000Z",
+            "seq": [],
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "source": "overlay",
+            "why": "limit"
+          }
+        }
+      }
+    },
+    {
+      "name": "dont: gone already, no job at all",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "mkdirs": ["proj"],
+        "markers": [
+          {
+            "name": "01010101-0b0b-40b0-80b0-0b0b0b0b0001_u-1.json",
+            "text": "{\"at\":\"2026-10-19T02:01:00.0000000Z\",\"answer\":\"continue\",\"source\":\"overlay\",\"seq\":[],\"sessionId\":\"01010101-0b0b-40b0-80b0-0b0b0b0b0001\",\"cutUuid\":\"u-1\",\"cutAt\":\"2026-10-19T02:00:00.0000000Z\",\"resetsAt\":\"2026-10-19T04:00:00.0000000Z\",\"jobId\":\"20261019-110001-ab01\",\"why\":\"limit\"}",
+            "mtime": "2026-10-19T02:30:00Z"
+          }
+        ],
+        "args": {
+          "verb": "auto-chip s:01010101-0b0b-40b0-80b0-0b0b0b0b0001 dont",
+          "row": {
+            "key": "s:01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "kind": "session",
+            "title": "Fix the build",
+            "path": "{D}\\claude\\projects\\{G}\\01010101-0b0b-40b0-80b0-0b0b0b0b0001.jsonl",
+            "cwd": "{D}\\proj",
+            "auto": {"state": "armed", "at": "13:00", "tag": "", "jobId": "20261019-110001-ab01"}
+          },
+          "claudeHome": "{D}\\claude"
+        }
+      },
+      "expect": {
+        "answer": {
+          "done": true,
+          "say": [
+            {
+              "kind": "balloon",
+              "click": "",
+              "icon": "None",
+              "keys": [],
+              "ms": 6000,
+              "text": "That continue is gone already.",
+              "title": "Mk.5"
+            }
+          ],
+          "request": null
+        },
+        "log": [{"text": "auto-continue: don't continue 01010101 from the chip", "always": true}],
+        "watcher": [],
+        "queue": [],
+        "jobs": {},
+        "prompts": {},
+        "jobsLog": [],
+        "markers": {
+          "01010101-0b0b-40b0-80b0-0b0b0b0b0001_u-1.json": {
+            "answer": "continue",
+            "at": "2026-10-19T02:01:00.0000000Z",
+            "cutAt": "2026-10-19T02:00:00.0000000Z",
+            "cutUuid": "u-1",
+            "jobId": "20261019-110001-ab01",
+            "resetsAt": "2026-10-19T04:00:00.0000000Z",
+            "seq": [],
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "source": "overlay",
+            "why": "limit"
+          }
+        }
+      }
+    },
+    {
+      "name": "dont: gone already, no queue folder and no job id",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "mkdirs": ["proj"],
+        "args": {
+          "verb": "auto-chip s:01010101-0b0b-40b0-80b0-0b0b0b0b0001 dont",
+          "row": {
+            "key": "s:01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "kind": "session",
+            "title": "Fix the build",
+            "path": "{D}\\claude\\projects\\{G}\\01010101-0b0b-40b0-80b0-0b0b0b0b0001.jsonl",
+            "cwd": "{D}\\proj",
+            "auto": null
+          },
+          "claudeHome": "{D}\\claude"
+        }
+      },
+      "expect": {
+        "answer": {
+          "done": true,
+          "say": [
+            {
+              "kind": "balloon",
+              "click": "",
+              "icon": "None",
+              "keys": [],
+              "ms": 6000,
+              "text": "That continue is gone already.",
+              "title": "Mk.5"
+            }
+          ],
+          "request": null
+        },
+        "log": [{"text": "auto-continue: don't continue 01010101 from the chip", "always": true}],
+        "watcher": [],
+        "queue": [],
+        "jobs": {},
+        "prompts": {},
+        "jobsLog": [],
+        "markers": {}
+      }
+    },
+    {
+      "name": "dont: gone already, a plain job of the chat and the auto job of another",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "mkdirs": ["proj"],
+        "queue": [
+          {
+            "name": "20261019-110001-ab01.json",
+            "text": "{\"id\":\"20261019-110001-ab01\",\"seq\":1,\"kind\":\"continue\",\"state\":\"queued\",\"provider\":\"claude\",\"sessionId\":\"01010101-0b0b-40b0-80b0-0b0b0b0b0001\",\"title\":\"Fix the build\",\"createdAt\":\"2026-10-19T01:01:00.0000000Z\",\"promptFile\":\"20261019-110001-ab01.md\",\"rule\":\"continue\",\"home\":null}"
+          },
+          {"name": "20261019-110001-ab01.md", "text": "Continue from where you left off."},
+          {
+            "name": "20261019-110002-ab02.json",
+            "text": "{\"id\":\"20261019-110002-ab02\",\"seq\":2,\"kind\":\"continue\",\"state\":\"queued\",\"provider\":\"claude\",\"sessionId\":\"02020202-0b0b-40b0-80b0-0b0b0b0b0002\",\"title\":\"Fix the build\",\"createdAt\":\"2026-10-19T01:02:00.0000000Z\",\"promptFile\":\"20261019-110002-ab02.md\",\"rule\":\"auto\",\"home\":null,\"auto\":true,\"cutUuid\":\"u-2\"}"
+          },
+          {"name": "20261019-110002-ab02.md", "text": "Continue from where you left off."}
+        ],
+        "args": {
+          "verb": "auto-chip s:01010101-0b0b-40b0-80b0-0b0b0b0b0001 dont",
+          "row": {
+            "key": "s:01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "kind": "session",
+            "title": "Fix the build",
+            "path": "{D}\\claude\\projects\\{G}\\01010101-0b0b-40b0-80b0-0b0b0b0b0001.jsonl",
+            "cwd": "{D}\\proj",
+            "auto": {"state": "armed", "at": "13:00", "tag": "", "jobId": null}
+          },
+          "claudeHome": "{D}\\claude"
+        }
+      },
+      "expect": {
+        "answer": {
+          "done": true,
+          "say": [
+            {
+              "kind": "balloon",
+              "click": "",
+              "icon": "None",
+              "keys": [],
+              "ms": 6000,
+              "text": "That continue is gone already.",
+              "title": "Mk.5"
+            }
+          ],
+          "request": null
+        },
+        "log": [{"text": "auto-continue: don't continue 01010101 from the chip", "always": true}],
+        "watcher": [],
+        "queue": [
+          "20261019-110001-ab01.json",
+          "20261019-110001-ab01.md",
+          "20261019-110002-ab02.json",
+          "20261019-110002-ab02.md"
+        ],
+        "jobs": {
+          "20261019-110001-ab01.json": {
+            "createdAt": "2026-10-19T01:01:00.0000000Z",
+            "home": null,
+            "id": "20261019-110001-ab01",
+            "kind": "continue",
+            "promptFile": "20261019-110001-ab01.md",
+            "provider": "claude",
+            "rule": "continue",
+            "seq": 1,
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "state": "queued",
+            "title": "Fix the build"
+          },
+          "20261019-110002-ab02.json": {
+            "auto": true,
+            "createdAt": "2026-10-19T01:02:00.0000000Z",
+            "cutUuid": "u-2",
+            "home": null,
+            "id": "20261019-110002-ab02",
+            "kind": "continue",
+            "promptFile": "20261019-110002-ab02.md",
+            "provider": "claude",
+            "rule": "auto",
+            "seq": 2,
+            "sessionId": "02020202-0b0b-40b0-80b0-0b0b0b0b0002",
+            "state": "queued",
+            "title": "Fix the build"
+          }
+        },
+        "prompts": {
+          "20261019-110001-ab01.md": "Continue from where you left off.",
+          "20261019-110002-ab02.md": "Continue from where you left off."
+        },
+        "jobsLog": [],
+        "markers": {}
+      }
+    },
+    {
+      "name": "dont: gone already, the chat's auto job is running",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "mkdirs": ["proj"],
+        "queue": [
+          {
+            "name": "20261019-110001-ab01.json",
+            "text": "{\"id\":\"20261019-110001-ab01\",\"seq\":1,\"kind\":\"continue\",\"state\":\"running\",\"provider\":\"claude\",\"sessionId\":\"01010101-0b0b-40b0-80b0-0b0b0b0b0001\",\"title\":\"Fix the build\",\"createdAt\":\"2026-10-19T01:01:00.0000000Z\",\"promptFile\":\"20261019-110001-ab01.md\",\"rule\":\"auto\",\"home\":null,\"auto\":true,\"cutUuid\":\"u-1\"}"
+          },
+          {"name": "20261019-110001-ab01.md", "text": "Continue from where you left off."}
+        ],
+        "args": {
+          "verb": "auto-chip s:01010101-0b0b-40b0-80b0-0b0b0b0b0001 dont",
+          "row": {
+            "key": "s:01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "kind": "session",
+            "title": "Fix the build",
+            "path": "{D}\\claude\\projects\\{G}\\01010101-0b0b-40b0-80b0-0b0b0b0b0001.jsonl",
+            "cwd": "{D}\\proj",
+            "auto": {"state": "armed", "at": "13:00", "tag": "", "jobId": null}
+          },
+          "claudeHome": "{D}\\claude"
+        }
+      },
+      "expect": {
+        "answer": {
+          "done": true,
+          "say": [
+            {
+              "kind": "balloon",
+              "click": "",
+              "icon": "None",
+              "keys": [],
+              "ms": 6000,
+              "text": "That continue is gone already.",
+              "title": "Mk.5"
+            }
+          ],
+          "request": null
+        },
+        "log": [{"text": "auto-continue: don't continue 01010101 from the chip", "always": true}],
+        "watcher": [],
+        "queue": ["20261019-110001-ab01.json", "20261019-110001-ab01.md"],
+        "jobs": {
+          "20261019-110001-ab01.json": {
+            "auto": true,
+            "createdAt": "2026-10-19T01:01:00.0000000Z",
+            "cutUuid": "u-1",
+            "home": null,
+            "id": "20261019-110001-ab01",
+            "kind": "continue",
+            "promptFile": "20261019-110001-ab01.md",
+            "provider": "claude",
+            "rule": "auto",
+            "seq": 1,
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "state": "running",
+            "title": "Fix the build"
+          }
+        },
+        "prompts": {"20261019-110001-ab01.md": "Continue from where you left off."},
+        "jobsLog": [],
+        "markers": {}
+      }
+    },
+    {
+      "name": "dont: running, by job id",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "mkdirs": ["proj"],
+        "queue": [
+          {
+            "name": "20261019-110001-ab01.json",
+            "text": "{\"id\":\"20261019-110001-ab01\",\"seq\":1,\"kind\":\"continue\",\"state\":\"running\",\"provider\":\"claude\",\"sessionId\":\"01010101-0b0b-40b0-80b0-0b0b0b0b0001\",\"title\":\"Fix the build\",\"createdAt\":\"2026-10-19T01:01:00.0000000Z\",\"promptFile\":\"20261019-110001-ab01.md\",\"rule\":\"auto\",\"home\":null,\"auto\":true,\"cutUuid\":\"u-1\"}"
+          },
+          {"name": "20261019-110001-ab01.md", "text": "Continue from where you left off."}
+        ],
+        "markers": [
+          {
+            "name": "01010101-0b0b-40b0-80b0-0b0b0b0b0001_u-1.json",
+            "text": "{\"at\":\"2026-10-19T02:01:00.0000000Z\",\"answer\":\"continue\",\"source\":\"overlay\",\"seq\":[],\"sessionId\":\"01010101-0b0b-40b0-80b0-0b0b0b0b0001\",\"cutUuid\":\"u-1\",\"cutAt\":\"2026-10-19T02:00:00.0000000Z\",\"resetsAt\":\"2026-10-19T04:00:00.0000000Z\",\"jobId\":\"20261019-110001-ab01\",\"why\":\"limit\"}",
+            "mtime": "2026-10-19T02:30:00Z"
+          }
+        ],
+        "args": {
+          "verb": "auto-chip s:01010101-0b0b-40b0-80b0-0b0b0b0b0001 dont",
+          "row": {
+            "key": "s:01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "kind": "session",
+            "title": "Fix the build",
+            "path": "{D}\\claude\\projects\\{G}\\01010101-0b0b-40b0-80b0-0b0b0b0b0001.jsonl",
+            "cwd": "{D}\\proj",
+            "auto": {"state": "armed", "at": "13:00", "tag": "", "jobId": "20261019-110001-ab01"}
+          },
+          "claudeHome": "{D}\\claude"
+        }
+      },
+      "expect": {
+        "answer": {
+          "done": true,
+          "say": [
+            {
+              "kind": "balloon",
+              "click": "",
+              "icon": "None",
+              "keys": [],
+              "ms": 6000,
+              "text": "#1 is running - it cannot be taken back now.",
+              "title": "Mk.5"
+            }
+          ],
+          "request": null
+        },
+        "log": [{"text": "auto-continue: don't continue 01010101 from the chip", "always": true}],
+        "watcher": [],
+        "queue": ["20261019-110001-ab01.json", "20261019-110001-ab01.md"],
+        "jobs": {
+          "20261019-110001-ab01.json": {
+            "auto": true,
+            "createdAt": "2026-10-19T01:01:00.0000000Z",
+            "cutUuid": "u-1",
+            "home": null,
+            "id": "20261019-110001-ab01",
+            "kind": "continue",
+            "promptFile": "20261019-110001-ab01.md",
+            "provider": "claude",
+            "rule": "auto",
+            "seq": 1,
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "state": "running",
+            "title": "Fix the build"
+          }
+        },
+        "prompts": {"20261019-110001-ab01.md": "Continue from where you left off."},
+        "jobsLog": [],
+        "markers": {
+          "01010101-0b0b-40b0-80b0-0b0b0b0b0001_u-1.json": {
+            "answer": "continue",
+            "at": "2026-10-19T02:01:00.0000000Z",
+            "cutAt": "2026-10-19T02:00:00.0000000Z",
+            "cutUuid": "u-1",
+            "jobId": "20261019-110001-ab01",
+            "resetsAt": "2026-10-19T04:00:00.0000000Z",
+            "seq": [],
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "source": "overlay",
+            "why": "limit"
+          }
+        }
+      }
+    },
+    {
+      "name": "dont: its file is in use",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "mkdirs": ["proj"],
+        "queue": [
+          {
+            "name": "20261019-110001-ab01.json",
+            "text": "{\"id\":\"20261019-110001-ab01\",\"seq\":1,\"kind\":\"continue\",\"state\":\"queued\",\"provider\":\"claude\",\"sessionId\":\"01010101-0b0b-40b0-80b0-0b0b0b0b0001\",\"title\":\"Fix the build\",\"createdAt\":\"2026-10-19T01:01:00.0000000Z\",\"promptFile\":\"20261019-110001-ab01.md\",\"rule\":\"auto\",\"home\":null,\"auto\":true,\"cutUuid\":\"u-1\"}"
+          },
+          {"name": "20261019-110001-ab01.md", "text": "Continue from where you left off."}
+        ],
+        "markers": [
+          {
+            "name": "01010101-0b0b-40b0-80b0-0b0b0b0b0001_u-1.json",
+            "text": "{\"at\":\"2026-10-19T02:01:00.0000000Z\",\"answer\":\"continue\",\"source\":\"overlay\",\"seq\":[],\"sessionId\":\"01010101-0b0b-40b0-80b0-0b0b0b0b0001\",\"cutUuid\":\"u-1\",\"cutAt\":\"2026-10-19T02:00:00.0000000Z\",\"resetsAt\":\"2026-10-19T04:00:00.0000000Z\",\"jobId\":\"20261019-110001-ab01\",\"why\":\"limit\"}",
+            "mtime": "2026-10-19T02:30:00Z"
+          }
+        ],
+        "hold": "20261019-110001-ab01.json",
+        "args": {
+          "verb": "auto-chip s:01010101-0b0b-40b0-80b0-0b0b0b0b0001 dont",
+          "row": {
+            "key": "s:01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "kind": "session",
+            "title": "Fix the build",
+            "path": "{D}\\claude\\projects\\{G}\\01010101-0b0b-40b0-80b0-0b0b0b0b0001.jsonl",
+            "cwd": "{D}\\proj",
+            "auto": {"state": "armed", "at": "13:00", "tag": "", "jobId": "20261019-110001-ab01"}
+          },
+          "claudeHome": "{D}\\claude"
+        }
+      },
+      "expect": {
+        "answer": {
+          "done": true,
+          "say": [
+            {
+              "kind": "balloon",
+              "click": "",
+              "icon": "None",
+              "keys": [],
+              "ms": 6000,
+              "text": "#1 could not be removed - its file is in use; try again.",
+              "title": "Mk.5"
+            }
+          ],
+          "request": null
+        },
+        "log": [{"text": "auto-continue: don't continue 01010101 from the chip", "always": true}],
+        "watcher": [],
+        "queue": ["20261019-110001-ab01.json", "20261019-110001-ab01.md"],
+        "jobs": {
+          "20261019-110001-ab01.json": {
+            "auto": true,
+            "createdAt": "2026-10-19T01:01:00.0000000Z",
+            "cutUuid": "u-1",
+            "home": null,
+            "id": "20261019-110001-ab01",
+            "kind": "continue",
+            "promptFile": "20261019-110001-ab01.md",
+            "provider": "claude",
+            "rule": "auto",
+            "seq": 1,
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "state": "queued",
+            "title": "Fix the build"
+          }
+        },
+        "prompts": {"20261019-110001-ab01.md": "Continue from where you left off."},
+        "jobsLog": [],
+        "markers": {
+          "01010101-0b0b-40b0-80b0-0b0b0b0b0001_u-1.json": {
+            "answer": "continue",
+            "at": "2026-10-19T02:01:00.0000000Z",
+            "cutAt": "2026-10-19T02:00:00.0000000Z",
+            "cutUuid": "u-1",
+            "jobId": "20261019-110001-ab01",
+            "resetsAt": "2026-10-19T04:00:00.0000000Z",
+            "seq": [],
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "source": "overlay",
+            "why": "limit"
+          }
+        }
+      }
+    },
+    {
+      "name": "dont: an id in two job files is not removed",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "mkdirs": ["proj"],
+        "queue": [
+          {
+            "name": "20261019-110001-ab01.json",
+            "text": "{\"id\":\"20261019-110001-ab01\",\"seq\":1,\"kind\":\"continue\",\"state\":\"queued\",\"provider\":\"claude\",\"sessionId\":\"01010101-0b0b-40b0-80b0-0b0b0b0b0001\",\"title\":\"Fix the build\",\"createdAt\":\"2026-10-19T01:01:00.0000000Z\",\"promptFile\":\"20261019-110001-ab01.md\",\"rule\":\"auto\",\"home\":null,\"auto\":true,\"cutUuid\":\"u-1\"}"
+          },
+          {"name": "20261019-110001-ab01.md", "text": "Continue from where you left off."},
+          {
+            "name": "20261019-110001-ab01-copy.json",
+            "text": "{\"id\":\"20261019-110001-ab01\",\"seq\":1,\"kind\":\"continue\",\"state\":\"queued\",\"provider\":\"claude\",\"sessionId\":\"01010101-0b0b-40b0-80b0-0b0b0b0b0001\",\"title\":\"Fix the build\",\"createdAt\":\"2026-10-19T01:01:00.0000000Z\",\"promptFile\":\"20261019-110001-ab01.md\",\"rule\":\"auto\",\"home\":null,\"auto\":true,\"cutUuid\":\"u-1\"}"
+          }
+        ],
+        "markers": [
+          {
+            "name": "01010101-0b0b-40b0-80b0-0b0b0b0b0001_u-1.json",
+            "text": "{\"at\":\"2026-10-19T02:01:00.0000000Z\",\"answer\":\"continue\",\"source\":\"overlay\",\"seq\":[],\"sessionId\":\"01010101-0b0b-40b0-80b0-0b0b0b0b0001\",\"cutUuid\":\"u-1\",\"cutAt\":\"2026-10-19T02:00:00.0000000Z\",\"resetsAt\":\"2026-10-19T04:00:00.0000000Z\",\"jobId\":\"20261019-110001-ab01\",\"why\":\"limit\"}",
+            "mtime": "2026-10-19T02:30:00Z"
+          }
+        ],
+        "args": {
+          "verb": "auto-chip s:01010101-0b0b-40b0-80b0-0b0b0b0b0001 dont",
+          "row": {
+            "key": "s:01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "kind": "session",
+            "title": "Fix the build",
+            "path": "{D}\\claude\\projects\\{G}\\01010101-0b0b-40b0-80b0-0b0b0b0b0001.jsonl",
+            "cwd": "{D}\\proj",
+            "auto": {"state": "armed", "at": "13:00", "tag": "", "jobId": "20261019-110001-ab01"}
+          },
+          "claudeHome": "{D}\\claude"
+        }
+      },
+      "expect": {
+        "answer": {
+          "done": true,
+          "say": [
+            {
+              "kind": "balloon",
+              "click": "",
+              "icon": "None",
+              "keys": [],
+              "ms": 6000,
+              "text": "#1 could not be removed - its file is in use; try again.",
+              "title": "Mk.5"
+            }
+          ],
+          "request": null
+        },
+        "log": [{"text": "auto-continue: don't continue 01010101 from the chip", "always": true}],
+        "watcher": [],
+        "queue": ["20261019-110001-ab01-copy.json", "20261019-110001-ab01.json", "20261019-110001-ab01.md"],
+        "jobs": {
+          "20261019-110001-ab01-copy.json": {
+            "auto": true,
+            "createdAt": "2026-10-19T01:01:00.0000000Z",
+            "cutUuid": "u-1",
+            "home": null,
+            "id": "20261019-110001-ab01",
+            "kind": "continue",
+            "promptFile": "20261019-110001-ab01.md",
+            "provider": "claude",
+            "rule": "auto",
+            "seq": 1,
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "state": "queued",
+            "title": "Fix the build"
+          },
+          "20261019-110001-ab01.json": {
+            "auto": true,
+            "createdAt": "2026-10-19T01:01:00.0000000Z",
+            "cutUuid": "u-1",
+            "home": null,
+            "id": "20261019-110001-ab01",
+            "kind": "continue",
+            "promptFile": "20261019-110001-ab01.md",
+            "provider": "claude",
+            "rule": "auto",
+            "seq": 1,
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "state": "queued",
+            "title": "Fix the build"
+          }
+        },
+        "prompts": {"20261019-110001-ab01.md": "Continue from where you left off."},
+        "jobsLog": ["#1 not removed - its id is in 2 job files \u00b7 Fix the build"],
+        "markers": {
+          "01010101-0b0b-40b0-80b0-0b0b0b0b0001_u-1.json": {
+            "answer": "continue",
+            "at": "2026-10-19T02:01:00.0000000Z",
+            "cutAt": "2026-10-19T02:00:00.0000000Z",
+            "cutUuid": "u-1",
+            "jobId": "20261019-110001-ab01",
+            "resetsAt": "2026-10-19T04:00:00.0000000Z",
+            "seq": [],
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "source": "overlay",
+            "why": "limit"
+          }
+        }
+      }
+    },
+    {
+      "name": "title: 24 characters are whole",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "mkdirs": ["proj"],
+        "queue": [
+          {
+            "name": "20261019-110001-ab01.json",
+            "text": "{\"id\":\"20261019-110001-ab01\",\"seq\":1,\"kind\":\"continue\",\"state\":\"queued\",\"provider\":\"claude\",\"sessionId\":\"01010101-0b0b-40b0-80b0-0b0b0b0b0001\",\"title\":\"Fix the build\",\"createdAt\":\"2026-10-19T01:01:00.0000000Z\",\"promptFile\":\"20261019-110001-ab01.md\",\"rule\":\"auto\",\"home\":null,\"auto\":true,\"cutUuid\":\"u-1\"}"
+          },
+          {"name": "20261019-110001-ab01.md", "text": "Continue from where you left off."}
+        ],
+        "markers": [
+          {
+            "name": "01010101-0b0b-40b0-80b0-0b0b0b0b0001_u-1.json",
+            "text": "{\"at\":\"2026-10-19T02:01:00.0000000Z\",\"answer\":\"continue\",\"source\":\"overlay\",\"seq\":[],\"sessionId\":\"01010101-0b0b-40b0-80b0-0b0b0b0b0001\",\"cutUuid\":\"u-1\",\"cutAt\":\"2026-10-19T02:00:00.0000000Z\",\"resetsAt\":\"2026-10-19T04:00:00.0000000Z\",\"jobId\":\"20261019-110001-ab01\",\"why\":\"limit\"}",
+            "mtime": "2026-10-19T02:30:00Z"
+          }
+        ],
+        "args": {
+          "verb": "auto-chip s:01010101-0b0b-40b0-80b0-0b0b0b0b0001 dont",
+          "row": {
+            "key": "s:01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "kind": "session",
+            "title": "123456789012345678901234",
+            "path": "{D}\\claude\\projects\\{G}\\01010101-0b0b-40b0-80b0-0b0b0b0b0001.jsonl",
+            "cwd": "{D}\\proj",
+            "auto": {"state": "armed", "at": "13:00", "tag": "", "jobId": "20261019-110001-ab01"}
+          },
+          "claudeHome": "{D}\\claude"
+        }
+      },
+      "expect": {
+        "answer": {
+          "done": true,
+          "say": [
+            {
+              "kind": "balloon",
+              "click": "",
+              "icon": "None",
+              "keys": [],
+              "ms": 6000,
+              "text": "123456789012345678901234 will not be continued after this reset.",
+              "title": "Mk.5"
+            }
+          ],
+          "request": null
+        },
+        "log": [{"text": "auto-continue: don't continue 01010101 from the chip", "always": true}],
+        "watcher": [],
+        "queue": [],
+        "jobs": {},
+        "prompts": {},
+        "jobsLog": ["#1 removed by chip (was queued) \u00b7 Fix the build"],
+        "markers": {
+          "01010101-0b0b-40b0-80b0-0b0b0b0b0001_u-1.json": {
+            "answer": "continue",
+            "at": "2026-10-19T02:01:00.0000000Z",
+            "cutAt": "2026-10-19T02:00:00.0000000Z",
+            "cutUuid": "u-1",
+            "jobId": "20261019-110001-ab01",
+            "resetsAt": "2026-10-19T04:00:00.0000000Z",
+            "seq": [],
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "source": "overlay",
+            "why": "limit"
+          }
+        }
+      }
+    },
+    {
+      "name": "title: 25 characters are cut to 23 and an ellipsis",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "mkdirs": ["proj"],
+        "queue": [
+          {
+            "name": "20261019-110001-ab01.json",
+            "text": "{\"id\":\"20261019-110001-ab01\",\"seq\":1,\"kind\":\"continue\",\"state\":\"queued\",\"provider\":\"claude\",\"sessionId\":\"01010101-0b0b-40b0-80b0-0b0b0b0b0001\",\"title\":\"Fix the build\",\"createdAt\":\"2026-10-19T01:01:00.0000000Z\",\"promptFile\":\"20261019-110001-ab01.md\",\"rule\":\"auto\",\"home\":null,\"auto\":true,\"cutUuid\":\"u-1\"}"
+          },
+          {"name": "20261019-110001-ab01.md", "text": "Continue from where you left off."}
+        ],
+        "markers": [
+          {
+            "name": "01010101-0b0b-40b0-80b0-0b0b0b0b0001_u-1.json",
+            "text": "{\"at\":\"2026-10-19T02:01:00.0000000Z\",\"answer\":\"continue\",\"source\":\"overlay\",\"seq\":[],\"sessionId\":\"01010101-0b0b-40b0-80b0-0b0b0b0b0001\",\"cutUuid\":\"u-1\",\"cutAt\":\"2026-10-19T02:00:00.0000000Z\",\"resetsAt\":\"2026-10-19T04:00:00.0000000Z\",\"jobId\":\"20261019-110001-ab01\",\"why\":\"limit\"}",
+            "mtime": "2026-10-19T02:30:00Z"
+          }
+        ],
+        "args": {
+          "verb": "auto-chip s:01010101-0b0b-40b0-80b0-0b0b0b0b0001 dont",
+          "row": {
+            "key": "s:01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "kind": "session",
+            "title": "1234567890123456789012345",
+            "path": "{D}\\claude\\projects\\{G}\\01010101-0b0b-40b0-80b0-0b0b0b0b0001.jsonl",
+            "cwd": "{D}\\proj",
+            "auto": {"state": "armed", "at": "13:00", "tag": "", "jobId": "20261019-110001-ab01"}
+          },
+          "claudeHome": "{D}\\claude"
+        }
+      },
+      "expect": {
+        "answer": {
+          "done": true,
+          "say": [
+            {
+              "kind": "balloon",
+              "click": "",
+              "icon": "None",
+              "keys": [],
+              "ms": 6000,
+              "text": "12345678901234567890123\u2026 will not be continued after this reset.",
+              "title": "Mk.5"
+            }
+          ],
+          "request": null
+        },
+        "log": [{"text": "auto-continue: don't continue 01010101 from the chip", "always": true}],
+        "watcher": [],
+        "queue": [],
+        "jobs": {},
+        "prompts": {},
+        "jobsLog": ["#1 removed by chip (was queued) \u00b7 Fix the build"],
+        "markers": {
+          "01010101-0b0b-40b0-80b0-0b0b0b0b0001_u-1.json": {
+            "answer": "continue",
+            "at": "2026-10-19T02:01:00.0000000Z",
+            "cutAt": "2026-10-19T02:00:00.0000000Z",
+            "cutUuid": "u-1",
+            "jobId": "20261019-110001-ab01",
+            "resetsAt": "2026-10-19T04:00:00.0000000Z",
+            "seq": [],
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "source": "overlay",
+            "why": "limit"
+          }
+        }
+      }
+    },
+    {
+      "name": "title: a long title is cut",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "mkdirs": ["proj"],
+        "queue": [
+          {
+            "name": "20261019-110001-ab01.json",
+            "text": "{\"id\":\"20261019-110001-ab01\",\"seq\":1,\"kind\":\"continue\",\"state\":\"queued\",\"provider\":\"claude\",\"sessionId\":\"01010101-0b0b-40b0-80b0-0b0b0b0b0001\",\"title\":\"Fix the build\",\"createdAt\":\"2026-10-19T01:01:00.0000000Z\",\"promptFile\":\"20261019-110001-ab01.md\",\"rule\":\"auto\",\"home\":null,\"auto\":true,\"cutUuid\":\"u-1\"}"
+          },
+          {"name": "20261019-110001-ab01.md", "text": "Continue from where you left off."}
+        ],
+        "markers": [
+          {
+            "name": "01010101-0b0b-40b0-80b0-0b0b0b0b0001_u-1.json",
+            "text": "{\"at\":\"2026-10-19T02:01:00.0000000Z\",\"answer\":\"continue\",\"source\":\"overlay\",\"seq\":[],\"sessionId\":\"01010101-0b0b-40b0-80b0-0b0b0b0b0001\",\"cutUuid\":\"u-1\",\"cutAt\":\"2026-10-19T02:00:00.0000000Z\",\"resetsAt\":\"2026-10-19T04:00:00.0000000Z\",\"jobId\":\"20261019-110001-ab01\",\"why\":\"limit\"}",
+            "mtime": "2026-10-19T02:30:00Z"
+          }
+        ],
+        "args": {
+          "verb": "auto-chip s:01010101-0b0b-40b0-80b0-0b0b0b0b0001 dont",
+          "row": {
+            "key": "s:01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "kind": "session",
+            "title": "A very long chat title that needs cutting",
+            "path": "{D}\\claude\\projects\\{G}\\01010101-0b0b-40b0-80b0-0b0b0b0b0001.jsonl",
+            "cwd": "{D}\\proj",
+            "auto": {"state": "armed", "at": "13:00", "tag": "", "jobId": "20261019-110001-ab01"}
+          },
+          "claudeHome": "{D}\\claude"
+        }
+      },
+      "expect": {
+        "answer": {
+          "done": true,
+          "say": [
+            {
+              "kind": "balloon",
+              "click": "",
+              "icon": "None",
+              "keys": [],
+              "ms": 6000,
+              "text": "A very long chat title \u2026 will not be continued after this reset.",
+              "title": "Mk.5"
+            }
+          ],
+          "request": null
+        },
+        "log": [{"text": "auto-continue: don't continue 01010101 from the chip", "always": true}],
+        "watcher": [],
+        "queue": [],
+        "jobs": {},
+        "prompts": {},
+        "jobsLog": ["#1 removed by chip (was queued) \u00b7 Fix the build"],
+        "markers": {
+          "01010101-0b0b-40b0-80b0-0b0b0b0b0001_u-1.json": {
+            "answer": "continue",
+            "at": "2026-10-19T02:01:00.0000000Z",
+            "cutAt": "2026-10-19T02:00:00.0000000Z",
+            "cutUuid": "u-1",
+            "jobId": "20261019-110001-ab01",
+            "resetsAt": "2026-10-19T04:00:00.0000000Z",
+            "seq": [],
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "source": "overlay",
+            "why": "limit"
+          }
+        }
+      }
+    },
+    {
+      "name": "title: the cut falls inside an emoji, which goes",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "mkdirs": ["proj"],
+        "queue": [
+          {
+            "name": "20261019-110001-ab01.json",
+            "text": "{\"id\":\"20261019-110001-ab01\",\"seq\":1,\"kind\":\"continue\",\"state\":\"queued\",\"provider\":\"claude\",\"sessionId\":\"01010101-0b0b-40b0-80b0-0b0b0b0b0001\",\"title\":\"Fix the build\",\"createdAt\":\"2026-10-19T01:01:00.0000000Z\",\"promptFile\":\"20261019-110001-ab01.md\",\"rule\":\"auto\",\"home\":null,\"auto\":true,\"cutUuid\":\"u-1\"}"
+          },
+          {"name": "20261019-110001-ab01.md", "text": "Continue from where you left off."}
+        ],
+        "markers": [
+          {
+            "name": "01010101-0b0b-40b0-80b0-0b0b0b0b0001_u-1.json",
+            "text": "{\"at\":\"2026-10-19T02:01:00.0000000Z\",\"answer\":\"continue\",\"source\":\"overlay\",\"seq\":[],\"sessionId\":\"01010101-0b0b-40b0-80b0-0b0b0b0b0001\",\"cutUuid\":\"u-1\",\"cutAt\":\"2026-10-19T02:00:00.0000000Z\",\"resetsAt\":\"2026-10-19T04:00:00.0000000Z\",\"jobId\":\"20261019-110001-ab01\",\"why\":\"limit\"}",
+            "mtime": "2026-10-19T02:30:00Z"
+          }
+        ],
+        "args": {
+          "verb": "auto-chip s:01010101-0b0b-40b0-80b0-0b0b0b0b0001 dont",
+          "row": {
+            "key": "s:01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "kind": "session",
+            "title": "aaaaaaaaaaaaaaaaaaaaaa\ud83d\ude00bc",
+            "path": "{D}\\claude\\projects\\{G}\\01010101-0b0b-40b0-80b0-0b0b0b0b0001.jsonl",
+            "cwd": "{D}\\proj",
+            "auto": {"state": "armed", "at": "13:00", "tag": "", "jobId": "20261019-110001-ab01"}
+          },
+          "claudeHome": "{D}\\claude"
+        }
+      },
+      "expect": {
+        "answer": {
+          "done": true,
+          "say": [
+            {
+              "kind": "balloon",
+              "click": "",
+              "icon": "None",
+              "keys": [],
+              "ms": 6000,
+              "text": "aaaaaaaaaaaaaaaaaaaaaa\u2026 will not be continued after this reset.",
+              "title": "Mk.5"
+            }
+          ],
+          "request": null
+        },
+        "log": [{"text": "auto-continue: don't continue 01010101 from the chip", "always": true}],
+        "watcher": [],
+        "queue": [],
+        "jobs": {},
+        "prompts": {},
+        "jobsLog": ["#1 removed by chip (was queued) \u00b7 Fix the build"],
+        "markers": {
+          "01010101-0b0b-40b0-80b0-0b0b0b0b0001_u-1.json": {
+            "answer": "continue",
+            "at": "2026-10-19T02:01:00.0000000Z",
+            "cutAt": "2026-10-19T02:00:00.0000000Z",
+            "cutUuid": "u-1",
+            "jobId": "20261019-110001-ab01",
+            "resetsAt": "2026-10-19T04:00:00.0000000Z",
+            "seq": [],
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "source": "overlay",
+            "why": "limit"
+          }
+        }
+      }
+    },
+    {
+      "name": "title: the cut follows an emoji, which stays",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "mkdirs": ["proj"],
+        "queue": [
+          {
+            "name": "20261019-110001-ab01.json",
+            "text": "{\"id\":\"20261019-110001-ab01\",\"seq\":1,\"kind\":\"continue\",\"state\":\"queued\",\"provider\":\"claude\",\"sessionId\":\"01010101-0b0b-40b0-80b0-0b0b0b0b0001\",\"title\":\"Fix the build\",\"createdAt\":\"2026-10-19T01:01:00.0000000Z\",\"promptFile\":\"20261019-110001-ab01.md\",\"rule\":\"auto\",\"home\":null,\"auto\":true,\"cutUuid\":\"u-1\"}"
+          },
+          {"name": "20261019-110001-ab01.md", "text": "Continue from where you left off."}
+        ],
+        "markers": [
+          {
+            "name": "01010101-0b0b-40b0-80b0-0b0b0b0b0001_u-1.json",
+            "text": "{\"at\":\"2026-10-19T02:01:00.0000000Z\",\"answer\":\"continue\",\"source\":\"overlay\",\"seq\":[],\"sessionId\":\"01010101-0b0b-40b0-80b0-0b0b0b0b0001\",\"cutUuid\":\"u-1\",\"cutAt\":\"2026-10-19T02:00:00.0000000Z\",\"resetsAt\":\"2026-10-19T04:00:00.0000000Z\",\"jobId\":\"20261019-110001-ab01\",\"why\":\"limit\"}",
+            "mtime": "2026-10-19T02:30:00Z"
+          }
+        ],
+        "args": {
+          "verb": "auto-chip s:01010101-0b0b-40b0-80b0-0b0b0b0b0001 dont",
+          "row": {
+            "key": "s:01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "kind": "session",
+            "title": "aaaaaaaaaaaaaaaaaaaaa\ud83d\ude00bcd",
+            "path": "{D}\\claude\\projects\\{G}\\01010101-0b0b-40b0-80b0-0b0b0b0b0001.jsonl",
+            "cwd": "{D}\\proj",
+            "auto": {"state": "armed", "at": "13:00", "tag": "", "jobId": "20261019-110001-ab01"}
+          },
+          "claudeHome": "{D}\\claude"
+        }
+      },
+      "expect": {
+        "answer": {
+          "done": true,
+          "say": [
+            {
+              "kind": "balloon",
+              "click": "",
+              "icon": "None",
+              "keys": [],
+              "ms": 6000,
+              "text": "aaaaaaaaaaaaaaaaaaaaa\ud83d\ude00\u2026 will not be continued after this reset.",
+              "title": "Mk.5"
+            }
+          ],
+          "request": null
+        },
+        "log": [{"text": "auto-continue: don't continue 01010101 from the chip", "always": true}],
+        "watcher": [],
+        "queue": [],
+        "jobs": {},
+        "prompts": {},
+        "jobsLog": ["#1 removed by chip (was queued) \u00b7 Fix the build"],
+        "markers": {
+          "01010101-0b0b-40b0-80b0-0b0b0b0b0001_u-1.json": {
+            "answer": "continue",
+            "at": "2026-10-19T02:01:00.0000000Z",
+            "cutAt": "2026-10-19T02:00:00.0000000Z",
+            "cutUuid": "u-1",
+            "jobId": "20261019-110001-ab01",
+            "resetsAt": "2026-10-19T04:00:00.0000000Z",
+            "seq": [],
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "source": "overlay",
+            "why": "limit"
+          }
+        }
+      }
+    },
+    {
+      "name": "title: the cut leaves a space, which stays",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "mkdirs": ["proj"],
+        "queue": [
+          {
+            "name": "20261019-110001-ab01.json",
+            "text": "{\"id\":\"20261019-110001-ab01\",\"seq\":1,\"kind\":\"continue\",\"state\":\"queued\",\"provider\":\"claude\",\"sessionId\":\"01010101-0b0b-40b0-80b0-0b0b0b0b0001\",\"title\":\"Fix the build\",\"createdAt\":\"2026-10-19T01:01:00.0000000Z\",\"promptFile\":\"20261019-110001-ab01.md\",\"rule\":\"auto\",\"home\":null,\"auto\":true,\"cutUuid\":\"u-1\"}"
+          },
+          {"name": "20261019-110001-ab01.md", "text": "Continue from where you left off."}
+        ],
+        "markers": [
+          {
+            "name": "01010101-0b0b-40b0-80b0-0b0b0b0b0001_u-1.json",
+            "text": "{\"at\":\"2026-10-19T02:01:00.0000000Z\",\"answer\":\"continue\",\"source\":\"overlay\",\"seq\":[],\"sessionId\":\"01010101-0b0b-40b0-80b0-0b0b0b0b0001\",\"cutUuid\":\"u-1\",\"cutAt\":\"2026-10-19T02:00:00.0000000Z\",\"resetsAt\":\"2026-10-19T04:00:00.0000000Z\",\"jobId\":\"20261019-110001-ab01\",\"why\":\"limit\"}",
+            "mtime": "2026-10-19T02:30:00Z"
+          }
+        ],
+        "args": {
+          "verb": "auto-chip s:01010101-0b0b-40b0-80b0-0b0b0b0b0001 dont",
+          "row": {
+            "key": "s:01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "kind": "session",
+            "title": "aaaaaaaaaaaaaaaaaaaaaa bcd",
+            "path": "{D}\\claude\\projects\\{G}\\01010101-0b0b-40b0-80b0-0b0b0b0b0001.jsonl",
+            "cwd": "{D}\\proj",
+            "auto": {"state": "armed", "at": "13:00", "tag": "", "jobId": "20261019-110001-ab01"}
+          },
+          "claudeHome": "{D}\\claude"
+        }
+      },
+      "expect": {
+        "answer": {
+          "done": true,
+          "say": [
+            {
+              "kind": "balloon",
+              "click": "",
+              "icon": "None",
+              "keys": [],
+              "ms": 6000,
+              "text": "aaaaaaaaaaaaaaaaaaaaaa \u2026 will not be continued after this reset.",
+              "title": "Mk.5"
+            }
+          ],
+          "request": null
+        },
+        "log": [{"text": "auto-continue: don't continue 01010101 from the chip", "always": true}],
+        "watcher": [],
+        "queue": [],
+        "jobs": {},
+        "prompts": {},
+        "jobsLog": ["#1 removed by chip (was queued) \u00b7 Fix the build"],
+        "markers": {
+          "01010101-0b0b-40b0-80b0-0b0b0b0b0001_u-1.json": {
+            "answer": "continue",
+            "at": "2026-10-19T02:01:00.0000000Z",
+            "cutAt": "2026-10-19T02:00:00.0000000Z",
+            "cutUuid": "u-1",
+            "jobId": "20261019-110001-ab01",
+            "resetsAt": "2026-10-19T04:00:00.0000000Z",
+            "seq": [],
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "source": "overlay",
+            "why": "limit"
+          }
+        }
+      }
+    },
+    {
+      "name": "title: a Korean title is cut by UTF-16 units",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "mkdirs": ["proj"],
+        "queue": [
+          {
+            "name": "20261019-110001-ab01.json",
+            "text": "{\"id\":\"20261019-110001-ab01\",\"seq\":1,\"kind\":\"continue\",\"state\":\"queued\",\"provider\":\"claude\",\"sessionId\":\"01010101-0b0b-40b0-80b0-0b0b0b0b0001\",\"title\":\"Fix the build\",\"createdAt\":\"2026-10-19T01:01:00.0000000Z\",\"promptFile\":\"20261019-110001-ab01.md\",\"rule\":\"auto\",\"home\":null,\"auto\":true,\"cutUuid\":\"u-1\"}"
+          },
+          {"name": "20261019-110001-ab01.md", "text": "Continue from where you left off."}
+        ],
+        "markers": [
+          {
+            "name": "01010101-0b0b-40b0-80b0-0b0b0b0b0001_u-1.json",
+            "text": "{\"at\":\"2026-10-19T02:01:00.0000000Z\",\"answer\":\"continue\",\"source\":\"overlay\",\"seq\":[],\"sessionId\":\"01010101-0b0b-40b0-80b0-0b0b0b0b0001\",\"cutUuid\":\"u-1\",\"cutAt\":\"2026-10-19T02:00:00.0000000Z\",\"resetsAt\":\"2026-10-19T04:00:00.0000000Z\",\"jobId\":\"20261019-110001-ab01\",\"why\":\"limit\"}",
+            "mtime": "2026-10-19T02:30:00Z"
+          }
+        ],
+        "args": {
+          "verb": "auto-chip s:01010101-0b0b-40b0-80b0-0b0b0b0b0001 dont",
+          "row": {
+            "key": "s:01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "kind": "session",
+            "title": "\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c",
+            "path": "{D}\\claude\\projects\\{G}\\01010101-0b0b-40b0-80b0-0b0b0b0b0001.jsonl",
+            "cwd": "{D}\\proj",
+            "auto": {"state": "armed", "at": "13:00", "tag": "", "jobId": "20261019-110001-ab01"}
+          },
+          "claudeHome": "{D}\\claude"
+        }
+      },
+      "expect": {
+        "answer": {
+          "done": true,
+          "say": [
+            {
+              "kind": "balloon",
+              "click": "",
+              "icon": "None",
+              "keys": [],
+              "ms": 6000,
+              "text": "\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\u2026 will not be continued after this reset.",
+              "title": "Mk.5"
+            }
+          ],
+          "request": null
+        },
+        "log": [{"text": "auto-continue: don't continue 01010101 from the chip", "always": true}],
+        "watcher": [],
+        "queue": [],
+        "jobs": {},
+        "prompts": {},
+        "jobsLog": ["#1 removed by chip (was queued) \u00b7 Fix the build"],
+        "markers": {
+          "01010101-0b0b-40b0-80b0-0b0b0b0b0001_u-1.json": {
+            "answer": "continue",
+            "at": "2026-10-19T02:01:00.0000000Z",
+            "cutAt": "2026-10-19T02:00:00.0000000Z",
+            "cutUuid": "u-1",
+            "jobId": "20261019-110001-ab01",
+            "resetsAt": "2026-10-19T04:00:00.0000000Z",
+            "seq": [],
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "source": "overlay",
+            "why": "limit"
+          }
+        }
+      }
+    },
+    {
+      "name": "title: a title with no text",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "mkdirs": ["proj"],
+        "queue": [
+          {
+            "name": "20261019-110001-ab01.json",
+            "text": "{\"id\":\"20261019-110001-ab01\",\"seq\":1,\"kind\":\"continue\",\"state\":\"queued\",\"provider\":\"claude\",\"sessionId\":\"01010101-0b0b-40b0-80b0-0b0b0b0b0001\",\"title\":\"Fix the build\",\"createdAt\":\"2026-10-19T01:01:00.0000000Z\",\"promptFile\":\"20261019-110001-ab01.md\",\"rule\":\"auto\",\"home\":null,\"auto\":true,\"cutUuid\":\"u-1\"}"
+          },
+          {"name": "20261019-110001-ab01.md", "text": "Continue from where you left off."}
+        ],
+        "markers": [
+          {
+            "name": "01010101-0b0b-40b0-80b0-0b0b0b0b0001_u-1.json",
+            "text": "{\"at\":\"2026-10-19T02:01:00.0000000Z\",\"answer\":\"continue\",\"source\":\"overlay\",\"seq\":[],\"sessionId\":\"01010101-0b0b-40b0-80b0-0b0b0b0b0001\",\"cutUuid\":\"u-1\",\"cutAt\":\"2026-10-19T02:00:00.0000000Z\",\"resetsAt\":\"2026-10-19T04:00:00.0000000Z\",\"jobId\":\"20261019-110001-ab01\",\"why\":\"limit\"}",
+            "mtime": "2026-10-19T02:30:00Z"
+          }
+        ],
+        "args": {
+          "verb": "auto-chip s:01010101-0b0b-40b0-80b0-0b0b0b0b0001 dont",
+          "row": {
+            "key": "s:01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "kind": "session",
+            "title": "",
+            "path": "{D}\\claude\\projects\\{G}\\01010101-0b0b-40b0-80b0-0b0b0b0b0001.jsonl",
+            "cwd": "{D}\\proj",
+            "auto": {"state": "armed", "at": "13:00", "tag": "", "jobId": "20261019-110001-ab01"}
+          },
+          "claudeHome": "{D}\\claude"
+        }
+      },
+      "expect": {
+        "answer": {
+          "done": true,
+          "say": [
+            {
+              "kind": "balloon",
+              "click": "",
+              "icon": "None",
+              "keys": [],
+              "ms": 6000,
+              "text": " will not be continued after this reset.",
+              "title": "Mk.5"
+            }
+          ],
+          "request": null
+        },
+        "log": [{"text": "auto-continue: don't continue 01010101 from the chip", "always": true}],
+        "watcher": [],
+        "queue": [],
+        "jobs": {},
+        "prompts": {},
+        "jobsLog": ["#1 removed by chip (was queued) \u00b7 Fix the build"],
+        "markers": {
+          "01010101-0b0b-40b0-80b0-0b0b0b0b0001_u-1.json": {
+            "answer": "continue",
+            "at": "2026-10-19T02:01:00.0000000Z",
+            "cutAt": "2026-10-19T02:00:00.0000000Z",
+            "cutUuid": "u-1",
+            "jobId": "20261019-110001-ab01",
+            "resetsAt": "2026-10-19T04:00:00.0000000Z",
+            "seq": [],
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "source": "overlay",
+            "why": "limit"
+          }
+        }
+      }
+    },
+    {
+      "name": "dont: a session id under 8 characters",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "mkdirs": ["proj"],
+        "queue": [
+          {
+            "name": "20261019-110001-ab01.json",
+            "text": "{\"id\":\"20261019-110001-ab01\",\"seq\":1,\"kind\":\"continue\",\"state\":\"queued\",\"provider\":\"claude\",\"sessionId\":\"abc\",\"title\":\"Fix the build\",\"createdAt\":\"2026-10-19T01:01:00.0000000Z\",\"promptFile\":\"20261019-110001-ab01.md\",\"rule\":\"auto\",\"home\":null,\"auto\":true,\"cutUuid\":\"u-1\"}"
+          },
+          {"name": "20261019-110001-ab01.md", "text": "Continue from where you left off."}
+        ],
+        "markers": [
+          {
+            "name": "abc_u-1.json",
+            "text": "{\"at\":\"2026-10-19T02:01:00.0000000Z\",\"answer\":\"continue\",\"source\":\"overlay\",\"seq\":[],\"sessionId\":\"abc\",\"cutUuid\":\"u-1\",\"cutAt\":\"2026-10-19T02:00:00.0000000Z\",\"resetsAt\":\"2026-10-19T04:00:00.0000000Z\",\"jobId\":\"20261019-110001-ab01\",\"why\":\"limit\"}",
+            "mtime": "2026-10-19T02:30:00Z"
+          }
+        ],
+        "args": {
+          "verb": "auto-chip s:abc dont",
+          "row": {
+            "key": "s:abc",
+            "sessionId": "abc",
+            "kind": "session",
+            "title": "Fix the build",
+            "path": "{D}\\claude\\projects\\{G}\\abc.jsonl",
+            "cwd": "{D}\\proj",
+            "auto": {"state": "armed", "at": "13:00", "tag": "", "jobId": "20261019-110001-ab01"}
+          },
+          "claudeHome": "{D}\\claude"
+        }
+      },
+      "expect": {
+        "answer": {
+          "done": true,
+          "say": [
+            {
+              "kind": "balloon",
+              "click": "",
+              "icon": "None",
+              "keys": [],
+              "ms": 6000,
+              "text": "Fix the build will not be continued after this reset.",
+              "title": "Mk.5"
+            }
+          ],
+          "request": null
+        },
+        "log": [{"text": "auto-continue: don't continue abc from the chip", "always": true}],
+        "watcher": [],
+        "queue": [],
+        "jobs": {},
+        "prompts": {},
+        "jobsLog": ["#1 removed by chip (was queued) \u00b7 Fix the build"],
+        "markers": {
+          "abc_u-1.json": {
+            "answer": "continue",
+            "at": "2026-10-19T02:01:00.0000000Z",
+            "cutAt": "2026-10-19T02:00:00.0000000Z",
+            "cutUuid": "u-1",
+            "jobId": "20261019-110001-ab01",
+            "resetsAt": "2026-10-19T04:00:00.0000000Z",
+            "seq": [],
+            "sessionId": "abc",
+            "source": "overlay",
+            "why": "limit"
+          }
+        }
+      }
+    },
+    {
+      "name": "continue: a session id under 8 characters",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "mkdirs": ["proj"],
+        "args": {
+          "verb": "auto-chip s:abc continue",
+          "row": {
+            "key": "s:abc",
+            "sessionId": "abc",
+            "kind": "session",
+            "title": "Fix the build",
+            "path": "{D}\\claude\\projects\\{G}\\abc.jsonl",
+            "cwd": "{D}\\proj",
+            "auto": {"state": "armed", "at": "13:00", "tag": "", "jobId": null}
+          },
+          "claudeHome": "{D}\\claude"
+        }
+      },
+      "expect": {
+        "answer": {
+          "done": true,
+          "say": [
+            {
+              "kind": "balloon",
+              "click": "",
+              "icon": "None",
+              "keys": [],
+              "ms": 6000,
+              "text": "Fix the build could not be read - nothing queued.",
+              "title": "Mk.5"
+            }
+          ],
+          "request": null
+        },
+        "log": [{"text": "auto-continue: continue abc from the chip", "always": true}],
+        "watcher": [],
+        "queue": [],
+        "jobs": {},
+        "prompts": {},
+        "jobsLog": [],
+        "markers": {}
+      }
+    },
+    {
+      "name": "continue: queued",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "mkdirs": ["proj"],
+        "files": [
+          {
+            "id": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "dir": "{G}",
+            "mtime": "2026-10-19T02:00:00Z",
+            "lines": [
+              "{\"type\":\"user\",\"timestamp\":\"2026-10-19T01:00:00.000Z\",\"cwd\":\"{D}\\\\proj\",\"message\":{\"role\":\"user\",\"content\":\"Fix the build\"}}",
+              "{\"type\":\"assistant\",\"timestamp\":\"2026-10-19T01:00:05.000Z\",\"cwd\":\"{D}\\\\proj\",\"message\":{\"model\":\"claude-opus-4-1\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]}}"
+            ]
+          }
+        ],
+        "args": {
+          "verb": "auto-chip s:01010101-0b0b-40b0-80b0-0b0b0b0b0001 continue",
+          "row": {
+            "key": "s:01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "kind": "session",
+            "title": "Fix the build",
+            "path": "{D}\\claude\\projects\\{G}\\01010101-0b0b-40b0-80b0-0b0b0b0b0001.jsonl",
+            "cwd": "{D}\\proj",
+            "auto": {"state": "armed", "at": "13:00", "tag": "", "jobId": "20261019-110001-ab01"}
+          },
+          "claudeHome": "{D}\\claude"
+        }
+      },
+      "expect": {
+        "answer": {
+          "done": true,
+          "say": [
+            {
+              "kind": "balloon",
+              "click": "",
+              "icon": "None",
+              "keys": [],
+              "ms": 6000,
+              "text": "Queued #1, a continue for Fix the build",
+              "title": "Mk.5"
+            }
+          ],
+          "request": null
+        },
+        "log": [{"text": "auto-continue: continue 01010101 from the chip", "always": true}],
+        "watcher": ["poke"],
+        "queue": ["#1 Fix the build.md", "20261019-120000-0101.json"],
+        "jobs": {
+          "20261019-120000-0101.json": {
+            "attempts": 0,
+            "auto": false,
+            "autoContinue": false,
+            "busyAlerted": false,
+            "chatWhen": "2026-10-19T10:00:05.0000000+09:00",
+            "createdAt": "2026-10-19T03:00:00.0000000Z",
+            "cutUuid": null,
+            "cwd": "{D}\\proj",
+            "deferUntil": null,
+            "deferWhy": null,
+            "deferredSince": null,
+            "effortAtQueue": null,
+            "endedAt": null,
+            "first": null,
+            "group": "{G}",
+            "history": [{"at": "2026-10-19T03:00:00.0000000Z", "state": "queued", "why": "added"}],
+            "home": "{D}\\claude",
+            "id": "20261019-120000-0101",
+            "kind": "continue",
+            "mode": null,
+            "modeAtQueue": "default",
+            "model": "claude-opus-4-1",
+            "network": false,
+            "notBefore": null,
+            "path": "{D}\\claude\\projects\\{G}\\01010101-0b0b-40b0-80b0-0b0b0b0b0001.jsonl",
+            "promptFile": "#1 Fix the build.md",
+            "provider": "claude",
+            "result": null,
+            "retryAs": "full",
+            "rule": "continue",
+            "runModel": null,
+            "runnerPid": null,
+            "runnerUp": null,
+            "sandbox": null,
+            "sandboxUnknown": null,
+            "score": null,
+            "sendNow": false,
+            "seq": 1,
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "startedAt": null,
+            "state": "queued",
+            "title": "Fix the build",
+            "typed": null,
+            "v": 1
+          }
+        },
+        "prompts": {
+          "#1 Fix the build.md": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\nContinue from where you left off."
+        },
+        "jobsLog": ["#1 queued (continue) \u00b7 Fix the build"],
+        "markers": {}
+      }
+    },
+    {
+      "name": "continue: queued behind other jobs, numbered after them",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "mkdirs": ["proj"],
+        "files": [
+          {
+            "id": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "dir": "{G}",
+            "mtime": "2026-10-19T02:00:00Z",
+            "lines": [
+              "{\"type\":\"user\",\"timestamp\":\"2026-10-19T01:00:00.000Z\",\"cwd\":\"{D}\\\\proj\",\"message\":{\"role\":\"user\",\"content\":\"Fix the build\"}}",
+              "{\"type\":\"assistant\",\"timestamp\":\"2026-10-19T01:00:05.000Z\",\"cwd\":\"{D}\\\\proj\",\"message\":{\"model\":\"claude-opus-4-1\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]}}"
+            ]
+          }
+        ],
+        "queue": [
+          {
+            "name": "20261019-110003-ab03.json",
+            "text": "{\"id\":\"20261019-110003-ab03\",\"seq\":3,\"kind\":\"continue\",\"state\":\"queued\",\"provider\":\"claude\",\"sessionId\":\"02020202-0b0b-40b0-80b0-0b0b0b0b0002\",\"title\":\"Fix the build\",\"createdAt\":\"2026-10-19T01:03:00.0000000Z\",\"promptFile\":\"20261019-110003-ab03.md\",\"rule\":\"continue\",\"home\":null}"
+          },
+          {"name": "20261019-110003-ab03.md", "text": "Continue from where you left off."},
+          {
+            "name": "20261019-110007-ab07.json",
+            "text": "{\"id\":\"20261019-110007-ab07\",\"seq\":7,\"kind\":\"continue\",\"state\":\"done\",\"provider\":\"claude\",\"sessionId\":\"03030303-0b0b-40b0-80b0-0b0b0b0b0003\",\"title\":\"Fix the build\",\"createdAt\":\"2026-10-19T01:07:00.0000000Z\",\"promptFile\":\"20261019-110007-ab07.md\",\"rule\":\"continue\",\"home\":null}"
+          },
+          {"name": "20261019-110007-ab07.md", "text": "Continue from where you left off."}
+        ],
+        "args": {
+          "verb": "auto-chip s:01010101-0b0b-40b0-80b0-0b0b0b0b0001 continue",
+          "row": {
+            "key": "s:01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "kind": "session",
+            "title": "Fix the build",
+            "path": "{D}\\claude\\projects\\{G}\\01010101-0b0b-40b0-80b0-0b0b0b0b0001.jsonl",
+            "cwd": "{D}\\proj",
+            "auto": {"state": "armed", "at": "13:00", "tag": "", "jobId": "20261019-110001-ab01"}
+          },
+          "claudeHome": "{D}\\claude"
+        }
+      },
+      "expect": {
+        "answer": {
+          "done": true,
+          "say": [
+            {
+              "kind": "balloon",
+              "click": "",
+              "icon": "None",
+              "keys": [],
+              "ms": 6000,
+              "text": "Queued #4, a continue for Fix the build",
+              "title": "Mk.5"
+            }
+          ],
+          "request": null
+        },
+        "log": [{"text": "auto-continue: continue 01010101 from the chip", "always": true}],
+        "watcher": ["poke"],
+        "queue": [
+          "#4 Fix the build.md",
+          "20261019-110003-ab03.json",
+          "20261019-110003-ab03.md",
+          "20261019-110007-ab07.json",
+          "20261019-110007-ab07.md",
+          "20261019-120000-0101.json"
+        ],
+        "jobs": {
+          "20261019-110003-ab03.json": {
+            "createdAt": "2026-10-19T01:03:00.0000000Z",
+            "home": null,
+            "id": "20261019-110003-ab03",
+            "kind": "continue",
+            "promptFile": "20261019-110003-ab03.md",
+            "provider": "claude",
+            "rule": "continue",
+            "seq": 3,
+            "sessionId": "02020202-0b0b-40b0-80b0-0b0b0b0b0002",
+            "state": "queued",
+            "title": "Fix the build"
+          },
+          "20261019-110007-ab07.json": {
+            "createdAt": "2026-10-19T01:07:00.0000000Z",
+            "home": null,
+            "id": "20261019-110007-ab07",
+            "kind": "continue",
+            "promptFile": "20261019-110007-ab07.md",
+            "provider": "claude",
+            "rule": "continue",
+            "seq": 7,
+            "sessionId": "03030303-0b0b-40b0-80b0-0b0b0b0b0003",
+            "state": "done",
+            "title": "Fix the build"
+          },
+          "20261019-120000-0101.json": {
+            "attempts": 0,
+            "auto": false,
+            "autoContinue": false,
+            "busyAlerted": false,
+            "chatWhen": "2026-10-19T10:00:05.0000000+09:00",
+            "createdAt": "2026-10-19T03:00:00.0000000Z",
+            "cutUuid": null,
+            "cwd": "{D}\\proj",
+            "deferUntil": null,
+            "deferWhy": null,
+            "deferredSince": null,
+            "effortAtQueue": null,
+            "endedAt": null,
+            "first": null,
+            "group": "{G}",
+            "history": [{"at": "2026-10-19T03:00:00.0000000Z", "state": "queued", "why": "added"}],
+            "home": "{D}\\claude",
+            "id": "20261019-120000-0101",
+            "kind": "continue",
+            "mode": null,
+            "modeAtQueue": "default",
+            "model": "claude-opus-4-1",
+            "network": false,
+            "notBefore": null,
+            "path": "{D}\\claude\\projects\\{G}\\01010101-0b0b-40b0-80b0-0b0b0b0b0001.jsonl",
+            "promptFile": "#4 Fix the build.md",
+            "provider": "claude",
+            "result": null,
+            "retryAs": "full",
+            "rule": "continue",
+            "runModel": null,
+            "runnerPid": null,
+            "runnerUp": null,
+            "sandbox": null,
+            "sandboxUnknown": null,
+            "score": null,
+            "sendNow": false,
+            "seq": 4,
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "startedAt": null,
+            "state": "queued",
+            "title": "Fix the build",
+            "typed": null,
+            "v": 1
+          }
+        },
+        "prompts": {
+          "#4 Fix the build.md": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\nContinue from where you left off.",
+          "20261019-110003-ab03.md": "Continue from where you left off.",
+          "20261019-110007-ab07.md": "Continue from where you left off."
+        },
+        "jobsLog": ["#4 queued (continue) \u00b7 Fix the build"],
+        "markers": {}
+      }
+    },
+    {
+      "name": "continue: queued, the watcher request fails",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "mkdirs": ["proj"],
+        "files": [
+          {
+            "id": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "dir": "{G}",
+            "mtime": "2026-10-19T02:00:00Z",
+            "lines": [
+              "{\"type\":\"user\",\"timestamp\":\"2026-10-19T01:00:00.000Z\",\"cwd\":\"{D}\\\\proj\",\"message\":{\"role\":\"user\",\"content\":\"Fix the build\"}}",
+              "{\"type\":\"assistant\",\"timestamp\":\"2026-10-19T01:00:05.000Z\",\"cwd\":\"{D}\\\\proj\",\"message\":{\"model\":\"claude-opus-4-1\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]}}"
+            ]
+          }
+        ],
+        "watcher": "throw",
+        "args": {
+          "verb": "auto-chip s:01010101-0b0b-40b0-80b0-0b0b0b0b0001 continue",
+          "row": {
+            "key": "s:01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "kind": "session",
+            "title": "Fix the build",
+            "path": "{D}\\claude\\projects\\{G}\\01010101-0b0b-40b0-80b0-0b0b0b0b0001.jsonl",
+            "cwd": "{D}\\proj",
+            "auto": {"state": "armed", "at": "13:00", "tag": "", "jobId": "20261019-110001-ab01"}
+          },
+          "claudeHome": "{D}\\claude"
+        }
+      },
+      "expect": {
+        "answer": {
+          "done": true,
+          "say": [
+            {
+              "kind": "balloon",
+              "click": "",
+              "icon": "None",
+              "keys": [],
+              "ms": 6000,
+              "text": "Queued #1, a continue for Fix the build",
+              "title": "Mk.5"
+            }
+          ],
+          "request": null
+        },
+        "log": [{"text": "auto-continue: continue 01010101 from the chip", "always": true}],
+        "watcher": ["poke"],
+        "queue": ["#1 Fix the build.md", "20261019-120000-0101.json"],
+        "jobs": {
+          "20261019-120000-0101.json": {
+            "attempts": 0,
+            "auto": false,
+            "autoContinue": false,
+            "busyAlerted": false,
+            "chatWhen": "2026-10-19T10:00:05.0000000+09:00",
+            "createdAt": "2026-10-19T03:00:00.0000000Z",
+            "cutUuid": null,
+            "cwd": "{D}\\proj",
+            "deferUntil": null,
+            "deferWhy": null,
+            "deferredSince": null,
+            "effortAtQueue": null,
+            "endedAt": null,
+            "first": null,
+            "group": "{G}",
+            "history": [{"at": "2026-10-19T03:00:00.0000000Z", "state": "queued", "why": "added"}],
+            "home": "{D}\\claude",
+            "id": "20261019-120000-0101",
+            "kind": "continue",
+            "mode": null,
+            "modeAtQueue": "default",
+            "model": "claude-opus-4-1",
+            "network": false,
+            "notBefore": null,
+            "path": "{D}\\claude\\projects\\{G}\\01010101-0b0b-40b0-80b0-0b0b0b0b0001.jsonl",
+            "promptFile": "#1 Fix the build.md",
+            "provider": "claude",
+            "result": null,
+            "retryAs": "full",
+            "rule": "continue",
+            "runModel": null,
+            "runnerPid": null,
+            "runnerUp": null,
+            "sandbox": null,
+            "sandboxUnknown": null,
+            "score": null,
+            "sendNow": false,
+            "seq": 1,
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "startedAt": null,
+            "state": "queued",
+            "title": "Fix the build",
+            "typed": null,
+            "v": 1
+          }
+        },
+        "prompts": {
+          "#1 Fix the build.md": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\nContinue from where you left off."
+        },
+        "jobsLog": ["#1 queued (continue) \u00b7 Fix the build"],
+        "markers": {}
+      }
+    },
+    {
+      "name": "continue: queued, the row's title is cut in what is said",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "mkdirs": ["proj"],
+        "files": [
+          {
+            "id": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "dir": "{G}",
+            "mtime": "2026-10-19T02:00:00Z",
+            "lines": [
+              "{\"type\":\"user\",\"timestamp\":\"2026-10-19T01:00:00.000Z\",\"cwd\":\"{D}\\\\proj\",\"message\":{\"role\":\"user\",\"content\":\"Fix the build\"}}",
+              "{\"type\":\"assistant\",\"timestamp\":\"2026-10-19T01:00:05.000Z\",\"cwd\":\"{D}\\\\proj\",\"message\":{\"model\":\"claude-opus-4-1\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]}}"
+            ]
+          }
+        ],
+        "args": {
+          "verb": "auto-chip s:01010101-0b0b-40b0-80b0-0b0b0b0b0001 continue",
+          "row": {
+            "key": "s:01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "kind": "session",
+            "title": "A very long chat title that needs cutting",
+            "path": "{D}\\claude\\projects\\{G}\\01010101-0b0b-40b0-80b0-0b0b0b0b0001.jsonl",
+            "cwd": "{D}\\proj",
+            "auto": {"state": "armed", "at": "13:00", "tag": "", "jobId": "20261019-110001-ab01"}
+          },
+          "claudeHome": "{D}\\claude"
+        }
+      },
+      "expect": {
+        "answer": {
+          "done": true,
+          "say": [
+            {
+              "kind": "balloon",
+              "click": "",
+              "icon": "None",
+              "keys": [],
+              "ms": 6000,
+              "text": "Queued #1, a continue for A very long chat title \u2026",
+              "title": "Mk.5"
+            }
+          ],
+          "request": null
+        },
+        "log": [{"text": "auto-continue: continue 01010101 from the chip", "always": true}],
+        "watcher": ["poke"],
+        "queue": ["#1 Fix the build.md", "20261019-120000-0101.json"],
+        "jobs": {
+          "20261019-120000-0101.json": {
+            "attempts": 0,
+            "auto": false,
+            "autoContinue": false,
+            "busyAlerted": false,
+            "chatWhen": "2026-10-19T10:00:05.0000000+09:00",
+            "createdAt": "2026-10-19T03:00:00.0000000Z",
+            "cutUuid": null,
+            "cwd": "{D}\\proj",
+            "deferUntil": null,
+            "deferWhy": null,
+            "deferredSince": null,
+            "effortAtQueue": null,
+            "endedAt": null,
+            "first": null,
+            "group": "{G}",
+            "history": [{"at": "2026-10-19T03:00:00.0000000Z", "state": "queued", "why": "added"}],
+            "home": "{D}\\claude",
+            "id": "20261019-120000-0101",
+            "kind": "continue",
+            "mode": null,
+            "modeAtQueue": "default",
+            "model": "claude-opus-4-1",
+            "network": false,
+            "notBefore": null,
+            "path": "{D}\\claude\\projects\\{G}\\01010101-0b0b-40b0-80b0-0b0b0b0b0001.jsonl",
+            "promptFile": "#1 Fix the build.md",
+            "provider": "claude",
+            "result": null,
+            "retryAs": "full",
+            "rule": "continue",
+            "runModel": null,
+            "runnerPid": null,
+            "runnerUp": null,
+            "sandbox": null,
+            "sandboxUnknown": null,
+            "score": null,
+            "sendNow": false,
+            "seq": 1,
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "startedAt": null,
+            "state": "queued",
+            "title": "Fix the build",
+            "typed": null,
+            "v": 1
+          }
+        },
+        "prompts": {
+          "#1 Fix the build.md": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\nContinue from where you left off."
+        },
+        "jobsLog": ["#1 queued (continue) \u00b7 Fix the build"],
+        "markers": {}
+      }
+    },
+    {
+      "name": "continue: queued, the chat found by its folder when the row has no path",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "mkdirs": ["proj"],
+        "files": [
+          {
+            "id": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "dir": "{G}",
+            "mtime": "2026-10-19T02:00:00Z",
+            "lines": [
+              "{\"type\":\"user\",\"timestamp\":\"2026-10-19T01:00:00.000Z\",\"cwd\":\"{D}\\\\proj\",\"message\":{\"role\":\"user\",\"content\":\"Fix the build\"}}",
+              "{\"type\":\"assistant\",\"timestamp\":\"2026-10-19T01:00:05.000Z\",\"cwd\":\"{D}\\\\proj\",\"message\":{\"model\":\"claude-opus-4-1\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]}}"
+            ]
+          }
+        ],
+        "args": {
+          "verb": "auto-chip s:01010101-0b0b-40b0-80b0-0b0b0b0b0001 continue",
+          "row": {
+            "key": "s:01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "kind": "session",
+            "title": "Fix the build",
+            "path": "",
+            "cwd": "{D}\\proj",
+            "auto": {"state": "armed", "at": "13:00", "tag": "", "jobId": "20261019-110001-ab01"}
+          },
+          "claudeHome": "{D}\\claude"
+        }
+      },
+      "expect": {
+        "answer": {
+          "done": true,
+          "say": [
+            {
+              "kind": "balloon",
+              "click": "",
+              "icon": "None",
+              "keys": [],
+              "ms": 6000,
+              "text": "Queued #1, a continue for Fix the build",
+              "title": "Mk.5"
+            }
+          ],
+          "request": null
+        },
+        "log": [{"text": "auto-continue: continue 01010101 from the chip", "always": true}],
+        "watcher": ["poke"],
+        "queue": ["#1 Fix the build.md", "20261019-120000-0101.json"],
+        "jobs": {
+          "20261019-120000-0101.json": {
+            "attempts": 0,
+            "auto": false,
+            "autoContinue": false,
+            "busyAlerted": false,
+            "chatWhen": "2026-10-19T10:00:05.0000000+09:00",
+            "createdAt": "2026-10-19T03:00:00.0000000Z",
+            "cutUuid": null,
+            "cwd": "{D}\\proj",
+            "deferUntil": null,
+            "deferWhy": null,
+            "deferredSince": null,
+            "effortAtQueue": null,
+            "endedAt": null,
+            "first": null,
+            "group": "{G}",
+            "history": [{"at": "2026-10-19T03:00:00.0000000Z", "state": "queued", "why": "added"}],
+            "home": "{D}\\claude",
+            "id": "20261019-120000-0101",
+            "kind": "continue",
+            "mode": null,
+            "modeAtQueue": "default",
+            "model": "claude-opus-4-1",
+            "network": false,
+            "notBefore": null,
+            "path": "{D}\\claude\\projects\\{G}\\01010101-0b0b-40b0-80b0-0b0b0b0b0001.jsonl",
+            "promptFile": "#1 Fix the build.md",
+            "provider": "claude",
+            "result": null,
+            "retryAs": "full",
+            "rule": "continue",
+            "runModel": null,
+            "runnerPid": null,
+            "runnerUp": null,
+            "sandbox": null,
+            "sandboxUnknown": null,
+            "score": null,
+            "sendNow": false,
+            "seq": 1,
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "startedAt": null,
+            "state": "queued",
+            "title": "Fix the build",
+            "typed": null,
+            "v": 1
+          }
+        },
+        "prompts": {
+          "#1 Fix the build.md": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\nContinue from where you left off."
+        },
+        "jobsLog": ["#1 queued (continue) \u00b7 Fix the build"],
+        "markers": {}
+      }
+    },
+    {
+      "name": "continue: queued, a job done does not count",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "mkdirs": ["proj"],
+        "files": [
+          {
+            "id": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "dir": "{G}",
+            "mtime": "2026-10-19T02:00:00Z",
+            "lines": [
+              "{\"type\":\"user\",\"timestamp\":\"2026-10-19T01:00:00.000Z\",\"cwd\":\"{D}\\\\proj\",\"message\":{\"role\":\"user\",\"content\":\"Fix the build\"}}",
+              "{\"type\":\"assistant\",\"timestamp\":\"2026-10-19T01:00:05.000Z\",\"cwd\":\"{D}\\\\proj\",\"message\":{\"model\":\"claude-opus-4-1\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]}}"
+            ]
+          }
+        ],
+        "queue": [
+          {
+            "name": "20261019-110001-ab01.json",
+            "text": "{\"id\":\"20261019-110001-ab01\",\"seq\":1,\"kind\":\"continue\",\"state\":\"done\",\"provider\":\"claude\",\"sessionId\":\"01010101-0b0b-40b0-80b0-0b0b0b0b0001\",\"title\":\"Fix the build\",\"createdAt\":\"2026-10-19T01:01:00.0000000Z\",\"promptFile\":\"20261019-110001-ab01.md\",\"rule\":\"auto\",\"home\":null,\"auto\":true,\"cutUuid\":\"u-1\"}"
+          },
+          {"name": "20261019-110001-ab01.md", "text": "Continue from where you left off."}
+        ],
+        "args": {
+          "verb": "auto-chip s:01010101-0b0b-40b0-80b0-0b0b0b0b0001 continue",
+          "row": {
+            "key": "s:01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "kind": "session",
+            "title": "Fix the build",
+            "path": "{D}\\claude\\projects\\{G}\\01010101-0b0b-40b0-80b0-0b0b0b0b0001.jsonl",
+            "cwd": "{D}\\proj",
+            "auto": {"state": "armed", "at": "13:00", "tag": "", "jobId": "20261019-110001-ab01"}
+          },
+          "claudeHome": "{D}\\claude"
+        }
+      },
+      "expect": {
+        "answer": {
+          "done": true,
+          "say": [
+            {
+              "kind": "balloon",
+              "click": "",
+              "icon": "None",
+              "keys": [],
+              "ms": 6000,
+              "text": "Queued #1, a continue for Fix the build",
+              "title": "Mk.5"
+            }
+          ],
+          "request": null
+        },
+        "log": [{"text": "auto-continue: continue 01010101 from the chip", "always": true}],
+        "watcher": ["poke"],
+        "queue": [
+          "#1 Fix the build.md",
+          "20261019-110001-ab01.json",
+          "20261019-110001-ab01.md",
+          "20261019-120000-0101.json"
+        ],
+        "jobs": {
+          "20261019-110001-ab01.json": {
+            "auto": true,
+            "createdAt": "2026-10-19T01:01:00.0000000Z",
+            "cutUuid": "u-1",
+            "home": null,
+            "id": "20261019-110001-ab01",
+            "kind": "continue",
+            "promptFile": "20261019-110001-ab01.md",
+            "provider": "claude",
+            "rule": "auto",
+            "seq": 1,
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "state": "done",
+            "title": "Fix the build"
+          },
+          "20261019-120000-0101.json": {
+            "attempts": 0,
+            "auto": false,
+            "autoContinue": false,
+            "busyAlerted": false,
+            "chatWhen": "2026-10-19T10:00:05.0000000+09:00",
+            "createdAt": "2026-10-19T03:00:00.0000000Z",
+            "cutUuid": null,
+            "cwd": "{D}\\proj",
+            "deferUntil": null,
+            "deferWhy": null,
+            "deferredSince": null,
+            "effortAtQueue": null,
+            "endedAt": null,
+            "first": null,
+            "group": "{G}",
+            "history": [{"at": "2026-10-19T03:00:00.0000000Z", "state": "queued", "why": "added"}],
+            "home": "{D}\\claude",
+            "id": "20261019-120000-0101",
+            "kind": "continue",
+            "mode": null,
+            "modeAtQueue": "default",
+            "model": "claude-opus-4-1",
+            "network": false,
+            "notBefore": null,
+            "path": "{D}\\claude\\projects\\{G}\\01010101-0b0b-40b0-80b0-0b0b0b0b0001.jsonl",
+            "promptFile": "#1 Fix the build.md",
+            "provider": "claude",
+            "result": null,
+            "retryAs": "full",
+            "rule": "continue",
+            "runModel": null,
+            "runnerPid": null,
+            "runnerUp": null,
+            "sandbox": null,
+            "sandboxUnknown": null,
+            "score": null,
+            "sendNow": false,
+            "seq": 1,
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "startedAt": null,
+            "state": "queued",
+            "title": "Fix the build",
+            "typed": null,
+            "v": 1
+          }
+        },
+        "prompts": {
+          "#1 Fix the build.md": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\nContinue from where you left off.",
+          "20261019-110001-ab01.md": "Continue from where you left off."
+        },
+        "jobsLog": ["#1 queued (continue) \u00b7 Fix the build"],
+        "markers": {}
+      }
+    },
+    {
+      "name": "continue: queued, a job of another chat does not count",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "mkdirs": ["proj"],
+        "files": [
+          {
+            "id": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "dir": "{G}",
+            "mtime": "2026-10-19T02:00:00Z",
+            "lines": [
+              "{\"type\":\"user\",\"timestamp\":\"2026-10-19T01:00:00.000Z\",\"cwd\":\"{D}\\\\proj\",\"message\":{\"role\":\"user\",\"content\":\"Fix the build\"}}",
+              "{\"type\":\"assistant\",\"timestamp\":\"2026-10-19T01:00:05.000Z\",\"cwd\":\"{D}\\\\proj\",\"message\":{\"model\":\"claude-opus-4-1\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]}}"
+            ]
+          }
+        ],
+        "queue": [
+          {
+            "name": "20261019-110002-ab02.json",
+            "text": "{\"id\":\"20261019-110002-ab02\",\"seq\":2,\"kind\":\"continue\",\"state\":\"queued\",\"provider\":\"claude\",\"sessionId\":\"02020202-0b0b-40b0-80b0-0b0b0b0b0002\",\"title\":\"Fix the build\",\"createdAt\":\"2026-10-19T01:02:00.0000000Z\",\"promptFile\":\"20261019-110002-ab02.md\",\"rule\":\"auto\",\"home\":null,\"auto\":true,\"cutUuid\":\"u-2\"}"
+          },
+          {"name": "20261019-110002-ab02.md", "text": "Continue from where you left off."}
+        ],
+        "args": {
+          "verb": "auto-chip s:01010101-0b0b-40b0-80b0-0b0b0b0b0001 continue",
+          "row": {
+            "key": "s:01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "kind": "session",
+            "title": "Fix the build",
+            "path": "{D}\\claude\\projects\\{G}\\01010101-0b0b-40b0-80b0-0b0b0b0b0001.jsonl",
+            "cwd": "{D}\\proj",
+            "auto": {"state": "armed", "at": "13:00", "tag": "", "jobId": "20261019-110001-ab01"}
+          },
+          "claudeHome": "{D}\\claude"
+        }
+      },
+      "expect": {
+        "answer": {
+          "done": true,
+          "say": [
+            {
+              "kind": "balloon",
+              "click": "",
+              "icon": "None",
+              "keys": [],
+              "ms": 6000,
+              "text": "Queued #3, a continue for Fix the build",
+              "title": "Mk.5"
+            }
+          ],
+          "request": null
+        },
+        "log": [{"text": "auto-continue: continue 01010101 from the chip", "always": true}],
+        "watcher": ["poke"],
+        "queue": [
+          "#3 Fix the build.md",
+          "20261019-110002-ab02.json",
+          "20261019-110002-ab02.md",
+          "20261019-120000-0101.json"
+        ],
+        "jobs": {
+          "20261019-110002-ab02.json": {
+            "auto": true,
+            "createdAt": "2026-10-19T01:02:00.0000000Z",
+            "cutUuid": "u-2",
+            "home": null,
+            "id": "20261019-110002-ab02",
+            "kind": "continue",
+            "promptFile": "20261019-110002-ab02.md",
+            "provider": "claude",
+            "rule": "auto",
+            "seq": 2,
+            "sessionId": "02020202-0b0b-40b0-80b0-0b0b0b0b0002",
+            "state": "queued",
+            "title": "Fix the build"
+          },
+          "20261019-120000-0101.json": {
+            "attempts": 0,
+            "auto": false,
+            "autoContinue": false,
+            "busyAlerted": false,
+            "chatWhen": "2026-10-19T10:00:05.0000000+09:00",
+            "createdAt": "2026-10-19T03:00:00.0000000Z",
+            "cutUuid": null,
+            "cwd": "{D}\\proj",
+            "deferUntil": null,
+            "deferWhy": null,
+            "deferredSince": null,
+            "effortAtQueue": null,
+            "endedAt": null,
+            "first": null,
+            "group": "{G}",
+            "history": [{"at": "2026-10-19T03:00:00.0000000Z", "state": "queued", "why": "added"}],
+            "home": "{D}\\claude",
+            "id": "20261019-120000-0101",
+            "kind": "continue",
+            "mode": null,
+            "modeAtQueue": "default",
+            "model": "claude-opus-4-1",
+            "network": false,
+            "notBefore": null,
+            "path": "{D}\\claude\\projects\\{G}\\01010101-0b0b-40b0-80b0-0b0b0b0b0001.jsonl",
+            "promptFile": "#3 Fix the build.md",
+            "provider": "claude",
+            "result": null,
+            "retryAs": "full",
+            "rule": "continue",
+            "runModel": null,
+            "runnerPid": null,
+            "runnerUp": null,
+            "sandbox": null,
+            "sandboxUnknown": null,
+            "score": null,
+            "sendNow": false,
+            "seq": 3,
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "startedAt": null,
+            "state": "queued",
+            "title": "Fix the build",
+            "typed": null,
+            "v": 1
+          }
+        },
+        "prompts": {
+          "#3 Fix the build.md": "<!-- chatq: prompt for 'Fix the build' (claude). Everything after this comment is sent as it is when the limit resets. Save and close the tab to queue it; leave it empty to cancel. -->\n\nContinue from where you left off.",
+          "20261019-110002-ab02.md": "Continue from where you left off."
+        },
+        "jobsLog": ["#3 queued (continue) \u00b7 Fix the build"],
+        "markers": {}
+      }
+    },
+    {
+      "name": "continue: had, the chat's auto job is queued",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "mkdirs": ["proj"],
+        "files": [
+          {
+            "id": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "dir": "{G}",
+            "mtime": "2026-10-19T02:00:00Z",
+            "lines": [
+              "{\"type\":\"user\",\"timestamp\":\"2026-10-19T01:00:00.000Z\",\"cwd\":\"{D}\\\\proj\",\"message\":{\"role\":\"user\",\"content\":\"Fix the build\"}}",
+              "{\"type\":\"assistant\",\"timestamp\":\"2026-10-19T01:00:05.000Z\",\"cwd\":\"{D}\\\\proj\",\"message\":{\"model\":\"claude-opus-4-1\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]}}"
+            ]
+          }
+        ],
+        "queue": [
+          {
+            "name": "20261019-110001-ab01.json",
+            "text": "{\"id\":\"20261019-110001-ab01\",\"seq\":1,\"kind\":\"continue\",\"state\":\"queued\",\"provider\":\"claude\",\"sessionId\":\"01010101-0b0b-40b0-80b0-0b0b0b0b0001\",\"title\":\"Fix the build\",\"createdAt\":\"2026-10-19T01:01:00.0000000Z\",\"promptFile\":\"20261019-110001-ab01.md\",\"rule\":\"auto\",\"home\":null,\"auto\":true,\"cutUuid\":\"u-1\"}"
+          },
+          {"name": "20261019-110001-ab01.md", "text": "Continue from where you left off."}
+        ],
+        "markers": [
+          {
+            "name": "01010101-0b0b-40b0-80b0-0b0b0b0b0001_u-1.json",
+            "text": "{\"at\":\"2026-10-19T02:01:00.0000000Z\",\"answer\":\"continue\",\"source\":\"overlay\",\"seq\":[],\"sessionId\":\"01010101-0b0b-40b0-80b0-0b0b0b0b0001\",\"cutUuid\":\"u-1\",\"cutAt\":\"2026-10-19T02:00:00.0000000Z\",\"resetsAt\":\"2026-10-19T04:00:00.0000000Z\",\"jobId\":\"20261019-110001-ab01\",\"why\":\"limit\"}",
+            "mtime": "2026-10-19T02:30:00Z"
+          }
+        ],
+        "args": {
+          "verb": "auto-chip s:01010101-0b0b-40b0-80b0-0b0b0b0b0001 continue",
+          "row": {
+            "key": "s:01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "kind": "session",
+            "title": "Fix the build",
+            "path": "{D}\\claude\\projects\\{G}\\01010101-0b0b-40b0-80b0-0b0b0b0b0001.jsonl",
+            "cwd": "{D}\\proj",
+            "auto": {"state": "armed", "at": "13:00", "tag": "", "jobId": "20261019-110001-ab01"}
+          },
+          "claudeHome": "{D}\\claude"
+        }
+      },
+      "expect": {
+        "answer": {
+          "done": true,
+          "say": [
+            {
+              "kind": "balloon",
+              "click": "",
+              "icon": "None",
+              "keys": [],
+              "ms": 6000,
+              "text": "Fix the build already has a job queued or running - nothing more queued.",
+              "title": "Mk.5"
+            }
+          ],
+          "request": null
+        },
+        "log": [{"text": "auto-continue: continue 01010101 from the chip", "always": true}],
+        "watcher": [],
+        "queue": ["20261019-110001-ab01.json", "20261019-110001-ab01.md"],
+        "jobs": {
+          "20261019-110001-ab01.json": {
+            "auto": true,
+            "createdAt": "2026-10-19T01:01:00.0000000Z",
+            "cutUuid": "u-1",
+            "home": null,
+            "id": "20261019-110001-ab01",
+            "kind": "continue",
+            "promptFile": "20261019-110001-ab01.md",
+            "provider": "claude",
+            "rule": "auto",
+            "seq": 1,
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "state": "queued",
+            "title": "Fix the build"
+          }
+        },
+        "prompts": {"20261019-110001-ab01.md": "Continue from where you left off."},
+        "jobsLog": [],
+        "markers": {
+          "01010101-0b0b-40b0-80b0-0b0b0b0b0001_u-1.json": {
+            "answer": "continue",
+            "at": "2026-10-19T02:01:00.0000000Z",
+            "cutAt": "2026-10-19T02:00:00.0000000Z",
+            "cutUuid": "u-1",
+            "jobId": "20261019-110001-ab01",
+            "resetsAt": "2026-10-19T04:00:00.0000000Z",
+            "seq": [],
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "source": "overlay",
+            "why": "limit"
+          }
+        }
+      }
+    },
+    {
+      "name": "continue: had, a job of the chat is running",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "mkdirs": ["proj"],
+        "files": [
+          {
+            "id": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "dir": "{G}",
+            "mtime": "2026-10-19T02:00:00Z",
+            "lines": [
+              "{\"type\":\"user\",\"timestamp\":\"2026-10-19T01:00:00.000Z\",\"cwd\":\"{D}\\\\proj\",\"message\":{\"role\":\"user\",\"content\":\"Fix the build\"}}",
+              "{\"type\":\"assistant\",\"timestamp\":\"2026-10-19T01:00:05.000Z\",\"cwd\":\"{D}\\\\proj\",\"message\":{\"model\":\"claude-opus-4-1\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]}}"
+            ]
+          }
+        ],
+        "queue": [
+          {
+            "name": "20261019-110001-ab01.json",
+            "text": "{\"id\":\"20261019-110001-ab01\",\"seq\":1,\"kind\":\"continue\",\"state\":\"running\",\"provider\":\"claude\",\"sessionId\":\"01010101-0b0b-40b0-80b0-0b0b0b0b0001\",\"title\":\"Fix the build\",\"createdAt\":\"2026-10-19T01:01:00.0000000Z\",\"promptFile\":\"20261019-110001-ab01.md\",\"rule\":\"continue\",\"home\":null}"
+          },
+          {"name": "20261019-110001-ab01.md", "text": "Continue from where you left off."}
+        ],
+        "args": {
+          "verb": "auto-chip s:01010101-0b0b-40b0-80b0-0b0b0b0b0001 continue",
+          "row": {
+            "key": "s:01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "kind": "session",
+            "title": "Fix the build",
+            "path": "{D}\\claude\\projects\\{G}\\01010101-0b0b-40b0-80b0-0b0b0b0b0001.jsonl",
+            "cwd": "{D}\\proj",
+            "auto": {"state": "armed", "at": "13:00", "tag": "", "jobId": "20261019-110001-ab01"}
+          },
+          "claudeHome": "{D}\\claude"
+        }
+      },
+      "expect": {
+        "answer": {
+          "done": true,
+          "say": [
+            {
+              "kind": "balloon",
+              "click": "",
+              "icon": "None",
+              "keys": [],
+              "ms": 6000,
+              "text": "Fix the build already has a job queued or running - nothing more queued.",
+              "title": "Mk.5"
+            }
+          ],
+          "request": null
+        },
+        "log": [{"text": "auto-continue: continue 01010101 from the chip", "always": true}],
+        "watcher": [],
+        "queue": ["20261019-110001-ab01.json", "20261019-110001-ab01.md"],
+        "jobs": {
+          "20261019-110001-ab01.json": {
+            "createdAt": "2026-10-19T01:01:00.0000000Z",
+            "home": null,
+            "id": "20261019-110001-ab01",
+            "kind": "continue",
+            "promptFile": "20261019-110001-ab01.md",
+            "provider": "claude",
+            "rule": "continue",
+            "seq": 1,
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "state": "running",
+            "title": "Fix the build"
+          }
+        },
+        "prompts": {"20261019-110001-ab01.md": "Continue from where you left off."},
+        "jobsLog": [],
+        "markers": {}
+      }
+    },
+    {
+      "name": "continue: had, with the title cut",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "mkdirs": ["proj"],
+        "files": [
+          {
+            "id": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "dir": "{G}",
+            "mtime": "2026-10-19T02:00:00Z",
+            "lines": [
+              "{\"type\":\"user\",\"timestamp\":\"2026-10-19T01:00:00.000Z\",\"cwd\":\"{D}\\\\proj\",\"message\":{\"role\":\"user\",\"content\":\"Fix the build\"}}",
+              "{\"type\":\"assistant\",\"timestamp\":\"2026-10-19T01:00:05.000Z\",\"cwd\":\"{D}\\\\proj\",\"message\":{\"model\":\"claude-opus-4-1\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]}}"
+            ]
+          }
+        ],
+        "queue": [
+          {
+            "name": "20261019-110001-ab01.json",
+            "text": "{\"id\":\"20261019-110001-ab01\",\"seq\":1,\"kind\":\"continue\",\"state\":\"queued\",\"provider\":\"claude\",\"sessionId\":\"01010101-0b0b-40b0-80b0-0b0b0b0b0001\",\"title\":\"Fix the build\",\"createdAt\":\"2026-10-19T01:01:00.0000000Z\",\"promptFile\":\"20261019-110001-ab01.md\",\"rule\":\"continue\",\"home\":null}"
+          },
+          {"name": "20261019-110001-ab01.md", "text": "Continue from where you left off."}
+        ],
+        "args": {
+          "verb": "auto-chip s:01010101-0b0b-40b0-80b0-0b0b0b0b0001 continue",
+          "row": {
+            "key": "s:01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "kind": "session",
+            "title": "A very long chat title that needs cutting",
+            "path": "{D}\\claude\\projects\\{G}\\01010101-0b0b-40b0-80b0-0b0b0b0b0001.jsonl",
+            "cwd": "{D}\\proj",
+            "auto": {"state": "armed", "at": "13:00", "tag": "", "jobId": "20261019-110001-ab01"}
+          },
+          "claudeHome": "{D}\\claude"
+        }
+      },
+      "expect": {
+        "answer": {
+          "done": true,
+          "say": [
+            {
+              "kind": "balloon",
+              "click": "",
+              "icon": "None",
+              "keys": [],
+              "ms": 6000,
+              "text": "A very long chat title \u2026 already has a job queued or running - nothing more queued.",
+              "title": "Mk.5"
+            }
+          ],
+          "request": null
+        },
+        "log": [{"text": "auto-continue: continue 01010101 from the chip", "always": true}],
+        "watcher": [],
+        "queue": ["20261019-110001-ab01.json", "20261019-110001-ab01.md"],
+        "jobs": {
+          "20261019-110001-ab01.json": {
+            "createdAt": "2026-10-19T01:01:00.0000000Z",
+            "home": null,
+            "id": "20261019-110001-ab01",
+            "kind": "continue",
+            "promptFile": "20261019-110001-ab01.md",
+            "provider": "claude",
+            "rule": "continue",
+            "seq": 1,
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "state": "queued",
+            "title": "Fix the build"
+          }
+        },
+        "prompts": {"20261019-110001-ab01.md": "Continue from where you left off."},
+        "jobsLog": [],
+        "markers": {}
+      }
+    },
+    {
+      "name": "continue: not found, the chat has no transcript",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "mkdirs": ["proj"],
+        "args": {
+          "verb": "auto-chip s:01010101-0b0b-40b0-80b0-0b0b0b0b0001 continue",
+          "row": {
+            "key": "s:01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "kind": "session",
+            "title": "Fix the build",
+            "path": "{D}\\claude\\projects\\{G}\\01010101-0b0b-40b0-80b0-0b0b0b0b0001.jsonl",
+            "cwd": "{D}\\proj",
+            "auto": {"state": "armed", "at": "13:00", "tag": "", "jobId": "20261019-110001-ab01"}
+          },
+          "claudeHome": "{D}\\claude"
+        }
+      },
+      "expect": {
+        "answer": {
+          "done": true,
+          "say": [
+            {
+              "kind": "balloon",
+              "click": "",
+              "icon": "None",
+              "keys": [],
+              "ms": 6000,
+              "text": "Fix the build could not be read - nothing queued.",
+              "title": "Mk.5"
+            }
+          ],
+          "request": null
+        },
+        "log": [{"text": "auto-continue: continue 01010101 from the chip", "always": true}],
+        "watcher": [],
+        "queue": [],
+        "jobs": {},
+        "prompts": {},
+        "jobsLog": [],
+        "markers": {}
+      }
+    },
+    {
+      "name": "continue: not found, with the title cut",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "mkdirs": ["proj"],
+        "args": {
+          "verb": "auto-chip s:01010101-0b0b-40b0-80b0-0b0b0b0b0001 continue",
+          "row": {
+            "key": "s:01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "kind": "session",
+            "title": "A very long chat title that needs cutting",
+            "path": "{D}\\claude\\projects\\{G}\\01010101-0b0b-40b0-80b0-0b0b0b0b0001.jsonl",
+            "cwd": "{D}\\proj",
+            "auto": {"state": "armed", "at": "13:00", "tag": "", "jobId": "20261019-110001-ab01"}
+          },
+          "claudeHome": "{D}\\claude"
+        }
+      },
+      "expect": {
+        "answer": {
+          "done": true,
+          "say": [
+            {
+              "kind": "balloon",
+              "click": "",
+              "icon": "None",
+              "keys": [],
+              "ms": 6000,
+              "text": "A very long chat title \u2026 could not be read - nothing queued.",
+              "title": "Mk.5"
+            }
+          ],
+          "request": null
+        },
+        "log": [{"text": "auto-continue: continue 01010101 from the chip", "always": true}],
+        "watcher": [],
+        "queue": [],
+        "jobs": {},
+        "prompts": {},
+        "jobsLog": [],
+        "markers": {}
+      }
+    },
+    {
+      "name": "continue: refused, the chat's folder is gone",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "mkdirs": [],
+        "files": [
+          {
+            "id": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "dir": "{G}",
+            "mtime": "2026-10-19T02:00:00Z",
+            "lines": [
+              "{\"type\":\"user\",\"timestamp\":\"2026-10-19T01:00:00.000Z\",\"cwd\":\"{D}\\\\proj\",\"message\":{\"role\":\"user\",\"content\":\"Fix the build\"}}",
+              "{\"type\":\"assistant\",\"timestamp\":\"2026-10-19T01:00:05.000Z\",\"cwd\":\"{D}\\\\proj\",\"message\":{\"model\":\"claude-opus-4-1\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]}}"
+            ]
+          }
+        ],
+        "args": {
+          "verb": "auto-chip s:01010101-0b0b-40b0-80b0-0b0b0b0b0001 continue",
+          "row": {
+            "key": "s:01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "kind": "session",
+            "title": "Fix the build",
+            "path": "{D}\\claude\\projects\\{G}\\01010101-0b0b-40b0-80b0-0b0b0b0b0001.jsonl",
+            "cwd": "{D}\\proj",
+            "auto": {"state": "armed", "at": "13:00", "tag": "", "jobId": "20261019-110001-ab01"}
+          },
+          "claudeHome": "{D}\\claude"
+        }
+      },
+      "expect": {
+        "answer": {
+          "done": true,
+          "say": [
+            {
+              "kind": "balloon",
+              "click": "",
+              "icon": "None",
+              "keys": [],
+              "ms": 6000,
+              "text": "Nothing queued: can't tell which folder this chat ran in - its recorded folder no longer exists",
+              "title": "Mk.5"
+            }
+          ],
+          "request": null
+        },
+        "log": [{"text": "auto-continue: continue 01010101 from the chip", "always": true}],
+        "watcher": [],
+        "queue": [],
+        "jobs": {},
+        "prompts": {},
+        "jobsLog": [],
+        "markers": {}
+      }
+    },
+    {
+      "name": "continue: refused, a title with a colon in it",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "mkdirs": [],
+        "files": [
+          {
+            "id": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "dir": "{G}",
+            "mtime": "2026-10-19T02:00:00Z",
+            "lines": [
+              "{\"type\":\"user\",\"timestamp\":\"2026-10-19T01:00:00.000Z\",\"cwd\":\"{D}\\\\proj\",\"message\":{\"role\":\"user\",\"content\":\"Fix the build\"}}",
+              "{\"type\":\"assistant\",\"timestamp\":\"2026-10-19T01:00:05.000Z\",\"cwd\":\"{D}\\\\proj\",\"message\":{\"model\":\"claude-opus-4-1\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]}}"
+            ]
+          }
+        ],
+        "args": {
+          "verb": "auto-chip s:01010101-0b0b-40b0-80b0-0b0b0b0b0001 continue",
+          "row": {
+            "key": "s:01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "kind": "session",
+            "title": "Fix: the build",
+            "path": "{D}\\claude\\projects\\{G}\\01010101-0b0b-40b0-80b0-0b0b0b0b0001.jsonl",
+            "cwd": "{D}\\proj",
+            "auto": {"state": "armed", "at": "13:00", "tag": "", "jobId": "20261019-110001-ab01"}
+          },
+          "claudeHome": "{D}\\claude"
+        }
+      },
+      "expect": {
+        "answer": {
+          "done": true,
+          "say": [
+            {
+              "kind": "balloon",
+              "click": "",
+              "icon": "None",
+              "keys": [],
+              "ms": 6000,
+              "text": "Nothing queued: the build: can't tell which folder this chat ran in - its recorded folder no longer exists",
+              "title": "Mk.5"
+            }
+          ],
+          "request": null
+        },
+        "log": [{"text": "auto-continue: continue 01010101 from the chip", "always": true}],
+        "watcher": [],
+        "queue": [],
+        "jobs": {},
+        "prompts": {},
+        "jobsLog": [],
+        "markers": {}
+      }
+    },
+    {
+      "name": "continue: refused, a title that ends in a not found",
+      "input": {
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-10-19T03:00:00.0000000Z",
+        "mkdirs": [],
+        "files": [
+          {
+            "id": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "dir": "{G}",
+            "mtime": "2026-10-19T02:00:00Z",
+            "lines": [
+              "{\"type\":\"user\",\"timestamp\":\"2026-10-19T01:00:00.000Z\",\"cwd\":\"{D}\\\\proj\",\"message\":{\"role\":\"user\",\"content\":\"Fix the build\"}}",
+              "{\"type\":\"assistant\",\"timestamp\":\"2026-10-19T01:00:05.000Z\",\"cwd\":\"{D}\\\\proj\",\"message\":{\"model\":\"claude-opus-4-1\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]}}"
+            ]
+          }
+        ],
+        "args": {
+          "verb": "auto-chip s:01010101-0b0b-40b0-80b0-0b0b0b0b0001 continue",
+          "row": {
+            "key": "s:01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "sessionId": "01010101-0b0b-40b0-80b0-0b0b0b0b0001",
+            "kind": "session",
+            "title": "Fix: not found",
+            "path": "{D}\\claude\\projects\\{G}\\01010101-0b0b-40b0-80b0-0b0b0b0b0001.jsonl",
+            "cwd": "{D}\\proj",
+            "auto": {"state": "armed", "at": "13:00", "tag": "", "jobId": "20261019-110001-ab01"}
+          },
+          "claudeHome": "{D}\\claude"
+        }
+      },
+      "expect": {
+        "answer": {
+          "done": true,
+          "say": [
+            {
+              "kind": "balloon",
+              "click": "",
+              "icon": "None",
+              "keys": [],
+              "ms": 6000,
+              "text": "Nothing queued: not found: can't tell which folder this chat ran in - its recorded folder no longer exists",
+              "title": "Mk.5"
+            }
+          ],
+          "request": null
+        },
+        "log": [{"text": "auto-continue: continue 01010101 from the chip", "always": true}],
+        "watcher": [],
+        "queue": [],
+        "jobs": {},
+        "prompts": {},
+        "jobsLog": [],
+        "markers": {}
+      }
+    }
+  ]
+}

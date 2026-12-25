@@ -1,0 +1,974 @@
+{
+  "about": "the panel's opened verb as the headless host carries it out (Invoke-ChatOverlayPanelVerb): the row found (Find-ChatOverlayRow), the unread dot cleared, the tray's words as a balloon (Get-ChatOverlayOpenBalloon, Get-ChatOverlayRaisePlan) and the said marker (Get-ChatOverlayOpenSay) as events; a host started at 1000, now 2026-10-29T03:00:00Z",
+  "cases": [
+    {
+      "name": "codes: every code an open ends with, and some no child gives",
+      "input": {
+        "kind": "codes",
+        "codes": [0, 1, 10, 15, 16, 20, 21, 25, 26, 30, 40, 41, 42, 43, 50, 99, -1, -12345, 99999]
+      },
+      "expect": [
+        {"code": 0, "balloon": null, "words": 0},
+        {
+          "code": 1,
+          "balloon": "Not opened - the open ended with code 1; see data/logs/watcher.log.",
+          "words": null
+        },
+        {
+          "code": 10,
+          "balloon": "Asked its window to open it - the chat is at work, so VS Code may hold it until the turn ends.",
+          "words": 10
+        },
+        {
+          "code": 15,
+          "balloon": "A queued prompt is running in that chat - open it once it finishes.",
+          "words": null
+        },
+        {
+          "code": 16,
+          "balloon": "A queued prompt is running in that chat - its live view opens in VS Code.",
+          "words": 16
+        },
+        {
+          "code": 20,
+          "balloon": "That chat is open in a terminal - not opened in VS Code as well.",
+          "words": null
+        },
+        {
+          "code": 21,
+          "balloon": "Claude Code does not list that chat, so its window offers to open it in a terminal instead of a tab.",
+          "words": 21
+        },
+        {
+          "code": 25,
+          "balloon": "Shown in its window, which also has other folders open - bring it forward yourself.",
+          "words": 0
+        },
+        {
+          "code": 26,
+          "balloon": "Claude Code does not list that chat, so its window offers to open it in a terminal - that window also has other folders open, so bring it forward yourself.",
+          "words": 21
+        },
+        {"code": 30, "balloon": "That chat has not started yet.", "words": null},
+        {
+          "code": 40,
+          "balloon": "Asked its window to show it, but VS Code's code command was not found, so the window was not brought forward.",
+          "words": 0
+        },
+        {"code": 41, "balloon": "code failed - see data/logs/watcher.log.", "words": 0},
+        {
+          "code": 42,
+          "balloon": "Claude Code does not list that chat, so its window offers to open it in a terminal - but VS Code's code command was not found, so the window was not brought forward.",
+          "words": 21
+        },
+        {
+          "code": 43,
+          "balloon": "Claude Code does not list that chat, so its window offers to open it in a terminal - but code failed, so the window was not brought forward; see data/logs/watcher.log.",
+          "words": 21
+        },
+        {
+          "code": 50,
+          "balloon": "Not opened - its id or its folder is not right any more.",
+          "words": null
+        },
+        {
+          "code": 99,
+          "balloon": "Not opened - the open ended with code 99; see data/logs/watcher.log.",
+          "words": null
+        },
+        {
+          "code": -1,
+          "balloon": "Not opened - the open ended with code -1; see data/logs/watcher.log.",
+          "words": null
+        },
+        {
+          "code": -12345,
+          "balloon": "Not opened - the open ended with code -12345; see data/logs/watcher.log.",
+          "words": null
+        },
+        {
+          "code": 99999,
+          "balloon": "Not opened - the open ended with code 99999; see data/logs/watcher.log.",
+          "words": null
+        }
+      ]
+    },
+    {
+      "name": "say: done, by code",
+      "input": {
+        "kind": "say",
+        "title": "Fix the build",
+        "state": "done",
+        "codes": [0, 1, 10, 15, 16, 20, 21, 25, 26, 30, 40, 41, 42, 43, 50, 99, -1, -12345, 99999]
+      },
+      "expect": [
+        {"kind": "done", "text": "now tracking 'Fix the build'", "tone": "dim", "keep": 5},
+        {
+          "kind": "done",
+          "text": "'Fix the build' - Not opened - the open ended with code 1; see data/logs/watcher.log.",
+          "tone": "warn",
+          "keep": 20
+        },
+        {
+          "kind": "done",
+          "text": "'Fix the build' - Asked its window to open it - the chat is at work, so VS Code may hold it until the turn ends.",
+          "tone": "warn",
+          "keep": 20
+        },
+        {
+          "kind": "done",
+          "text": "'Fix the build' - A queued prompt is running in that chat - open it once it finishes.",
+          "tone": "warn",
+          "keep": 20
+        },
+        {
+          "kind": "done",
+          "text": "'Fix the build' - A queued prompt is running in that chat - its live view opens in VS Code.",
+          "tone": "dim",
+          "keep": 8
+        },
+        {
+          "kind": "done",
+          "text": "'Fix the build' - That chat is open in a terminal - not opened in VS Code as well.",
+          "tone": "warn",
+          "keep": 20
+        },
+        {
+          "kind": "done",
+          "text": "'Fix the build' - Claude Code does not list that chat, so its window offers to open it in a terminal instead of a tab.",
+          "tone": "dim",
+          "keep": 8
+        },
+        {
+          "kind": "done",
+          "text": "'Fix the build' - Shown in its window, which also has other folders open - bring it forward yourself.",
+          "tone": "warn",
+          "keep": 20
+        },
+        {
+          "kind": "done",
+          "text": "'Fix the build' - Claude Code does not list that chat, so its window offers to open it in a terminal - that window also has other folders open, so bring it forward yourself.",
+          "tone": "warn",
+          "keep": 20
+        },
+        {
+          "kind": "done",
+          "text": "'Fix the build' - That chat has not started yet.",
+          "tone": "warn",
+          "keep": 20
+        },
+        {
+          "kind": "done",
+          "text": "'Fix the build' - Asked its window to show it, but VS Code's code command was not found, so the window was not brought forward.",
+          "tone": "warn",
+          "keep": 20
+        },
+        {
+          "kind": "done",
+          "text": "'Fix the build' - code failed - see data/logs/watcher.log.",
+          "tone": "warn",
+          "keep": 20
+        },
+        {
+          "kind": "done",
+          "text": "'Fix the build' - Claude Code does not list that chat, so its window offers to open it in a terminal - but VS Code's code command was not found, so the window was not brought forward.",
+          "tone": "warn",
+          "keep": 20
+        },
+        {
+          "kind": "done",
+          "text": "'Fix the build' - Claude Code does not list that chat, so its window offers to open it in a terminal - but code failed, so the window was not brought forward; see data/logs/watcher.log.",
+          "tone": "warn",
+          "keep": 20
+        },
+        {
+          "kind": "done",
+          "text": "'Fix the build' - Not opened - its id or its folder is not right any more.",
+          "tone": "warn",
+          "keep": 20
+        },
+        {
+          "kind": "done",
+          "text": "'Fix the build' - Not opened - the open ended with code 99; see data/logs/watcher.log.",
+          "tone": "warn",
+          "keep": 20
+        },
+        {
+          "kind": "done",
+          "text": "'Fix the build' - Not opened - the open ended with code -1; see data/logs/watcher.log.",
+          "tone": "warn",
+          "keep": 20
+        },
+        {
+          "kind": "done",
+          "text": "'Fix the build' - Not opened - the open ended with code -12345; see data/logs/watcher.log.",
+          "tone": "warn",
+          "keep": 20
+        },
+        {
+          "kind": "done",
+          "text": "'Fix the build' - Not opened - the open ended with code 99999; see data/logs/watcher.log.",
+          "tone": "warn",
+          "keep": 20
+        }
+      ]
+    },
+    {
+      "name": "say: behind, late and nostart take no code",
+      "input": {"kind": "say", "title": "Fix the build", "state": "behind", "codes": [0, 41]},
+      "expect": [
+        {"kind": "done", "text": "now tracking 'Fix the build'", "tone": "dim", "keep": 5},
+        {"kind": "done", "text": "now tracking 'Fix the build'", "tone": "dim", "keep": 5}
+      ]
+    },
+    {
+      "name": "say: late",
+      "input": {"kind": "say", "title": "Fix the build", "state": "late", "codes": [0]},
+      "expect": [
+        {
+          "kind": "late",
+          "text": "opening 'Fix the build' - no answer in 60 s; see data/logs/watcher.log",
+          "tone": "warn",
+          "keep": 20
+        }
+      ]
+    },
+    {
+      "name": "say: nostart",
+      "input": {"kind": "say", "title": "Fix the build", "state": "nostart", "codes": [0]},
+      "expect": [
+        {
+          "kind": "nostart",
+          "text": "could not open 'Fix the build' - its helper did not start; see data/logs/overlay.log",
+          "tone": "warn",
+          "keep": 20
+        }
+      ]
+    },
+    {
+      "name": "say: no title",
+      "input": {"kind": "say", "title": "", "state": "done", "codes": [0, 25]},
+      "expect": [
+        {"kind": "done", "text": "now tracking '(empty)'", "tone": "dim", "keep": 5},
+        {
+          "kind": "done",
+          "text": "'(empty)' - Shown in its window, which also has other folders open - bring it forward yourself.",
+          "tone": "warn",
+          "keep": 20
+        }
+      ]
+    },
+    {
+      "name": "say: a title past 40, white space in runs",
+      "input": {
+        "kind": "say",
+        "title": "  a\t\tlong   title xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "state": "done",
+        "codes": [0]
+      },
+      "expect": [
+        {
+          "kind": "done",
+          "text": "now tracking 'a long title xxxxxxxxxxxxxxxxxxxxxxxxxxx...'",
+          "tone": "dim",
+          "keep": 5
+        }
+      ]
+    },
+    {
+      "name": "say: a title past ASCII, quotes in it",
+      "input": {"kind": "say", "title": "\ud55c\uae00 'q' \"d\"", "state": "done", "codes": [16]},
+      "expect": [
+        {
+          "kind": "done",
+          "text": "'\ud55c\uae00 'q' \"d\"' - A queued prompt is running in that chat - its live view opens in VS Code.",
+          "tone": "dim",
+          "keep": 8
+        }
+      ]
+    },
+    {
+      "name": "say: a state of no kind is done",
+      "input": {"kind": "say", "title": "T", "state": "busy2", "codes": [0, 21]},
+      "expect": [
+        {"kind": "done", "text": "now tracking 'T'", "tone": "dim", "keep": 5},
+        {
+          "kind": "done",
+          "text": "'T' - Claude Code does not list that chat, so its window offers to open it in a terminal instead of a tab.",
+          "tone": "dim",
+          "keep": 8
+        }
+      ]
+    },
+    {
+      "name": "find: rows, then recent, then recentMore; the first found",
+      "input": {
+        "kind": "find",
+        "snap": {
+          "rows": [{"key": "s:a", "title": "row a"}, null, {"key": "s:b", "title": "row b"}],
+          "recent": [{"key": "recent:c", "title": "recent c"}, {"key": "s:a", "title": "recent a"}],
+          "recentMore": [{"key": "recent:d", "title": "more d"}]
+        },
+        "keys": ["s:a", "s:b", "recent:c", "recent:d", "S:A", "s:x", ""]
+      },
+      "expect": ["row a", "row b", "recent c", "more d", null, null, null]
+    },
+    {
+      "name": "find: no snapshot",
+      "input": {"kind": "find", "snap": null, "keys": ["s:a"]},
+      "expect": [null]
+    },
+    {
+      "name": "find: a snapshot with no lists, or one row not in a list",
+      "input": {"kind": "find", "snap": {"rows": {"key": "s:a", "title": "one"}}, "keys": ["s:a", "s:b"]},
+      "expect": ["one", null]
+    },
+    {
+      "name": "find: a key as a number",
+      "input": {"kind": "find", "snap": {"rows": [{"key": 5}]}, "keys": ["5"]},
+      "expect": [""]
+    },
+    {
+      "name": "opened: ended 0: the dot cleared, no balloon, opened",
+      "input": {
+        "kind": "opened",
+        "verbs": ["opened s:abc 0"],
+        "snap": {
+          "rows": [
+            {"key": "s:abc", "title": "Fix the build", "sessionId": "abc"},
+            {"key": "s:def", "title": "Ship it", "sessionId": "DEF"}
+          ],
+          "recent": [],
+          "recentMore": []
+        },
+        "before": null,
+        "unread": ["abc", "zzz"]
+      },
+      "expect": {
+        "said": [true],
+        "events": [
+          {
+            "id": "1000-1",
+            "at": 1793242800000,
+            "kind": "said",
+            "about": "s:abc",
+            "ms": 5000,
+            "said": "done",
+            "text": "now tracking 'Fix the build'",
+            "tone": "dim"
+          }
+        ],
+        "unread": ["zzz"],
+        "log": ["open: abc ended 0"]
+      }
+    },
+    {
+      "name": "opened: the codes that clear the dot, and those that do not",
+      "input": {
+        "kind": "opened",
+        "verbs": ["opened s:abc 25", "opened s:def 40", "opened s:abc 10", "opened s:def 41"],
+        "snap": {
+          "rows": [
+            {"key": "s:abc", "title": "Fix the build", "sessionId": "abc"},
+            {"key": "s:def", "title": "Ship it", "sessionId": "DEF"}
+          ],
+          "recent": [],
+          "recentMore": []
+        },
+        "before": null,
+        "unread": ["abc", "def", "other"]
+      },
+      "expect": {
+        "said": [true, true, true, true],
+        "events": [
+          {
+            "id": "1000-1",
+            "at": 1793242800000,
+            "kind": "balloon",
+            "click": "",
+            "icon": "None",
+            "keys": [],
+            "ms": 6000,
+            "text": "Shown in its window, which also has other folders open - bring it forward yourself.",
+            "title": "Mk.5"
+          },
+          {
+            "id": "1000-2",
+            "at": 1793242800000,
+            "kind": "said",
+            "about": "s:abc",
+            "ms": 20000,
+            "said": "done",
+            "text": "'Fix the build' - Shown in its window, which also has other folders open - bring it forward yourself.",
+            "tone": "warn"
+          },
+          {
+            "id": "1000-3",
+            "at": 1793242800000,
+            "kind": "balloon",
+            "click": "",
+            "icon": "None",
+            "keys": [],
+            "ms": 6000,
+            "text": "Asked its window to show it, but VS Code's code command was not found, so the window was not brought forward.",
+            "title": "Mk.5"
+          },
+          {
+            "id": "1000-4",
+            "at": 1793242800000,
+            "kind": "said",
+            "about": "s:def",
+            "ms": 20000,
+            "said": "done",
+            "text": "'Ship it' - Asked its window to show it, but VS Code's code command was not found, so the window was not brought forward.",
+            "tone": "warn"
+          },
+          {
+            "id": "1000-5",
+            "at": 1793242800000,
+            "kind": "balloon",
+            "click": "",
+            "icon": "None",
+            "keys": [],
+            "ms": 6000,
+            "text": "Asked its window to open it - the chat is at work, so VS Code may hold it until the turn ends.",
+            "title": "Mk.5"
+          },
+          {
+            "id": "1000-6",
+            "at": 1793242800000,
+            "kind": "said",
+            "about": "s:abc",
+            "ms": 20000,
+            "said": "done",
+            "text": "'Fix the build' - Asked its window to open it - the chat is at work, so VS Code may hold it until the turn ends.",
+            "tone": "warn"
+          },
+          {
+            "id": "1000-7",
+            "at": 1793242800000,
+            "kind": "balloon",
+            "click": "",
+            "icon": "None",
+            "keys": [],
+            "ms": 6000,
+            "text": "code failed - see data/logs/watcher.log.",
+            "title": "Mk.5"
+          },
+          {
+            "id": "1000-8",
+            "at": 1793242800000,
+            "kind": "said",
+            "about": "s:def",
+            "ms": 20000,
+            "said": "done",
+            "text": "'Ship it' - code failed - see data/logs/watcher.log.",
+            "tone": "warn"
+          }
+        ],
+        "unread": ["other"],
+        "log": ["open: abc ended 25", "open: DEF ended 40", "open: abc ended 10", "open: DEF ended 41"]
+      }
+    },
+    {
+      "name": "opened: in front: what it does there",
+      "input": {
+        "kind": "opened",
+        "verbs": [
+          "opened s:abc 0 front",
+          "opened s:abc 25 front",
+          "opened s:abc 40 front",
+          "opened s:abc 42 front",
+          "opened s:abc 26 front",
+          "opened s:abc 15 front",
+          "opened s:abc 10 front"
+        ],
+        "snap": {
+          "rows": [
+            {"key": "s:abc", "title": "Fix the build", "sessionId": "abc"},
+            {"key": "s:def", "title": "Ship it", "sessionId": "DEF"}
+          ],
+          "recent": [],
+          "recentMore": []
+        },
+        "before": null,
+        "unread": []
+      },
+      "expect": {
+        "said": [true, true, true, true, true, true, true],
+        "events": [
+          {
+            "id": "1000-1",
+            "at": 1793242800000,
+            "kind": "said",
+            "about": "s:abc",
+            "ms": 5000,
+            "said": "done",
+            "text": "now tracking 'Fix the build'",
+            "tone": "dim"
+          },
+          {
+            "id": "1000-2",
+            "at": 1793242800000,
+            "kind": "said",
+            "about": "s:abc",
+            "ms": 5000,
+            "said": "done",
+            "text": "now tracking 'Fix the build'",
+            "tone": "dim"
+          },
+          {
+            "id": "1000-3",
+            "at": 1793242800000,
+            "kind": "said",
+            "about": "s:abc",
+            "ms": 5000,
+            "said": "done",
+            "text": "now tracking 'Fix the build'",
+            "tone": "dim"
+          },
+          {
+            "id": "1000-4",
+            "at": 1793242800000,
+            "kind": "balloon",
+            "click": "",
+            "icon": "None",
+            "keys": [],
+            "ms": 6000,
+            "text": "Claude Code does not list that chat, so its window offers to open it in a terminal instead of a tab.",
+            "title": "Mk.5"
+          },
+          {
+            "id": "1000-5",
+            "at": 1793242800000,
+            "kind": "said",
+            "about": "s:abc",
+            "ms": 8000,
+            "said": "done",
+            "text": "'Fix the build' - Claude Code does not list that chat, so its window offers to open it in a terminal instead of a tab.",
+            "tone": "dim"
+          },
+          {
+            "id": "1000-6",
+            "at": 1793242800000,
+            "kind": "balloon",
+            "click": "",
+            "icon": "None",
+            "keys": [],
+            "ms": 6000,
+            "text": "Claude Code does not list that chat, so its window offers to open it in a terminal instead of a tab.",
+            "title": "Mk.5"
+          },
+          {
+            "id": "1000-7",
+            "at": 1793242800000,
+            "kind": "said",
+            "about": "s:abc",
+            "ms": 8000,
+            "said": "done",
+            "text": "'Fix the build' - Claude Code does not list that chat, so its window offers to open it in a terminal instead of a tab.",
+            "tone": "dim"
+          },
+          {
+            "id": "1000-8",
+            "at": 1793242800000,
+            "kind": "said",
+            "about": "s:abc",
+            "ms": 5000,
+            "said": "done",
+            "text": "now tracking 'Fix the build'",
+            "tone": "dim"
+          },
+          {
+            "id": "1000-9",
+            "at": 1793242800000,
+            "kind": "balloon",
+            "click": "",
+            "icon": "None",
+            "keys": [],
+            "ms": 6000,
+            "text": "Asked its window to open it - the chat is at work, so VS Code may hold it until the turn ends.",
+            "title": "Mk.5"
+          },
+          {
+            "id": "1000-10",
+            "at": 1793242800000,
+            "kind": "said",
+            "about": "s:abc",
+            "ms": 20000,
+            "said": "done",
+            "text": "'Fix the build' - Asked its window to open it - the chat is at work, so VS Code may hold it until the turn ends.",
+            "tone": "warn"
+          }
+        ],
+        "unread": [],
+        "log": [
+          "open: abc ended 0",
+          "open: abc ended 25",
+          "open: abc ended 40",
+          "open: abc ended 42",
+          "open: abc ended 26",
+          "open: abc ended 15",
+          "open: abc ended 10"
+        ]
+      }
+    },
+    {
+      "name": "opened: behind, none and looking",
+      "input": {
+        "kind": "opened",
+        "verbs": [
+          "opened s:abc 0 behind",
+          "opened s:abc 41 behind",
+          "opened s:abc 0 none",
+          "opened s:abc 0 looking"
+        ],
+        "snap": {
+          "rows": [
+            {"key": "s:abc", "title": "Fix the build", "sessionId": "abc"},
+            {"key": "s:def", "title": "Ship it", "sessionId": "DEF"}
+          ],
+          "recent": [],
+          "recentMore": []
+        },
+        "before": null,
+        "unread": ["abc"]
+      },
+      "expect": {
+        "said": [true, true, true, true],
+        "events": [
+          {
+            "id": "1000-1",
+            "at": 1793242800000,
+            "kind": "said",
+            "about": "s:abc",
+            "ms": 5000,
+            "said": "done",
+            "text": "now tracking 'Fix the build'",
+            "tone": "dim"
+          },
+          {
+            "id": "1000-2",
+            "at": 1793242800000,
+            "kind": "balloon",
+            "click": "",
+            "icon": "None",
+            "keys": [],
+            "ms": 6000,
+            "text": "code failed - see data/logs/watcher.log.",
+            "title": "Mk.5"
+          },
+          {
+            "id": "1000-3",
+            "at": 1793242800000,
+            "kind": "said",
+            "about": "s:abc",
+            "ms": 20000,
+            "said": "done",
+            "text": "'Fix the build' - code failed - see data/logs/watcher.log.",
+            "tone": "warn"
+          },
+          {
+            "id": "1000-4",
+            "at": 1793242800000,
+            "kind": "said",
+            "about": "s:abc",
+            "ms": 5000,
+            "said": "done",
+            "text": "now tracking 'Fix the build'",
+            "tone": "dim"
+          },
+          {
+            "id": "1000-5",
+            "at": 1793242800000,
+            "kind": "said",
+            "about": "s:abc",
+            "ms": 5000,
+            "said": "done",
+            "text": "now tracking 'Fix the build'",
+            "tone": "dim"
+          }
+        ],
+        "unread": [],
+        "log": ["open: abc ended 0", "open: abc ended 41", "open: abc ended 0", "open: abc ended 0"]
+      }
+    },
+    {
+      "name": "opened: the panel's words: behind, late, nostart",
+      "input": {
+        "kind": "opened",
+        "verbs": ["opened s:abc behind", "opened s:abc late", "opened s:abc nostart"],
+        "snap": {
+          "rows": [
+            {"key": "s:abc", "title": "Fix the build", "sessionId": "abc"},
+            {"key": "s:def", "title": "Ship it", "sessionId": "DEF"}
+          ],
+          "recent": [],
+          "recentMore": []
+        },
+        "before": null,
+        "unread": ["abc"]
+      },
+      "expect": {
+        "said": [true, true, true],
+        "events": [
+          {
+            "id": "1000-1",
+            "at": 1793242800000,
+            "kind": "said",
+            "about": "s:abc",
+            "ms": 5000,
+            "said": "done",
+            "text": "now tracking 'Fix the build'",
+            "tone": "dim"
+          },
+          {
+            "id": "1000-2",
+            "at": 1793242800000,
+            "kind": "balloon",
+            "click": "",
+            "icon": "None",
+            "keys": [],
+            "ms": 6000,
+            "text": "The open got no answer in 60 s - see data/logs/watcher.log.",
+            "title": "Mk.5"
+          },
+          {
+            "id": "1000-3",
+            "at": 1793242800000,
+            "kind": "said",
+            "about": "s:abc",
+            "ms": 20000,
+            "said": "late",
+            "text": "opening 'Fix the build' - no answer in 60 s; see data/logs/watcher.log",
+            "tone": "warn"
+          },
+          {
+            "id": "1000-4",
+            "at": 1793242800000,
+            "kind": "said",
+            "about": "s:abc",
+            "ms": 20000,
+            "said": "nostart",
+            "text": "could not open 'Fix the build' - its helper did not start; see data/logs/overlay.log",
+            "tone": "warn"
+          }
+        ],
+        "unread": ["abc"],
+        "log": []
+      }
+    },
+    {
+      "name": "opened: a row gone since the click: the pass before",
+      "input": {
+        "kind": "opened",
+        "verbs": ["opened s:old 0"],
+        "snap": {
+          "rows": [
+            {"key": "s:abc", "title": "Fix the build", "sessionId": "abc"},
+            {"key": "s:def", "title": "Ship it", "sessionId": "DEF"}
+          ],
+          "recent": [],
+          "recentMore": []
+        },
+        "before": {
+          "rows": [],
+          "recent": [{"key": "s:old", "title": "Gone since", "sessionId": "old-session-id-0123"}],
+          "recentMore": []
+        },
+        "unread": ["old-session-id-0123"]
+      },
+      "expect": {
+        "said": [true],
+        "events": [
+          {
+            "id": "1000-1",
+            "at": 1793242800000,
+            "kind": "said",
+            "about": "s:old",
+            "ms": 5000,
+            "said": "done",
+            "text": "now tracking 'Gone since'",
+            "tone": "dim"
+          }
+        ],
+        "unread": [],
+        "log": ["open: old-sess ended 0"]
+      }
+    },
+    {
+      "name": "opened: no row: the session from the key, in any case",
+      "input": {
+        "kind": "opened",
+        "verbs": ["opened s:0123456789abcdef 0", "opened S:xyz 25", "opened recent:q 0"],
+        "snap": null,
+        "before": null,
+        "unread": ["0123456789abcdef", "XYZ", "q"]
+      },
+      "expect": {
+        "said": [true, true, true],
+        "events": [
+          {
+            "id": "1000-1",
+            "at": 1793242800000,
+            "kind": "said",
+            "about": "s:0123456789abcdef",
+            "ms": 5000,
+            "said": "done",
+            "text": "now tracking '(empty)'",
+            "tone": "dim"
+          },
+          {
+            "id": "1000-2",
+            "at": 1793242800000,
+            "kind": "balloon",
+            "click": "",
+            "icon": "None",
+            "keys": [],
+            "ms": 6000,
+            "text": "Shown in its window, which also has other folders open - bring it forward yourself.",
+            "title": "Mk.5"
+          },
+          {
+            "id": "1000-3",
+            "at": 1793242800000,
+            "kind": "said",
+            "about": "S:xyz",
+            "ms": 20000,
+            "said": "done",
+            "text": "'(empty)' - Shown in its window, which also has other folders open - bring it forward yourself.",
+            "tone": "warn"
+          },
+          {
+            "id": "1000-4",
+            "at": 1793242800000,
+            "kind": "said",
+            "about": "recent:q",
+            "ms": 5000,
+            "said": "done",
+            "text": "now tracking '(empty)'",
+            "tone": "dim"
+          }
+        ],
+        "unread": ["q"],
+        "log": ["open: 01234567 ended 0", "open: xyz ended 25", "open:  ended 0"]
+      }
+    },
+    {
+      "name": "opened: a row with no session id: nothing cleared",
+      "input": {
+        "kind": "opened",
+        "verbs": ["opened s:nos 0"],
+        "snap": {"rows": [{"key": "s:nos", "title": "No session"}]},
+        "before": null,
+        "unread": ["nos"]
+      },
+      "expect": {
+        "said": [true],
+        "events": [
+          {
+            "id": "1000-1",
+            "at": 1793242800000,
+            "kind": "said",
+            "about": "s:nos",
+            "ms": 5000,
+            "said": "done",
+            "text": "now tracking 'No session'",
+            "tone": "dim"
+          }
+        ],
+        "unread": ["nos"],
+        "log": ["open:  ended 0"]
+      }
+    },
+    {
+      "name": "opened: a negative code, one of no kind",
+      "input": {
+        "kind": "opened",
+        "verbs": ["opened s:abc -1", "opened s:abc 99999 front"],
+        "snap": {
+          "rows": [
+            {"key": "s:abc", "title": "Fix the build", "sessionId": "abc"},
+            {"key": "s:def", "title": "Ship it", "sessionId": "DEF"}
+          ],
+          "recent": [],
+          "recentMore": []
+        },
+        "before": null,
+        "unread": []
+      },
+      "expect": {
+        "said": [true, true],
+        "events": [
+          {
+            "id": "1000-1",
+            "at": 1793242800000,
+            "kind": "balloon",
+            "click": "",
+            "icon": "None",
+            "keys": [],
+            "ms": 6000,
+            "text": "Not opened - the open ended with code -1; see data/logs/watcher.log.",
+            "title": "Mk.5"
+          },
+          {
+            "id": "1000-2",
+            "at": 1793242800000,
+            "kind": "said",
+            "about": "s:abc",
+            "ms": 20000,
+            "said": "done",
+            "text": "'Fix the build' - Not opened - the open ended with code -1; see data/logs/watcher.log.",
+            "tone": "warn"
+          },
+          {
+            "id": "1000-3",
+            "at": 1793242800000,
+            "kind": "said",
+            "about": "s:abc",
+            "ms": 5000,
+            "said": "done",
+            "text": "now tracking 'Fix the build'",
+            "tone": "dim"
+          }
+        ],
+        "unread": [],
+        "log": ["open: abc ended -1", "open: abc ended 99999"]
+      }
+    },
+    {
+      "name": "opened: a key that is a row's in another case is not it",
+      "input": {
+        "kind": "opened",
+        "verbs": ["opened S:ABC 0"],
+        "snap": {
+          "rows": [
+            {"key": "s:abc", "title": "Fix the build", "sessionId": "abc"},
+            {"key": "s:def", "title": "Ship it", "sessionId": "DEF"}
+          ],
+          "recent": [],
+          "recentMore": []
+        },
+        "before": null,
+        "unread": ["abc"]
+      },
+      "expect": {
+        "said": [true],
+        "events": [
+          {
+            "id": "1000-1",
+            "at": 1793242800000,
+            "kind": "said",
+            "about": "S:ABC",
+            "ms": 5000,
+            "said": "done",
+            "text": "now tracking '(empty)'",
+            "tone": "dim"
+          }
+        ],
+        "unread": [],
+        "log": ["open: ABC ended 0"]
+      }
+    }
+  ]
+}

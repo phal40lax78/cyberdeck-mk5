@@ -1,0 +1,3488 @@
+{
+  "about": "The background work an idle chat still has out, as the overlay's pass reads it: Step-ChatBackgroundLine, Update-ChatBackgroundScan, Select-ChatBackgroundOpen, Read-ChatLastWord, Test-ChatAgentDone, Get-ChatShellChildCount and Update-ChatOverlayBackground",
+  "cases": [
+    {
+      "name": "step a workflow, an agent and a shell",
+      "input": {
+        "fn": "step",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "lines": [
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-10-15T02:30:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}",
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"isAsync\":true,\"status\":\"async_launched\",\"agentId\":\"a1\",\"description\":\"map it\"},\"timestamp\":\"2026-10-15T02:40:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}",
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"stdout\":\"\",\"stderr\":\"\",\"interrupted\":false,\"isImage\":false,\"backgroundTaskId\":\"b1\"},\"timestamp\":\"2026-10-15T02:50:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}"
+        ]
+      },
+      "expect": [
+        {
+          "id": "w1",
+          "at": "2026-10-15T02:30:00.0000000Z",
+          "print": false,
+          "kind": "workflow",
+          "run": "wf_run-1",
+          "note": "review"
+        },
+        {
+          "id": "a1",
+          "at": "2026-10-15T02:40:00.0000000Z",
+          "print": false,
+          "kind": "agent",
+          "run": null,
+          "note": "map it"
+        },
+        {
+          "id": "b1",
+          "at": "2026-10-15T02:50:00.0000000Z",
+          "print": false,
+          "kind": "shell",
+          "run": null,
+          "note": null
+        }
+      ]
+    },
+    {
+      "name": "step a workflow by its name alone",
+      "input": {
+        "fn": "step",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "lines": [
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w2\",\"workflowName\":null},\"timestamp\":\"2026-10-15T02:50:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}"
+        ]
+      },
+      "expect": [
+        {
+          "id": "w2",
+          "at": "2026-10-15T02:50:00.0000000Z",
+          "print": false,
+          "kind": "workflow",
+          "run": null,
+          "note": null
+        }
+      ]
+    },
+    {
+      "name": "step a plain task id is a task",
+      "input": {
+        "fn": "step",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "lines": [
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"t1\",\"taskType\":\"local_bash\"},\"timestamp\":\"2026-10-15T02:50:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}"
+        ]
+      },
+      "expect": [
+        {
+          "id": "t1",
+          "at": "2026-10-15T02:50:00.0000000Z",
+          "print": false,
+          "kind": "task",
+          "run": null,
+          "note": null
+        }
+      ]
+    },
+    {
+      "name": "step an empty agent id starts nothing",
+      "input": {
+        "fn": "step",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "lines": [
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"agentId\":\"\"},\"timestamp\":\"2026-10-15T02:50:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}"
+        ]
+      },
+      "expect": []
+    },
+    {
+      "name": "step async with neither id: a resumedAgentId beside it is not read",
+      "input": {
+        "fn": "step",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "lines": [
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"resumedAgentId\":\"a9\"},\"timestamp\":\"2026-10-15T02:50:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}"
+        ]
+      },
+      "expect": []
+    },
+    {
+      "name": "step a wake moves the agent to the end, at its time",
+      "input": {
+        "fn": "step",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "lines": [
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"isAsync\":true,\"status\":\"async_launched\",\"agentId\":\"a1\",\"description\":\"map it\"},\"timestamp\":\"2026-10-15T02:40:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}",
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-10-15T02:30:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"<task-notification>\\n<task-id>a1</task-id>\\n<status>completed</status>\\n</task-notification>\"},\"timestamp\":\"2026-10-15T02:55:00.000Z\"}",
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"success\":true,\"resumedAgentId\":\"a1\"},\"timestamp\":\"2026-10-15T02:56:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}"
+        ]
+      },
+      "expect": [
+        {
+          "id": "w1",
+          "at": "2026-10-15T02:30:00.0000000Z",
+          "print": false,
+          "kind": "workflow",
+          "run": "wf_run-1",
+          "note": "review"
+        },
+        {
+          "id": "a1",
+          "at": "2026-10-15T02:56:00.0000000Z",
+          "print": false,
+          "kind": "agent",
+          "run": null,
+          "note": null
+        }
+      ]
+    },
+    {
+      "name": "step a wake with no notice between",
+      "input": {
+        "fn": "step",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "lines": [
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"isAsync\":true,\"status\":\"async_launched\",\"agentId\":\"a1\",\"description\":\"map it\"},\"timestamp\":\"2026-10-15T02:40:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}",
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-10-15T02:30:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}",
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"resumedAgentId\":\"a1\"},\"timestamp\":\"2026-10-15T02:57:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}"
+        ]
+      },
+      "expect": [
+        {
+          "id": "w1",
+          "at": "2026-10-15T02:30:00.0000000Z",
+          "print": false,
+          "kind": "workflow",
+          "run": "wf_run-1",
+          "note": "review"
+        },
+        {
+          "id": "a1",
+          "at": "2026-10-15T02:57:00.0000000Z",
+          "print": false,
+          "kind": "agent",
+          "run": null,
+          "note": null
+        }
+      ]
+    },
+    {
+      "name": "step a shell with an empty id is none",
+      "input": {
+        "fn": "step",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "lines": [
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"stdout\":\"\",\"backgroundTaskId\":\"\"},\"timestamp\":\"2026-10-15T02:50:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}"
+        ]
+      },
+      "expect": []
+    },
+    {
+      "name": "step TaskStop ends a shell",
+      "input": {
+        "fn": "step",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "lines": [
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"stdout\":\"\",\"stderr\":\"\",\"interrupted\":false,\"isImage\":false,\"backgroundTaskId\":\"b1\"},\"timestamp\":\"2026-10-15T02:50:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}",
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"isAsync\":true,\"status\":\"async_launched\",\"agentId\":\"a1\",\"description\":\"map it\"},\"timestamp\":\"2026-10-15T02:40:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}",
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"message\":\"Successfully stopped task: b1\",\"task_id\":\"b1\",\"task_type\":\"local_bash\",\"command\":\"npm test\"},\"timestamp\":\"2026-10-15T02:50:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}"
+        ]
+      },
+      "expect": [
+        {
+          "id": "a1",
+          "at": "2026-10-15T02:40:00.0000000Z",
+          "print": false,
+          "kind": "agent",
+          "run": null,
+          "note": "map it"
+        }
+      ]
+    },
+    {
+      "name": "step a TaskStop that failed ends nothing",
+      "input": {
+        "fn": "step",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "lines": [
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"stdout\":\"\",\"stderr\":\"\",\"interrupted\":false,\"isImage\":false,\"backgroundTaskId\":\"b1\"},\"timestamp\":\"2026-10-15T02:50:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}",
+          "{\"type\":\"user\",\"toolUseResult\":\"Error: No task found with ID: b1\",\"task_type\":\"x\"}"
+        ]
+      },
+      "expect": [
+        {
+          "id": "b1",
+          "at": "2026-10-15T02:50:00.0000000Z",
+          "print": false,
+          "kind": "shell",
+          "run": null,
+          "note": null
+        }
+      ]
+    },
+    {
+      "name": "step a notification ends one",
+      "input": {
+        "fn": "step",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "lines": [
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-10-15T02:30:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}",
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"isAsync\":true,\"status\":\"async_launched\",\"agentId\":\"a1\",\"description\":\"map it\"},\"timestamp\":\"2026-10-15T02:40:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"<task-notification>\\n<task-id>a1</task-id>\\n<status>completed</status>\\n</task-notification>\"},\"timestamp\":\"2026-10-15T02:55:00.000Z\"}"
+        ]
+      },
+      "expect": [
+        {
+          "id": "w1",
+          "at": "2026-10-15T02:30:00.0000000Z",
+          "print": false,
+          "kind": "workflow",
+          "run": "wf_run-1",
+          "note": "review"
+        }
+      ]
+    },
+    {
+      "name": "step so does a queued_command copy",
+      "input": {
+        "fn": "step",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "lines": [
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-10-15T02:30:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}",
+          "{\"type\":\"attachment\",\"attachment\":{\"type\":\"queued_command\",\"prompt\":\"<task-notification><task-id>w1</task-id></task-notification>\"}}"
+        ]
+      },
+      "expect": []
+    },
+    {
+      "name": "step and a queue-operation copy",
+      "input": {
+        "fn": "step",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "lines": [
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-10-15T02:30:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}",
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"stdout\":\"\",\"stderr\":\"\",\"interrupted\":false,\"isImage\":false,\"backgroundTaskId\":\"b1\"},\"timestamp\":\"2026-10-15T02:50:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}",
+          "{\"type\":\"queue-operation\",\"operation\":\"enqueue\",\"content\":\"<task-notification><task-id>b1</task-id></task-notification>\"}"
+        ]
+      },
+      "expect": [
+        {
+          "id": "w1",
+          "at": "2026-10-15T02:30:00.0000000Z",
+          "print": false,
+          "kind": "workflow",
+          "run": "wf_run-1",
+          "note": "review"
+        }
+      ]
+    },
+    {
+      "name": "step a line that does not parse still ends by its task-id",
+      "input": {
+        "fn": "step",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "lines": [
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-10-15T02:30:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}",
+          "{\"broken <task-id>w1</task-id>"
+        ]
+      },
+      "expect": []
+    },
+    {
+      "name": "step status in capitals",
+      "input": {
+        "fn": "step",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "lines": [
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"ASYNC_LAUNCHED\",\"agentId\":\"a2\"},\"timestamp\":\"2026-10-15T02:50:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}"
+        ]
+      },
+      "expect": []
+    },
+    {
+      "name": "step status true, the word elsewhere",
+      "input": {
+        "fn": "step",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "lines": [
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":true,\"taskId\":\"x1\",\"other\":\"async_launched\"},\"timestamp\":\"2026-10-15T02:50:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}"
+        ]
+      },
+      "expect": [
+        {
+          "id": "x1",
+          "at": "2026-10-15T02:50:00.0000000Z",
+          "print": false,
+          "kind": "task",
+          "run": null,
+          "note": null
+        }
+      ]
+    },
+    {
+      "name": "step entrypoint SDK-CLI is print, sdk-ts is not",
+      "input": {
+        "fn": "step",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "lines": [
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"agentId\":\"a3\"},\"timestamp\":\"2026-10-15T02:40:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"SDK-CLI\"}",
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"agentId\":\"a4\"},\"timestamp\":\"2026-10-15T02:41:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"sdk-ts\"}"
+        ]
+      },
+      "expect": [
+        {
+          "id": "a3",
+          "at": "2026-10-15T02:40:00.0000000Z",
+          "print": true,
+          "kind": "agent",
+          "run": null,
+          "note": null
+        },
+        {
+          "id": "a4",
+          "at": "2026-10-15T02:41:00.0000000Z",
+          "print": false,
+          "kind": "agent",
+          "run": null,
+          "note": null
+        }
+      ]
+    },
+    {
+      "name": "step a byte-order mark before the first line",
+      "input": {
+        "fn": "step",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "lines": [
+          "\ufeff{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-10-15T02:30:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}"
+        ]
+      },
+      "expect": [
+        {
+          "id": "w1",
+          "at": "2026-10-15T02:30:00.0000000Z",
+          "print": false,
+          "kind": "workflow",
+          "run": "wf_run-1",
+          "note": "review"
+        }
+      ]
+    },
+    {
+      "name": "step a stamp with no zone",
+      "input": {
+        "fn": "step",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "lines": [
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"isAsync\":true,\"status\":\"async_launched\",\"agentId\":\"a1\",\"description\":\"map it\"},\"timestamp\":\"2026-10-15T02:40:00.000\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}"
+        ]
+      },
+      "expectByEdition": {
+        "Desktop": [
+          {
+            "id": "a1",
+            "at": "2026-10-15T02:40:00.0000000Z",
+            "print": false,
+            "kind": "agent",
+            "run": null,
+            "note": "map it"
+          }
+        ],
+        "Core": [
+          {
+            "id": "a1",
+            "at": "2026-10-14T17:40:00.0000000Z",
+            "print": false,
+            "kind": "agent",
+            "run": null,
+            "note": "map it"
+          }
+        ]
+      }
+    },
+    {
+      "name": "step a stamp with an offset",
+      "input": {
+        "fn": "step",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "lines": [
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"isAsync\":true,\"status\":\"async_launched\",\"agentId\":\"a1\",\"description\":\"map it\"},\"timestamp\":\"2026-10-15T11:40:00.000+02:00\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}"
+        ]
+      },
+      "expect": [
+        {
+          "id": "a1",
+          "at": "2026-10-15T09:40:00.0000000Z",
+          "print": false,
+          "kind": "agent",
+          "run": null,
+          "note": "map it"
+        }
+      ]
+    },
+    {
+      "name": "step a stamp that is no time",
+      "input": {
+        "fn": "step",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "lines": [
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"isAsync\":true,\"status\":\"async_launched\",\"agentId\":\"a1\",\"description\":\"map it\"},\"timestamp\":\"yesterday\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}"
+        ]
+      },
+      "expect": [{"id": "a1", "at": null, "print": false, "kind": "agent", "run": null, "note": "map it"}]
+    },
+    {
+      "name": "step no stamp",
+      "input": {
+        "fn": "step",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "lines": [
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"isAsync\":true,\"status\":\"async_launched\",\"agentId\":\"a1\",\"description\":\"map it\"},\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}"
+        ]
+      },
+      "expect": [{"id": "a1", "at": null, "print": false, "kind": "agent", "run": null, "note": "map it"}]
+    },
+    {
+      "name": "step a notification is by the id as written; TaskStop is case-blind",
+      "input": {
+        "fn": "step",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "lines": [
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"agentId\":\"Abc\"},\"timestamp\":\"2026-10-15T02:50:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"<task-notification>\\n<task-id>abc</task-id>\\n<status>completed</status>\\n</task-notification>\"},\"timestamp\":\"2026-10-15T02:55:00.000Z\"}",
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"Def\"},\"timestamp\":\"2026-10-15T02:50:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}",
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"task_id\":\"DEF\",\"task_type\":\"local_bash\"},\"timestamp\":\"2026-10-15T02:50:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}"
+        ]
+      },
+      "expect": [
+        {
+          "id": "Abc",
+          "at": "2026-10-15T02:50:00.0000000Z",
+          "print": false,
+          "kind": "agent",
+          "run": null,
+          "note": null
+        }
+      ]
+    },
+    {
+      "name": "step keys differing by case",
+      "input": {
+        "fn": "step",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "lines": [
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"TaskID\":\"w1b\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-10-15T02:50:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}"
+        ]
+      },
+      "expect": []
+    },
+    {
+      "name": "step a number for a task id",
+      "input": {
+        "fn": "step",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "lines": [
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":42},\"timestamp\":\"2026-10-15T02:50:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}",
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":0,\"workflowName\":\"z\"},\"timestamp\":\"2026-10-15T02:50:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}"
+        ]
+      },
+      "expect": [
+        {
+          "id": "42",
+          "at": "2026-10-15T02:50:00.0000000Z",
+          "print": false,
+          "kind": "task",
+          "run": null,
+          "note": null
+        }
+      ]
+    },
+    {
+      "name": "step the note: description, else the name, else the command",
+      "input": {
+        "fn": "step",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "lines": [
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"n1\",\"description\":\"\",\"workflowName\":\"wn\",\"command\":\"c\"},\"timestamp\":\"2026-10-15T02:50:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}",
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"n2\",\"command\":\"cmd\"},\"timestamp\":\"2026-10-15T02:50:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}",
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"n3\",\"runId\":\"\"},\"timestamp\":\"2026-10-15T02:50:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}"
+        ]
+      },
+      "expect": [
+        {
+          "id": "n1",
+          "at": "2026-10-15T02:50:00.0000000Z",
+          "print": false,
+          "kind": "workflow",
+          "run": null,
+          "note": "wn"
+        },
+        {
+          "id": "n2",
+          "at": "2026-10-15T02:50:00.0000000Z",
+          "print": false,
+          "kind": "task",
+          "run": null,
+          "note": "cmd"
+        },
+        {
+          "id": "n3",
+          "at": "2026-10-15T02:50:00.0000000Z",
+          "print": false,
+          "kind": "task",
+          "run": null,
+          "note": null
+        }
+      ]
+    },
+    {
+      "name": "step a list result is none",
+      "input": {
+        "fn": "step",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "lines": [
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":[\"async_launched\",\"x\"],\"timestamp\":\"2026-10-15T02:50:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}"
+        ]
+      },
+      "expect": []
+    },
+    {
+      "name": "step a start line with no id ends what it names",
+      "input": {
+        "fn": "step",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "lines": [
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-10-15T02:30:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}",
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"note\":\"<task-id>w1</task-id>\"},\"timestamp\":\"2026-10-15T02:50:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}"
+        ]
+      },
+      "expect": []
+    },
+    {
+      "name": "step Pacific, in the hour the clocks go back",
+      "input": {
+        "fn": "step",
+        "zone": "Pacific Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "lines": [
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"isAsync\":true,\"status\":\"async_launched\",\"agentId\":\"a1\",\"description\":\"map it\"},\"timestamp\":\"2026-11-01T08:30:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}",
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-11-01T01:30:00.000\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}"
+        ]
+      },
+      "expectByEdition": {
+        "Desktop": [
+          {
+            "id": "a1",
+            "at": "2026-11-01T08:30:00.0000000Z",
+            "print": false,
+            "kind": "agent",
+            "run": null,
+            "note": "map it"
+          },
+          {
+            "id": "w1",
+            "at": "2026-11-01T01:30:00.0000000Z",
+            "print": false,
+            "kind": "workflow",
+            "run": "wf_run-1",
+            "note": "review"
+          }
+        ],
+        "Core": [
+          {
+            "id": "a1",
+            "at": "2026-11-01T08:30:00.0000000Z",
+            "print": false,
+            "kind": "agent",
+            "run": null,
+            "note": "map it"
+          },
+          {
+            "id": "w1",
+            "at": "2026-11-01T09:30:00.0000000Z",
+            "print": false,
+            "kind": "workflow",
+            "run": "wf_run-1",
+            "note": "review"
+          }
+        ]
+      }
+    },
+    {
+      "name": "scan a small file whole",
+      "input": {
+        "fn": "scan",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "text": [
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-10-15T02:30:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"isAsync\":true,\"status\":\"async_launched\",\"agentId\":\"a1\",\"description\":\"map it\"},\"timestamp\":\"2026-10-15T02:40:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"stdout\":\"\",\"stderr\":\"\",\"interrupted\":false,\"isImage\":false,\"backgroundTaskId\":\"b1\"},\"timestamp\":\"2026-10-15T02:50:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"message\":\"Successfully stopped task: b1\",\"task_id\":\"b1\",\"task_type\":\"local_bash\",\"command\":\"npm test\"},\"timestamp\":\"2026-10-15T02:50:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"<task-notification>\\n<task-id>a1</task-id>\\n<status>completed</status>\\n</task-notification>\"},\"timestamp\":\"2026-10-15T02:55:00.000Z\"}\n{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"isAsync\":true,\"status\":\"async_launched\",\"agentId\":\"a5\",\"description\":\"map it\"},\"timestamp\":\"2026-10-15T02:40:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n"
+        ],
+        "calls": [{"max": 8388608}]
+      },
+      "expect": [{"offset": 1862, "done": true, "calls": 1, "open": ["w1", "a5"]}]
+    },
+    {
+      "name": "scan a last line still being written waits",
+      "input": {
+        "fn": "scan",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "text": [
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-10-15T02:30:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"isAsync\":true,\"status\":\"async_launched\",\"agentId\":\"a1\",\"description\":\"map it\"},\"timestamp\":\"2026-10-15T02:40:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"stdout\":\"\",\"stderr\":\"\",\"interrupted\":false,\"isImage\":false,\"backgroundTaskId\":\"b1\"},\"timestamp\":\"2026-10-15T02:50:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"message\":\"Successfully stopped task: b1\",\"task_id\":\"b1\",\"task_type\":\"local_bash\",\"command\":\"npm test\"},\"timestamp\":\"2026-10-15T02:50:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"<task-notification>\\n<task-id>a1</task-id>\\n<status>completed</status>\\n</task-notification>\"},\"timestamp\":\"2026-10-15T02:55:00.000Z\"}\n{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"isAsync\":true,\"status\":\"async_launched\",\"agentId\":\"a5\",\"description\":\"map it\"},\"timestamp\":\"2026-10-15T02:40:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n{\"type\":\"user\",\"message\":{\"role\":\"user\","
+        ],
+        "calls": [
+          {"max": 8388608},
+          {
+            "max": 8388608,
+            "append": [
+              "\"content\":\"<task-notification>\\n<task-id>w1</task-id>\\n<status>completed</status>\\n</task-notification>\"},\"timestamp\":\"2026-10-15T02:55:00.000Z\"}\n"
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {"offset": 1862, "done": true, "calls": 1, "open": ["w1", "a5"]},
+        {"offset": 2048, "done": true, "calls": 1, "open": ["a5"]}
+      ]
+    },
+    {
+      "name": "scan 300 bytes at a time",
+      "input": {
+        "fn": "scan",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "text": [
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-10-15T02:30:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"isAsync\":true,\"status\":\"async_launched\",\"agentId\":\"a1\",\"description\":\"map it\"},\"timestamp\":\"2026-10-15T02:40:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"stdout\":\"\",\"stderr\":\"\",\"interrupted\":false,\"isImage\":false,\"backgroundTaskId\":\"b1\"},\"timestamp\":\"2026-10-15T02:50:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"message\":\"Successfully stopped task: b1\",\"task_id\":\"b1\",\"task_type\":\"local_bash\",\"command\":\"npm test\"},\"timestamp\":\"2026-10-15T02:50:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"<task-notification>\\n<task-id>a1</task-id>\\n<status>completed</status>\\n</task-notification>\"},\"timestamp\":\"2026-10-15T02:55:00.000Z\"}\n{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"isAsync\":true,\"status\":\"async_launched\",\"agentId\":\"a5\",\"description\":\"map it\"},\"timestamp\":\"2026-10-15T02:40:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n"
+        ],
+        "calls": [{"max": 300, "untilDone": true}]
+      },
+      "expect": [{"offset": 1862, "done": true, "calls": 5, "open": ["w1", "a5"]}]
+    },
+    {
+      "name": "scan CRLF lines",
+      "input": {
+        "fn": "scan",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "text": [
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-10-15T02:30:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\r\n{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"isAsync\":true,\"status\":\"async_launched\",\"agentId\":\"a1\",\"description\":\"map it\"},\"timestamp\":\"2026-10-15T02:40:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\r\n{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"stdout\":\"\",\"stderr\":\"\",\"interrupted\":false,\"isImage\":false,\"backgroundTaskId\":\"b1\"},\"timestamp\":\"2026-10-15T02:50:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\r\n{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"message\":\"Successfully stopped task: b1\",\"task_id\":\"b1\",\"task_type\":\"local_bash\",\"command\":\"npm test\"},\"timestamp\":\"2026-10-15T02:50:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\r\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"<task-notification>\\n<task-id>a1</task-id>\\n<status>completed</status>\\n</task-notification>\"},\"timestamp\":\"2026-10-15T02:55:00.000Z\"}\r\n{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"isAsync\":true,\"status\":\"async_launched\",\"agentId\":\"a5\",\"description\":\"map it\"},\"timestamp\":\"2026-10-15T02:40:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\r\n"
+        ],
+        "calls": [{"max": 8388608}]
+      },
+      "expect": [{"offset": 1868, "done": true, "calls": 1, "open": ["w1", "a5"]}]
+    },
+    {
+      "name": "scan a byte-order mark",
+      "input": {
+        "fn": "scan",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "text": [
+          "\ufeff{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-10-15T02:30:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n"
+        ],
+        "calls": [{"max": 8388608}]
+      },
+      "expect": [{"offset": 358, "done": true, "calls": 1, "open": ["w1"]}]
+    },
+    {
+      "name": "scan an empty file",
+      "input": {
+        "fn": "scan",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "text": [""],
+        "calls": [{"max": 8388608}]
+      },
+      "expect": [{"offset": 0, "done": true, "calls": 1, "open": []}]
+    },
+    {
+      "name": "scan one line, no LF yet",
+      "input": {
+        "fn": "scan",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "text": [
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-10-15T02:30:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}"
+        ],
+        "calls": [{"max": 8388608}]
+      },
+      "expect": [{"offset": 0, "done": true, "calls": 1, "open": []}]
+    },
+    {
+      "name": "scan a shrunk file is read again",
+      "input": {
+        "fn": "scan",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "text": [
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-10-15T02:30:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"isAsync\":true,\"status\":\"async_launched\",\"agentId\":\"a1\",\"description\":\"map it\"},\"timestamp\":\"2026-10-15T02:40:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"stdout\":\"\",\"stderr\":\"\",\"interrupted\":false,\"isImage\":false,\"backgroundTaskId\":\"b1\"},\"timestamp\":\"2026-10-15T02:50:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"message\":\"Successfully stopped task: b1\",\"task_id\":\"b1\",\"task_type\":\"local_bash\",\"command\":\"npm test\"},\"timestamp\":\"2026-10-15T02:50:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"<task-notification>\\n<task-id>a1</task-id>\\n<status>completed</status>\\n</task-notification>\"},\"timestamp\":\"2026-10-15T02:55:00.000Z\"}\n{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"isAsync\":true,\"status\":\"async_launched\",\"agentId\":\"a5\",\"description\":\"map it\"},\"timestamp\":\"2026-10-15T02:40:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n"
+        ],
+        "calls": [
+          {"max": 8388608},
+          {
+            "max": 8388608,
+            "write": [
+              "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-10-15T02:30:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n"
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {"offset": 1862, "done": true, "calls": 1, "open": ["w1", "a5"]},
+        {"offset": 355, "done": true, "calls": 1, "open": ["w1"]}
+      ]
+    },
+    {
+      "name": "scan another path starts again",
+      "input": {
+        "fn": "scan",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "text": [
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-10-15T02:30:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n"
+        ],
+        "calls": [
+          {"max": 8388608},
+          {
+            "max": 8388608,
+            "path": "other.jsonl",
+            "write": [
+              "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"isAsync\":true,\"status\":\"async_launched\",\"agentId\":\"a1\",\"description\":\"map it\"},\"timestamp\":\"2026-10-15T02:40:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n"
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {"offset": 355, "done": true, "calls": 1, "open": ["w1"]},
+        {"offset": 323, "done": true, "calls": 1, "open": ["a1"]}
+      ]
+    },
+    {
+      "name": "scan long lines whole",
+      "input": {
+        "fn": "scan",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "text": [
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"stdout\":\"",
+          {"fill": "p", "count": 40774},
+          "\",\"backgroundTaskId\":\"b2\"},\"timestamp\":\"2026-10-15T02:54:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n",
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"agentId\":\"a6\",\"description\":\"two\"},\"timestamp\":\"2026-10-15T02:55:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n",
+          "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":null,\"content\":[{\"type\":\"text\",\"text\":\"",
+          {"fill": "r", "count": 102400},
+          "\"}]},\"timestamp\":\"2026-10-15T02:58:00.000Z\"}\n",
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"agentId\":\"a7\",\"description\":\"three\"},\"timestamp\":\"2026-10-15T02:56:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"<task-notification>\\n<task-id>a6</task-id>\\n<status>completed</status>\\n</task-notification>",
+          {"fill": "q", "count": 61440},
+          "\"},\"timestamp\":\"2026-10-15T02:55:00.000Z\"}\n"
+        ],
+        "calls": [{"max": 8388608}]
+      },
+      "expect": [{"offset": 205840, "done": true, "calls": 1, "open": ["b2", "a7"]}]
+    },
+    {
+      "name": "scan long lines 300 at a time",
+      "input": {
+        "fn": "scan",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "text": [
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"stdout\":\"",
+          {"fill": "p", "count": 40774},
+          "\",\"backgroundTaskId\":\"b2\"},\"timestamp\":\"2026-10-15T02:54:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n",
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"agentId\":\"a6\",\"description\":\"two\"},\"timestamp\":\"2026-10-15T02:55:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n",
+          "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":null,\"content\":[{\"type\":\"text\",\"text\":\"",
+          {"fill": "r", "count": 102400},
+          "\"}]},\"timestamp\":\"2026-10-15T02:58:00.000Z\"}\n",
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"agentId\":\"a7\",\"description\":\"three\"},\"timestamp\":\"2026-10-15T02:56:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"<task-notification>\\n<task-id>a6</task-id>\\n<status>completed</status>\\n</task-notification>",
+          {"fill": "q", "count": 61440},
+          "\"},\"timestamp\":\"2026-10-15T02:55:00.000Z\"}\n"
+        ],
+        "calls": [{"max": 300, "untilDone": true}]
+      },
+      "expect": [{"offset": 205840, "done": true, "calls": 5, "open": ["b2", "a7"]}]
+    },
+    {
+      "name": "scan long lines a byte at a time",
+      "input": {
+        "fn": "scan",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "text": [
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"stdout\":\"",
+          {"fill": "p", "count": 40774},
+          "\",\"backgroundTaskId\":\"b2\"},\"timestamp\":\"2026-10-15T02:54:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n",
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"agentId\":\"a6\",\"description\":\"two\"},\"timestamp\":\"2026-10-15T02:55:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n",
+          "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":null,\"content\":[{\"type\":\"text\",\"text\":\"",
+          {"fill": "r", "count": 102400},
+          "\"}]},\"timestamp\":\"2026-10-15T02:58:00.000Z\"}\n",
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"agentId\":\"a7\",\"description\":\"three\"},\"timestamp\":\"2026-10-15T02:56:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"<task-notification>\\n<task-id>a6</task-id>\\n<status>completed</status>\\n</task-notification>",
+          {"fill": "q", "count": 61440},
+          "\"},\"timestamp\":\"2026-10-15T02:55:00.000Z\"}\n"
+        ],
+        "calls": [{"max": 1, "untilDone": true}]
+      },
+      "expect": [{"offset": 205840, "done": true, "calls": 5, "open": ["b2", "a7"]}]
+    },
+    {
+      "name": "scan a long line with no LF yet",
+      "input": {
+        "fn": "scan",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "text": [
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-10-15T02:30:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n",
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"stdout\":\"",
+          {"fill": "p", "count": 50000}
+        ],
+        "calls": [{"max": 8388608}]
+      },
+      "expect": [{"offset": 355, "done": true, "calls": 1, "open": ["w1"]}]
+    },
+    {
+      "name": "scan more than 8 MB takes two calls",
+      "input": {
+        "fn": "scan",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "text": [
+          {
+            "fill": "{\"type\":\"progress\",\"data\":\"ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff\"}\n",
+            "count": 8600
+          },
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-10-15T02:30:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n"
+        ],
+        "calls": [{"max": 8388608}, {"max": 8388608}]
+      },
+      "expect": [
+        {"offset": 8404800, "done": false, "calls": 1, "open": []},
+        {"offset": 8772355, "done": true, "calls": 1, "open": ["w1"]}
+      ]
+    },
+    {
+      "name": "select all of them",
+      "input": {
+        "fn": "select",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "lines": [
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-10-15T02:30:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}",
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"isAsync\":true,\"status\":\"async_launched\",\"agentId\":\"a1\",\"description\":\"map it\"},\"timestamp\":\"2026-10-15T02:40:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}",
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"stdout\":\"\",\"stderr\":\"\",\"interrupted\":false,\"isImage\":false,\"backgroundTaskId\":\"b1\"},\"timestamp\":\"2026-10-15T02:50:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}"
+        ],
+        "since": "0001-01-01T00:00:00.0000000Z",
+        "skipPrint": false,
+        "shells": true,
+        "dir": true,
+        "files": {}
+      },
+      "expect": ["w1", "a1", "b1"]
+    },
+    {
+      "name": "select no shells",
+      "input": {
+        "fn": "select",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "lines": [
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-10-15T02:30:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}",
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"isAsync\":true,\"status\":\"async_launched\",\"agentId\":\"a1\",\"description\":\"map it\"},\"timestamp\":\"2026-10-15T02:40:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}",
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"stdout\":\"\",\"stderr\":\"\",\"interrupted\":false,\"isImage\":false,\"backgroundTaskId\":\"b1\"},\"timestamp\":\"2026-10-15T02:50:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}"
+        ],
+        "since": "0001-01-01T00:00:00.0000000Z",
+        "skipPrint": false,
+        "shells": false,
+        "dir": true,
+        "files": {}
+      },
+      "expect": ["w1", "a1"]
+    },
+    {
+      "name": "select since: before it out, no time kept",
+      "input": {
+        "fn": "select",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "lines": [
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"agentId\":\"a0\"},\"timestamp\":\"2026-10-15T01:00:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}",
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"isAsync\":true,\"status\":\"async_launched\",\"agentId\":\"a1\",\"description\":\"map it\"},\"timestamp\":\"2026-10-15T02:40:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}",
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"t9\"},\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}"
+        ],
+        "since": "2026-10-15T02:00:00.0000000Z",
+        "skipPrint": false,
+        "shells": true,
+        "dir": true,
+        "files": {}
+      },
+      "expect": ["a1", "t9"]
+    },
+    {
+      "name": "select since at the start itself stays",
+      "input": {
+        "fn": "select",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "lines": [
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"isAsync\":true,\"status\":\"async_launched\",\"agentId\":\"a1\",\"description\":\"map it\"},\"timestamp\":\"2026-10-15T02:40:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}"
+        ],
+        "since": "2026-10-15T02:40:00.0000000Z",
+        "skipPrint": false,
+        "shells": true,
+        "dir": true,
+        "files": {}
+      },
+      "expect": ["a1"]
+    },
+    {
+      "name": "select skip print",
+      "input": {
+        "fn": "select",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "lines": [
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-10-15T02:30:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"sdk-cli\"}",
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"isAsync\":true,\"status\":\"async_launched\",\"agentId\":\"a1\",\"description\":\"map it\"},\"timestamp\":\"2026-10-15T02:40:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}"
+        ],
+        "since": "0001-01-01T00:00:00.0000000Z",
+        "skipPrint": true,
+        "shells": true,
+        "dir": true,
+        "files": {}
+      },
+      "expect": ["a1"]
+    },
+    {
+      "name": "select print kept without skip",
+      "input": {
+        "fn": "select",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "lines": [
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-10-15T02:30:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"sdk-cli\"}",
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"isAsync\":true,\"status\":\"async_launched\",\"agentId\":\"a1\",\"description\":\"map it\"},\"timestamp\":\"2026-10-15T02:40:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}"
+        ],
+        "since": "0001-01-01T00:00:00.0000000Z",
+        "skipPrint": false,
+        "shells": true,
+        "dir": true,
+        "files": {}
+      },
+      "expect": ["w1", "a1"]
+    },
+    {
+      "name": "select a run record written since the start ends a workflow",
+      "input": {
+        "fn": "select",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "lines": [
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-10-15T02:30:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}",
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"isAsync\":true,\"status\":\"async_launched\",\"agentId\":\"a1\",\"description\":\"map it\"},\"timestamp\":\"2026-10-15T02:40:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}"
+        ],
+        "since": "0001-01-01T00:00:00.0000000Z",
+        "skipPrint": false,
+        "shells": true,
+        "dir": true,
+        "files": {"workflows/wf_run-1.json": {"text": ["{}"], "mtime": "2026-10-15T02:45:00.0000000Z"}}
+      },
+      "expect": ["a1"]
+    },
+    {
+      "name": "select a second before the start still ends it",
+      "input": {
+        "fn": "select",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "lines": [
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-10-15T02:30:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}"
+        ],
+        "since": "0001-01-01T00:00:00.0000000Z",
+        "skipPrint": false,
+        "shells": true,
+        "dir": true,
+        "files": {"workflows/wf_run-1.json": {"text": ["{}"], "mtime": "2026-10-15T02:29:59.0000000Z"}}
+      },
+      "expect": []
+    },
+    {
+      "name": "select more than a second before is an earlier run",
+      "input": {
+        "fn": "select",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "lines": [
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-10-15T02:30:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}"
+        ],
+        "since": "0001-01-01T00:00:00.0000000Z",
+        "skipPrint": false,
+        "shells": true,
+        "dir": true,
+        "files": {"workflows/wf_run-1.json": {"text": ["{}"], "mtime": "2026-10-15T02:29:58.9990000Z"}}
+      },
+      "expect": ["w1"]
+    },
+    {
+      "name": "select a record with no start time ends it",
+      "input": {
+        "fn": "select",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "lines": [
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}"
+        ],
+        "since": "0001-01-01T00:00:00.0000000Z",
+        "skipPrint": false,
+        "shells": true,
+        "dir": true,
+        "files": {"workflows/wf_run-1.json": {"text": ["{}"], "mtime": "2020-01-01T00:00:00.0000000Z"}}
+      },
+      "expect": []
+    },
+    {
+      "name": "select no session folder: records not looked at",
+      "input": {
+        "fn": "select",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "lines": [
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-10-15T02:30:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}"
+        ],
+        "since": "0001-01-01T00:00:00.0000000Z",
+        "skipPrint": false,
+        "shells": true,
+        "dir": false,
+        "files": {"workflows/wf_run-1.json": {"text": ["{}"]}}
+      },
+      "expect": ["w1"]
+    },
+    {
+      "name": "select an agent whose last word ends its turn is over",
+      "input": {
+        "fn": "select",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "lines": [
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"isAsync\":true,\"status\":\"async_launched\",\"agentId\":\"a1\",\"description\":\"map it\"},\"timestamp\":\"2026-10-15T02:40:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}",
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-10-15T02:30:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}"
+        ],
+        "since": "0001-01-01T00:00:00.0000000Z",
+        "skipPrint": false,
+        "shells": true,
+        "dir": true,
+        "files": {
+          "subagents/agent-a1.jsonl": {
+            "text": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"stop_reason\":null,\"content\":[{\"type\":\"text\",\"text\":\"x\"}]},\"timestamp\":\"2026-10-15T02:58:00.000Z\"}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"x\"}]},\"timestamp\":\"2026-10-15T02:58:00.000Z\"}\n"
+            ]
+          }
+        }
+      },
+      "expect": ["w1"]
+    },
+    {
+      "name": "select one mid tool call is not",
+      "input": {
+        "fn": "select",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "lines": [
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"isAsync\":true,\"status\":\"async_launched\",\"agentId\":\"a1\",\"description\":\"map it\"},\"timestamp\":\"2026-10-15T02:40:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}"
+        ],
+        "since": "0001-01-01T00:00:00.0000000Z",
+        "skipPrint": false,
+        "shells": true,
+        "dir": true,
+        "files": {
+          "subagents/agent-a1.jsonl": {
+            "text": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"stop_reason\":null,\"content\":[{\"type\":\"text\",\"text\":\"x\"}]},\"timestamp\":\"2026-10-15T02:58:00.000Z\"}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"tool_use\",\"content\":[{\"type\":\"text\",\"text\":\"x\"}]},\"timestamp\":\"2026-10-15T02:58:00.000Z\"}\n"
+            ]
+          }
+        }
+      },
+      "expect": ["a1"]
+    },
+    {
+      "name": "select one untouched since its start says nothing",
+      "input": {
+        "fn": "select",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "lines": [
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"isAsync\":true,\"status\":\"async_launched\",\"agentId\":\"a1\",\"description\":\"map it\"},\"timestamp\":\"2026-10-15T02:40:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}"
+        ],
+        "since": "0001-01-01T00:00:00.0000000Z",
+        "skipPrint": false,
+        "shells": true,
+        "dir": true,
+        "files": {
+          "subagents/agent-a1.jsonl": {
+            "text": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"stop_reason\":null,\"content\":[{\"type\":\"text\",\"text\":\"x\"}]},\"timestamp\":\"2026-10-15T02:58:00.000Z\"}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"x\"}]},\"timestamp\":\"2026-10-15T02:58:00.000Z\"}\n"
+            ],
+            "mtime": "2026-10-15T02:39:59.0000000Z"
+          }
+        }
+      },
+      "expect": ["a1"]
+    },
+    {
+      "name": "select a folder named as the agent file is none",
+      "input": {
+        "fn": "select",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "lines": [
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"isAsync\":true,\"status\":\"async_launched\",\"agentId\":\"a1\",\"description\":\"map it\"},\"timestamp\":\"2026-10-15T02:40:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}"
+        ],
+        "since": "0001-01-01T00:00:00.0000000Z",
+        "skipPrint": false,
+        "shells": true,
+        "dir": true,
+        "files": {
+          "subagents/agent-a1.jsonl/x": {
+            "text": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"stop_reason\":null,\"content\":[{\"type\":\"text\",\"text\":\"x\"}]},\"timestamp\":\"2026-10-15T02:58:00.000Z\"}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"x\"}]},\"timestamp\":\"2026-10-15T02:58:00.000Z\"}\n"
+            ]
+          }
+        }
+      },
+      "expect": ["a1"]
+    },
+    {
+      "name": "lastWord assistant end_turn",
+      "input": {
+        "fn": "lastWord",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "text": [
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"stop_reason\":null,\"content\":[{\"type\":\"text\",\"text\":\"x\"}]},\"timestamp\":\"2026-10-15T02:58:00.000Z\"}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"x\"}]},\"timestamp\":\"2026-10-15T02:58:00.000Z\"}\n"
+        ]
+      },
+      "expect": true
+    },
+    {
+      "name": "lastWord assistant stop_sequence",
+      "input": {
+        "fn": "lastWord",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "text": [
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"stop_reason\":null,\"content\":[{\"type\":\"text\",\"text\":\"x\"}]},\"timestamp\":\"2026-10-15T02:58:00.000Z\"}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"stop_sequence\",\"content\":[{\"type\":\"text\",\"text\":\"x\"}]},\"timestamp\":\"2026-10-15T02:58:00.000Z\"}\n"
+        ]
+      },
+      "expect": true
+    },
+    {
+      "name": "lastWord assistant tool_use",
+      "input": {
+        "fn": "lastWord",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "text": [
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"stop_reason\":null,\"content\":[{\"type\":\"text\",\"text\":\"x\"}]},\"timestamp\":\"2026-10-15T02:58:00.000Z\"}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"tool_use\",\"content\":[{\"type\":\"text\",\"text\":\"x\"}]},\"timestamp\":\"2026-10-15T02:58:00.000Z\"}\n"
+        ]
+      },
+      "expect": false
+    },
+    {
+      "name": "lastWord assistant refusal",
+      "input": {
+        "fn": "lastWord",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "text": [
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"stop_reason\":null,\"content\":[{\"type\":\"text\",\"text\":\"x\"}]},\"timestamp\":\"2026-10-15T02:58:00.000Z\"}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"refusal\",\"content\":[{\"type\":\"text\",\"text\":\"x\"}]},\"timestamp\":\"2026-10-15T02:58:00.000Z\"}\n"
+        ]
+      },
+      "expect": false
+    },
+    {
+      "name": "lastWord assistant max_tokens",
+      "input": {
+        "fn": "lastWord",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "text": [
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"stop_reason\":null,\"content\":[{\"type\":\"text\",\"text\":\"x\"}]},\"timestamp\":\"2026-10-15T02:58:00.000Z\"}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"max_tokens\",\"content\":[{\"type\":\"text\",\"text\":\"x\"}]},\"timestamp\":\"2026-10-15T02:58:00.000Z\"}\n"
+        ]
+      },
+      "expect": false
+    },
+    {
+      "name": "lastWord assistant streaming",
+      "input": {
+        "fn": "lastWord",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "text": [
+          "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":null,\"content\":[{\"type\":\"text\",\"text\":\"x\"}]},\"timestamp\":\"2026-10-15T02:58:00.000Z\"}"
+        ]
+      },
+      "expect": false
+    },
+    {
+      "name": "lastWord user last",
+      "input": {
+        "fn": "lastWord",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "text": [
+          "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"x\"}]},\"timestamp\":\"2026-10-15T02:58:00.000Z\"}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"stop_reason\":null,\"content\":[{\"type\":\"text\",\"text\":\"x\"}]},\"timestamp\":\"2026-10-15T02:58:00.000Z\"}"
+        ]
+      },
+      "expect": false
+    },
+    {
+      "name": "lastWord a record with no message after it",
+      "input": {
+        "fn": "lastWord",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "text": [
+          "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"x\"}]},\"timestamp\":\"2026-10-15T02:58:00.000Z\"}\n{\"type\":\"ai-title\",\"aiTitle\":\"t\"}\n"
+        ]
+      },
+      "expect": true
+    },
+    {
+      "name": "lastWord no message at all",
+      "input": {
+        "fn": "lastWord",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "text": ["{\"type\":\"ai-title\",\"aiTitle\":\"t\"}\n"]
+      },
+      "expect": false
+    },
+    {
+      "name": "lastWord an empty file",
+      "input": {
+        "fn": "lastWord",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "text": [""]
+      },
+      "expect": false
+    },
+    {
+      "name": "lastWord the last stop_reason counts",
+      "input": {
+        "fn": "lastWord",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "text": [
+          "{\"message\":{\"role\":\"assistant\",\"stop_reason\":\"end_turn\",\"x\":{\"stop_reason\":\"tool_use\"}}}"
+        ]
+      },
+      "expect": false
+    },
+    {
+      "name": "lastWord a stop reason in capitals is none",
+      "input": {
+        "fn": "lastWord",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "text": ["{\"message\":{\"role\":\"assistant\",\"stop_reason\":\"END_TURN\"}}"]
+      },
+      "expect": false
+    },
+    {
+      "name": "lastWord a role in capitals is passed over",
+      "input": {
+        "fn": "lastWord",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "text": [
+          "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"x\"}]},\"timestamp\":\"2026-10-15T02:58:00.000Z\"}\n{\"message\":{\"role\":\"USER\"}}"
+        ]
+      },
+      "expect": true
+    },
+    {
+      "name": "lastWord keys differing by case are read by words",
+      "input": {
+        "fn": "lastWord",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "text": [
+          "{\"message\":{\"role\":\"assistant\",\"content\":[{\"input\":{\"Path\":\"a\",\"path\":\"b\"}}],\"stop_reason\":\"end_turn\"}}"
+        ]
+      },
+      "expect": true
+    },
+    {
+      "name": "lastWord a last word of 100 KB",
+      "input": {
+        "fn": "lastWord",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "text": [
+          {"fill": "p", "count": 71680},
+          "\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"stop_reason\":null,\"content\":[{\"type\":\"text\",\"text\":\"x\"}]},\"timestamp\":\"2026-10-15T02:58:00.000Z\"}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"",
+          {"fill": "r", "count": 102400},
+          "\"}]},\"timestamp\":\"2026-10-15T02:58:00.000Z\"}\n"
+        ]
+      },
+      "expect": true
+    },
+    {
+      "name": "lastWord 90 KB after it",
+      "input": {
+        "fn": "lastWord",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "text": [
+          {"fill": "p", "count": 71680},
+          "\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"x\"}]},\"timestamp\":\"2026-10-15T02:58:00.000Z\"}\n{\"type\":\"attachment\",\"text\":\"",
+          {"fill": "t", "count": 92160},
+          "\"}\n"
+        ]
+      },
+      "expect": true
+    },
+    {
+      "name": "lastWord a cut first line is read at the next size",
+      "input": {
+        "fn": "lastWord",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "text": [
+          "{\"message\":{\"role\":\"assistant\",\"stop_reason\":\"end_turn\",\"pad\":\"",
+          {"fill": "p", "count": 70000},
+          "\"}\n{\"type\":\"x\"}\n"
+        ]
+      },
+      "expect": true
+    },
+    {
+      "name": "lastWord nothing in the last 16 MB",
+      "input": {
+        "fn": "lastWord",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "text": [
+          "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"x\"}]},\"timestamp\":\"2026-10-15T02:58:00.000Z\"}\n",
+          {
+            "fill": "{\"type\":\"progress\",\"data\":\"ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff\"}\n",
+            "count": 17000
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "name": "agentDone no file",
+      "input": {
+        "fn": "agentDone",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "calls": [{"delete": true, "after": null}]
+      },
+      "expect": [null]
+    },
+    {
+      "name": "agentDone done, not done, after its start",
+      "input": {
+        "fn": "agentDone",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "calls": [
+          {
+            "text": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"stop_reason\":null,\"content\":[{\"type\":\"text\",\"text\":\"x\"}]},\"timestamp\":\"2026-10-15T02:58:00.000Z\"}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"x\"}]},\"timestamp\":\"2026-10-15T02:58:00.000Z\"}\n"
+            ],
+            "after": null
+          },
+          {
+            "text": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"stop_reason\":null,\"content\":[{\"type\":\"text\",\"text\":\"x\"}]},\"timestamp\":\"2026-10-15T02:58:00.000Z\"}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"tool_use\",\"content\":[{\"type\":\"text\",\"text\":\"x\"}]},\"timestamp\":\"2026-10-15T02:58:00.000Z\"}\n"
+            ],
+            "after": "2026-10-15T02:00:00.0000000Z"
+          },
+          {
+            "text": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"stop_reason\":null,\"content\":[{\"type\":\"text\",\"text\":\"x\"}]},\"timestamp\":\"2026-10-15T02:58:00.000Z\"}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"x\"}]},\"timestamp\":\"2026-10-15T02:58:00.000Z\"}\n"
+            ],
+            "after": "2026-10-15T03:00:00.0000000Z"
+          },
+          {
+            "text": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"stop_reason\":null,\"content\":[{\"type\":\"text\",\"text\":\"x\"}]},\"timestamp\":\"2026-10-15T02:58:00.000Z\"}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"x\"}]},\"timestamp\":\"2026-10-15T02:58:00.000Z\"}\n"
+            ],
+            "after": "2026-10-15T03:00:00.0010000Z"
+          }
+        ]
+      },
+      "expect": [true, true, true, false]
+    },
+    {
+      "name": "agentDone kept by length and time",
+      "input": {
+        "fn": "agentDone",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "calls": [
+          {
+            "text": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"stop_reason\":null,\"content\":[{\"type\":\"text\",\"text\":\"x\"}]},\"timestamp\":\"2026-10-15T02:58:00.000Z\"}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"x\"}]},\"timestamp\":\"2026-10-15T02:58:00.000Z\"}\n"
+            ],
+            "mtime": "2026-10-15T02:59:00.0000000Z",
+            "after": null
+          },
+          {
+            "text": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"stop_reason\":null,\"content\":[{\"type\":\"text\",\"text\":\"x\"}]},\"timestamp\":\"2026-10-15T02:58:00.000Z\"}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"tool_use\",\"content\":[{\"type\":\"text\",\"text\":\"x\"}]},\"timestamp\":\"2026-10-15T02:58:00.000Z\"}\n"
+            ],
+            "mtime": "2026-10-15T02:59:00.0000000Z",
+            "after": null
+          },
+          {
+            "text": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"stop_reason\":null,\"content\":[{\"type\":\"text\",\"text\":\"x\"}]},\"timestamp\":\"2026-10-15T02:58:00.000Z\"}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"tool_use\",\"content\":[{\"type\":\"text\",\"text\":\"x\"}]},\"timestamp\":\"2026-10-15T02:58:00.000Z\"}\n"
+            ],
+            "mtime": "2026-10-15T02:59:01.0000000Z",
+            "after": null
+          }
+        ]
+      },
+      "expect": [true, true, false]
+    },
+    {
+      "name": "agentDone a file with no answer, then one",
+      "input": {
+        "fn": "agentDone",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "calls": [
+          {
+            "text": [
+              {
+                "fill": "{\"type\":\"progress\",\"data\":\"ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff\"}\n",
+                "count": 17000
+              }
+            ],
+            "mtime": "2026-10-15T02:59:00.0000000Z",
+            "after": null
+          },
+          {
+            "text": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"stop_reason\":null,\"content\":[{\"type\":\"text\",\"text\":\"x\"}]},\"timestamp\":\"2026-10-15T02:58:00.000Z\"}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"x\"}]},\"timestamp\":\"2026-10-15T02:58:00.000Z\"}\n"
+            ],
+            "mtime": "2026-10-15T02:59:00.0000000Z",
+            "after": null
+          }
+        ]
+      },
+      "expect": [null, true]
+    },
+    {
+      "name": "shellCount the shells under one pid",
+      "input": {
+        "fn": "shellCount",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "pids": [4242],
+        "windows": true,
+        "rows": [
+          "4242|bash.exe",
+          "4242|BASH.EXE",
+          "4242|zsh",
+          "4242|sh",
+          "4242|dash.exe",
+          "4242|fish",
+          "4242|pwsh.exe",
+          "4242|bash.exe.bak",
+          "4242|node.exe",
+          "4243|bash.exe",
+          "0|bash",
+          "|bash",
+          " 4242|bash"
+        ],
+        "age": 0,
+        "seam": null
+      },
+      "expect": 7
+    },
+    {
+      "name": "shellCount under two",
+      "input": {
+        "fn": "shellCount",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "pids": [4242, 4243, 0, -5],
+        "windows": true,
+        "rows": [
+          "4242|bash.exe",
+          "4242|BASH.EXE",
+          "4242|zsh",
+          "4242|sh",
+          "4242|dash.exe",
+          "4242|fish",
+          "4242|pwsh.exe",
+          "4242|bash.exe.bak",
+          "4242|node.exe",
+          "4243|bash.exe",
+          "0|bash",
+          "|bash",
+          " 4242|bash"
+        ],
+        "age": 0,
+        "seam": null
+      },
+      "expect": 8
+    },
+    {
+      "name": "shellCount none of them",
+      "input": {
+        "fn": "shellCount",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "pids": [7],
+        "windows": true,
+        "rows": [
+          "4242|bash.exe",
+          "4242|BASH.EXE",
+          "4242|zsh",
+          "4242|sh",
+          "4242|dash.exe",
+          "4242|fish",
+          "4242|pwsh.exe",
+          "4242|bash.exe.bak",
+          "4242|node.exe",
+          "4243|bash.exe",
+          "0|bash",
+          "|bash",
+          " 4242|bash"
+        ],
+        "age": 0,
+        "seam": null
+      },
+      "expect": 0
+    },
+    {
+      "name": "shellCount no pids",
+      "input": {
+        "fn": "shellCount",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "pids": [0, -1],
+        "windows": true,
+        "rows": [
+          "4242|bash.exe",
+          "4242|BASH.EXE",
+          "4242|zsh",
+          "4242|sh",
+          "4242|dash.exe",
+          "4242|fish",
+          "4242|pwsh.exe",
+          "4242|bash.exe.bak",
+          "4242|node.exe",
+          "4243|bash.exe",
+          "0|bash",
+          "|bash",
+          " 4242|bash"
+        ],
+        "age": 0,
+        "seam": null
+      },
+      "expect": null
+    },
+    {
+      "name": "shellCount no list",
+      "input": {
+        "fn": "shellCount",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "pids": [4242],
+        "windows": true,
+        "rows": null,
+        "age": 0,
+        "seam": null
+      },
+      "expect": null
+    },
+    {
+      "name": "shellCount not Windows",
+      "input": {
+        "fn": "shellCount",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "pids": [4242],
+        "windows": false,
+        "rows": [
+          "4242|bash.exe",
+          "4242|BASH.EXE",
+          "4242|zsh",
+          "4242|sh",
+          "4242|dash.exe",
+          "4242|fish",
+          "4242|pwsh.exe",
+          "4242|bash.exe.bak",
+          "4242|node.exe",
+          "4243|bash.exe",
+          "0|bash",
+          "|bash",
+          " 4242|bash"
+        ],
+        "age": 0,
+        "seam": null
+      },
+      "expect": null
+    },
+    {
+      "name": "shellCount the list kept under 3 s",
+      "input": {
+        "fn": "shellCount",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "pids": [4242],
+        "windows": true,
+        "rows": [
+          "4242|bash.exe",
+          "4242|BASH.EXE",
+          "4242|zsh",
+          "4242|sh",
+          "4242|dash.exe",
+          "4242|fish",
+          "4242|pwsh.exe",
+          "4242|bash.exe.bak",
+          "4242|node.exe",
+          "4243|bash.exe",
+          "0|bash",
+          "|bash",
+          " 4242|bash"
+        ],
+        "age": 2.9,
+        "seam": null
+      },
+      "expect": 7
+    },
+    {
+      "name": "shellCount the list taken again at 3 s",
+      "input": {
+        "fn": "shellCount",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "pids": [4243],
+        "windows": true,
+        "rows": [
+          "4242|bash.exe",
+          "4242|BASH.EXE",
+          "4242|zsh",
+          "4242|sh",
+          "4242|dash.exe",
+          "4242|fish",
+          "4242|pwsh.exe",
+          "4242|bash.exe.bak",
+          "4242|node.exe",
+          "4243|bash.exe",
+          "0|bash",
+          "|bash",
+          " 4242|bash"
+        ],
+        "age": 3,
+        "seam": null
+      },
+      "expect": 0
+    },
+    {
+      "name": "shellCount the list kept from later than now is taken again",
+      "input": {
+        "fn": "shellCount",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "pids": [4243],
+        "windows": true,
+        "rows": [
+          "4242|bash.exe",
+          "4242|BASH.EXE",
+          "4242|zsh",
+          "4242|sh",
+          "4242|dash.exe",
+          "4242|fish",
+          "4242|pwsh.exe",
+          "4242|bash.exe.bak",
+          "4242|node.exe",
+          "4243|bash.exe",
+          "0|bash",
+          "|bash",
+          " 4242|bash"
+        ],
+        "age": -1,
+        "seam": null
+      },
+      "expect": 0
+    },
+    {
+      "name": "shellCount the kept list, the same pid",
+      "input": {
+        "fn": "shellCount",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "pids": [4243],
+        "windows": true,
+        "rows": [
+          "4242|bash.exe",
+          "4242|BASH.EXE",
+          "4242|zsh",
+          "4242|sh",
+          "4242|dash.exe",
+          "4242|fish",
+          "4242|pwsh.exe",
+          "4242|bash.exe.bak",
+          "4242|node.exe",
+          "4243|bash.exe",
+          "0|bash",
+          "|bash",
+          " 4242|bash"
+        ],
+        "age": 2.9,
+        "seam": null
+      },
+      "expect": 1
+    },
+    {
+      "name": "shellCount the seam sums",
+      "input": {
+        "fn": "shellCount",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "pids": [1, 2],
+        "windows": true,
+        "rows": null,
+        "age": 0,
+        "seam": {"1": 1, "2": 2}
+      },
+      "expect": 3
+    },
+    {
+      "name": "shellCount the seam unknown for one",
+      "input": {
+        "fn": "shellCount",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "pids": [1, 3],
+        "windows": true,
+        "rows": null,
+        "age": 0,
+        "seam": {"1": 1, "3": null}
+      },
+      "expect": null
+    },
+    {
+      "name": "shellCount the seam off Windows",
+      "input": {
+        "fn": "shellCount",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "pids": [1],
+        "windows": false,
+        "rows": null,
+        "age": 0,
+        "seam": {"1": 4}
+      },
+      "expect": 4
+    },
+    {
+      "name": "update an idle chat with a workflow out",
+      "input": {
+        "fn": "update",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "entries": [
+          {
+            "sid": "s1",
+            "pid": 4242,
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          }
+        ],
+        "texts": {"s1": "s1.jsonl"},
+        "slice": "none",
+        "whole": false,
+        "windows": false,
+        "seam": null,
+        "passes": [
+          {
+            "files": {
+              "s1.jsonl": {
+                "text": [
+                  "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-10-15T02:30:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n"
+                ]
+              }
+            },
+            "live": [0],
+            "alive": [0]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "bg": [
+            {
+              "sid": "s1",
+              "count": 1,
+              "workflows": 1,
+              "agents": 0,
+              "shells": 0,
+              "since": 1792031400000
+            }
+          ],
+          "cache": ["s1.jsonl"]
+        }
+      ]
+    },
+    {
+      "name": "update busy says nothing, and keeps its reading",
+      "input": {
+        "fn": "update",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "entries": [
+          {
+            "sid": "s1",
+            "pid": 4242,
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          },
+          {
+            "sid": "s1",
+            "pid": 4242,
+            "status": "Busy",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          }
+        ],
+        "texts": {"s1": "s1.jsonl"},
+        "slice": "none",
+        "whole": false,
+        "windows": false,
+        "seam": null,
+        "passes": [
+          {
+            "files": {
+              "s1.jsonl": {
+                "text": [
+                  "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-10-15T02:30:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n"
+                ]
+              }
+            },
+            "live": [0],
+            "alive": [0]
+          },
+          {"files": null, "live": [1], "alive": [1]}
+        ]
+      },
+      "expect": [
+        {
+          "bg": [
+            {
+              "sid": "s1",
+              "count": 1,
+              "workflows": 1,
+              "agents": 0,
+              "shells": 0,
+              "since": 1792031400000
+            }
+          ],
+          "cache": ["s1.jsonl"]
+        },
+        {"bg": [], "cache": ["s1.jsonl"]}
+      ]
+    },
+    {
+      "name": "update a start before the process",
+      "input": {
+        "fn": "update",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "entries": [
+          {
+            "sid": "s1",
+            "pid": 4242,
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792032900000
+          }
+        ],
+        "texts": {"s1": "s1.jsonl"},
+        "slice": "none",
+        "whole": false,
+        "windows": false,
+        "seam": null,
+        "passes": [
+          {
+            "files": {
+              "s1.jsonl": {
+                "text": [
+                  "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-10-15T02:30:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n"
+                ]
+              }
+            },
+            "live": [0],
+            "alive": [0]
+          }
+        ]
+      },
+      "expect": [{"bg": [], "cache": ["s1.jsonl"]}]
+    },
+    {
+      "name": "update a transcript untouched since the process started",
+      "input": {
+        "fn": "update",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "entries": [
+          {
+            "sid": "s1",
+            "pid": 4242,
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792032900000
+          }
+        ],
+        "texts": {"s1": "s1.jsonl"},
+        "slice": "none",
+        "whole": false,
+        "windows": false,
+        "seam": null,
+        "passes": [
+          {
+            "files": {
+              "s1.jsonl": {
+                "text": [
+                  "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-10-15T02:30:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n"
+                ],
+                "mtime": "2026-10-15T02:54:00.0000000Z"
+              }
+            },
+            "live": [0],
+            "alive": [0]
+          }
+        ]
+      },
+      "expect": [{"bg": [], "cache": []}]
+    },
+    {
+      "name": "update no transcript path, no file",
+      "input": {
+        "fn": "update",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "entries": [
+          {
+            "sid": "s1",
+            "pid": 4242,
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          },
+          {
+            "sid": "s2",
+            "pid": 4343,
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "cli",
+            "startedAt": 1792029600000
+          }
+        ],
+        "texts": {"s2": "s2.jsonl"},
+        "slice": "none",
+        "whole": false,
+        "windows": false,
+        "seam": null,
+        "passes": [{"files": null, "live": [0, 1], "alive": [0, 1]}]
+      },
+      "expect": [{"bg": [], "cache": []}]
+    },
+    {
+      "name": "update a print run alive keeps what print made",
+      "input": {
+        "fn": "update",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "entries": [
+          {
+            "sid": "s1",
+            "pid": 4242,
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          },
+          {
+            "sid": "S1",
+            "pid": 5151,
+            "status": "busy",
+            "kind": "print",
+            "entrypoint": "sdk-cli",
+            "startedAt": 1792029600000
+          }
+        ],
+        "texts": {"s1": "s1.jsonl"},
+        "slice": "none",
+        "whole": false,
+        "windows": false,
+        "seam": null,
+        "passes": [
+          {
+            "files": {
+              "s1.jsonl": {
+                "text": [
+                  "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-10-15T02:30:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"sdk-cli\"}\n"
+                ]
+              }
+            },
+            "live": [0],
+            "alive": [0, 1]
+          },
+          {"files": null, "live": [0], "alive": [0]}
+        ]
+      },
+      "expect": [
+        {
+          "bg": [
+            {
+              "sid": "s1",
+              "count": 1,
+              "workflows": 1,
+              "agents": 0,
+              "shells": 0,
+              "since": 1792031400000
+            }
+          ],
+          "cache": ["s1.jsonl"]
+        },
+        {"bg": [], "cache": ["s1.jsonl"]}
+      ]
+    },
+    {
+      "name": "update an SDK entrypoint counts as print",
+      "input": {
+        "fn": "update",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "entries": [
+          {
+            "sid": "s1",
+            "pid": 4242,
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          },
+          {
+            "sid": "s1",
+            "pid": 5252,
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "sdk-ts",
+            "startedAt": 1792029600000
+          }
+        ],
+        "texts": {"s1": "s1.jsonl"},
+        "slice": "none",
+        "whole": false,
+        "windows": false,
+        "seam": null,
+        "passes": [
+          {
+            "files": {
+              "s1.jsonl": {
+                "text": [
+                  "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-10-15T02:30:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"sdk-cli\"}\n"
+                ]
+              }
+            },
+            "live": [0],
+            "alive": [0, 1]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "bg": [
+            {
+              "sid": "s1",
+              "count": 1,
+              "workflows": 1,
+              "agents": 0,
+              "shells": 0,
+              "since": 1792031400000
+            }
+          ],
+          "cache": ["s1.jsonl"]
+        }
+      ]
+    },
+    {
+      "name": "update shells: the newest as many as run",
+      "input": {
+        "fn": "update",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "entries": [
+          {
+            "sid": "s1",
+            "pid": 4242,
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          }
+        ],
+        "texts": {"s1": "s1.jsonl"},
+        "slice": "none",
+        "whole": false,
+        "windows": false,
+        "seam": {"4242": 1},
+        "passes": [
+          {
+            "files": {
+              "s1.jsonl": {
+                "text": [
+                  "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"stdout\":\"\",\"stderr\":\"\",\"interrupted\":false,\"isImage\":false,\"backgroundTaskId\":\"b1\"},\"timestamp\":\"2026-10-15T02:50:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"stdout\":\"\",\"backgroundTaskId\":\"b2\"},\"timestamp\":\"2026-10-15T02:56:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n"
+                ]
+              }
+            },
+            "live": [0],
+            "alive": [0]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "bg": [
+            {
+              "sid": "s1",
+              "count": 1,
+              "workflows": 0,
+              "agents": 0,
+              "shells": 1,
+              "since": 1792032960000
+            }
+          ],
+          "cache": ["s1.jsonl"]
+        }
+      ]
+    },
+    {
+      "name": "update shells: none running",
+      "input": {
+        "fn": "update",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "entries": [
+          {
+            "sid": "s1",
+            "pid": 4242,
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          }
+        ],
+        "texts": {"s1": "s1.jsonl"},
+        "slice": "none",
+        "whole": false,
+        "windows": false,
+        "seam": {"4242": 0},
+        "passes": [
+          {
+            "files": {
+              "s1.jsonl": {
+                "text": [
+                  "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"stdout\":\"\",\"stderr\":\"\",\"interrupted\":false,\"isImage\":false,\"backgroundTaskId\":\"b1\"},\"timestamp\":\"2026-10-15T02:50:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-10-15T02:30:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n"
+                ]
+              }
+            },
+            "live": [0],
+            "alive": [0]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "bg": [
+            {
+              "sid": "s1",
+              "count": 1,
+              "workflows": 1,
+              "agents": 0,
+              "shells": 0,
+              "since": 1792031400000
+            }
+          ],
+          "cache": ["s1.jsonl"]
+        }
+      ]
+    },
+    {
+      "name": "update shells: unknown keeps them all",
+      "input": {
+        "fn": "update",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "entries": [
+          {
+            "sid": "s1",
+            "pid": 4242,
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          }
+        ],
+        "texts": {"s1": "s1.jsonl"},
+        "slice": "none",
+        "whole": false,
+        "windows": false,
+        "seam": {"4242": null},
+        "passes": [
+          {
+            "files": {
+              "s1.jsonl": {
+                "text": [
+                  "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"stdout\":\"\",\"stderr\":\"\",\"interrupted\":false,\"isImage\":false,\"backgroundTaskId\":\"b1\"},\"timestamp\":\"2026-10-15T02:50:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"stdout\":\"\",\"backgroundTaskId\":\"b2\"},\"timestamp\":\"2026-10-15T02:56:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n"
+                ]
+              }
+            },
+            "live": [0],
+            "alive": [0]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "bg": [
+            {
+              "sid": "s1",
+              "count": 2,
+              "workflows": 0,
+              "agents": 0,
+              "shells": 2,
+              "since": 1792032600000
+            }
+          ],
+          "cache": ["s1.jsonl"]
+        }
+      ]
+    },
+    {
+      "name": "update shells: off Windows with no seam, unknown",
+      "input": {
+        "fn": "update",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "entries": [
+          {
+            "sid": "s1",
+            "pid": 4242,
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          }
+        ],
+        "texts": {"s1": "s1.jsonl"},
+        "slice": "none",
+        "whole": false,
+        "windows": false,
+        "seam": null,
+        "passes": [
+          {
+            "files": {
+              "s1.jsonl": {
+                "text": [
+                  "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"stdout\":\"\",\"stderr\":\"\",\"interrupted\":false,\"isImage\":false,\"backgroundTaskId\":\"b1\"},\"timestamp\":\"2026-10-15T02:50:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n"
+                ]
+              }
+            },
+            "live": [0],
+            "alive": [0]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "bg": [
+            {
+              "sid": "s1",
+              "count": 1,
+              "workflows": 0,
+              "agents": 0,
+              "shells": 1,
+              "since": 1792032600000
+            }
+          ],
+          "cache": ["s1.jsonl"]
+        }
+      ]
+    },
+    {
+      "name": "update shells under a print run count",
+      "input": {
+        "fn": "update",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "entries": [
+          {
+            "sid": "s1",
+            "pid": 4242,
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          },
+          {
+            "sid": "S1",
+            "pid": 5151,
+            "status": "busy",
+            "kind": "print",
+            "entrypoint": "sdk-cli",
+            "startedAt": 1792029600000
+          }
+        ],
+        "texts": {"s1": "s1.jsonl"},
+        "slice": "none",
+        "whole": false,
+        "windows": false,
+        "seam": {"4242": 0, "5151": 2},
+        "passes": [
+          {
+            "files": {
+              "s1.jsonl": {
+                "text": [
+                  "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"stdout\":\"\",\"stderr\":\"\",\"interrupted\":false,\"isImage\":false,\"backgroundTaskId\":\"b1\"},\"timestamp\":\"2026-10-15T02:50:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"stdout\":\"\",\"backgroundTaskId\":\"b2\"},\"timestamp\":\"2026-10-15T02:56:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n"
+                ]
+              }
+            },
+            "live": [0],
+            "alive": [0, 1]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "bg": [
+            {
+              "sid": "s1",
+              "count": 2,
+              "workflows": 0,
+              "agents": 0,
+              "shells": 2,
+              "since": 1792032600000
+            }
+          ],
+          "cache": ["s1.jsonl"]
+        }
+      ]
+    },
+    {
+      "name": "update a mix, and the oldest start",
+      "input": {
+        "fn": "update",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "entries": [
+          {
+            "sid": "s1",
+            "pid": 4242,
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          }
+        ],
+        "texts": {"s1": "s1.jsonl"},
+        "slice": "none",
+        "whole": false,
+        "windows": false,
+        "seam": {"4242": 3},
+        "passes": [
+          {
+            "files": {
+              "s1.jsonl": {
+                "text": [
+                  "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"isAsync\":true,\"status\":\"async_launched\",\"agentId\":\"a1\",\"description\":\"map it\"},\"timestamp\":\"2026-10-15T02:40:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"stdout\":\"\",\"stderr\":\"\",\"interrupted\":false,\"isImage\":false,\"backgroundTaskId\":\"b1\"},\"timestamp\":\"2026-10-15T02:50:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-10-15T02:30:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"t9\"},\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n"
+                ]
+              }
+            },
+            "live": [0],
+            "alive": [0]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "bg": [
+            {
+              "sid": "s1",
+              "count": 4,
+              "workflows": 1,
+              "agents": 1,
+              "shells": 1,
+              "since": 1792031400000
+            }
+          ],
+          "cache": ["s1.jsonl"]
+        }
+      ]
+    },
+    {
+      "name": "update the session folder ends an agent and a workflow",
+      "input": {
+        "fn": "update",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "entries": [
+          {
+            "sid": "s1",
+            "pid": 4242,
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          }
+        ],
+        "texts": {"s1": "s1.jsonl"},
+        "slice": "none",
+        "whole": false,
+        "windows": false,
+        "seam": null,
+        "passes": [
+          {
+            "files": {
+              "s1.jsonl": {
+                "text": [
+                  "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"isAsync\":true,\"status\":\"async_launched\",\"agentId\":\"a1\",\"description\":\"map it\"},\"timestamp\":\"2026-10-15T02:40:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-10-15T02:30:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n"
+                ]
+              },
+              "s1/subagents/agent-a1.jsonl": {
+                "text": [
+                  "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"stop_reason\":null,\"content\":[{\"type\":\"text\",\"text\":\"x\"}]},\"timestamp\":\"2026-10-15T02:58:00.000Z\"}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"x\"}]},\"timestamp\":\"2026-10-15T02:58:00.000Z\"}\n"
+                ]
+              },
+              "s1/workflows/wf_run-1.json": {"text": ["{}"]}
+            },
+            "live": [0],
+            "alive": [0]
+          }
+        ]
+      },
+      "expect": [{"bg": [], "cache": ["s1.jsonl"]}]
+    },
+    {
+      "name": "update late: the first transcript is read, the next waits",
+      "input": {
+        "fn": "update",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "entries": [
+          {
+            "sid": "s1",
+            "pid": 4242,
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          },
+          {
+            "sid": "s2",
+            "pid": 4343,
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "cli",
+            "startedAt": 1792029600000
+          }
+        ],
+        "texts": {"s1": "s1.jsonl", "s2": "s2.jsonl"},
+        "slice": "late",
+        "whole": false,
+        "windows": false,
+        "seam": null,
+        "passes": [
+          {
+            "files": {
+              "s1.jsonl": {
+                "text": [
+                  "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-10-15T02:30:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n"
+                ]
+              },
+              "s2.jsonl": {
+                "text": [
+                  "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"isAsync\":true,\"status\":\"async_launched\",\"agentId\":\"a1\",\"description\":\"map it\"},\"timestamp\":\"2026-10-15T02:40:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n"
+                ]
+              }
+            },
+            "live": [0, 1],
+            "alive": [0, 1]
+          },
+          {"files": null, "live": [0, 1], "alive": [0, 1]}
+        ]
+      },
+      "expect": [
+        {
+          "bg": [
+            {
+              "sid": "s1",
+              "count": 1,
+              "workflows": 1,
+              "agents": 0,
+              "shells": 0,
+              "since": 1792031400000
+            }
+          ],
+          "cache": ["s1.jsonl"]
+        },
+        {
+          "bg": [
+            {
+              "sid": "s1",
+              "count": 1,
+              "workflows": 1,
+              "agents": 0,
+              "shells": 0,
+              "since": 1792031400000
+            },
+            {
+              "sid": "s2",
+              "count": 1,
+              "workflows": 0,
+              "agents": 1,
+              "shells": 0,
+              "since": 1792032000000
+            }
+          ],
+          "cache": ["s1.jsonl", "s2.jsonl"]
+        }
+      ]
+    },
+    {
+      "name": "update late and whole: both",
+      "input": {
+        "fn": "update",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "entries": [
+          {
+            "sid": "s1",
+            "pid": 4242,
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          },
+          {
+            "sid": "s2",
+            "pid": 4343,
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "cli",
+            "startedAt": 1792029600000
+          }
+        ],
+        "texts": {"s1": "s1.jsonl", "s2": "s2.jsonl"},
+        "slice": "late",
+        "whole": true,
+        "windows": false,
+        "seam": null,
+        "passes": [
+          {
+            "files": {
+              "s1.jsonl": {
+                "text": [
+                  "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-10-15T02:30:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n"
+                ]
+              },
+              "s2.jsonl": {
+                "text": [
+                  "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"isAsync\":true,\"status\":\"async_launched\",\"agentId\":\"a1\",\"description\":\"map it\"},\"timestamp\":\"2026-10-15T02:40:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n"
+                ]
+              }
+            },
+            "live": [0, 1],
+            "alive": [0, 1]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "bg": [
+            {
+              "sid": "s1",
+              "count": 1,
+              "workflows": 1,
+              "agents": 0,
+              "shells": 0,
+              "since": 1792031400000
+            },
+            {
+              "sid": "s2",
+              "count": 1,
+              "workflows": 0,
+              "agents": 1,
+              "shells": 0,
+              "since": 1792032000000
+            }
+          ],
+          "cache": ["s1.jsonl", "s2.jsonl"]
+        }
+      ]
+    },
+    {
+      "name": "update late: a transcript read before keeps its word",
+      "input": {
+        "fn": "update",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "entries": [
+          {
+            "sid": "s1",
+            "pid": 4242,
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          },
+          {
+            "sid": "s2",
+            "pid": 4343,
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "cli",
+            "startedAt": 1792029600000
+          }
+        ],
+        "texts": {"s1": "s1.jsonl", "s2": "s2.jsonl"},
+        "slice": "late",
+        "whole": false,
+        "windows": false,
+        "seam": null,
+        "passes": [
+          {
+            "files": {
+              "s1.jsonl": {
+                "text": [
+                  "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-10-15T02:30:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n"
+                ]
+              },
+              "s2.jsonl": {
+                "text": [
+                  "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"isAsync\":true,\"status\":\"async_launched\",\"agentId\":\"a1\",\"description\":\"map it\"},\"timestamp\":\"2026-10-15T02:40:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n"
+                ]
+              }
+            },
+            "live": [0, 1],
+            "alive": [0, 1]
+          },
+          {
+            "files": {
+              "s1.jsonl": {
+                "text": [
+                  "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"stdout\":\"\",\"stderr\":\"\",\"interrupted\":false,\"isImage\":false,\"backgroundTaskId\":\"b1\"},\"timestamp\":\"2026-10-15T02:50:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n"
+                ],
+                "append": true
+              },
+              "s2.jsonl": {
+                "text": [
+                  "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"<task-notification>\\n<task-id>a1</task-id>\\n<status>completed</status>\\n</task-notification>\"},\"timestamp\":\"2026-10-15T02:55:00.000Z\"}\n"
+                ],
+                "append": true
+              }
+            },
+            "live": [0, 1],
+            "alive": [0, 1]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "bg": [
+            {
+              "sid": "s1",
+              "count": 1,
+              "workflows": 1,
+              "agents": 0,
+              "shells": 0,
+              "since": 1792031400000
+            }
+          ],
+          "cache": ["s1.jsonl"]
+        },
+        {
+          "bg": [
+            {
+              "sid": "s1",
+              "count": 2,
+              "workflows": 1,
+              "agents": 0,
+              "shells": 1,
+              "since": 1792031400000
+            }
+          ],
+          "cache": ["s1.jsonl"]
+        }
+      ]
+    },
+    {
+      "name": "update a chat that left: its reading is dropped",
+      "input": {
+        "fn": "update",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "entries": [
+          {
+            "sid": "s1",
+            "pid": 4242,
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          },
+          {
+            "sid": "s2",
+            "pid": 4343,
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "cli",
+            "startedAt": 1792029600000
+          }
+        ],
+        "texts": {"s1": "s1.jsonl", "s2": "s2.jsonl"},
+        "slice": "none",
+        "whole": false,
+        "windows": false,
+        "seam": null,
+        "passes": [
+          {
+            "files": {
+              "s1.jsonl": {
+                "text": [
+                  "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-10-15T02:30:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n"
+                ]
+              },
+              "s2.jsonl": {
+                "text": [
+                  "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"isAsync\":true,\"status\":\"async_launched\",\"agentId\":\"a1\",\"description\":\"map it\"},\"timestamp\":\"2026-10-15T02:40:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n"
+                ]
+              }
+            },
+            "live": [0, 1],
+            "alive": [0, 1]
+          },
+          {"files": null, "live": [1], "alive": [1]}
+        ]
+      },
+      "expect": [
+        {
+          "bg": [
+            {
+              "sid": "s1",
+              "count": 1,
+              "workflows": 1,
+              "agents": 0,
+              "shells": 0,
+              "since": 1792031400000
+            },
+            {
+              "sid": "s2",
+              "count": 1,
+              "workflows": 0,
+              "agents": 1,
+              "shells": 0,
+              "since": 1792032000000
+            }
+          ],
+          "cache": ["s1.jsonl", "s2.jsonl"]
+        },
+        {
+          "bg": [
+            {
+              "sid": "s2",
+              "count": 1,
+              "workflows": 0,
+              "agents": 1,
+              "shells": 0,
+              "since": 1792032000000
+            }
+          ],
+          "cache": ["s2.jsonl"]
+        }
+      ]
+    },
+    {
+      "name": "update a long transcript counts once read to its end",
+      "input": {
+        "fn": "update",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "entries": [
+          {
+            "sid": "s1",
+            "pid": 4242,
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          }
+        ],
+        "texts": {"s1": "s1.jsonl"},
+        "slice": "none",
+        "whole": false,
+        "windows": false,
+        "seam": null,
+        "passes": [
+          {
+            "files": {
+              "s1.jsonl": {
+                "text": [
+                  {
+                    "fill": "{\"type\":\"progress\",\"data\":\"ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff\"}\n",
+                    "count": 8600
+                  },
+                  "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-10-15T02:30:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n"
+                ]
+              }
+            },
+            "live": [0],
+            "alive": [0]
+          },
+          {"files": null, "live": [0], "alive": [0]}
+        ]
+      },
+      "expect": [
+        {"bg": [], "cache": ["s1.jsonl"]},
+        {
+          "bg": [
+            {
+              "sid": "s1",
+              "count": 1,
+              "workflows": 1,
+              "agents": 0,
+              "shells": 0,
+              "since": 1792031400000
+            }
+          ],
+          "cache": ["s1.jsonl"]
+        }
+      ]
+    },
+    {
+      "name": "update whole reads it in one pass",
+      "input": {
+        "fn": "update",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "entries": [
+          {
+            "sid": "s1",
+            "pid": 4242,
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          }
+        ],
+        "texts": {"s1": "s1.jsonl"},
+        "slice": "none",
+        "whole": true,
+        "windows": false,
+        "seam": null,
+        "passes": [
+          {
+            "files": {
+              "s1.jsonl": {
+                "text": [
+                  {
+                    "fill": "{\"type\":\"progress\",\"data\":\"ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff\"}\n",
+                    "count": 8600
+                  },
+                  "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-10-15T02:30:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n"
+                ]
+              }
+            },
+            "live": [0],
+            "alive": [0]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "bg": [
+            {
+              "sid": "s1",
+              "count": 1,
+              "workflows": 1,
+              "agents": 0,
+              "shells": 0,
+              "since": 1792031400000
+            }
+          ],
+          "cache": ["s1.jsonl"]
+        }
+      ]
+    },
+    {
+      "name": "update no start time and no process: every start counts",
+      "input": {
+        "fn": "update",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "entries": [
+          {
+            "sid": "s1",
+            "pid": 4000004,
+            "status": "idle",
+            "kind": "",
+            "entrypoint": "",
+            "startedAt": null
+          }
+        ],
+        "texts": {"s1": "s1.jsonl"},
+        "slice": "none",
+        "whole": false,
+        "windows": false,
+        "seam": null,
+        "passes": [
+          {
+            "files": {
+              "s1.jsonl": {
+                "text": [
+                  "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n"
+                ]
+              }
+            },
+            "live": [0],
+            "alive": [0]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "bg": [
+            {
+              "sid": "s1",
+              "count": 1,
+              "workflows": 1,
+              "agents": 0,
+              "shells": 0,
+              "since": 1577836800000
+            }
+          ],
+          "cache": ["s1.jsonl"]
+        }
+      ]
+    },
+    {
+      "name": "update a start time that is no number",
+      "input": {
+        "fn": "update",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "entries": [
+          {
+            "sid": "s1",
+            "pid": 4000008,
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "",
+            "startedAt": "soon"
+          }
+        ],
+        "texts": {"s1": "s1.jsonl"},
+        "slice": "none",
+        "whole": false,
+        "windows": false,
+        "seam": null,
+        "passes": [
+          {
+            "files": {
+              "s1.jsonl": {
+                "text": [
+                  "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n"
+                ]
+              }
+            },
+            "live": [0],
+            "alive": [0]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "bg": [
+            {
+              "sid": "s1",
+              "count": 1,
+              "workflows": 1,
+              "agents": 0,
+              "shells": 0,
+              "since": 1577836800000
+            }
+          ],
+          "cache": ["s1.jsonl"]
+        }
+      ]
+    },
+    {
+      "name": "update no start time: the process's own",
+      "input": {
+        "fn": "update",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "entries": [
+          {
+            "sid": "s1",
+            "pid": 4000012,
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "",
+            "startedAt": null
+          }
+        ],
+        "texts": {"s1": "s1.jsonl"},
+        "slice": "none",
+        "whole": false,
+        "windows": false,
+        "seam": null,
+        "passes": [
+          {
+            "files": {
+              "s1.jsonl": {
+                "text": [
+                  "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-10-15T02:30:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n"
+                ]
+              }
+            },
+            "live": [0],
+            "alive": [0]
+          }
+        ],
+        "procs": [{"pid": 4000012, "parent": 1, "name": "claude", "start": 134365044000000000}]
+      },
+      "expect": [
+        {
+          "bg": [
+            {
+              "sid": "s1",
+              "count": 1,
+              "workflows": 1,
+              "agents": 0,
+              "shells": 0,
+              "since": 1792031400000
+            }
+          ],
+          "cache": ["s1.jsonl"]
+        }
+      ]
+    },
+    {
+      "name": "update the earliest process of the chat",
+      "input": {
+        "fn": "update",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "entries": [
+          {
+            "sid": "s1",
+            "pid": 4242,
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792032900000
+          },
+          {
+            "sid": "s1",
+            "pid": 4242,
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          }
+        ],
+        "texts": {"s1": "s1.jsonl"},
+        "slice": "none",
+        "whole": false,
+        "windows": false,
+        "seam": null,
+        "passes": [
+          {
+            "files": {
+              "s1.jsonl": {
+                "text": [
+                  "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-10-15T02:30:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n"
+                ]
+              }
+            },
+            "live": [0, 1],
+            "alive": [0, 1]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "bg": [
+            {
+              "sid": "s1",
+              "count": 1,
+              "workflows": 1,
+              "agents": 0,
+              "shells": 0,
+              "since": 1792031400000
+            }
+          ],
+          "cache": ["s1.jsonl"]
+        }
+      ]
+    },
+    {
+      "name": "update the sid as the registry spells it",
+      "input": {
+        "fn": "update",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "entries": [
+          {
+            "sid": "S1",
+            "pid": 4242,
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "sdk-cli",
+            "startedAt": 1792029600000
+          }
+        ],
+        "texts": {"s1": "s1.jsonl"},
+        "slice": "none",
+        "whole": false,
+        "windows": false,
+        "seam": null,
+        "passes": [
+          {
+            "files": {
+              "s1.jsonl": {
+                "text": [
+                  "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-10-15T02:30:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"sdk-cli\"}\n"
+                ]
+              }
+            },
+            "live": [0],
+            "alive": [0]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "bg": [
+            {
+              "sid": "S1",
+              "count": 1,
+              "workflows": 1,
+              "agents": 0,
+              "shells": 0,
+              "since": 1792031400000
+            }
+          ],
+          "cache": ["s1.jsonl"]
+        }
+      ]
+    },
+    {
+      "name": "update Pacific: a start in the repeated hour",
+      "input": {
+        "fn": "update",
+        "zone": "Pacific Standard Time",
+        "now": "2026-11-01T09:45:00.0000000Z",
+        "entries": [
+          {
+            "sid": "s1",
+            "pid": 4242,
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "cli",
+            "startedAt": 1793516400000
+          }
+        ],
+        "texts": {"s1": "s1.jsonl"},
+        "slice": "none",
+        "whole": false,
+        "windows": false,
+        "seam": null,
+        "passes": [
+          {
+            "files": {
+              "s1.jsonl": {
+                "text": [
+                  "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"isAsync\":true,\"status\":\"async_launched\",\"agentId\":\"a1\",\"description\":\"map it\"},\"timestamp\":\"2026-11-01T08:30:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n"
+                ]
+              }
+            },
+            "live": [0],
+            "alive": [0]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "bg": [
+            {
+              "sid": "s1",
+              "count": 1,
+              "workflows": 0,
+              "agents": 1,
+              "shells": 0,
+              "since": 1793521800000
+            }
+          ],
+          "cache": ["s1.jsonl"]
+        }
+      ]
+    },
+    {
+      "name": "tasks a print-mode run's agent, skipPrint False",
+      "input": {
+        "fn": "tasks",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "text": [
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"isAsync\":true,\"status\":\"async_launched\",\"agentId\":\"a1\",\"description\":\"map it\"},\"timestamp\":\"2026-10-15T02:40:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"sdk-cli\"}\n{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-10-15T02:30:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n"
+        ],
+        "since": "0001-01-01T00:00:00.0000000Z",
+        "skipPrint": false,
+        "missing": false,
+        "files": {}
+      },
+      "expect": ["a1", "w1"]
+    },
+    {
+      "name": "tasks a print-mode workflow beside a window's agent, skipPrint False",
+      "input": {
+        "fn": "tasks",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "text": [
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-10-15T02:30:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"sdk-cli\"}\n{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"isAsync\":true,\"status\":\"async_launched\",\"agentId\":\"a1\",\"description\":\"map it\"},\"timestamp\":\"2026-10-15T02:40:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n"
+        ],
+        "since": "0001-01-01T00:00:00.0000000Z",
+        "skipPrint": false,
+        "missing": false,
+        "files": {}
+      },
+      "expect": ["w1", "a1"]
+    },
+    {
+      "name": "tasks a print-mode run's agent, skipPrint True",
+      "input": {
+        "fn": "tasks",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "text": [
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"isAsync\":true,\"status\":\"async_launched\",\"agentId\":\"a1\",\"description\":\"map it\"},\"timestamp\":\"2026-10-15T02:40:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"sdk-cli\"}\n{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-10-15T02:30:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n"
+        ],
+        "since": "0001-01-01T00:00:00.0000000Z",
+        "skipPrint": true,
+        "missing": false,
+        "files": {}
+      },
+      "expect": ["w1"]
+    },
+    {
+      "name": "tasks a print-mode workflow beside a window's agent, skipPrint True",
+      "input": {
+        "fn": "tasks",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "text": [
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-10-15T02:30:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"sdk-cli\"}\n{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"isAsync\":true,\"status\":\"async_launched\",\"agentId\":\"a1\",\"description\":\"map it\"},\"timestamp\":\"2026-10-15T02:40:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n"
+        ],
+        "since": "0001-01-01T00:00:00.0000000Z",
+        "skipPrint": true,
+        "missing": false,
+        "files": {}
+      },
+      "expect": ["a1"]
+    },
+    {
+      "name": "tasks a shell is left out",
+      "input": {
+        "fn": "tasks",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "text": [
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"stdout\":\"\",\"stderr\":\"\",\"interrupted\":false,\"isImage\":false,\"backgroundTaskId\":\"b1\"},\"timestamp\":\"2026-10-15T02:50:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"isAsync\":true,\"status\":\"async_launched\",\"agentId\":\"a1\",\"description\":\"map it\"},\"timestamp\":\"2026-10-15T02:40:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n"
+        ],
+        "since": "0001-01-01T00:00:00.0000000Z",
+        "skipPrint": false,
+        "missing": false,
+        "files": {}
+      },
+      "expect": ["a1"]
+    },
+    {
+      "name": "tasks since: before it out, no time kept",
+      "input": {
+        "fn": "tasks",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "text": [
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"agentId\":\"a0\"},\"timestamp\":\"2026-10-15T01:00:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"isAsync\":true,\"status\":\"async_launched\",\"agentId\":\"a1\",\"description\":\"map it\"},\"timestamp\":\"2026-10-15T02:40:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"t9\"},\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n"
+        ],
+        "since": "2026-10-15T02:00:00.0000000Z",
+        "skipPrint": false,
+        "missing": false,
+        "files": {}
+      },
+      "expect": ["a1", "t9"]
+    },
+    {
+      "name": "tasks a notification ends one",
+      "input": {
+        "fn": "tasks",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "text": [
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-10-15T02:30:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"isAsync\":true,\"status\":\"async_launched\",\"agentId\":\"a1\",\"description\":\"map it\"},\"timestamp\":\"2026-10-15T02:40:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"<task-notification>\\n<task-id>a1</task-id>\\n<status>completed</status>\\n</task-notification>\"},\"timestamp\":\"2026-10-15T02:55:00.000Z\"}\n"
+        ],
+        "since": "0001-01-01T00:00:00.0000000Z",
+        "skipPrint": false,
+        "missing": false,
+        "files": {}
+      },
+      "expect": ["w1"]
+    },
+    {
+      "name": "tasks the session folder ends an agent and a workflow, print or not",
+      "input": {
+        "fn": "tasks",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "text": [
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"isAsync\":true,\"status\":\"async_launched\",\"agentId\":\"a1\",\"description\":\"map it\"},\"timestamp\":\"2026-10-15T02:40:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"sdk-cli\"}\n{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-10-15T02:30:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n"
+        ],
+        "since": "0001-01-01T00:00:00.0000000Z",
+        "skipPrint": false,
+        "missing": false,
+        "files": {
+          "t/subagents/agent-a1.jsonl": {
+            "text": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"stop_reason\":null,\"content\":[{\"type\":\"text\",\"text\":\"x\"}]},\"timestamp\":\"2026-10-15T02:58:00.000Z\"}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"x\"}]},\"timestamp\":\"2026-10-15T02:58:00.000Z\"}\n"
+            ]
+          },
+          "t/workflows/wf_run-1.json": {"text": ["{}"]}
+        }
+      },
+      "expect": []
+    },
+    {
+      "name": "tasks CRLF lines and an unterminated last line",
+      "input": {
+        "fn": "tasks",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "text": [
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-10-15T02:30:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\r\n{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"isAsync\":true,\"status\":\"async_launched\",\"agentId\":\"a1\",\"description\":\"map it\"},\"timestamp\":\"2026-10-15T02:40:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\r\n{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"t9\"},\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}"
+        ],
+        "since": "0001-01-01T00:00:00.0000000Z",
+        "skipPrint": false,
+        "missing": false,
+        "files": {}
+      },
+      "expect": ["w1", "a1", "t9"]
+    },
+    {
+      "name": "tasks a lone CR ends a line",
+      "input": {
+        "fn": "tasks",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "text": [
+          "{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-10-15T02:30:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\r{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"isAsync\":true,\"status\":\"async_launched\",\"agentId\":\"a1\",\"description\":\"map it\"},\"timestamp\":\"2026-10-15T02:40:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}"
+        ],
+        "since": "0001-01-01T00:00:00.0000000Z",
+        "skipPrint": false,
+        "missing": false,
+        "files": {}
+      },
+      "expect": ["w1", "a1"]
+    },
+    {
+      "name": "tasks a byte-order mark and a blank line",
+      "input": {
+        "fn": "tasks",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "text": [
+          "\ufeff{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-10-15T02:30:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n\n{\"parentUuid\":\"p1\",\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"isAsync\":true,\"status\":\"async_launched\",\"agentId\":\"a1\",\"description\":\"map it\"},\"timestamp\":\"2026-10-15T02:40:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n"
+        ],
+        "since": "0001-01-01T00:00:00.0000000Z",
+        "skipPrint": false,
+        "missing": false,
+        "files": {}
+      },
+      "expect": ["w1", "a1"]
+    },
+    {
+      "name": "tasks an empty file",
+      "input": {
+        "fn": "tasks",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "text": [""],
+        "since": "0001-01-01T00:00:00.0000000Z",
+        "skipPrint": false,
+        "missing": false,
+        "files": {}
+      },
+      "expect": []
+    },
+    {
+      "name": "tasks no file",
+      "input": {
+        "fn": "tasks",
+        "zone": "Korea Standard Time",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "text": [""],
+        "since": "0001-01-01T00:00:00.0000000Z",
+        "skipPrint": false,
+        "missing": true,
+        "files": {}
+      },
+      "expect": []
+    }
+  ]
+}

@@ -1,0 +1,3106 @@
+{
+  "about": "Update-ChatHostWorkNotes (src/host-work.ps1) over scripted passes: each pass's data/host-work notes; times are seconds after 2026-03-01T00:00:00Z, in Korea Standard Time",
+  "cases": [
+    {
+      "name": "a turn, then a prompt, then idle: the note kept 30 s, then removed while its host runs",
+      "input": {
+        "procs": [
+          {"pid": 10, "parent": 100, "name": "claude.exe", "start": null},
+          {"pid": 11, "parent": 100, "name": "claude.exe", "start": null},
+          {"pid": 12, "parent": 100, "name": "claude.exe", "start": null},
+          {"pid": 13, "parent": 100, "name": "claude.exe", "start": null},
+          {"pid": 100, "parent": 101, "name": "Code.exe", "start": "2026-02-28T20:00:00Z"},
+          {"pid": 101, "parent": 4, "name": "Code.exe", "start": "2026-02-28T19:00:00Z"},
+          {"pid": 4, "parent": 0, "name": "explorer.exe", "start": null},
+          {"pid": 20, "parent": 200, "name": "claude.exe", "start": null},
+          {"pid": 200, "parent": 4, "name": "Code - Insiders.exe", "start": "2026-02-28T21:00:00Z"},
+          {"pid": 30, "parent": 300, "name": "claude.exe", "start": null},
+          {"pid": 300, "parent": 4, "name": "pwsh.exe", "start": "2026-02-28T21:00:00Z"},
+          {"pid": 40, "parent": 400, "name": "claude.exe", "start": null},
+          {"pid": 400, "parent": 4, "name": "code.exe", "start": null},
+          {"pid": 50, "parent": 500, "name": "claude.exe", "start": null},
+          {"pid": 500, "parent": 4, "name": "Code.exe", "start": "2026-02-28T22:00:00Z"}
+        ],
+        "texts": {"aaa": 10, "BBB": 20, "ccc": 30, "ddd": 40, "eee": 50, "ggg": 70},
+        "pre": [],
+        "passes": [
+          {
+            "atSec": 0,
+            "live": [
+              {
+                "sessionId": "aaa",
+                "pid": 10,
+                "procStart": 1,
+                "startedAt": 1772319600000,
+                "status": "busy",
+                "cwd": "D:\\w\\aaa",
+                "entrypoint": "claude-vscode",
+                "kind": "interactive"
+              }
+            ],
+            "alive": [100, 200, 400, 500]
+          },
+          {
+            "atSec": 5,
+            "live": [
+              {
+                "sessionId": "aaa",
+                "pid": 10,
+                "procStart": 1,
+                "startedAt": 1772319600000,
+                "status": "waiting",
+                "cwd": "D:\\w\\aaa",
+                "entrypoint": "claude-vscode",
+                "kind": "interactive"
+              }
+            ]
+          },
+          {
+            "atSec": 10,
+            "live": [
+              {
+                "sessionId": "aaa",
+                "pid": 10,
+                "procStart": 1,
+                "startedAt": 1772319600000,
+                "status": "idle",
+                "cwd": "D:\\w\\aaa",
+                "entrypoint": "claude-vscode",
+                "kind": "interactive"
+              }
+            ]
+          },
+          {
+            "atSec": 35,
+            "live": [
+              {
+                "sessionId": "aaa",
+                "pid": 10,
+                "procStart": 1,
+                "startedAt": 1772319600000,
+                "status": "idle",
+                "cwd": "D:\\w\\aaa",
+                "entrypoint": "claude-vscode",
+                "kind": "interactive"
+              }
+            ]
+          },
+          {
+            "atSec": 36,
+            "live": [
+              {
+                "sessionId": "aaa",
+                "pid": 10,
+                "procStart": 1,
+                "startedAt": 1772319600000,
+                "status": "idle",
+                "cwd": "D:\\w\\aaa",
+                "entrypoint": "claude-vscode",
+                "kind": "interactive"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "files": [
+            {
+              "name": "100.json",
+              "note": {
+                "v": 1,
+                "hostPid": 100,
+                "hostStart": "2026-02-28T20:00:00.0000000Z",
+                "at": "2026-03-01T00:00:00.0000000Z",
+                "chats": [
+                  {
+                    "sessionId": "aaa",
+                    "cwd": "D:\\w\\aaa",
+                    "file": "aaa.jsonl",
+                    "why": "turn",
+                    "size": 10,
+                    "since": "2026-02-28T23:00:00.0000000Z"
+                  }
+                ],
+                "by": "overlay"
+              }
+            }
+          ]
+        },
+        {
+          "files": [
+            {
+              "name": "100.json",
+              "note": {
+                "v": 1,
+                "hostPid": 100,
+                "hostStart": "2026-02-28T20:00:00.0000000Z",
+                "at": "2026-03-01T00:00:05.0000000Z",
+                "chats": [
+                  {
+                    "sessionId": "aaa",
+                    "cwd": "D:\\w\\aaa",
+                    "file": "aaa.jsonl",
+                    "why": "prompt",
+                    "size": 10,
+                    "since": "2026-02-28T23:00:00.0000000Z"
+                  }
+                ],
+                "by": "overlay"
+              }
+            }
+          ]
+        },
+        {
+          "files": [
+            {
+              "name": "100.json",
+              "note": {
+                "v": 1,
+                "hostPid": 100,
+                "hostStart": "2026-02-28T20:00:00.0000000Z",
+                "at": "2026-03-01T00:00:05.0000000Z",
+                "chats": [
+                  {
+                    "sessionId": "aaa",
+                    "cwd": "D:\\w\\aaa",
+                    "file": "aaa.jsonl",
+                    "why": "prompt",
+                    "size": 10,
+                    "since": "2026-02-28T23:00:00.0000000Z"
+                  }
+                ],
+                "by": "overlay"
+              }
+            }
+          ]
+        },
+        {
+          "files": [
+            {
+              "name": "100.json",
+              "note": {
+                "v": 1,
+                "hostPid": 100,
+                "hostStart": "2026-02-28T20:00:00.0000000Z",
+                "at": "2026-03-01T00:00:05.0000000Z",
+                "chats": [
+                  {
+                    "sessionId": "aaa",
+                    "cwd": "D:\\w\\aaa",
+                    "file": "aaa.jsonl",
+                    "why": "prompt",
+                    "size": 10,
+                    "since": "2026-02-28T23:00:00.0000000Z"
+                  }
+                ],
+                "by": "overlay"
+              }
+            }
+          ]
+        },
+        {"files": []}
+      ]
+    },
+    {
+      "name": "the host gone: no write, and its note left for the cut-off look",
+      "input": {
+        "procs": [
+          {"pid": 10, "parent": 100, "name": "claude.exe", "start": null},
+          {"pid": 11, "parent": 100, "name": "claude.exe", "start": null},
+          {"pid": 12, "parent": 100, "name": "claude.exe", "start": null},
+          {"pid": 13, "parent": 100, "name": "claude.exe", "start": null},
+          {"pid": 100, "parent": 101, "name": "Code.exe", "start": "2026-02-28T20:00:00Z"},
+          {"pid": 101, "parent": 4, "name": "Code.exe", "start": "2026-02-28T19:00:00Z"},
+          {"pid": 4, "parent": 0, "name": "explorer.exe", "start": null},
+          {"pid": 20, "parent": 200, "name": "claude.exe", "start": null},
+          {"pid": 200, "parent": 4, "name": "Code - Insiders.exe", "start": "2026-02-28T21:00:00Z"},
+          {"pid": 30, "parent": 300, "name": "claude.exe", "start": null},
+          {"pid": 300, "parent": 4, "name": "pwsh.exe", "start": "2026-02-28T21:00:00Z"},
+          {"pid": 40, "parent": 400, "name": "claude.exe", "start": null},
+          {"pid": 400, "parent": 4, "name": "code.exe", "start": null},
+          {"pid": 50, "parent": 500, "name": "claude.exe", "start": null},
+          {"pid": 500, "parent": 4, "name": "Code.exe", "start": "2026-02-28T22:00:00Z"}
+        ],
+        "texts": {"aaa": 10, "BBB": 20, "ccc": 30, "ddd": 40, "eee": 50, "ggg": 70},
+        "pre": [],
+        "passes": [
+          {
+            "atSec": 0,
+            "live": [
+              {
+                "sessionId": "aaa",
+                "pid": 10,
+                "procStart": 1,
+                "startedAt": 1772319600000,
+                "status": "busy",
+                "cwd": "D:\\w\\aaa",
+                "entrypoint": "claude-vscode",
+                "kind": "interactive"
+              }
+            ],
+            "alive": [100, 200, 400, 500]
+          },
+          {
+            "atSec": 5,
+            "live": [
+              {
+                "sessionId": "aaa",
+                "pid": 10,
+                "procStart": 1,
+                "startedAt": 1772319600000,
+                "status": "busy",
+                "cwd": "D:\\w\\aaa",
+                "entrypoint": "claude-vscode",
+                "kind": "interactive"
+              },
+              {
+                "sessionId": "BBB",
+                "pid": 11,
+                "procStart": 1,
+                "startedAt": 1772319600000,
+                "status": "busy",
+                "cwd": "D:\\w\\BBB",
+                "entrypoint": "claude-vscode",
+                "kind": "interactive"
+              }
+            ],
+            "alive": [200]
+          },
+          {
+            "atSec": 6,
+            "live": [
+              {
+                "sessionId": "aaa",
+                "pid": 10,
+                "procStart": 1,
+                "startedAt": 1772319600000,
+                "status": "idle",
+                "cwd": "D:\\w\\aaa",
+                "entrypoint": "claude-vscode",
+                "kind": "interactive"
+              }
+            ]
+          },
+          {"atSec": 40, "live": []},
+          {"atSec": 41, "live": [], "alive": [100, 200, 400, 500]}
+        ]
+      },
+      "expect": [
+        {
+          "files": [
+            {
+              "name": "100.json",
+              "note": {
+                "v": 1,
+                "hostPid": 100,
+                "hostStart": "2026-02-28T20:00:00.0000000Z",
+                "at": "2026-03-01T00:00:00.0000000Z",
+                "chats": [
+                  {
+                    "sessionId": "aaa",
+                    "cwd": "D:\\w\\aaa",
+                    "file": "aaa.jsonl",
+                    "why": "turn",
+                    "size": 10,
+                    "since": "2026-02-28T23:00:00.0000000Z"
+                  }
+                ],
+                "by": "overlay"
+              }
+            }
+          ]
+        },
+        {
+          "files": [
+            {
+              "name": "100.json",
+              "note": {
+                "v": 1,
+                "hostPid": 100,
+                "hostStart": "2026-02-28T20:00:00.0000000Z",
+                "at": "2026-03-01T00:00:00.0000000Z",
+                "chats": [
+                  {
+                    "sessionId": "aaa",
+                    "cwd": "D:\\w\\aaa",
+                    "file": "aaa.jsonl",
+                    "why": "turn",
+                    "size": 10,
+                    "since": "2026-02-28T23:00:00.0000000Z"
+                  }
+                ],
+                "by": "overlay"
+              }
+            }
+          ]
+        },
+        {
+          "files": [
+            {
+              "name": "100.json",
+              "note": {
+                "v": 1,
+                "hostPid": 100,
+                "hostStart": "2026-02-28T20:00:00.0000000Z",
+                "at": "2026-03-01T00:00:00.0000000Z",
+                "chats": [
+                  {
+                    "sessionId": "aaa",
+                    "cwd": "D:\\w\\aaa",
+                    "file": "aaa.jsonl",
+                    "why": "turn",
+                    "size": 10,
+                    "since": "2026-02-28T23:00:00.0000000Z"
+                  }
+                ],
+                "by": "overlay"
+              }
+            }
+          ]
+        },
+        {
+          "files": [
+            {
+              "name": "100.json",
+              "note": {
+                "v": 1,
+                "hostPid": 100,
+                "hostStart": "2026-02-28T20:00:00.0000000Z",
+                "at": "2026-03-01T00:00:00.0000000Z",
+                "chats": [
+                  {
+                    "sessionId": "aaa",
+                    "cwd": "D:\\w\\aaa",
+                    "file": "aaa.jsonl",
+                    "why": "turn",
+                    "size": 10,
+                    "since": "2026-02-28T23:00:00.0000000Z"
+                  }
+                ],
+                "by": "overlay"
+              }
+            }
+          ]
+        },
+        {
+          "files": [
+            {
+              "name": "100.json",
+              "note": {
+                "v": 1,
+                "hostPid": 100,
+                "hostStart": "2026-02-28T20:00:00.0000000Z",
+                "at": "2026-03-01T00:00:00.0000000Z",
+                "chats": [
+                  {
+                    "sessionId": "aaa",
+                    "cwd": "D:\\w\\aaa",
+                    "file": "aaa.jsonl",
+                    "why": "turn",
+                    "size": 10,
+                    "since": "2026-02-28T23:00:00.0000000Z"
+                  }
+                ],
+                "by": "overlay"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "background is work; a running job or a print run into the chat is not; nothing out is none",
+      "input": {
+        "procs": [
+          {"pid": 10, "parent": 100, "name": "claude.exe", "start": null},
+          {"pid": 11, "parent": 100, "name": "claude.exe", "start": null},
+          {"pid": 12, "parent": 100, "name": "claude.exe", "start": null},
+          {"pid": 13, "parent": 100, "name": "claude.exe", "start": null},
+          {"pid": 100, "parent": 101, "name": "Code.exe", "start": "2026-02-28T20:00:00Z"},
+          {"pid": 101, "parent": 4, "name": "Code.exe", "start": "2026-02-28T19:00:00Z"},
+          {"pid": 4, "parent": 0, "name": "explorer.exe", "start": null},
+          {"pid": 20, "parent": 200, "name": "claude.exe", "start": null},
+          {"pid": 200, "parent": 4, "name": "Code - Insiders.exe", "start": "2026-02-28T21:00:00Z"},
+          {"pid": 30, "parent": 300, "name": "claude.exe", "start": null},
+          {"pid": 300, "parent": 4, "name": "pwsh.exe", "start": "2026-02-28T21:00:00Z"},
+          {"pid": 40, "parent": 400, "name": "claude.exe", "start": null},
+          {"pid": 400, "parent": 4, "name": "code.exe", "start": null},
+          {"pid": 50, "parent": 500, "name": "claude.exe", "start": null},
+          {"pid": 500, "parent": 4, "name": "Code.exe", "start": "2026-02-28T22:00:00Z"}
+        ],
+        "texts": {"aaa": 10, "BBB": 20, "ccc": 30, "ddd": 40, "eee": 50, "ggg": 70},
+        "pre": [],
+        "passes": [
+          {
+            "atSec": 0,
+            "live": [
+              {
+                "sessionId": "aaa",
+                "pid": 10,
+                "procStart": 1,
+                "startedAt": 1772319600000,
+                "status": "idle",
+                "cwd": "D:\\w\\aaa",
+                "entrypoint": "claude-vscode",
+                "kind": "interactive"
+              },
+              {
+                "sessionId": "BBB",
+                "pid": 11,
+                "procStart": 1,
+                "startedAt": 1772319600000,
+                "status": "idle",
+                "cwd": "D:\\w\\BBB",
+                "entrypoint": "claude-vscode",
+                "kind": "interactive"
+              },
+              {
+                "sessionId": "ccc",
+                "pid": 12,
+                "procStart": 1,
+                "startedAt": 1772319600000,
+                "status": "idle",
+                "cwd": "D:\\w\\ccc",
+                "entrypoint": "claude-vscode",
+                "kind": "interactive"
+              },
+              {
+                "sessionId": "ddd",
+                "pid": 13,
+                "procStart": 1,
+                "startedAt": 1772319600000,
+                "status": "idle",
+                "cwd": "D:\\w\\ddd",
+                "entrypoint": "claude-vscode",
+                "kind": "interactive"
+              }
+            ],
+            "alive": [100, 200, 400, 500],
+            "bg": {
+              "aaa": {"agents": 0, "workflows": 1},
+              "BBB": {"agents": 2, "workflows": 0},
+              "ccc": {"agents": 1, "workflows": 0},
+              "ddd": {"agents": 0, "workflows": 0}
+            },
+            "jobs": [{"state": "running", "sessionId": "BBB"}, {"state": "queued", "sessionId": "aaa"}],
+            "print": [
+              {
+                "sessionId": "ccc",
+                "pid": 99,
+                "procStart": 1,
+                "startedAt": 1772323140000,
+                "status": "busy",
+                "cwd": "D:\\w\\ccc",
+                "entrypoint": "cli",
+                "kind": "print"
+              }
+            ]
+          },
+          {
+            "atSec": 1,
+            "live": [
+              {
+                "sessionId": "aaa",
+                "pid": 10,
+                "procStart": 1,
+                "startedAt": 1772319600000,
+                "status": "idle",
+                "cwd": "D:\\w\\aaa",
+                "entrypoint": "claude-vscode",
+                "kind": "interactive"
+              },
+              {
+                "sessionId": "BBB",
+                "pid": 11,
+                "procStart": 1,
+                "startedAt": 1772319600000,
+                "status": "idle",
+                "cwd": "D:\\w\\BBB",
+                "entrypoint": "claude-vscode",
+                "kind": "interactive"
+              },
+              {
+                "sessionId": "ccc",
+                "pid": 12,
+                "procStart": 1,
+                "startedAt": 1772319600000,
+                "status": "idle",
+                "cwd": "D:\\w\\ccc",
+                "entrypoint": "claude-vscode",
+                "kind": "interactive"
+              }
+            ],
+            "bg": {"ccc": {"agents": 1, "workflows": 0}},
+            "print": [
+              {
+                "sessionId": "ccc",
+                "pid": 99,
+                "procStart": 1,
+                "startedAt": 1772323140000,
+                "status": "busy",
+                "cwd": "D:\\w\\ccc",
+                "entrypoint": "sdk-ts",
+                "kind": "interactive"
+              }
+            ]
+          },
+          {
+            "atSec": 2,
+            "live": [
+              {
+                "sessionId": "aaa",
+                "pid": 10,
+                "procStart": 1,
+                "startedAt": 1772319600000,
+                "status": "idle",
+                "cwd": "D:\\w\\aaa",
+                "entrypoint": "claude-vscode",
+                "kind": "interactive"
+              },
+              {
+                "sessionId": "BBB",
+                "pid": 11,
+                "procStart": 1,
+                "startedAt": 1772319600000,
+                "status": "idle",
+                "cwd": "D:\\w\\BBB",
+                "entrypoint": "claude-vscode",
+                "kind": "interactive"
+              },
+              {
+                "sessionId": "ccc",
+                "pid": 12,
+                "procStart": 1,
+                "startedAt": 1772319600000,
+                "status": "idle",
+                "cwd": "D:\\w\\ccc",
+                "entrypoint": "claude-vscode",
+                "kind": "interactive"
+              }
+            ],
+            "bg": {"ccc": {"agents": 1, "workflows": 0}},
+            "print": [
+              {
+                "sessionId": "ccc",
+                "pid": 99,
+                "procStart": 1,
+                "startedAt": 1772323140000,
+                "status": "busy",
+                "cwd": "D:\\w\\ccc",
+                "entrypoint": "cli",
+                "kind": ""
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "files": [
+            {
+              "name": "100.json",
+              "note": {
+                "v": 1,
+                "hostPid": 100,
+                "hostStart": "2026-02-28T20:00:00.0000000Z",
+                "at": "2026-03-01T00:00:00.0000000Z",
+                "chats": [
+                  {
+                    "sessionId": "aaa",
+                    "cwd": "D:\\w\\aaa",
+                    "file": "aaa.jsonl",
+                    "why": "background",
+                    "size": 10,
+                    "since": "2026-02-28T23:00:00.0000000Z"
+                  }
+                ],
+                "by": "overlay"
+              }
+            }
+          ]
+        },
+        {
+          "files": [
+            {
+              "name": "100.json",
+              "note": {
+                "v": 1,
+                "hostPid": 100,
+                "hostStart": "2026-02-28T20:00:00.0000000Z",
+                "at": "2026-03-01T00:00:00.0000000Z",
+                "chats": [
+                  {
+                    "sessionId": "aaa",
+                    "cwd": "D:\\w\\aaa",
+                    "file": "aaa.jsonl",
+                    "why": "background",
+                    "size": 10,
+                    "since": "2026-02-28T23:00:00.0000000Z"
+                  }
+                ],
+                "by": "overlay"
+              }
+            }
+          ]
+        },
+        {
+          "files": [
+            {
+              "name": "100.json",
+              "note": {
+                "v": 1,
+                "hostPid": 100,
+                "hostStart": "2026-02-28T20:00:00.0000000Z",
+                "at": "2026-03-01T00:00:02.0000000Z",
+                "chats": [
+                  {
+                    "sessionId": "aaa",
+                    "cwd": "D:\\w\\aaa",
+                    "file": "aaa.jsonl",
+                    "why": "background",
+                    "size": 10,
+                    "since": "2026-02-28T23:00:00.0000000Z"
+                  },
+                  {
+                    "sessionId": "ccc",
+                    "cwd": "D:\\w\\ccc",
+                    "file": "ccc.jsonl",
+                    "why": "background",
+                    "size": 30,
+                    "since": "2026-02-28T23:00:00.0000000Z"
+                  }
+                ],
+                "by": "overlay"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a background command still running is noted, with how many; written again as the count changes; gone 30 s after the last",
+      "input": {
+        "procs": [
+          {"pid": 10, "parent": 100, "name": "claude.exe", "start": null},
+          {"pid": 11, "parent": 100, "name": "claude.exe", "start": null},
+          {"pid": 12, "parent": 100, "name": "claude.exe", "start": null},
+          {"pid": 13, "parent": 100, "name": "claude.exe", "start": null},
+          {"pid": 100, "parent": 101, "name": "Code.exe", "start": "2026-02-28T20:00:00Z"},
+          {"pid": 101, "parent": 4, "name": "Code.exe", "start": "2026-02-28T19:00:00Z"},
+          {"pid": 4, "parent": 0, "name": "explorer.exe", "start": null},
+          {"pid": 20, "parent": 200, "name": "claude.exe", "start": null},
+          {"pid": 200, "parent": 4, "name": "Code - Insiders.exe", "start": "2026-02-28T21:00:00Z"},
+          {"pid": 30, "parent": 300, "name": "claude.exe", "start": null},
+          {"pid": 300, "parent": 4, "name": "pwsh.exe", "start": "2026-02-28T21:00:00Z"},
+          {"pid": 40, "parent": 400, "name": "claude.exe", "start": null},
+          {"pid": 400, "parent": 4, "name": "code.exe", "start": null},
+          {"pid": 50, "parent": 500, "name": "claude.exe", "start": null},
+          {"pid": 500, "parent": 4, "name": "Code.exe", "start": "2026-02-28T22:00:00Z"}
+        ],
+        "texts": {"aaa": 10, "BBB": 20, "ccc": 30, "ddd": 40, "eee": 50, "ggg": 70},
+        "pre": [],
+        "passes": [
+          {
+            "atSec": 0,
+            "live": [
+              {
+                "sessionId": "aaa",
+                "pid": 10,
+                "procStart": 1,
+                "startedAt": 1772319600000,
+                "status": "idle",
+                "cwd": "D:\\w\\aaa",
+                "entrypoint": "claude-vscode",
+                "kind": "interactive"
+              },
+              {
+                "sessionId": "BBB",
+                "pid": 11,
+                "procStart": 1,
+                "startedAt": 1772319600000,
+                "status": "idle",
+                "cwd": "D:\\w\\BBB",
+                "entrypoint": "claude-vscode",
+                "kind": "interactive"
+              },
+              {
+                "sessionId": "ccc",
+                "pid": 12,
+                "procStart": 1,
+                "startedAt": 1772319600000,
+                "status": "busy",
+                "cwd": "D:\\w\\ccc",
+                "entrypoint": "claude-vscode",
+                "kind": "interactive"
+              }
+            ],
+            "alive": [100, 200, 400, 500],
+            "bg": {
+              "aaa": {"agents": 0, "shells": 2, "workflows": 0},
+              "BBB": {"agents": 0, "shells": 1, "workflows": 1},
+              "ccc": {"agents": 0, "shells": 1, "workflows": 0}
+            }
+          },
+          {
+            "atSec": 5,
+            "live": [
+              {
+                "sessionId": "aaa",
+                "pid": 10,
+                "procStart": 1,
+                "startedAt": 1772319600000,
+                "status": "idle",
+                "cwd": "D:\\w\\aaa",
+                "entrypoint": "claude-vscode",
+                "kind": "interactive"
+              }
+            ],
+            "bg": {"aaa": {"agents": 0, "shells": 1, "workflows": 0}}
+          },
+          {
+            "atSec": 6,
+            "live": [
+              {
+                "sessionId": "aaa",
+                "pid": 10,
+                "procStart": 1,
+                "startedAt": 1772319600000,
+                "status": "idle",
+                "cwd": "D:\\w\\aaa",
+                "entrypoint": "claude-vscode",
+                "kind": "interactive"
+              }
+            ],
+            "bg": {"aaa": {"agents": 0, "shells": 1, "workflows": 0}},
+            "jobs": [{"state": "running", "sessionId": "aaa"}]
+          },
+          {
+            "atSec": 35,
+            "live": [
+              {
+                "sessionId": "aaa",
+                "pid": 10,
+                "procStart": 1,
+                "startedAt": 1772319600000,
+                "status": "idle",
+                "cwd": "D:\\w\\aaa",
+                "entrypoint": "claude-vscode",
+                "kind": "interactive"
+              }
+            ]
+          },
+          {
+            "atSec": 36,
+            "live": [
+              {
+                "sessionId": "aaa",
+                "pid": 10,
+                "procStart": 1,
+                "startedAt": 1772319600000,
+                "status": "idle",
+                "cwd": "D:\\w\\aaa",
+                "entrypoint": "claude-vscode",
+                "kind": "interactive"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "files": [
+            {
+              "name": "100.json",
+              "note": {
+                "v": 1,
+                "hostPid": 100,
+                "hostStart": "2026-02-28T20:00:00.0000000Z",
+                "at": "2026-03-01T00:00:00.0000000Z",
+                "chats": [
+                  {
+                    "sessionId": "aaa",
+                    "cwd": "D:\\w\\aaa",
+                    "file": "aaa.jsonl",
+                    "why": "shell",
+                    "size": 10,
+                    "since": "2026-02-28T23:00:00.0000000Z",
+                    "shells": 2
+                  },
+                  {
+                    "sessionId": "BBB",
+                    "cwd": "D:\\w\\BBB",
+                    "file": "BBB.jsonl",
+                    "why": "background",
+                    "size": 20,
+                    "since": "2026-02-28T23:00:00.0000000Z",
+                    "shells": 1
+                  },
+                  {
+                    "sessionId": "ccc",
+                    "cwd": "D:\\w\\ccc",
+                    "file": "ccc.jsonl",
+                    "why": "turn",
+                    "size": 30,
+                    "since": "2026-02-28T23:00:00.0000000Z"
+                  }
+                ],
+                "by": "overlay"
+              }
+            }
+          ]
+        },
+        {
+          "files": [
+            {
+              "name": "100.json",
+              "note": {
+                "v": 1,
+                "hostPid": 100,
+                "hostStart": "2026-02-28T20:00:00.0000000Z",
+                "at": "2026-03-01T00:00:05.0000000Z",
+                "chats": [
+                  {
+                    "sessionId": "aaa",
+                    "cwd": "D:\\w\\aaa",
+                    "file": "aaa.jsonl",
+                    "why": "shell",
+                    "size": 10,
+                    "since": "2026-02-28T23:00:00.0000000Z",
+                    "shells": 1
+                  },
+                  {
+                    "sessionId": "BBB",
+                    "cwd": "D:\\w\\BBB",
+                    "file": "BBB.jsonl",
+                    "why": "background",
+                    "size": 20,
+                    "since": "2026-02-28T23:00:00.0000000Z",
+                    "shells": 1
+                  },
+                  {
+                    "sessionId": "ccc",
+                    "cwd": "D:\\w\\ccc",
+                    "file": "ccc.jsonl",
+                    "why": "turn",
+                    "size": 30,
+                    "since": "2026-02-28T23:00:00.0000000Z"
+                  }
+                ],
+                "by": "overlay"
+              }
+            }
+          ]
+        },
+        {
+          "files": [
+            {
+              "name": "100.json",
+              "note": {
+                "v": 1,
+                "hostPid": 100,
+                "hostStart": "2026-02-28T20:00:00.0000000Z",
+                "at": "2026-03-01T00:00:05.0000000Z",
+                "chats": [
+                  {
+                    "sessionId": "aaa",
+                    "cwd": "D:\\w\\aaa",
+                    "file": "aaa.jsonl",
+                    "why": "shell",
+                    "size": 10,
+                    "since": "2026-02-28T23:00:00.0000000Z",
+                    "shells": 1
+                  },
+                  {
+                    "sessionId": "BBB",
+                    "cwd": "D:\\w\\BBB",
+                    "file": "BBB.jsonl",
+                    "why": "background",
+                    "size": 20,
+                    "since": "2026-02-28T23:00:00.0000000Z",
+                    "shells": 1
+                  },
+                  {
+                    "sessionId": "ccc",
+                    "cwd": "D:\\w\\ccc",
+                    "file": "ccc.jsonl",
+                    "why": "turn",
+                    "size": 30,
+                    "since": "2026-02-28T23:00:00.0000000Z"
+                  }
+                ],
+                "by": "overlay"
+              }
+            }
+          ]
+        },
+        {
+          "files": [
+            {
+              "name": "100.json",
+              "note": {
+                "v": 1,
+                "hostPid": 100,
+                "hostStart": "2026-02-28T20:00:00.0000000Z",
+                "at": "2026-03-01T00:00:35.0000000Z",
+                "chats": [
+                  {
+                    "sessionId": "aaa",
+                    "cwd": "D:\\w\\aaa",
+                    "file": "aaa.jsonl",
+                    "why": "shell",
+                    "size": 10,
+                    "since": "2026-02-28T23:00:00.0000000Z",
+                    "shells": 1
+                  }
+                ],
+                "by": "overlay"
+              }
+            }
+          ]
+        },
+        {"files": []}
+      ]
+    },
+    {
+      "name": "an adopted note's shell chat is held for the grace, its count kept",
+      "input": {
+        "procs": [
+          {"pid": 10, "parent": 100, "name": "claude.exe", "start": null},
+          {"pid": 11, "parent": 100, "name": "claude.exe", "start": null},
+          {"pid": 12, "parent": 100, "name": "claude.exe", "start": null},
+          {"pid": 13, "parent": 100, "name": "claude.exe", "start": null},
+          {"pid": 100, "parent": 101, "name": "Code.exe", "start": "2026-02-28T20:00:00Z"},
+          {"pid": 101, "parent": 4, "name": "Code.exe", "start": "2026-02-28T19:00:00Z"},
+          {"pid": 4, "parent": 0, "name": "explorer.exe", "start": null},
+          {"pid": 20, "parent": 200, "name": "claude.exe", "start": null},
+          {"pid": 200, "parent": 4, "name": "Code - Insiders.exe", "start": "2026-02-28T21:00:00Z"},
+          {"pid": 30, "parent": 300, "name": "claude.exe", "start": null},
+          {"pid": 300, "parent": 4, "name": "pwsh.exe", "start": "2026-02-28T21:00:00Z"},
+          {"pid": 40, "parent": 400, "name": "claude.exe", "start": null},
+          {"pid": 400, "parent": 4, "name": "code.exe", "start": null},
+          {"pid": 50, "parent": 500, "name": "claude.exe", "start": null},
+          {"pid": 500, "parent": 4, "name": "Code.exe", "start": "2026-02-28T22:00:00Z"}
+        ],
+        "texts": {"aaa": 10, "BBB": 20, "ccc": 30, "ddd": 40, "eee": 50, "ggg": 70},
+        "pre": [
+          {
+            "name": "100.json",
+            "note": {
+              "v": 1,
+              "hostPid": 100,
+              "hostStart": "2026-02-28T20:00:00.0000000Z",
+              "at": "2026-02-28T23:59:50.0000000Z",
+              "chats": [
+                {
+                  "sessionId": "aaa",
+                  "cwd": "D:\\w\\aaa",
+                  "file": "x\\aaa.jsonl",
+                  "why": "shell",
+                  "size": 1,
+                  "since": null,
+                  "shells": 3
+                }
+              ],
+              "by": "overlay"
+            }
+          }
+        ],
+        "passes": [
+          {
+            "atSec": 0,
+            "live": [
+              {
+                "sessionId": "BBB",
+                "pid": 11,
+                "procStart": 1,
+                "startedAt": 1772319600000,
+                "status": "busy",
+                "cwd": "D:\\w\\BBB",
+                "entrypoint": "claude-vscode",
+                "kind": "interactive"
+              }
+            ],
+            "alive": [100]
+          },
+          {
+            "atSec": 31,
+            "live": [
+              {
+                "sessionId": "BBB",
+                "pid": 11,
+                "procStart": 1,
+                "startedAt": 1772319600000,
+                "status": "busy",
+                "cwd": "D:\\w\\BBB",
+                "entrypoint": "claude-vscode",
+                "kind": "interactive"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "files": [
+            {
+              "name": "100.json",
+              "note": {
+                "v": 1,
+                "hostPid": 100,
+                "hostStart": "2026-02-28T20:00:00.0000000Z",
+                "at": "2026-03-01T00:00:00.0000000Z",
+                "chats": [
+                  {
+                    "sessionId": "aaa",
+                    "cwd": "D:\\w\\aaa",
+                    "file": "aaa.jsonl",
+                    "why": "shell",
+                    "size": 0,
+                    "since": null,
+                    "shells": 3
+                  },
+                  {
+                    "sessionId": "BBB",
+                    "cwd": "D:\\w\\BBB",
+                    "file": "BBB.jsonl",
+                    "why": "turn",
+                    "size": 20,
+                    "since": "2026-02-28T23:00:00.0000000Z"
+                  }
+                ],
+                "by": "overlay"
+              }
+            }
+          ]
+        },
+        {
+          "files": [
+            {
+              "name": "100.json",
+              "note": {
+                "v": 1,
+                "hostPid": 100,
+                "hostStart": "2026-02-28T20:00:00.0000000Z",
+                "at": "2026-03-01T00:00:31.0000000Z",
+                "chats": [
+                  {
+                    "sessionId": "BBB",
+                    "cwd": "D:\\w\\BBB",
+                    "file": "BBB.jsonl",
+                    "why": "turn",
+                    "size": 20,
+                    "since": "2026-02-28T23:00:00.0000000Z"
+                  }
+                ],
+                "by": "overlay"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "the extension's note stands 60 s from its at; one of an earlier process of the pid is left",
+      "input": {
+        "procs": [
+          {"pid": 10, "parent": 100, "name": "claude.exe", "start": null},
+          {"pid": 11, "parent": 100, "name": "claude.exe", "start": null},
+          {"pid": 12, "parent": 100, "name": "claude.exe", "start": null},
+          {"pid": 13, "parent": 100, "name": "claude.exe", "start": null},
+          {"pid": 100, "parent": 101, "name": "Code.exe", "start": "2026-02-28T20:00:00Z"},
+          {"pid": 101, "parent": 4, "name": "Code.exe", "start": "2026-02-28T19:00:00Z"},
+          {"pid": 4, "parent": 0, "name": "explorer.exe", "start": null},
+          {"pid": 20, "parent": 200, "name": "claude.exe", "start": null},
+          {"pid": 200, "parent": 4, "name": "Code - Insiders.exe", "start": "2026-02-28T21:00:00Z"},
+          {"pid": 30, "parent": 300, "name": "claude.exe", "start": null},
+          {"pid": 300, "parent": 4, "name": "pwsh.exe", "start": "2026-02-28T21:00:00Z"},
+          {"pid": 40, "parent": 400, "name": "claude.exe", "start": null},
+          {"pid": 400, "parent": 4, "name": "code.exe", "start": null},
+          {"pid": 50, "parent": 500, "name": "claude.exe", "start": null},
+          {"pid": 500, "parent": 4, "name": "Code.exe", "start": "2026-02-28T22:00:00Z"}
+        ],
+        "texts": {"aaa": 10, "BBB": 20, "ccc": 30, "ddd": 40, "eee": 50, "ggg": 70},
+        "pre": [
+          {
+            "name": "100.json",
+            "note": {
+              "v": 1,
+              "hostPid": 100,
+              "hostStart": "2026-02-28T20:00:00.0000000Z",
+              "at": "2026-02-28T23:59:30.0000000Z",
+              "chats": [
+                {
+                  "sessionId": "zzz",
+                  "cwd": "D:\\w\\zzz",
+                  "file": "x\\zzz.jsonl",
+                  "why": "turn",
+                  "size": 1,
+                  "since": null
+                }
+              ]
+            }
+          },
+          {
+            "name": "200.json",
+            "note": {
+              "v": 1,
+              "hostPid": 200,
+              "hostStart": "2026-02-28T10:00:00.0000000Z",
+              "at": "2026-02-28T10:00:00.0000000Z",
+              "chats": [
+                {
+                  "sessionId": "yyy",
+                  "cwd": "D:\\w\\yyy",
+                  "file": "x\\yyy.jsonl",
+                  "why": "turn",
+                  "size": 1,
+                  "since": null
+                }
+              ]
+            }
+          }
+        ],
+        "passes": [
+          {
+            "atSec": 0,
+            "live": [
+              {
+                "sessionId": "aaa",
+                "pid": 10,
+                "procStart": 1,
+                "startedAt": 1772319600000,
+                "status": "busy",
+                "cwd": "D:\\w\\aaa",
+                "entrypoint": "claude-vscode",
+                "kind": "interactive"
+              },
+              {
+                "sessionId": "eee",
+                "pid": 20,
+                "procStart": 1,
+                "startedAt": 1772319600000,
+                "status": "busy",
+                "cwd": "D:\\w\\eee",
+                "entrypoint": "claude-vscode",
+                "kind": "interactive"
+              }
+            ],
+            "alive": [100, 200, 400, 500]
+          },
+          {
+            "atSec": 29,
+            "live": [
+              {
+                "sessionId": "aaa",
+                "pid": 10,
+                "procStart": 1,
+                "startedAt": 1772319600000,
+                "status": "busy",
+                "cwd": "D:\\w\\aaa",
+                "entrypoint": "claude-vscode",
+                "kind": "interactive"
+              },
+              {
+                "sessionId": "eee",
+                "pid": 20,
+                "procStart": 1,
+                "startedAt": 1772319600000,
+                "status": "busy",
+                "cwd": "D:\\w\\eee",
+                "entrypoint": "claude-vscode",
+                "kind": "interactive"
+              }
+            ]
+          },
+          {
+            "atSec": 30,
+            "live": [
+              {
+                "sessionId": "aaa",
+                "pid": 10,
+                "procStart": 1,
+                "startedAt": 1772319600000,
+                "status": "busy",
+                "cwd": "D:\\w\\aaa",
+                "entrypoint": "claude-vscode",
+                "kind": "interactive"
+              },
+              {
+                "sessionId": "eee",
+                "pid": 20,
+                "procStart": 1,
+                "startedAt": 1772319600000,
+                "status": "busy",
+                "cwd": "D:\\w\\eee",
+                "entrypoint": "claude-vscode",
+                "kind": "interactive"
+              }
+            ]
+          },
+          {
+            "atSec": 31,
+            "live": [
+              {
+                "sessionId": "aaa",
+                "pid": 10,
+                "procStart": 1,
+                "startedAt": 1772319600000,
+                "status": "busy",
+                "cwd": "D:\\w\\aaa",
+                "entrypoint": "claude-vscode",
+                "kind": "interactive"
+              },
+              {
+                "sessionId": "eee",
+                "pid": 20,
+                "procStart": 1,
+                "startedAt": 1772319600000,
+                "status": "busy",
+                "cwd": "D:\\w\\eee",
+                "entrypoint": "claude-vscode",
+                "kind": "interactive"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "files": [
+            {
+              "name": "100.json",
+              "note": {
+                "v": 1,
+                "hostPid": 100,
+                "hostStart": "2026-02-28T20:00:00.0000000Z",
+                "at": "2026-02-28T23:59:30.0000000Z",
+                "chats": [
+                  {
+                    "sessionId": "zzz",
+                    "cwd": "D:\\w\\zzz",
+                    "file": "zzz.jsonl",
+                    "why": "turn",
+                    "size": 1,
+                    "since": null
+                  }
+                ]
+              }
+            },
+            {
+              "name": "200.json",
+              "note": {
+                "v": 1,
+                "hostPid": 200,
+                "hostStart": "2026-02-28T10:00:00.0000000Z",
+                "at": "2026-02-28T10:00:00.0000000Z",
+                "chats": [
+                  {
+                    "sessionId": "yyy",
+                    "cwd": "D:\\w\\yyy",
+                    "file": "yyy.jsonl",
+                    "why": "turn",
+                    "size": 1,
+                    "since": null
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "files": [
+            {
+              "name": "100.json",
+              "note": {
+                "v": 1,
+                "hostPid": 100,
+                "hostStart": "2026-02-28T20:00:00.0000000Z",
+                "at": "2026-02-28T23:59:30.0000000Z",
+                "chats": [
+                  {
+                    "sessionId": "zzz",
+                    "cwd": "D:\\w\\zzz",
+                    "file": "zzz.jsonl",
+                    "why": "turn",
+                    "size": 1,
+                    "since": null
+                  }
+                ]
+              }
+            },
+            {
+              "name": "200.json",
+              "note": {
+                "v": 1,
+                "hostPid": 200,
+                "hostStart": "2026-02-28T10:00:00.0000000Z",
+                "at": "2026-02-28T10:00:00.0000000Z",
+                "chats": [
+                  {
+                    "sessionId": "yyy",
+                    "cwd": "D:\\w\\yyy",
+                    "file": "yyy.jsonl",
+                    "why": "turn",
+                    "size": 1,
+                    "since": null
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "files": [
+            {
+              "name": "100.json",
+              "note": {
+                "v": 1,
+                "hostPid": 100,
+                "hostStart": "2026-02-28T20:00:00.0000000Z",
+                "at": "2026-03-01T00:00:30.0000000Z",
+                "chats": [
+                  {
+                    "sessionId": "aaa",
+                    "cwd": "D:\\w\\aaa",
+                    "file": "aaa.jsonl",
+                    "why": "turn",
+                    "size": 10,
+                    "since": "2026-02-28T23:00:00.0000000Z"
+                  }
+                ],
+                "by": "overlay"
+              }
+            },
+            {
+              "name": "200.json",
+              "note": {
+                "v": 1,
+                "hostPid": 200,
+                "hostStart": "2026-02-28T10:00:00.0000000Z",
+                "at": "2026-02-28T10:00:00.0000000Z",
+                "chats": [
+                  {
+                    "sessionId": "yyy",
+                    "cwd": "D:\\w\\yyy",
+                    "file": "yyy.jsonl",
+                    "why": "turn",
+                    "size": 1,
+                    "since": null
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "files": [
+            {
+              "name": "100.json",
+              "note": {
+                "v": 1,
+                "hostPid": 100,
+                "hostStart": "2026-02-28T20:00:00.0000000Z",
+                "at": "2026-03-01T00:00:30.0000000Z",
+                "chats": [
+                  {
+                    "sessionId": "aaa",
+                    "cwd": "D:\\w\\aaa",
+                    "file": "aaa.jsonl",
+                    "why": "turn",
+                    "size": 10,
+                    "since": "2026-02-28T23:00:00.0000000Z"
+                  }
+                ],
+                "by": "overlay"
+              }
+            },
+            {
+              "name": "200.json",
+              "note": {
+                "v": 1,
+                "hostPid": 200,
+                "hostStart": "2026-02-28T10:00:00.0000000Z",
+                "at": "2026-02-28T10:00:00.0000000Z",
+                "chats": [
+                  {
+                    "sessionId": "yyy",
+                    "cwd": "D:\\w\\yyy",
+                    "file": "yyy.jsonl",
+                    "why": "turn",
+                    "size": 1,
+                    "since": null
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "the overlay's notes from before: one whose host runs taken over - written anew, or removed with nothing at work; a dead host's and the extension's left",
+      "input": {
+        "procs": [
+          {"pid": 10, "parent": 100, "name": "claude.exe", "start": null},
+          {"pid": 11, "parent": 100, "name": "claude.exe", "start": null},
+          {"pid": 12, "parent": 100, "name": "claude.exe", "start": null},
+          {"pid": 13, "parent": 100, "name": "claude.exe", "start": null},
+          {"pid": 100, "parent": 101, "name": "Code.exe", "start": "2026-02-28T20:00:00Z"},
+          {"pid": 101, "parent": 4, "name": "Code.exe", "start": "2026-02-28T19:00:00Z"},
+          {"pid": 4, "parent": 0, "name": "explorer.exe", "start": null},
+          {"pid": 20, "parent": 200, "name": "claude.exe", "start": null},
+          {"pid": 200, "parent": 4, "name": "Code - Insiders.exe", "start": "2026-02-28T21:00:00Z"},
+          {"pid": 30, "parent": 300, "name": "claude.exe", "start": null},
+          {"pid": 300, "parent": 4, "name": "pwsh.exe", "start": "2026-02-28T21:00:00Z"},
+          {"pid": 40, "parent": 400, "name": "claude.exe", "start": null},
+          {"pid": 400, "parent": 4, "name": "code.exe", "start": null},
+          {"pid": 50, "parent": 500, "name": "claude.exe", "start": null},
+          {"pid": 500, "parent": 4, "name": "Code.exe", "start": "2026-02-28T22:00:00Z"}
+        ],
+        "texts": {"aaa": 10, "BBB": 20, "ccc": 30, "ddd": 40, "eee": 50, "ggg": 70},
+        "pre": [
+          {
+            "name": "100.json",
+            "note": {
+              "v": 1,
+              "hostPid": 100,
+              "hostStart": "2026-02-28T20:00:00.0000000Z",
+              "at": "2026-02-28T23:00:00.0000000Z",
+              "chats": [
+                {
+                  "sessionId": "aaa",
+                  "cwd": "D:\\w\\aaa",
+                  "file": "x\\aaa.jsonl",
+                  "why": "turn",
+                  "size": 1,
+                  "since": null
+                }
+              ],
+              "by": "overlay"
+            }
+          },
+          {
+            "name": "500.json",
+            "note": {
+              "v": 1,
+              "hostPid": 500,
+              "hostStart": "2026-02-28T22:00:00.0000000Z",
+              "at": "2026-02-28T23:00:00.0000000Z",
+              "chats": [
+                {
+                  "sessionId": "ggg",
+                  "cwd": "D:\\w\\ggg",
+                  "file": "x\\ggg.jsonl",
+                  "why": "turn",
+                  "size": 1,
+                  "since": null
+                }
+              ],
+              "by": "OVERLAY"
+            }
+          },
+          {
+            "name": "200.json",
+            "note": {
+              "v": 1,
+              "hostPid": 200,
+              "hostStart": null,
+              "at": "2026-02-28T23:00:00.0000000Z",
+              "chats": [
+                {
+                  "sessionId": "eee",
+                  "cwd": "D:\\w\\eee",
+                  "file": "x\\eee.jsonl",
+                  "why": "turn",
+                  "size": 1,
+                  "since": null
+                }
+              ],
+              "by": "overlay"
+            }
+          },
+          {
+            "name": "400.json",
+            "note": {
+              "v": 1,
+              "hostPid": 400,
+              "hostStart": null,
+              "at": "2026-02-28T23:00:00.0000000Z",
+              "chats": [
+                {
+                  "sessionId": "fff",
+                  "cwd": "D:\\w\\fff",
+                  "file": "x\\fff.jsonl",
+                  "why": "turn",
+                  "size": 1,
+                  "since": null
+                }
+              ]
+            }
+          },
+          {"name": "x1.json", "note": {"v": 1, "by": "overlay"}}
+        ],
+        "passes": [
+          {
+            "atSec": 0,
+            "live": [
+              {
+                "sessionId": "aaa",
+                "pid": 10,
+                "procStart": 1,
+                "startedAt": 1772319600000,
+                "status": "busy",
+                "cwd": "D:\\w\\aaa",
+                "entrypoint": "claude-vscode",
+                "kind": "interactive"
+              }
+            ],
+            "alive": [100, 400, 500]
+          },
+          {
+            "atSec": 1,
+            "live": [
+              {
+                "sessionId": "aaa",
+                "pid": 10,
+                "procStart": 1,
+                "startedAt": 1772319600000,
+                "status": "busy",
+                "cwd": "D:\\w\\aaa",
+                "entrypoint": "claude-vscode",
+                "kind": "interactive"
+              }
+            ]
+          },
+          {"atSec": 2, "live": []},
+          {"atSec": 32, "live": []}
+        ]
+      },
+      "expect": [
+        {
+          "files": [
+            {
+              "name": "100.json",
+              "note": {
+                "v": 1,
+                "hostPid": 100,
+                "hostStart": "2026-02-28T20:00:00.0000000Z",
+                "at": "2026-03-01T00:00:00.0000000Z",
+                "chats": [
+                  {
+                    "sessionId": "aaa",
+                    "cwd": "D:\\w\\aaa",
+                    "file": "aaa.jsonl",
+                    "why": "turn",
+                    "size": 10,
+                    "since": "2026-02-28T23:00:00.0000000Z"
+                  }
+                ],
+                "by": "overlay"
+              }
+            },
+            {
+              "name": "200.json",
+              "note": {
+                "v": 1,
+                "hostPid": 200,
+                "hostStart": null,
+                "at": "2026-02-28T23:00:00.0000000Z",
+                "chats": [
+                  {
+                    "sessionId": "eee",
+                    "cwd": "D:\\w\\eee",
+                    "file": "eee.jsonl",
+                    "why": "turn",
+                    "size": 1,
+                    "since": null
+                  }
+                ],
+                "by": "overlay"
+              }
+            },
+            {
+              "name": "400.json",
+              "note": {
+                "v": 1,
+                "hostPid": 400,
+                "hostStart": null,
+                "at": "2026-02-28T23:00:00.0000000Z",
+                "chats": [
+                  {
+                    "sessionId": "fff",
+                    "cwd": "D:\\w\\fff",
+                    "file": "fff.jsonl",
+                    "why": "turn",
+                    "size": 1,
+                    "since": null
+                  }
+                ]
+              }
+            },
+            {
+              "name": "500.json",
+              "note": {
+                "v": 1,
+                "hostPid": 500,
+                "hostStart": "2026-02-28T22:00:00.0000000Z",
+                "at": "2026-03-01T00:00:00.0000000Z",
+                "chats": [
+                  {
+                    "sessionId": "ggg",
+                    "cwd": "D:\\w\\ggg",
+                    "file": "ggg.jsonl",
+                    "why": "turn",
+                    "size": 0,
+                    "since": null
+                  }
+                ],
+                "by": "overlay"
+              }
+            },
+            {"name": "x1.json", "note": {"v": 1, "by": "overlay"}}
+          ]
+        },
+        {
+          "files": [
+            {
+              "name": "100.json",
+              "note": {
+                "v": 1,
+                "hostPid": 100,
+                "hostStart": "2026-02-28T20:00:00.0000000Z",
+                "at": "2026-03-01T00:00:00.0000000Z",
+                "chats": [
+                  {
+                    "sessionId": "aaa",
+                    "cwd": "D:\\w\\aaa",
+                    "file": "aaa.jsonl",
+                    "why": "turn",
+                    "size": 10,
+                    "since": "2026-02-28T23:00:00.0000000Z"
+                  }
+                ],
+                "by": "overlay"
+              }
+            },
+            {
+              "name": "200.json",
+              "note": {
+                "v": 1,
+                "hostPid": 200,
+                "hostStart": null,
+                "at": "2026-02-28T23:00:00.0000000Z",
+                "chats": [
+                  {
+                    "sessionId": "eee",
+                    "cwd": "D:\\w\\eee",
+                    "file": "eee.jsonl",
+                    "why": "turn",
+                    "size": 1,
+                    "since": null
+                  }
+                ],
+                "by": "overlay"
+              }
+            },
+            {
+              "name": "400.json",
+              "note": {
+                "v": 1,
+                "hostPid": 400,
+                "hostStart": null,
+                "at": "2026-02-28T23:00:00.0000000Z",
+                "chats": [
+                  {
+                    "sessionId": "fff",
+                    "cwd": "D:\\w\\fff",
+                    "file": "fff.jsonl",
+                    "why": "turn",
+                    "size": 1,
+                    "since": null
+                  }
+                ]
+              }
+            },
+            {
+              "name": "500.json",
+              "note": {
+                "v": 1,
+                "hostPid": 500,
+                "hostStart": "2026-02-28T22:00:00.0000000Z",
+                "at": "2026-03-01T00:00:00.0000000Z",
+                "chats": [
+                  {
+                    "sessionId": "ggg",
+                    "cwd": "D:\\w\\ggg",
+                    "file": "ggg.jsonl",
+                    "why": "turn",
+                    "size": 0,
+                    "since": null
+                  }
+                ],
+                "by": "overlay"
+              }
+            },
+            {"name": "x1.json", "note": {"v": 1, "by": "overlay"}}
+          ]
+        },
+        {
+          "files": [
+            {
+              "name": "100.json",
+              "note": {
+                "v": 1,
+                "hostPid": 100,
+                "hostStart": "2026-02-28T20:00:00.0000000Z",
+                "at": "2026-03-01T00:00:00.0000000Z",
+                "chats": [
+                  {
+                    "sessionId": "aaa",
+                    "cwd": "D:\\w\\aaa",
+                    "file": "aaa.jsonl",
+                    "why": "turn",
+                    "size": 10,
+                    "since": "2026-02-28T23:00:00.0000000Z"
+                  }
+                ],
+                "by": "overlay"
+              }
+            },
+            {
+              "name": "200.json",
+              "note": {
+                "v": 1,
+                "hostPid": 200,
+                "hostStart": null,
+                "at": "2026-02-28T23:00:00.0000000Z",
+                "chats": [
+                  {
+                    "sessionId": "eee",
+                    "cwd": "D:\\w\\eee",
+                    "file": "eee.jsonl",
+                    "why": "turn",
+                    "size": 1,
+                    "since": null
+                  }
+                ],
+                "by": "overlay"
+              }
+            },
+            {
+              "name": "400.json",
+              "note": {
+                "v": 1,
+                "hostPid": 400,
+                "hostStart": null,
+                "at": "2026-02-28T23:00:00.0000000Z",
+                "chats": [
+                  {
+                    "sessionId": "fff",
+                    "cwd": "D:\\w\\fff",
+                    "file": "fff.jsonl",
+                    "why": "turn",
+                    "size": 1,
+                    "since": null
+                  }
+                ]
+              }
+            },
+            {
+              "name": "500.json",
+              "note": {
+                "v": 1,
+                "hostPid": 500,
+                "hostStart": "2026-02-28T22:00:00.0000000Z",
+                "at": "2026-03-01T00:00:00.0000000Z",
+                "chats": [
+                  {
+                    "sessionId": "ggg",
+                    "cwd": "D:\\w\\ggg",
+                    "file": "ggg.jsonl",
+                    "why": "turn",
+                    "size": 0,
+                    "since": null
+                  }
+                ],
+                "by": "overlay"
+              }
+            },
+            {"name": "x1.json", "note": {"v": 1, "by": "overlay"}}
+          ]
+        },
+        {
+          "files": [
+            {
+              "name": "200.json",
+              "note": {
+                "v": 1,
+                "hostPid": 200,
+                "hostStart": null,
+                "at": "2026-02-28T23:00:00.0000000Z",
+                "chats": [
+                  {
+                    "sessionId": "eee",
+                    "cwd": "D:\\w\\eee",
+                    "file": "eee.jsonl",
+                    "why": "turn",
+                    "size": 1,
+                    "since": null
+                  }
+                ],
+                "by": "overlay"
+              }
+            },
+            {
+              "name": "400.json",
+              "note": {
+                "v": 1,
+                "hostPid": 400,
+                "hostStart": null,
+                "at": "2026-02-28T23:00:00.0000000Z",
+                "chats": [
+                  {
+                    "sessionId": "fff",
+                    "cwd": "D:\\w\\fff",
+                    "file": "fff.jsonl",
+                    "why": "turn",
+                    "size": 1,
+                    "since": null
+                  }
+                ]
+              }
+            },
+            {"name": "x1.json", "note": {"v": 1, "by": "overlay"}}
+          ]
+        }
+      ]
+    },
+    {
+      "name": "an adopted note is held as seen for the 30 s grace, its chat in no pass (a cold scan): kept at 0, 29 and 30 s, removed after; a chat seen again in time keeps it",
+      "input": {
+        "procs": [
+          {"pid": 10, "parent": 100, "name": "claude.exe", "start": null},
+          {"pid": 11, "parent": 100, "name": "claude.exe", "start": null},
+          {"pid": 12, "parent": 100, "name": "claude.exe", "start": null},
+          {"pid": 13, "parent": 100, "name": "claude.exe", "start": null},
+          {"pid": 100, "parent": 101, "name": "Code.exe", "start": "2026-02-28T20:00:00Z"},
+          {"pid": 101, "parent": 4, "name": "Code.exe", "start": "2026-02-28T19:00:00Z"},
+          {"pid": 4, "parent": 0, "name": "explorer.exe", "start": null},
+          {"pid": 20, "parent": 200, "name": "claude.exe", "start": null},
+          {"pid": 200, "parent": 4, "name": "Code - Insiders.exe", "start": "2026-02-28T21:00:00Z"},
+          {"pid": 30, "parent": 300, "name": "claude.exe", "start": null},
+          {"pid": 300, "parent": 4, "name": "pwsh.exe", "start": "2026-02-28T21:00:00Z"},
+          {"pid": 40, "parent": 400, "name": "claude.exe", "start": null},
+          {"pid": 400, "parent": 4, "name": "code.exe", "start": null},
+          {"pid": 50, "parent": 500, "name": "claude.exe", "start": null},
+          {"pid": 500, "parent": 4, "name": "Code.exe", "start": "2026-02-28T22:00:00Z"}
+        ],
+        "texts": {"aaa": 10, "BBB": 20, "ccc": 30, "ddd": 40, "eee": 50, "ggg": 70},
+        "pre": [
+          {
+            "name": "100.json",
+            "note": {
+              "v": 1,
+              "hostPid": 100,
+              "hostStart": "2026-02-28T20:00:00.0000000Z",
+              "at": "2026-02-28T23:59:50.0000000Z",
+              "chats": [
+                {
+                  "sessionId": "aaa",
+                  "cwd": "D:\\w\\aaa",
+                  "file": "x\\aaa.jsonl",
+                  "why": "background",
+                  "size": 1,
+                  "since": null
+                }
+              ],
+              "by": "overlay"
+            }
+          },
+          {
+            "name": "500.json",
+            "note": {
+              "v": 1,
+              "hostPid": 500,
+              "hostStart": "2026-02-28T22:00:00.0000000Z",
+              "at": "2026-02-28T23:59:50.0000000Z",
+              "chats": [
+                {
+                  "sessionId": "ggg",
+                  "cwd": "D:\\w\\ggg",
+                  "file": "x\\ggg.jsonl",
+                  "why": "background",
+                  "size": 1,
+                  "since": null
+                }
+              ],
+              "by": "overlay"
+            }
+          }
+        ],
+        "passes": [
+          {"atSec": 0, "live": [], "alive": [100, 500]},
+          {"atSec": 29, "live": []},
+          {
+            "atSec": 30,
+            "live": [
+              {
+                "sessionId": "ggg",
+                "pid": 50,
+                "procStart": 1,
+                "startedAt": 1772319600000,
+                "status": "idle",
+                "cwd": "D:\\w\\ggg",
+                "entrypoint": "claude-vscode",
+                "kind": "interactive"
+              }
+            ],
+            "bg": {"ggg": {"agents": 1, "workflows": 0}}
+          },
+          {"atSec": 31, "live": []},
+          {"atSec": 59, "live": []},
+          {"atSec": 61, "live": []}
+        ]
+      },
+      "expect": [
+        {
+          "files": [
+            {
+              "name": "100.json",
+              "note": {
+                "v": 1,
+                "hostPid": 100,
+                "hostStart": "2026-02-28T20:00:00.0000000Z",
+                "at": "2026-03-01T00:00:00.0000000Z",
+                "chats": [
+                  {
+                    "sessionId": "aaa",
+                    "cwd": "D:\\w\\aaa",
+                    "file": "aaa.jsonl",
+                    "why": "background",
+                    "size": 0,
+                    "since": null
+                  }
+                ],
+                "by": "overlay"
+              }
+            },
+            {
+              "name": "500.json",
+              "note": {
+                "v": 1,
+                "hostPid": 500,
+                "hostStart": "2026-02-28T22:00:00.0000000Z",
+                "at": "2026-03-01T00:00:00.0000000Z",
+                "chats": [
+                  {
+                    "sessionId": "ggg",
+                    "cwd": "D:\\w\\ggg",
+                    "file": "ggg.jsonl",
+                    "why": "background",
+                    "size": 0,
+                    "since": null
+                  }
+                ],
+                "by": "overlay"
+              }
+            }
+          ]
+        },
+        {
+          "files": [
+            {
+              "name": "100.json",
+              "note": {
+                "v": 1,
+                "hostPid": 100,
+                "hostStart": "2026-02-28T20:00:00.0000000Z",
+                "at": "2026-03-01T00:00:00.0000000Z",
+                "chats": [
+                  {
+                    "sessionId": "aaa",
+                    "cwd": "D:\\w\\aaa",
+                    "file": "aaa.jsonl",
+                    "why": "background",
+                    "size": 0,
+                    "since": null
+                  }
+                ],
+                "by": "overlay"
+              }
+            },
+            {
+              "name": "500.json",
+              "note": {
+                "v": 1,
+                "hostPid": 500,
+                "hostStart": "2026-02-28T22:00:00.0000000Z",
+                "at": "2026-03-01T00:00:00.0000000Z",
+                "chats": [
+                  {
+                    "sessionId": "ggg",
+                    "cwd": "D:\\w\\ggg",
+                    "file": "ggg.jsonl",
+                    "why": "background",
+                    "size": 0,
+                    "since": null
+                  }
+                ],
+                "by": "overlay"
+              }
+            }
+          ]
+        },
+        {
+          "files": [
+            {
+              "name": "100.json",
+              "note": {
+                "v": 1,
+                "hostPid": 100,
+                "hostStart": "2026-02-28T20:00:00.0000000Z",
+                "at": "2026-03-01T00:00:00.0000000Z",
+                "chats": [
+                  {
+                    "sessionId": "aaa",
+                    "cwd": "D:\\w\\aaa",
+                    "file": "aaa.jsonl",
+                    "why": "background",
+                    "size": 0,
+                    "since": null
+                  }
+                ],
+                "by": "overlay"
+              }
+            },
+            {
+              "name": "500.json",
+              "note": {
+                "v": 1,
+                "hostPid": 500,
+                "hostStart": "2026-02-28T22:00:00.0000000Z",
+                "at": "2026-03-01T00:00:00.0000000Z",
+                "chats": [
+                  {
+                    "sessionId": "ggg",
+                    "cwd": "D:\\w\\ggg",
+                    "file": "ggg.jsonl",
+                    "why": "background",
+                    "size": 0,
+                    "since": null
+                  }
+                ],
+                "by": "overlay"
+              }
+            }
+          ]
+        },
+        {
+          "files": [
+            {
+              "name": "500.json",
+              "note": {
+                "v": 1,
+                "hostPid": 500,
+                "hostStart": "2026-02-28T22:00:00.0000000Z",
+                "at": "2026-03-01T00:00:00.0000000Z",
+                "chats": [
+                  {
+                    "sessionId": "ggg",
+                    "cwd": "D:\\w\\ggg",
+                    "file": "ggg.jsonl",
+                    "why": "background",
+                    "size": 0,
+                    "since": null
+                  }
+                ],
+                "by": "overlay"
+              }
+            }
+          ]
+        },
+        {
+          "files": [
+            {
+              "name": "500.json",
+              "note": {
+                "v": 1,
+                "hostPid": 500,
+                "hostStart": "2026-02-28T22:00:00.0000000Z",
+                "at": "2026-03-01T00:00:00.0000000Z",
+                "chats": [
+                  {
+                    "sessionId": "ggg",
+                    "cwd": "D:\\w\\ggg",
+                    "file": "ggg.jsonl",
+                    "why": "background",
+                    "size": 0,
+                    "since": null
+                  }
+                ],
+                "by": "overlay"
+              }
+            }
+          ]
+        },
+        {"files": []}
+      ]
+    },
+    {
+      "name": "written again every 10 minutes, and at once when its file was written over",
+      "input": {
+        "procs": [
+          {"pid": 10, "parent": 100, "name": "claude.exe", "start": null},
+          {"pid": 11, "parent": 100, "name": "claude.exe", "start": null},
+          {"pid": 12, "parent": 100, "name": "claude.exe", "start": null},
+          {"pid": 13, "parent": 100, "name": "claude.exe", "start": null},
+          {"pid": 100, "parent": 101, "name": "Code.exe", "start": "2026-02-28T20:00:00Z"},
+          {"pid": 101, "parent": 4, "name": "Code.exe", "start": "2026-02-28T19:00:00Z"},
+          {"pid": 4, "parent": 0, "name": "explorer.exe", "start": null},
+          {"pid": 20, "parent": 200, "name": "claude.exe", "start": null},
+          {"pid": 200, "parent": 4, "name": "Code - Insiders.exe", "start": "2026-02-28T21:00:00Z"},
+          {"pid": 30, "parent": 300, "name": "claude.exe", "start": null},
+          {"pid": 300, "parent": 4, "name": "pwsh.exe", "start": "2026-02-28T21:00:00Z"},
+          {"pid": 40, "parent": 400, "name": "claude.exe", "start": null},
+          {"pid": 400, "parent": 4, "name": "code.exe", "start": null},
+          {"pid": 50, "parent": 500, "name": "claude.exe", "start": null},
+          {"pid": 500, "parent": 4, "name": "Code.exe", "start": "2026-02-28T22:00:00Z"}
+        ],
+        "texts": {"aaa": 10, "BBB": 20, "ccc": 30, "ddd": 40, "eee": 50, "ggg": 70},
+        "pre": [],
+        "passes": [
+          {
+            "atSec": 0,
+            "live": [
+              {
+                "sessionId": "aaa",
+                "pid": 10,
+                "procStart": 1,
+                "startedAt": 1772319600000,
+                "status": "busy",
+                "cwd": "D:\\w\\aaa",
+                "entrypoint": "claude-vscode",
+                "kind": "interactive"
+              }
+            ],
+            "alive": [100, 200, 400, 500]
+          },
+          {
+            "atSec": 300,
+            "live": [
+              {
+                "sessionId": "aaa",
+                "pid": 10,
+                "procStart": 1,
+                "startedAt": 1772319600000,
+                "status": "busy",
+                "cwd": "D:\\w\\aaa",
+                "entrypoint": "claude-vscode",
+                "kind": "interactive"
+              }
+            ]
+          },
+          {
+            "atSec": 599,
+            "live": [
+              {
+                "sessionId": "aaa",
+                "pid": 10,
+                "procStart": 1,
+                "startedAt": 1772319600000,
+                "status": "busy",
+                "cwd": "D:\\w\\aaa",
+                "entrypoint": "claude-vscode",
+                "kind": "interactive"
+              }
+            ]
+          },
+          {
+            "atSec": 600,
+            "live": [
+              {
+                "sessionId": "aaa",
+                "pid": 10,
+                "procStart": 1,
+                "startedAt": 1772319600000,
+                "status": "busy",
+                "cwd": "D:\\w\\aaa",
+                "entrypoint": "claude-vscode",
+                "kind": "interactive"
+              }
+            ]
+          },
+          {
+            "atSec": 601,
+            "live": [
+              {
+                "sessionId": "aaa",
+                "pid": 10,
+                "procStart": 1,
+                "startedAt": 1772319600000,
+                "status": "busy",
+                "cwd": "D:\\w\\aaa",
+                "entrypoint": "claude-vscode",
+                "kind": "interactive"
+              }
+            ],
+            "touch": [
+              {
+                "name": "100.json",
+                "note": {
+                  "v": 1,
+                  "hostPid": 100,
+                  "hostStart": "2026-02-28T20:00:00.0000000Z",
+                  "at": "x",
+                  "chats": [],
+                  "by": "overlay"
+                }
+              }
+            ]
+          },
+          {
+            "atSec": 602,
+            "live": [
+              {
+                "sessionId": "aaa",
+                "pid": 10,
+                "procStart": 1,
+                "startedAt": 1772319600000,
+                "status": "busy",
+                "cwd": "D:\\w\\aaa",
+                "entrypoint": "claude-vscode",
+                "kind": "interactive"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "files": [
+            {
+              "name": "100.json",
+              "note": {
+                "v": 1,
+                "hostPid": 100,
+                "hostStart": "2026-02-28T20:00:00.0000000Z",
+                "at": "2026-03-01T00:00:00.0000000Z",
+                "chats": [
+                  {
+                    "sessionId": "aaa",
+                    "cwd": "D:\\w\\aaa",
+                    "file": "aaa.jsonl",
+                    "why": "turn",
+                    "size": 10,
+                    "since": "2026-02-28T23:00:00.0000000Z"
+                  }
+                ],
+                "by": "overlay"
+              }
+            }
+          ]
+        },
+        {
+          "files": [
+            {
+              "name": "100.json",
+              "note": {
+                "v": 1,
+                "hostPid": 100,
+                "hostStart": "2026-02-28T20:00:00.0000000Z",
+                "at": "2026-03-01T00:00:00.0000000Z",
+                "chats": [
+                  {
+                    "sessionId": "aaa",
+                    "cwd": "D:\\w\\aaa",
+                    "file": "aaa.jsonl",
+                    "why": "turn",
+                    "size": 10,
+                    "since": "2026-02-28T23:00:00.0000000Z"
+                  }
+                ],
+                "by": "overlay"
+              }
+            }
+          ]
+        },
+        {
+          "files": [
+            {
+              "name": "100.json",
+              "note": {
+                "v": 1,
+                "hostPid": 100,
+                "hostStart": "2026-02-28T20:00:00.0000000Z",
+                "at": "2026-03-01T00:00:00.0000000Z",
+                "chats": [
+                  {
+                    "sessionId": "aaa",
+                    "cwd": "D:\\w\\aaa",
+                    "file": "aaa.jsonl",
+                    "why": "turn",
+                    "size": 10,
+                    "since": "2026-02-28T23:00:00.0000000Z"
+                  }
+                ],
+                "by": "overlay"
+              }
+            }
+          ]
+        },
+        {
+          "files": [
+            {
+              "name": "100.json",
+              "note": {
+                "v": 1,
+                "hostPid": 100,
+                "hostStart": "2026-02-28T20:00:00.0000000Z",
+                "at": "2026-03-01T00:10:00.0000000Z",
+                "chats": [
+                  {
+                    "sessionId": "aaa",
+                    "cwd": "D:\\w\\aaa",
+                    "file": "aaa.jsonl",
+                    "why": "turn",
+                    "size": 10,
+                    "since": "2026-02-28T23:00:00.0000000Z"
+                  }
+                ],
+                "by": "overlay"
+              }
+            }
+          ]
+        },
+        {
+          "files": [
+            {
+              "name": "100.json",
+              "note": {
+                "v": 1,
+                "hostPid": 100,
+                "hostStart": "2026-02-28T20:00:00.0000000Z",
+                "at": "2026-03-01T00:10:01.0000000Z",
+                "chats": [
+                  {
+                    "sessionId": "aaa",
+                    "cwd": "D:\\w\\aaa",
+                    "file": "aaa.jsonl",
+                    "why": "turn",
+                    "size": 10,
+                    "since": "2026-02-28T23:00:00.0000000Z"
+                  }
+                ],
+                "by": "overlay"
+              }
+            }
+          ]
+        },
+        {
+          "files": [
+            {
+              "name": "100.json",
+              "note": {
+                "v": 1,
+                "hostPid": 100,
+                "hostStart": "2026-02-28T20:00:00.0000000Z",
+                "at": "2026-03-01T00:10:01.0000000Z",
+                "chats": [
+                  {
+                    "sessionId": "aaa",
+                    "cwd": "D:\\w\\aaa",
+                    "file": "aaa.jsonl",
+                    "why": "turn",
+                    "size": 10,
+                    "since": "2026-02-28T23:00:00.0000000Z"
+                  }
+                ],
+                "by": "overlay"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "notes past 12 hours by their write time pruned at a write, any name; other files kept",
+      "input": {
+        "procs": [
+          {"pid": 10, "parent": 100, "name": "claude.exe", "start": null},
+          {"pid": 11, "parent": 100, "name": "claude.exe", "start": null},
+          {"pid": 12, "parent": 100, "name": "claude.exe", "start": null},
+          {"pid": 13, "parent": 100, "name": "claude.exe", "start": null},
+          {"pid": 100, "parent": 101, "name": "Code.exe", "start": "2026-02-28T20:00:00Z"},
+          {"pid": 101, "parent": 4, "name": "Code.exe", "start": "2026-02-28T19:00:00Z"},
+          {"pid": 4, "parent": 0, "name": "explorer.exe", "start": null},
+          {"pid": 20, "parent": 200, "name": "claude.exe", "start": null},
+          {"pid": 200, "parent": 4, "name": "Code - Insiders.exe", "start": "2026-02-28T21:00:00Z"},
+          {"pid": 30, "parent": 300, "name": "claude.exe", "start": null},
+          {"pid": 300, "parent": 4, "name": "pwsh.exe", "start": "2026-02-28T21:00:00Z"},
+          {"pid": 40, "parent": 400, "name": "claude.exe", "start": null},
+          {"pid": 400, "parent": 4, "name": "code.exe", "start": null},
+          {"pid": 50, "parent": 500, "name": "claude.exe", "start": null},
+          {"pid": 500, "parent": 4, "name": "Code.exe", "start": "2026-02-28T22:00:00Z"}
+        ],
+        "texts": {"aaa": 10, "BBB": 20, "ccc": 30, "ddd": 40, "eee": 50, "ggg": 70},
+        "pre": [
+          {"name": "900.json", "text": "{}", "mtimeSec": -46860},
+          {"name": "901.json", "text": "{}", "mtimeSec": -39600},
+          {"name": "old.json", "text": "not json", "mtimeSec": -46860},
+          {"name": "old.txt", "text": "x", "mtimeSec": -46860}
+        ],
+        "passes": [
+          {"atSec": 0, "live": [], "alive": [100, 200, 400, 500]},
+          {
+            "atSec": 1,
+            "live": [
+              {
+                "sessionId": "aaa",
+                "pid": 10,
+                "procStart": 1,
+                "startedAt": 1772319600000,
+                "status": "busy",
+                "cwd": "D:\\w\\aaa",
+                "entrypoint": "claude-vscode",
+                "kind": "interactive"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "files": [
+            {"name": "900.json", "note": {}},
+            {"name": "901.json", "note": {}},
+            {"name": "old.json", "note": null},
+            {"name": "old.txt", "note": null}
+          ]
+        },
+        {
+          "files": [
+            {
+              "name": "100.json",
+              "note": {
+                "v": 1,
+                "hostPid": 100,
+                "hostStart": "2026-02-28T20:00:00.0000000Z",
+                "at": "2026-03-01T00:00:01.0000000Z",
+                "chats": [
+                  {
+                    "sessionId": "aaa",
+                    "cwd": "D:\\w\\aaa",
+                    "file": "aaa.jsonl",
+                    "why": "turn",
+                    "size": 10,
+                    "since": "2026-02-28T23:00:00.0000000Z"
+                  }
+                ],
+                "by": "overlay"
+              }
+            },
+            {"name": "901.json", "note": {}},
+            {"name": "old.txt", "note": null}
+          ]
+        }
+      ]
+    },
+    {
+      "name": "no note: no transcript, a cli chat, no Code above it, a listing that failed (asked again)",
+      "input": {
+        "procs": [
+          {"pid": 10, "parent": 100, "name": "claude.exe", "start": null},
+          {"pid": 11, "parent": 100, "name": "claude.exe", "start": null},
+          {"pid": 12, "parent": 100, "name": "claude.exe", "start": null},
+          {"pid": 13, "parent": 100, "name": "claude.exe", "start": null},
+          {"pid": 100, "parent": 101, "name": "Code.exe", "start": "2026-02-28T20:00:00Z"},
+          {"pid": 101, "parent": 4, "name": "Code.exe", "start": "2026-02-28T19:00:00Z"},
+          {"pid": 4, "parent": 0, "name": "explorer.exe", "start": null},
+          {"pid": 20, "parent": 200, "name": "claude.exe", "start": null},
+          {"pid": 200, "parent": 4, "name": "Code - Insiders.exe", "start": "2026-02-28T21:00:00Z"},
+          {"pid": 30, "parent": 300, "name": "claude.exe", "start": null},
+          {"pid": 300, "parent": 4, "name": "pwsh.exe", "start": "2026-02-28T21:00:00Z"},
+          {"pid": 40, "parent": 400, "name": "claude.exe", "start": null},
+          {"pid": 400, "parent": 4, "name": "code.exe", "start": null},
+          {"pid": 50, "parent": 500, "name": "claude.exe", "start": null},
+          {"pid": 500, "parent": 4, "name": "Code.exe", "start": "2026-02-28T22:00:00Z"}
+        ],
+        "texts": {"aaa": 10, "BBB": 20, "ccc": 30, "ddd": 40, "eee": 50, "ggg": 70},
+        "pre": [],
+        "passes": [
+          {
+            "atSec": 0,
+            "live": [
+              {
+                "sessionId": "fff",
+                "pid": 11,
+                "procStart": 1,
+                "startedAt": 1772319600000,
+                "status": "busy",
+                "cwd": "D:\\w\\fff",
+                "entrypoint": "claude-vscode",
+                "kind": "interactive"
+              },
+              {
+                "sessionId": "BBB",
+                "pid": 12,
+                "procStart": 1,
+                "startedAt": 1772319600000,
+                "status": "busy",
+                "cwd": "D:\\w\\BBB",
+                "entrypoint": "cli",
+                "kind": "interactive"
+              },
+              {
+                "sessionId": "ccc",
+                "pid": 30,
+                "procStart": 1,
+                "startedAt": 1772319600000,
+                "status": "busy",
+                "cwd": "D:\\w\\ccc",
+                "entrypoint": "claude-vscode",
+                "kind": "interactive"
+              },
+              {
+                "sessionId": "aaa",
+                "pid": 10,
+                "procStart": 1,
+                "startedAt": 1772319600000,
+                "status": "busy",
+                "cwd": "D:\\w\\aaa",
+                "entrypoint": "claude-vscode",
+                "kind": "interactive"
+              }
+            ],
+            "alive": [100, 200, 400, 500],
+            "procs": "none"
+          },
+          {
+            "atSec": 1,
+            "live": [
+              {
+                "sessionId": "fff",
+                "pid": 11,
+                "procStart": 1,
+                "startedAt": 1772319600000,
+                "status": "busy",
+                "cwd": "D:\\w\\fff",
+                "entrypoint": "claude-vscode",
+                "kind": "interactive"
+              },
+              {
+                "sessionId": "BBB",
+                "pid": 12,
+                "procStart": 1,
+                "startedAt": 1772319600000,
+                "status": "busy",
+                "cwd": "D:\\w\\BBB",
+                "entrypoint": "cli",
+                "kind": "interactive"
+              },
+              {
+                "sessionId": "ccc",
+                "pid": 30,
+                "procStart": 1,
+                "startedAt": 1772319600000,
+                "status": "busy",
+                "cwd": "D:\\w\\ccc",
+                "entrypoint": "claude-vscode",
+                "kind": "interactive"
+              },
+              {
+                "sessionId": "aaa",
+                "pid": 10,
+                "procStart": 1,
+                "startedAt": 1772319600000,
+                "status": "busy",
+                "cwd": "D:\\w\\aaa",
+                "entrypoint": "claude-vscode",
+                "kind": "interactive"
+              }
+            ],
+            "procs": [
+              {"pid": 10, "parent": 100, "name": "claude.exe", "start": null},
+              {"pid": 11, "parent": 100, "name": "claude.exe", "start": null},
+              {"pid": 12, "parent": 100, "name": "claude.exe", "start": null},
+              {"pid": 13, "parent": 100, "name": "claude.exe", "start": null},
+              {"pid": 100, "parent": 101, "name": "Code.exe", "start": "2026-02-28T20:00:00Z"},
+              {"pid": 101, "parent": 4, "name": "Code.exe", "start": "2026-02-28T19:00:00Z"},
+              {"pid": 4, "parent": 0, "name": "explorer.exe", "start": null},
+              {"pid": 20, "parent": 200, "name": "claude.exe", "start": null},
+              {
+                "pid": 200,
+                "parent": 4,
+                "name": "Code - Insiders.exe",
+                "start": "2026-02-28T21:00:00Z"
+              },
+              {"pid": 30, "parent": 300, "name": "claude.exe", "start": null},
+              {"pid": 300, "parent": 4, "name": "pwsh.exe", "start": "2026-02-28T21:00:00Z"},
+              {"pid": 40, "parent": 400, "name": "claude.exe", "start": null},
+              {"pid": 400, "parent": 4, "name": "code.exe", "start": null},
+              {"pid": 50, "parent": 500, "name": "claude.exe", "start": null},
+              {"pid": 500, "parent": 4, "name": "Code.exe", "start": "2026-02-28T22:00:00Z"}
+            ]
+          },
+          {
+            "atSec": 2,
+            "live": [
+              {
+                "sessionId": "ccc",
+                "pid": 30,
+                "procStart": 1,
+                "startedAt": 1772319600000,
+                "status": "busy",
+                "cwd": "D:\\w\\ccc",
+                "entrypoint": "claude-vscode",
+                "kind": "interactive"
+              },
+              {
+                "sessionId": "",
+                "pid": 13,
+                "procStart": 1,
+                "startedAt": 1772319600000,
+                "status": "busy",
+                "cwd": "D:\\w\\",
+                "entrypoint": "claude-vscode",
+                "kind": "interactive"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {"files": []},
+        {
+          "files": [
+            {
+              "name": "100.json",
+              "note": {
+                "v": 1,
+                "hostPid": 100,
+                "hostStart": "2026-02-28T20:00:00.0000000Z",
+                "at": "2026-03-01T00:00:01.0000000Z",
+                "chats": [
+                  {
+                    "sessionId": "aaa",
+                    "cwd": "D:\\w\\aaa",
+                    "file": "aaa.jsonl",
+                    "why": "turn",
+                    "size": 10,
+                    "since": "2026-02-28T23:00:00.0000000Z"
+                  }
+                ],
+                "by": "overlay"
+              }
+            }
+          ]
+        },
+        {
+          "files": [
+            {
+              "name": "100.json",
+              "note": {
+                "v": 1,
+                "hostPid": 100,
+                "hostStart": "2026-02-28T20:00:00.0000000Z",
+                "at": "2026-03-01T00:00:01.0000000Z",
+                "chats": [
+                  {
+                    "sessionId": "aaa",
+                    "cwd": "D:\\w\\aaa",
+                    "file": "aaa.jsonl",
+                    "why": "turn",
+                    "size": 10,
+                    "since": "2026-02-28T23:00:00.0000000Z"
+                  }
+                ],
+                "by": "overlay"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "two chats of one window sorted case-blind; one chat in two processes the busier, since its oldest start; two windows",
+      "input": {
+        "procs": [
+          {"pid": 10, "parent": 100, "name": "claude.exe", "start": null},
+          {"pid": 11, "parent": 100, "name": "claude.exe", "start": null},
+          {"pid": 12, "parent": 100, "name": "claude.exe", "start": null},
+          {"pid": 13, "parent": 100, "name": "claude.exe", "start": null},
+          {"pid": 100, "parent": 101, "name": "Code.exe", "start": "2026-02-28T20:00:00Z"},
+          {"pid": 101, "parent": 4, "name": "Code.exe", "start": "2026-02-28T19:00:00Z"},
+          {"pid": 4, "parent": 0, "name": "explorer.exe", "start": null},
+          {"pid": 20, "parent": 200, "name": "claude.exe", "start": null},
+          {"pid": 200, "parent": 4, "name": "Code - Insiders.exe", "start": "2026-02-28T21:00:00Z"},
+          {"pid": 30, "parent": 300, "name": "claude.exe", "start": null},
+          {"pid": 300, "parent": 4, "name": "pwsh.exe", "start": "2026-02-28T21:00:00Z"},
+          {"pid": 40, "parent": 400, "name": "claude.exe", "start": null},
+          {"pid": 400, "parent": 4, "name": "code.exe", "start": null},
+          {"pid": 50, "parent": 500, "name": "claude.exe", "start": null},
+          {"pid": 500, "parent": 4, "name": "Code.exe", "start": "2026-02-28T22:00:00Z"}
+        ],
+        "texts": {"aaa": 10, "BBB": 20, "ccc": 30, "ddd": 40, "eee": 50, "ggg": 70},
+        "pre": [],
+        "passes": [
+          {
+            "atSec": 0,
+            "live": [
+              {
+                "sessionId": "BBB",
+                "pid": 11,
+                "procStart": 1,
+                "startedAt": 1772321400000,
+                "status": "waiting",
+                "cwd": "D:\\w\\BBB",
+                "entrypoint": "claude-vscode",
+                "kind": "interactive"
+              },
+              {
+                "sessionId": "aaa",
+                "pid": 10,
+                "procStart": 1,
+                "startedAt": 1772317800000,
+                "status": "idle",
+                "cwd": "D:\\w\\aaa",
+                "entrypoint": "claude-vscode",
+                "kind": "interactive"
+              },
+              {
+                "sessionId": "aaa",
+                "pid": 12,
+                "procStart": 1,
+                "startedAt": 1772322000000,
+                "status": "busy",
+                "cwd": "D:\\w\\aaa",
+                "entrypoint": "claude-vscode",
+                "kind": "interactive"
+              },
+              {
+                "sessionId": "eee",
+                "pid": 20,
+                "procStart": 1,
+                "startedAt": 1772322900000,
+                "status": "waiting",
+                "cwd": "D:\\w\\eee",
+                "entrypoint": "claude-vscode",
+                "kind": "interactive"
+              }
+            ],
+            "alive": [100, 200, 400, 500]
+          },
+          {
+            "atSec": 1,
+            "live": [
+              {
+                "sessionId": "BBB",
+                "pid": 11,
+                "procStart": 1,
+                "startedAt": 1772321400000,
+                "status": "busy",
+                "cwd": "D:\\w\\BBB",
+                "entrypoint": "claude-vscode",
+                "kind": "interactive"
+              },
+              {
+                "sessionId": "aaa",
+                "pid": 10,
+                "procStart": 1,
+                "startedAt": 1772317800000,
+                "status": "idle",
+                "cwd": "D:\\w\\aaa",
+                "entrypoint": "claude-vscode",
+                "kind": "interactive"
+              },
+              {
+                "sessionId": "aaa",
+                "pid": 12,
+                "procStart": 1,
+                "startedAt": 1772322000000,
+                "status": "BUSY",
+                "cwd": "D:\\w\\aaa",
+                "entrypoint": "claude-vscode",
+                "kind": "interactive"
+              },
+              {
+                "sessionId": "eee",
+                "pid": 20,
+                "procStart": 1,
+                "startedAt": 1772322900000,
+                "status": "waiting",
+                "cwd": "D:\\w\\eee",
+                "entrypoint": "claude-vscode",
+                "kind": "interactive"
+              }
+            ]
+          },
+          {
+            "atSec": 2,
+            "live": [
+              {
+                "sessionId": "BBB",
+                "pid": 11,
+                "procStart": 1,
+                "startedAt": 1772321400000,
+                "status": "busy",
+                "cwd": "D:\\w\\BBB",
+                "entrypoint": "claude-vscode",
+                "kind": "interactive"
+              },
+              {
+                "sessionId": "aaa",
+                "pid": 10,
+                "procStart": 1,
+                "startedAt": 1772317800000,
+                "status": "waiting",
+                "cwd": "D:\\w\\aaa",
+                "entrypoint": "claude-vscode",
+                "kind": "interactive"
+              },
+              {
+                "sessionId": "aaa",
+                "pid": 12,
+                "procStart": 1,
+                "startedAt": 1772322000000,
+                "status": "idle",
+                "cwd": "D:\\w\\aaa",
+                "entrypoint": "claude-vscode",
+                "kind": "interactive"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "files": [
+            {
+              "name": "100.json",
+              "note": {
+                "v": 1,
+                "hostPid": 100,
+                "hostStart": "2026-02-28T20:00:00.0000000Z",
+                "at": "2026-03-01T00:00:00.0000000Z",
+                "chats": [
+                  {
+                    "sessionId": "aaa",
+                    "cwd": "D:\\w\\aaa",
+                    "file": "aaa.jsonl",
+                    "why": "turn",
+                    "size": 10,
+                    "since": "2026-02-28T22:30:00.0000000Z"
+                  },
+                  {
+                    "sessionId": "BBB",
+                    "cwd": "D:\\w\\BBB",
+                    "file": "BBB.jsonl",
+                    "why": "prompt",
+                    "size": 20,
+                    "since": "2026-02-28T23:30:00.0000000Z"
+                  }
+                ],
+                "by": "overlay"
+              }
+            },
+            {
+              "name": "200.json",
+              "note": {
+                "v": 1,
+                "hostPid": 200,
+                "hostStart": "2026-02-28T21:00:00.0000000Z",
+                "at": "2026-03-01T00:00:00.0000000Z",
+                "chats": [
+                  {
+                    "sessionId": "eee",
+                    "cwd": "D:\\w\\eee",
+                    "file": "eee.jsonl",
+                    "why": "prompt",
+                    "size": 50,
+                    "since": "2026-02-28T23:55:00.0000000Z"
+                  }
+                ],
+                "by": "overlay"
+              }
+            }
+          ]
+        },
+        {
+          "files": [
+            {
+              "name": "100.json",
+              "note": {
+                "v": 1,
+                "hostPid": 100,
+                "hostStart": "2026-02-28T20:00:00.0000000Z",
+                "at": "2026-03-01T00:00:01.0000000Z",
+                "chats": [
+                  {
+                    "sessionId": "aaa",
+                    "cwd": "D:\\w\\aaa",
+                    "file": "aaa.jsonl",
+                    "why": "turn",
+                    "size": 10,
+                    "since": "2026-02-28T22:30:00.0000000Z"
+                  },
+                  {
+                    "sessionId": "BBB",
+                    "cwd": "D:\\w\\BBB",
+                    "file": "BBB.jsonl",
+                    "why": "turn",
+                    "size": 20,
+                    "since": "2026-02-28T23:30:00.0000000Z"
+                  }
+                ],
+                "by": "overlay"
+              }
+            },
+            {
+              "name": "200.json",
+              "note": {
+                "v": 1,
+                "hostPid": 200,
+                "hostStart": "2026-02-28T21:00:00.0000000Z",
+                "at": "2026-03-01T00:00:00.0000000Z",
+                "chats": [
+                  {
+                    "sessionId": "eee",
+                    "cwd": "D:\\w\\eee",
+                    "file": "eee.jsonl",
+                    "why": "prompt",
+                    "size": 50,
+                    "since": "2026-02-28T23:55:00.0000000Z"
+                  }
+                ],
+                "by": "overlay"
+              }
+            }
+          ]
+        },
+        {
+          "files": [
+            {
+              "name": "100.json",
+              "note": {
+                "v": 1,
+                "hostPid": 100,
+                "hostStart": "2026-02-28T20:00:00.0000000Z",
+                "at": "2026-03-01T00:00:02.0000000Z",
+                "chats": [
+                  {
+                    "sessionId": "aaa",
+                    "cwd": "D:\\w\\aaa",
+                    "file": "aaa.jsonl",
+                    "why": "prompt",
+                    "size": 10,
+                    "since": "2026-02-28T22:30:00.0000000Z"
+                  },
+                  {
+                    "sessionId": "BBB",
+                    "cwd": "D:\\w\\BBB",
+                    "file": "BBB.jsonl",
+                    "why": "turn",
+                    "size": 20,
+                    "since": "2026-02-28T23:30:00.0000000Z"
+                  }
+                ],
+                "by": "overlay"
+              }
+            },
+            {
+              "name": "200.json",
+              "note": {
+                "v": 1,
+                "hostPid": 200,
+                "hostStart": "2026-02-28T21:00:00.0000000Z",
+                "at": "2026-03-01T00:00:00.0000000Z",
+                "chats": [
+                  {
+                    "sessionId": "eee",
+                    "cwd": "D:\\w\\eee",
+                    "file": "eee.jsonl",
+                    "why": "prompt",
+                    "size": 50,
+                    "since": "2026-02-28T23:55:00.0000000Z"
+                  }
+                ],
+                "by": "overlay"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a Code with no start: no hostStart",
+      "input": {
+        "procs": [
+          {"pid": 10, "parent": 100, "name": "claude.exe", "start": null},
+          {"pid": 11, "parent": 100, "name": "claude.exe", "start": null},
+          {"pid": 12, "parent": 100, "name": "claude.exe", "start": null},
+          {"pid": 13, "parent": 100, "name": "claude.exe", "start": null},
+          {"pid": 100, "parent": 101, "name": "Code.exe", "start": "2026-02-28T20:00:00Z"},
+          {"pid": 101, "parent": 4, "name": "Code.exe", "start": "2026-02-28T19:00:00Z"},
+          {"pid": 4, "parent": 0, "name": "explorer.exe", "start": null},
+          {"pid": 20, "parent": 200, "name": "claude.exe", "start": null},
+          {"pid": 200, "parent": 4, "name": "Code - Insiders.exe", "start": "2026-02-28T21:00:00Z"},
+          {"pid": 30, "parent": 300, "name": "claude.exe", "start": null},
+          {"pid": 300, "parent": 4, "name": "pwsh.exe", "start": "2026-02-28T21:00:00Z"},
+          {"pid": 40, "parent": 400, "name": "claude.exe", "start": null},
+          {"pid": 400, "parent": 4, "name": "code.exe", "start": null},
+          {"pid": 50, "parent": 500, "name": "claude.exe", "start": null},
+          {"pid": 500, "parent": 4, "name": "Code.exe", "start": "2026-02-28T22:00:00Z"}
+        ],
+        "texts": {"aaa": 10, "BBB": 20, "ccc": 30, "ddd": 40, "eee": 50, "ggg": 70},
+        "pre": [],
+        "passes": [
+          {
+            "atSec": 0,
+            "live": [
+              {
+                "sessionId": "ggg",
+                "pid": 40,
+                "procStart": 1,
+                "startedAt": 1772319600000,
+                "status": "busy",
+                "cwd": "D:\\w\\ggg",
+                "entrypoint": "claude-vscode",
+                "kind": "interactive"
+              }
+            ],
+            "alive": [100, 200, 400, 500]
+          },
+          {"atSec": 31, "live": []}
+        ]
+      },
+      "expect": [
+        {
+          "files": [
+            {
+              "name": "400.json",
+              "note": {
+                "v": 1,
+                "hostPid": 400,
+                "hostStart": null,
+                "at": "2026-03-01T00:00:00.0000000Z",
+                "chats": [
+                  {
+                    "sessionId": "ggg",
+                    "cwd": "D:\\w\\ggg",
+                    "file": "ggg.jsonl",
+                    "why": "turn",
+                    "size": 70,
+                    "since": "2026-02-28T23:00:00.0000000Z"
+                  }
+                ],
+                "by": "overlay"
+              }
+            }
+          ]
+        },
+        {"files": []}
+      ]
+    }
+  ]
+}

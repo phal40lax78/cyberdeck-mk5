@@ -1,0 +1,110 @@
+name: build
+
+# The one Windows exe, built from this repo's own source on GitHub's runner:
+# what anyone can compare a release with, and what SignPath signs, as its
+# free certificate for open source signs only what a public repo's workflow
+# built. It runs in the public repo alone; test.yml and publish.yml are the
+# development repo's and are not copied there (tools/sync-public.ps1).
+#
+# A push builds. Run by hand with "sign" ticked, it also asks SignPath to
+# sign, waits for the approval there, and keeps the signed exes as the
+# artifact "signed". That needs the repo's variable SIGNPATH_ORGANIZATION_ID
+# and its secret SIGNPATH_API_TOKEN. No release takes the signed exe yet.
+# Deferred: DEFERRED.md "Signing chatq-overlay.exe"
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      sign:
+        description: Ask SignPath to sign the exe
+        type: boolean
+        default: false
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  windows:
+    if: github.repository == 'phal40lax78/cyberdeck-mk5'
+    runs-on: windows-latest
+    # up to an hour of it is the wait for a person to approve the signing
+    timeout-minutes: 180
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v7
+
+      # stage.ps1 runs cargo from the root, where rustup does not see
+      # native/rust-toolchain.toml
+      - name: The pinned Rust
+        run: |
+          $c = [regex]::Match((Get-Content native/rust-toolchain.toml -Raw), '(?m)^channel = "([^"]+)"').Groups[1].Value
+          if (-not $c) { throw 'no channel in native/rust-toolchain.toml' }
+          rustup toolchain install $c --profile minimal
+          if ($LASTEXITCODE) { throw "rustup failed (exit $LASTEXITCODE)" }
+          "RUSTUP_TOOLCHAIN=$c" >> $env:GITHUB_ENV
+
+      # pinned as test.yml pins it, for the licence notices
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-about@0.9.2
+
+      # the exe and its notices, as a release's are built, into
+      # bin/<version>/<target>/ under both its names, each asked its version
+      - name: Build
+        run: native/stage.ps1
+
+      - name: Version and hashes
+        id: built
+        run: |
+          $v = (Get-Content extension/package.json -Raw | ConvertFrom-Json).version
+          $dir = "bin/$v/x86_64-pc-windows-msvc"
+          Get-ChildItem $dir -File | ForEach-Object { "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant())  $($_.Name)" }
+          "version=$v" >> $env:GITHUB_OUTPUT
+          "dir=$dir" >> $env:GITHUB_OUTPUT
+
+      - uses: actions/upload-artifact@v7
+        id: unsigned
+        with:
+          name: unsigned
+          # chatqd.exe beside it is the same file: the installers make it
+          path: |
+            ${{ steps.built.outputs.dir }}/chatq-overlay.exe
+            ${{ steps.built.outputs.dir }}/THIRD-PARTY-NOTICES.html
+          if-no-files-found: error
+
+      # native/signpath.xml is what SignPath holds the exe to
+      - name: Sign
+        if: inputs.sign
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: cyberdeck-mk5
+          signing-policy-slug: release-signing
+          github-artifact-id: ${{ steps.unsigned.outputs.artifact-id }}
+          wait-for-completion: true
+          # a person approves each one
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: signed
+          parameters: |
+            version: ${{ toJSON(steps.built.outputs.version) }}
+
+      - name: The signature is valid
+        if: inputs.sign
+        run: |
+          $e = 'chatq-overlay.exe'
+          $s = Get-AuthenticodeSignature "signed/$e"
+          "${e}: $($s.Status), $($s.SignerCertificate.Subject)"
+          if ($s.Status -ne 'Valid' -or -not $s.TimeStamperCertificate) { throw "$e is not validly signed and timestamped" }
+
+      - uses: actions/upload-artifact@v7
+        if: inputs.sign
+        with:
+          name: signed
+          path: signed/
+          if-no-files-found: error

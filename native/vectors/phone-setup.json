@@ -1,0 +1,1399 @@
+{
+  "about": "The rules of the phone-setup window the native one ports (docs/phone-setup-slint-spec.md 5.3), a kind per rule: joinPaste (ConvertFrom-ChatqJoinPaste: key, device, fromUrl), deviceRow (Format-ChatqPhoneSetupDevice: text), sameDevice (Test-ChatqPhoneSetupSameDevice: same), deviceList (Get-ChatqPhoneSetupDeviceList: rows of id, name, model, type, and the indexes ticked), deviceTick (Get-ChatqPhoneSetupTicks: the indexes ticked after a click and the note or null), replyDirty (Test-ChatqPhoneSetupReplyChanged: dirty), replyLine (Get-ChatqPhoneSetupReplyLine: text and tone) and candidates (Get-ChatqPhoneSetupCandidates on a config.json with a pairing and a replies.json, at the clock: id, label, code as 123 456, and at in UTC). Everything in src/phone-setup.ps1; the answers hold no secret.",
+  "cases": [
+    {
+      "name": "a bare key",
+      "input": {"kind": "joinPaste", "text": "0123456789abcdef0123456789abcdef"},
+      "expect": {"key": "0123456789abcdef0123456789abcdef", "device": null, "fromUrl": false}
+    },
+    {
+      "name": "a bare key with spaces around it",
+      "input": {"kind": "joinPaste", "text": "  0123456789abcdef0123456789abcdef  "},
+      "expect": {"key": "0123456789abcdef0123456789abcdef", "device": null, "fromUrl": false}
+    },
+    {
+      "name": "nothing",
+      "input": {"kind": "joinPaste", "text": ""},
+      "expect": {"key": "", "device": null, "fromUrl": false}
+    },
+    {
+      "name": "a push URL with a device id",
+      "input": {
+        "kind": "joinPaste",
+        "text": "https://joinjoaomgcd.appspot.com/_ah/api/messaging/v1/sendPush?apikey=KEY123&deviceId=abc&title=x"
+      },
+      "expect": {"key": "KEY123", "device": "abc", "fromUrl": true}
+    },
+    {
+      "name": "a push URL with device ids",
+      "input": {
+        "kind": "joinPaste",
+        "text": "https://joinjoaomgcd.appspot.com/_ah/api/messaging/v1/sendPush?deviceIds=a%2Cb&apikey=KEY123"
+      },
+      "expect": {"key": "KEY123", "device": "a,b", "fromUrl": true}
+    },
+    {
+      "name": "a push URL with a device name",
+      "input": {
+        "kind": "joinPaste",
+        "text": "https://x.example/sendPush?deviceNames=My%20Phone&apikey=KEY123"
+      },
+      "expect": {"key": "KEY123", "device": "My Phone", "fromUrl": true}
+    },
+    {
+      "name": "a push URL with no device",
+      "input": {"kind": "joinPaste", "text": "https://x.example/sendPush?apikey=KEY123&text=hi"},
+      "expect": {"key": "KEY123", "device": null, "fromUrl": true}
+    },
+    {
+      "name": "a name and another model",
+      "input": {"kind": "deviceRow", "id": "aaaa1111", "name": "Pixel 8", "model": "Pixel 8 Pro"},
+      "expect": {"text": "Pixel 8  \u00b7  Pixel 8 Pro"}
+    },
+    {
+      "name": "a name that is the model",
+      "input": {"kind": "deviceRow", "id": "bbbb2222", "name": "Tablet", "model": "Tablet"},
+      "expect": {"text": "Tablet"}
+    },
+    {
+      "name": "no model",
+      "input": {"kind": "deviceRow", "id": "bbbb2222", "name": "Tablet", "model": ""},
+      "expect": {"text": "Tablet"}
+    },
+    {
+      "name": "no name",
+      "input": {"kind": "deviceRow", "id": "cccc3333", "name": "", "model": "Pixel"},
+      "expect": {"text": "cccc3333"}
+    },
+    {
+      "name": "a group",
+      "input": {"kind": "deviceRow", "id": "group.phone", "name": "all phones", "model": ""},
+      "expect": {"text": "all phones  (group.phone)"}
+    },
+    {
+      "name": "the saved id ticked",
+      "input": {
+        "kind": "sameDevice",
+        "device": "aaaa1111",
+        "picked": [{"id": "aaaa1111", "name": "Pixel 8"}]
+      },
+      "expect": {"same": true}
+    },
+    {
+      "name": "the saved name, ticked by its id",
+      "input": {"kind": "sameDevice", "device": "Pixel 8", "picked": [{"id": "aaaa1111", "name": "Pixel 8"}]},
+      "expect": {"same": true}
+    },
+    {
+      "name": "another device",
+      "input": {"kind": "sameDevice", "device": "aaaa1111", "picked": [{"id": "bbbb2222", "name": "Tablet"}]},
+      "expect": {"same": false}
+    },
+    {
+      "name": "one of two",
+      "input": {
+        "kind": "sameDevice",
+        "device": "aaaa1111, bbbb2222",
+        "picked": [{"id": "aaaa1111", "name": "Pixel 8"}]
+      },
+      "expect": {"same": false}
+    },
+    {
+      "name": "two of two, in another order",
+      "input": {
+        "kind": "sameDevice",
+        "device": "aaaa1111,bbbb2222",
+        "picked": [{"id": "bbbb2222", "name": "Tablet"}, {"id": "aaaa1111", "name": "Pixel 8"}]
+      },
+      "expect": {"same": true}
+    },
+    {
+      "name": "none ticked, none saved",
+      "input": {"kind": "sameDevice", "device": "", "picked": []},
+      "expect": {"same": true}
+    },
+    {
+      "name": "one ticked, none saved",
+      "input": {"kind": "sameDevice", "device": "", "picked": [{"id": "aaaa1111", "name": "Pixel 8"}]},
+      "expect": {"same": false}
+    },
+    {
+      "name": "no lookup, nothing saved",
+      "input": {"kind": "deviceList", "found": [], "saved": [], "savedNames": [], "want": "", "ticked": []},
+      "expect": {
+        "rows": [
+          {"id": "group.phone", "name": "all phones", "model": "", "type": "group"},
+          {"id": "group.android", "name": "all Android", "model": "", "type": "group"},
+          {"id": "group.all", "name": "every device", "model": "", "type": "group"}
+        ],
+        "ticks": []
+      }
+    },
+    {
+      "name": "no lookup, a saved device with its name",
+      "input": {
+        "kind": "deviceList",
+        "found": [],
+        "saved": ["aaaa1111"],
+        "savedNames": ["Pixel 8"],
+        "want": "aaaa1111",
+        "ticked": []
+      },
+      "expect": {
+        "rows": [
+          {"id": "aaaa1111", "name": "Pixel 8", "model": "", "type": ""},
+          {"id": "group.phone", "name": "all phones", "model": "", "type": "group"},
+          {"id": "group.android", "name": "all Android", "model": "", "type": "group"},
+          {"id": "group.all", "name": "every device", "model": "", "type": "group"}
+        ],
+        "ticks": [0]
+      }
+    },
+    {
+      "name": "no lookup, two saved with names",
+      "input": {
+        "kind": "deviceList",
+        "found": [],
+        "saved": ["aaaa1111", "bbbb2222"],
+        "savedNames": ["Pixel 8", "Tablet"],
+        "want": "aaaa1111,bbbb2222",
+        "ticked": []
+      },
+      "expect": {
+        "rows": [
+          {"id": "aaaa1111", "name": "Pixel 8", "model": "", "type": ""},
+          {"id": "bbbb2222", "name": "Tablet", "model": "", "type": ""},
+          {"id": "group.phone", "name": "all phones", "model": "", "type": "group"},
+          {"id": "group.android", "name": "all Android", "model": "", "type": "group"},
+          {"id": "group.all", "name": "every device", "model": "", "type": "group"}
+        ],
+        "ticks": [0, 1]
+      }
+    },
+    {
+      "name": "no lookup, two saved and one name",
+      "input": {
+        "kind": "deviceList",
+        "found": [],
+        "saved": ["aaaa1111", "bbbb2222"],
+        "savedNames": ["Pixel 8"],
+        "want": "aaaa1111,bbbb2222",
+        "ticked": []
+      },
+      "expect": {
+        "rows": [
+          {"id": "aaaa1111", "name": "", "model": "", "type": ""},
+          {"id": "bbbb2222", "name": "", "model": "", "type": ""},
+          {"id": "group.phone", "name": "all phones", "model": "", "type": "group"},
+          {"id": "group.android", "name": "all Android", "model": "", "type": "group"},
+          {"id": "group.all", "name": "every device", "model": "", "type": "group"}
+        ],
+        "ticks": [0, 1]
+      }
+    },
+    {
+      "name": "no lookup, a saved group",
+      "input": {
+        "kind": "deviceList",
+        "found": [],
+        "saved": ["group.android"],
+        "savedNames": [],
+        "want": "group.android",
+        "ticked": []
+      },
+      "expect": {
+        "rows": [
+          {"id": "group.phone", "name": "all phones", "model": "", "type": "group"},
+          {"id": "group.android", "name": "all Android", "model": "", "type": "group"},
+          {"id": "group.all", "name": "every device", "model": "", "type": "group"}
+        ],
+        "ticks": [1]
+      }
+    },
+    {
+      "name": "a lookup of one device: it is ticked",
+      "input": {
+        "kind": "deviceList",
+        "found": [{"id": "aaaa1111", "name": "Pixel 8", "model": "Pixel 8 Pro", "type": "phone"}],
+        "saved": [],
+        "savedNames": [],
+        "want": "",
+        "ticked": []
+      },
+      "expect": {
+        "rows": [
+          {"id": "aaaa1111", "name": "Pixel 8", "model": "Pixel 8 Pro", "type": "phone"},
+          {"id": "group.phone", "name": "all phones", "model": "", "type": "group"},
+          {"id": "group.android", "name": "all Android", "model": "", "type": "group"},
+          {"id": "group.all", "name": "every device", "model": "", "type": "group"}
+        ],
+        "ticks": [0]
+      }
+    },
+    {
+      "name": "a lookup of two devices: none ticked",
+      "input": {
+        "kind": "deviceList",
+        "found": [
+          {"id": "aaaa1111", "name": "Pixel 8", "model": "Pixel 8 Pro", "type": "phone"},
+          {"id": "bbbb2222", "name": "Tablet", "model": "Tablet", "type": "tablet"}
+        ],
+        "saved": [],
+        "savedNames": [],
+        "want": "",
+        "ticked": []
+      },
+      "expect": {
+        "rows": [
+          {"id": "aaaa1111", "name": "Pixel 8", "model": "Pixel 8 Pro", "type": "phone"},
+          {"id": "bbbb2222", "name": "Tablet", "model": "Tablet", "type": "tablet"},
+          {"id": "group.phone", "name": "all phones", "model": "", "type": "group"},
+          {"id": "group.android", "name": "all Android", "model": "", "type": "group"},
+          {"id": "group.all", "name": "every device", "model": "", "type": "group"}
+        ],
+        "ticks": []
+      }
+    },
+    {
+      "name": "a lookup of two, one wanted by id",
+      "input": {
+        "kind": "deviceList",
+        "found": [
+          {"id": "aaaa1111", "name": "Pixel 8", "model": "Pixel 8 Pro", "type": "phone"},
+          {"id": "bbbb2222", "name": "Tablet", "model": "Tablet", "type": "tablet"}
+        ],
+        "saved": ["bbbb2222"],
+        "savedNames": ["Tablet"],
+        "want": "bbbb2222",
+        "ticked": []
+      },
+      "expect": {
+        "rows": [
+          {"id": "aaaa1111", "name": "Pixel 8", "model": "Pixel 8 Pro", "type": "phone"},
+          {"id": "bbbb2222", "name": "Tablet", "model": "Tablet", "type": "tablet"},
+          {"id": "group.phone", "name": "all phones", "model": "", "type": "group"},
+          {"id": "group.android", "name": "all Android", "model": "", "type": "group"},
+          {"id": "group.all", "name": "every device", "model": "", "type": "group"}
+        ],
+        "ticks": [1]
+      }
+    },
+    {
+      "name": "a lookup of two, one wanted by name",
+      "input": {
+        "kind": "deviceList",
+        "found": [
+          {"id": "aaaa1111", "name": "Pixel 8", "model": "Pixel 8 Pro", "type": "phone"},
+          {"id": "bbbb2222", "name": "Tablet", "model": "Tablet", "type": "tablet"}
+        ],
+        "saved": ["Tablet"],
+        "savedNames": [],
+        "want": "Tablet",
+        "ticked": []
+      },
+      "expect": {
+        "rows": [
+          {"id": "aaaa1111", "name": "Pixel 8", "model": "Pixel 8 Pro", "type": "phone"},
+          {"id": "bbbb2222", "name": "Tablet", "model": "Tablet", "type": "tablet"},
+          {"id": "group.phone", "name": "all phones", "model": "", "type": "group"},
+          {"id": "group.android", "name": "all Android", "model": "", "type": "group"},
+          {"id": "group.all", "name": "every device", "model": "", "type": "group"}
+        ],
+        "ticks": [1]
+      }
+    },
+    {
+      "name": "a lookup, what was ticked stays",
+      "input": {
+        "kind": "deviceList",
+        "found": [
+          {"id": "aaaa1111", "name": "Pixel 8", "model": "Pixel 8 Pro", "type": "phone"},
+          {"id": "bbbb2222", "name": "Tablet", "model": "Tablet", "type": "tablet"}
+        ],
+        "saved": [],
+        "savedNames": [],
+        "want": "",
+        "ticked": ["aaaa1111", "bbbb2222"]
+      },
+      "expect": {
+        "rows": [
+          {"id": "aaaa1111", "name": "Pixel 8", "model": "Pixel 8 Pro", "type": "phone"},
+          {"id": "bbbb2222", "name": "Tablet", "model": "Tablet", "type": "tablet"},
+          {"id": "group.phone", "name": "all phones", "model": "", "type": "group"},
+          {"id": "group.android", "name": "all Android", "model": "", "type": "group"},
+          {"id": "group.all", "name": "every device", "model": "", "type": "group"}
+        ],
+        "ticks": [0, 1]
+      }
+    },
+    {
+      "name": "a lookup, the saved one is not in it",
+      "input": {
+        "kind": "deviceList",
+        "found": [
+          {"id": "aaaa1111", "name": "Pixel 8", "model": "Pixel 8 Pro", "type": "phone"},
+          {"id": "bbbb2222", "name": "Tablet", "model": "Tablet", "type": "tablet"}
+        ],
+        "saved": ["zzzz9999"],
+        "savedNames": ["Gone"],
+        "want": "zzzz9999",
+        "ticked": []
+      },
+      "expect": {
+        "rows": [
+          {"id": "zzzz9999", "name": "Gone", "model": "", "type": ""},
+          {"id": "aaaa1111", "name": "Pixel 8", "model": "Pixel 8 Pro", "type": "phone"},
+          {"id": "bbbb2222", "name": "Tablet", "model": "Tablet", "type": "tablet"},
+          {"id": "group.phone", "name": "all phones", "model": "", "type": "group"},
+          {"id": "group.android", "name": "all Android", "model": "", "type": "group"},
+          {"id": "group.all", "name": "every device", "model": "", "type": "group"}
+        ],
+        "ticks": [0]
+      }
+    },
+    {
+      "name": "a lookup of a nameless device and a named one",
+      "input": {
+        "kind": "deviceList",
+        "found": [
+          {"id": "cccc3333", "name": "", "model": "", "type": ""},
+          {"id": "aaaa1111", "name": "Pixel 8", "model": "Pixel 8 Pro", "type": "phone"}
+        ],
+        "saved": [],
+        "savedNames": [],
+        "want": "",
+        "ticked": []
+      },
+      "expect": {
+        "rows": [
+          {"id": "cccc3333", "name": "", "model": "", "type": ""},
+          {"id": "aaaa1111", "name": "Pixel 8", "model": "Pixel 8 Pro", "type": "phone"},
+          {"id": "group.phone", "name": "all phones", "model": "", "type": "group"},
+          {"id": "group.android", "name": "all Android", "model": "", "type": "group"},
+          {"id": "group.all", "name": "every device", "model": "", "type": "group"}
+        ],
+        "ticks": [1]
+      }
+    },
+    {
+      "name": "a lookup of one nameless device",
+      "input": {
+        "kind": "deviceList",
+        "found": [{"id": "cccc3333", "name": "", "model": "", "type": ""}],
+        "saved": [],
+        "savedNames": [],
+        "want": "",
+        "ticked": []
+      },
+      "expect": {
+        "rows": [
+          {"id": "cccc3333", "name": "", "model": "", "type": ""},
+          {"id": "group.phone", "name": "all phones", "model": "", "type": "group"},
+          {"id": "group.android", "name": "all Android", "model": "", "type": "group"},
+          {"id": "group.all", "name": "every device", "model": "", "type": "group"}
+        ],
+        "ticks": []
+      }
+    },
+    {
+      "name": "a lookup with a name that has a comma",
+      "input": {
+        "kind": "deviceList",
+        "found": [{"id": "dddd4444", "name": "Phone, old", "model": "x", "type": "phone"}],
+        "saved": [],
+        "savedNames": [],
+        "want": "",
+        "ticked": []
+      },
+      "expect": {
+        "rows": [
+          {"id": "dddd4444", "name": "Phone, old", "model": "x", "type": "phone"},
+          {"id": "group.phone", "name": "all phones", "model": "", "type": "group"},
+          {"id": "group.android", "name": "all Android", "model": "", "type": "group"},
+          {"id": "group.all", "name": "every device", "model": "", "type": "group"}
+        ],
+        "ticks": [0]
+      }
+    },
+    {
+      "name": "a want that matches nothing leaves no tick",
+      "input": {
+        "kind": "deviceList",
+        "found": [{"id": "aaaa1111", "name": "Pixel 8", "model": "Pixel 8 Pro", "type": "phone"}],
+        "saved": [],
+        "savedNames": [],
+        "want": "nope",
+        "ticked": []
+      },
+      "expect": {
+        "rows": [
+          {"id": "nope", "name": "", "model": "", "type": ""},
+          {"id": "aaaa1111", "name": "Pixel 8", "model": "Pixel 8 Pro", "type": "phone"},
+          {"id": "group.phone", "name": "all phones", "model": "", "type": "group"},
+          {"id": "group.android", "name": "all Android", "model": "", "type": "group"},
+          {"id": "group.all", "name": "every device", "model": "", "type": "group"}
+        ],
+        "ticks": [0]
+      }
+    },
+    {
+      "name": "tick the first",
+      "input": {
+        "kind": "deviceTick",
+        "rows": [
+          "aaaa1111",
+          "bbbb2222",
+          "cccc3333",
+          "dddd4444",
+          "eeee5555",
+          "ffff6666",
+          "group.phone",
+          "group.android",
+          "group.all"
+        ],
+        "ticked": [],
+        "clicked": 0,
+        "on": true
+      },
+      "expect": {"ticks": [0], "note": null}
+    },
+    {
+      "name": "tick a second",
+      "input": {
+        "kind": "deviceTick",
+        "rows": [
+          "aaaa1111",
+          "bbbb2222",
+          "cccc3333",
+          "dddd4444",
+          "eeee5555",
+          "ffff6666",
+          "group.phone",
+          "group.android",
+          "group.all"
+        ],
+        "ticked": [0],
+        "clicked": 1,
+        "on": true
+      },
+      "expect": {"ticks": [0, 1], "note": null}
+    },
+    {
+      "name": "untick one of two",
+      "input": {
+        "kind": "deviceTick",
+        "rows": [
+          "aaaa1111",
+          "bbbb2222",
+          "cccc3333",
+          "dddd4444",
+          "eeee5555",
+          "ffff6666",
+          "group.phone",
+          "group.android",
+          "group.all"
+        ],
+        "ticked": [0, 1],
+        "clicked": 1,
+        "on": false
+      },
+      "expect": {"ticks": [0], "note": null}
+    },
+    {
+      "name": "a fifth is taken",
+      "input": {
+        "kind": "deviceTick",
+        "rows": [
+          "aaaa1111",
+          "bbbb2222",
+          "cccc3333",
+          "dddd4444",
+          "eeee5555",
+          "ffff6666",
+          "group.phone",
+          "group.android",
+          "group.all"
+        ],
+        "ticked": [0, 1, 2, 3],
+        "clicked": 4,
+        "on": true
+      },
+      "expect": {"ticks": [0, 1, 2, 3, 4], "note": null}
+    },
+    {
+      "name": "a sixth is refused with a note",
+      "input": {
+        "kind": "deviceTick",
+        "rows": [
+          "aaaa1111",
+          "bbbb2222",
+          "cccc3333",
+          "dddd4444",
+          "eeee5555",
+          "ffff6666",
+          "group.phone",
+          "group.android",
+          "group.all"
+        ],
+        "ticked": [0, 1, 2, 3, 4],
+        "clicked": 5,
+        "on": true
+      },
+      "expect": {"ticks": [0, 1, 2, 3, 4], "note": "Up to 5 devices, or one group - untick one first."}
+    },
+    {
+      "name": "a group clears the devices",
+      "input": {
+        "kind": "deviceTick",
+        "rows": [
+          "aaaa1111",
+          "bbbb2222",
+          "cccc3333",
+          "dddd4444",
+          "eeee5555",
+          "ffff6666",
+          "group.phone",
+          "group.android",
+          "group.all"
+        ],
+        "ticked": [0, 1],
+        "clicked": 6,
+        "on": true
+      },
+      "expect": {"ticks": [6], "note": null}
+    },
+    {
+      "name": "a group clears another group",
+      "input": {
+        "kind": "deviceTick",
+        "rows": [
+          "aaaa1111",
+          "bbbb2222",
+          "cccc3333",
+          "dddd4444",
+          "eeee5555",
+          "ffff6666",
+          "group.phone",
+          "group.android",
+          "group.all"
+        ],
+        "ticked": [6],
+        "clicked": 7,
+        "on": true
+      },
+      "expect": {"ticks": [7], "note": null}
+    },
+    {
+      "name": "a device clears the group",
+      "input": {
+        "kind": "deviceTick",
+        "rows": [
+          "aaaa1111",
+          "bbbb2222",
+          "cccc3333",
+          "dddd4444",
+          "eeee5555",
+          "ffff6666",
+          "group.phone",
+          "group.android",
+          "group.all"
+        ],
+        "ticked": [6],
+        "clicked": 0,
+        "on": true
+      },
+      "expect": {"ticks": [0], "note": null}
+    },
+    {
+      "name": "a group with five devices ticked clears them, no note",
+      "input": {
+        "kind": "deviceTick",
+        "rows": [
+          "aaaa1111",
+          "bbbb2222",
+          "cccc3333",
+          "dddd4444",
+          "eeee5555",
+          "ffff6666",
+          "group.phone",
+          "group.android",
+          "group.all"
+        ],
+        "ticked": [0, 1, 2, 3, 4],
+        "clicked": 8,
+        "on": true
+      },
+      "expect": {"ticks": [8], "note": null}
+    },
+    {
+      "name": "untick the group",
+      "input": {
+        "kind": "deviceTick",
+        "rows": [
+          "aaaa1111",
+          "bbbb2222",
+          "cccc3333",
+          "dddd4444",
+          "eeee5555",
+          "ffff6666",
+          "group.phone",
+          "group.android",
+          "group.all"
+        ],
+        "ticked": [6],
+        "clicked": 6,
+        "on": false
+      },
+      "expect": {"ticks": [], "note": null}
+    },
+    {
+      "name": "ticked False, on False, fresh False, link False",
+      "input": {"kind": "replyDirty", "ticked": false, "on": false, "fresh": false, "link": false},
+      "expect": {"dirty": false}
+    },
+    {
+      "name": "ticked False, on False, fresh False, link True",
+      "input": {"kind": "replyDirty", "ticked": false, "on": false, "fresh": false, "link": true},
+      "expect": {"dirty": false}
+    },
+    {
+      "name": "ticked True, on False, fresh False, link False",
+      "input": {"kind": "replyDirty", "ticked": true, "on": false, "fresh": false, "link": false},
+      "expect": {"dirty": true}
+    },
+    {
+      "name": "ticked True, on False, fresh False, link True",
+      "input": {"kind": "replyDirty", "ticked": true, "on": false, "fresh": false, "link": true},
+      "expect": {"dirty": true}
+    },
+    {
+      "name": "ticked False, on True, fresh False, link False",
+      "input": {"kind": "replyDirty", "ticked": false, "on": true, "fresh": false, "link": false},
+      "expect": {"dirty": true}
+    },
+    {
+      "name": "ticked False, on True, fresh False, link True",
+      "input": {"kind": "replyDirty", "ticked": false, "on": true, "fresh": false, "link": true},
+      "expect": {"dirty": true}
+    },
+    {
+      "name": "ticked True, on True, fresh False, link False",
+      "input": {"kind": "replyDirty", "ticked": true, "on": true, "fresh": false, "link": false},
+      "expect": {"dirty": false}
+    },
+    {
+      "name": "ticked True, on True, fresh False, link True",
+      "input": {"kind": "replyDirty", "ticked": true, "on": true, "fresh": false, "link": true},
+      "expect": {"dirty": false}
+    },
+    {
+      "name": "ticked False, on False, fresh True, link False",
+      "input": {"kind": "replyDirty", "ticked": false, "on": false, "fresh": true, "link": false},
+      "expect": {"dirty": true}
+    },
+    {
+      "name": "ticked False, on False, fresh True, link True",
+      "input": {"kind": "replyDirty", "ticked": false, "on": false, "fresh": true, "link": true},
+      "expect": {"dirty": true}
+    },
+    {
+      "name": "ticked True, on False, fresh True, link False",
+      "input": {"kind": "replyDirty", "ticked": true, "on": false, "fresh": true, "link": false},
+      "expect": {"dirty": false}
+    },
+    {
+      "name": "ticked True, on False, fresh True, link True",
+      "input": {"kind": "replyDirty", "ticked": true, "on": false, "fresh": true, "link": true},
+      "expect": {"dirty": true}
+    },
+    {
+      "name": "ticked False, on True, fresh True, link False",
+      "input": {"kind": "replyDirty", "ticked": false, "on": true, "fresh": true, "link": false},
+      "expect": {"dirty": true}
+    },
+    {
+      "name": "ticked False, on True, fresh True, link True",
+      "input": {"kind": "replyDirty", "ticked": false, "on": true, "fresh": true, "link": true},
+      "expect": {"dirty": true}
+    },
+    {
+      "name": "ticked True, on True, fresh True, link False",
+      "input": {"kind": "replyDirty", "ticked": true, "on": true, "fresh": true, "link": false},
+      "expect": {"dirty": false}
+    },
+    {
+      "name": "ticked True, on True, fresh True, link True",
+      "input": {"kind": "replyDirty", "ticked": true, "on": true, "fresh": true, "link": true},
+      "expect": {"dirty": true}
+    },
+    {
+      "name": "ticked False, on False, paired False, waiting False, link False",
+      "input": {
+        "kind": "replyLine",
+        "ticked": false,
+        "on": false,
+        "fresh": false,
+        "paired": false,
+        "waiting": false,
+        "link": false,
+        "status": "not paired"
+      },
+      "expect": {"text": "off", "tone": "dim"}
+    },
+    {
+      "name": "ticked False, on False, paired False, waiting False, link True",
+      "input": {
+        "kind": "replyLine",
+        "ticked": false,
+        "on": false,
+        "fresh": false,
+        "paired": false,
+        "waiting": false,
+        "link": true,
+        "status": "not paired"
+      },
+      "expect": {"text": "off", "tone": "dim"}
+    },
+    {
+      "name": "ticked False, on False, paired False, waiting True, link False",
+      "input": {
+        "kind": "replyLine",
+        "ticked": false,
+        "on": false,
+        "fresh": false,
+        "paired": false,
+        "waiting": true,
+        "link": false,
+        "status": "not paired"
+      },
+      "expect": {"text": "off", "tone": "dim"}
+    },
+    {
+      "name": "ticked False, on False, paired False, waiting True, link True",
+      "input": {
+        "kind": "replyLine",
+        "ticked": false,
+        "on": false,
+        "fresh": false,
+        "paired": false,
+        "waiting": true,
+        "link": true,
+        "status": "not paired"
+      },
+      "expect": {"text": "off", "tone": "dim"}
+    },
+    {
+      "name": "ticked False, on False, paired True, waiting False, link False",
+      "input": {
+        "kind": "replyLine",
+        "ticked": false,
+        "on": false,
+        "fresh": false,
+        "paired": true,
+        "waiting": false,
+        "link": false,
+        "status": "paired - Pixel - listening until 02:10"
+      },
+      "expect": {"text": "off", "tone": "dim"}
+    },
+    {
+      "name": "ticked False, on False, paired True, waiting False, link True",
+      "input": {
+        "kind": "replyLine",
+        "ticked": false,
+        "on": false,
+        "fresh": false,
+        "paired": true,
+        "waiting": false,
+        "link": true,
+        "status": "paired - Pixel - listening until 02:10"
+      },
+      "expect": {"text": "off", "tone": "dim"}
+    },
+    {
+      "name": "ticked False, on False, paired True, waiting True, link False",
+      "input": {
+        "kind": "replyLine",
+        "ticked": false,
+        "on": false,
+        "fresh": false,
+        "paired": true,
+        "waiting": true,
+        "link": false,
+        "status": "paired - Pixel - listening until 02:10"
+      },
+      "expect": {"text": "off", "tone": "dim"}
+    },
+    {
+      "name": "ticked False, on False, paired True, waiting True, link True",
+      "input": {
+        "kind": "replyLine",
+        "ticked": false,
+        "on": false,
+        "fresh": false,
+        "paired": true,
+        "waiting": true,
+        "link": true,
+        "status": "paired - Pixel - listening until 02:10"
+      },
+      "expect": {"text": "off", "tone": "dim"}
+    },
+    {
+      "name": "ticked False, on True, paired False, waiting False, link False",
+      "input": {
+        "kind": "replyLine",
+        "ticked": false,
+        "on": true,
+        "fresh": false,
+        "paired": false,
+        "waiting": false,
+        "link": false,
+        "status": "not paired"
+      },
+      "expect": {"text": "off once saved", "tone": "dim"}
+    },
+    {
+      "name": "ticked False, on True, paired False, waiting False, link True",
+      "input": {
+        "kind": "replyLine",
+        "ticked": false,
+        "on": true,
+        "fresh": false,
+        "paired": false,
+        "waiting": false,
+        "link": true,
+        "status": "not paired"
+      },
+      "expect": {"text": "off once saved", "tone": "dim"}
+    },
+    {
+      "name": "ticked False, on True, paired False, waiting True, link False",
+      "input": {
+        "kind": "replyLine",
+        "ticked": false,
+        "on": true,
+        "fresh": false,
+        "paired": false,
+        "waiting": true,
+        "link": false,
+        "status": "not paired"
+      },
+      "expect": {"text": "off once saved", "tone": "dim"}
+    },
+    {
+      "name": "ticked False, on True, paired False, waiting True, link True",
+      "input": {
+        "kind": "replyLine",
+        "ticked": false,
+        "on": true,
+        "fresh": false,
+        "paired": false,
+        "waiting": true,
+        "link": true,
+        "status": "not paired"
+      },
+      "expect": {"text": "off once saved", "tone": "dim"}
+    },
+    {
+      "name": "ticked False, on True, paired True, waiting False, link False",
+      "input": {
+        "kind": "replyLine",
+        "ticked": false,
+        "on": true,
+        "fresh": false,
+        "paired": true,
+        "waiting": false,
+        "link": false,
+        "status": "paired - Pixel - listening until 02:10"
+      },
+      "expect": {"text": "off once saved", "tone": "dim"}
+    },
+    {
+      "name": "ticked False, on True, paired True, waiting False, link True",
+      "input": {
+        "kind": "replyLine",
+        "ticked": false,
+        "on": true,
+        "fresh": false,
+        "paired": true,
+        "waiting": false,
+        "link": true,
+        "status": "paired - Pixel - listening until 02:10"
+      },
+      "expect": {"text": "off once saved", "tone": "dim"}
+    },
+    {
+      "name": "ticked False, on True, paired True, waiting True, link False",
+      "input": {
+        "kind": "replyLine",
+        "ticked": false,
+        "on": true,
+        "fresh": false,
+        "paired": true,
+        "waiting": true,
+        "link": false,
+        "status": "paired - Pixel - listening until 02:10"
+      },
+      "expect": {"text": "off once saved", "tone": "dim"}
+    },
+    {
+      "name": "ticked False, on True, paired True, waiting True, link True",
+      "input": {
+        "kind": "replyLine",
+        "ticked": false,
+        "on": true,
+        "fresh": false,
+        "paired": true,
+        "waiting": true,
+        "link": true,
+        "status": "paired - Pixel - listening until 02:10"
+      },
+      "expect": {"text": "off once saved", "tone": "dim"}
+    },
+    {
+      "name": "ticked True, on False, paired False, waiting False, link False",
+      "input": {
+        "kind": "replyLine",
+        "ticked": true,
+        "on": false,
+        "fresh": false,
+        "paired": false,
+        "waiting": false,
+        "link": false,
+        "status": "not paired"
+      },
+      "expect": {"text": "not paired - Save pairs it once Join is set", "tone": "dim"}
+    },
+    {
+      "name": "ticked True, on False, paired False, waiting False, link True",
+      "input": {
+        "kind": "replyLine",
+        "ticked": true,
+        "on": false,
+        "fresh": false,
+        "paired": false,
+        "waiting": false,
+        "link": true,
+        "status": "not paired"
+      },
+      "expect": {"text": "not paired - taps on alerts open nothing; Save pairs it", "tone": "warn"}
+    },
+    {
+      "name": "ticked True, on False, paired False, waiting True, link False",
+      "input": {
+        "kind": "replyLine",
+        "ticked": true,
+        "on": false,
+        "fresh": false,
+        "paired": false,
+        "waiting": true,
+        "link": false,
+        "status": "not paired"
+      },
+      "expect": {"text": "not paired - Save pairs it once Join is set", "tone": "dim"}
+    },
+    {
+      "name": "ticked True, on False, paired False, waiting True, link True",
+      "input": {
+        "kind": "replyLine",
+        "ticked": true,
+        "on": false,
+        "fresh": false,
+        "paired": false,
+        "waiting": true,
+        "link": true,
+        "status": "not paired"
+      },
+      "expect": {"text": "not paired - taps on alerts open nothing; Save pairs it", "tone": "dim"}
+    },
+    {
+      "name": "ticked True, on False, paired True, waiting False, link False",
+      "input": {
+        "kind": "replyLine",
+        "ticked": true,
+        "on": false,
+        "fresh": false,
+        "paired": true,
+        "waiting": false,
+        "link": false,
+        "status": "paired - Pixel - listening until 02:10"
+      },
+      "expect": {"text": "on once saved", "tone": "dim"}
+    },
+    {
+      "name": "ticked True, on False, paired True, waiting False, link True",
+      "input": {
+        "kind": "replyLine",
+        "ticked": true,
+        "on": false,
+        "fresh": false,
+        "paired": true,
+        "waiting": false,
+        "link": true,
+        "status": "paired - Pixel - listening until 02:10"
+      },
+      "expect": {"text": "on once saved", "tone": "dim"}
+    },
+    {
+      "name": "ticked True, on False, paired True, waiting True, link False",
+      "input": {
+        "kind": "replyLine",
+        "ticked": true,
+        "on": false,
+        "fresh": false,
+        "paired": true,
+        "waiting": true,
+        "link": false,
+        "status": "paired - Pixel - listening until 02:10"
+      },
+      "expect": {"text": "on once saved", "tone": "dim"}
+    },
+    {
+      "name": "ticked True, on False, paired True, waiting True, link True",
+      "input": {
+        "kind": "replyLine",
+        "ticked": true,
+        "on": false,
+        "fresh": false,
+        "paired": true,
+        "waiting": true,
+        "link": true,
+        "status": "paired - Pixel - listening until 02:10"
+      },
+      "expect": {"text": "on once saved", "tone": "dim"}
+    },
+    {
+      "name": "ticked True, on True, paired False, waiting False, link False",
+      "input": {
+        "kind": "replyLine",
+        "ticked": true,
+        "on": true,
+        "fresh": false,
+        "paired": false,
+        "waiting": false,
+        "link": false,
+        "status": "not paired"
+      },
+      "expect": {"text": "not paired", "tone": "warn"}
+    },
+    {
+      "name": "ticked True, on True, paired False, waiting False, link True",
+      "input": {
+        "kind": "replyLine",
+        "ticked": true,
+        "on": true,
+        "fresh": false,
+        "paired": false,
+        "waiting": false,
+        "link": true,
+        "status": "not paired"
+      },
+      "expect": {"text": "not paired - taps on alerts open nothing", "tone": "warn"}
+    },
+    {
+      "name": "ticked True, on True, paired False, waiting True, link False",
+      "input": {
+        "kind": "replyLine",
+        "ticked": true,
+        "on": true,
+        "fresh": false,
+        "paired": false,
+        "waiting": true,
+        "link": false,
+        "status": "not paired"
+      },
+      "expect": {"text": "not paired", "tone": "warn"}
+    },
+    {
+      "name": "ticked True, on True, paired False, waiting True, link True",
+      "input": {
+        "kind": "replyLine",
+        "ticked": true,
+        "on": true,
+        "fresh": false,
+        "paired": false,
+        "waiting": true,
+        "link": true,
+        "status": "not paired"
+      },
+      "expect": {"text": "not paired - taps on alerts open nothing", "tone": "warn"}
+    },
+    {
+      "name": "ticked True, on True, paired True, waiting False, link False",
+      "input": {
+        "kind": "replyLine",
+        "ticked": true,
+        "on": true,
+        "fresh": false,
+        "paired": true,
+        "waiting": false,
+        "link": false,
+        "status": "paired - Pixel - listening until 02:10"
+      },
+      "expect": {"text": "paired - Pixel - listening until 02:10", "tone": "ok"}
+    },
+    {
+      "name": "ticked True, on True, paired True, waiting False, link True",
+      "input": {
+        "kind": "replyLine",
+        "ticked": true,
+        "on": true,
+        "fresh": false,
+        "paired": true,
+        "waiting": false,
+        "link": true,
+        "status": "paired - Pixel - listening until 02:10"
+      },
+      "expect": {"text": "paired - Pixel - listening until 02:10", "tone": "ok"}
+    },
+    {
+      "name": "ticked True, on True, paired True, waiting True, link False",
+      "input": {
+        "kind": "replyLine",
+        "ticked": true,
+        "on": true,
+        "fresh": false,
+        "paired": true,
+        "waiting": true,
+        "link": false,
+        "status": "paired - Pixel - listening until 02:10"
+      },
+      "expect": {"text": "paired - Pixel - listening until 02:10", "tone": "ok"}
+    },
+    {
+      "name": "ticked True, on True, paired True, waiting True, link True",
+      "input": {
+        "kind": "replyLine",
+        "ticked": true,
+        "on": true,
+        "fresh": false,
+        "paired": true,
+        "waiting": true,
+        "link": true,
+        "status": "paired - Pixel - listening until 02:10"
+      },
+      "expect": {"text": "paired - Pixel - listening until 02:10", "tone": "ok"}
+    },
+    {
+      "name": "on and ticked, waiting for the phone",
+      "input": {
+        "kind": "replyLine",
+        "ticked": true,
+        "on": true,
+        "fresh": false,
+        "paired": false,
+        "waiting": true,
+        "link": true,
+        "status": "waiting for the phone"
+      },
+      "expect": {"text": "waiting for the phone", "tone": "warn"}
+    },
+    {
+      "name": "on and ticked, no status text",
+      "input": {
+        "kind": "replyLine",
+        "ticked": true,
+        "on": true,
+        "fresh": false,
+        "paired": false,
+        "waiting": false,
+        "link": false,
+        "status": ""
+      },
+      "expect": {"text": "on", "tone": "warn"}
+    },
+    {
+      "name": "first setup, ticked, a way to the phone",
+      "input": {
+        "kind": "replyLine",
+        "ticked": true,
+        "on": false,
+        "fresh": true,
+        "paired": false,
+        "waiting": false,
+        "link": true,
+        "status": ""
+      },
+      "expect": {"text": "not paired - taps on alerts open nothing; Save pairs it", "tone": "warn"}
+    },
+    {
+      "name": "no pairing",
+      "input": {"kind": "candidates", "pairing": null, "candidates": []},
+      "expect": {"candidates": []}
+    },
+    {
+      "name": "a pairing and no answer",
+      "input": {
+        "kind": "candidates",
+        "pairing": {"id": "pairidabcd", "expires": "2026-10-15T09:10:00.0000000Z"},
+        "candidates": []
+      },
+      "expect": {"candidates": []}
+    },
+    {
+      "name": "one answer, the code as six digits",
+      "input": {
+        "kind": "candidates",
+        "pairing": {"id": "pairidabcd", "expires": "2026-10-15T09:10:00.0000000Z"},
+        "candidates": [
+          {
+            "pid": "pairidabcd",
+            "id": "one1",
+            "label": "Pixel 8",
+            "code": "123456",
+            "at": "2026-10-15T08:58:00.0000000Z"
+          }
+        ]
+      },
+      "expect": {
+        "candidates": [
+          {
+            "id": "one1",
+            "label": "Pixel 8",
+            "code": "123 456",
+            "at": "2026-10-15T08:58:00.0000000Z"
+          }
+        ]
+      }
+    },
+    {
+      "name": "one answer, the code as shown",
+      "input": {
+        "kind": "candidates",
+        "pairing": {"id": "pairidabcd", "expires": "2026-10-15T09:10:00.0000000Z"},
+        "candidates": [
+          {
+            "pid": "pairidabcd",
+            "id": "one1",
+            "label": "Pixel 8",
+            "code": "123 456",
+            "at": "2026-10-15T08:58:00.0000000Z"
+          }
+        ]
+      },
+      "expect": {
+        "candidates": [
+          {
+            "id": "one1",
+            "label": "Pixel 8",
+            "code": "123 456",
+            "at": "2026-10-15T08:58:00.0000000Z"
+          }
+        ]
+      }
+    },
+    {
+      "name": "two answers, oldest first",
+      "input": {
+        "kind": "candidates",
+        "pairing": {"id": "pairidabcd", "expires": "2026-10-15T09:10:00.0000000Z"},
+        "candidates": [
+          {
+            "pid": "pairidabcd",
+            "id": "one1",
+            "label": "Pixel 8",
+            "code": "123456",
+            "at": "2026-10-15T08:58:00.0000000Z"
+          },
+          {
+            "pid": "pairidabcd",
+            "id": "two2",
+            "label": "Tablet",
+            "code": "654321",
+            "at": "2026-10-15T08:59:30.0000000Z"
+          }
+        ]
+      },
+      "expect": {
+        "candidates": [
+          {
+            "id": "one1",
+            "label": "Pixel 8",
+            "code": "123 456",
+            "at": "2026-10-15T08:58:00.0000000Z"
+          },
+          {"id": "two2", "label": "Tablet", "code": "654 321", "at": "2026-10-15T08:59:30.0000000Z"}
+        ]
+      }
+    },
+    {
+      "name": "an answer with no label",
+      "input": {
+        "kind": "candidates",
+        "pairing": {"id": "pairidabcd", "expires": "2026-10-15T09:10:00.0000000Z"},
+        "candidates": [
+          {
+            "pid": "pairidabcd",
+            "id": "one1",
+            "label": "",
+            "code": "123456",
+            "at": "2026-10-15T08:58:00.0000000Z"
+          }
+        ]
+      },
+      "expect": {
+        "candidates": [
+          {
+            "id": "one1",
+            "label": "a phone",
+            "code": "123 456",
+            "at": "2026-10-15T08:58:00.0000000Z"
+          }
+        ]
+      }
+    },
+    {
+      "name": "an answer to another pairing",
+      "input": {
+        "kind": "candidates",
+        "pairing": {"id": "pairidabcd", "expires": "2026-10-15T09:10:00.0000000Z"},
+        "candidates": [
+          {
+            "pid": "otherpairid",
+            "id": "one1",
+            "label": "Pixel 8",
+            "code": "123456",
+            "at": "2026-10-15T08:58:00.0000000Z"
+          }
+        ]
+      },
+      "expect": {"candidates": []}
+    },
+    {
+      "name": "a pairing that ran out",
+      "input": {
+        "kind": "candidates",
+        "pairing": {"id": "pairidabcd", "expires": "2026-10-15T08:55:00.0000000Z"},
+        "candidates": [
+          {
+            "pid": "pairidabcd",
+            "id": "one1",
+            "label": "Pixel 8",
+            "code": "123456",
+            "at": "2026-10-15T08:58:00.0000000Z"
+          }
+        ]
+      },
+      "expect": {"candidates": []}
+    },
+    {
+      "name": "a code that is not six digits",
+      "input": {
+        "kind": "candidates",
+        "pairing": {"id": "pairidabcd", "expires": "2026-10-15T09:10:00.0000000Z"},
+        "candidates": [
+          {
+            "pid": "pairidabcd",
+            "id": "one1",
+            "label": "Pixel 8",
+            "code": "12345",
+            "at": "2026-10-15T08:58:00.0000000Z"
+          }
+        ]
+      },
+      "expect": {
+        "candidates": [{"id": "one1", "label": "Pixel 8", "code": "12345", "at": "2026-10-15T08:58:00.0000000Z"}]
+      }
+    }
+  ]
+}

@@ -1,0 +1,1079 @@
+{
+  "about": "how the chip's open finds VS Code and starts it: the variables a child that starts code drops (Get-ChatCodeEnvDrops), the exe and arguments of code -n <folder> (Get-ChatCodeLaunch), and the code command found from CHATQ_CODE, the running Code.exe files, PATH and PATHEXT, and the installers' places (Find-ChatCodeCommand) - Windows PowerShell 5.1's Get-Command",
+  "cases": [
+    {
+      "name": "drops: the session variables of VS Code and Electron, the rest kept",
+      "input": {
+        "kind": "drops",
+        "names": [
+          "PATH",
+          "CLAUDE_CONFIG_DIR",
+          "VSCODE_PID",
+          "vscode_cwd",
+          "ELECTRON_RUN_AS_NODE",
+          "electron_no_attach_console"
+        ]
+      },
+      "expect": ["VSCODE_PID", "vscode_cwd", "ELECTRON_RUN_AS_NODE", "electron_no_attach_console"]
+    },
+    {"name": "drops: none", "input": {"kind": "drops", "names": []}, "expect": []},
+    {
+      "name": "drops: one, kept",
+      "input": {"kind": "drops", "names": ["VSCODE_PID"]},
+      "expect": ["VSCODE_PID"]
+    },
+    {"name": "drops: one, not", "input": {"kind": "drops", "names": ["PATH"]}, "expect": []},
+    {
+      "name": "drops: the prefix alone",
+      "input": {"kind": "drops", "names": ["VSCODE_", "ELECTRON_"]},
+      "expect": ["VSCODE_", "ELECTRON_"]
+    },
+    {
+      "name": "drops: no underscore",
+      "input": {"kind": "drops", "names": ["VSCODE", "ELECTRON", "VSCODEX_A"]},
+      "expect": []
+    },
+    {
+      "name": "drops: a prefix only at the start",
+      "input": {"kind": "drops", "names": ["XVSCODE_A", "MY_ELECTRON_B", "VSCODE_C"]},
+      "expect": ["VSCODE_C"]
+    },
+    {
+      "name": "drops: mixed case",
+      "input": {"kind": "drops", "names": ["Vscode_Pid", "ElEcTrOn_x", "Vscode", "electron"]},
+      "expect": ["Vscode_Pid", "ElEcTrOn_x"]
+    },
+    {
+      "name": "drops: order and duplicates kept",
+      "input": {"kind": "drops", "names": ["ELECTRON_B", "x", "VSCODE_A", "ELECTRON_B"]},
+      "expect": ["ELECTRON_B", "VSCODE_A", "ELECTRON_B"]
+    },
+    {
+      "name": "drops: a line break after the prefix",
+      "input": {"kind": "drops", "names": ["VSCODE_A\nB", "A\nVSCODE_B"]},
+      "expect": ["VSCODE_A\nB"]
+    },
+    {
+      "name": "drops: an empty name",
+      "input": {"kind": "drops", "names": ["", "VSCODE_X"]},
+      "expect": ["VSCODE_X"]
+    },
+    {
+      "name": "launch: code.cmd through cmd, an & kept",
+      "input": {
+        "kind": "launch",
+        "code": "C:\\VS Code\\bin\\code.cmd",
+        "folder": "D:\\a & b",
+        "windows": true,
+        "comspec": "C:\\Windows\\System32\\cmd.exe"
+      },
+      "expect": {
+        "exe": "C:\\Windows\\System32\\cmd.exe",
+        "args": "/d /s /v:off /c \"\"C:\\VS Code\\bin\\code.cmd\" -n \"D:\\a & b\"\""
+      }
+    },
+    {
+      "name": "launch: code.cmd, a plain folder",
+      "input": {
+        "kind": "launch",
+        "code": "C:\\VS Code\\bin\\code.cmd",
+        "folder": "D:\\proj",
+        "windows": true,
+        "comspec": "C:\\Windows\\System32\\cmd.exe"
+      },
+      "expect": {
+        "exe": "C:\\Windows\\System32\\cmd.exe",
+        "args": "/d /s /v:off /c \"\"C:\\VS Code\\bin\\code.cmd\" -n \"D:\\proj\"\""
+      }
+    },
+    {
+      "name": "launch: no ComSpec: cmd.exe",
+      "input": {
+        "kind": "launch",
+        "code": "C:\\VS Code\\bin\\code.cmd",
+        "folder": "D:\\proj",
+        "windows": true,
+        "comspec": ""
+      },
+      "expect": {
+        "exe": "cmd.exe",
+        "args": "/d /s /v:off /c \"\"C:\\VS Code\\bin\\code.cmd\" -n \"D:\\proj\"\""
+      }
+    },
+    {
+      "name": "launch: another ComSpec",
+      "input": {
+        "kind": "launch",
+        "code": "C:\\VS Code\\bin\\code.cmd",
+        "folder": "D:\\proj",
+        "windows": true,
+        "comspec": "D:\\sh\\cmd2.exe"
+      },
+      "expect": {
+        "exe": "D:\\sh\\cmd2.exe",
+        "args": "/d /s /v:off /c \"\"C:\\VS Code\\bin\\code.cmd\" -n \"D:\\proj\"\""
+      }
+    },
+    {
+      "name": "launch: code.cmd, a folder with ^ | ( ) ! kept",
+      "input": {
+        "kind": "launch",
+        "code": "C:\\bin\\code.cmd",
+        "folder": "D:\\a^b|c(d)!e",
+        "windows": true,
+        "comspec": "C:\\Windows\\System32\\cmd.exe"
+      },
+      "expect": {
+        "exe": "C:\\Windows\\System32\\cmd.exe",
+        "args": "/d /s /v:off /c \"\"C:\\bin\\code.cmd\" -n \"D:\\a^b|c(d)!e\"\""
+      }
+    },
+    {
+      "name": "launch: a folder ending in a backslash gets a dot",
+      "input": {
+        "kind": "launch",
+        "code": "C:\\bin\\code.cmd",
+        "folder": "D:\\a b\\",
+        "windows": true,
+        "comspec": "C:\\Windows\\System32\\cmd.exe"
+      },
+      "expect": {
+        "exe": "C:\\Windows\\System32\\cmd.exe",
+        "args": "/d /s /v:off /c \"\"C:\\bin\\code.cmd\" -n \"D:\\a b\\.\"\""
+      }
+    },
+    {
+      "name": "launch: a drive root gets a dot",
+      "input": {
+        "kind": "launch",
+        "code": "C:\\bin\\code.cmd",
+        "folder": "D:\\",
+        "windows": true,
+        "comspec": "C:\\Windows\\System32\\cmd.exe"
+      },
+      "expect": {
+        "exe": "C:\\Windows\\System32\\cmd.exe",
+        "args": "/d /s /v:off /c \"\"C:\\bin\\code.cmd\" -n \"D:\\.\"\""
+      }
+    },
+    {
+      "name": "launch: two trailing backslashes: one dot",
+      "input": {
+        "kind": "launch",
+        "code": "C:\\bin\\code.cmd",
+        "folder": "D:\\a\\\\",
+        "windows": true,
+        "comspec": "C:\\Windows\\System32\\cmd.exe"
+      },
+      "expect": {
+        "exe": "C:\\Windows\\System32\\cmd.exe",
+        "args": "/d /s /v:off /c \"\"C:\\bin\\code.cmd\" -n \"D:\\a\\\\.\"\""
+      }
+    },
+    {
+      "name": "launch: a % in the folder: refused",
+      "input": {
+        "kind": "launch",
+        "code": "C:\\bin\\code.cmd",
+        "folder": "D:\\100%",
+        "windows": true,
+        "comspec": "C:\\Windows\\System32\\cmd.exe"
+      },
+      "expect": null
+    },
+    {
+      "name": "launch: two % in the folder: refused",
+      "input": {
+        "kind": "launch",
+        "code": "C:\\bin\\code.cmd",
+        "folder": "D:\\%TEMP%\\x",
+        "windows": true,
+        "comspec": "C:\\Windows\\System32\\cmd.exe"
+      },
+      "expect": null
+    },
+    {
+      "name": "launch: a % in the code: refused",
+      "input": {
+        "kind": "launch",
+        "code": "C:\\100%\\bin\\code.cmd",
+        "folder": "D:\\proj",
+        "windows": true,
+        "comspec": "C:\\Windows\\System32\\cmd.exe"
+      },
+      "expect": null
+    },
+    {
+      "name": "launch: a quote in the folder: refused",
+      "input": {
+        "kind": "launch",
+        "code": "C:\\bin\\code.cmd",
+        "folder": "D:\\a\"b",
+        "windows": true,
+        "comspec": "C:\\Windows\\System32\\cmd.exe"
+      },
+      "expect": null
+    },
+    {
+      "name": "launch: a quote in the code: refused",
+      "input": {
+        "kind": "launch",
+        "code": "C:\\\"bin\\code.cmd",
+        "folder": "D:\\proj",
+        "windows": true,
+        "comspec": "C:\\Windows\\System32\\cmd.exe"
+      },
+      "expect": null
+    },
+    {
+      "name": "launch: a line feed in the folder: refused",
+      "input": {
+        "kind": "launch",
+        "code": "C:\\bin\\code.cmd",
+        "folder": "D:\\a\nb",
+        "windows": true,
+        "comspec": "C:\\Windows\\System32\\cmd.exe"
+      },
+      "expect": null
+    },
+    {
+      "name": "launch: a carriage return in the folder: refused",
+      "input": {
+        "kind": "launch",
+        "code": "C:\\bin\\code.cmd",
+        "folder": "D:\\a\rb",
+        "windows": true,
+        "comspec": "C:\\Windows\\System32\\cmd.exe"
+      },
+      "expect": null
+    },
+    {
+      "name": "launch: a Hangul folder",
+      "input": {
+        "kind": "launch",
+        "code": "C:\\bin\\code.cmd",
+        "folder": "D:\\\ud55c\uae00",
+        "windows": true,
+        "comspec": "C:\\Windows\\System32\\cmd.exe"
+      },
+      "expect": {
+        "exe": "C:\\Windows\\System32\\cmd.exe",
+        "args": "/d /s /v:off /c \"\"C:\\bin\\code.cmd\" -n \"D:\\\ud55c\uae00\"\""
+      }
+    },
+    {
+      "name": "launch: an .exe, started itself with -n",
+      "input": {
+        "kind": "launch",
+        "code": "C:\\VS Code\\Code.exe",
+        "folder": "D:\\a b",
+        "windows": true,
+        "comspec": "C:\\Windows\\System32\\cmd.exe"
+      },
+      "expect": {"exe": "C:\\VS Code\\Code.exe", "args": "-n \"D:\\a b\""}
+    },
+    {
+      "name": "launch: an .exe, a plain folder: no quotes",
+      "input": {
+        "kind": "launch",
+        "code": "C:\\VSCode\\Code.exe",
+        "folder": "D:\\proj",
+        "windows": true,
+        "comspec": "C:\\Windows\\System32\\cmd.exe"
+      },
+      "expect": {"exe": "C:\\VSCode\\Code.exe", "args": "-n D:\\proj"}
+    },
+    {
+      "name": "launch: an .EXE in capitals",
+      "input": {
+        "kind": "launch",
+        "code": "C:\\VS Code\\CODE.EXE",
+        "folder": "D:\\a b",
+        "windows": true,
+        "comspec": "C:\\Windows\\System32\\cmd.exe"
+      },
+      "expect": {"exe": "C:\\VS Code\\CODE.EXE", "args": "-n \"D:\\a b\""}
+    },
+    {
+      "name": "launch: an .Exe in any case",
+      "input": {
+        "kind": "launch",
+        "code": "C:\\VS Code\\Code.Exe",
+        "folder": "D:\\proj",
+        "windows": true,
+        "comspec": "C:\\Windows\\System32\\cmd.exe"
+      },
+      "expect": {"exe": "C:\\VS Code\\Code.Exe", "args": "-n D:\\proj"}
+    },
+    {
+      "name": "launch: an .exe, a quote in the folder: escaped, not refused",
+      "input": {
+        "kind": "launch",
+        "code": "C:\\VS Code\\Code.exe",
+        "folder": "D:\\a\"b",
+        "windows": true,
+        "comspec": "C:\\Windows\\System32\\cmd.exe"
+      },
+      "expect": {"exe": "C:\\VS Code\\Code.exe", "args": "-n \"D:\\a\\\"b\""}
+    },
+    {
+      "name": "launch: an .exe, a % in the folder: kept",
+      "input": {
+        "kind": "launch",
+        "code": "C:\\VS Code\\Code.exe",
+        "folder": "D:\\100%",
+        "windows": true,
+        "comspec": "C:\\Windows\\System32\\cmd.exe"
+      },
+      "expect": {"exe": "C:\\VS Code\\Code.exe", "args": "-n D:\\100%"}
+    },
+    {
+      "name": "launch: an .exe, a trailing backslash: no dot",
+      "input": {
+        "kind": "launch",
+        "code": "C:\\VS Code\\Code.exe",
+        "folder": "D:\\a b\\",
+        "windows": true,
+        "comspec": "C:\\Windows\\System32\\cmd.exe"
+      },
+      "expect": {"exe": "C:\\VS Code\\Code.exe", "args": "-n \"D:\\a b\\\\\""}
+    },
+    {
+      "name": "launch: an .exe, a trailing backslash with no space",
+      "input": {
+        "kind": "launch",
+        "code": "C:\\VS Code\\Code.exe",
+        "folder": "D:\\a\\",
+        "windows": true,
+        "comspec": "C:\\Windows\\System32\\cmd.exe"
+      },
+      "expect": {"exe": "C:\\VS Code\\Code.exe", "args": "-n D:\\a\\"}
+    },
+    {
+      "name": "launch: an .exe and a final line feed: $ matches before it",
+      "input": {
+        "kind": "launch",
+        "code": "C:\\VS Code\\Code.exe\n",
+        "folder": "D:\\proj",
+        "windows": true,
+        "comspec": "C:\\Windows\\System32\\cmd.exe"
+      },
+      "expect": {"exe": "C:\\VS Code\\Code.exe\n", "args": "-n D:\\proj"}
+    },
+    {
+      "name": "launch: an .exe and a final carriage return: not an .exe",
+      "input": {
+        "kind": "launch",
+        "code": "C:\\VS Code\\Code.exe\r",
+        "folder": "D:\\proj",
+        "windows": true,
+        "comspec": "C:\\Windows\\System32\\cmd.exe"
+      },
+      "expect": null
+    },
+    {
+      "name": "launch: a .cmd named like an .exe in the middle",
+      "input": {
+        "kind": "launch",
+        "code": "C:\\x.exe\\bin\\code.cmd",
+        "folder": "D:\\proj",
+        "windows": true,
+        "comspec": "C:\\Windows\\System32\\cmd.exe"
+      },
+      "expect": {
+        "exe": "C:\\Windows\\System32\\cmd.exe",
+        "args": "/d /s /v:off /c \"\"C:\\x.exe\\bin\\code.cmd\" -n \"D:\\proj\"\""
+      }
+    },
+    {
+      "name": "launch: not Windows: the code started itself",
+      "input": {
+        "kind": "launch",
+        "code": "/usr/bin/code",
+        "folder": "/home/me/a b",
+        "windows": false,
+        "comspec": ""
+      },
+      "expect": {"exe": "/usr/bin/code", "args": "-n \"/home/me/a b\""}
+    },
+    {
+      "name": "launch: not Windows, a .cmd: still itself",
+      "input": {
+        "kind": "launch",
+        "code": "C:\\bin\\code.cmd",
+        "folder": "D:\\100%",
+        "windows": false,
+        "comspec": ""
+      },
+      "expect": {"exe": "C:\\bin\\code.cmd", "args": "-n D:\\100%"}
+    },
+    {
+      "name": "launch: no code",
+      "input": {
+        "kind": "launch",
+        "code": "",
+        "folder": "D:\\proj",
+        "windows": true,
+        "comspec": "C:\\Windows\\System32\\cmd.exe"
+      },
+      "expect": null
+    },
+    {
+      "name": "launch: no folder",
+      "input": {
+        "kind": "launch",
+        "code": "C:\\bin\\code.cmd",
+        "folder": "",
+        "windows": true,
+        "comspec": "C:\\Windows\\System32\\cmd.exe"
+      },
+      "expect": null
+    },
+    {
+      "name": "launch: neither",
+      "input": {
+        "kind": "launch",
+        "code": "",
+        "folder": "",
+        "windows": true,
+        "comspec": "C:\\Windows\\System32\\cmd.exe"
+      },
+      "expect": null
+    },
+    {
+      "name": "launch: no code, not Windows",
+      "input": {"kind": "launch", "code": "", "folder": "/x", "windows": false, "comspec": ""},
+      "expect": null
+    },
+    {
+      "name": "find: nothing anywhere",
+      "input": {
+        "kind": "find",
+        "files": [],
+        "chatqCode": "",
+        "running": [],
+        "path": "",
+        "pathext": ".COM;.EXE;.BAT;.CMD;.VBS;.VBE;.JS;.JSE;.WSF;.WSH;.MSC",
+        "localAppData": "",
+        "programFiles": ""
+      },
+      "expect": null
+    },
+    {
+      "name": "find: CHATQ_CODE as it is, found or not",
+      "input": {
+        "kind": "find",
+        "files": [],
+        "chatqCode": "C:\\no\\such\\code.cmd",
+        "running": [],
+        "path": "",
+        "pathext": ".COM;.EXE;.BAT;.CMD;.VBS;.VBE;.JS;.JSE;.WSF;.WSH;.MSC",
+        "localAppData": "",
+        "programFiles": ""
+      },
+      "expect": "C:/no/such/code.cmd"
+    },
+    {
+      "name": "find: CHATQ_CODE wins over every other leg",
+      "input": {
+        "kind": "find",
+        "files": [
+          "run\\bin\\code.cmd",
+          "p1\\code.cmd",
+          "la\\Programs\\Microsoft VS Code\\bin\\code.cmd",
+          "pf\\Microsoft VS Code\\bin\\code.cmd"
+        ],
+        "chatqCode": "C:\\mine\\code.exe",
+        "running": ["{D}\\run\\Code.exe"],
+        "path": "{D}\\p1",
+        "pathext": ".COM;.EXE;.BAT;.CMD;.VBS;.VBE;.JS;.JSE;.WSF;.WSH;.MSC",
+        "localAppData": "{D}\\la",
+        "programFiles": "{D}\\pf"
+      },
+      "expect": "C:/mine/code.exe"
+    },
+    {
+      "name": "find: running: the code.cmd beside the Code.exe",
+      "input": {
+        "kind": "find",
+        "files": ["run\\bin\\code.cmd"],
+        "chatqCode": "",
+        "running": ["{D}\\run\\Code.exe"],
+        "path": "",
+        "pathext": ".COM;.EXE;.BAT;.CMD;.VBS;.VBE;.JS;.JSE;.WSF;.WSH;.MSC",
+        "localAppData": "",
+        "programFiles": ""
+      },
+      "expect": "<D>/run/bin/code.cmd"
+    },
+    {
+      "name": "find: running: code-insiders.cmd when it is the one there",
+      "input": {
+        "kind": "find",
+        "files": ["run\\bin\\code-insiders.cmd"],
+        "chatqCode": "",
+        "running": ["{D}\\run\\Code - Insiders.exe"],
+        "path": "",
+        "pathext": ".COM;.EXE;.BAT;.CMD;.VBS;.VBE;.JS;.JSE;.WSF;.WSH;.MSC",
+        "localAppData": "",
+        "programFiles": ""
+      },
+      "expect": "<D>/run/bin/code-insiders.cmd"
+    },
+    {
+      "name": "find: running: code.cmd before code-insiders.cmd",
+      "input": {
+        "kind": "find",
+        "files": ["run\\bin\\code-insiders.cmd", "run\\bin\\code.cmd"],
+        "chatqCode": "",
+        "running": ["{D}\\run\\Code.exe"],
+        "path": "",
+        "pathext": ".COM;.EXE;.BAT;.CMD;.VBS;.VBE;.JS;.JSE;.WSF;.WSH;.MSC",
+        "localAppData": "",
+        "programFiles": ""
+      },
+      "expect": "<D>/run/bin/code.cmd"
+    },
+    {
+      "name": "find: running: a Code.exe with no bin passed over, the next one used",
+      "input": {
+        "kind": "find",
+        "files": ["b\\bin\\code.cmd"],
+        "chatqCode": "",
+        "running": ["{D}\\a\\Code.exe", "{D}\\b\\Code.exe"],
+        "path": "",
+        "pathext": ".COM;.EXE;.BAT;.CMD;.VBS;.VBE;.JS;.JSE;.WSF;.WSH;.MSC",
+        "localAppData": "",
+        "programFiles": ""
+      },
+      "expect": "<D>/b/bin/code.cmd"
+    },
+    {
+      "name": "find: running: none with a bin: the later legs",
+      "input": {
+        "kind": "find",
+        "files": ["pf\\Microsoft VS Code\\bin\\code.cmd"],
+        "chatqCode": "",
+        "running": ["{D}\\a\\Code.exe"],
+        "path": "",
+        "pathext": ".COM;.EXE;.BAT;.CMD;.VBS;.VBE;.JS;.JSE;.WSF;.WSH;.MSC",
+        "localAppData": "",
+        "programFiles": "{D}\\pf"
+      },
+      "expect": "<D>/pf/Microsoft VS Code/bin/code.cmd"
+    },
+    {
+      "name": "find: running before PATH, local and system",
+      "input": {
+        "kind": "find",
+        "files": [
+          "run\\bin\\code.cmd",
+          "p1\\code.cmd",
+          "la\\Programs\\Microsoft VS Code\\bin\\code.cmd",
+          "pf\\Microsoft VS Code\\bin\\code.cmd"
+        ],
+        "chatqCode": "",
+        "running": ["{D}\\run\\Code.exe"],
+        "path": "{D}\\p1",
+        "pathext": ".COM;.EXE;.BAT;.CMD;.VBS;.VBE;.JS;.JSE;.WSF;.WSH;.MSC",
+        "localAppData": "{D}\\la",
+        "programFiles": "{D}\\pf"
+      },
+      "expect": "<D>/run/bin/code.cmd"
+    },
+    {
+      "name": "find: PATH: code.cmd in one folder",
+      "input": {
+        "kind": "find",
+        "files": ["p1\\code.cmd"],
+        "chatqCode": "",
+        "running": [],
+        "path": "{D}\\p1",
+        "pathext": ".COM;.EXE;.BAT;.CMD;.VBS;.VBE;.JS;.JSE;.WSF;.WSH;.MSC",
+        "localAppData": "",
+        "programFiles": ""
+      },
+      "expect": "<D>/p1/code.cmd"
+    },
+    {
+      "name": "find: PATH: the first folder with one wins",
+      "input": {
+        "kind": "find",
+        "files": ["p1\\code.cmd", "p2\\code.cmd"],
+        "chatqCode": "",
+        "running": [],
+        "path": "{D}\\p2;{D}\\p1",
+        "pathext": ".COM;.EXE;.BAT;.CMD;.VBS;.VBE;.JS;.JSE;.WSF;.WSH;.MSC",
+        "localAppData": "",
+        "programFiles": ""
+      },
+      "expect": "<D>/p2/code.cmd"
+    },
+    {
+      "name": "find: PATH: a folder with both code and code.cmd gives code.cmd",
+      "input": {
+        "kind": "find",
+        "files": ["p1\\code", "p1\\code.cmd"],
+        "chatqCode": "",
+        "running": [],
+        "path": "{D}\\p1",
+        "pathext": ".COM;.EXE;.BAT;.CMD;.VBS;.VBE;.JS;.JSE;.WSF;.WSH;.MSC",
+        "localAppData": "",
+        "programFiles": ""
+      },
+      "expect": "<D>/p1/code.cmd"
+    },
+    {
+      "name": "find: PATH: only the extension-less code",
+      "input": {
+        "kind": "find",
+        "files": ["p1\\code"],
+        "chatqCode": "",
+        "running": [],
+        "path": "{D}\\p1",
+        "pathext": ".COM;.EXE;.BAT;.CMD;.VBS;.VBE;.JS;.JSE;.WSF;.WSH;.MSC",
+        "localAppData": "",
+        "programFiles": ""
+      },
+      "expect": "<D>/p1/code"
+    },
+    {
+      "name": "find: PATH: an earlier folder with the bare code beats a later code.cmd",
+      "input": {
+        "kind": "find",
+        "files": ["p1\\code", "p2\\code.cmd"],
+        "chatqCode": "",
+        "running": [],
+        "path": "{D}\\p1;{D}\\p2",
+        "pathext": ".COM;.EXE;.BAT;.CMD;.VBS;.VBE;.JS;.JSE;.WSF;.WSH;.MSC",
+        "localAppData": "",
+        "programFiles": ""
+      },
+      "expect": "<D>/p1/code"
+    },
+    {
+      "name": "find: PATH: an earlier code.cmd beats a later bare code",
+      "input": {
+        "kind": "find",
+        "files": ["p1\\code.cmd", "p2\\code"],
+        "chatqCode": "",
+        "running": [],
+        "path": "{D}\\p1;{D}\\p2",
+        "pathext": ".COM;.EXE;.BAT;.CMD;.VBS;.VBE;.JS;.JSE;.WSF;.WSH;.MSC",
+        "localAppData": "",
+        "programFiles": ""
+      },
+      "expect": "<D>/p1/code.cmd"
+    },
+    {
+      "name": "find: PATH: code.exe before code.cmd by the default PATHEXT",
+      "input": {
+        "kind": "find",
+        "files": ["p1\\code.exe", "p1\\code.cmd"],
+        "chatqCode": "",
+        "running": [],
+        "path": "{D}\\p1",
+        "pathext": ".COM;.EXE;.BAT;.CMD;.VBS;.VBE;.JS;.JSE;.WSF;.WSH;.MSC",
+        "localAppData": "",
+        "programFiles": ""
+      },
+      "expect": "<D>/p1/code.exe"
+    },
+    {
+      "name": "find: PATH: code.cmd before code.exe by PATHEXT .CMD;.EXE",
+      "input": {
+        "kind": "find",
+        "files": ["p1\\code.exe", "p1\\code.cmd"],
+        "chatqCode": "",
+        "running": [],
+        "path": "{D}\\p1",
+        "pathext": ".CMD;.EXE",
+        "localAppData": "",
+        "programFiles": ""
+      },
+      "expect": "<D>/p1/code.cmd"
+    },
+    {
+      "name": "find: PATH: code.bat before code.cmd by the default PATHEXT",
+      "input": {
+        "kind": "find",
+        "files": ["p1\\code.bat", "p1\\code.cmd"],
+        "chatqCode": "",
+        "running": [],
+        "path": "{D}\\p1",
+        "pathext": ".COM;.EXE;.BAT;.CMD;.VBS;.VBE;.JS;.JSE;.WSF;.WSH;.MSC",
+        "localAppData": "",
+        "programFiles": ""
+      },
+      "expect": "<D>/p1/code.bat"
+    },
+    {
+      "name": "find: PATH: code.cmd and code.exe, then the bare code, by PATHEXT .EXE;.CMD",
+      "input": {
+        "kind": "find",
+        "files": ["p1\\code", "p1\\code.cmd", "p1\\code.exe"],
+        "chatqCode": "",
+        "running": [],
+        "path": "{D}\\p1",
+        "pathext": ".EXE;.CMD",
+        "localAppData": "",
+        "programFiles": ""
+      },
+      "expect": "<D>/p1/code.exe"
+    },
+    {
+      "name": "find: PATH: an extension PATHEXT does not list is not found",
+      "input": {
+        "kind": "find",
+        "files": ["p1\\code.exe"],
+        "chatqCode": "",
+        "running": [],
+        "path": "{D}\\p1",
+        "pathext": ".CMD",
+        "localAppData": "",
+        "programFiles": ""
+      },
+      "expect": null
+    },
+    {
+      "name": "find: PATH: an empty PATHEXT finds the bare code only",
+      "input": {
+        "kind": "find",
+        "files": ["p1\\code.cmd", "p2\\code"],
+        "chatqCode": "",
+        "running": [],
+        "path": "{D}\\p1;{D}\\p2",
+        "pathext": "",
+        "localAppData": "",
+        "programFiles": ""
+      },
+      "expect": "<D>/p2/code"
+    },
+    {
+      "name": "find: PATH: PATHEXT with empty entries",
+      "input": {
+        "kind": "find",
+        "files": ["p1\\code.cmd"],
+        "chatqCode": "",
+        "running": [],
+        "path": "{D}\\p1",
+        "pathext": ";;.CMD;;",
+        "localAppData": "",
+        "programFiles": ""
+      },
+      "expect": "<D>/p1/code.cmd"
+    },
+    {
+      "name": "find: PATH: PATHEXT entries are not trimmed",
+      "input": {
+        "kind": "find",
+        "files": ["p1\\code.cmd"],
+        "chatqCode": "",
+        "running": [],
+        "path": "{D}\\p1",
+        "pathext": " .CMD ",
+        "localAppData": "",
+        "programFiles": ""
+      },
+      "expect": null
+    },
+    {
+      "name": "find: PATH: a PATHEXT entry with no dot is not an extension",
+      "input": {
+        "kind": "find",
+        "files": ["p1\\code.cmd"],
+        "chatqCode": "",
+        "running": [],
+        "path": "{D}\\p1",
+        "pathext": "CMD",
+        "localAppData": "",
+        "programFiles": ""
+      },
+      "expect": null
+    },
+    {
+      "name": "find: PATH: PATHEXT in lower case",
+      "input": {
+        "kind": "find",
+        "files": ["p1\\code.cmd"],
+        "chatqCode": "",
+        "running": [],
+        "path": "{D}\\p1",
+        "pathext": ".cmd",
+        "localAppData": "",
+        "programFiles": ""
+      },
+      "expect": "<D>/p1/code.cmd"
+    },
+    {
+      "name": "find: PATH: the file as it is named on disk",
+      "input": {
+        "kind": "find",
+        "files": ["p1\\Code.CMD"],
+        "chatqCode": "",
+        "running": [],
+        "path": "{D}\\p1",
+        "pathext": ".COM;.EXE;.BAT;.CMD;.VBS;.VBE;.JS;.JSE;.WSF;.WSH;.MSC",
+        "localAppData": "",
+        "programFiles": ""
+      },
+      "expect": "<D>/p1/Code.CMD"
+    },
+    {
+      "name": "find: PATH: an upper-case CODE.EXE",
+      "input": {
+        "kind": "find",
+        "files": ["p1\\CODE.EXE"],
+        "chatqCode": "",
+        "running": [],
+        "path": "{D}\\p1",
+        "pathext": ".COM;.EXE;.BAT;.CMD;.VBS;.VBE;.JS;.JSE;.WSF;.WSH;.MSC",
+        "localAppData": "",
+        "programFiles": ""
+      },
+      "expect": "<D>/p1/CODE.EXE"
+    },
+    {
+      "name": "find: PATH: a script PATHEXT lists is found too",
+      "input": {
+        "kind": "find",
+        "files": ["p1\\code.js"],
+        "chatqCode": "",
+        "running": [],
+        "path": "{D}\\p1",
+        "pathext": ".COM;.EXE;.BAT;.CMD;.VBS;.VBE;.JS;.JSE;.WSF;.WSH;.MSC",
+        "localAppData": "",
+        "programFiles": ""
+      },
+      "expect": "<D>/p1/code.js"
+    },
+    {
+      "name": "find: PATH: a longer name is not code",
+      "input": {
+        "kind": "find",
+        "files": ["p1\\code.cmd.bak", "p1\\code-insiders.cmd", "p1\\codex.cmd"],
+        "chatqCode": "",
+        "running": [],
+        "path": "{D}\\p1",
+        "pathext": ".COM;.EXE;.BAT;.CMD;.VBS;.VBE;.JS;.JSE;.WSF;.WSH;.MSC",
+        "localAppData": "",
+        "programFiles": ""
+      },
+      "expect": null
+    },
+    {
+      "name": "find: PATH: an empty entry passed over",
+      "input": {
+        "kind": "find",
+        "files": ["p1\\code.cmd"],
+        "chatqCode": "",
+        "running": [],
+        "path": ";{D}\\p1",
+        "pathext": ".COM;.EXE;.BAT;.CMD;.VBS;.VBE;.JS;.JSE;.WSF;.WSH;.MSC",
+        "localAppData": "",
+        "programFiles": ""
+      },
+      "expect": "<D>/p1/code.cmd"
+    },
+    {
+      "name": "find: PATH: empty entries between",
+      "input": {
+        "kind": "find",
+        "files": ["p1\\code.cmd"],
+        "chatqCode": "",
+        "running": [],
+        "path": "{D}\\nope;;{D}\\p1;",
+        "pathext": ".COM;.EXE;.BAT;.CMD;.VBS;.VBE;.JS;.JSE;.WSF;.WSH;.MSC",
+        "localAppData": "",
+        "programFiles": ""
+      },
+      "expect": "<D>/p1/code.cmd"
+    },
+    {
+      "name": "find: PATH: a folder that is not there",
+      "input": {
+        "kind": "find",
+        "files": ["p1\\code.cmd"],
+        "chatqCode": "",
+        "running": [],
+        "path": "{D}\\missing;{D}\\p1",
+        "pathext": ".COM;.EXE;.BAT;.CMD;.VBS;.VBE;.JS;.JSE;.WSF;.WSH;.MSC",
+        "localAppData": "",
+        "programFiles": ""
+      },
+      "expect": "<D>/p1/code.cmd"
+    },
+    {
+      "name": "find: PATH: a quoted entry is found nowhere",
+      "input": {
+        "kind": "find",
+        "files": ["p1\\code.cmd"],
+        "chatqCode": "",
+        "running": [],
+        "path": "\"{D}\\p1\"",
+        "pathext": ".COM;.EXE;.BAT;.CMD;.VBS;.VBE;.JS;.JSE;.WSF;.WSH;.MSC",
+        "localAppData": "",
+        "programFiles": ""
+      },
+      "expect": null
+    },
+    {
+      "name": "find: PATH: a quoted entry, then a plain one",
+      "input": {
+        "kind": "find",
+        "files": ["p1\\code.cmd", "p2\\code.cmd"],
+        "chatqCode": "",
+        "running": [],
+        "path": "\"{D}\\p1\";{D}\\p2",
+        "pathext": ".COM;.EXE;.BAT;.CMD;.VBS;.VBE;.JS;.JSE;.WSF;.WSH;.MSC",
+        "localAppData": "",
+        "programFiles": ""
+      },
+      "expect": "<D>/p2/code.cmd"
+    },
+    {
+      "name": "find: PATH: a trailing backslash on the entry",
+      "input": {
+        "kind": "find",
+        "files": ["p1\\code.cmd"],
+        "chatqCode": "",
+        "running": [],
+        "path": "{D}\\p1\\",
+        "pathext": ".COM;.EXE;.BAT;.CMD;.VBS;.VBE;.JS;.JSE;.WSF;.WSH;.MSC",
+        "localAppData": "",
+        "programFiles": ""
+      },
+      "expect": "<D>/p1/code.cmd"
+    },
+    {
+      "name": "find: PATH: empty",
+      "input": {
+        "kind": "find",
+        "files": ["p1\\code.cmd"],
+        "chatqCode": "",
+        "running": [],
+        "path": "",
+        "pathext": ".COM;.EXE;.BAT;.CMD;.VBS;.VBE;.JS;.JSE;.WSF;.WSH;.MSC",
+        "localAppData": "",
+        "programFiles": ""
+      },
+      "expect": null
+    },
+    {
+      "name": "find: PATH before the installers",
+      "input": {
+        "kind": "find",
+        "files": [
+          "p1\\code.cmd",
+          "la\\Programs\\Microsoft VS Code\\bin\\code.cmd",
+          "pf\\Microsoft VS Code\\bin\\code.cmd"
+        ],
+        "chatqCode": "",
+        "running": [],
+        "path": "{D}\\p1",
+        "pathext": ".COM;.EXE;.BAT;.CMD;.VBS;.VBE;.JS;.JSE;.WSF;.WSH;.MSC",
+        "localAppData": "{D}\\la",
+        "programFiles": "{D}\\pf"
+      },
+      "expect": "<D>/p1/code.cmd"
+    },
+    {
+      "name": "find: local: the per-user install",
+      "input": {
+        "kind": "find",
+        "files": ["la\\Programs\\Microsoft VS Code\\bin\\code.cmd"],
+        "chatqCode": "",
+        "running": [],
+        "path": "",
+        "pathext": ".COM;.EXE;.BAT;.CMD;.VBS;.VBE;.JS;.JSE;.WSF;.WSH;.MSC",
+        "localAppData": "{D}\\la",
+        "programFiles": ""
+      },
+      "expect": "<D>/la/Programs/Microsoft VS Code/bin/code.cmd"
+    },
+    {
+      "name": "find: local before system",
+      "input": {
+        "kind": "find",
+        "files": ["la\\Programs\\Microsoft VS Code\\bin\\code.cmd", "pf\\Microsoft VS Code\\bin\\code.cmd"],
+        "chatqCode": "",
+        "running": [],
+        "path": "",
+        "pathext": ".COM;.EXE;.BAT;.CMD;.VBS;.VBE;.JS;.JSE;.WSF;.WSH;.MSC",
+        "localAppData": "{D}\\la",
+        "programFiles": "{D}\\pf"
+      },
+      "expect": "<D>/la/Programs/Microsoft VS Code/bin/code.cmd"
+    },
+    {
+      "name": "find: local: not there, then system",
+      "input": {
+        "kind": "find",
+        "files": ["pf\\Microsoft VS Code\\bin\\code.cmd"],
+        "chatqCode": "",
+        "running": [],
+        "path": "",
+        "pathext": ".COM;.EXE;.BAT;.CMD;.VBS;.VBE;.JS;.JSE;.WSF;.WSH;.MSC",
+        "localAppData": "{D}\\la",
+        "programFiles": "{D}\\pf"
+      },
+      "expect": "<D>/pf/Microsoft VS Code/bin/code.cmd"
+    },
+    {
+      "name": "find: local: a trailing backslash on the folder",
+      "input": {
+        "kind": "find",
+        "files": ["la\\Programs\\Microsoft VS Code\\bin\\code.cmd"],
+        "chatqCode": "",
+        "running": [],
+        "path": "",
+        "pathext": ".COM;.EXE;.BAT;.CMD;.VBS;.VBE;.JS;.JSE;.WSF;.WSH;.MSC",
+        "localAppData": "{D}\\la\\",
+        "programFiles": ""
+      },
+      "expect": "<D>/la/Programs/Microsoft VS Code/bin/code.cmd"
+    },
+    {
+      "name": "find: system: the machine install",
+      "input": {
+        "kind": "find",
+        "files": ["pf\\Microsoft VS Code\\bin\\code.cmd"],
+        "chatqCode": "",
+        "running": [],
+        "path": "",
+        "pathext": ".COM;.EXE;.BAT;.CMD;.VBS;.VBE;.JS;.JSE;.WSF;.WSH;.MSC",
+        "localAppData": "",
+        "programFiles": "{D}\\pf"
+      },
+      "expect": "<D>/pf/Microsoft VS Code/bin/code.cmd"
+    },
+    {
+      "name": "find: system: a LOCALAPPDATA with no install",
+      "input": {
+        "kind": "find",
+        "files": ["pf\\Microsoft VS Code\\bin\\code.cmd"],
+        "chatqCode": "",
+        "running": [],
+        "path": "",
+        "pathext": ".COM;.EXE;.BAT;.CMD;.VBS;.VBE;.JS;.JSE;.WSF;.WSH;.MSC",
+        "localAppData": "{D}\\other",
+        "programFiles": "{D}\\pf"
+      },
+      "expect": "<D>/pf/Microsoft VS Code/bin/code.cmd"
+    },
+    {
+      "name": "find: neither installer there",
+      "input": {
+        "kind": "find",
+        "files": [],
+        "chatqCode": "",
+        "running": [],
+        "path": "",
+        "pathext": ".COM;.EXE;.BAT;.CMD;.VBS;.VBE;.JS;.JSE;.WSF;.WSH;.MSC",
+        "localAppData": "{D}\\la",
+        "programFiles": "{D}\\pf"
+      },
+      "expect": null
+    }
+  ]
+}

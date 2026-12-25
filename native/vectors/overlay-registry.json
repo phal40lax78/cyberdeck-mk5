@@ -1,0 +1,3039 @@
+{
+  "about": "What runs, as the overlay's pass reads it: Read-ChatqSessionRegistry pass by pass over one cache (entries with every field, or error; the files the cache keeps), Test-ChatqSessionAlive of one entry over a fake process, and Invoke-ChatOverlayCycle's what-runs block and held loop pass by pass (refresh, entries, alive, live, order, held)",
+  "cases": [
+    {
+      "name": "read every field, the rest left",
+      "input": {
+        "kind": "read",
+        "passes": [
+          {
+            "files": [
+              {
+                "name": "123.json",
+                "text": "{\"pid\":123,\"sessionId\":\"sid-1\",\"cwd\":\"D:\\\\work\\\\proj\",\"status\":\"busy\",\"waitingFor\":null,\"name\":\"my chat\",\"kind\":\"interactive\",\"procStart\":\"134365068000000000\",\"startedAt\":1792033200000,\"updatedAt\":1792033205000,\"statusUpdatedAt\":1792033204000,\"pidDomain\":\"win32:HOST\",\"entrypoint\":\"claude-vscode\",\"version\":\"2.1.283\",\"messagingSocketPath\":\"\\\\\\\\.\\\\pipe\\\\claude-123\",\"extra\":\"x\"}",
+                "ticks": 638900000000000001
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "error": false,
+          "entries": [
+            {
+              "pid": 123,
+              "sessionId": "sid-1",
+              "cwd": "D:\\work\\proj",
+              "status": "busy",
+              "waitingFor": null,
+              "name": "my chat",
+              "kind": "interactive",
+              "procStart": "134365068000000000",
+              "startedAt": 1792033200000,
+              "updatedAt": 1792033205000,
+              "statusUpdatedAt": 1792033204000,
+              "pidDomain": "win32:HOST",
+              "entrypoint": "claude-vscode",
+              "version": "2.1.283"
+            }
+          ],
+          "cached": ["123.json"]
+        }
+      ]
+    },
+    {
+      "name": "read only <digits>.json",
+      "input": {
+        "kind": "read",
+        "passes": [
+          {
+            "files": [
+              {
+                "name": "12.0f3a.key",
+                "text": "{\"pid\":12,\"sessionId\":\"key\"}",
+                "ticks": 638900000000000001
+              },
+              {
+                "name": "12a.json",
+                "text": "{\"pid\":13,\"sessionId\":\"a\"}",
+                "ticks": 638900000000000002
+              },
+              {
+                "name": "x.json",
+                "text": "{\"pid\":14,\"sessionId\":\"x\"}",
+                "ticks": 638900000000000003
+              },
+              {
+                "name": "15.JSON",
+                "text": "{\"pid\":15,\"sessionId\":\"upper\"}",
+                "ticks": 638900000000000004
+              },
+              {
+                "name": "17.json.bak",
+                "text": "{\"pid\":17,\"sessionId\":\"bak\"}",
+                "ticks": 638900000000000006
+              },
+              {
+                "name": "18.json",
+                "text": "{\"pid\":18,\"sessionId\":\"plain\"}",
+                "ticks": 638900000000000007
+              },
+              {
+                "name": "1.json",
+                "text": "{\"pid\":1,\"sessionId\":\"one\"}",
+                "ticks": 638900000000000008
+              },
+              {
+                "name": "100.json",
+                "text": "{\"pid\":100,\"sessionId\":\"hundred\"}",
+                "ticks": 638900000000000009
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "error": false,
+          "entries": [
+            {
+              "pid": 1,
+              "sessionId": "one",
+              "cwd": "",
+              "status": "",
+              "waitingFor": null,
+              "name": "",
+              "kind": "",
+              "procStart": null,
+              "startedAt": null,
+              "updatedAt": null,
+              "statusUpdatedAt": null,
+              "pidDomain": "",
+              "entrypoint": "",
+              "version": ""
+            },
+            {
+              "pid": 100,
+              "sessionId": "hundred",
+              "cwd": "",
+              "status": "",
+              "waitingFor": null,
+              "name": "",
+              "kind": "",
+              "procStart": null,
+              "startedAt": null,
+              "updatedAt": null,
+              "statusUpdatedAt": null,
+              "pidDomain": "",
+              "entrypoint": "",
+              "version": ""
+            },
+            {
+              "pid": 15,
+              "sessionId": "upper",
+              "cwd": "",
+              "status": "",
+              "waitingFor": null,
+              "name": "",
+              "kind": "",
+              "procStart": null,
+              "startedAt": null,
+              "updatedAt": null,
+              "statusUpdatedAt": null,
+              "pidDomain": "",
+              "entrypoint": "",
+              "version": ""
+            },
+            {
+              "pid": 18,
+              "sessionId": "plain",
+              "cwd": "",
+              "status": "",
+              "waitingFor": null,
+              "name": "",
+              "kind": "",
+              "procStart": null,
+              "startedAt": null,
+              "updatedAt": null,
+              "statusUpdatedAt": null,
+              "pidDomain": "",
+              "entrypoint": "",
+              "version": ""
+            }
+          ],
+          "cached": ["1.json", "100.json", "15.JSON", "18.json"]
+        }
+      ]
+    },
+    {
+      "name": "read other digits are digits",
+      "input": {
+        "kind": "read",
+        "passes": [
+          {
+            "files": [
+              {
+                "name": "\u0661\u0666.json",
+                "text": "{\"pid\":16,\"sessionId\":\"arabic digits\"}",
+                "ticks": 638900000000000005
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "error": false,
+          "entries": [
+            {
+              "pid": 16,
+              "sessionId": "arabic digits",
+              "cwd": "",
+              "status": "",
+              "waitingFor": null,
+              "name": "",
+              "kind": "",
+              "procStart": null,
+              "startedAt": null,
+              "updatedAt": null,
+              "statusUpdatedAt": null,
+              "pidDomain": "",
+              "entrypoint": "",
+              "version": ""
+            }
+          ],
+          "cached": ["\u0661\u0666.json"]
+        }
+      ]
+    },
+    {
+      "name": "read digits past the BMP are not digits",
+      "input": {
+        "kind": "read",
+        "passes": [
+          {
+            "files": [
+              {
+                "name": "\ud835\udfcf.json",
+                "text": "{\"pid\":19,\"sessionId\":\"bold one\"}",
+                "ticks": 638900000000000005
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [{"error": false, "entries": [], "cached": []}]
+    },
+    {
+      "name": "read hidden and system files are not listed",
+      "input": {
+        "kind": "read",
+        "passes": [
+          {
+            "files": [
+              {
+                "name": "21.json",
+                "text": "{\"pid\":21,\"sessionId\":\"h\"}",
+                "ticks": 638900000000000001,
+                "hidden": true
+              },
+              {
+                "name": "22.json",
+                "text": "{\"pid\":22,\"sessionId\":\"s\"}",
+                "ticks": 638900000000000002,
+                "system": true
+              },
+              {
+                "name": "23.json",
+                "text": "{\"pid\":23,\"sessionId\":\"n\"}",
+                "ticks": 638900000000000003
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "error": false,
+          "entries": [
+            {
+              "pid": 22,
+              "sessionId": "s",
+              "cwd": "",
+              "status": "",
+              "waitingFor": null,
+              "name": "",
+              "kind": "",
+              "procStart": null,
+              "startedAt": null,
+              "updatedAt": null,
+              "statusUpdatedAt": null,
+              "pidDomain": "",
+              "entrypoint": "",
+              "version": ""
+            },
+            {
+              "pid": 23,
+              "sessionId": "n",
+              "cwd": "",
+              "status": "",
+              "waitingFor": null,
+              "name": "",
+              "kind": "",
+              "procStart": null,
+              "startedAt": null,
+              "updatedAt": null,
+              "statusUpdatedAt": null,
+              "pidDomain": "",
+              "entrypoint": "",
+              "version": ""
+            }
+          ],
+          "cached": ["22.json", "23.json"]
+        }
+      ]
+    },
+    {
+      "name": "read encodings",
+      "input": {
+        "kind": "read",
+        "passes": [
+          {
+            "files": [
+              {
+                "name": "31.json",
+                "hex": "efbbbf7b22706964223a33312c226e616d65223a22626f6d227d",
+                "ticks": 638900000000000001
+              },
+              {
+                "name": "32.json",
+                "hex": "fffe7b00220070006900640022003a00330032002c0022006e0061006d00650022003a0022007500740066002d003100360022007d00",
+                "ticks": 638900000000000002
+              },
+              {
+                "name": "33.json",
+                "hex": "7b22706964223a33332c226e616d65223a2261ff62227d",
+                "ticks": 638900000000000003
+              },
+              {"name": "34.json", "text": "", "ticks": 638900000000000004},
+              {"name": "35.json", "text": "{\"pid\":35,", "ticks": 638900000000000005},
+              {
+                "name": "36.json",
+                "text": "{\"pid\":36,\"name\":\"\\u00e9\\uD55C\"}",
+                "ticks": 638900000000000006
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "error": false,
+          "entries": [
+            {
+              "pid": 31,
+              "sessionId": "",
+              "cwd": "",
+              "status": "",
+              "waitingFor": null,
+              "name": "bom",
+              "kind": "",
+              "procStart": null,
+              "startedAt": null,
+              "updatedAt": null,
+              "statusUpdatedAt": null,
+              "pidDomain": "",
+              "entrypoint": "",
+              "version": ""
+            },
+            {
+              "pid": 32,
+              "sessionId": "",
+              "cwd": "",
+              "status": "",
+              "waitingFor": null,
+              "name": "utf-16",
+              "kind": "",
+              "procStart": null,
+              "startedAt": null,
+              "updatedAt": null,
+              "statusUpdatedAt": null,
+              "pidDomain": "",
+              "entrypoint": "",
+              "version": ""
+            },
+            {
+              "pid": 33,
+              "sessionId": "",
+              "cwd": "",
+              "status": "",
+              "waitingFor": null,
+              "name": "a\ufffdb",
+              "kind": "",
+              "procStart": null,
+              "startedAt": null,
+              "updatedAt": null,
+              "statusUpdatedAt": null,
+              "pidDomain": "",
+              "entrypoint": "",
+              "version": ""
+            },
+            {
+              "pid": 36,
+              "sessionId": "",
+              "cwd": "",
+              "status": "",
+              "waitingFor": null,
+              "name": "\u00e9\ud55c",
+              "kind": "",
+              "procStart": null,
+              "startedAt": null,
+              "updatedAt": null,
+              "statusUpdatedAt": null,
+              "pidDomain": "",
+              "entrypoint": "",
+              "version": ""
+            }
+          ],
+          "cached": ["31.json", "32.json", "33.json", "36.json"]
+        }
+      ]
+    },
+    {
+      "name": "read a bad rewrite keeps the last good copy",
+      "input": {
+        "kind": "read",
+        "passes": [
+          {
+            "files": [
+              {
+                "name": "41.json",
+                "text": "{\"pid\":41,\"sessionId\":\"good\",\"status\":\"idle\"}",
+                "ticks": 638900000000000001
+              }
+            ]
+          },
+          {
+            "files": [
+              {
+                "name": "41.json",
+                "text": "{\"pid\":41,\"sessionId\":\"good\",\"sta",
+                "ticks": 638900000000000002
+              }
+            ]
+          },
+          {
+            "files": [
+              {
+                "name": "41.json",
+                "text": "{\"pid\":41,\"sessionId\":\"good\",\"st",
+                "ticks": 638900000000000003
+              }
+            ]
+          },
+          {
+            "files": [
+              {
+                "name": "41.json",
+                "text": "{\"pid\":41,\"sessionId\":\"good\",\"status\":\"busy\"}",
+                "ticks": 638900000000000004
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "error": false,
+          "entries": [
+            {
+              "pid": 41,
+              "sessionId": "good",
+              "cwd": "",
+              "status": "idle",
+              "waitingFor": null,
+              "name": "",
+              "kind": "",
+              "procStart": null,
+              "startedAt": null,
+              "updatedAt": null,
+              "statusUpdatedAt": null,
+              "pidDomain": "",
+              "entrypoint": "",
+              "version": ""
+            }
+          ],
+          "cached": ["41.json"]
+        },
+        {
+          "error": false,
+          "entries": [
+            {
+              "pid": 41,
+              "sessionId": "good",
+              "cwd": "",
+              "status": "idle",
+              "waitingFor": null,
+              "name": "",
+              "kind": "",
+              "procStart": null,
+              "startedAt": null,
+              "updatedAt": null,
+              "statusUpdatedAt": null,
+              "pidDomain": "",
+              "entrypoint": "",
+              "version": ""
+            }
+          ],
+          "cached": ["41.json"]
+        },
+        {
+          "error": false,
+          "entries": [
+            {
+              "pid": 41,
+              "sessionId": "good",
+              "cwd": "",
+              "status": "idle",
+              "waitingFor": null,
+              "name": "",
+              "kind": "",
+              "procStart": null,
+              "startedAt": null,
+              "updatedAt": null,
+              "statusUpdatedAt": null,
+              "pidDomain": "",
+              "entrypoint": "",
+              "version": ""
+            }
+          ],
+          "cached": ["41.json"]
+        },
+        {
+          "error": false,
+          "entries": [
+            {
+              "pid": 41,
+              "sessionId": "good",
+              "cwd": "",
+              "status": "busy",
+              "waitingFor": null,
+              "name": "",
+              "kind": "",
+              "procStart": null,
+              "startedAt": null,
+              "updatedAt": null,
+              "statusUpdatedAt": null,
+              "pidDomain": "",
+              "entrypoint": "",
+              "version": ""
+            }
+          ],
+          "cached": ["41.json"]
+        }
+      ]
+    },
+    {
+      "name": "read a file with the same length and time is not read again",
+      "input": {
+        "kind": "read",
+        "passes": [
+          {
+            "files": [
+              {
+                "name": "42.json",
+                "text": "{\"pid\":42,\"status\":\"idle\"}",
+                "ticks": 638900000000000001
+              }
+            ]
+          },
+          {
+            "files": [
+              {
+                "name": "42.json",
+                "text": "{\"pid\":42,\"status\":\"busy\"}",
+                "ticks": 638900000000000001
+              }
+            ]
+          },
+          {
+            "files": [
+              {
+                "name": "42.json",
+                "text": "{\"pid\":42,\"status\":\"busy\"}",
+                "ticks": 638900000000000002
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "error": false,
+          "entries": [
+            {
+              "pid": 42,
+              "sessionId": "",
+              "cwd": "",
+              "status": "idle",
+              "waitingFor": null,
+              "name": "",
+              "kind": "",
+              "procStart": null,
+              "startedAt": null,
+              "updatedAt": null,
+              "statusUpdatedAt": null,
+              "pidDomain": "",
+              "entrypoint": "",
+              "version": ""
+            }
+          ],
+          "cached": ["42.json"]
+        },
+        {
+          "error": false,
+          "entries": [
+            {
+              "pid": 42,
+              "sessionId": "",
+              "cwd": "",
+              "status": "idle",
+              "waitingFor": null,
+              "name": "",
+              "kind": "",
+              "procStart": null,
+              "startedAt": null,
+              "updatedAt": null,
+              "statusUpdatedAt": null,
+              "pidDomain": "",
+              "entrypoint": "",
+              "version": ""
+            }
+          ],
+          "cached": ["42.json"]
+        },
+        {
+          "error": false,
+          "entries": [
+            {
+              "pid": 42,
+              "sessionId": "",
+              "cwd": "",
+              "status": "busy",
+              "waitingFor": null,
+              "name": "",
+              "kind": "",
+              "procStart": null,
+              "startedAt": null,
+              "updatedAt": null,
+              "statusUpdatedAt": null,
+              "pidDomain": "",
+              "entrypoint": "",
+              "version": ""
+            }
+          ],
+          "cached": ["42.json"]
+        }
+      ]
+    },
+    {
+      "name": "read pids that are skipped or kept",
+      "input": {
+        "kind": "read",
+        "passes": [
+          {
+            "files": [
+              {
+                "name": "51.json",
+                "text": "{\"pid\":0,\"sessionId\":\"zero\"}",
+                "ticks": 638900000000000001
+              },
+              {
+                "name": "52.json",
+                "text": "{\"pid\":\"0\",\"sessionId\":\"string zero\"}",
+                "ticks": 638900000000000002
+              },
+              {
+                "name": "53.json",
+                "text": "{\"pid\":\"12\",\"sessionId\":\"string\"}",
+                "ticks": 638900000000000003
+              },
+              {
+                "name": "54.json",
+                "text": "{\"pid\":12.5,\"sessionId\":\"half even down\"}",
+                "ticks": 638900000000000004
+              },
+              {
+                "name": "55.json",
+                "text": "{\"pid\":13.5,\"sessionId\":\"half even up\"}",
+                "ticks": 638900000000000005
+              },
+              {"name": "56.json", "text": "{\"sessionId\":\"no pid\"}", "ticks": 638900000000000006},
+              {
+                "name": "57.json",
+                "text": "{\"pid\":false,\"sessionId\":\"false\"}",
+                "ticks": 638900000000000007
+              },
+              {
+                "name": "58.json",
+                "text": "{\"pid\":true,\"sessionId\":\"true\"}",
+                "ticks": 638900000000000008
+              },
+              {
+                "name": "59.json",
+                "text": "{\"pid\":[],\"sessionId\":\"empty list\"}",
+                "ticks": 638900000000000009
+              },
+              {
+                "name": "60.json",
+                "text": "{\"pid\":[0],\"sessionId\":\"list of zero\"}",
+                "ticks": 638900000000000010
+              },
+              {
+                "name": "61.json",
+                "text": "{\"pid\":\"\",\"sessionId\":\"empty\"}",
+                "ticks": 638900000000000011
+              },
+              {
+                "name": "62.json",
+                "text": "{\"PID\":62,\"sessionid\":\"names in another case\",\"CWD\":\"C:\\\\x\"}",
+                "ticks": 638900000000000012
+              },
+              {
+                "name": "63.json",
+                "text": "{\"pid\":\" 63 \",\"sessionId\":\"spaced\"}",
+                "ticks": 638900000000000013
+              },
+              {
+                "name": "64.json",
+                "text": "{\"pid\":null,\"sessionId\":\"null\"}",
+                "ticks": 638900000000000014
+              },
+              {"name": "65.json", "text": "0", "ticks": 638900000000000015},
+              {"name": "66.json", "text": "\"text\"", "ticks": 638900000000000016},
+              {"name": "67.json", "text": "null", "ticks": 638900000000000017},
+              {"name": "68.json", "text": "{}", "ticks": 638900000000000018},
+              {
+                "name": "69.json",
+                "text": "{\"pid\":-5,\"sessionId\":\"negative\"}",
+                "ticks": 638900000000000019
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "error": false,
+          "entries": [
+            {
+              "pid": 0,
+              "sessionId": "string zero",
+              "cwd": "",
+              "status": "",
+              "waitingFor": null,
+              "name": "",
+              "kind": "",
+              "procStart": null,
+              "startedAt": null,
+              "updatedAt": null,
+              "statusUpdatedAt": null,
+              "pidDomain": "",
+              "entrypoint": "",
+              "version": ""
+            },
+            {
+              "pid": 12,
+              "sessionId": "string",
+              "cwd": "",
+              "status": "",
+              "waitingFor": null,
+              "name": "",
+              "kind": "",
+              "procStart": null,
+              "startedAt": null,
+              "updatedAt": null,
+              "statusUpdatedAt": null,
+              "pidDomain": "",
+              "entrypoint": "",
+              "version": ""
+            },
+            {
+              "pid": 12,
+              "sessionId": "half even down",
+              "cwd": "",
+              "status": "",
+              "waitingFor": null,
+              "name": "",
+              "kind": "",
+              "procStart": null,
+              "startedAt": null,
+              "updatedAt": null,
+              "statusUpdatedAt": null,
+              "pidDomain": "",
+              "entrypoint": "",
+              "version": ""
+            },
+            {
+              "pid": 14,
+              "sessionId": "half even up",
+              "cwd": "",
+              "status": "",
+              "waitingFor": null,
+              "name": "",
+              "kind": "",
+              "procStart": null,
+              "startedAt": null,
+              "updatedAt": null,
+              "statusUpdatedAt": null,
+              "pidDomain": "",
+              "entrypoint": "",
+              "version": ""
+            },
+            {
+              "pid": 1,
+              "sessionId": "true",
+              "cwd": "",
+              "status": "",
+              "waitingFor": null,
+              "name": "",
+              "kind": "",
+              "procStart": null,
+              "startedAt": null,
+              "updatedAt": null,
+              "statusUpdatedAt": null,
+              "pidDomain": "",
+              "entrypoint": "",
+              "version": ""
+            },
+            {
+              "pid": 62,
+              "sessionId": "names in another case",
+              "cwd": "C:\\x",
+              "status": "",
+              "waitingFor": null,
+              "name": "",
+              "kind": "",
+              "procStart": null,
+              "startedAt": null,
+              "updatedAt": null,
+              "statusUpdatedAt": null,
+              "pidDomain": "",
+              "entrypoint": "",
+              "version": ""
+            },
+            {
+              "pid": 63,
+              "sessionId": "spaced",
+              "cwd": "",
+              "status": "",
+              "waitingFor": null,
+              "name": "",
+              "kind": "",
+              "procStart": null,
+              "startedAt": null,
+              "updatedAt": null,
+              "statusUpdatedAt": null,
+              "pidDomain": "",
+              "entrypoint": "",
+              "version": ""
+            },
+            {
+              "pid": -5,
+              "sessionId": "negative",
+              "cwd": "",
+              "status": "",
+              "waitingFor": null,
+              "name": "",
+              "kind": "",
+              "procStart": null,
+              "startedAt": null,
+              "updatedAt": null,
+              "statusUpdatedAt": null,
+              "pidDomain": "",
+              "entrypoint": "",
+              "version": ""
+            }
+          ],
+          "cached": ["52.json", "53.json", "54.json", "55.json", "58.json", "62.json", "63.json", "69.json"]
+        }
+      ]
+    },
+    {
+      "name": "read a pid that does not cast throws it all away: a word",
+      "input": {
+        "kind": "read",
+        "passes": [
+          {
+            "files": [
+              {
+                "name": "71.json",
+                "text": "{\"pid\":71,\"sessionId\":\"before\"}",
+                "ticks": 638900000000000001
+              },
+              {
+                "name": "72.json",
+                "text": "{\"pid\":\"abc\",\"sessionId\":\"bad\"}",
+                "ticks": 638900000000000002
+              },
+              {
+                "name": "73.json",
+                "text": "{\"pid\":73,\"sessionId\":\"after\"}",
+                "ticks": 638900000000000003
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [{"error": true, "entries": [], "cached": ["71.json"]}]
+    },
+    {
+      "name": "read a pid that does not cast throws it all away: a list of two",
+      "input": {
+        "kind": "read",
+        "passes": [
+          {
+            "files": [
+              {
+                "name": "71.json",
+                "text": "{\"pid\":71,\"sessionId\":\"before\"}",
+                "ticks": 638900000000000001
+              },
+              {
+                "name": "72.json",
+                "text": "{\"pid\":[1,2],\"sessionId\":\"bad\"}",
+                "ticks": 638900000000000002
+              },
+              {
+                "name": "73.json",
+                "text": "{\"pid\":73,\"sessionId\":\"after\"}",
+                "ticks": 638900000000000003
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [{"error": true, "entries": [], "cached": ["71.json"]}]
+    },
+    {
+      "name": "read a pid that does not cast throws it all away: past an int",
+      "input": {
+        "kind": "read",
+        "passes": [
+          {
+            "files": [
+              {
+                "name": "71.json",
+                "text": "{\"pid\":71,\"sessionId\":\"before\"}",
+                "ticks": 638900000000000001
+              },
+              {
+                "name": "72.json",
+                "text": "{\"pid\":3000000000,\"sessionId\":\"bad\"}",
+                "ticks": 638900000000000002
+              },
+              {
+                "name": "73.json",
+                "text": "{\"pid\":73,\"sessionId\":\"after\"}",
+                "ticks": 638900000000000003
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [{"error": true, "entries": [], "cached": ["71.json"]}]
+    },
+    {
+      "name": "read a pid that does not cast throws it all away: an exponent past an int",
+      "input": {
+        "kind": "read",
+        "passes": [
+          {
+            "files": [
+              {
+                "name": "71.json",
+                "text": "{\"pid\":71,\"sessionId\":\"before\"}",
+                "ticks": 638900000000000001
+              },
+              {
+                "name": "72.json",
+                "text": "{\"pid\":3e9,\"sessionId\":\"bad\"}",
+                "ticks": 638900000000000002
+              },
+              {
+                "name": "73.json",
+                "text": "{\"pid\":73,\"sessionId\":\"after\"}",
+                "ticks": 638900000000000003
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [{"error": true, "entries": [], "cached": ["71.json"]}]
+    },
+    {
+      "name": "read a pid that does not cast throws it all away: an object",
+      "input": {
+        "kind": "read",
+        "passes": [
+          {
+            "files": [
+              {
+                "name": "71.json",
+                "text": "{\"pid\":71,\"sessionId\":\"before\"}",
+                "ticks": 638900000000000001
+              },
+              {
+                "name": "72.json",
+                "text": "{\"pid\":{\"a\":1},\"sessionId\":\"bad\"}",
+                "ticks": 638900000000000002
+              },
+              {
+                "name": "73.json",
+                "text": "{\"pid\":73,\"sessionId\":\"after\"}",
+                "ticks": 638900000000000003
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [{"error": true, "entries": [], "cached": ["71.json"]}]
+    },
+    {
+      "name": "read a pid that does not cast throws it all away: a list of one",
+      "input": {
+        "kind": "read",
+        "passes": [
+          {
+            "files": [
+              {
+                "name": "71.json",
+                "text": "{\"pid\":71,\"sessionId\":\"before\"}",
+                "ticks": 638900000000000001
+              },
+              {
+                "name": "72.json",
+                "text": "{\"pid\":[7],\"sessionId\":\"bad\"}",
+                "ticks": 638900000000000002
+              },
+              {
+                "name": "73.json",
+                "text": "{\"pid\":73,\"sessionId\":\"after\"}",
+                "ticks": 638900000000000003
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [{"error": true, "entries": [], "cached": ["71.json"]}]
+    },
+    {
+      "name": "read a top-level list",
+      "input": {
+        "kind": "read",
+        "passes": [
+          {
+            "files": [
+              {
+                "name": "81.json",
+                "text": "[{\"pid\":81,\"sessionId\":\"one item\",\"status\":\"busy\"}]",
+                "ticks": 638900000000000001
+              },
+              {
+                "name": "82.json",
+                "text": "[5,{\"pid\":82,\"sessionId\":\"a scalar beside\"}]",
+                "ticks": 638900000000000002
+              },
+              {"name": "83.json", "text": "[]", "ticks": 638900000000000003},
+              {
+                "name": "84.json",
+                "text": "[[{\"pid\":84,\"sessionId\":\"nested\"}]]",
+                "ticks": 638900000000000004
+              },
+              {"name": "85.json", "text": "[{\"other\":1}]", "ticks": 638900000000000005}
+            ]
+          }
+        ]
+      },
+      "expectByEdition": {
+        "Desktop": [
+          {
+            "error": false,
+            "entries": [
+              {
+                "pid": 81,
+                "sessionId": "",
+                "cwd": "",
+                "status": "",
+                "waitingFor": null,
+                "name": "",
+                "kind": "",
+                "procStart": null,
+                "startedAt": null,
+                "updatedAt": null,
+                "statusUpdatedAt": null,
+                "pidDomain": "",
+                "entrypoint": "",
+                "version": ""
+              },
+              {
+                "pid": 82,
+                "sessionId": "",
+                "cwd": "",
+                "status": "",
+                "waitingFor": null,
+                "name": "",
+                "kind": "",
+                "procStart": null,
+                "startedAt": null,
+                "updatedAt": null,
+                "statusUpdatedAt": null,
+                "pidDomain": "",
+                "entrypoint": "",
+                "version": ""
+              },
+              {
+                "pid": 84,
+                "sessionId": "",
+                "cwd": "",
+                "status": "",
+                "waitingFor": null,
+                "name": "",
+                "kind": "",
+                "procStart": null,
+                "startedAt": null,
+                "updatedAt": null,
+                "statusUpdatedAt": null,
+                "pidDomain": "",
+                "entrypoint": "",
+                "version": ""
+              }
+            ],
+            "cached": ["81.json", "82.json", "84.json"]
+          }
+        ],
+        "Core": [
+          {
+            "error": false,
+            "entries": [
+              {
+                "pid": 81,
+                "sessionId": "one item",
+                "cwd": "",
+                "status": "busy",
+                "waitingFor": null,
+                "name": "",
+                "kind": "",
+                "procStart": null,
+                "startedAt": null,
+                "updatedAt": null,
+                "statusUpdatedAt": null,
+                "pidDomain": "",
+                "entrypoint": "",
+                "version": ""
+              },
+              {
+                "pid": 82,
+                "sessionId": "",
+                "cwd": "",
+                "status": "",
+                "waitingFor": null,
+                "name": "",
+                "kind": "",
+                "procStart": null,
+                "startedAt": null,
+                "updatedAt": null,
+                "statusUpdatedAt": null,
+                "pidDomain": "",
+                "entrypoint": "",
+                "version": ""
+              },
+              {
+                "pid": 84,
+                "sessionId": "",
+                "cwd": "",
+                "status": "",
+                "waitingFor": null,
+                "name": "",
+                "kind": "",
+                "procStart": null,
+                "startedAt": null,
+                "updatedAt": null,
+                "statusUpdatedAt": null,
+                "pidDomain": "",
+                "entrypoint": "",
+                "version": ""
+              }
+            ],
+            "cached": ["81.json", "82.json", "84.json"]
+          }
+        ]
+      }
+    },
+    {
+      "name": "read a top-level list throws: two pids",
+      "input": {
+        "kind": "read",
+        "passes": [
+          {
+            "files": [
+              {
+                "name": "86.json",
+                "text": "[{\"pid\":84},{\"pid\":85}]",
+                "ticks": 638900000000000001
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [{"error": true, "entries": [], "cached": []}]
+    },
+    {
+      "name": "read a top-level list throws: a pid and none",
+      "input": {
+        "kind": "read",
+        "passes": [
+          {
+            "files": [
+              {
+                "name": "86.json",
+                "text": "[{\"pid\":86},{\"other\":1}]",
+                "ticks": 638900000000000001
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [{"error": true, "entries": [], "cached": []}]
+    },
+    {
+      "name": "read a top-level list throws: no pids",
+      "input": {
+        "kind": "read",
+        "passes": [
+          {
+            "files": [
+              {
+                "name": "86.json",
+                "text": "[{\"other\":1},{\"other\":2}]",
+                "ticks": 638900000000000001
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [{"error": true, "entries": [], "cached": []}]
+    },
+    {
+      "name": "read names twice",
+      "input": {
+        "kind": "read",
+        "passes": [
+          {
+            "files": [
+              {
+                "name": "91.json",
+                "text": "{\"pid\":91,\"sessionId\":\"a\",\"SessionId\":\"b\"}",
+                "ticks": 638900000000000001
+              },
+              {
+                "name": "92.json",
+                "text": "{\"pid\":92,\"sessionId\":\"a\",\"sessionId\":\"b\"}",
+                "ticks": 638900000000000002
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "error": false,
+          "entries": [
+            {
+              "pid": 92,
+              "sessionId": "b",
+              "cwd": "",
+              "status": "",
+              "waitingFor": null,
+              "name": "",
+              "kind": "",
+              "procStart": null,
+              "startedAt": null,
+              "updatedAt": null,
+              "statusUpdatedAt": null,
+              "pidDomain": "",
+              "entrypoint": "",
+              "version": ""
+            }
+          ],
+          "cached": ["92.json"]
+        }
+      ]
+    },
+    {
+      "name": "read values of every kind",
+      "input": {
+        "kind": "read",
+        "passes": [
+          {
+            "files": [
+              {
+                "name": "93.json",
+                "text": "{\"pid\":93,\"sessionId\":\"s\",\"waitingFor\":{\"tool\":\"Bash\",\"n\":2},\"procStart\":134346197461820071,\"startedAt\":\"1760497200000\",\"updatedAt\":1760497200000.5,\"statusUpdatedAt\":1500.25,\"name\":7,\"kind\":null,\"cwd\":true,\"version\":[1,2],\"status\":\"WAITING\"}",
+                "ticks": 638900000000000001
+              },
+              {
+                "name": "94.json",
+                "text": "{\"pid\":94,\"sessionId\":\"t\",\"waitingFor\":\"a question\",\"startedAt\":-1,\"updatedAt\":0,\"statusUpdatedAt\":\"\",\"entrypoint\":\"sdk-ts\",\"pidDomain\":\"darwin:mac\"}",
+                "ticks": 638900000000000002
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "error": false,
+          "entries": [
+            {
+              "pid": 93,
+              "sessionId": "s",
+              "cwd": "True",
+              "status": "WAITING",
+              "waitingFor": {"tool": "Bash", "n": 2},
+              "name": "7",
+              "kind": "",
+              "procStart": 134346197461820071,
+              "startedAt": "1760497200000",
+              "updatedAt": 1760497200000.5,
+              "statusUpdatedAt": 1500.25,
+              "pidDomain": "",
+              "entrypoint": "",
+              "version": "1 2"
+            },
+            {
+              "pid": 94,
+              "sessionId": "t",
+              "cwd": "",
+              "status": "",
+              "waitingFor": "a question",
+              "name": "",
+              "kind": "",
+              "procStart": null,
+              "startedAt": -1,
+              "updatedAt": 0,
+              "statusUpdatedAt": "",
+              "pidDomain": "darwin:mac",
+              "entrypoint": "sdk-ts",
+              "version": ""
+            }
+          ],
+          "cached": ["93.json", "94.json"]
+        }
+      ]
+    },
+    {
+      "name": "read ISO stamps",
+      "input": {
+        "kind": "read",
+        "passes": [
+          {
+            "files": [
+              {
+                "name": "95.json",
+                "text": "{\"pid\":95,\"sessionId\":\"iso\",\"name\":\"2026-10-15T03:00:00Z\",\"cwd\":\"2026-10-15T03:00:00\",\"startedAt\":\"2026-10-15T03:00:00.123Z\",\"updatedAt\":\"2026-10-15T12:00:00+09:00\",\"procStart\":\"2026-10-15T03:00:00\",\"statusUpdatedAt\":\"/Date(1760497200000)/\"}",
+                "ticks": 638900000000000001
+              }
+            ]
+          }
+        ]
+      },
+      "expectByEdition": {
+        "Desktop": [
+          {
+            "error": false,
+            "entries": [
+              {
+                "pid": 95,
+                "sessionId": "iso",
+                "cwd": "2026-10-15T03:00:00",
+                "status": "",
+                "waitingFor": null,
+                "name": "2026-10-15T03:00:00Z",
+                "kind": "",
+                "procStart": "2026-10-15T03:00:00",
+                "startedAt": "2026-10-15T03:00:00.123Z",
+                "updatedAt": "2026-10-15T12:00:00+09:00",
+                "statusUpdatedAt": "/Date(1760497200000)/",
+                "pidDomain": "",
+                "entrypoint": "",
+                "version": ""
+              }
+            ],
+            "cached": ["95.json"]
+          }
+        ],
+        "Core": [
+          {
+            "error": false,
+            "entries": [
+              {
+                "pid": 95,
+                "sessionId": "iso",
+                "cwd": "10/15/2026 03:00:00",
+                "status": "",
+                "waitingFor": null,
+                "name": "10/15/2026 03:00:00",
+                "kind": "",
+                "procStart": {"date": "2026-10-15T03:00:00.0000000"},
+                "startedAt": {"date": "2026-10-15T03:00:00.1230000Z"},
+                "updatedAt": {"date": "2026-10-15T12:00:00.0000000+09:00"},
+                "statusUpdatedAt": {"date": "2025-10-15T03:00:00.0000000Z"},
+                "pidDomain": "",
+                "entrypoint": "",
+                "version": ""
+              }
+            ],
+            "cached": ["95.json"]
+          }
+        ]
+      }
+    },
+    {
+      "name": "read statusUpdatedAt carries while the status holds",
+      "input": {
+        "kind": "read",
+        "passes": [
+          {
+            "files": [
+              {
+                "name": "101.json",
+                "text": "{\"pid\":101,\"sessionId\":\"one\",\"status\":\"busy\",\"statusUpdatedAt\":100}",
+                "ticks": 638900000000000001
+              }
+            ]
+          },
+          {
+            "files": [
+              {
+                "name": "101.json",
+                "text": "{\"pid\":101,\"sessionId\":\"one\",\"status\":\"busy\",\"statusUpdatedAt\":200}",
+                "ticks": 638900000000000002
+              }
+            ]
+          },
+          {
+            "files": [
+              {
+                "name": "101.json",
+                "text": "{\"pid\":101,\"sessionId\":\"one\",\"status\":\"Busy\",\"statusUpdatedAt\":300}",
+                "ticks": 638900000000000003
+              }
+            ]
+          },
+          {
+            "files": [
+              {
+                "name": "101.json",
+                "text": "{\"pid\":101,\"sessionId\":\"one\",\"status\":\"idle\",\"statusUpdatedAt\":400}",
+                "ticks": 638900000000000004
+              }
+            ]
+          },
+          {
+            "files": [
+              {
+                "name": "101.json",
+                "text": "{\"pid\":101,\"sessionId\":\"ONE\",\"status\":\"idle\",\"statusUpdatedAt\":500}",
+                "ticks": 638900000000000005
+              }
+            ]
+          },
+          {
+            "files": [
+              {
+                "name": "101.json",
+                "text": "{\"pid\":101,\"sessionId\":\"two\",\"status\":\"idle\",\"statusUpdatedAt\":600}",
+                "ticks": 638900000000000006
+              }
+            ]
+          },
+          {
+            "files": [
+              {
+                "name": "101.json",
+                "text": "{\"pid\":101,\"sessionId\":\"two\",\"status\":\"idle\",\"statusUpdatedAt\":0}",
+                "ticks": 638900000000000007
+              }
+            ]
+          },
+          {
+            "files": [
+              {
+                "name": "101.json",
+                "text": "{\"pid\":101,\"sessionId\":\"two\",\"status\":\"idle\",\"statusUpdatedAt\":800}",
+                "ticks": 638900000000000008
+              }
+            ]
+          },
+          {
+            "files": [
+              {
+                "name": "101.json",
+                "text": "{\"pid\":101,\"sessionId\":\"two\",\"status\":\"idle\"}",
+                "ticks": 638900000000000009
+              }
+            ]
+          },
+          {
+            "files": [
+              {
+                "name": "101.json",
+                "text": "{\"pid\":101,\"sessionId\":\"two\",\"status\":\"idle\",\"statusUpdatedAt\":1000}",
+                "ticks": 638900000000000010
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "error": false,
+          "entries": [
+            {
+              "pid": 101,
+              "sessionId": "one",
+              "cwd": "",
+              "status": "busy",
+              "waitingFor": null,
+              "name": "",
+              "kind": "",
+              "procStart": null,
+              "startedAt": null,
+              "updatedAt": null,
+              "statusUpdatedAt": 100,
+              "pidDomain": "",
+              "entrypoint": "",
+              "version": ""
+            }
+          ],
+          "cached": ["101.json"]
+        },
+        {
+          "error": false,
+          "entries": [
+            {
+              "pid": 101,
+              "sessionId": "one",
+              "cwd": "",
+              "status": "busy",
+              "waitingFor": null,
+              "name": "",
+              "kind": "",
+              "procStart": null,
+              "startedAt": null,
+              "updatedAt": null,
+              "statusUpdatedAt": 100,
+              "pidDomain": "",
+              "entrypoint": "",
+              "version": ""
+            }
+          ],
+          "cached": ["101.json"]
+        },
+        {
+          "error": false,
+          "entries": [
+            {
+              "pid": 101,
+              "sessionId": "one",
+              "cwd": "",
+              "status": "Busy",
+              "waitingFor": null,
+              "name": "",
+              "kind": "",
+              "procStart": null,
+              "startedAt": null,
+              "updatedAt": null,
+              "statusUpdatedAt": 100,
+              "pidDomain": "",
+              "entrypoint": "",
+              "version": ""
+            }
+          ],
+          "cached": ["101.json"]
+        },
+        {
+          "error": false,
+          "entries": [
+            {
+              "pid": 101,
+              "sessionId": "one",
+              "cwd": "",
+              "status": "idle",
+              "waitingFor": null,
+              "name": "",
+              "kind": "",
+              "procStart": null,
+              "startedAt": null,
+              "updatedAt": null,
+              "statusUpdatedAt": 400,
+              "pidDomain": "",
+              "entrypoint": "",
+              "version": ""
+            }
+          ],
+          "cached": ["101.json"]
+        },
+        {
+          "error": false,
+          "entries": [
+            {
+              "pid": 101,
+              "sessionId": "ONE",
+              "cwd": "",
+              "status": "idle",
+              "waitingFor": null,
+              "name": "",
+              "kind": "",
+              "procStart": null,
+              "startedAt": null,
+              "updatedAt": null,
+              "statusUpdatedAt": 400,
+              "pidDomain": "",
+              "entrypoint": "",
+              "version": ""
+            }
+          ],
+          "cached": ["101.json"]
+        },
+        {
+          "error": false,
+          "entries": [
+            {
+              "pid": 101,
+              "sessionId": "two",
+              "cwd": "",
+              "status": "idle",
+              "waitingFor": null,
+              "name": "",
+              "kind": "",
+              "procStart": null,
+              "startedAt": null,
+              "updatedAt": null,
+              "statusUpdatedAt": 600,
+              "pidDomain": "",
+              "entrypoint": "",
+              "version": ""
+            }
+          ],
+          "cached": ["101.json"]
+        },
+        {
+          "error": false,
+          "entries": [
+            {
+              "pid": 101,
+              "sessionId": "two",
+              "cwd": "",
+              "status": "idle",
+              "waitingFor": null,
+              "name": "",
+              "kind": "",
+              "procStart": null,
+              "startedAt": null,
+              "updatedAt": null,
+              "statusUpdatedAt": 600,
+              "pidDomain": "",
+              "entrypoint": "",
+              "version": ""
+            }
+          ],
+          "cached": ["101.json"]
+        },
+        {
+          "error": false,
+          "entries": [
+            {
+              "pid": 101,
+              "sessionId": "two",
+              "cwd": "",
+              "status": "idle",
+              "waitingFor": null,
+              "name": "",
+              "kind": "",
+              "procStart": null,
+              "startedAt": null,
+              "updatedAt": null,
+              "statusUpdatedAt": 600,
+              "pidDomain": "",
+              "entrypoint": "",
+              "version": ""
+            }
+          ],
+          "cached": ["101.json"]
+        },
+        {
+          "error": false,
+          "entries": [
+            {
+              "pid": 101,
+              "sessionId": "two",
+              "cwd": "",
+              "status": "idle",
+              "waitingFor": null,
+              "name": "",
+              "kind": "",
+              "procStart": null,
+              "startedAt": null,
+              "updatedAt": null,
+              "statusUpdatedAt": 600,
+              "pidDomain": "",
+              "entrypoint": "",
+              "version": ""
+            }
+          ],
+          "cached": ["101.json"]
+        },
+        {
+          "error": false,
+          "entries": [
+            {
+              "pid": 101,
+              "sessionId": "two",
+              "cwd": "",
+              "status": "idle",
+              "waitingFor": null,
+              "name": "",
+              "kind": "",
+              "procStart": null,
+              "startedAt": null,
+              "updatedAt": null,
+              "statusUpdatedAt": 600,
+              "pidDomain": "",
+              "entrypoint": "",
+              "version": ""
+            }
+          ],
+          "cached": ["101.json"]
+        }
+      ]
+    },
+    {
+      "name": "read a file deleted and back carries nothing",
+      "input": {
+        "kind": "read",
+        "passes": [
+          {
+            "files": [
+              {
+                "name": "111.json",
+                "text": "{\"pid\":101,\"sessionId\":\"one\",\"status\":\"busy\",\"statusUpdatedAt\":100}",
+                "ticks": 638900000000000001
+              }
+            ]
+          },
+          {"files": [{"name": "111.json", "delete": true}]},
+          {
+            "files": [
+              {
+                "name": "111.json",
+                "text": "{\"pid\":101,\"sessionId\":\"one\",\"status\":\"busy\",\"statusUpdatedAt\":300}",
+                "ticks": 638900000000000003
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "error": false,
+          "entries": [
+            {
+              "pid": 101,
+              "sessionId": "one",
+              "cwd": "",
+              "status": "busy",
+              "waitingFor": null,
+              "name": "",
+              "kind": "",
+              "procStart": null,
+              "startedAt": null,
+              "updatedAt": null,
+              "statusUpdatedAt": 100,
+              "pidDomain": "",
+              "entrypoint": "",
+              "version": ""
+            }
+          ],
+          "cached": ["111.json"]
+        },
+        {"error": false, "entries": [], "cached": []},
+        {
+          "error": false,
+          "entries": [
+            {
+              "pid": 101,
+              "sessionId": "one",
+              "cwd": "",
+              "status": "busy",
+              "waitingFor": null,
+              "name": "",
+              "kind": "",
+              "procStart": null,
+              "startedAt": null,
+              "updatedAt": null,
+              "statusUpdatedAt": 300,
+              "pidDomain": "",
+              "entrypoint": "",
+              "version": ""
+            }
+          ],
+          "cached": ["111.json"]
+        }
+      ]
+    },
+    {
+      "name": "read a pass that throws prunes nothing",
+      "input": {
+        "kind": "read",
+        "passes": [
+          {
+            "files": [
+              {
+                "name": "121.json",
+                "text": "{\"pid\":121,\"sessionId\":\"a\"}",
+                "ticks": 638900000000000001
+              },
+              {
+                "name": "122.json",
+                "text": "{\"pid\":122,\"sessionId\":\"b\"}",
+                "ticks": 638900000000000002
+              }
+            ]
+          },
+          {
+            "files": [
+              {"name": "122.json", "delete": true},
+              {
+                "name": "123.json",
+                "text": "{\"pid\":\"abc\",\"sessionId\":\"c\"}",
+                "ticks": 638900000000000003
+              }
+            ]
+          },
+          {
+            "files": [
+              {
+                "name": "123.json",
+                "text": "{\"pid\":123,\"sessionId\":\"c\"}",
+                "ticks": 638900000000000004
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "error": false,
+          "entries": [
+            {
+              "pid": 121,
+              "sessionId": "a",
+              "cwd": "",
+              "status": "",
+              "waitingFor": null,
+              "name": "",
+              "kind": "",
+              "procStart": null,
+              "startedAt": null,
+              "updatedAt": null,
+              "statusUpdatedAt": null,
+              "pidDomain": "",
+              "entrypoint": "",
+              "version": ""
+            },
+            {
+              "pid": 122,
+              "sessionId": "b",
+              "cwd": "",
+              "status": "",
+              "waitingFor": null,
+              "name": "",
+              "kind": "",
+              "procStart": null,
+              "startedAt": null,
+              "updatedAt": null,
+              "statusUpdatedAt": null,
+              "pidDomain": "",
+              "entrypoint": "",
+              "version": ""
+            }
+          ],
+          "cached": ["121.json", "122.json"]
+        },
+        {"error": true, "entries": [], "cached": ["121.json", "122.json"]},
+        {
+          "error": false,
+          "entries": [
+            {
+              "pid": 121,
+              "sessionId": "a",
+              "cwd": "",
+              "status": "",
+              "waitingFor": null,
+              "name": "",
+              "kind": "",
+              "procStart": null,
+              "startedAt": null,
+              "updatedAt": null,
+              "statusUpdatedAt": null,
+              "pidDomain": "",
+              "entrypoint": "",
+              "version": ""
+            },
+            {
+              "pid": 123,
+              "sessionId": "c",
+              "cwd": "",
+              "status": "",
+              "waitingFor": null,
+              "name": "",
+              "kind": "",
+              "procStart": null,
+              "startedAt": null,
+              "updatedAt": null,
+              "statusUpdatedAt": null,
+              "pidDomain": "",
+              "entrypoint": "",
+              "version": ""
+            }
+          ],
+          "cached": ["121.json", "123.json"]
+        }
+      ]
+    },
+    {
+      "name": "alive procStart off by 0 ticks",
+      "input": {
+        "kind": "alive",
+        "zone": "UTC",
+        "offsets": {"before": 0, "after": 0, "at": null},
+        "file": "{\"pid\":4321,\"sessionId\":\"s\",\"procStart\":\"134365068000000000\"}",
+        "proc": {"pid": 4321, "name": "claude", "start": 134365068000000000}
+      },
+      "expect": true
+    },
+    {
+      "name": "alive procStart off by 29999999 ticks",
+      "input": {
+        "kind": "alive",
+        "zone": "UTC",
+        "offsets": {"before": 0, "after": 0, "at": null},
+        "file": "{\"pid\":4321,\"sessionId\":\"s\",\"procStart\":\"134365068029999999\"}",
+        "proc": {"pid": 4321, "name": "claude", "start": 134365068000000000}
+      },
+      "expect": true
+    },
+    {
+      "name": "alive procStart off by -29999999 ticks",
+      "input": {
+        "kind": "alive",
+        "zone": "UTC",
+        "offsets": {"before": 0, "after": 0, "at": null},
+        "file": "{\"pid\":4321,\"sessionId\":\"s\",\"procStart\":\"134365067970000001\"}",
+        "proc": {"pid": 4321, "name": "claude", "start": 134365068000000000}
+      },
+      "expect": true
+    },
+    {
+      "name": "alive procStart off by 30000000 ticks",
+      "input": {
+        "kind": "alive",
+        "zone": "UTC",
+        "offsets": {"before": 0, "after": 0, "at": null},
+        "file": "{\"pid\":4321,\"sessionId\":\"s\",\"procStart\":\"134365068030000000\"}",
+        "proc": {"pid": 4321, "name": "claude", "start": 134365068000000000}
+      },
+      "expect": true
+    },
+    {
+      "name": "alive procStart off by -30000000 ticks",
+      "input": {
+        "kind": "alive",
+        "zone": "UTC",
+        "offsets": {"before": 0, "after": 0, "at": null},
+        "file": "{\"pid\":4321,\"sessionId\":\"s\",\"procStart\":\"134365067970000000\"}",
+        "proc": {"pid": 4321, "name": "claude", "start": 134365068000000000}
+      },
+      "expect": true
+    },
+    {
+      "name": "alive procStart off by 30000001 ticks",
+      "input": {
+        "kind": "alive",
+        "zone": "UTC",
+        "offsets": {"before": 0, "after": 0, "at": null},
+        "file": "{\"pid\":4321,\"sessionId\":\"s\",\"procStart\":\"134365068030000001\"}",
+        "proc": {"pid": 4321, "name": "claude", "start": 134365068000000000}
+      },
+      "expect": false
+    },
+    {
+      "name": "alive procStart off by -30000001 ticks",
+      "input": {
+        "kind": "alive",
+        "zone": "UTC",
+        "offsets": {"before": 0, "after": 0, "at": null},
+        "file": "{\"pid\":4321,\"sessionId\":\"s\",\"procStart\":\"134365067969999999\"}",
+        "proc": {"pid": 4321, "name": "claude", "start": 134365068000000000}
+      },
+      "expect": false
+    },
+    {
+      "name": "alive procStart of 16 digits says nothing",
+      "input": {
+        "kind": "alive",
+        "zone": "UTC",
+        "offsets": {"before": 0, "after": 0, "at": null},
+        "file": "{\"pid\":4321,\"sessionId\":\"s\",\"procStart\":\"1234567890123456\"}",
+        "proc": {"pid": 4321, "name": "claude", "start": 134365068000000000}
+      },
+      "expect": true
+    },
+    {
+      "name": "alive procStart of 17 digits far off",
+      "input": {
+        "kind": "alive",
+        "zone": "UTC",
+        "offsets": {"before": 0, "after": 0, "at": null},
+        "file": "{\"pid\":4321,\"sessionId\":\"s\",\"procStart\":\"10000000000000000\"}",
+        "proc": {"pid": 4321, "name": "claude", "start": 134365068000000000}
+      },
+      "expect": false
+    },
+    {
+      "name": "alive procStart past a long passes",
+      "input": {
+        "kind": "alive",
+        "zone": "UTC",
+        "offsets": {"before": 0, "after": 0, "at": null},
+        "file": "{\"pid\":4321,\"sessionId\":\"s\",\"procStart\":\"99999999999999999999\"}",
+        "proc": {"pid": 4321, "name": "claude", "start": 134365068000000000}
+      },
+      "expect": true
+    },
+    {
+      "name": "alive procStart in Arabic digits passes",
+      "input": {
+        "kind": "alive",
+        "zone": "UTC",
+        "offsets": {"before": 0, "after": 0, "at": null},
+        "file": "{\"pid\":4321,\"sessionId\":\"s\",\"procStart\":\"\\u0661\\u0661\\u0661\\u0661\\u0661\\u0661\\u0661\\u0661\\u0661\\u0661\\u0661\\u0661\\u0661\\u0661\\u0661\\u0661\\u0661\"}",
+        "proc": {"pid": 4321, "name": "claude", "start": 134365068000000000}
+      },
+      "expect": true
+    },
+    {
+      "name": "alive procStart as a double says nothing",
+      "input": {
+        "kind": "alive",
+        "zone": "UTC",
+        "offsets": {"before": 0, "after": 0, "at": null},
+        "file": "{\"pid\":4321,\"sessionId\":\"s\",\"procStart\":\"1.3E+17\"}",
+        "proc": {"pid": 4321, "name": "claude", "start": 134365068000000000}
+      },
+      "expect": true
+    },
+    {
+      "name": "alive procStart as a macOS date says nothing",
+      "input": {
+        "kind": "alive",
+        "zone": "UTC",
+        "offsets": {"before": 0, "after": 0, "at": null},
+        "file": "{\"pid\":4321,\"sessionId\":\"s\",\"procStart\":\"2026-10-15T03:00:00.000Z\"}",
+        "proc": {"pid": 4321, "name": "claude", "start": 134365104000000000}
+      },
+      "expect": true
+    },
+    {
+      "name": "alive procStart as a number, an hour off",
+      "input": {
+        "kind": "alive",
+        "zone": "UTC",
+        "offsets": {"before": 0, "after": 0, "at": null},
+        "file": "{\"pid\":4321,\"sessionId\":\"s\",\"procStart\":134346197461820071}",
+        "proc": {"pid": 4321, "name": "claude", "start": 134346233461820071}
+      },
+      "expect": false
+    },
+    {
+      "name": "alive procStart as a number, equal",
+      "input": {
+        "kind": "alive",
+        "zone": "UTC",
+        "offsets": {"before": 0, "after": 0, "at": null},
+        "file": "{\"pid\":4321,\"sessionId\":\"s\",\"procStart\":134346197461820071}",
+        "proc": {"pid": 4321, "name": "claude", "start": 134346197461820071}
+      },
+      "expect": true
+    },
+    {
+      "name": "alive procStart with a final LF, off",
+      "input": {
+        "kind": "alive",
+        "zone": "UTC",
+        "offsets": {"before": 0, "after": 0, "at": null},
+        "file": "{\"pid\":4321,\"sessionId\":\"s\",\"procStart\":\"134365068040000000\\n\"}",
+        "proc": {"pid": 4321, "name": "claude", "start": 134365068000000000}
+      },
+      "expect": false
+    },
+    {
+      "name": "alive procStart with a final CR, off",
+      "input": {
+        "kind": "alive",
+        "zone": "UTC",
+        "offsets": {"before": 0, "after": 0, "at": null},
+        "file": "{\"pid\":4321,\"sessionId\":\"s\",\"procStart\":\"134365068040000000\\r\"}",
+        "proc": {"pid": 4321, "name": "claude", "start": 134365068000000000}
+      },
+      "expect": true
+    },
+    {
+      "name": "alive started 9.999 s after startedAt",
+      "input": {
+        "kind": "alive",
+        "zone": "UTC",
+        "offsets": {"before": 0, "after": 0, "at": null},
+        "file": "{\"pid\":4321,\"sessionId\":\"s\",\"startedAt\":1792033200000}",
+        "proc": {"pid": 4321, "name": "claude", "start": 134365068099990000}
+      },
+      "expect": true
+    },
+    {
+      "name": "alive started 10 s after startedAt",
+      "input": {
+        "kind": "alive",
+        "zone": "UTC",
+        "offsets": {"before": 0, "after": 0, "at": null},
+        "file": "{\"pid\":4321,\"sessionId\":\"s\",\"startedAt\":1792033200000}",
+        "proc": {"pid": 4321, "name": "claude", "start": 134365068100000000}
+      },
+      "expect": true
+    },
+    {
+      "name": "alive started 10.0001 s after startedAt",
+      "input": {
+        "kind": "alive",
+        "zone": "UTC",
+        "offsets": {"before": 0, "after": 0, "at": null},
+        "file": "{\"pid\":4321,\"sessionId\":\"s\",\"startedAt\":1792033200000}",
+        "proc": {"pid": 4321, "name": "claude", "start": 134365068100001000}
+      },
+      "expect": false
+    },
+    {
+      "name": "alive started an hour before after startedAt",
+      "input": {
+        "kind": "alive",
+        "zone": "UTC",
+        "offsets": {"before": 0, "after": 0, "at": null},
+        "file": "{\"pid\":4321,\"sessionId\":\"s\",\"startedAt\":1792033200000}",
+        "proc": {"pid": 4321, "name": "claude", "start": 134365032000000000}
+      },
+      "expect": true
+    },
+    {
+      "name": "alive startedAt 0 says nothing",
+      "input": {
+        "kind": "alive",
+        "zone": "UTC",
+        "offsets": {"before": 0, "after": 0, "at": null},
+        "file": "{\"pid\":4321,\"sessionId\":\"s\",\"startedAt\":0}",
+        "proc": {"pid": 4321, "name": "claude", "start": 134365104000000000}
+      },
+      "expect": true
+    },
+    {
+      "name": "alive startedAt empty says nothing",
+      "input": {
+        "kind": "alive",
+        "zone": "UTC",
+        "offsets": {"before": 0, "after": 0, "at": null},
+        "file": "{\"pid\":4321,\"sessionId\":\"s\",\"startedAt\":\"\"}",
+        "proc": {"pid": 4321, "name": "claude", "start": 134365104000000000}
+      },
+      "expect": true
+    },
+    {
+      "name": "alive startedAt as white space",
+      "input": {
+        "kind": "alive",
+        "zone": "UTC",
+        "offsets": {"before": 0, "after": 0, "at": null},
+        "file": "{\"pid\":4321,\"sessionId\":\"s\",\"startedAt\":\"  \"}",
+        "proc": {"pid": 4321, "name": "claude", "start": 134365104000000000}
+      },
+      "expectByEdition": {"Desktop": true, "Core": false}
+    },
+    {
+      "name": "alive startedAt as a string of ms",
+      "input": {
+        "kind": "alive",
+        "zone": "UTC",
+        "offsets": {"before": 0, "after": 0, "at": null},
+        "file": "{\"pid\":4321,\"sessionId\":\"s\",\"startedAt\":\"1792033200000\"}",
+        "proc": {"pid": 4321, "name": "claude", "start": 134365104000000000}
+      },
+      "expect": false
+    },
+    {
+      "name": "alive startedAt past a date passes",
+      "input": {
+        "kind": "alive",
+        "zone": "UTC",
+        "offsets": {"before": 0, "after": 0, "at": null},
+        "file": "{\"pid\":4321,\"sessionId\":\"s\",\"startedAt\":300000000000000}",
+        "proc": {"pid": 4321, "name": "claude", "start": 134365104000000000}
+      },
+      "expect": true
+    },
+    {
+      "name": "alive startedAt as a word passes",
+      "input": {
+        "kind": "alive",
+        "zone": "UTC",
+        "offsets": {"before": 0, "after": 0, "at": null},
+        "file": "{\"pid\":4321,\"sessionId\":\"s\",\"startedAt\":\"soon\"}",
+        "proc": {"pid": 4321, "name": "claude", "start": 134365104000000000}
+      },
+      "expect": true
+    },
+    {
+      "name": "alive startedAt true is 1970",
+      "input": {
+        "kind": "alive",
+        "zone": "UTC",
+        "offsets": {"before": 0, "after": 0, "at": null},
+        "file": "{\"pid\":4321,\"sessionId\":\"s\",\"startedAt\":true}",
+        "proc": {"pid": 4321, "name": "claude", "start": 134365104000000000}
+      },
+      "expect": false
+    },
+    {
+      "name": "alive startedAt as an ISO stamp passes",
+      "input": {
+        "kind": "alive",
+        "zone": "UTC",
+        "offsets": {"before": 0, "after": 0, "at": null},
+        "file": "{\"pid\":4321,\"sessionId\":\"s\",\"startedAt\":\"2026-10-15T03:00:00Z\"}",
+        "proc": {"pid": 4321, "name": "claude", "start": 134365104000000000}
+      },
+      "expect": true
+    },
+    {
+      "name": "alive startedAt as a fraction",
+      "input": {
+        "kind": "alive",
+        "zone": "UTC",
+        "offsets": {"before": 0, "after": 0, "at": null},
+        "file": "{\"pid\":4321,\"sessionId\":\"s\",\"startedAt\":1792033200000.5}",
+        "proc": {"pid": 4321, "name": "claude", "start": 134365068100005000}
+      },
+      "expect": false
+    },
+    {
+      "name": "alive no startedAt",
+      "input": {
+        "kind": "alive",
+        "zone": "UTC",
+        "offsets": {"before": 0, "after": 0, "at": null},
+        "file": "{\"pid\":4321,\"sessionId\":\"s\"}",
+        "proc": {"pid": 4321, "name": "claude", "start": 134365104000000000}
+      },
+      "expect": true
+    },
+    {
+      "name": "alive a start that cannot be read passes both",
+      "input": {
+        "kind": "alive",
+        "zone": "UTC",
+        "offsets": {"before": 0, "after": 0, "at": null},
+        "file": "{\"pid\":4321,\"sessionId\":\"s\",\"procStart\":\"10000000000000000\",\"startedAt\":1}",
+        "proc": {"pid": 4321, "name": "claude", "start": "throws"}
+      },
+      "expect": true
+    },
+    {
+      "name": "alive pidDomain this machine",
+      "input": {
+        "kind": "alive",
+        "zone": "UTC",
+        "offsets": {"before": 0, "after": 0, "at": null},
+        "file": "{\"pid\":4321,\"sessionId\":\"s\",\"pidDomain\":\"win32:{SELF}\"}",
+        "proc": {"pid": 4321, "name": "claude", "start": 134365068000000000}
+      },
+      "expect": true
+    },
+    {
+      "name": "alive pidDomain this machine in another case",
+      "input": {
+        "kind": "alive",
+        "zone": "UTC",
+        "offsets": {"before": 0, "after": 0, "at": null},
+        "file": "{\"pid\":4321,\"sessionId\":\"s\",\"pidDomain\":\"WIN32:{self}\"}",
+        "proc": {"pid": 4321, "name": "claude", "start": 134365068000000000}
+      },
+      "expect": true
+    },
+    {
+      "name": "alive pidDomain another machine",
+      "input": {
+        "kind": "alive",
+        "zone": "UTC",
+        "offsets": {"before": 0, "after": 0, "at": null},
+        "file": "{\"pid\":4321,\"sessionId\":\"s\",\"pidDomain\":\"win32:ELSEWHERE\"}",
+        "proc": {"pid": 4321, "name": "claude", "start": 134365068000000000}
+      },
+      "expect": false
+    },
+    {
+      "name": "alive pidDomain no machine",
+      "input": {
+        "kind": "alive",
+        "zone": "UTC",
+        "offsets": {"before": 0, "after": 0, "at": null},
+        "file": "{\"pid\":4321,\"sessionId\":\"s\",\"pidDomain\":\"win32:\"}",
+        "proc": {"pid": 4321, "name": "claude", "start": 134365068000000000}
+      },
+      "expect": true
+    },
+    {
+      "name": "alive pidDomain this machine and a final LF",
+      "input": {
+        "kind": "alive",
+        "zone": "UTC",
+        "offsets": {"before": 0, "after": 0, "at": null},
+        "file": "{\"pid\":4321,\"sessionId\":\"s\",\"pidDomain\":\"win32:{SELF}\\n\"}",
+        "proc": {"pid": 4321, "name": "claude", "start": 134365068000000000}
+      },
+      "expect": true
+    },
+    {
+      "name": "alive pidDomain another and a final LF",
+      "input": {
+        "kind": "alive",
+        "zone": "UTC",
+        "offsets": {"before": 0, "after": 0, "at": null},
+        "file": "{\"pid\":4321,\"sessionId\":\"s\",\"pidDomain\":\"win32:ELSEWHERE\\n\"}",
+        "proc": {"pid": 4321, "name": "claude", "start": 134365068000000000}
+      },
+      "expect": false
+    },
+    {
+      "name": "alive pidDomain this machine and two LFs",
+      "input": {
+        "kind": "alive",
+        "zone": "UTC",
+        "offsets": {"before": 0, "after": 0, "at": null},
+        "file": "{\"pid\":4321,\"sessionId\":\"s\",\"pidDomain\":\"win32:{SELF}\\n\\n\"}",
+        "proc": {"pid": 4321, "name": "claude", "start": 134365068000000000}
+      },
+      "expect": true
+    },
+    {
+      "name": "alive pidDomain darwin",
+      "input": {
+        "kind": "alive",
+        "zone": "UTC",
+        "offsets": {"before": 0, "after": 0, "at": null},
+        "file": "{\"pid\":4321,\"sessionId\":\"s\",\"pidDomain\":\"darwin:mac\"}",
+        "proc": {"pid": 4321, "name": "claude", "start": 134365068000000000}
+      },
+      "expect": true
+    },
+    {
+      "name": "alive pidDomain empty",
+      "input": {
+        "kind": "alive",
+        "zone": "UTC",
+        "offsets": {"before": 0, "after": 0, "at": null},
+        "file": "{\"pid\":4321,\"sessionId\":\"s\",\"pidDomain\":\"\"}",
+        "proc": {"pid": 4321, "name": "claude", "start": 134365068000000000}
+      },
+      "expect": true
+    },
+    {
+      "name": "alive a process named claude",
+      "input": {
+        "kind": "alive",
+        "zone": "UTC",
+        "offsets": {"before": 0, "after": 0, "at": null},
+        "file": "{\"pid\":4321,\"sessionId\":\"s\"}",
+        "proc": {"pid": 4321, "name": "claude", "start": 134365068000000000}
+      },
+      "expect": true
+    },
+    {
+      "name": "alive a process named Claude",
+      "input": {
+        "kind": "alive",
+        "zone": "UTC",
+        "offsets": {"before": 0, "after": 0, "at": null},
+        "file": "{\"pid\":4321,\"sessionId\":\"s\"}",
+        "proc": {"pid": 4321, "name": "Claude", "start": 134365068000000000}
+      },
+      "expect": true
+    },
+    {
+      "name": "alive a process named CLAUDE-dev",
+      "input": {
+        "kind": "alive",
+        "zone": "UTC",
+        "offsets": {"before": 0, "after": 0, "at": null},
+        "file": "{\"pid\":4321,\"sessionId\":\"s\"}",
+        "proc": {"pid": 4321, "name": "CLAUDE-dev", "start": 134365068000000000}
+      },
+      "expect": true
+    },
+    {
+      "name": "alive a process named node",
+      "input": {
+        "kind": "alive",
+        "zone": "UTC",
+        "offsets": {"before": 0, "after": 0, "at": null},
+        "file": "{\"pid\":4321,\"sessionId\":\"s\"}",
+        "proc": {"pid": 4321, "name": "node", "start": 134365068000000000}
+      },
+      "expect": true
+    },
+    {
+      "name": "alive a process named nodejs",
+      "input": {
+        "kind": "alive",
+        "zone": "UTC",
+        "offsets": {"before": 0, "after": 0, "at": null},
+        "file": "{\"pid\":4321,\"sessionId\":\"s\"}",
+        "proc": {"pid": 4321, "name": "nodejs", "start": 134365068000000000}
+      },
+      "expect": true
+    },
+    {
+      "name": "alive a process named xnode",
+      "input": {
+        "kind": "alive",
+        "zone": "UTC",
+        "offsets": {"before": 0, "after": 0, "at": null},
+        "file": "{\"pid\":4321,\"sessionId\":\"s\"}",
+        "proc": {"pid": 4321, "name": "xnode", "start": 134365068000000000}
+      },
+      "expect": false
+    },
+    {
+      "name": "alive a process named Code",
+      "input": {
+        "kind": "alive",
+        "zone": "UTC",
+        "offsets": {"before": 0, "after": 0, "at": null},
+        "file": "{\"pid\":4321,\"sessionId\":\"s\"}",
+        "proc": {"pid": 4321, "name": "Code", "start": 134365068000000000}
+      },
+      "expect": false
+    },
+    {
+      "name": "alive a process named cla",
+      "input": {
+        "kind": "alive",
+        "zone": "UTC",
+        "offsets": {"before": 0, "after": 0, "at": null},
+        "file": "{\"pid\":4321,\"sessionId\":\"s\"}",
+        "proc": {"pid": 4321, "name": "cla", "start": 134365068000000000}
+      },
+      "expect": false
+    },
+    {
+      "name": "alive no process",
+      "input": {
+        "kind": "alive",
+        "zone": "UTC",
+        "offsets": {"before": 0, "after": 0, "at": null},
+        "file": "{\"pid\":4321,\"sessionId\":\"s\"}",
+        "proc": null
+      },
+      "expect": false
+    },
+    {
+      "name": "alive a process of another pid",
+      "input": {
+        "kind": "alive",
+        "zone": "UTC",
+        "offsets": {"before": 0, "after": 0, "at": null},
+        "file": "{\"pid\":4321,\"sessionId\":\"s\"}",
+        "proc": {"pid": 999, "name": "claude", "start": 134365068000000000}
+      },
+      "expect": false
+    },
+    {
+      "name": "alive pid 0",
+      "input": {
+        "kind": "alive",
+        "zone": "UTC",
+        "offsets": {"before": 0, "after": 0, "at": null},
+        "file": "{\"pid\":\"0\",\"sessionId\":\"s\"}",
+        "proc": {"pid": 4321, "name": "claude", "start": 134365068000000000}
+      },
+      "expect": false
+    },
+    {
+      "name": "alive Pacific: started 3 s before startedAt, across the fall-back",
+      "input": {
+        "kind": "alive",
+        "zone": "Pacific Standard Time",
+        "offsets": {"before": -420, "after": -480, "at": "2026-11-01T09:00:00Z"},
+        "file": "{\"pid\":4321,\"sessionId\":\"s\",\"startedAt\":1793523601000}",
+        "proc": {"pid": 4321, "name": "claude", "start": 134379971980000000}
+      },
+      "expect": false
+    },
+    {
+      "name": "alive UTC: the same",
+      "input": {
+        "kind": "alive",
+        "zone": "UTC",
+        "offsets": {"before": 0, "after": 0, "at": null},
+        "file": "{\"pid\":4321,\"sessionId\":\"s\",\"startedAt\":1793523601000}",
+        "proc": {"pid": 4321, "name": "claude", "start": 134379971980000000}
+      },
+      "expect": true
+    },
+    {
+      "name": "alive Pacific: started 7 s after startedAt, across the fall-back",
+      "input": {
+        "kind": "alive",
+        "zone": "Pacific Standard Time",
+        "offsets": {"before": -420, "after": -480, "at": "2026-11-01T09:00:00Z"},
+        "file": "{\"pid\":4321,\"sessionId\":\"s\",\"startedAt\":1793523598000}",
+        "proc": {"pid": 4321, "name": "claude", "start": 134379972050000000}
+      },
+      "expect": true
+    },
+    {
+      "name": "alive the seam answers first, pid 0 too",
+      "input": {
+        "kind": "alive",
+        "zone": "UTC",
+        "offsets": {"before": 0, "after": 0, "at": null},
+        "file": "{\"pid\":\"0\",\"sessionId\":\"s\"}",
+        "proc": null,
+        "seam": true
+      },
+      "expect": true
+    },
+    {
+      "name": "whatruns alive, live, order and held",
+      "input": {
+        "kind": "whatruns",
+        "zone": "UTC",
+        "offsets": {"before": 0, "after": 0, "at": null},
+        "procs": [null],
+        "passes": [
+          {
+            "now": "2026-10-15T03:00:00Z",
+            "files": [
+              {
+                "name": "101.json",
+                "text": "{\"pid\":101,\"sessionId\":\"s1\",\"status\":\"idle\",\"kind\":\"interactive\",\"entrypoint\":\"claude-vscode\",\"updatedAt\":100}",
+                "ticks": 638900000000000001
+              },
+              {
+                "name": "102.json",
+                "text": "{\"pid\":102,\"sessionId\":\"s2\",\"status\":\"waiting\",\"kind\":\"Interactive\",\"entrypoint\":\"CLAUDE-VSCODE\",\"updatedAt\":50}",
+                "ticks": 638900000000000002
+              },
+              {
+                "name": "103.json",
+                "text": "{\"pid\":103,\"sessionId\":\"s3\",\"status\":\"busy\",\"kind\":\"print\",\"entrypoint\":\"sdk-cli\",\"updatedAt\":70}",
+                "ticks": 638900000000000003
+              },
+              {
+                "name": "104.json",
+                "text": "{\"pid\":104,\"sessionId\":\"s4\",\"status\":\"idle\",\"kind\":\"\",\"entrypoint\":\"\",\"updatedAt\":\"5000\"}",
+                "ticks": 638900000000000004
+              },
+              {
+                "name": "105.json",
+                "text": "{\"pid\":105,\"sessionId\":\"s5\",\"status\":\"idle\",\"kind\":\"interactive\",\"entrypoint\":\"SDK-CLI\",\"updatedAt\":\"abc\"}",
+                "ticks": 638900000000000005
+              },
+              {
+                "name": "106.json",
+                "text": "{\"pid\":106,\"sessionId\":\"s6\",\"status\":\"idle\",\"kind\":\"interactive\",\"entrypoint\":\"cli\"}",
+                "ticks": 638900000000000006
+              },
+              {
+                "name": "107.json",
+                "text": "{\"pid\":107,\"sessionId\":\"\",\"status\":\"idle\",\"kind\":\"interactive\",\"entrypoint\":\"cli\",\"updatedAt\":1}",
+                "ticks": 638900000000000007
+              },
+              {
+                "name": "108.json",
+                "text": "{\"pid\":108,\"sessionId\":\"s7\",\"status\":\"busy\",\"kind\":\"interactive\",\"entrypoint\":\"cli\",\"updatedAt\":1}",
+                "ticks": 638900000000000008
+              },
+              {
+                "name": "109.json",
+                "text": "{\"pid\":109,\"sessionId\":\"s1\",\"status\":\"Busy\",\"kind\":\"interactive\",\"entrypoint\":\"claude-vscode\",\"updatedAt\":10}",
+                "ticks": 638900000000000009
+              },
+              {
+                "name": "110.json",
+                "text": "{\"pid\":110,\"sessionId\":\"s8\",\"status\":\"idle\",\"updatedAt\":\"-3\"}",
+                "ticks": 638900000000000010
+              }
+            ],
+            "alive": [101, 102, 103, 104, 105, 106, 107, 109, 110]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "error": false,
+          "refreshed": true,
+          "entries": [101, 102, 103, 104, 105, 106, 107, 108, 109, 110],
+          "alive": [101, 102, 103, 104, 105, 106, 109, 110],
+          "live": [101, 102, 104, 105, 106, 109, 110],
+          "order": [102, 109, 104, 101, 106, 105, 110],
+          "held": ["s3", "s5", "s6"]
+        }
+      ]
+    },
+    {
+      "name": "whatruns ties keep the registry order",
+      "input": {
+        "kind": "whatruns",
+        "zone": "UTC",
+        "offsets": {"before": 0, "after": 0, "at": null},
+        "procs": [null],
+        "passes": [
+          {
+            "now": "2026-10-15T03:00:00Z",
+            "files": [
+              {
+                "name": "201.json",
+                "text": "{\"pid\":201,\"sessionId\":\"a\",\"status\":\"idle\",\"updatedAt\":5}",
+                "ticks": 638900000000000001
+              },
+              {
+                "name": "202.json",
+                "text": "{\"pid\":202,\"sessionId\":\"b\",\"status\":\"idle\",\"updatedAt\":5}",
+                "ticks": 638900000000000002
+              },
+              {
+                "name": "203.json",
+                "text": "{\"pid\":203,\"sessionId\":\"c\",\"status\":\"busy\",\"updatedAt\":5}",
+                "ticks": 638900000000000003
+              },
+              {
+                "name": "204.json",
+                "text": "{\"pid\":204,\"sessionId\":\"d\",\"status\":\"idle\",\"updatedAt\":5}",
+                "ticks": 638900000000000004
+              },
+              {
+                "name": "205.json",
+                "text": "{\"pid\":205,\"sessionId\":\"e\",\"status\":\"waiting\",\"updatedAt\":5}",
+                "ticks": 638900000000000005
+              },
+              {
+                "name": "206.json",
+                "text": "{\"pid\":206,\"sessionId\":\"f\",\"status\":\"idle\",\"updatedAt\":0}",
+                "ticks": 638900000000000006
+              },
+              {
+                "name": "207.json",
+                "text": "{\"pid\":207,\"sessionId\":\"g\",\"status\":\"idle\"}",
+                "ticks": 638900000000000007
+              }
+            ],
+            "alive": [201, 202, 203, 204, 205, 206, 207]
+          }
+        ]
+      },
+      "expectByEdition": {
+        "Desktop": [
+          {
+            "error": false,
+            "refreshed": true,
+            "entries": [201, 202, 203, 204, 205, 206, 207],
+            "alive": [201, 202, 203, 204, 205, 206, 207],
+            "live": [201, 202, 203, 204, 205, 206, 207],
+            "order": [203, 205, 204, 201, 202, 207, 206],
+            "held": []
+          }
+        ],
+        "Core": [
+          {
+            "error": false,
+            "refreshed": true,
+            "entries": [201, 202, 203, 204, 205, 206, 207],
+            "alive": [201, 202, 203, 204, 205, 206, 207],
+            "live": [201, 202, 203, 204, 205, 206, 207],
+            "order": [203, 205, 201, 202, 204, 206, 207],
+            "held": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "whatruns liveness every 10 s, or when the set moves",
+      "input": {
+        "kind": "whatruns",
+        "zone": "UTC",
+        "offsets": {"before": 0, "after": 0, "at": null},
+        "procs": [null],
+        "passes": [
+          {
+            "now": "2026-10-15T03:00:00Z",
+            "files": [
+              {
+                "name": "301.json",
+                "text": "{\"pid\":301,\"sessionId\":\"a\",\"status\":\"idle\",\"updatedAt\":1}",
+                "ticks": 638900000000000001
+              },
+              {
+                "name": "302.json",
+                "text": "{\"pid\":302,\"sessionId\":\"b\",\"status\":\"idle\",\"updatedAt\":2}",
+                "ticks": 638900000000000002
+              }
+            ],
+            "alive": [301]
+          },
+          {"now": "2026-10-15T03:00:09.999Z", "files": [], "alive": [301, 302]},
+          {"now": "2026-10-15T03:00:10Z", "files": [], "alive": [301, 302]},
+          {
+            "now": "2026-10-15T03:00:12Z",
+            "files": [
+              {
+                "name": "303.json",
+                "text": "{\"pid\":303,\"sessionId\":\"c\",\"status\":\"idle\",\"updatedAt\":3}",
+                "ticks": 638900000000000003
+              }
+            ],
+            "alive": [301, 302, 303]
+          },
+          {
+            "now": "2026-10-15T03:00:13Z",
+            "files": [
+              {
+                "name": "303.json",
+                "text": "{\"pid\":303,\"sessionId\":\"c\",\"status\":\"busy\",\"updatedAt\":3}",
+                "ticks": 638900000000000004
+              }
+            ],
+            "alive": []
+          },
+          {
+            "now": "2026-10-15T03:00:14Z",
+            "files": [{"name": "302.json", "delete": true}],
+            "alive": []
+          },
+          {
+            "now": "2026-10-15T03:00:15Z",
+            "files": [
+              {
+                "name": "302.json",
+                "text": "{\"pid\":302,\"sessionId\":\"b\",\"status\":\"idle\",\"updatedAt\":2}",
+                "ticks": 638900000000000005
+              }
+            ],
+            "alive": [302]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "error": false,
+          "refreshed": true,
+          "entries": [301, 302],
+          "alive": [301],
+          "live": [301],
+          "order": [301],
+          "held": []
+        },
+        {
+          "error": false,
+          "refreshed": false,
+          "entries": [301, 302],
+          "alive": [301],
+          "live": [301],
+          "order": [301],
+          "held": []
+        },
+        {
+          "error": false,
+          "refreshed": true,
+          "entries": [301, 302],
+          "alive": [301, 302],
+          "live": [301, 302],
+          "order": [302, 301],
+          "held": []
+        },
+        {
+          "error": false,
+          "refreshed": true,
+          "entries": [301, 302, 303],
+          "alive": [301, 302, 303],
+          "live": [301, 302, 303],
+          "order": [303, 302, 301],
+          "held": []
+        },
+        {
+          "error": false,
+          "refreshed": false,
+          "entries": [301, 302, 303],
+          "alive": [301, 302, 303],
+          "live": [301, 302, 303],
+          "order": [303, 302, 301],
+          "held": []
+        },
+        {
+          "error": false,
+          "refreshed": true,
+          "entries": [301, 303],
+          "alive": [],
+          "live": [],
+          "order": [],
+          "held": []
+        },
+        {
+          "error": false,
+          "refreshed": true,
+          "entries": [301, 302, 303],
+          "alive": [302],
+          "live": [302],
+          "order": [302],
+          "held": []
+        }
+      ]
+    },
+    {
+      "name": "whatruns the clock gone back waits for itself",
+      "input": {
+        "kind": "whatruns",
+        "zone": "Pacific Standard Time",
+        "offsets": {"before": -420, "after": -480, "at": "2026-11-01T09:00:00Z"},
+        "procs": [],
+        "passes": [
+          {
+            "now": "2026-11-01T08:59:55Z",
+            "files": [
+              {
+                "name": "401.json",
+                "text": "{\"pid\":401,\"sessionId\":\"a\",\"status\":\"idle\",\"updatedAt\":1}",
+                "ticks": 638900000000000001
+              }
+            ],
+            "alive": [401]
+          },
+          {"now": "2026-11-01T09:00:10Z", "files": [], "alive": []},
+          {"now": "2026-11-01T09:59:00Z", "files": [], "alive": []},
+          {"now": "2026-11-01T10:00:06Z", "files": [], "alive": []}
+        ]
+      },
+      "expect": [
+        {
+          "error": false,
+          "refreshed": true,
+          "entries": [401],
+          "alive": [401],
+          "live": [401],
+          "order": [401],
+          "held": []
+        },
+        {
+          "error": false,
+          "refreshed": false,
+          "entries": [401],
+          "alive": [401],
+          "live": [401],
+          "order": [401],
+          "held": []
+        },
+        {
+          "error": false,
+          "refreshed": false,
+          "entries": [401],
+          "alive": [401],
+          "live": [401],
+          "order": [401],
+          "held": []
+        },
+        {
+          "error": false,
+          "refreshed": true,
+          "entries": [401],
+          "alive": [],
+          "live": [],
+          "order": [],
+          "held": []
+        }
+      ]
+    },
+    {
+      "name": "whatruns a registry that throws",
+      "input": {
+        "kind": "whatruns",
+        "zone": "UTC",
+        "offsets": {"before": 0, "after": 0, "at": null},
+        "procs": [null],
+        "passes": [
+          {
+            "now": "2026-10-15T03:00:00Z",
+            "files": [
+              {
+                "name": "501.json",
+                "text": "{\"pid\":501,\"sessionId\":\"a\",\"status\":\"idle\",\"updatedAt\":1}",
+                "ticks": 638900000000000001
+              }
+            ],
+            "alive": [501, 502]
+          },
+          {
+            "now": "2026-10-15T03:00:01Z",
+            "files": [
+              {
+                "name": "502.json",
+                "text": "{\"pid\":\"x\",\"sessionId\":\"b\"}",
+                "ticks": 638900000000000002
+              }
+            ],
+            "alive": [501, 502]
+          },
+          {
+            "now": "2026-10-15T03:00:02Z",
+            "files": [
+              {
+                "name": "502.json",
+                "text": "{\"pid\":502,\"sessionId\":\"b\"}",
+                "ticks": 638900000000000003
+              }
+            ],
+            "alive": [501, 502]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "error": false,
+          "refreshed": true,
+          "entries": [501],
+          "alive": [501],
+          "live": [501],
+          "order": [501],
+          "held": []
+        },
+        {
+          "error": true,
+          "refreshed": true,
+          "entries": [],
+          "alive": [],
+          "live": [],
+          "order": [],
+          "held": []
+        },
+        {
+          "error": false,
+          "refreshed": true,
+          "entries": [501, 502],
+          "alive": [501, 502],
+          "live": [501, 502],
+          "order": [501, 502],
+          "held": []
+        }
+      ]
+    },
+    {
+      "name": "whatruns the processes, by name and start",
+      "input": {
+        "kind": "whatruns",
+        "zone": "UTC",
+        "offsets": {"before": 0, "after": 0, "at": null},
+        "procs": [
+          {"pid": 601, "parent": 1, "name": "claude", "start": 134365068000000000},
+          {"pid": 602, "parent": 1, "name": "node", "start": 134365068010000000},
+          {"pid": 603, "parent": 1, "name": "Code", "start": 134365068000000000},
+          {"pid": 604, "parent": 1, "name": "Claude", "start": "throws"},
+          {"pid": 605, "parent": 1, "name": "claude", "start": 134365104000000000},
+          {"pid": 607, "parent": 1, "name": "NODE", "start": 134365068040000000}
+        ],
+        "passes": [
+          {
+            "now": "2026-10-15T03:00:00Z",
+            "files": [
+              {
+                "name": "601.json",
+                "text": "{\"pid\":601,\"sessionId\":\"a\",\"status\":\"idle\",\"procStart\":\"134365068000000000\",\"startedAt\":1792033200000}",
+                "ticks": 638900000000000001
+              },
+              {
+                "name": "602.json",
+                "text": "{\"pid\":602,\"sessionId\":\"b\",\"status\":\"idle\",\"startedAt\":1792033200000}",
+                "ticks": 638900000000000002
+              },
+              {
+                "name": "603.json",
+                "text": "{\"pid\":603,\"sessionId\":\"c\",\"status\":\"idle\",\"startedAt\":1792033200000}",
+                "ticks": 638900000000000003
+              },
+              {
+                "name": "604.json",
+                "text": "{\"pid\":604,\"sessionId\":\"d\",\"status\":\"idle\",\"procStart\":\"10000000000000000\",\"startedAt\":1792033200000}",
+                "ticks": 638900000000000004
+              },
+              {
+                "name": "605.json",
+                "text": "{\"pid\":605,\"sessionId\":\"e\",\"status\":\"idle\",\"startedAt\":1792033200000}",
+                "ticks": 638900000000000005
+              },
+              {
+                "name": "606.json",
+                "text": "{\"pid\":606,\"sessionId\":\"f\",\"status\":\"idle\",\"startedAt\":1792033200000}",
+                "ticks": 638900000000000006
+              },
+              {
+                "name": "607.json",
+                "text": "{\"pid\":607,\"sessionId\":\"g\",\"status\":\"idle\",\"procStart\":\"134365068000000000\"}",
+                "ticks": 638900000000000007
+              }
+            ]
+          }
+        ]
+      },
+      "expectByEdition": {
+        "Desktop": [
+          {
+            "error": false,
+            "refreshed": true,
+            "entries": [601, 602, 603, 604, 605, 606, 607],
+            "alive": [601, 602, 604],
+            "live": [601, 602, 604],
+            "order": [604, 602, 601],
+            "held": []
+          }
+        ],
+        "Core": [
+          {
+            "error": false,
+            "refreshed": true,
+            "entries": [601, 602, 603, 604, 605, 606, 607],
+            "alive": [601, 602, 604],
+            "live": [601, 602, 604],
+            "order": [601, 602, 604],
+            "held": []
+          }
+        ]
+      }
+    }
+  ]
+}

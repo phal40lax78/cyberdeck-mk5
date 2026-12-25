@@ -1,0 +1,28 @@
+[package]
+name = "chatq-core"
+description = "The data/ contracts chatqd shares with the PowerShell side"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde_json.workspace = true
+chrono.workspace = true
+base64.workspace = true
+regex.workspace = true
+hmac.workspace = true
+sha2.workspace = true
+subtle.workspace = true
+zeroize.workspace = true
+serde.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows = { workspace = true, features = ["Win32_Foundation", "Win32_Storage_FileSystem", "Win32_Security_Cryptography", "Win32_System_Com", "Win32_System_Diagnostics_ToolHelp", "Win32_System_LibraryLoader", "Win32_System_RestartManager", "Win32_System_Threading", "Win32_System_WindowsProgramming", "Win32_UI_Shell"] }
+
+# the process table (live/procs.rs)
+[target.'cfg(target_os = "macos")'.dependencies]
+libc.workspace = true
+
+# tests/reply_config_vectors.rs seals its throwaway secrets by DPAPI
+[target.'cfg(windows)'.dev-dependencies]
+windows = { workspace = true, features = ["Win32_Foundation", "Win32_Security_Cryptography"] }

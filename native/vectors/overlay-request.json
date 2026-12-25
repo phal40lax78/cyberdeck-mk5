@@ -1,0 +1,1078 @@
+{
+  "about": "The requests the chip's open writes, as the Rust open does: Write-ChatOpenRequest and Write-ChatWatchRequest (src/chatrm.ps1) into data/open-request - the key order, home null when empty, busy null, hostPids a list with the zeros dropped, file only with a transcript, and Save-ChatRequest's carry of the earlier ones - Read-ChatRunState, the hostPids Show-ChatFresh takes of a run state for a job, and the first running job of a chat in Get-ChatqJobs's order",
+  "cases": [
+    {
+      "name": "open: a request with everything",
+      "input": {
+        "kind": "open",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "C:\\p\\hc",
+        "title": "a chat",
+        "home": "C:\\Users\\a\\.claude",
+        "old": "none",
+        "hostPids": [4100],
+        "file": "C:\\Users\\a\\.claude\\projects\\C--p-hc\\aaaaaaaa-0000-4000-8000-000000000001.jsonl"
+      },
+      "expect": {
+        "id": "<id>",
+        "kind": "open",
+        "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "C:\\p\\hc",
+        "title": "a chat",
+        "home": "C:\\Users\\a\\.claude",
+        "busy": null,
+        "oldProcess": "none",
+        "hostPids": [4100],
+        "file": "C:\\Users\\a\\.claude\\projects\\C--p-hc\\aaaaaaaa-0000-4000-8000-000000000001.jsonl",
+        "at": "<at>",
+        "<order>": [
+          "id",
+          "kind",
+          "sessionId",
+          "cwd",
+          "title",
+          "home",
+          "busy",
+          "oldProcess",
+          "hostPids",
+          "file",
+          "at"
+        ],
+        "<hostPidsText>": "[4100]"
+      }
+    },
+    {
+      "name": "open: no home, no transcript, no pids",
+      "input": {
+        "kind": "open",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "C:\\p\\hc",
+        "title": "a chat",
+        "home": "",
+        "old": "none",
+        "hostPids": [],
+        "file": null
+      },
+      "expect": {
+        "id": "<id>",
+        "kind": "open",
+        "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "C:\\p\\hc",
+        "title": "a chat",
+        "home": null,
+        "busy": null,
+        "oldProcess": "none",
+        "hostPids": [],
+        "at": "<at>",
+        "<order>": ["id", "kind", "sessionId", "cwd", "title", "home", "busy", "oldProcess", "hostPids", "at"],
+        "<hostPidsText>": "[]"
+      }
+    },
+    {
+      "name": "open: the zeros of the pids are dropped",
+      "input": {
+        "kind": "open",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "C:\\p\\hc",
+        "title": "a chat",
+        "home": "C:\\Users\\a\\.claude",
+        "old": "none",
+        "hostPids": [0, 4100, 0],
+        "file": "C:\\Users\\a\\.claude\\projects\\C--p-hc\\aaaaaaaa-0000-4000-8000-000000000001.jsonl"
+      },
+      "expect": {
+        "id": "<id>",
+        "kind": "open",
+        "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "C:\\p\\hc",
+        "title": "a chat",
+        "home": "C:\\Users\\a\\.claude",
+        "busy": null,
+        "oldProcess": "none",
+        "hostPids": [4100],
+        "file": "C:\\Users\\a\\.claude\\projects\\C--p-hc\\aaaaaaaa-0000-4000-8000-000000000001.jsonl",
+        "at": "<at>",
+        "<order>": [
+          "id",
+          "kind",
+          "sessionId",
+          "cwd",
+          "title",
+          "home",
+          "busy",
+          "oldProcess",
+          "hostPids",
+          "file",
+          "at"
+        ],
+        "<hostPidsText>": "[4100]"
+      }
+    },
+    {
+      "name": "open: a list of one pid is still a list",
+      "input": {
+        "kind": "open",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "C:\\p\\hc",
+        "title": "a chat",
+        "home": "C:\\Users\\a\\.claude",
+        "old": "none",
+        "hostPids": [4100],
+        "file": "C:\\Users\\a\\.claude\\projects\\C--p-hc\\aaaaaaaa-0000-4000-8000-000000000001.jsonl"
+      },
+      "expect": {
+        "id": "<id>",
+        "kind": "open",
+        "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "C:\\p\\hc",
+        "title": "a chat",
+        "home": "C:\\Users\\a\\.claude",
+        "busy": null,
+        "oldProcess": "none",
+        "hostPids": [4100],
+        "file": "C:\\Users\\a\\.claude\\projects\\C--p-hc\\aaaaaaaa-0000-4000-8000-000000000001.jsonl",
+        "at": "<at>",
+        "<order>": [
+          "id",
+          "kind",
+          "sessionId",
+          "cwd",
+          "title",
+          "home",
+          "busy",
+          "oldProcess",
+          "hostPids",
+          "file",
+          "at"
+        ],
+        "<hostPidsText>": "[4100]"
+      }
+    },
+    {
+      "name": "open: two pids",
+      "input": {
+        "kind": "open",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "C:\\p\\hc",
+        "title": "a chat",
+        "home": "C:\\Users\\a\\.claude",
+        "old": "none",
+        "hostPids": [4100, 4200],
+        "file": "C:\\Users\\a\\.claude\\projects\\C--p-hc\\aaaaaaaa-0000-4000-8000-000000000001.jsonl"
+      },
+      "expect": {
+        "id": "<id>",
+        "kind": "open",
+        "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "C:\\p\\hc",
+        "title": "a chat",
+        "home": "C:\\Users\\a\\.claude",
+        "busy": null,
+        "oldProcess": "none",
+        "hostPids": [4100, 4200],
+        "file": "C:\\Users\\a\\.claude\\projects\\C--p-hc\\aaaaaaaa-0000-4000-8000-000000000001.jsonl",
+        "at": "<at>",
+        "<order>": [
+          "id",
+          "kind",
+          "sessionId",
+          "cwd",
+          "title",
+          "home",
+          "busy",
+          "oldProcess",
+          "hostPids",
+          "file",
+          "at"
+        ],
+        "<hostPidsText>": "[4100,4200]"
+      }
+    },
+    {
+      "name": "open: only zeros is an empty list",
+      "input": {
+        "kind": "open",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "C:\\p\\hc",
+        "title": "a chat",
+        "home": "C:\\Users\\a\\.claude",
+        "old": "none",
+        "hostPids": [0],
+        "file": "C:\\Users\\a\\.claude\\projects\\C--p-hc\\aaaaaaaa-0000-4000-8000-000000000001.jsonl"
+      },
+      "expect": {
+        "id": "<id>",
+        "kind": "open",
+        "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "C:\\p\\hc",
+        "title": "a chat",
+        "home": "C:\\Users\\a\\.claude",
+        "busy": null,
+        "oldProcess": "none",
+        "hostPids": [],
+        "file": "C:\\Users\\a\\.claude\\projects\\C--p-hc\\aaaaaaaa-0000-4000-8000-000000000001.jsonl",
+        "at": "<at>",
+        "<order>": [
+          "id",
+          "kind",
+          "sessionId",
+          "cwd",
+          "title",
+          "home",
+          "busy",
+          "oldProcess",
+          "hostPids",
+          "file",
+          "at"
+        ],
+        "<hostPidsText>": "[]"
+      }
+    },
+    {
+      "name": "open: the old process held",
+      "input": {
+        "kind": "open",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "C:\\p\\hc",
+        "title": "a chat",
+        "home": "C:\\Users\\a\\.claude",
+        "old": "held",
+        "hostPids": [4100],
+        "file": "C:\\Users\\a\\.claude\\projects\\C--p-hc\\aaaaaaaa-0000-4000-8000-000000000001.jsonl"
+      },
+      "expect": {
+        "id": "<id>",
+        "kind": "open",
+        "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "C:\\p\\hc",
+        "title": "a chat",
+        "home": "C:\\Users\\a\\.claude",
+        "busy": null,
+        "oldProcess": "held",
+        "hostPids": [4100],
+        "file": "C:\\Users\\a\\.claude\\projects\\C--p-hc\\aaaaaaaa-0000-4000-8000-000000000001.jsonl",
+        "at": "<at>",
+        "<order>": [
+          "id",
+          "kind",
+          "sessionId",
+          "cwd",
+          "title",
+          "home",
+          "busy",
+          "oldProcess",
+          "hostPids",
+          "file",
+          "at"
+        ],
+        "<hostPidsText>": "[4100]"
+      }
+    },
+    {
+      "name": "open: the old process live",
+      "input": {
+        "kind": "open",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "C:\\p\\hc",
+        "title": "a chat",
+        "home": "C:\\Users\\a\\.claude",
+        "old": "live",
+        "hostPids": [4100],
+        "file": "C:\\Users\\a\\.claude\\projects\\C--p-hc\\aaaaaaaa-0000-4000-8000-000000000001.jsonl"
+      },
+      "expect": {
+        "id": "<id>",
+        "kind": "open",
+        "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "C:\\p\\hc",
+        "title": "a chat",
+        "home": "C:\\Users\\a\\.claude",
+        "busy": null,
+        "oldProcess": "live",
+        "hostPids": [4100],
+        "file": "C:\\Users\\a\\.claude\\projects\\C--p-hc\\aaaaaaaa-0000-4000-8000-000000000001.jsonl",
+        "at": "<at>",
+        "<order>": [
+          "id",
+          "kind",
+          "sessionId",
+          "cwd",
+          "title",
+          "home",
+          "busy",
+          "oldProcess",
+          "hostPids",
+          "file",
+          "at"
+        ],
+        "<hostPidsText>": "[4100]"
+      }
+    },
+    {
+      "name": "open: a title with a quote, a backslash and Korean",
+      "input": {
+        "kind": "open",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "C:\\p\\\ud55c\uae00",
+        "title": "it's a \\ 'chat' \ud55c\uae00 \"q\"",
+        "home": "C:\\Users\\a\\.claude",
+        "old": "none",
+        "hostPids": [4100],
+        "file": "C:\\Users\\a\\.claude\\projects\\C--p-hc\\aaaaaaaa-0000-4000-8000-000000000001.jsonl"
+      },
+      "expect": {
+        "id": "<id>",
+        "kind": "open",
+        "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "C:\\p\\\ud55c\uae00",
+        "title": "it's a \\ 'chat' \ud55c\uae00 \"q\"",
+        "home": "C:\\Users\\a\\.claude",
+        "busy": null,
+        "oldProcess": "none",
+        "hostPids": [4100],
+        "file": "C:\\Users\\a\\.claude\\projects\\C--p-hc\\aaaaaaaa-0000-4000-8000-000000000001.jsonl",
+        "at": "<at>",
+        "<order>": [
+          "id",
+          "kind",
+          "sessionId",
+          "cwd",
+          "title",
+          "home",
+          "busy",
+          "oldProcess",
+          "hostPids",
+          "file",
+          "at"
+        ],
+        "<hostPidsText>": "[4100]"
+      }
+    },
+    {
+      "name": "open: an earlier request in the file is carried",
+      "input": {
+        "kind": "open",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "C:\\p\\hc",
+        "title": "a chat",
+        "home": "C:\\Users\\a\\.claude",
+        "old": "none",
+        "hostPids": [4100],
+        "file": "C:\\Users\\a\\.claude\\projects\\C--p-hc\\aaaaaaaa-0000-4000-8000-000000000001.jsonl",
+        "before": [{"id": "e0", "agoSec": 20}]
+      },
+      "expect": {
+        "id": "<id>",
+        "kind": "open",
+        "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "C:\\p\\hc",
+        "title": "a chat",
+        "home": "C:\\Users\\a\\.claude",
+        "busy": null,
+        "oldProcess": "none",
+        "hostPids": [4100],
+        "file": "C:\\Users\\a\\.claude\\projects\\C--p-hc\\aaaaaaaa-0000-4000-8000-000000000001.jsonl",
+        "at": "<at>",
+        "earlier": [{"id": "e0", "kind": "open", "sessionId": "s0", "cwd": "C:\\p", "title": "old", "at": 20}],
+        "<order>": [
+          "id",
+          "kind",
+          "sessionId",
+          "cwd",
+          "title",
+          "home",
+          "busy",
+          "oldProcess",
+          "hostPids",
+          "file",
+          "at",
+          "earlier"
+        ],
+        "<hostPidsText>": "[4100]"
+      }
+    },
+    {
+      "name": "open: an earlier one older than 60 s is dropped, one under it kept",
+      "input": {
+        "kind": "open",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "C:\\p\\hc",
+        "title": "a chat",
+        "home": "C:\\Users\\a\\.claude",
+        "old": "none",
+        "hostPids": [4100],
+        "file": "C:\\Users\\a\\.claude\\projects\\C--p-hc\\aaaaaaaa-0000-4000-8000-000000000001.jsonl",
+        "before": [{"id": "e0", "agoSec": 90}, {"id": "e1", "agoSec": 30}, {"id": "e2", "agoSec": 10}]
+      },
+      "expect": {
+        "id": "<id>",
+        "kind": "open",
+        "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "C:\\p\\hc",
+        "title": "a chat",
+        "home": "C:\\Users\\a\\.claude",
+        "busy": null,
+        "oldProcess": "none",
+        "hostPids": [4100],
+        "file": "C:\\Users\\a\\.claude\\projects\\C--p-hc\\aaaaaaaa-0000-4000-8000-000000000001.jsonl",
+        "at": "<at>",
+        "earlier": [
+          {"id": "e1", "kind": "open", "sessionId": "s0", "cwd": "C:\\p", "title": "old", "at": 30},
+          {"id": "e2", "kind": "open", "sessionId": "s0", "cwd": "C:\\p", "title": "old", "at": 10}
+        ],
+        "<order>": [
+          "id",
+          "kind",
+          "sessionId",
+          "cwd",
+          "title",
+          "home",
+          "busy",
+          "oldProcess",
+          "hostPids",
+          "file",
+          "at",
+          "earlier"
+        ],
+        "<hostPidsText>": "[4100]"
+      }
+    },
+    {
+      "name": "watch: a request with everything",
+      "input": {
+        "kind": "watch",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "C:\\p\\hc",
+        "title": "a chat",
+        "home": "C:\\Users\\a\\.claude",
+        "jobId": "job-1",
+        "seq": 7,
+        "hostPids": [4100]
+      },
+      "expect": {
+        "id": "<id>",
+        "kind": "watch",
+        "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+        "jobId": "job-1",
+        "seq": 7,
+        "cwd": "C:\\p\\hc",
+        "title": "a chat",
+        "home": "C:\\Users\\a\\.claude",
+        "hostPids": [4100],
+        "at": "<at>",
+        "<order>": ["id", "kind", "sessionId", "jobId", "seq", "cwd", "title", "home", "hostPids", "at"],
+        "<hostPidsText>": "[4100]"
+      }
+    },
+    {
+      "name": "watch: no home, no pids",
+      "input": {
+        "kind": "watch",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "C:\\p\\hc",
+        "title": "a chat",
+        "home": "",
+        "jobId": "job-1",
+        "seq": 7,
+        "hostPids": []
+      },
+      "expect": {
+        "id": "<id>",
+        "kind": "watch",
+        "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+        "jobId": "job-1",
+        "seq": 7,
+        "cwd": "C:\\p\\hc",
+        "title": "a chat",
+        "home": null,
+        "hostPids": [],
+        "at": "<at>",
+        "<order>": ["id", "kind", "sessionId", "jobId", "seq", "cwd", "title", "home", "hostPids", "at"],
+        "<hostPidsText>": "[]"
+      }
+    },
+    {
+      "name": "watch: zeros dropped, a list of one",
+      "input": {
+        "kind": "watch",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "C:\\p\\hc",
+        "title": "a chat",
+        "home": "C:\\Users\\a\\.claude",
+        "jobId": "job-1",
+        "seq": 7,
+        "hostPids": [0, 4100]
+      },
+      "expect": {
+        "id": "<id>",
+        "kind": "watch",
+        "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+        "jobId": "job-1",
+        "seq": 7,
+        "cwd": "C:\\p\\hc",
+        "title": "a chat",
+        "home": "C:\\Users\\a\\.claude",
+        "hostPids": [4100],
+        "at": "<at>",
+        "<order>": ["id", "kind", "sessionId", "jobId", "seq", "cwd", "title", "home", "hostPids", "at"],
+        "<hostPidsText>": "[4100]"
+      }
+    },
+    {
+      "name": "watch: the job's seq as text",
+      "input": {
+        "kind": "watch",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "C:\\p\\hc",
+        "title": "a chat",
+        "home": "C:\\Users\\a\\.claude",
+        "jobId": "job-1",
+        "seq": "12",
+        "hostPids": [4100]
+      },
+      "expect": {
+        "id": "<id>",
+        "kind": "watch",
+        "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+        "jobId": "job-1",
+        "seq": "12",
+        "cwd": "C:\\p\\hc",
+        "title": "a chat",
+        "home": "C:\\Users\\a\\.claude",
+        "hostPids": [4100],
+        "at": "<at>",
+        "<order>": ["id", "kind", "sessionId", "jobId", "seq", "cwd", "title", "home", "hostPids", "at"],
+        "<hostPidsText>": "[4100]"
+      }
+    },
+    {
+      "name": "watch: no seq",
+      "input": {
+        "kind": "watch",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "C:\\p\\hc",
+        "title": "a chat",
+        "home": "C:\\Users\\a\\.claude",
+        "jobId": "job-1",
+        "seq": null,
+        "hostPids": [4100]
+      },
+      "expect": {
+        "id": "<id>",
+        "kind": "watch",
+        "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+        "jobId": "job-1",
+        "seq": null,
+        "cwd": "C:\\p\\hc",
+        "title": "a chat",
+        "home": "C:\\Users\\a\\.claude",
+        "hostPids": [4100],
+        "at": "<at>",
+        "<order>": ["id", "kind", "sessionId", "jobId", "seq", "cwd", "title", "home", "hostPids", "at"],
+        "<hostPidsText>": "[4100]"
+      }
+    },
+    {
+      "name": "watch: a title in Korean",
+      "input": {
+        "kind": "watch",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "C:\\p\\hc",
+        "title": "\ud55c\uae00",
+        "home": "C:\\Users\\a\\.claude",
+        "jobId": "job-1",
+        "seq": 7,
+        "hostPids": [4100]
+      },
+      "expect": {
+        "id": "<id>",
+        "kind": "watch",
+        "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+        "jobId": "job-1",
+        "seq": 7,
+        "cwd": "C:\\p\\hc",
+        "title": "\ud55c\uae00",
+        "home": "C:\\Users\\a\\.claude",
+        "hostPids": [4100],
+        "at": "<at>",
+        "<order>": ["id", "kind", "sessionId", "jobId", "seq", "cwd", "title", "home", "hostPids", "at"],
+        "<hostPidsText>": "[4100]"
+      }
+    },
+    {
+      "name": "watch: an earlier open request is carried",
+      "input": {
+        "kind": "watch",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "C:\\p\\hc",
+        "title": "a chat",
+        "home": "C:\\Users\\a\\.claude",
+        "jobId": "job-1",
+        "seq": 7,
+        "hostPids": [4100],
+        "before": [{"id": "e0", "agoSec": 25}]
+      },
+      "expect": {
+        "id": "<id>",
+        "kind": "watch",
+        "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+        "jobId": "job-1",
+        "seq": 7,
+        "cwd": "C:\\p\\hc",
+        "title": "a chat",
+        "home": "C:\\Users\\a\\.claude",
+        "hostPids": [4100],
+        "at": "<at>",
+        "earlier": [{"id": "e0", "kind": "open", "sessionId": "s0", "cwd": "C:\\p", "title": "old", "at": 25}],
+        "<order>": [
+          "id",
+          "kind",
+          "sessionId",
+          "jobId",
+          "seq",
+          "cwd",
+          "title",
+          "home",
+          "hostPids",
+          "at",
+          "earlier"
+        ],
+        "<hostPidsText>": "[4100]"
+      }
+    },
+    {
+      "name": "runState: no file",
+      "input": {"kind": "runState", "text": null},
+      "expect": {"found": false, "state": null}
+    },
+    {
+      "name": "runState: an object",
+      "input": {
+        "kind": "runState",
+        "text": "{\"jobId\":\"job-1\",\"phase\":\"handover\",\"hostPids\":[4100,4200],\"title\":\"a chat\"}"
+      },
+      "expect": {
+        "found": true,
+        "state": {"jobId": "job-1", "phase": "handover", "hostPids": [4100, 4200], "title": "a chat"}
+      }
+    },
+    {
+      "name": "runState: a byte-order mark",
+      "input": {
+        "kind": "runState",
+        "text": "{\"jobId\":\"job-1\",\"phase\":\"handover\",\"hostPids\":[4100,4200],\"title\":\"a chat\"}",
+        "bom": 1
+      },
+      "expect": {
+        "found": true,
+        "state": {"jobId": "job-1", "phase": "handover", "hostPids": [4100, 4200], "title": "a chat"}
+      }
+    },
+    {
+      "name": "runState: two byte-order marks",
+      "input": {
+        "kind": "runState",
+        "text": "{\"jobId\":\"job-1\",\"phase\":\"handover\",\"hostPids\":[4100,4200],\"title\":\"a chat\"}",
+        "bom": 2
+      },
+      "expect": {
+        "found": true,
+        "state": {"jobId": "job-1", "phase": "handover", "hostPids": [4100, 4200], "title": "a chat"}
+      }
+    },
+    {
+      "name": "runState: broken JSON",
+      "input": {"kind": "runState", "text": "{\"jobId\":\"job-1\",\"phase\":"},
+      "expect": {"found": false, "state": null}
+    },
+    {
+      "name": "runState: an empty file",
+      "input": {"kind": "runState", "text": ""},
+      "expect": {"found": false, "state": null}
+    },
+    {
+      "name": "runState: white space only",
+      "input": {"kind": "runState", "text": "  \r\n"},
+      "expect": {"found": false, "state": null}
+    },
+    {
+      "name": "runState: the job id in another case",
+      "input": {"kind": "runState", "text": "{\"jobId\":\"JOB-1\",\"phase\":\"done\",\"hostPids\":[]}"},
+      "expect": {"found": true, "state": {"jobId": "JOB-1", "phase": "done", "hostPids": []}}
+    },
+    {
+      "name": "runState: Korean text",
+      "input": {
+        "kind": "runState",
+        "text": "{\"jobId\":\"job-1\",\"phase\":\"running\",\"title\":\"\ud55c\uae00\"}"
+      },
+      "expect": {"found": true, "state": {"jobId": "job-1", "phase": "running", "title": "\ud55c\uae00"}}
+    },
+    {
+      "name": "runState: a list of one object",
+      "input": {
+        "kind": "runState",
+        "text": "[{\"jobId\":\"job-1\",\"phase\":\"handover\",\"hostPids\":[4100,4200],\"title\":\"a chat\"}]"
+      },
+      "expect": {
+        "found": true,
+        "state": {"jobId": "job-1", "phase": "handover", "hostPids": [4100, 4200], "title": "a chat"}
+      }
+    },
+    {
+      "name": "runState: an empty list",
+      "input": {"kind": "runState", "text": "[]"},
+      "expect": {"found": false, "state": null}
+    },
+    {
+      "name": "runHosts: no run state",
+      "input": {"kind": "runHosts", "rs": null, "jobId": "job-1"},
+      "expect": []
+    },
+    {
+      "name": "runHosts: handover of the job",
+      "input": {
+        "kind": "runHosts",
+        "rs": {"jobId": "job-1", "phase": "handover", "hostPids": [4100, 4200]},
+        "jobId": "job-1"
+      },
+      "expect": [4100, 4200]
+    },
+    {
+      "name": "runHosts: running of the job",
+      "input": {
+        "kind": "runHosts",
+        "rs": {"jobId": "job-1", "phase": "running", "hostPids": [4100, 4200]},
+        "jobId": "job-1"
+      },
+      "expect": [4100, 4200]
+    },
+    {
+      "name": "runHosts: the phase in capitals",
+      "input": {
+        "kind": "runHosts",
+        "rs": {"jobId": "job-1", "phase": "RUNNING", "hostPids": [4100, 4200]},
+        "jobId": "job-1"
+      },
+      "expect": [4100, 4200]
+    },
+    {
+      "name": "runHosts: the job id in another case",
+      "input": {
+        "kind": "runHosts",
+        "rs": {"jobId": "JOB-1", "phase": "handover", "hostPids": [4100, 4200]},
+        "jobId": "job-1"
+      },
+      "expect": [4100, 4200]
+    },
+    {
+      "name": "runHosts: ended",
+      "input": {
+        "kind": "runHosts",
+        "rs": {"jobId": "job-1", "phase": "ended", "hostPids": [4100, 4200]},
+        "jobId": "job-1"
+      },
+      "expect": []
+    },
+    {
+      "name": "runHosts: done",
+      "input": {
+        "kind": "runHosts",
+        "rs": {"jobId": "job-1", "phase": "done", "hostPids": [4100, 4200]},
+        "jobId": "job-1"
+      },
+      "expect": []
+    },
+    {
+      "name": "runHosts: another job",
+      "input": {
+        "kind": "runHosts",
+        "rs": {"jobId": "job-2", "phase": "handover", "hostPids": [4100, 4200]},
+        "jobId": "job-1"
+      },
+      "expect": []
+    },
+    {
+      "name": "runHosts: no phase",
+      "input": {"kind": "runHosts", "rs": {"jobId": "job-1", "hostPids": [4100]}, "jobId": "job-1"},
+      "expect": []
+    },
+    {
+      "name": "runHosts: the zeros dropped",
+      "input": {
+        "kind": "runHosts",
+        "rs": {"jobId": "job-1", "phase": "handover", "hostPids": [0, 4100, 0, 4200]},
+        "jobId": "job-1"
+      },
+      "expect": [4100, 4200]
+    },
+    {
+      "name": "runHosts: no pids",
+      "input": {
+        "kind": "runHosts",
+        "rs": {"jobId": "job-1", "phase": "handover", "hostPids": []},
+        "jobId": "job-1"
+      },
+      "expect": []
+    },
+    {
+      "name": "runHosts: no hostPids field",
+      "input": {"kind": "runHosts", "rs": {"jobId": "job-1", "phase": "running"}, "jobId": "job-1"},
+      "expect": []
+    },
+    {
+      "name": "runHosts: hostPids null",
+      "input": {
+        "kind": "runHosts",
+        "rs": {"jobId": "job-1", "phase": "handover", "hostPids": null},
+        "jobId": "job-1"
+      },
+      "expect": []
+    },
+    {
+      "name": "runHosts: one pid not in a list",
+      "input": {
+        "kind": "runHosts",
+        "rs": {"jobId": "job-1", "phase": "handover", "hostPids": 4100},
+        "jobId": "job-1"
+      },
+      "expect": [4100]
+    },
+    {
+      "name": "runHosts: a pid as text",
+      "input": {
+        "kind": "runHosts",
+        "rs": {"jobId": "job-1", "phase": "handover", "hostPids": ["4100", 4200]},
+        "jobId": "job-1"
+      },
+      "expect": [4100, 4200]
+    },
+    {
+      "name": "runHosts: the fields in other case",
+      "input": {
+        "kind": "runHosts",
+        "rs": {"JobId": "job-1", "Phase": "Running", "HostPids": [4100]},
+        "jobId": "job-1"
+      },
+      "expect": [4100]
+    },
+    {
+      "name": "runningJob: no queue folder",
+      "input": {"kind": "runningJob", "sid": "aaaaaaaa-0000-4000-8000-000000000001", "jobs": []},
+      "expect": {"found": false, "id": null, "seq": null}
+    },
+    {
+      "name": "runningJob: one running job of the chat",
+      "input": {
+        "kind": "runningJob",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "jobs": [
+          {
+            "id": "j-a",
+            "seq": 1,
+            "state": "running",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+            "createdAt": "2026-10-15T01:00:00Z"
+          }
+        ]
+      },
+      "expect": {"found": true, "id": "j-a", "seq": 1}
+    },
+    {
+      "name": "runningJob: queued only",
+      "input": {
+        "kind": "runningJob",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "jobs": [
+          {
+            "id": "j-a",
+            "seq": 1,
+            "state": "queued",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+            "createdAt": "2026-10-15T01:00:00Z"
+          },
+          {
+            "id": "j-b",
+            "seq": 2,
+            "state": "done",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+            "createdAt": "2026-10-15T01:00:00Z"
+          }
+        ]
+      },
+      "expect": {"found": false, "id": null, "seq": null}
+    },
+    {
+      "name": "runningJob: a running job of another chat",
+      "input": {
+        "kind": "runningJob",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "jobs": [
+          {
+            "id": "j-a",
+            "seq": 1,
+            "state": "running",
+            "sessionId": "bbbbbbbb-0000-4000-8000-000000000002",
+            "createdAt": "2026-10-15T01:00:00Z"
+          }
+        ]
+      },
+      "expect": {"found": false, "id": null, "seq": null}
+    },
+    {
+      "name": "runningJob: two running, the older created first",
+      "input": {
+        "kind": "runningJob",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "jobs": [
+          {
+            "id": "j-a",
+            "seq": 1,
+            "state": "running",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+            "createdAt": "2026-10-15T02:00:00Z"
+          },
+          {
+            "id": "j-b",
+            "seq": 2,
+            "state": "running",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+            "createdAt": "2026-10-15T01:00:00Z"
+          }
+        ]
+      },
+      "expect": {"found": true, "id": "j-b", "seq": 2}
+    },
+    {
+      "name": "runningJob: two running made together, by seq",
+      "input": {
+        "kind": "runningJob",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "jobs": [
+          {
+            "id": "j-a",
+            "seq": 5,
+            "state": "running",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+            "createdAt": "2026-10-15T01:00:00Z"
+          },
+          {
+            "id": "j-b",
+            "seq": 3,
+            "state": "running",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+            "createdAt": "2026-10-15T01:00:00Z"
+          }
+        ]
+      },
+      "expect": {"found": true, "id": "j-b", "seq": 3}
+    },
+    {
+      "name": "runningJob: a running continue goes ahead of a prompt",
+      "input": {
+        "kind": "runningJob",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "jobs": [
+          {
+            "id": "j-a",
+            "seq": 1,
+            "state": "running",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+            "createdAt": "2026-10-15T01:00:00Z"
+          },
+          {
+            "id": "j-b",
+            "seq": 2,
+            "state": "running",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+            "createdAt": "2026-10-15T02:00:00Z",
+            "kind": "continue"
+          }
+        ]
+      },
+      "expect": {"found": true, "id": "j-b", "seq": 2}
+    },
+    {
+      "name": "runningJob: the state Running",
+      "input": {
+        "kind": "runningJob",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "jobs": [
+          {
+            "id": "j-a",
+            "seq": 1,
+            "state": "Running",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+            "createdAt": "2026-10-15T01:00:00Z"
+          }
+        ]
+      },
+      "expect": {"found": true, "id": "j-a", "seq": 1}
+    },
+    {
+      "name": "runningJob: the chat in capitals",
+      "input": {
+        "kind": "runningJob",
+        "sid": "AAAAAAAA-0000-4000-8000-000000000001",
+        "jobs": [
+          {
+            "id": "j-a",
+            "seq": 1,
+            "state": "running",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+            "createdAt": "2026-10-15T01:00:00Z"
+          }
+        ]
+      },
+      "expect": {"found": true, "id": "j-a", "seq": 1}
+    },
+    {
+      "name": "runningJob: the job's chat in capitals",
+      "input": {
+        "kind": "runningJob",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "jobs": [
+          {
+            "id": "j-a",
+            "seq": 1,
+            "state": "running",
+            "sessionId": "AAAAAAAA-0000-4000-8000-000000000001",
+            "createdAt": "2026-10-15T01:00:00Z"
+          }
+        ]
+      },
+      "expect": {"found": true, "id": "j-a", "seq": 1}
+    },
+    {
+      "name": "runningJob: others running, the chat's found among them",
+      "input": {
+        "kind": "runningJob",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "jobs": [
+          {
+            "id": "j-a",
+            "seq": 1,
+            "state": "running",
+            "sessionId": "bbbbbbbb-0000-4000-8000-000000000002",
+            "createdAt": "2026-10-15T01:00:00Z"
+          },
+          {
+            "id": "j-b",
+            "seq": 2,
+            "state": "queued",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+            "createdAt": "2026-10-15T01:00:00Z"
+          },
+          {
+            "id": "j-c",
+            "seq": 3,
+            "state": "running",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+            "createdAt": "2026-10-15T02:00:00Z"
+          }
+        ]
+      },
+      "expect": {"found": true, "id": "j-c", "seq": 3}
+    }
+  ]
+}

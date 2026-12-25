@@ -1,0 +1,41 @@
+# cargo deny check for the overlay's own workspace, run in native/overlay/:
+# native/deny.toml's rules (SPEC 3.4), plus the three licences Slint's tree
+# brings, which the user approved for the overlay on 2026-10-21.
+[graph]
+# native/deny.toml's targets: the Mac ones too, so a crate the Mac build
+# would pull is checked now (DEFERRED.md "The Slint overlay on a Mac")
+targets = ["x86_64-pc-windows-msvc", "aarch64-apple-darwin", "x86_64-apple-darwin"]
+
+[advisories]
+# as native/deny.toml, the one exception too; here Slint needs chrono as
+# well. Deferred: DEFERRED.md "chrono, marked unmaintained"
+ignore = [{ id = "RUSTSEC-2026-0543", reason = "chrono is unmaintained, with no security hole known" }]
+
+[licenses]
+# Zlib is foldhash's, under hashbrown. The overlay adds BSL-1.0, ISC and
+# BSD-2-Clause, which Slint's tree brings (TESTING.md S58); ISC comes
+# from the Mac targets' crates.
+# Slint's own crates are "GPL-3.0-only OR LicenseRef-Slint-Royalty-free-2.0
+# OR LicenseRef-Slint-Software-3.0". Slint is taken under GPL-3.0 alone, the
+# user's choice of 2026-12-23: free code signing for open source takes no
+# program with a part under a licence that is not open source, as the
+# Royalty-free one is not. So chatq-overlay.exe as built is under GPL-3.0,
+# and its source must be public for each release. That exe is the watcher too
+# (installed as chatqd.exe as well), so the Windows watcher as released is
+# GPL-3.0 with it; this repo's own code stays MIT, which GPL-3.0 allows, and
+# so does a Mac's chatqd, which has no Slint.
+allow = ["MIT", "Apache-2.0", "BSD-3-Clause", "Unicode-3.0", "Zlib", "BSL-1.0", "ISC", "BSD-2-Clause", "GPL-3.0-only"]
+# this repo's own crates (publish = false) carry none
+private = { ignore = true }
+# as native/deny.toml: Mozilla's root list as data, pulled in by the watcher's
+# ureq and never read
+exceptions = [{ crate = "webpki-root-certs", allow = ["CDLA-Permissive-2.0"] }]
+
+[bans]
+wildcards = "deny"
+# the path dependencies: this repo's crates and the ones in vendor/
+allow-wildcard-paths = true
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"

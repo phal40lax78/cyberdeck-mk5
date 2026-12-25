@@ -1,0 +1,44 @@
+// A rectangle that says `tip` when the pointer rests on it (K54), nothing for
+// an empty `tip`. The tip draws its own words: the text Slint's `Tooltip`
+// draws by itself is one line however long, and the window's edge cut it.
+//
+// The `Tooltip` comes after `@children`: Slint puts its hover tracker where the
+// `Tooltip` stands, and pointer events reach the last child first, so a
+// TouchArea among the children (every button's) took the hover before the
+// tracker could see it and no tip but the header's ever showed.
+import { Pal } from "pal.slint";
+
+export component Tipped inherits Rectangle {
+    in property <string> tip;
+    // Where the control is and the tip it holds, said when it comes up and
+    // whenever either changes: a test's drive finds a control that is one of
+    // many (a chip, a line's button) by it, and reads the tip back from the
+    // element, not from the model it was made from. Nothing listens unless
+    // the place of use does.
+    callback seen(length, length, length, length, string);
+    init => { root.seen(self.absolute-position.x, self.absolute-position.y, self.width, self.height, self.tip); }
+    changed absolute-position => { root.seen(self.absolute-position.x, self.absolute-position.y, self.width, self.height, self.tip); }
+    changed width => { root.seen(self.absolute-position.x, self.absolute-position.y, self.width, self.height, self.tip); }
+    changed height => { root.seen(self.absolute-position.x, self.absolute-position.y, self.width, self.height, self.tip); }
+    changed tip => { root.seen(self.absolute-position.x, self.absolute-position.y, self.width, self.height, self.tip); }
+    @children
+    if root.tip != "" : Tooltip {
+        Rectangle {
+            width: min(380px, words.preferred-width + 18px);
+            height: words.preferred-height + 12px;
+            background: Pal.panel;
+            border-width: 1px;
+            border-color: Pal.input-edge;
+            border-radius: 4px;
+            words := Text {
+                x: 9px;
+                y: 6px;
+                width: parent.width - 18px;
+                text: root.tip;
+                color: Pal.text;
+                font-size: 12px;
+                wrap: word-wrap;
+            }
+        }
+    }
+}

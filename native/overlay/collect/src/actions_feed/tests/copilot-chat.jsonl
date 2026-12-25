@@ -1,0 +1,12 @@
+{"type":"tool.execution_start","data":{"toolCallId":"call_0","toolName":"run_in_terminal","arguments":{"command":"git commit -m \"add hello\" && git push","explanation":"Commit and push","goal":"Publish","mode":"sync"}},"timestamp":"2026-12-25T02:04:35.025Z"}
+{"type":"tool.execution_complete","data":{"toolCallId":"call_0","success":true},"timestamp":"2026-12-25T02:04:35.026Z"}
+{"type":"tool.execution_start","data":{"toolCallId":"call_1","toolName":"create_file","arguments":{"filePath":"c:\\w\\shop\\hello.txt","content":"hello\n"}},"timestamp":"2026-12-25T02:04:35.027Z"}
+{"type":"tool.execution_complete","data":{"toolCallId":"call_1","success":true},"timestamp":"2026-12-25T02:04:35.028Z"}
+{"type":"tool.execution_start","data":{"toolCallId":"call_2","toolName":"replace_string_in_file","arguments":{"filePath":"c:\\w\\shop\\hello.txt","oldString":"hello","newString":"hi"}},"timestamp":"2026-12-25T02:04:35.029Z"}
+{"type":"tool.execution_complete","data":{"toolCallId":"call_2","success":true},"timestamp":"2026-12-25T02:04:35.029Z"}
+{"type":"tool.execution_start","data":{"toolCallId":"call_3","toolName":"multi_replace_string_in_file","arguments":{"explanation":"two edits","replacements":[{"filePath":"c:\\w\\shop\\a.txt","oldString":"1","newString":"2"},{"filePath":"c:\\w\\shop\\b.txt","oldString":"3","newString":"4"}]}},"timestamp":"2026-12-25T02:04:35.032Z"}
+{"type":"tool.execution_complete","data":{"toolCallId":"call_3","success":true},"timestamp":"2026-12-25T02:04:35.033Z"}
+{"type":"tool.execution_start","data":{"toolCallId":"call_4","toolName":"apply_patch","arguments":{"input":"*** Begin Patch\n*** Delete File: c:\\w\\shop\\old.txt\n*** End Patch","explanation":"remove old"}},"timestamp":"2026-12-25T02:04:35.034Z"}
+{"type":"tool.execution_complete","data":{"toolCallId":"call_4","success":true},"timestamp":"2026-12-25T02:04:35.035Z"}
+{"type":"tool.execution_start","data":{"toolCallId":"call_5","toolName":"insert_edit_into_file","arguments":{"explanation":"add line","filePath":"c:\\w\\shop\\a.txt","code":"2\n3\n"}},"timestamp":"2026-12-25T02:04:35.036Z"}
+{"type":"tool.execution_complete","data":{"toolCallId":"call_5","success":true},"timestamp":"2026-12-25T02:04:35.036Z"}

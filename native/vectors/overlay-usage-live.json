@@ -1,0 +1,5453 @@
+{
+  "about": "Usage's asks (native/overlay/collect/src/host/usage.rs), golden: Update-ChatOverlayUsage through its four fetch seams, pass after pass on one context (ClaudeHome <data>\\claude, CodexHome <data>\\codex, config the flags and usageSeconds),Request-ChatOverlayUsageRefresh where a pass has refresh, then the cycle's statuses, usageWhy, liveHold and refresh note. A pass is {now, busy, codexBusy, refresh, files, claude, copilot, codex, antigravity}: each provider's answer as the usage step sends it ({ok, status, windows, why, retryAfter, auth} for Claude, {ok, windows, why, quiet} for Copilot and Antigravity, {ok, windows, planType, why, quiet} for Codex). Each pass answers which were asked, each provider's state (times UTC 'o', a hold of MinValue null), the note, usageWhy, liveHold, the lines logged, and the usage entries with their statuses, home '@'-relative. Antigravity's asked flag and state are in the answer only where the config has an antigravityUsage key.",
+  "cases": [
+    {
+      "name": "an answer, then the idle cadence and the busy one",
+      "input": {
+        "zone": "Korea Standard Time",
+        "off": 540,
+        "config": {"liveUsage": true, "codexUsage": false, "copilotUsage": false, "usageSeconds": 300},
+        "passes": [
+          {
+            "now": "2026-10-20T03:00:00Z",
+            "claude": {
+              "ok": true,
+              "status": 200,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 40,
+                  "resetsAt": "2026-10-20T06:00:00.0000000Z",
+                  "severity": "normal"
+                }
+              ],
+              "why": null,
+              "retryAfter": null,
+              "auth": false
+            }
+          },
+          {"now": "2026-10-20T03:05:00Z"},
+          {
+            "now": "2026-10-20T03:05:00Z",
+            "busy": true,
+            "claude": {
+              "ok": true,
+              "status": 200,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 42,
+                  "resetsAt": "2026-10-20T06:00:00.0000000Z",
+                  "severity": "normal"
+                }
+              ],
+              "why": null,
+              "retryAfter": null,
+              "auth": false
+            }
+          },
+          {"now": "2026-10-20T03:14:59Z"},
+          {
+            "now": "2026-10-20T03:20:00Z",
+            "claude": {
+              "ok": true,
+              "status": 200,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 44,
+                  "resetsAt": "2026-10-20T06:00:00.0000000Z",
+                  "severity": "normal"
+                }
+              ],
+              "why": null,
+              "retryAfter": null,
+              "auth": false
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "asked": {"claude": true, "copilot": false, "codex": false},
+          "claude": {
+            "triedAt": "2026-10-20T03:00:00.0000000Z",
+            "holdUntil": null,
+            "holdKind": null,
+            "why": null,
+            "fails": 0,
+            "authHeld": false
+          },
+          "codex": {"triedAt": null, "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": null, "why": null},
+          "note": null,
+          "usageWhy": null,
+          "liveHold": null,
+          "logs": [],
+          "usage": [
+            {
+              "provider": "Claude",
+              "source": "live",
+              "at": 1792465200000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 40,
+                  "resetsAt": 1792476000000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "12:00",
+              "spentAt": 1792458000000
+            }
+          ]
+        },
+        {
+          "asked": {"claude": false, "copilot": false, "codex": false},
+          "claude": {
+            "triedAt": "2026-10-20T03:00:00.0000000Z",
+            "holdUntil": null,
+            "holdKind": null,
+            "why": null,
+            "fails": 0,
+            "authHeld": false
+          },
+          "codex": {"triedAt": null, "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": null, "why": null},
+          "note": null,
+          "usageWhy": null,
+          "liveHold": null,
+          "logs": [],
+          "usage": [
+            {
+              "provider": "Claude",
+              "source": "live",
+              "at": 1792465200000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 40,
+                  "resetsAt": 1792476000000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "12:00",
+              "spentAt": 1792458000000
+            }
+          ]
+        },
+        {
+          "asked": {"claude": true, "copilot": false, "codex": false},
+          "claude": {
+            "triedAt": "2026-10-20T03:05:00.0000000Z",
+            "holdUntil": null,
+            "holdKind": null,
+            "why": null,
+            "fails": 0,
+            "authHeld": false
+          },
+          "codex": {"triedAt": null, "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": null, "why": null},
+          "note": null,
+          "usageWhy": null,
+          "liveHold": null,
+          "logs": [],
+          "usage": [
+            {
+              "provider": "Claude",
+              "source": "live",
+              "at": 1792465500000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 42,
+                  "resetsAt": 1792476000000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "12:05",
+              "spentAt": 1792465500000
+            }
+          ]
+        },
+        {
+          "asked": {"claude": false, "copilot": false, "codex": false},
+          "claude": {
+            "triedAt": "2026-10-20T03:05:00.0000000Z",
+            "holdUntil": null,
+            "holdKind": null,
+            "why": null,
+            "fails": 0,
+            "authHeld": false
+          },
+          "codex": {"triedAt": null, "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": null, "why": null},
+          "note": null,
+          "usageWhy": null,
+          "liveHold": null,
+          "logs": [],
+          "usage": [
+            {
+              "provider": "Claude",
+              "source": "live",
+              "at": 1792465500000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 42,
+                  "resetsAt": 1792476000000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "12:05",
+              "spentAt": 1792465500000
+            }
+          ]
+        },
+        {
+          "asked": {"claude": true, "copilot": false, "codex": false},
+          "claude": {
+            "triedAt": "2026-10-20T03:20:00.0000000Z",
+            "holdUntil": null,
+            "holdKind": null,
+            "why": null,
+            "fails": 0,
+            "authHeld": false
+          },
+          "codex": {"triedAt": null, "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": null, "why": null},
+          "note": null,
+          "usageWhy": null,
+          "liveHold": null,
+          "logs": [],
+          "usage": [
+            {
+              "provider": "Claude",
+              "source": "live",
+              "at": 1792466400000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 44,
+                  "resetsAt": 1792476000000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "12:20",
+              "spentAt": 1792466400000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a 429 with Retry-After: held as long as it says",
+      "input": {
+        "zone": "Korea Standard Time",
+        "off": 540,
+        "config": {"liveUsage": true, "codexUsage": false, "copilotUsage": false, "usageSeconds": 300},
+        "passes": [
+          {
+            "now": "2026-10-20T03:00:00Z",
+            "claude": {
+              "ok": false,
+              "status": 429,
+              "windows": [],
+              "why": "the usage endpoint answered 429",
+              "retryAfter": 90,
+              "auth": false
+            }
+          },
+          {"now": "2026-10-20T03:01:00Z"},
+          {"now": "2026-10-20T03:01:10Z", "refresh": true},
+          {
+            "now": "2026-10-20T03:15:01Z",
+            "claude": {
+              "ok": true,
+              "status": 200,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 50,
+                  "resetsAt": "2026-10-20T06:00:00.0000000Z",
+                  "severity": "normal"
+                }
+              ],
+              "why": null,
+              "retryAfter": null,
+              "auth": false
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "asked": {"claude": true, "copilot": false, "codex": false},
+          "claude": {
+            "triedAt": "2026-10-20T03:00:00.0000000Z",
+            "holdUntil": "2026-10-20T03:01:30.0000000Z",
+            "holdKind": "server",
+            "why": "rate-limited until 12:01",
+            "fails": 1,
+            "authHeld": false
+          },
+          "codex": {"triedAt": null, "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": null, "why": null},
+          "note": null,
+          "usageWhy": "rate-limited until 12:01",
+          "liveHold": 1792465290000,
+          "logs": ["usage: the usage endpoint answered 429 - Retry-After 90 s"],
+          "usage": []
+        },
+        {
+          "asked": {"claude": false, "copilot": false, "codex": false},
+          "claude": {
+            "triedAt": "2026-10-20T03:00:00.0000000Z",
+            "holdUntil": "2026-10-20T03:01:30.0000000Z",
+            "holdKind": "server",
+            "why": "rate-limited until 12:01",
+            "fails": 1,
+            "authHeld": false
+          },
+          "codex": {"triedAt": null, "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": null, "why": null},
+          "note": null,
+          "usageWhy": "rate-limited until 12:01",
+          "liveHold": 1792465290000,
+          "logs": [],
+          "usage": []
+        },
+        {
+          "asked": {"claude": false, "copilot": false, "codex": false},
+          "claude": {
+            "triedAt": "2026-10-20T03:00:00.0000000Z",
+            "holdUntil": "2026-10-20T03:01:30.0000000Z",
+            "holdKind": "server",
+            "why": "rate-limited until 12:01",
+            "fails": 1,
+            "authHeld": false
+          },
+          "codex": {"triedAt": null, "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": null, "why": null},
+          "note": "not asked - wait",
+          "usageWhy": "rate-limited until 12:01",
+          "liveHold": 1792465290000,
+          "logs": [],
+          "usage": []
+        },
+        {
+          "asked": {"claude": true, "copilot": false, "codex": false},
+          "claude": {
+            "triedAt": "2026-10-20T03:15:01.0000000Z",
+            "holdUntil": "2026-10-20T03:01:30.0000000Z",
+            "holdKind": null,
+            "why": null,
+            "fails": 0,
+            "authHeld": false
+          },
+          "codex": {"triedAt": null, "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": null, "why": null},
+          "note": null,
+          "usageWhy": null,
+          "liveHold": null,
+          "logs": [],
+          "usage": [
+            {
+              "provider": "Claude",
+              "source": "live",
+              "at": 1792466101000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 50,
+                  "resetsAt": 1792476000000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "12:15",
+              "spentAt": 1792458000000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a 429 with a short Retry-After waits a minute",
+      "input": {
+        "zone": "Korea Standard Time",
+        "off": 540,
+        "config": {"liveUsage": true, "codexUsage": false, "copilotUsage": false, "usageSeconds": 300},
+        "passes": [
+          {
+            "now": "2026-10-20T03:00:00Z",
+            "claude": {
+              "ok": false,
+              "status": 429,
+              "windows": [],
+              "why": "the usage endpoint answered 429",
+              "retryAfter": 12.5,
+              "auth": false
+            }
+          },
+          {
+            "now": "2026-10-20T03:16:00Z",
+            "claude": {
+              "ok": true,
+              "status": 200,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 50,
+                  "resetsAt": "2026-10-20T06:00:00.0000000Z",
+                  "severity": "normal"
+                }
+              ],
+              "why": null,
+              "retryAfter": null,
+              "auth": false
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "asked": {"claude": true, "copilot": false, "codex": false},
+          "claude": {
+            "triedAt": "2026-10-20T03:00:00.0000000Z",
+            "holdUntil": "2026-10-20T03:01:00.0000000Z",
+            "holdKind": "server",
+            "why": "rate-limited until 12:01",
+            "fails": 1,
+            "authHeld": false
+          },
+          "codex": {"triedAt": null, "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": null, "why": null},
+          "note": null,
+          "usageWhy": "rate-limited until 12:01",
+          "liveHold": 1792465260000,
+          "logs": ["usage: the usage endpoint answered 429 - Retry-After 12 s"],
+          "usage": []
+        },
+        {
+          "asked": {"claude": true, "copilot": false, "codex": false},
+          "claude": {
+            "triedAt": "2026-10-20T03:16:00.0000000Z",
+            "holdUntil": "2026-10-20T03:01:00.0000000Z",
+            "holdKind": null,
+            "why": null,
+            "fails": 0,
+            "authHeld": false
+          },
+          "codex": {"triedAt": null, "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": null, "why": null},
+          "note": null,
+          "usageWhy": null,
+          "liveHold": null,
+          "logs": [],
+          "usage": [
+            {
+              "provider": "Claude",
+              "source": "live",
+              "at": 1792466160000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 50,
+                  "resetsAt": 1792476000000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "12:16",
+              "spentAt": 1792458000000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a 429 without Retry-After backs off 5, then 10 minutes",
+      "input": {
+        "zone": "Korea Standard Time",
+        "off": 540,
+        "config": {"liveUsage": true, "codexUsage": false, "copilotUsage": false, "usageSeconds": 300},
+        "passes": [
+          {
+            "now": "2026-10-20T03:00:00Z",
+            "claude": {
+              "ok": false,
+              "status": 429,
+              "windows": [],
+              "why": "the usage endpoint answered 429",
+              "retryAfter": null,
+              "auth": false
+            }
+          },
+          {
+            "now": "2026-10-20T03:15:00Z",
+            "claude": {
+              "ok": false,
+              "status": 429,
+              "windows": [],
+              "why": "the usage endpoint answered 429",
+              "retryAfter": null,
+              "auth": false
+            }
+          },
+          {"now": "2026-10-20T03:24:59Z", "busy": true},
+          {
+            "now": "2026-10-20T03:25:00Z",
+            "busy": true,
+            "claude": {
+              "ok": true,
+              "status": 200,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 30,
+                  "resetsAt": "2026-10-20T06:00:00.0000000Z",
+                  "severity": "normal"
+                }
+              ],
+              "why": null,
+              "retryAfter": null,
+              "auth": false
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "asked": {"claude": true, "copilot": false, "codex": false},
+          "claude": {
+            "triedAt": "2026-10-20T03:00:00.0000000Z",
+            "holdUntil": "2026-10-20T03:05:00.0000000Z",
+            "holdKind": "backoff",
+            "why": "rate-limited - asking again at 12:05",
+            "fails": 1,
+            "authHeld": false
+          },
+          "codex": {"triedAt": null, "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": null, "why": null},
+          "note": null,
+          "usageWhy": "rate-limited - asking again at 12:05",
+          "liveHold": null,
+          "logs": ["usage: the usage endpoint answered 429"],
+          "usage": []
+        },
+        {
+          "asked": {"claude": true, "copilot": false, "codex": false},
+          "claude": {
+            "triedAt": "2026-10-20T03:15:00.0000000Z",
+            "holdUntil": "2026-10-20T03:25:00.0000000Z",
+            "holdKind": "backoff",
+            "why": "rate-limited - asking again at 12:25",
+            "fails": 2,
+            "authHeld": false
+          },
+          "codex": {"triedAt": null, "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": null, "why": null},
+          "note": null,
+          "usageWhy": "rate-limited - asking again at 12:25",
+          "liveHold": null,
+          "logs": ["usage: the usage endpoint answered 429"],
+          "usage": []
+        },
+        {
+          "asked": {"claude": false, "copilot": false, "codex": false},
+          "claude": {
+            "triedAt": "2026-10-20T03:15:00.0000000Z",
+            "holdUntil": "2026-10-20T03:25:00.0000000Z",
+            "holdKind": "backoff",
+            "why": "rate-limited - asking again at 12:25",
+            "fails": 2,
+            "authHeld": false
+          },
+          "codex": {"triedAt": null, "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": null, "why": null},
+          "note": null,
+          "usageWhy": "rate-limited - asking again at 12:25",
+          "liveHold": null,
+          "logs": [],
+          "usage": []
+        },
+        {
+          "asked": {"claude": true, "copilot": false, "codex": false},
+          "claude": {
+            "triedAt": "2026-10-20T03:25:00.0000000Z",
+            "holdUntil": "2026-10-20T03:25:00.0000000Z",
+            "holdKind": null,
+            "why": null,
+            "fails": 0,
+            "authHeld": false
+          },
+          "codex": {"triedAt": null, "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": null, "why": null},
+          "note": null,
+          "usageWhy": null,
+          "liveHold": null,
+          "logs": [],
+          "usage": [
+            {
+              "provider": "Claude",
+              "source": "live",
+              "at": 1792466700000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 30,
+                  "resetsAt": 1792476000000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "12:25",
+              "spentAt": 1792458000000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "another failure backs off 2 minutes",
+      "input": {
+        "zone": "Korea Standard Time",
+        "off": 540,
+        "config": {"liveUsage": true, "codexUsage": false, "copilotUsage": false, "usageSeconds": 300},
+        "passes": [
+          {
+            "now": "2026-10-20T03:00:00Z",
+            "claude": {
+              "ok": false,
+              "status": 500,
+              "windows": [],
+              "why": "the usage endpoint answered 500",
+              "retryAfter": null,
+              "auth": false
+            }
+          },
+          {
+            "now": "2026-10-20T03:15:00Z",
+            "claude": {
+              "ok": true,
+              "status": 200,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 30,
+                  "resetsAt": "2026-10-20T06:00:00.0000000Z",
+                  "severity": "normal"
+                }
+              ],
+              "why": null,
+              "retryAfter": null,
+              "auth": false
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "asked": {"claude": true, "copilot": false, "codex": false},
+          "claude": {
+            "triedAt": "2026-10-20T03:00:00.0000000Z",
+            "holdUntil": "2026-10-20T03:02:00.0000000Z",
+            "holdKind": "backoff",
+            "why": "the usage endpoint answered 500",
+            "fails": 1,
+            "authHeld": false
+          },
+          "codex": {"triedAt": null, "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": null, "why": null},
+          "note": null,
+          "usageWhy": "the usage endpoint answered 500",
+          "liveHold": null,
+          "logs": ["usage: the usage endpoint answered 500"],
+          "usage": []
+        },
+        {
+          "asked": {"claude": true, "copilot": false, "codex": false},
+          "claude": {
+            "triedAt": "2026-10-20T03:15:00.0000000Z",
+            "holdUntil": "2026-10-20T03:02:00.0000000Z",
+            "holdKind": null,
+            "why": null,
+            "fails": 0,
+            "authHeld": false
+          },
+          "codex": {"triedAt": null, "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": null, "why": null},
+          "note": null,
+          "usageWhy": null,
+          "liveHold": null,
+          "logs": [],
+          "usage": [
+            {
+              "provider": "Claude",
+              "source": "live",
+              "at": 1792466100000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 30,
+                  "resetsAt": 1792476000000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "12:15",
+              "spentAt": 1792458000000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a refusal for the login waits for it to change",
+      "input": {
+        "zone": "Korea Standard Time",
+        "off": 540,
+        "config": {"liveUsage": true, "codexUsage": false, "copilotUsage": false, "usageSeconds": 300},
+        "passes": [
+          {
+            "now": "2026-10-20T03:00:00Z",
+            "files": [{"path": "@/claude/.credentials.json", "text": "{}", "mtime": "2026-10-19T00:00:00Z"}],
+            "claude": {
+              "ok": false,
+              "status": 401,
+              "windows": [],
+              "why": "the usage endpoint answered 401",
+              "retryAfter": null,
+              "auth": true
+            }
+          },
+          {"now": "2026-10-20T03:05:05Z", "busy": true},
+          {
+            "now": "2026-10-20T03:05:10Z",
+            "busy": true,
+            "files": [{"path": "@/claude/.credentials.json", "text": "{}", "mtime": "2026-10-20T03:05:07Z"}],
+            "claude": {
+              "ok": true,
+              "status": 200,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 60,
+                  "resetsAt": "2026-10-20T06:00:00.0000000Z",
+                  "severity": "normal"
+                }
+              ],
+              "why": null,
+              "retryAfter": null,
+              "auth": false
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "asked": {"claude": true, "copilot": false, "codex": false},
+          "claude": {
+            "triedAt": "2026-10-20T03:00:00.0000000Z",
+            "holdUntil": "2026-10-20T03:10:00.0000000Z",
+            "holdKind": "auth",
+            "why": "the usage endpoint answered 401",
+            "fails": 1,
+            "authHeld": true
+          },
+          "codex": {"triedAt": null, "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": null, "why": null},
+          "note": null,
+          "usageWhy": "the usage endpoint answered 401",
+          "liveHold": null,
+          "logs": ["usage: the usage endpoint answered 401"],
+          "usage": []
+        },
+        {
+          "asked": {"claude": false, "copilot": false, "codex": false},
+          "claude": {
+            "triedAt": "2026-10-20T03:00:00.0000000Z",
+            "holdUntil": "2026-10-20T03:10:00.0000000Z",
+            "holdKind": "auth",
+            "why": "the usage endpoint answered 401",
+            "fails": 1,
+            "authHeld": true
+          },
+          "codex": {"triedAt": null, "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": null, "why": null},
+          "note": null,
+          "usageWhy": "the usage endpoint answered 401",
+          "liveHold": null,
+          "logs": [],
+          "usage": []
+        },
+        {
+          "asked": {"claude": true, "copilot": false, "codex": false},
+          "claude": {
+            "triedAt": "2026-10-20T03:05:10.0000000Z",
+            "holdUntil": "2026-10-20T03:05:10.0000000Z",
+            "holdKind": null,
+            "why": null,
+            "fails": 0,
+            "authHeld": false
+          },
+          "codex": {"triedAt": null, "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": null, "why": null},
+          "note": null,
+          "usageWhy": null,
+          "liveHold": null,
+          "logs": [],
+          "usage": [
+            {
+              "provider": "Claude",
+              "source": "live",
+              "at": 1792465510000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 60,
+                  "resetsAt": 1792476000000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "12:05",
+              "spentAt": 1792458000000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a refusal for the login, the login unchanged",
+      "input": {
+        "zone": "Korea Standard Time",
+        "off": 540,
+        "config": {"liveUsage": true, "codexUsage": false, "copilotUsage": false, "usageSeconds": 300},
+        "passes": [
+          {
+            "now": "2026-10-20T03:00:00Z",
+            "files": [{"path": "@/claude/.credentials.json", "text": "{}", "mtime": "2026-10-19T00:00:00Z"}],
+            "claude": {
+              "ok": false,
+              "status": 401,
+              "windows": [],
+              "why": "the usage endpoint answered 401",
+              "retryAfter": null,
+              "auth": true
+            }
+          },
+          {"now": "2026-10-20T03:09:59Z", "busy": true},
+          {
+            "now": "2026-10-20T03:10:00Z",
+            "busy": true,
+            "claude": {
+              "ok": false,
+              "status": 401,
+              "windows": [],
+              "why": "the usage endpoint answered 401",
+              "retryAfter": null,
+              "auth": true
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "asked": {"claude": true, "copilot": false, "codex": false},
+          "claude": {
+            "triedAt": "2026-10-20T03:00:00.0000000Z",
+            "holdUntil": "2026-10-20T03:10:00.0000000Z",
+            "holdKind": "auth",
+            "why": "the usage endpoint answered 401",
+            "fails": 1,
+            "authHeld": true
+          },
+          "codex": {"triedAt": null, "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": null, "why": null},
+          "note": null,
+          "usageWhy": "the usage endpoint answered 401",
+          "liveHold": null,
+          "logs": ["usage: the usage endpoint answered 401"],
+          "usage": []
+        },
+        {
+          "asked": {"claude": false, "copilot": false, "codex": false},
+          "claude": {
+            "triedAt": "2026-10-20T03:00:00.0000000Z",
+            "holdUntil": "2026-10-20T03:10:00.0000000Z",
+            "holdKind": "auth",
+            "why": "the usage endpoint answered 401",
+            "fails": 1,
+            "authHeld": true
+          },
+          "codex": {"triedAt": null, "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": null, "why": null},
+          "note": null,
+          "usageWhy": "the usage endpoint answered 401",
+          "liveHold": null,
+          "logs": [],
+          "usage": []
+        },
+        {
+          "asked": {"claude": true, "copilot": false, "codex": false},
+          "claude": {
+            "triedAt": "2026-10-20T03:10:00.0000000Z",
+            "holdUntil": "2026-10-20T03:20:00.0000000Z",
+            "holdKind": "auth",
+            "why": "the usage endpoint answered 401",
+            "fails": 2,
+            "authHeld": true
+          },
+          "codex": {"triedAt": null, "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": null, "why": null},
+          "note": null,
+          "usageWhy": "the usage endpoint answered 401",
+          "liveHold": null,
+          "logs": ["usage: the usage endpoint answered 401"],
+          "usage": []
+        }
+      ]
+    },
+    {
+      "name": "asked again 5 s after a window resets",
+      "input": {
+        "zone": "Korea Standard Time",
+        "off": 540,
+        "config": {"liveUsage": true, "codexUsage": false, "copilotUsage": false, "usageSeconds": 300},
+        "passes": [
+          {
+            "now": "2026-10-20T03:00:00Z",
+            "claude": {
+              "ok": true,
+              "status": 200,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 97,
+                  "resetsAt": "2026-10-20T03:02:00.0000000Z",
+                  "severity": "normal"
+                }
+              ],
+              "why": null,
+              "retryAfter": null,
+              "auth": false
+            }
+          },
+          {"now": "2026-10-20T03:02:04Z"},
+          {
+            "now": "2026-10-20T03:02:05Z",
+            "claude": {
+              "ok": true,
+              "status": 200,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 3,
+                  "resetsAt": "2026-10-20T06:00:00.0000000Z",
+                  "severity": "normal"
+                }
+              ],
+              "why": null,
+              "retryAfter": null,
+              "auth": false
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "asked": {"claude": true, "copilot": false, "codex": false},
+          "claude": {
+            "triedAt": "2026-10-20T03:00:00.0000000Z",
+            "holdUntil": null,
+            "holdKind": null,
+            "why": null,
+            "fails": 0,
+            "authHeld": false
+          },
+          "codex": {"triedAt": null, "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": null, "why": null},
+          "note": null,
+          "usageWhy": null,
+          "liveHold": null,
+          "logs": [],
+          "usage": [
+            {
+              "provider": "Claude",
+              "source": "live",
+              "at": 1792465200000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 97,
+                  "resetsAt": 1792465320000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "12:00",
+              "spentAt": 1792447320000
+            }
+          ]
+        },
+        {
+          "asked": {"claude": false, "copilot": false, "codex": false},
+          "claude": {
+            "triedAt": "2026-10-20T03:00:00.0000000Z",
+            "holdUntil": null,
+            "holdKind": null,
+            "why": null,
+            "fails": 0,
+            "authHeld": false
+          },
+          "codex": {"triedAt": null, "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": null, "why": null},
+          "note": null,
+          "usageWhy": null,
+          "liveHold": null,
+          "logs": [],
+          "usage": [
+            {
+              "provider": "Claude",
+              "source": "live",
+              "at": 1792465200000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 0,
+                  "resetsAt": null,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "12:00",
+              "spentAt": 1792447320000
+            }
+          ]
+        },
+        {
+          "asked": {"claude": true, "copilot": false, "codex": false},
+          "claude": {
+            "triedAt": "2026-10-20T03:02:05.0000000Z",
+            "holdUntil": null,
+            "holdKind": null,
+            "why": null,
+            "fails": 0,
+            "authHeld": false
+          },
+          "codex": {"triedAt": null, "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": null, "why": null},
+          "note": null,
+          "usageWhy": null,
+          "liveHold": null,
+          "logs": [],
+          "usage": [
+            {
+              "provider": "Claude",
+              "source": "live",
+              "at": 1792465325000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 3,
+                  "resetsAt": 1792476000000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "12:02",
+              "spentAt": 1792465325000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "the refresh button: just asked, then asked and checked",
+      "input": {
+        "zone": "Korea Standard Time",
+        "off": 540,
+        "config": {"liveUsage": true, "codexUsage": false, "copilotUsage": false, "usageSeconds": 300},
+        "passes": [
+          {
+            "now": "2026-10-20T03:00:00Z",
+            "claude": {
+              "ok": true,
+              "status": 200,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 40,
+                  "resetsAt": "2026-10-20T06:00:00.0000000Z",
+                  "severity": "normal"
+                }
+              ],
+              "why": null,
+              "retryAfter": null,
+              "auth": false
+            }
+          },
+          {"now": "2026-10-20T03:00:10Z", "refresh": true},
+          {
+            "now": "2026-10-20T03:00:30Z",
+            "refresh": true,
+            "claude": {
+              "ok": true,
+              "status": 200,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 41,
+                  "resetsAt": "2026-10-20T06:00:00.0000000Z",
+                  "severity": "normal"
+                }
+              ],
+              "why": null,
+              "retryAfter": null,
+              "auth": false
+            }
+          },
+          {"now": "2026-10-20T03:00:39Z"},
+          {"now": "2026-10-20T03:00:40Z"}
+        ]
+      },
+      "expect": [
+        {
+          "asked": {"claude": true, "copilot": false, "codex": false},
+          "claude": {
+            "triedAt": "2026-10-20T03:00:00.0000000Z",
+            "holdUntil": null,
+            "holdKind": null,
+            "why": null,
+            "fails": 0,
+            "authHeld": false
+          },
+          "codex": {"triedAt": null, "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": null, "why": null},
+          "note": null,
+          "usageWhy": null,
+          "liveHold": null,
+          "logs": [],
+          "usage": [
+            {
+              "provider": "Claude",
+              "source": "live",
+              "at": 1792465200000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 40,
+                  "resetsAt": 1792476000000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "12:00",
+              "spentAt": 1792458000000
+            }
+          ]
+        },
+        {
+          "asked": {"claude": false, "copilot": false, "codex": false},
+          "claude": {
+            "triedAt": "2026-10-20T03:00:00.0000000Z",
+            "holdUntil": null,
+            "holdKind": null,
+            "why": null,
+            "fails": 0,
+            "authHeld": false
+          },
+          "codex": {"triedAt": null, "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": null, "why": null},
+          "note": "just asked",
+          "usageWhy": null,
+          "liveHold": null,
+          "logs": [],
+          "usage": [
+            {
+              "provider": "Claude",
+              "source": "live",
+              "at": 1792465200000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 40,
+                  "resetsAt": 1792476000000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "just asked",
+              "spentAt": 1792458000000
+            }
+          ]
+        },
+        {
+          "asked": {"claude": true, "copilot": false, "codex": false},
+          "claude": {
+            "triedAt": "2026-10-20T03:00:30.0000000Z",
+            "holdUntil": "2026-10-20T03:00:30.0000000Z",
+            "holdKind": null,
+            "why": null,
+            "fails": 0,
+            "authHeld": false
+          },
+          "codex": {"triedAt": null, "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": null, "why": null},
+          "note": "checked 12:00:30",
+          "usageWhy": null,
+          "liveHold": null,
+          "logs": [],
+          "usage": [
+            {
+              "provider": "Claude",
+              "source": "live",
+              "at": 1792465230000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 41,
+                  "resetsAt": 1792476000000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "checked 12:00:30",
+              "spentAt": 1792465230000
+            }
+          ]
+        },
+        {
+          "asked": {"claude": false, "copilot": false, "codex": false},
+          "claude": {
+            "triedAt": "2026-10-20T03:00:30.0000000Z",
+            "holdUntil": "2026-10-20T03:00:30.0000000Z",
+            "holdKind": null,
+            "why": null,
+            "fails": 0,
+            "authHeld": false
+          },
+          "codex": {"triedAt": null, "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": null, "why": null},
+          "note": "checked 12:00:30",
+          "usageWhy": null,
+          "liveHold": null,
+          "logs": [],
+          "usage": [
+            {
+              "provider": "Claude",
+              "source": "live",
+              "at": 1792465230000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 41,
+                  "resetsAt": 1792476000000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "checked 12:00:30",
+              "spentAt": 1792465230000
+            }
+          ]
+        },
+        {
+          "asked": {"claude": false, "copilot": false, "codex": false},
+          "claude": {
+            "triedAt": "2026-10-20T03:00:30.0000000Z",
+            "holdUntil": "2026-10-20T03:00:30.0000000Z",
+            "holdKind": null,
+            "why": null,
+            "fails": 0,
+            "authHeld": false
+          },
+          "codex": {"triedAt": null, "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": null, "why": null},
+          "note": null,
+          "usageWhy": null,
+          "liveHold": null,
+          "logs": [],
+          "usage": [
+            {
+              "provider": "Claude",
+              "source": "live",
+              "at": 1792465230000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 41,
+                  "resetsAt": 1792476000000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "12:00",
+              "spentAt": 1792465230000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "the refresh button: a refusal says itself",
+      "input": {
+        "zone": "Korea Standard Time",
+        "off": 540,
+        "config": {"liveUsage": true, "codexUsage": false, "copilotUsage": false, "usageSeconds": 300},
+        "passes": [
+          {
+            "now": "2026-10-20T03:00:00Z",
+            "claude": {
+              "ok": true,
+              "status": 200,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 40,
+                  "resetsAt": "2026-10-20T06:00:00.0000000Z",
+                  "severity": "normal"
+                }
+              ],
+              "why": null,
+              "retryAfter": null,
+              "auth": false
+            }
+          },
+          {
+            "now": "2026-10-20T03:01:00Z",
+            "refresh": true,
+            "claude": {
+              "ok": false,
+              "status": 500,
+              "windows": [],
+              "why": "the usage endpoint answered 500",
+              "retryAfter": null,
+              "auth": false
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "asked": {"claude": true, "copilot": false, "codex": false},
+          "claude": {
+            "triedAt": "2026-10-20T03:00:00.0000000Z",
+            "holdUntil": null,
+            "holdKind": null,
+            "why": null,
+            "fails": 0,
+            "authHeld": false
+          },
+          "codex": {"triedAt": null, "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": null, "why": null},
+          "note": null,
+          "usageWhy": null,
+          "liveHold": null,
+          "logs": [],
+          "usage": [
+            {
+              "provider": "Claude",
+              "source": "live",
+              "at": 1792465200000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 40,
+                  "resetsAt": 1792476000000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "12:00",
+              "spentAt": 1792458000000
+            }
+          ]
+        },
+        {
+          "asked": {"claude": true, "copilot": false, "codex": false},
+          "claude": {
+            "triedAt": "2026-10-20T03:01:00.0000000Z",
+            "holdUntil": "2026-10-20T03:03:00.0000000Z",
+            "holdKind": "backoff",
+            "why": "the usage endpoint answered 500",
+            "fails": 1,
+            "authHeld": false
+          },
+          "codex": {"triedAt": null, "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": null, "why": null},
+          "note": null,
+          "usageWhy": "the usage endpoint answered 500",
+          "liveHold": null,
+          "logs": ["usage: the usage endpoint answered 500"],
+          "usage": [
+            {
+              "provider": "Claude",
+              "source": "live",
+              "at": 1792465200000,
+              "stale": false,
+              "why": "the usage endpoint answered 500",
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 40,
+                  "resetsAt": 1792476000000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "12:00, retry 12:03",
+              "spentAt": 1792458000000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "the refresh button with live usage off",
+      "input": {
+        "zone": "Korea Standard Time",
+        "off": 540,
+        "config": {"liveUsage": false, "codexUsage": false, "copilotUsage": false, "usageSeconds": 300},
+        "passes": [{"now": "2026-10-20T03:00:00Z", "refresh": true}, {"now": "2026-10-20T03:00:11Z"}]
+      },
+      "expect": [
+        {
+          "asked": {"claude": false, "copilot": false, "codex": false},
+          "claude": {
+            "triedAt": null,
+            "holdUntil": null,
+            "holdKind": null,
+            "why": null,
+            "fails": 0,
+            "authHeld": false
+          },
+          "codex": {"triedAt": null, "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": null, "why": null},
+          "note": "live usage off",
+          "usageWhy": null,
+          "liveHold": null,
+          "logs": [],
+          "usage": []
+        },
+        {
+          "asked": {"claude": false, "copilot": false, "codex": false},
+          "claude": {
+            "triedAt": null,
+            "holdUntil": null,
+            "holdKind": null,
+            "why": null,
+            "fails": 0,
+            "authHeld": false
+          },
+          "codex": {"triedAt": null, "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": null, "why": null},
+          "note": null,
+          "usageWhy": null,
+          "liveHold": null,
+          "logs": [],
+          "usage": []
+        }
+      ]
+    },
+    {
+      "name": "all three asked, Codex with its plan and home",
+      "input": {
+        "zone": "Korea Standard Time",
+        "off": 540,
+        "config": {"liveUsage": true, "codexUsage": true, "copilotUsage": true, "usageSeconds": 300},
+        "passes": [
+          {
+            "now": "2026-10-20T03:00:00Z",
+            "claude": {
+              "ok": true,
+              "status": 200,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 40,
+                  "resetsAt": "2026-10-20T06:00:00.0000000Z",
+                  "severity": "normal"
+                }
+              ],
+              "why": null,
+              "retryAfter": null,
+              "auth": false
+            },
+            "copilot": {
+              "ok": true,
+              "windows": [
+                {
+                  "label": "premium",
+                  "percent": 12.5,
+                  "resetsAt": "2026-11-01T00:00:00.0000000Z",
+                  "severity": ""
+                }
+              ],
+              "why": null,
+              "quiet": false
+            },
+            "codex": {
+              "ok": true,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 40,
+                  "resetsAt": "2026-10-20T07:00:00.0000000Z",
+                  "severity": ""
+                }
+              ],
+              "planType": "plus",
+              "why": null,
+              "quiet": false
+            }
+          },
+          {
+            "now": "2026-10-20T03:05:00Z",
+            "codexBusy": true,
+            "codex": {
+              "ok": true,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 40,
+                  "resetsAt": "2026-10-20T07:00:00.0000000Z",
+                  "severity": ""
+                }
+              ],
+              "planType": "plus",
+              "why": null,
+              "quiet": false
+            }
+          },
+          {
+            "now": "2026-10-20T03:15:00Z",
+            "claude": {
+              "ok": true,
+              "status": 200,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 41,
+                  "resetsAt": "2026-10-20T06:00:00.0000000Z",
+                  "severity": "normal"
+                }
+              ],
+              "why": null,
+              "retryAfter": null,
+              "auth": false
+            },
+            "copilot": {
+              "ok": true,
+              "windows": [
+                {
+                  "label": "premium",
+                  "percent": 12.5,
+                  "resetsAt": "2026-11-01T00:00:00.0000000Z",
+                  "severity": ""
+                }
+              ],
+              "why": null,
+              "quiet": false
+            },
+            "codex": {
+              "ok": true,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 40,
+                  "resetsAt": "2026-10-20T07:00:00.0000000Z",
+                  "severity": ""
+                }
+              ],
+              "planType": "plus",
+              "why": null,
+              "quiet": false
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "asked": {"claude": true, "copilot": true, "codex": true},
+          "claude": {
+            "triedAt": "2026-10-20T03:00:00.0000000Z",
+            "holdUntil": null,
+            "holdKind": null,
+            "why": null,
+            "fails": 0,
+            "authHeld": false
+          },
+          "codex": {"triedAt": "2026-10-20T03:00:00.0000000Z", "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": "2026-10-20T03:00:00.0000000Z", "why": null},
+          "note": null,
+          "usageWhy": null,
+          "liveHold": null,
+          "logs": [],
+          "usage": [
+            {
+              "provider": "Claude",
+              "source": "live",
+              "at": 1792465200000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 40,
+                  "resetsAt": 1792476000000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "12:00",
+              "spentAt": 1792458000000
+            },
+            {
+              "provider": "Codex",
+              "source": "live",
+              "at": 1792465200000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 40,
+                  "resetsAt": 1792479600000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": "plus",
+              "home": "@/codex",
+              "status": "12:00",
+              "spentAt": 1792461600000
+            },
+            {
+              "provider": "Copilot",
+              "source": "live",
+              "at": 1792465200000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "premium",
+                  "percent": 12,
+                  "resetsAt": 1793491200000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "12:00",
+              "spentAt": null
+            }
+          ]
+        },
+        {
+          "asked": {"claude": false, "copilot": false, "codex": true},
+          "claude": {
+            "triedAt": "2026-10-20T03:00:00.0000000Z",
+            "holdUntil": null,
+            "holdKind": null,
+            "why": null,
+            "fails": 0,
+            "authHeld": false
+          },
+          "codex": {"triedAt": "2026-10-20T03:05:00.0000000Z", "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": "2026-10-20T03:00:00.0000000Z", "why": null},
+          "note": null,
+          "usageWhy": null,
+          "liveHold": null,
+          "logs": [],
+          "usage": [
+            {
+              "provider": "Claude",
+              "source": "live",
+              "at": 1792465200000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 40,
+                  "resetsAt": 1792476000000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "12:00",
+              "spentAt": 1792458000000
+            },
+            {
+              "provider": "Codex",
+              "source": "live",
+              "at": 1792465500000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 40,
+                  "resetsAt": 1792479600000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": "plus",
+              "home": "@/codex",
+              "status": "12:05",
+              "spentAt": 1792461600000
+            },
+            {
+              "provider": "Copilot",
+              "source": "live",
+              "at": 1792465200000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "premium",
+                  "percent": 12,
+                  "resetsAt": 1793491200000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "12:00",
+              "spentAt": null
+            }
+          ]
+        },
+        {
+          "asked": {"claude": true, "copilot": true, "codex": false},
+          "claude": {
+            "triedAt": "2026-10-20T03:15:00.0000000Z",
+            "holdUntil": null,
+            "holdKind": null,
+            "why": null,
+            "fails": 0,
+            "authHeld": false
+          },
+          "codex": {"triedAt": "2026-10-20T03:05:00.0000000Z", "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": "2026-10-20T03:15:00.0000000Z", "why": null},
+          "note": null,
+          "usageWhy": null,
+          "liveHold": null,
+          "logs": [],
+          "usage": [
+            {
+              "provider": "Claude",
+              "source": "live",
+              "at": 1792466100000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 41,
+                  "resetsAt": 1792476000000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "12:15",
+              "spentAt": 1792466100000
+            },
+            {
+              "provider": "Codex",
+              "source": "live",
+              "at": 1792465500000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 40,
+                  "resetsAt": 1792479600000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": "plus",
+              "home": "@/codex",
+              "status": "12:05",
+              "spentAt": 1792461600000
+            },
+            {
+              "provider": "Copilot",
+              "source": "live",
+              "at": 1792466100000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "premium",
+                  "percent": 12,
+                  "resetsAt": 1793491200000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "12:15",
+              "spentAt": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "quiet: no gh, no codex - nothing logged, Codex held 30 minutes",
+      "input": {
+        "zone": "Korea Standard Time",
+        "off": 540,
+        "config": {"liveUsage": true, "codexUsage": true, "copilotUsage": true, "usageSeconds": 300},
+        "passes": [
+          {
+            "now": "2026-10-20T03:00:00Z",
+            "claude": {
+              "ok": true,
+              "status": 200,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 40,
+                  "resetsAt": "2026-10-20T06:00:00.0000000Z",
+                  "severity": "normal"
+                }
+              ],
+              "why": null,
+              "retryAfter": null,
+              "auth": false
+            },
+            "copilot": {
+              "ok": true,
+              "windows": [
+                {
+                  "label": "premium",
+                  "percent": 12.5,
+                  "resetsAt": "2026-11-01T00:00:00.0000000Z",
+                  "severity": ""
+                }
+              ],
+              "why": null,
+              "quiet": false
+            },
+            "codex": {
+              "ok": true,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 40,
+                  "resetsAt": "2026-10-20T07:00:00.0000000Z",
+                  "severity": ""
+                }
+              ],
+              "planType": "plus",
+              "why": null,
+              "quiet": false
+            }
+          },
+          {
+            "now": "2026-10-20T03:15:00Z",
+            "claude": {
+              "ok": true,
+              "status": 200,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 41,
+                  "resetsAt": "2026-10-20T06:00:00.0000000Z",
+                  "severity": "normal"
+                }
+              ],
+              "why": null,
+              "retryAfter": null,
+              "auth": false
+            },
+            "copilot": {"ok": false, "windows": [], "why": "no GitHub CLI", "quiet": true},
+            "codex": {"ok": false, "windows": [], "planType": null, "why": "no codex here", "quiet": true}
+          },
+          {
+            "now": "2026-10-20T03:44:59Z",
+            "claude": {
+              "ok": true,
+              "status": 200,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 42,
+                  "resetsAt": "2026-10-20T06:00:00.0000000Z",
+                  "severity": "normal"
+                }
+              ],
+              "why": null,
+              "retryAfter": null,
+              "auth": false
+            },
+            "copilot": {"ok": false, "windows": [], "why": "no GitHub CLI", "quiet": true}
+          },
+          {
+            "now": "2026-10-20T03:45:00Z",
+            "codex": {"ok": false, "windows": [], "planType": null, "why": "no codex here", "quiet": true}
+          }
+        ]
+      },
+      "expect": [
+        {
+          "asked": {"claude": true, "copilot": true, "codex": true},
+          "claude": {
+            "triedAt": "2026-10-20T03:00:00.0000000Z",
+            "holdUntil": null,
+            "holdKind": null,
+            "why": null,
+            "fails": 0,
+            "authHeld": false
+          },
+          "codex": {"triedAt": "2026-10-20T03:00:00.0000000Z", "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": "2026-10-20T03:00:00.0000000Z", "why": null},
+          "note": null,
+          "usageWhy": null,
+          "liveHold": null,
+          "logs": [],
+          "usage": [
+            {
+              "provider": "Claude",
+              "source": "live",
+              "at": 1792465200000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 40,
+                  "resetsAt": 1792476000000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "12:00",
+              "spentAt": 1792458000000
+            },
+            {
+              "provider": "Codex",
+              "source": "live",
+              "at": 1792465200000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 40,
+                  "resetsAt": 1792479600000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": "plus",
+              "home": "@/codex",
+              "status": "12:00",
+              "spentAt": 1792461600000
+            },
+            {
+              "provider": "Copilot",
+              "source": "live",
+              "at": 1792465200000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "premium",
+                  "percent": 12,
+                  "resetsAt": 1793491200000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "12:00",
+              "spentAt": null
+            }
+          ]
+        },
+        {
+          "asked": {"claude": true, "copilot": true, "codex": true},
+          "claude": {
+            "triedAt": "2026-10-20T03:15:00.0000000Z",
+            "holdUntil": null,
+            "holdKind": null,
+            "why": null,
+            "fails": 0,
+            "authHeld": false
+          },
+          "codex": {
+            "triedAt": "2026-10-20T03:15:00.0000000Z",
+            "holdUntil": "2026-10-20T03:45:00.0000000Z",
+            "why": null,
+            "fails": 1
+          },
+          "copilot": {"triedAt": "2026-10-20T03:15:00.0000000Z", "why": "no GitHub CLI"},
+          "note": null,
+          "usageWhy": null,
+          "liveHold": null,
+          "logs": [],
+          "usage": [
+            {
+              "provider": "Claude",
+              "source": "live",
+              "at": 1792466100000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 41,
+                  "resetsAt": 1792476000000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "12:15",
+              "spentAt": 1792466100000
+            },
+            {
+              "provider": "Codex",
+              "source": "live",
+              "at": 1792465200000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 40,
+                  "resetsAt": 1792479600000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": "plus",
+              "home": "@/codex",
+              "status": "12:00",
+              "spentAt": 1792461600000
+            }
+          ]
+        },
+        {
+          "asked": {"claude": true, "copilot": true, "codex": false},
+          "claude": {
+            "triedAt": "2026-10-20T03:44:59.0000000Z",
+            "holdUntil": null,
+            "holdKind": null,
+            "why": null,
+            "fails": 0,
+            "authHeld": false
+          },
+          "codex": {
+            "triedAt": "2026-10-20T03:15:00.0000000Z",
+            "holdUntil": "2026-10-20T03:45:00.0000000Z",
+            "why": null,
+            "fails": 1
+          },
+          "copilot": {"triedAt": "2026-10-20T03:44:59.0000000Z", "why": "no GitHub CLI"},
+          "note": null,
+          "usageWhy": null,
+          "liveHold": null,
+          "logs": [],
+          "usage": [
+            {
+              "provider": "Claude",
+              "source": "live",
+              "at": 1792467899000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 42,
+                  "resetsAt": 1792476000000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "12:44",
+              "spentAt": 1792467899000
+            },
+            {
+              "provider": "Codex",
+              "source": "live",
+              "at": 1792465200000,
+              "stale": true,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 40,
+                  "resetsAt": 1792479600000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": "plus",
+              "home": "@/codex",
+              "status": "12:00",
+              "spentAt": 1792461600000
+            }
+          ]
+        },
+        {
+          "asked": {"claude": false, "copilot": false, "codex": true},
+          "claude": {
+            "triedAt": "2026-10-20T03:44:59.0000000Z",
+            "holdUntil": null,
+            "holdKind": null,
+            "why": null,
+            "fails": 0,
+            "authHeld": false
+          },
+          "codex": {
+            "triedAt": "2026-10-20T03:45:00.0000000Z",
+            "holdUntil": "2026-10-20T04:15:00.0000000Z",
+            "why": null,
+            "fails": 2
+          },
+          "copilot": {"triedAt": "2026-10-20T03:44:59.0000000Z", "why": "no GitHub CLI"},
+          "note": null,
+          "usageWhy": null,
+          "liveHold": null,
+          "logs": [],
+          "usage": [
+            {
+              "provider": "Claude",
+              "source": "live",
+              "at": 1792467899000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 42,
+                  "resetsAt": 1792476000000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "12:44",
+              "spentAt": 1792467899000
+            },
+            {
+              "provider": "Codex",
+              "source": "live",
+              "at": 1792465200000,
+              "stale": true,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 40,
+                  "resetsAt": 1792479600000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": "plus",
+              "home": "@/codex",
+              "status": "12:00",
+              "spentAt": 1792461600000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Codex fails: logged, backs off 2 then 4 minutes, the refresh lifts it",
+      "input": {
+        "zone": "Korea Standard Time",
+        "off": 540,
+        "config": {"liveUsage": true, "codexUsage": true, "copilotUsage": true, "usageSeconds": 300},
+        "passes": [
+          {
+            "now": "2026-10-20T03:00:00Z",
+            "claude": {
+              "ok": true,
+              "status": 200,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 40,
+                  "resetsAt": "2026-10-20T06:00:00.0000000Z",
+                  "severity": "normal"
+                }
+              ],
+              "why": null,
+              "retryAfter": null,
+              "auth": false
+            },
+            "copilot": {
+              "ok": true,
+              "windows": [
+                {
+                  "label": "premium",
+                  "percent": 12.5,
+                  "resetsAt": "2026-11-01T00:00:00.0000000Z",
+                  "severity": ""
+                }
+              ],
+              "why": null,
+              "quiet": false
+            },
+            "codex": {
+              "ok": false,
+              "windows": [],
+              "planType": null,
+              "why": "codex app-server: no answer in 15 s",
+              "quiet": false
+            }
+          },
+          {
+            "now": "2026-10-20T03:05:00Z",
+            "codexBusy": true,
+            "codex": {
+              "ok": false,
+              "windows": [],
+              "planType": null,
+              "why": "codex app-server: no answer in 15 s",
+              "quiet": false
+            }
+          },
+          {
+            "now": "2026-10-20T03:06:00Z",
+            "refresh": true,
+            "claude": {
+              "ok": true,
+              "status": 200,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 41,
+                  "resetsAt": "2026-10-20T06:00:00.0000000Z",
+                  "severity": "normal"
+                }
+              ],
+              "why": null,
+              "retryAfter": null,
+              "auth": false
+            },
+            "copilot": {
+              "ok": true,
+              "windows": [
+                {
+                  "label": "premium",
+                  "percent": 12.5,
+                  "resetsAt": "2026-11-01T00:00:00.0000000Z",
+                  "severity": ""
+                }
+              ],
+              "why": null,
+              "quiet": false
+            },
+            "codex": {
+              "ok": true,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 40,
+                  "resetsAt": "2026-10-20T07:00:00.0000000Z",
+                  "severity": ""
+                }
+              ],
+              "planType": "plus",
+              "why": null,
+              "quiet": false
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "asked": {"claude": true, "copilot": true, "codex": true},
+          "claude": {
+            "triedAt": "2026-10-20T03:00:00.0000000Z",
+            "holdUntil": null,
+            "holdKind": null,
+            "why": null,
+            "fails": 0,
+            "authHeld": false
+          },
+          "codex": {
+            "triedAt": "2026-10-20T03:00:00.0000000Z",
+            "holdUntil": "2026-10-20T03:02:00.0000000Z",
+            "why": "codex app-server: no answer in 15 s",
+            "fails": 1
+          },
+          "copilot": {"triedAt": "2026-10-20T03:00:00.0000000Z", "why": null},
+          "note": null,
+          "usageWhy": null,
+          "liveHold": null,
+          "logs": ["codex usage: codex app-server: no answer in 15 s"],
+          "usage": [
+            {
+              "provider": "Claude",
+              "source": "live",
+              "at": 1792465200000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 40,
+                  "resetsAt": 1792476000000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "12:00",
+              "spentAt": 1792458000000
+            },
+            {
+              "provider": "Copilot",
+              "source": "live",
+              "at": 1792465200000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "premium",
+                  "percent": 12,
+                  "resetsAt": 1793491200000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "12:00",
+              "spentAt": null
+            }
+          ]
+        },
+        {
+          "asked": {"claude": false, "copilot": false, "codex": true},
+          "claude": {
+            "triedAt": "2026-10-20T03:00:00.0000000Z",
+            "holdUntil": null,
+            "holdKind": null,
+            "why": null,
+            "fails": 0,
+            "authHeld": false
+          },
+          "codex": {
+            "triedAt": "2026-10-20T03:05:00.0000000Z",
+            "holdUntil": "2026-10-20T03:09:00.0000000Z",
+            "why": "codex app-server: no answer in 15 s",
+            "fails": 2
+          },
+          "copilot": {"triedAt": "2026-10-20T03:00:00.0000000Z", "why": null},
+          "note": null,
+          "usageWhy": null,
+          "liveHold": null,
+          "logs": ["codex usage: codex app-server: no answer in 15 s"],
+          "usage": [
+            {
+              "provider": "Claude",
+              "source": "live",
+              "at": 1792465200000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 40,
+                  "resetsAt": 1792476000000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "12:00",
+              "spentAt": 1792458000000
+            },
+            {
+              "provider": "Copilot",
+              "source": "live",
+              "at": 1792465200000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "premium",
+                  "percent": 12,
+                  "resetsAt": 1793491200000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "12:00",
+              "spentAt": null
+            }
+          ]
+        },
+        {
+          "asked": {"claude": true, "copilot": true, "codex": true},
+          "claude": {
+            "triedAt": "2026-10-20T03:06:00.0000000Z",
+            "holdUntil": "2026-10-20T03:06:00.0000000Z",
+            "holdKind": null,
+            "why": null,
+            "fails": 0,
+            "authHeld": false
+          },
+          "codex": {"triedAt": "2026-10-20T03:06:00.0000000Z", "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": "2026-10-20T03:06:00.0000000Z", "why": null},
+          "note": "checked 12:06:00",
+          "usageWhy": null,
+          "liveHold": null,
+          "logs": [],
+          "usage": [
+            {
+              "provider": "Claude",
+              "source": "live",
+              "at": 1792465560000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 41,
+                  "resetsAt": 1792476000000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "checked 12:06:00",
+              "spentAt": 1792465560000
+            },
+            {
+              "provider": "Codex",
+              "source": "live",
+              "at": 1792465560000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 40,
+                  "resetsAt": 1792479600000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": "plus",
+              "home": "@/codex",
+              "status": "12:06",
+              "spentAt": 1792461600000
+            },
+            {
+              "provider": "Copilot",
+              "source": "live",
+              "at": 1792465560000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "premium",
+                  "percent": 12,
+                  "resetsAt": 1793491200000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "12:06",
+              "spentAt": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Codex: a rollout written recently is the busy cadence",
+      "input": {
+        "zone": "Korea Standard Time",
+        "off": 540,
+        "config": {"liveUsage": false, "codexUsage": true, "copilotUsage": false, "usageSeconds": 300},
+        "passes": [
+          {
+            "now": "2026-10-20T03:00:00Z",
+            "files": [
+              {
+                "path": "@/codex/sessions/2026/10/20/rollout-a.jsonl",
+                "text": "",
+                "mtime": "2026-10-20T02:59:00Z"
+              }
+            ],
+            "codex": {
+              "ok": true,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 40,
+                  "resetsAt": "2026-10-20T07:00:00.0000000Z",
+                  "severity": ""
+                }
+              ],
+              "planType": "plus",
+              "why": null,
+              "quiet": false
+            }
+          },
+          {
+            "now": "2026-10-20T03:05:00Z",
+            "files": [
+              {
+                "path": "@/codex/sessions/2026/10/20/rollout-a.jsonl",
+                "text": "",
+                "mtime": "2026-10-20T03:04:00Z"
+              }
+            ],
+            "codex": {
+              "ok": true,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 40,
+                  "resetsAt": "2026-10-20T07:00:00.0000000Z",
+                  "severity": ""
+                }
+              ],
+              "planType": "plus",
+              "why": null,
+              "quiet": false
+            }
+          },
+          {"now": "2026-10-20T03:10:00Z"},
+          {
+            "now": "2026-10-20T03:20:00Z",
+            "codex": {
+              "ok": true,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 40,
+                  "resetsAt": "2026-10-20T07:00:00.0000000Z",
+                  "severity": ""
+                }
+              ],
+              "planType": "plus",
+              "why": null,
+              "quiet": false
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "asked": {"claude": false, "copilot": false, "codex": true},
+          "claude": {
+            "triedAt": null,
+            "holdUntil": null,
+            "holdKind": null,
+            "why": null,
+            "fails": 0,
+            "authHeld": false
+          },
+          "codex": {"triedAt": "2026-10-20T03:00:00.0000000Z", "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": null, "why": null},
+          "note": null,
+          "usageWhy": null,
+          "liveHold": null,
+          "logs": [],
+          "usage": [
+            {
+              "provider": "Codex",
+              "source": "live",
+              "at": 1792465200000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 40,
+                  "resetsAt": 1792479600000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": "plus",
+              "home": "@/codex",
+              "status": "12:00",
+              "spentAt": 1792461600000
+            }
+          ]
+        },
+        {
+          "asked": {"claude": false, "copilot": false, "codex": true},
+          "claude": {
+            "triedAt": null,
+            "holdUntil": null,
+            "holdKind": null,
+            "why": null,
+            "fails": 0,
+            "authHeld": false
+          },
+          "codex": {"triedAt": "2026-10-20T03:05:00.0000000Z", "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": null, "why": null},
+          "note": null,
+          "usageWhy": null,
+          "liveHold": null,
+          "logs": [],
+          "usage": [
+            {
+              "provider": "Codex",
+              "source": "live",
+              "at": 1792465500000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 40,
+                  "resetsAt": 1792479600000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": "plus",
+              "home": "@/codex",
+              "status": "12:05",
+              "spentAt": 1792461600000
+            }
+          ]
+        },
+        {
+          "asked": {"claude": false, "copilot": false, "codex": false},
+          "claude": {
+            "triedAt": null,
+            "holdUntil": null,
+            "holdKind": null,
+            "why": null,
+            "fails": 0,
+            "authHeld": false
+          },
+          "codex": {"triedAt": "2026-10-20T03:05:00.0000000Z", "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": null, "why": null},
+          "note": null,
+          "usageWhy": null,
+          "liveHold": null,
+          "logs": [],
+          "usage": [
+            {
+              "provider": "Codex",
+              "source": "live",
+              "at": 1792465500000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 40,
+                  "resetsAt": 1792479600000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": "plus",
+              "home": "@/codex",
+              "status": "12:05",
+              "spentAt": 1792461600000
+            }
+          ]
+        },
+        {
+          "asked": {"claude": false, "copilot": false, "codex": true},
+          "claude": {
+            "triedAt": null,
+            "holdUntil": null,
+            "holdKind": null,
+            "why": null,
+            "fails": 0,
+            "authHeld": false
+          },
+          "codex": {"triedAt": "2026-10-20T03:20:00.0000000Z", "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": null, "why": null},
+          "note": null,
+          "usageWhy": null,
+          "liveHold": null,
+          "logs": [],
+          "usage": [
+            {
+              "provider": "Codex",
+              "source": "live",
+              "at": 1792466400000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 40,
+                  "resetsAt": 1792479600000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": "plus",
+              "home": "@/codex",
+              "status": "12:20",
+              "spentAt": 1792461600000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Antigravity: every 15 minutes, and again 5 s after a reset passes",
+      "input": {
+        "zone": "Korea Standard Time",
+        "off": 540,
+        "config": {
+          "liveUsage": false,
+          "codexUsage": false,
+          "copilotUsage": false,
+          "antigravityUsage": true,
+          "usageSeconds": 300
+        },
+        "passes": [
+          {
+            "now": "2026-10-20T03:00:00Z",
+            "antigravity": {
+              "ok": true,
+              "windows": [
+                {
+                  "label": "week",
+                  "percent": 9,
+                  "resetsAt": "2026-10-20T03:15:30.0000000Z",
+                  "severity": ""
+                }
+              ],
+              "why": null,
+              "quiet": false
+            }
+          },
+          {"now": "2026-10-20T03:05:00Z", "busy": true, "codexBusy": true},
+          {"now": "2026-10-20T03:14:59Z"},
+          {
+            "now": "2026-10-20T03:15:00Z",
+            "antigravity": {
+              "ok": true,
+              "windows": [
+                {
+                  "label": "week",
+                  "percent": 10,
+                  "resetsAt": "2026-10-20T03:17:00.0000000Z",
+                  "severity": ""
+                }
+              ],
+              "why": null,
+              "quiet": false
+            }
+          },
+          {"now": "2026-10-20T03:17:04Z"},
+          {
+            "now": "2026-10-20T03:17:05Z",
+            "antigravity": {
+              "ok": true,
+              "windows": [
+                {
+                  "label": "week",
+                  "percent": 0,
+                  "resetsAt": "2026-10-27T03:17:00.0000000Z",
+                  "severity": ""
+                }
+              ],
+              "why": null,
+              "quiet": false
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "asked": {"claude": false, "copilot": false, "codex": false, "antigravity": true},
+          "claude": {
+            "triedAt": null,
+            "holdUntil": null,
+            "holdKind": null,
+            "why": null,
+            "fails": 0,
+            "authHeld": false
+          },
+          "codex": {"triedAt": null, "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": null, "why": null},
+          "antigravity": {"triedAt": "2026-10-20T03:00:00.0000000Z", "holdUntil": null, "why": null, "fails": 0},
+          "note": null,
+          "usageWhy": null,
+          "liveHold": null,
+          "logs": [],
+          "usage": [
+            {
+              "provider": "Antigravity",
+              "source": "live",
+              "at": 1792465200000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "week",
+                  "percent": 9,
+                  "resetsAt": 1792466130000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "12:00",
+              "spentAt": null
+            }
+          ]
+        },
+        {
+          "asked": {"claude": false, "copilot": false, "codex": false, "antigravity": false},
+          "claude": {
+            "triedAt": null,
+            "holdUntil": null,
+            "holdKind": null,
+            "why": null,
+            "fails": 0,
+            "authHeld": false
+          },
+          "codex": {"triedAt": null, "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": null, "why": null},
+          "antigravity": {"triedAt": "2026-10-20T03:00:00.0000000Z", "holdUntil": null, "why": null, "fails": 0},
+          "note": null,
+          "usageWhy": null,
+          "liveHold": null,
+          "logs": [],
+          "usage": [
+            {
+              "provider": "Antigravity",
+              "source": "live",
+              "at": 1792465200000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "week",
+                  "percent": 9,
+                  "resetsAt": 1792466130000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "12:00",
+              "spentAt": null
+            }
+          ]
+        },
+        {
+          "asked": {"claude": false, "copilot": false, "codex": false, "antigravity": false},
+          "claude": {
+            "triedAt": null,
+            "holdUntil": null,
+            "holdKind": null,
+            "why": null,
+            "fails": 0,
+            "authHeld": false
+          },
+          "codex": {"triedAt": null, "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": null, "why": null},
+          "antigravity": {"triedAt": "2026-10-20T03:00:00.0000000Z", "holdUntil": null, "why": null, "fails": 0},
+          "note": null,
+          "usageWhy": null,
+          "liveHold": null,
+          "logs": [],
+          "usage": [
+            {
+              "provider": "Antigravity",
+              "source": "live",
+              "at": 1792465200000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "week",
+                  "percent": 9,
+                  "resetsAt": 1792466130000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "12:00",
+              "spentAt": null
+            }
+          ]
+        },
+        {
+          "asked": {"claude": false, "copilot": false, "codex": false, "antigravity": true},
+          "claude": {
+            "triedAt": null,
+            "holdUntil": null,
+            "holdKind": null,
+            "why": null,
+            "fails": 0,
+            "authHeld": false
+          },
+          "codex": {"triedAt": null, "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": null, "why": null},
+          "antigravity": {"triedAt": "2026-10-20T03:15:00.0000000Z", "holdUntil": null, "why": null, "fails": 0},
+          "note": null,
+          "usageWhy": null,
+          "liveHold": null,
+          "logs": [],
+          "usage": [
+            {
+              "provider": "Antigravity",
+              "source": "live",
+              "at": 1792466100000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "week",
+                  "percent": 10,
+                  "resetsAt": 1792466220000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "12:15",
+              "spentAt": 1792466100000
+            }
+          ]
+        },
+        {
+          "asked": {"claude": false, "copilot": false, "codex": false, "antigravity": false},
+          "claude": {
+            "triedAt": null,
+            "holdUntil": null,
+            "holdKind": null,
+            "why": null,
+            "fails": 0,
+            "authHeld": false
+          },
+          "codex": {"triedAt": null, "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": null, "why": null},
+          "antigravity": {"triedAt": "2026-10-20T03:15:00.0000000Z", "holdUntil": null, "why": null, "fails": 0},
+          "note": null,
+          "usageWhy": null,
+          "liveHold": null,
+          "logs": [],
+          "usage": [
+            {
+              "provider": "Antigravity",
+              "source": "live",
+              "at": 1792466100000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "week",
+                  "percent": 0,
+                  "resetsAt": null,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "12:15",
+              "spentAt": 1792466100000
+            }
+          ]
+        },
+        {
+          "asked": {"claude": false, "copilot": false, "codex": false, "antigravity": true},
+          "claude": {
+            "triedAt": null,
+            "holdUntil": null,
+            "holdKind": null,
+            "why": null,
+            "fails": 0,
+            "authHeld": false
+          },
+          "codex": {"triedAt": null, "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": null, "why": null},
+          "antigravity": {"triedAt": "2026-10-20T03:17:05.0000000Z", "holdUntil": null, "why": null, "fails": 0},
+          "note": null,
+          "usageWhy": null,
+          "liveHold": null,
+          "logs": [],
+          "usage": [
+            {
+              "provider": "Antigravity",
+              "source": "live",
+              "at": 1792466225000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "week",
+                  "percent": 0,
+                  "resetsAt": 1793071020000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "12:17",
+              "spentAt": 1792466100000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Antigravity: a bucket used up is limited, a reset passed reads empty",
+      "input": {
+        "zone": "Korea Standard Time",
+        "off": 540,
+        "config": {
+          "liveUsage": false,
+          "codexUsage": false,
+          "copilotUsage": false,
+          "antigravityUsage": true,
+          "usageSeconds": 300
+        },
+        "passes": [
+          {
+            "now": "2026-10-20T03:00:00Z",
+            "antigravity": {
+              "ok": true,
+              "windows": [
+                {
+                  "label": "week",
+                  "percent": 100,
+                  "resetsAt": "2026-10-20T03:10:00.0000000Z",
+                  "severity": ""
+                }
+              ],
+              "why": null,
+              "quiet": false
+            }
+          },
+          {"now": "2026-10-20T03:09:59Z"},
+          {"now": "2026-10-20T03:10:04Z"}
+        ]
+      },
+      "expect": [
+        {
+          "asked": {"claude": false, "copilot": false, "codex": false, "antigravity": true},
+          "claude": {
+            "triedAt": null,
+            "holdUntil": null,
+            "holdKind": null,
+            "why": null,
+            "fails": 0,
+            "authHeld": false
+          },
+          "codex": {"triedAt": null, "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": null, "why": null},
+          "antigravity": {"triedAt": "2026-10-20T03:00:00.0000000Z", "holdUntil": null, "why": null, "fails": 0},
+          "note": null,
+          "usageWhy": null,
+          "liveHold": null,
+          "logs": [],
+          "usage": [
+            {
+              "provider": "Antigravity",
+              "source": "live",
+              "at": 1792465200000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "week",
+                  "percent": 100,
+                  "resetsAt": 1792465800000,
+                  "severity": "critical",
+                  "limited": true
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "12:00",
+              "spentAt": null
+            }
+          ]
+        },
+        {
+          "asked": {"claude": false, "copilot": false, "codex": false, "antigravity": false},
+          "claude": {
+            "triedAt": null,
+            "holdUntil": null,
+            "holdKind": null,
+            "why": null,
+            "fails": 0,
+            "authHeld": false
+          },
+          "codex": {"triedAt": null, "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": null, "why": null},
+          "antigravity": {"triedAt": "2026-10-20T03:00:00.0000000Z", "holdUntil": null, "why": null, "fails": 0},
+          "note": null,
+          "usageWhy": null,
+          "liveHold": null,
+          "logs": [],
+          "usage": [
+            {
+              "provider": "Antigravity",
+              "source": "live",
+              "at": 1792465200000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "week",
+                  "percent": 100,
+                  "resetsAt": 1792465800000,
+                  "severity": "critical",
+                  "limited": true
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "12:00",
+              "spentAt": null
+            }
+          ]
+        },
+        {
+          "asked": {"claude": false, "copilot": false, "codex": false, "antigravity": false},
+          "claude": {
+            "triedAt": null,
+            "holdUntil": null,
+            "holdKind": null,
+            "why": null,
+            "fails": 0,
+            "authHeld": false
+          },
+          "codex": {"triedAt": null, "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": null, "why": null},
+          "antigravity": {"triedAt": "2026-10-20T03:00:00.0000000Z", "holdUntil": null, "why": null, "fails": 0},
+          "note": null,
+          "usageWhy": null,
+          "liveHold": null,
+          "logs": [],
+          "usage": [
+            {
+              "provider": "Antigravity",
+              "source": "live",
+              "at": 1792465200000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "week",
+                  "percent": 0,
+                  "resetsAt": null,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "12:00",
+              "spentAt": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Antigravity fails: logged in fixed words, held 2 then 4 minutes, the click lifts it",
+      "input": {
+        "zone": "Korea Standard Time",
+        "off": 540,
+        "config": {
+          "liveUsage": false,
+          "codexUsage": false,
+          "copilotUsage": false,
+          "antigravityUsage": true,
+          "usageSeconds": 300
+        },
+        "passes": [
+          {
+            "now": "2026-10-20T03:00:00Z",
+            "antigravity": {
+              "ok": true,
+              "windows": [
+                {
+                  "label": "week",
+                  "percent": 45,
+                  "resetsAt": "2026-10-27T00:00:00.0000000Z",
+                  "severity": ""
+                }
+              ],
+              "why": null,
+              "quiet": false
+            }
+          },
+          {
+            "now": "2026-10-20T03:15:00Z",
+            "antigravity": {"ok": false, "windows": [], "why": "agy exited 1", "quiet": false}
+          },
+          {"now": "2026-10-20T03:15:10Z", "refresh": true},
+          {"now": "2026-10-20T03:17:00Z"},
+          {
+            "now": "2026-10-20T03:30:00Z",
+            "antigravity": {"ok": false, "windows": [], "why": "agy exited 1", "quiet": false}
+          },
+          {
+            "now": "2026-10-20T03:31:00Z",
+            "refresh": true,
+            "antigravity": {
+              "ok": true,
+              "windows": [
+                {
+                  "label": "week",
+                  "percent": 46,
+                  "resetsAt": "2026-10-27T00:00:00.0000000Z",
+                  "severity": ""
+                }
+              ],
+              "why": null,
+              "quiet": false
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "asked": {"claude": false, "copilot": false, "codex": false, "antigravity": true},
+          "claude": {
+            "triedAt": null,
+            "holdUntil": null,
+            "holdKind": null,
+            "why": null,
+            "fails": 0,
+            "authHeld": false
+          },
+          "codex": {"triedAt": null, "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": null, "why": null},
+          "antigravity": {"triedAt": "2026-10-20T03:00:00.0000000Z", "holdUntil": null, "why": null, "fails": 0},
+          "note": null,
+          "usageWhy": null,
+          "liveHold": null,
+          "logs": [],
+          "usage": [
+            {
+              "provider": "Antigravity",
+              "source": "live",
+              "at": 1792465200000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "week",
+                  "percent": 45,
+                  "resetsAt": 1793059200000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "12:00",
+              "spentAt": null
+            }
+          ]
+        },
+        {
+          "asked": {"claude": false, "copilot": false, "codex": false, "antigravity": true},
+          "claude": {
+            "triedAt": null,
+            "holdUntil": null,
+            "holdKind": null,
+            "why": null,
+            "fails": 0,
+            "authHeld": false
+          },
+          "codex": {"triedAt": null, "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": null, "why": null},
+          "antigravity": {
+            "triedAt": "2026-10-20T03:15:00.0000000Z",
+            "holdUntil": "2026-10-20T03:17:00.0000000Z",
+            "why": "agy exited 1",
+            "fails": 1
+          },
+          "note": null,
+          "usageWhy": null,
+          "liveHold": null,
+          "logs": ["antigravity usage: agy exited 1"],
+          "usage": [
+            {
+              "provider": "Antigravity",
+              "source": "live",
+              "at": 1792465200000,
+              "stale": false,
+              "why": "agy exited 1",
+              "windows": [
+                {
+                  "label": "week",
+                  "percent": 45,
+                  "resetsAt": 1793059200000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "12:00, retry 12:17",
+              "spentAt": null
+            }
+          ]
+        },
+        {
+          "asked": {"claude": false, "copilot": false, "codex": false, "antigravity": false},
+          "claude": {
+            "triedAt": null,
+            "holdUntil": null,
+            "holdKind": null,
+            "why": null,
+            "fails": 0,
+            "authHeld": false
+          },
+          "codex": {"triedAt": null, "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": null, "why": null},
+          "antigravity": {
+            "triedAt": "2026-10-20T03:15:00.0000000Z",
+            "holdUntil": "2026-10-20T03:17:00.0000000Z",
+            "why": "agy exited 1",
+            "fails": 1
+          },
+          "note": "live usage off",
+          "usageWhy": null,
+          "liveHold": null,
+          "logs": [],
+          "usage": [
+            {
+              "provider": "Antigravity",
+              "source": "live",
+              "at": 1792465200000,
+              "stale": false,
+              "why": "agy exited 1",
+              "windows": [
+                {
+                  "label": "week",
+                  "percent": 45,
+                  "resetsAt": 1793059200000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "12:00, retry 12:17",
+              "spentAt": null
+            }
+          ]
+        },
+        {
+          "asked": {"claude": false, "copilot": false, "codex": false, "antigravity": false},
+          "claude": {
+            "triedAt": null,
+            "holdUntil": null,
+            "holdKind": null,
+            "why": null,
+            "fails": 0,
+            "authHeld": false
+          },
+          "codex": {"triedAt": null, "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": null, "why": null},
+          "antigravity": {
+            "triedAt": "2026-10-20T03:15:00.0000000Z",
+            "holdUntil": "2026-10-20T03:17:00.0000000Z",
+            "why": "agy exited 1",
+            "fails": 1
+          },
+          "note": null,
+          "usageWhy": null,
+          "liveHold": null,
+          "logs": [],
+          "usage": [
+            {
+              "provider": "Antigravity",
+              "source": "live",
+              "at": 1792465200000,
+              "stale": false,
+              "why": "agy exited 1",
+              "windows": [
+                {
+                  "label": "week",
+                  "percent": 45,
+                  "resetsAt": 1793059200000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "12:00, ask failed",
+              "spentAt": null
+            }
+          ]
+        },
+        {
+          "asked": {"claude": false, "copilot": false, "codex": false, "antigravity": true},
+          "claude": {
+            "triedAt": null,
+            "holdUntil": null,
+            "holdKind": null,
+            "why": null,
+            "fails": 0,
+            "authHeld": false
+          },
+          "codex": {"triedAt": null, "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": null, "why": null},
+          "antigravity": {
+            "triedAt": "2026-10-20T03:30:00.0000000Z",
+            "holdUntil": "2026-10-20T03:34:00.0000000Z",
+            "why": "agy exited 1",
+            "fails": 2
+          },
+          "note": null,
+          "usageWhy": null,
+          "liveHold": null,
+          "logs": ["antigravity usage: agy exited 1"],
+          "usage": [
+            {
+              "provider": "Antigravity",
+              "source": "live",
+              "at": 1792465200000,
+              "stale": true,
+              "why": "agy exited 1",
+              "windows": [
+                {
+                  "label": "week",
+                  "percent": 45,
+                  "resetsAt": 1793059200000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "12:00, retry 12:34",
+              "spentAt": null
+            }
+          ]
+        },
+        {
+          "asked": {"claude": false, "copilot": false, "codex": false, "antigravity": true},
+          "claude": {
+            "triedAt": null,
+            "holdUntil": null,
+            "holdKind": null,
+            "why": null,
+            "fails": 0,
+            "authHeld": false
+          },
+          "codex": {"triedAt": null, "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": null, "why": null},
+          "antigravity": {"triedAt": "2026-10-20T03:31:00.0000000Z", "holdUntil": null, "why": null, "fails": 0},
+          "note": "live usage off",
+          "usageWhy": null,
+          "liveHold": null,
+          "logs": [],
+          "usage": [
+            {
+              "provider": "Antigravity",
+              "source": "live",
+              "at": 1792467060000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "week",
+                  "percent": 46,
+                  "resetsAt": 1793059200000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "12:31",
+              "spentAt": 1792467060000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Antigravity: no agy is quiet - nothing logged, held 30 minutes",
+      "input": {
+        "zone": "Korea Standard Time",
+        "off": 540,
+        "config": {
+          "liveUsage": false,
+          "codexUsage": false,
+          "copilotUsage": false,
+          "antigravityUsage": true,
+          "usageSeconds": 300
+        },
+        "passes": [
+          {
+            "now": "2026-10-20T03:00:00Z",
+            "antigravity": {"ok": false, "windows": [], "why": "no agy CLI", "quiet": true}
+          },
+          {"now": "2026-10-20T03:15:00Z"},
+          {"now": "2026-10-20T03:29:59Z"},
+          {
+            "now": "2026-10-20T03:30:00Z",
+            "antigravity": {"ok": false, "windows": [], "why": "no agy CLI", "quiet": true}
+          }
+        ]
+      },
+      "expect": [
+        {
+          "asked": {"claude": false, "copilot": false, "codex": false, "antigravity": true},
+          "claude": {
+            "triedAt": null,
+            "holdUntil": null,
+            "holdKind": null,
+            "why": null,
+            "fails": 0,
+            "authHeld": false
+          },
+          "codex": {"triedAt": null, "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": null, "why": null},
+          "antigravity": {
+            "triedAt": "2026-10-20T03:00:00.0000000Z",
+            "holdUntil": "2026-10-20T03:30:00.0000000Z",
+            "why": null,
+            "fails": 1
+          },
+          "note": null,
+          "usageWhy": null,
+          "liveHold": null,
+          "logs": [],
+          "usage": []
+        },
+        {
+          "asked": {"claude": false, "copilot": false, "codex": false, "antigravity": false},
+          "claude": {
+            "triedAt": null,
+            "holdUntil": null,
+            "holdKind": null,
+            "why": null,
+            "fails": 0,
+            "authHeld": false
+          },
+          "codex": {"triedAt": null, "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": null, "why": null},
+          "antigravity": {
+            "triedAt": "2026-10-20T03:00:00.0000000Z",
+            "holdUntil": "2026-10-20T03:30:00.0000000Z",
+            "why": null,
+            "fails": 1
+          },
+          "note": null,
+          "usageWhy": null,
+          "liveHold": null,
+          "logs": [],
+          "usage": []
+        },
+        {
+          "asked": {"claude": false, "copilot": false, "codex": false, "antigravity": false},
+          "claude": {
+            "triedAt": null,
+            "holdUntil": null,
+            "holdKind": null,
+            "why": null,
+            "fails": 0,
+            "authHeld": false
+          },
+          "codex": {"triedAt": null, "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": null, "why": null},
+          "antigravity": {
+            "triedAt": "2026-10-20T03:00:00.0000000Z",
+            "holdUntil": "2026-10-20T03:30:00.0000000Z",
+            "why": null,
+            "fails": 1
+          },
+          "note": null,
+          "usageWhy": null,
+          "liveHold": null,
+          "logs": [],
+          "usage": []
+        },
+        {
+          "asked": {"claude": false, "copilot": false, "codex": false, "antigravity": true},
+          "claude": {
+            "triedAt": null,
+            "holdUntil": null,
+            "holdKind": null,
+            "why": null,
+            "fails": 0,
+            "authHeld": false
+          },
+          "codex": {"triedAt": null, "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": null, "why": null},
+          "antigravity": {
+            "triedAt": "2026-10-20T03:30:00.0000000Z",
+            "holdUntil": "2026-10-20T04:00:00.0000000Z",
+            "why": null,
+            "fails": 2
+          },
+          "note": null,
+          "usageWhy": null,
+          "liveHold": null,
+          "logs": [],
+          "usage": []
+        }
+      ]
+    },
+    {
+      "name": "Antigravity off: never asked, no entry",
+      "input": {
+        "zone": "Korea Standard Time",
+        "off": 540,
+        "config": {
+          "liveUsage": true,
+          "codexUsage": false,
+          "copilotUsage": false,
+          "antigravityUsage": false,
+          "usageSeconds": 300
+        },
+        "passes": [
+          {
+            "now": "2026-10-20T03:00:00Z",
+            "claude": {
+              "ok": true,
+              "status": 200,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 40,
+                  "resetsAt": "2026-10-20T06:00:00.0000000Z",
+                  "severity": "normal"
+                }
+              ],
+              "why": null,
+              "retryAfter": null,
+              "auth": false
+            }
+          },
+          {
+            "now": "2026-10-20T03:15:00Z",
+            "claude": {
+              "ok": true,
+              "status": 200,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 41,
+                  "resetsAt": "2026-10-20T06:00:00.0000000Z",
+                  "severity": "normal"
+                }
+              ],
+              "why": null,
+              "retryAfter": null,
+              "auth": false
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "asked": {"claude": true, "copilot": false, "codex": false, "antigravity": false},
+          "claude": {
+            "triedAt": "2026-10-20T03:00:00.0000000Z",
+            "holdUntil": null,
+            "holdKind": null,
+            "why": null,
+            "fails": 0,
+            "authHeld": false
+          },
+          "codex": {"triedAt": null, "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": null, "why": null},
+          "antigravity": {"triedAt": null, "holdUntil": null, "why": null, "fails": 0},
+          "note": null,
+          "usageWhy": null,
+          "liveHold": null,
+          "logs": [],
+          "usage": [
+            {
+              "provider": "Claude",
+              "source": "live",
+              "at": 1792465200000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 40,
+                  "resetsAt": 1792476000000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "12:00",
+              "spentAt": 1792458000000
+            }
+          ]
+        },
+        {
+          "asked": {"claude": true, "copilot": false, "codex": false, "antigravity": false},
+          "claude": {
+            "triedAt": "2026-10-20T03:15:00.0000000Z",
+            "holdUntil": null,
+            "holdKind": null,
+            "why": null,
+            "fails": 0,
+            "authHeld": false
+          },
+          "codex": {"triedAt": null, "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": null, "why": null},
+          "antigravity": {"triedAt": null, "holdUntil": null, "why": null, "fails": 0},
+          "note": null,
+          "usageWhy": null,
+          "liveHold": null,
+          "logs": [],
+          "usage": [
+            {
+              "provider": "Claude",
+              "source": "live",
+              "at": 1792466100000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 41,
+                  "resetsAt": 1792476000000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "12:15",
+              "spentAt": 1792466100000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "spentAt: the 5h running with no figure before began 5 h before its reset; a rise, a new window or one appearing is spending, a reset to 0 and a quiet figure are not",
+      "input": {
+        "zone": "Korea Standard Time",
+        "off": 540,
+        "config": {"liveUsage": true, "codexUsage": false, "copilotUsage": false, "usageSeconds": 300},
+        "passes": [
+          {
+            "now": "2026-10-20T03:00:00Z",
+            "claude": {
+              "ok": true,
+              "status": 200,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 40,
+                  "resetsAt": "2026-10-20T06:00:00.0000000Z",
+                  "severity": "normal"
+                },
+                {
+                  "label": "week",
+                  "percent": 10,
+                  "resetsAt": "2026-10-25T00:00:00.0000000Z",
+                  "severity": "normal"
+                }
+              ],
+              "why": null,
+              "retryAfter": null,
+              "auth": false
+            }
+          },
+          {
+            "now": "2026-10-20T03:05:00Z",
+            "busy": true,
+            "claude": {
+              "ok": true,
+              "status": 200,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 40,
+                  "resetsAt": "2026-10-20T06:00:00.0000000Z",
+                  "severity": "normal"
+                },
+                {
+                  "label": "week",
+                  "percent": 10,
+                  "resetsAt": "2026-10-25T00:00:00.0000000Z",
+                  "severity": "normal"
+                }
+              ],
+              "why": null,
+              "retryAfter": null,
+              "auth": false
+            }
+          },
+          {
+            "now": "2026-10-20T03:10:00Z",
+            "busy": true,
+            "claude": {
+              "ok": true,
+              "status": 200,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 45,
+                  "resetsAt": "2026-10-20T06:00:00.0000000Z",
+                  "severity": "normal"
+                },
+                {
+                  "label": "week",
+                  "percent": 10,
+                  "resetsAt": "2026-10-25T00:00:00.0000000Z",
+                  "severity": "normal"
+                }
+              ],
+              "why": null,
+              "retryAfter": null,
+              "auth": false
+            }
+          },
+          {
+            "now": "2026-10-20T03:15:00Z",
+            "busy": true,
+            "claude": {
+              "ok": true,
+              "status": 200,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 20,
+                  "resetsAt": "2026-10-20T06:00:00.0000000Z",
+                  "severity": "normal"
+                },
+                {
+                  "label": "week",
+                  "percent": 10,
+                  "resetsAt": "2026-10-25T00:00:00.0000000Z",
+                  "severity": "normal"
+                }
+              ],
+              "why": null,
+              "retryAfter": null,
+              "auth": false
+            }
+          },
+          {
+            "now": "2026-10-20T06:05:00Z",
+            "busy": true,
+            "claude": {
+              "ok": true,
+              "status": 200,
+              "windows": [
+                {"label": "5h", "percent": 0, "resetsAt": null, "severity": "normal"},
+                {
+                  "label": "week",
+                  "percent": 10,
+                  "resetsAt": "2026-10-25T00:00:00.0000000Z",
+                  "severity": "normal"
+                }
+              ],
+              "why": null,
+              "retryAfter": null,
+              "auth": false
+            }
+          },
+          {
+            "now": "2026-10-20T06:10:00Z",
+            "busy": true,
+            "claude": {
+              "ok": true,
+              "status": 200,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 3,
+                  "resetsAt": "2026-10-20T11:10:00.0000000Z",
+                  "severity": "normal"
+                },
+                {
+                  "label": "week",
+                  "percent": 10,
+                  "resetsAt": "2026-10-25T00:00:00.0000000Z",
+                  "severity": "normal"
+                }
+              ],
+              "why": null,
+              "retryAfter": null,
+              "auth": false
+            }
+          },
+          {
+            "now": "2026-10-20T06:15:00Z",
+            "busy": true,
+            "claude": {
+              "ok": true,
+              "status": 200,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 3,
+                  "resetsAt": "2026-10-20T11:10:00.0000000Z",
+                  "severity": "normal"
+                },
+                {
+                  "label": "week",
+                  "percent": 10,
+                  "resetsAt": "2026-10-25T00:00:00.0000000Z",
+                  "severity": "normal"
+                },
+                {
+                  "label": "Opus week",
+                  "percent": 5,
+                  "resetsAt": "2026-10-25T00:00:00.0000000Z",
+                  "severity": "normal"
+                }
+              ],
+              "why": null,
+              "retryAfter": null,
+              "auth": false
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "asked": {"claude": true, "copilot": false, "codex": false},
+          "claude": {
+            "triedAt": "2026-10-20T03:00:00.0000000Z",
+            "holdUntil": null,
+            "holdKind": null,
+            "why": null,
+            "fails": 0,
+            "authHeld": false
+          },
+          "codex": {"triedAt": null, "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": null, "why": null},
+          "note": null,
+          "usageWhy": null,
+          "liveHold": null,
+          "logs": [],
+          "usage": [
+            {
+              "provider": "Claude",
+              "source": "live",
+              "at": 1792465200000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 40,
+                  "resetsAt": 1792476000000,
+                  "severity": "normal",
+                  "limited": false
+                },
+                {
+                  "label": "week",
+                  "percent": 10,
+                  "resetsAt": 1792886400000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "12:00",
+              "spentAt": 1792458000000
+            }
+          ]
+        },
+        {
+          "asked": {"claude": true, "copilot": false, "codex": false},
+          "claude": {
+            "triedAt": "2026-10-20T03:05:00.0000000Z",
+            "holdUntil": null,
+            "holdKind": null,
+            "why": null,
+            "fails": 0,
+            "authHeld": false
+          },
+          "codex": {"triedAt": null, "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": null, "why": null},
+          "note": null,
+          "usageWhy": null,
+          "liveHold": null,
+          "logs": [],
+          "usage": [
+            {
+              "provider": "Claude",
+              "source": "live",
+              "at": 1792465500000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 40,
+                  "resetsAt": 1792476000000,
+                  "severity": "normal",
+                  "limited": false
+                },
+                {
+                  "label": "week",
+                  "percent": 10,
+                  "resetsAt": 1792886400000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "12:05",
+              "spentAt": 1792458000000
+            }
+          ]
+        },
+        {
+          "asked": {"claude": true, "copilot": false, "codex": false},
+          "claude": {
+            "triedAt": "2026-10-20T03:10:00.0000000Z",
+            "holdUntil": null,
+            "holdKind": null,
+            "why": null,
+            "fails": 0,
+            "authHeld": false
+          },
+          "codex": {"triedAt": null, "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": null, "why": null},
+          "note": null,
+          "usageWhy": null,
+          "liveHold": null,
+          "logs": [],
+          "usage": [
+            {
+              "provider": "Claude",
+              "source": "live",
+              "at": 1792465800000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 45,
+                  "resetsAt": 1792476000000,
+                  "severity": "normal",
+                  "limited": false
+                },
+                {
+                  "label": "week",
+                  "percent": 10,
+                  "resetsAt": 1792886400000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "12:10",
+              "spentAt": 1792465800000
+            }
+          ]
+        },
+        {
+          "asked": {"claude": true, "copilot": false, "codex": false},
+          "claude": {
+            "triedAt": "2026-10-20T03:15:00.0000000Z",
+            "holdUntil": null,
+            "holdKind": null,
+            "why": null,
+            "fails": 0,
+            "authHeld": false
+          },
+          "codex": {"triedAt": null, "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": null, "why": null},
+          "note": null,
+          "usageWhy": null,
+          "liveHold": null,
+          "logs": [],
+          "usage": [
+            {
+              "provider": "Claude",
+              "source": "live",
+              "at": 1792466100000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 20,
+                  "resetsAt": 1792476000000,
+                  "severity": "normal",
+                  "limited": false
+                },
+                {
+                  "label": "week",
+                  "percent": 10,
+                  "resetsAt": 1792886400000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "12:15",
+              "spentAt": 1792465800000
+            }
+          ]
+        },
+        {
+          "asked": {"claude": true, "copilot": false, "codex": false},
+          "claude": {
+            "triedAt": "2026-10-20T06:05:00.0000000Z",
+            "holdUntil": null,
+            "holdKind": null,
+            "why": null,
+            "fails": 0,
+            "authHeld": false
+          },
+          "codex": {"triedAt": null, "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": null, "why": null},
+          "note": null,
+          "usageWhy": null,
+          "liveHold": null,
+          "logs": [],
+          "usage": [
+            {
+              "provider": "Claude",
+              "source": "live",
+              "at": 1792476300000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 0,
+                  "resetsAt": null,
+                  "severity": "normal",
+                  "limited": false
+                },
+                {
+                  "label": "week",
+                  "percent": 10,
+                  "resetsAt": 1792886400000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "15:05",
+              "spentAt": 1792465800000
+            }
+          ]
+        },
+        {
+          "asked": {"claude": true, "copilot": false, "codex": false},
+          "claude": {
+            "triedAt": "2026-10-20T06:10:00.0000000Z",
+            "holdUntil": null,
+            "holdKind": null,
+            "why": null,
+            "fails": 0,
+            "authHeld": false
+          },
+          "codex": {"triedAt": null, "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": null, "why": null},
+          "note": null,
+          "usageWhy": null,
+          "liveHold": null,
+          "logs": [],
+          "usage": [
+            {
+              "provider": "Claude",
+              "source": "live",
+              "at": 1792476600000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 3,
+                  "resetsAt": 1792494600000,
+                  "severity": "normal",
+                  "limited": false
+                },
+                {
+                  "label": "week",
+                  "percent": 10,
+                  "resetsAt": 1792886400000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "15:10",
+              "spentAt": 1792476600000
+            }
+          ]
+        },
+        {
+          "asked": {"claude": true, "copilot": false, "codex": false},
+          "claude": {
+            "triedAt": "2026-10-20T06:15:00.0000000Z",
+            "holdUntil": null,
+            "holdKind": null,
+            "why": null,
+            "fails": 0,
+            "authHeld": false
+          },
+          "codex": {"triedAt": null, "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": null, "why": null},
+          "note": null,
+          "usageWhy": null,
+          "liveHold": null,
+          "logs": [],
+          "usage": [
+            {
+              "provider": "Claude",
+              "source": "live",
+              "at": 1792476900000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 3,
+                  "resetsAt": 1792494600000,
+                  "severity": "normal",
+                  "limited": false
+                },
+                {
+                  "label": "week",
+                  "percent": 10,
+                  "resetsAt": 1792886400000,
+                  "severity": "normal",
+                  "limited": false
+                },
+                {
+                  "label": "Opus week",
+                  "percent": 5,
+                  "resetsAt": 1792886400000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "15:15",
+              "spentAt": 1792476900000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "spentAt: an idle 5h with no figure before has none, and a window begun by use (a later reset) is spending",
+      "input": {
+        "zone": "Korea Standard Time",
+        "off": 540,
+        "config": {"liveUsage": true, "codexUsage": false, "copilotUsage": false, "usageSeconds": 300},
+        "passes": [
+          {
+            "now": "2026-10-20T03:00:00Z",
+            "claude": {
+              "ok": true,
+              "status": 200,
+              "windows": [
+                {"label": "5h", "percent": 0, "resetsAt": null, "severity": "normal"},
+                {
+                  "label": "week",
+                  "percent": 10,
+                  "resetsAt": "2026-10-25T00:00:00.0000000Z",
+                  "severity": "normal"
+                }
+              ],
+              "why": null,
+              "retryAfter": null,
+              "auth": false
+            }
+          },
+          {
+            "now": "2026-10-20T03:05:00Z",
+            "busy": true,
+            "claude": {
+              "ok": true,
+              "status": 200,
+              "windows": [
+                {"label": "5h", "percent": 0, "resetsAt": null, "severity": "normal"},
+                {
+                  "label": "week",
+                  "percent": 10,
+                  "resetsAt": "2026-10-25T00:00:00.0000000Z",
+                  "severity": "normal"
+                }
+              ],
+              "why": null,
+              "retryAfter": null,
+              "auth": false
+            }
+          },
+          {
+            "now": "2026-10-20T03:10:00Z",
+            "busy": true,
+            "claude": {
+              "ok": true,
+              "status": 200,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 0,
+                  "resetsAt": "2026-10-20T08:00:00.0000000Z",
+                  "severity": "normal"
+                },
+                {
+                  "label": "week",
+                  "percent": 10,
+                  "resetsAt": "2026-10-25T00:00:00.0000000Z",
+                  "severity": "normal"
+                }
+              ],
+              "why": null,
+              "retryAfter": null,
+              "auth": false
+            }
+          },
+          {
+            "now": "2026-10-20T03:15:00Z",
+            "busy": true,
+            "claude": {
+              "ok": true,
+              "status": 200,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 2,
+                  "resetsAt": "2026-10-20T08:15:00.0000000Z",
+                  "severity": "normal"
+                },
+                {
+                  "label": "week",
+                  "percent": 10,
+                  "resetsAt": "2026-10-25T00:00:00.0000000Z",
+                  "severity": "normal"
+                }
+              ],
+              "why": null,
+              "retryAfter": null,
+              "auth": false
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "asked": {"claude": true, "copilot": false, "codex": false},
+          "claude": {
+            "triedAt": "2026-10-20T03:00:00.0000000Z",
+            "holdUntil": null,
+            "holdKind": null,
+            "why": null,
+            "fails": 0,
+            "authHeld": false
+          },
+          "codex": {"triedAt": null, "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": null, "why": null},
+          "note": null,
+          "usageWhy": null,
+          "liveHold": null,
+          "logs": [],
+          "usage": [
+            {
+              "provider": "Claude",
+              "source": "live",
+              "at": 1792465200000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 0,
+                  "resetsAt": null,
+                  "severity": "normal",
+                  "limited": false
+                },
+                {
+                  "label": "week",
+                  "percent": 10,
+                  "resetsAt": 1792886400000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "12:00",
+              "spentAt": null
+            }
+          ]
+        },
+        {
+          "asked": {"claude": true, "copilot": false, "codex": false},
+          "claude": {
+            "triedAt": "2026-10-20T03:05:00.0000000Z",
+            "holdUntil": null,
+            "holdKind": null,
+            "why": null,
+            "fails": 0,
+            "authHeld": false
+          },
+          "codex": {"triedAt": null, "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": null, "why": null},
+          "note": null,
+          "usageWhy": null,
+          "liveHold": null,
+          "logs": [],
+          "usage": [
+            {
+              "provider": "Claude",
+              "source": "live",
+              "at": 1792465500000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 0,
+                  "resetsAt": null,
+                  "severity": "normal",
+                  "limited": false
+                },
+                {
+                  "label": "week",
+                  "percent": 10,
+                  "resetsAt": 1792886400000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "12:05",
+              "spentAt": null
+            }
+          ]
+        },
+        {
+          "asked": {"claude": true, "copilot": false, "codex": false},
+          "claude": {
+            "triedAt": "2026-10-20T03:10:00.0000000Z",
+            "holdUntil": null,
+            "holdKind": null,
+            "why": null,
+            "fails": 0,
+            "authHeld": false
+          },
+          "codex": {"triedAt": null, "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": null, "why": null},
+          "note": null,
+          "usageWhy": null,
+          "liveHold": null,
+          "logs": [],
+          "usage": [
+            {
+              "provider": "Claude",
+              "source": "live",
+              "at": 1792465800000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 0,
+                  "resetsAt": 1792483200000,
+                  "severity": "normal",
+                  "limited": false
+                },
+                {
+                  "label": "week",
+                  "percent": 10,
+                  "resetsAt": 1792886400000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "12:10",
+              "spentAt": null
+            }
+          ]
+        },
+        {
+          "asked": {"claude": true, "copilot": false, "codex": false},
+          "claude": {
+            "triedAt": "2026-10-20T03:15:00.0000000Z",
+            "holdUntil": null,
+            "holdKind": null,
+            "why": null,
+            "fails": 0,
+            "authHeld": false
+          },
+          "codex": {"triedAt": null, "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": null, "why": null},
+          "note": null,
+          "usageWhy": null,
+          "liveHold": null,
+          "logs": [],
+          "usage": [
+            {
+              "provider": "Claude",
+              "source": "live",
+              "at": 1792466100000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 2,
+                  "resetsAt": 1792484100000,
+                  "severity": "normal",
+                  "limited": false
+                },
+                {
+                  "label": "week",
+                  "percent": 10,
+                  "resetsAt": 1792886400000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "12:15",
+              "spentAt": 1792466100000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "spentAt: the same percent with a reset more than a minute later is a new window begun by use; 30 s later is the endpoint rounding",
+      "input": {
+        "zone": "Korea Standard Time",
+        "off": 540,
+        "config": {"liveUsage": true, "codexUsage": false, "copilotUsage": false, "usageSeconds": 300},
+        "passes": [
+          {
+            "now": "2026-10-20T03:00:00Z",
+            "claude": {
+              "ok": true,
+              "status": 200,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 3,
+                  "resetsAt": "2026-10-20T06:00:00.0000000Z",
+                  "severity": "normal"
+                },
+                {
+                  "label": "week",
+                  "percent": 10,
+                  "resetsAt": "2026-10-25T00:00:00.0000000Z",
+                  "severity": "normal"
+                }
+              ],
+              "why": null,
+              "retryAfter": null,
+              "auth": false
+            }
+          },
+          {
+            "now": "2026-10-20T03:05:00Z",
+            "busy": true,
+            "claude": {
+              "ok": true,
+              "status": 200,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 3,
+                  "resetsAt": "2026-10-20T06:00:30.0000000Z",
+                  "severity": "normal"
+                },
+                {
+                  "label": "week",
+                  "percent": 10,
+                  "resetsAt": "2026-10-25T00:00:00.0000000Z",
+                  "severity": "normal"
+                }
+              ],
+              "why": null,
+              "retryAfter": null,
+              "auth": false
+            }
+          },
+          {
+            "now": "2026-10-20T06:10:00Z",
+            "busy": true,
+            "claude": {
+              "ok": true,
+              "status": 200,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 3,
+                  "resetsAt": "2026-10-20T11:10:00.0000000Z",
+                  "severity": "normal"
+                },
+                {
+                  "label": "week",
+                  "percent": 10,
+                  "resetsAt": "2026-10-25T00:00:00.0000000Z",
+                  "severity": "normal"
+                }
+              ],
+              "why": null,
+              "retryAfter": null,
+              "auth": false
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "asked": {"claude": true, "copilot": false, "codex": false},
+          "claude": {
+            "triedAt": "2026-10-20T03:00:00.0000000Z",
+            "holdUntil": null,
+            "holdKind": null,
+            "why": null,
+            "fails": 0,
+            "authHeld": false
+          },
+          "codex": {"triedAt": null, "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": null, "why": null},
+          "note": null,
+          "usageWhy": null,
+          "liveHold": null,
+          "logs": [],
+          "usage": [
+            {
+              "provider": "Claude",
+              "source": "live",
+              "at": 1792465200000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 3,
+                  "resetsAt": 1792476000000,
+                  "severity": "normal",
+                  "limited": false
+                },
+                {
+                  "label": "week",
+                  "percent": 10,
+                  "resetsAt": 1792886400000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "12:00",
+              "spentAt": 1792458000000
+            }
+          ]
+        },
+        {
+          "asked": {"claude": true, "copilot": false, "codex": false},
+          "claude": {
+            "triedAt": "2026-10-20T03:05:00.0000000Z",
+            "holdUntil": null,
+            "holdKind": null,
+            "why": null,
+            "fails": 0,
+            "authHeld": false
+          },
+          "codex": {"triedAt": null, "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": null, "why": null},
+          "note": null,
+          "usageWhy": null,
+          "liveHold": null,
+          "logs": [],
+          "usage": [
+            {
+              "provider": "Claude",
+              "source": "live",
+              "at": 1792465500000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 3,
+                  "resetsAt": 1792476030000,
+                  "severity": "normal",
+                  "limited": false
+                },
+                {
+                  "label": "week",
+                  "percent": 10,
+                  "resetsAt": 1792886400000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "12:05",
+              "spentAt": 1792458000000
+            }
+          ]
+        },
+        {
+          "asked": {"claude": true, "copilot": false, "codex": false},
+          "claude": {
+            "triedAt": "2026-10-20T06:10:00.0000000Z",
+            "holdUntil": null,
+            "holdKind": null,
+            "why": null,
+            "fails": 0,
+            "authHeld": false
+          },
+          "codex": {"triedAt": null, "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": null, "why": null},
+          "note": null,
+          "usageWhy": null,
+          "liveHold": null,
+          "logs": [],
+          "usage": [
+            {
+              "provider": "Claude",
+              "source": "live",
+              "at": 1792476600000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 3,
+                  "resetsAt": 1792494600000,
+                  "severity": "normal",
+                  "limited": false
+                },
+                {
+                  "label": "week",
+                  "percent": 10,
+                  "resetsAt": 1792886400000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "15:10",
+              "spentAt": 1792476600000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "spentAt: Antigravity has none until a bucket rises, then keeps it",
+      "input": {
+        "zone": "Korea Standard Time",
+        "off": 540,
+        "config": {
+          "liveUsage": false,
+          "codexUsage": false,
+          "copilotUsage": false,
+          "antigravityUsage": true,
+          "usageSeconds": 300
+        },
+        "passes": [
+          {
+            "now": "2026-10-20T03:00:00Z",
+            "antigravity": {
+              "ok": true,
+              "windows": [
+                {
+                  "label": "week",
+                  "percent": 9,
+                  "resetsAt": "2026-10-27T00:00:00.0000000Z",
+                  "severity": ""
+                }
+              ],
+              "why": null,
+              "quiet": false
+            }
+          },
+          {
+            "now": "2026-10-20T03:15:00Z",
+            "antigravity": {
+              "ok": true,
+              "windows": [
+                {
+                  "label": "week",
+                  "percent": 9,
+                  "resetsAt": "2026-10-27T00:00:00.0000000Z",
+                  "severity": ""
+                }
+              ],
+              "why": null,
+              "quiet": false
+            }
+          },
+          {
+            "now": "2026-10-20T03:30:00Z",
+            "antigravity": {
+              "ok": true,
+              "windows": [
+                {
+                  "label": "week",
+                  "percent": 12,
+                  "resetsAt": "2026-10-27T00:00:00.0000000Z",
+                  "severity": ""
+                }
+              ],
+              "why": null,
+              "quiet": false
+            }
+          },
+          {
+            "now": "2026-10-20T03:45:00Z",
+            "antigravity": {
+              "ok": true,
+              "windows": [
+                {
+                  "label": "week",
+                  "percent": 12,
+                  "resetsAt": "2026-10-27T00:00:00.0000000Z",
+                  "severity": ""
+                }
+              ],
+              "why": null,
+              "quiet": false
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "asked": {"claude": false, "copilot": false, "codex": false, "antigravity": true},
+          "claude": {
+            "triedAt": null,
+            "holdUntil": null,
+            "holdKind": null,
+            "why": null,
+            "fails": 0,
+            "authHeld": false
+          },
+          "codex": {"triedAt": null, "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": null, "why": null},
+          "antigravity": {"triedAt": "2026-10-20T03:00:00.0000000Z", "holdUntil": null, "why": null, "fails": 0},
+          "note": null,
+          "usageWhy": null,
+          "liveHold": null,
+          "logs": [],
+          "usage": [
+            {
+              "provider": "Antigravity",
+              "source": "live",
+              "at": 1792465200000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "week",
+                  "percent": 9,
+                  "resetsAt": 1793059200000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "12:00",
+              "spentAt": null
+            }
+          ]
+        },
+        {
+          "asked": {"claude": false, "copilot": false, "codex": false, "antigravity": true},
+          "claude": {
+            "triedAt": null,
+            "holdUntil": null,
+            "holdKind": null,
+            "why": null,
+            "fails": 0,
+            "authHeld": false
+          },
+          "codex": {"triedAt": null, "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": null, "why": null},
+          "antigravity": {"triedAt": "2026-10-20T03:15:00.0000000Z", "holdUntil": null, "why": null, "fails": 0},
+          "note": null,
+          "usageWhy": null,
+          "liveHold": null,
+          "logs": [],
+          "usage": [
+            {
+              "provider": "Antigravity",
+              "source": "live",
+              "at": 1792466100000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "week",
+                  "percent": 9,
+                  "resetsAt": 1793059200000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "12:15",
+              "spentAt": null
+            }
+          ]
+        },
+        {
+          "asked": {"claude": false, "copilot": false, "codex": false, "antigravity": true},
+          "claude": {
+            "triedAt": null,
+            "holdUntil": null,
+            "holdKind": null,
+            "why": null,
+            "fails": 0,
+            "authHeld": false
+          },
+          "codex": {"triedAt": null, "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": null, "why": null},
+          "antigravity": {"triedAt": "2026-10-20T03:30:00.0000000Z", "holdUntil": null, "why": null, "fails": 0},
+          "note": null,
+          "usageWhy": null,
+          "liveHold": null,
+          "logs": [],
+          "usage": [
+            {
+              "provider": "Antigravity",
+              "source": "live",
+              "at": 1792467000000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "week",
+                  "percent": 12,
+                  "resetsAt": 1793059200000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "12:30",
+              "spentAt": 1792467000000
+            }
+          ]
+        },
+        {
+          "asked": {"claude": false, "copilot": false, "codex": false, "antigravity": true},
+          "claude": {
+            "triedAt": null,
+            "holdUntil": null,
+            "holdKind": null,
+            "why": null,
+            "fails": 0,
+            "authHeld": false
+          },
+          "codex": {"triedAt": null, "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": null, "why": null},
+          "antigravity": {"triedAt": "2026-10-20T03:45:00.0000000Z", "holdUntil": null, "why": null, "fails": 0},
+          "note": null,
+          "usageWhy": null,
+          "liveHold": null,
+          "logs": [],
+          "usage": [
+            {
+              "provider": "Antigravity",
+              "source": "live",
+              "at": 1792467900000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "week",
+                  "percent": 12,
+                  "resetsAt": 1793059200000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "12:45",
+              "spentAt": 1792467000000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "all four asked: Antigravity last, with its status",
+      "input": {
+        "zone": "Korea Standard Time",
+        "off": 540,
+        "config": {
+          "liveUsage": true,
+          "codexUsage": true,
+          "copilotUsage": true,
+          "antigravityUsage": true,
+          "usageSeconds": 300
+        },
+        "passes": [
+          {
+            "now": "2026-10-20T03:00:00Z",
+            "claude": {
+              "ok": true,
+              "status": 200,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 40,
+                  "resetsAt": "2026-10-20T06:00:00.0000000Z",
+                  "severity": "normal"
+                }
+              ],
+              "why": null,
+              "retryAfter": null,
+              "auth": false
+            },
+            "copilot": {
+              "ok": true,
+              "windows": [
+                {
+                  "label": "premium",
+                  "percent": 12.5,
+                  "resetsAt": "2026-11-01T00:00:00.0000000Z",
+                  "severity": ""
+                }
+              ],
+              "why": null,
+              "quiet": false
+            },
+            "codex": {
+              "ok": true,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 40,
+                  "resetsAt": "2026-10-20T07:00:00.0000000Z",
+                  "severity": ""
+                }
+              ],
+              "planType": "plus",
+              "why": null,
+              "quiet": false
+            },
+            "antigravity": {
+              "ok": true,
+              "windows": [
+                {
+                  "label": "week",
+                  "percent": 9,
+                  "resetsAt": "2026-10-27T00:00:00.0000000Z",
+                  "severity": ""
+                }
+              ],
+              "why": null,
+              "quiet": false
+            }
+          },
+          {
+            "now": "2026-10-20T03:15:00Z",
+            "claude": {
+              "ok": true,
+              "status": 200,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 41,
+                  "resetsAt": "2026-10-20T06:00:00.0000000Z",
+                  "severity": "normal"
+                }
+              ],
+              "why": null,
+              "retryAfter": null,
+              "auth": false
+            },
+            "copilot": {
+              "ok": true,
+              "windows": [
+                {
+                  "label": "premium",
+                  "percent": 12.5,
+                  "resetsAt": "2026-11-01T00:00:00.0000000Z",
+                  "severity": ""
+                }
+              ],
+              "why": null,
+              "quiet": false
+            },
+            "codex": {
+              "ok": true,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 40,
+                  "resetsAt": "2026-10-20T07:00:00.0000000Z",
+                  "severity": ""
+                }
+              ],
+              "planType": "plus",
+              "why": null,
+              "quiet": false
+            },
+            "antigravity": {"ok": false, "windows": [], "why": "agy exited 1", "quiet": false}
+          }
+        ]
+      },
+      "expect": [
+        {
+          "asked": {"claude": true, "copilot": true, "codex": true, "antigravity": true},
+          "claude": {
+            "triedAt": "2026-10-20T03:00:00.0000000Z",
+            "holdUntil": null,
+            "holdKind": null,
+            "why": null,
+            "fails": 0,
+            "authHeld": false
+          },
+          "codex": {"triedAt": "2026-10-20T03:00:00.0000000Z", "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": "2026-10-20T03:00:00.0000000Z", "why": null},
+          "antigravity": {"triedAt": "2026-10-20T03:00:00.0000000Z", "holdUntil": null, "why": null, "fails": 0},
+          "note": null,
+          "usageWhy": null,
+          "liveHold": null,
+          "logs": [],
+          "usage": [
+            {
+              "provider": "Claude",
+              "source": "live",
+              "at": 1792465200000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 40,
+                  "resetsAt": 1792476000000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "12:00",
+              "spentAt": 1792458000000
+            },
+            {
+              "provider": "Codex",
+              "source": "live",
+              "at": 1792465200000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 40,
+                  "resetsAt": 1792479600000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": "plus",
+              "home": "@/codex",
+              "status": "12:00",
+              "spentAt": 1792461600000
+            },
+            {
+              "provider": "Copilot",
+              "source": "live",
+              "at": 1792465200000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "premium",
+                  "percent": 12,
+                  "resetsAt": 1793491200000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "12:00",
+              "spentAt": null
+            },
+            {
+              "provider": "Antigravity",
+              "source": "live",
+              "at": 1792465200000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "week",
+                  "percent": 9,
+                  "resetsAt": 1793059200000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "12:00",
+              "spentAt": null
+            }
+          ]
+        },
+        {
+          "asked": {"claude": true, "copilot": true, "codex": true, "antigravity": true},
+          "claude": {
+            "triedAt": "2026-10-20T03:15:00.0000000Z",
+            "holdUntil": null,
+            "holdKind": null,
+            "why": null,
+            "fails": 0,
+            "authHeld": false
+          },
+          "codex": {"triedAt": "2026-10-20T03:15:00.0000000Z", "holdUntil": null, "why": null, "fails": 0},
+          "copilot": {"triedAt": "2026-10-20T03:15:00.0000000Z", "why": null},
+          "antigravity": {
+            "triedAt": "2026-10-20T03:15:00.0000000Z",
+            "holdUntil": "2026-10-20T03:17:00.0000000Z",
+            "why": "agy exited 1",
+            "fails": 1
+          },
+          "note": null,
+          "usageWhy": null,
+          "liveHold": null,
+          "logs": ["antigravity usage: agy exited 1"],
+          "usage": [
+            {
+              "provider": "Claude",
+              "source": "live",
+              "at": 1792466100000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 41,
+                  "resetsAt": 1792476000000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "12:15",
+              "spentAt": 1792466100000
+            },
+            {
+              "provider": "Codex",
+              "source": "live",
+              "at": 1792466100000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "5h",
+                  "percent": 40,
+                  "resetsAt": 1792479600000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": "plus",
+              "home": "@/codex",
+              "status": "12:15",
+              "spentAt": 1792461600000
+            },
+            {
+              "provider": "Copilot",
+              "source": "live",
+              "at": 1792466100000,
+              "stale": false,
+              "why": null,
+              "windows": [
+                {
+                  "label": "premium",
+                  "percent": 12,
+                  "resetsAt": 1793491200000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "12:15",
+              "spentAt": null
+            },
+            {
+              "provider": "Antigravity",
+              "source": "live",
+              "at": 1792465200000,
+              "stale": false,
+              "why": "agy exited 1",
+              "windows": [
+                {
+                  "label": "week",
+                  "percent": 9,
+                  "resetsAt": 1793059200000,
+                  "severity": "normal",
+                  "limited": false
+                }
+              ],
+              "plan": null,
+              "home": null,
+              "status": "12:00, retry 12:17",
+              "spentAt": null
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

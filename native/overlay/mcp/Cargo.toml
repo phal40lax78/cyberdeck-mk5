@@ -1,0 +1,33 @@
+# chatq's tools for Claude Desktop: a read-only MCP server over stdio,
+# packed as a Desktop Extension by native/mcp.ps1. It
+# reads what chatq already writes (data/overlay.json, chat-index.csv, the
+# queue and its logs) through the collector's and chatq-core's readers and
+# writes nothing.
+#
+# A workspace of its own, with a version of its own, as no release carries
+# it yet. When it joins the overlay's workspace, the [workspace] table, the
+# profile below and Cargo.lock here go, and the version is the overlay's,
+# bumped with it: the steps are in FUTURE_WORK.md, "An MCP server of
+# chatq's own tools".
+[package]
+name = "chatq-mcp"
+version = "1.3.23"
+edition = "2024"
+publish = false
+
+[workspace]
+
+# The overlay's (../Cargo.toml), which a workspace of its own does not get.
+[profile.release]
+opt-level = "s"
+lto = "fat"
+codegen-units = 1
+strip = "symbols"
+panic = "unwind"
+
+[dependencies]
+chatq-core = { path = "../../crates/chatq-core" }
+chatq-overlay-collect = { path = "../collect" }
+chrono = { version = "0.4.45", default-features = false, features = ["clock", "std"] }
+# key order is the answer's: declared here, as the collector declares it
+serde_json = { version = "1.0.154", features = ["preserve_order"] }

@@ -1,0 +1,99 @@
+//! The contracts chatqd shares with the PowerShell side (SPEC section 2):
+//! every file in data/ is read and written here as the PS owner reads and
+//! writes it, so both engines can run against the same folder.
+//!
+//! This crate holds every contract of SPEC 3.1, each pinned by a file
+//! in native/vectors/ that both engines are tested against
+//! (SPEC 6.1).
+
+#![deny(unsafe_code)]
+
+pub mod agysums;
+pub mod argline;
+pub mod askhook;
+pub mod asklanded;
+pub mod askpending;
+pub mod askplugin;
+pub mod attach;
+pub mod attachsync;
+pub mod autooutage;
+pub mod autoscan;
+pub mod autostreak;
+pub mod blockscan;
+pub mod board;
+pub mod checkpoint;
+pub mod clifind;
+pub mod codexinfo;
+pub mod codexrpc;
+pub mod config;
+pub mod copilot;
+pub mod culture;
+pub mod devicekey;
+pub mod fresh;
+pub mod fsx;
+pub mod gates;
+pub mod handover;
+pub mod idle;
+pub mod jobedit;
+pub mod joblog;
+pub mod jobs;
+pub mod jobstore;
+pub mod journal;
+pub mod json;
+pub mod jsonl;
+pub mod jsonraw;
+pub mod lane;
+pub mod launch;
+pub mod live;
+pub mod log;
+pub mod outcome;
+pub mod pace;
+pub mod paths;
+pub mod permit;
+pub mod permitbridge;
+pub mod permitcard;
+pub mod permitgate;
+pub mod permitrun;
+pub mod permittick;
+pub mod prelive;
+pub mod probe;
+pub mod provider;
+pub mod redact;
+pub mod repair;
+pub mod repeat;
+pub mod reping;
+pub mod replyacts;
+pub mod replyconfig;
+pub mod replystate;
+pub mod reserve;
+pub mod run;
+pub mod runcarry;
+pub mod runenv;
+pub mod runlaunch;
+pub mod runlive;
+pub mod runpost;
+pub mod runpre;
+pub mod runread;
+pub mod runs;
+pub mod runstate;
+pub mod secret;
+pub mod setupchoices;
+pub mod spare;
+pub mod state;
+pub mod step;
+pub mod stray;
+pub mod stream;
+pub mod tailscan;
+pub mod time;
+pub mod timers;
+pub mod title;
+pub mod transcript;
+pub mod usage;
+pub mod usagehist;
+pub mod usageprice;
+pub mod utf8;
+pub mod when;
+pub mod whyheld;
+pub mod wire;
+pub mod worktree;
+pub mod zipname;

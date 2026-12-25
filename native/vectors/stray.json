@@ -1,0 +1,1581 @@
+{
+  "about": "Clear-ChatqStrayFiles (src/queue.ps1): the sweep of data/queue/ for images VS Code saved for a cancelled prompt tab - a root file that is none of .md, .json, .cancel and .tmp (any case), or a file in a folder that is no job's (not named as a job id, no <name>.json beside it), that no root prompt links to and whose newer of creation and write times is before the cut (24 hours before -Now); a folder that was old before the sweep goes once empty, deepest first; a prompt that cannot be read stops the sweep. input: queue ({name, text, hex, hidden, created, written}: a name with a slash after it is a folder; created and written are minutes before 2026-10-19T20:30:15Z), lock (names held open with no sharing), noQueue. expect: {removed, left}: the paths removed and every path left, relative, a folder with a slash after it, sorted ordinally. Rust: stray::sweep",
+  "cases": [
+    {
+      "name": "no queue folder",
+      "input": {"queue": [], "lock": [], "noQueue": true},
+      "expect": {"removed": [], "left": []}
+    },
+    {
+      "name": "an empty queue folder",
+      "input": {"queue": [], "lock": [], "noQueue": false},
+      "expect": {"removed": [], "left": []}
+    },
+    {
+      "name": "an old attachment goes, a new one stays",
+      "input": {
+        "queue": [
+          {
+            "name": "old.png",
+            "text": "x",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          },
+          {"name": "new.png", "text": "x", "hex": "", "hidden": false, "created": 60, "written": 60}
+        ],
+        "lock": [],
+        "noQueue": false
+      },
+      "expect": {"removed": ["old.png"], "left": ["new.png"]}
+    },
+    {
+      "name": "the cut: exactly 24 hours stays, a minute more goes",
+      "input": {
+        "queue": [
+          {
+            "name": "edge.png",
+            "text": "x",
+            "hex": "",
+            "hidden": false,
+            "created": 1440,
+            "written": 1440
+          },
+          {
+            "name": "past.png",
+            "text": "x",
+            "hex": "",
+            "hidden": false,
+            "created": 1441,
+            "written": 1441
+          }
+        ],
+        "lock": [],
+        "noQueue": false
+      },
+      "expect": {"removed": ["past.png"], "left": ["edge.png"]}
+    },
+    {
+      "name": "the newer of creation and write times: written new",
+      "input": {
+        "queue": [{"name": "a.png", "text": "x", "hex": "", "hidden": false, "created": 1800, "written": 60}],
+        "lock": [],
+        "noQueue": false
+      },
+      "expect": {"removed": [], "left": ["a.png"]}
+    },
+    {
+      "name": "the newer of creation and write times: created new",
+      "input": {
+        "queue": [{"name": "a.png", "text": "x", "hex": "", "hidden": false, "created": 60, "written": 1800}],
+        "lock": [],
+        "noQueue": false
+      },
+      "expect": {"removed": [], "left": ["a.png"]}
+    },
+    {
+      "name": "both times old",
+      "input": {
+        "queue": [
+          {
+            "name": "a.png",
+            "text": "x",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 2000
+          }
+        ],
+        "lock": [],
+        "noQueue": false
+      },
+      "expect": {"removed": ["a.png"], "left": []}
+    },
+    {
+      "name": "the queue's own files are never taken, in any case",
+      "input": {
+        "queue": [
+          {
+            "name": "a.md",
+            "text": "x",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          },
+          {
+            "name": "b.json",
+            "text": "x",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          },
+          {
+            "name": "c.cancel",
+            "text": "x",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          },
+          {
+            "name": "d.tmp",
+            "text": "x",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          },
+          {
+            "name": "E.MD",
+            "text": "x",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          },
+          {
+            "name": "F.Json",
+            "text": "x",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          },
+          {
+            "name": "G.CANCEL",
+            "text": "x",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          },
+          {
+            "name": "H.Tmp",
+            "text": "x",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          }
+        ],
+        "lock": [],
+        "noQueue": false
+      },
+      "expect": {
+        "removed": [],
+        "left": ["E.MD", "F.Json", "G.CANCEL", "H.Tmp", "a.md", "b.json", "c.cancel", "d.tmp"]
+      }
+    },
+    {
+      "name": "names that only look like the queue's own are taken",
+      "input": {
+        "queue": [
+          {
+            "name": "a.md.png",
+            "text": "x",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          },
+          {
+            "name": "b.mdx",
+            "text": "x",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          },
+          {
+            "name": "c.json.bak",
+            "text": "x",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          },
+          {
+            "name": "d.tmp.png",
+            "text": "x",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          },
+          {
+            "name": "noext",
+            "text": "x",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          },
+          {
+            "name": "dot.",
+            "text": "x",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          },
+          {
+            "name": "UP.PNG",
+            "text": "x",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          },
+          {
+            "name": ".png",
+            "text": "x",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          },
+          {
+            "name": "e.cancelled",
+            "text": "x",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          }
+        ],
+        "lock": [],
+        "noQueue": false
+      },
+      "expect": {
+        "removed": [
+          ".png",
+          "UP.PNG",
+          "a.md.png",
+          "b.mdx",
+          "c.json.bak",
+          "d.tmp.png",
+          "dot",
+          "e.cancelled",
+          "noext"
+        ],
+        "left": []
+      }
+    },
+    {
+      "name": "a name in Hangul, with an astral character and a space",
+      "input": {
+        "queue": [
+          {
+            "name": "\ud55c\uae00.png",
+            "text": "x",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          },
+          {
+            "name": "a \ud83d\ude00 b.png",
+            "text": "x",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          }
+        ],
+        "lock": [],
+        "noQueue": false
+      },
+      "expect": {"removed": ["a \ud83d\ude00 b.png", "\ud55c\uae00.png"], "left": []}
+    },
+    {
+      "name": "a hidden old file at the root goes",
+      "input": {
+        "queue": [
+          {
+            "name": "h.png",
+            "text": "x",
+            "hex": "",
+            "hidden": true,
+            "created": 1800,
+            "written": 1800
+          },
+          {"name": "k.png", "text": "x", "hex": "", "hidden": true, "created": 60, "written": 60}
+        ],
+        "lock": [],
+        "noQueue": false
+      },
+      "expect": {"removed": ["h.png"], "left": ["k.png"]}
+    },
+    {
+      "name": "a linked attachment stays, an unlinked one goes",
+      "input": {
+        "queue": [
+          {
+            "name": "shot.png",
+            "text": "x",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          },
+          {
+            "name": "other.png",
+            "text": "x",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          },
+          {
+            "name": "p.md",
+            "text": "x",
+            "hex": "73656520215b615d2873686f742e706e6729206e6f77",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          }
+        ],
+        "lock": [],
+        "noQueue": false
+      },
+      "expect": {"removed": ["other.png"], "left": ["p.md", "shot.png"]}
+    },
+    {
+      "name": "a link in capitals",
+      "input": {
+        "queue": [
+          {
+            "name": "shot.png",
+            "text": "x",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          },
+          {
+            "name": "other.png",
+            "text": "x",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          },
+          {
+            "name": "p.md",
+            "text": "x",
+            "hex": "215b615d2853484f542e504e4729",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          }
+        ],
+        "lock": [],
+        "noQueue": false
+      },
+      "expect": {"removed": ["other.png"], "left": ["p.md", "shot.png"]}
+    },
+    {
+      "name": "a link with an escaped space, and one with angle brackets",
+      "input": {
+        "queue": [
+          {
+            "name": "my shot.png",
+            "text": "x",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          },
+          {
+            "name": "my pic.png",
+            "text": "x",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          },
+          {
+            "name": "other.png",
+            "text": "x",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          },
+          {
+            "name": "p.md",
+            "text": "x",
+            "hex": "215b615d286d7925323073686f742e706e6729205b625d283c6d79207069632e706e673e29",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          }
+        ],
+        "lock": [],
+        "noQueue": false
+      },
+      "expect": {"removed": ["other.png"], "left": ["my pic.png", "my shot.png", "p.md"]}
+    },
+    {
+      "name": "a link with ./ and a title",
+      "input": {
+        "queue": [
+          {
+            "name": "shot.png",
+            "text": "x",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          },
+          {
+            "name": "p.md",
+            "text": "x",
+            "hex": "215b615d282e2f73686f742e706e6720227468652073686f742229",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          }
+        ],
+        "lock": [],
+        "noQueue": false
+      },
+      "expect": {"removed": [], "left": ["p.md", "shot.png"]}
+    },
+    {
+      "name": "a link to a name in Hangul",
+      "input": {
+        "queue": [
+          {
+            "name": "\ud55c\uae00.png",
+            "text": "x",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          },
+          {
+            "name": "other.png",
+            "text": "x",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          },
+          {
+            "name": "p.md",
+            "text": "x",
+            "hex": "215b615d28ed959ceab8802e706e6729",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          }
+        ],
+        "lock": [],
+        "noQueue": false
+      },
+      "expect": {"removed": ["other.png"], "left": ["p.md", "\ud55c\uae00.png"]}
+    },
+    {
+      "name": "a link to a file that is not there changes nothing",
+      "input": {
+        "queue": [
+          {
+            "name": "other.png",
+            "text": "x",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          },
+          {
+            "name": "p.md",
+            "text": "x",
+            "hex": "215b615d28676f6e652e706e6729",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          }
+        ],
+        "lock": [],
+        "noQueue": false
+      },
+      "expect": {"removed": ["other.png"], "left": ["p.md"]}
+    },
+    {
+      "name": "two prompts, each with a link",
+      "input": {
+        "queue": [
+          {
+            "name": "a.png",
+            "text": "x",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          },
+          {
+            "name": "b.png",
+            "text": "x",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          },
+          {
+            "name": "c.png",
+            "text": "x",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          },
+          {
+            "name": "p1.md",
+            "text": "x",
+            "hex": "215b615d28612e706e6729",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          },
+          {
+            "name": "P2.MD",
+            "text": "x",
+            "hex": "215b625d28622e706e6729",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          }
+        ],
+        "lock": [],
+        "noQueue": false
+      },
+      "expect": {"removed": ["c.png"], "left": ["P2.MD", "a.png", "b.png", "p1.md"]}
+    },
+    {
+      "name": "a link in a file that is not a root .md is no link",
+      "input": {
+        "queue": [
+          {
+            "name": "a.png",
+            "text": "x",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          },
+          {
+            "name": "n.txt",
+            "text": "![a](a.png)",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          },
+          {
+            "name": "j.json",
+            "text": "![a](a.png)",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          }
+        ],
+        "lock": [],
+        "noQueue": false
+      },
+      "expect": {"removed": ["a.png", "n.txt"], "left": ["j.json"]}
+    },
+    {
+      "name": "a hidden prompt is not read",
+      "input": {
+        "queue": [
+          {
+            "name": "a.png",
+            "text": "x",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          },
+          {
+            "name": "p.md",
+            "text": "![a](a.png)",
+            "hex": "",
+            "hidden": true,
+            "created": 1800,
+            "written": 1800
+          }
+        ],
+        "lock": [],
+        "noQueue": false
+      },
+      "expect": {"removed": ["a.png"], "left": ["p.md"]}
+    },
+    {
+      "name": "a prompt with a UTF-8 byte-order mark",
+      "input": {
+        "queue": [
+          {
+            "name": "a.png",
+            "text": "x",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          },
+          {
+            "name": "b.png",
+            "text": "x",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          },
+          {
+            "name": "p.md",
+            "text": "x",
+            "hex": "efbbbf215b615d28612e706e6729",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          }
+        ],
+        "lock": [],
+        "noQueue": false
+      },
+      "expect": {"removed": ["b.png"], "left": ["a.png", "p.md"]}
+    },
+    {
+      "name": "a UTF-16 LE prompt",
+      "input": {
+        "queue": [
+          {
+            "name": "a.png",
+            "text": "x",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          },
+          {
+            "name": "b.png",
+            "text": "x",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          },
+          {
+            "name": "p.md",
+            "text": "x",
+            "hex": "fffe21005b0061005d00280061002e0070006e0067002900",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          }
+        ],
+        "lock": [],
+        "noQueue": false
+      },
+      "expect": {"removed": ["b.png"], "left": ["a.png", "p.md"]}
+    },
+    {
+      "name": "a UTF-16 BE prompt",
+      "input": {
+        "queue": [
+          {
+            "name": "a.png",
+            "text": "x",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          },
+          {
+            "name": "b.png",
+            "text": "x",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          },
+          {
+            "name": "p.md",
+            "text": "x",
+            "hex": "feff0021005b0061005d00280061002e0070006e00670029",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          }
+        ],
+        "lock": [],
+        "noQueue": false
+      },
+      "expect": {"removed": ["b.png"], "left": ["a.png", "p.md"]}
+    },
+    {
+      "name": "a prompt with invalid UTF-8",
+      "input": {
+        "queue": [
+          {
+            "name": "a.png",
+            "text": "x",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          },
+          {
+            "name": "b.png",
+            "text": "x",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          },
+          {
+            "name": "p.md",
+            "text": "x",
+            "hex": "787920c328215b615d28612e706e6729",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          }
+        ],
+        "lock": [],
+        "noQueue": false
+      },
+      "expect": {"removed": ["b.png"], "left": ["a.png", "p.md"]}
+    },
+    {
+      "name": "a prompt held open stops the sweep: nothing goes",
+      "input": {
+        "queue": [
+          {
+            "name": "a.png",
+            "text": "x",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          },
+          {
+            "name": "p.md",
+            "text": "![a](a.png)",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          },
+          {
+            "name": "q.md",
+            "text": "no link",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          }
+        ],
+        "lock": ["p.md"],
+        "noQueue": false
+      },
+      "expect": {"removed": [], "left": ["a.png", "p.md", "q.md"]}
+    },
+    {
+      "name": "a folder named as a job id is its job's, whole",
+      "input": {
+        "queue": [
+          {
+            "name": "20261019-203015-0c0c/",
+            "text": "",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          },
+          {
+            "name": "20261019-203015-0c0c/a.png",
+            "text": "x",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          }
+        ],
+        "lock": [],
+        "noQueue": false
+      },
+      "expect": {"removed": [], "left": ["20261019-203015-0c0c/", "20261019-203015-0c0c/a.png"]}
+    },
+    {
+      "name": "a folder with a .json beside it is its job's",
+      "input": {
+        "queue": [
+          {
+            "name": "proj/",
+            "text": "",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          },
+          {
+            "name": "proj/a.png",
+            "text": "x",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          },
+          {
+            "name": "proj.json",
+            "text": "x",
+            "hex": "",
+            "hidden": false,
+            "created": 60,
+            "written": 60
+          }
+        ],
+        "lock": [],
+        "noQueue": false
+      },
+      "expect": {"removed": [], "left": ["proj.json", "proj/", "proj/a.png"]}
+    },
+    {
+      "name": "a folder with a .json of other case beside it",
+      "input": {
+        "queue": [
+          {
+            "name": "proj/",
+            "text": "",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          },
+          {
+            "name": "proj/a.png",
+            "text": "x",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          },
+          {
+            "name": "PROJ.JSON",
+            "text": "x",
+            "hex": "",
+            "hidden": false,
+            "created": 60,
+            "written": 60
+          }
+        ],
+        "lock": [],
+        "noQueue": false
+      },
+      "expect": {"removed": [], "left": ["PROJ.JSON", "proj/", "proj/a.png"]}
+    },
+    {
+      "name": "a folder with a file of that name but another extension beside it",
+      "input": {
+        "queue": [
+          {
+            "name": "proj/",
+            "text": "",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          },
+          {
+            "name": "proj/a.png",
+            "text": "x",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          },
+          {"name": "proj.md", "text": "x", "hex": "", "hidden": false, "created": 60, "written": 60}
+        ],
+        "lock": [],
+        "noQueue": false
+      },
+      "expect": {"removed": ["proj", "proj/a.png"], "left": ["proj.md"]}
+    },
+    {
+      "name": "a folder named with Arabic-Indic digits is a job id",
+      "input": {
+        "queue": [
+          {
+            "name": "\u0662\u0660\u0662\u0666\u0661\u0660\u0661\u0669-\u0662\u0660\u0663\u0660\u0661\u0665-x/",
+            "text": "",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          },
+          {
+            "name": "\u0662\u0660\u0662\u0666\u0661\u0660\u0661\u0669-\u0662\u0660\u0663\u0660\u0661\u0665-x/a.png",
+            "text": "x",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          }
+        ],
+        "lock": [],
+        "noQueue": false
+      },
+      "expect": {
+        "removed": [],
+        "left": [
+          "\u0662\u0660\u0662\u0666\u0661\u0660\u0661\u0669-\u0662\u0660\u0663\u0660\u0661\u0665-x/",
+          "\u0662\u0660\u0662\u0666\u0661\u0660\u0661\u0669-\u0662\u0660\u0663\u0660\u0661\u0665-x/a.png"
+        ]
+      }
+    },
+    {
+      "name": "a folder that is a job id with no more after it is not",
+      "input": {
+        "queue": [
+          {
+            "name": "20261019-203015/",
+            "text": "",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          },
+          {
+            "name": "20261019-203015/a.png",
+            "text": "x",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          }
+        ],
+        "lock": [],
+        "noQueue": false
+      },
+      "expect": {"removed": ["20261019-203015", "20261019-203015/a.png"], "left": []}
+    },
+    {
+      "name": "a folder of seven digits is not a job id",
+      "input": {
+        "queue": [
+          {
+            "name": "2026101-203015-x/",
+            "text": "",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          },
+          {
+            "name": "2026101-203015-x/a.png",
+            "text": "x",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          }
+        ],
+        "lock": [],
+        "noQueue": false
+      },
+      "expect": {"removed": ["2026101-203015-x", "2026101-203015-x/a.png"], "left": []}
+    },
+    {
+      "name": "a job id inside an orphan folder is no job's",
+      "input": {
+        "queue": [
+          {
+            "name": "paste1/",
+            "text": "",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          },
+          {
+            "name": "paste1/20261019-203015-0c0c/",
+            "text": "",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          },
+          {
+            "name": "paste1/20261019-203015-0c0c/a.png",
+            "text": "x",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          }
+        ],
+        "lock": [],
+        "noQueue": false
+      },
+      "expect": {
+        "removed": ["paste1", "paste1/20261019-203015-0c0c", "paste1/20261019-203015-0c0c/a.png"],
+        "left": []
+      }
+    },
+    {
+      "name": "an old empty folder goes",
+      "input": {
+        "queue": [
+          {
+            "name": "paste1/",
+            "text": "",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          }
+        ],
+        "lock": [],
+        "noQueue": false
+      },
+      "expect": {"removed": ["paste1"], "left": []}
+    },
+    {
+      "name": "a new empty folder stays",
+      "input": {
+        "queue": [{"name": "paste1/", "text": "", "hex": "", "hidden": false, "created": 60, "written": 60}],
+        "lock": [],
+        "noQueue": false
+      },
+      "expect": {"removed": [], "left": ["paste1/"]}
+    },
+    {
+      "name": "an old folder with old files goes with them",
+      "input": {
+        "queue": [
+          {
+            "name": "paste1/",
+            "text": "",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          },
+          {
+            "name": "paste1/a.png",
+            "text": "x",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          },
+          {
+            "name": "paste1/b.png",
+            "text": "x",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          }
+        ],
+        "lock": [],
+        "noQueue": false
+      },
+      "expect": {"removed": ["paste1", "paste1/a.png", "paste1/b.png"], "left": []}
+    },
+    {
+      "name": "an old folder with an old file and a new one: the folder stays",
+      "input": {
+        "queue": [
+          {
+            "name": "paste1/",
+            "text": "",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          },
+          {
+            "name": "paste1/a.png",
+            "text": "x",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          },
+          {
+            "name": "paste1/b.png",
+            "text": "x",
+            "hex": "",
+            "hidden": false,
+            "created": 60,
+            "written": 60
+          }
+        ],
+        "lock": [],
+        "noQueue": false
+      },
+      "expect": {"removed": ["paste1/a.png"], "left": ["paste1/", "paste1/b.png"]}
+    },
+    {
+      "name": "a new folder with an old file: the file goes, the folder stays",
+      "input": {
+        "queue": [
+          {"name": "paste1/", "text": "", "hex": "", "hidden": false, "created": 60, "written": 60},
+          {
+            "name": "paste1/a.png",
+            "text": "x",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          }
+        ],
+        "lock": [],
+        "noQueue": false
+      },
+      "expect": {"removed": ["paste1/a.png"], "left": ["paste1/"]}
+    },
+    {
+      "name": "a folder old only by its creation time stays",
+      "input": {
+        "queue": [
+          {
+            "name": "paste1/",
+            "text": "",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 60
+          },
+          {
+            "name": "paste1/a.png",
+            "text": "x",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          }
+        ],
+        "lock": [],
+        "noQueue": false
+      },
+      "expect": {"removed": ["paste1/a.png"], "left": ["paste1/"]}
+    },
+    {
+      "name": "hidden files in an orphan folder",
+      "input": {
+        "queue": [
+          {
+            "name": "paste1/",
+            "text": "",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          },
+          {
+            "name": "paste1/h.png",
+            "text": "x",
+            "hex": "",
+            "hidden": true,
+            "created": 1800,
+            "written": 1800
+          },
+          {
+            "name": "paste1/k.png",
+            "text": "x",
+            "hex": "",
+            "hidden": true,
+            "created": 60,
+            "written": 60
+          }
+        ],
+        "lock": [],
+        "noQueue": false
+      },
+      "expect": {"removed": ["paste1/h.png"], "left": ["paste1/", "paste1/k.png"]}
+    },
+    {
+      "name": "a hidden old file only: it goes, the folder with it",
+      "input": {
+        "queue": [
+          {
+            "name": "paste1/",
+            "text": "",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          },
+          {
+            "name": "paste1/h.png",
+            "text": "x",
+            "hex": "",
+            "hidden": true,
+            "created": 1800,
+            "written": 1800
+          }
+        ],
+        "lock": [],
+        "noQueue": false
+      },
+      "expect": {"removed": ["paste1", "paste1/h.png"], "left": []}
+    },
+    {
+      "name": "a queue's own name inside an orphan folder is taken",
+      "input": {
+        "queue": [
+          {
+            "name": "paste1/",
+            "text": "",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          },
+          {
+            "name": "paste1/a.md",
+            "text": "x",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          },
+          {
+            "name": "paste1/b.json",
+            "text": "x",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          },
+          {
+            "name": "paste1/c.tmp",
+            "text": "x",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          }
+        ],
+        "lock": [],
+        "noQueue": false
+      },
+      "expect": {"removed": ["paste1", "paste1/a.md", "paste1/b.json", "paste1/c.tmp"], "left": []}
+    },
+    {
+      "name": "a link into an orphan folder keeps its file and the folder",
+      "input": {
+        "queue": [
+          {
+            "name": "paste1/",
+            "text": "",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          },
+          {
+            "name": "paste1/image.png",
+            "text": "x",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          },
+          {
+            "name": "paste1/other.png",
+            "text": "x",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          },
+          {
+            "name": "p.md",
+            "text": "x",
+            "hex": "215b615d287061737465312f696d6167652e706e6729",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          }
+        ],
+        "lock": [],
+        "noQueue": false
+      },
+      "expect": {"removed": ["paste1/other.png"], "left": ["p.md", "paste1/", "paste1/image.png"]}
+    },
+    {
+      "name": "a link into an orphan folder, by a backslash and capitals",
+      "input": {
+        "queue": [
+          {
+            "name": "paste1/",
+            "text": "",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          },
+          {
+            "name": "paste1/image.png",
+            "text": "x",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          },
+          {
+            "name": "p.md",
+            "text": "x",
+            "hex": "215b615d285041535445315c496d6167652e504e4729",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          }
+        ],
+        "lock": [],
+        "noQueue": false
+      },
+      "expect": {"removed": [], "left": ["p.md", "paste1/", "paste1/image.png"]}
+    },
+    {
+      "name": "a link into a folder of a job is no matter: it is skipped",
+      "input": {
+        "queue": [
+          {
+            "name": "20261019-203015-0c0c/",
+            "text": "",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          },
+          {
+            "name": "20261019-203015-0c0c/a.png",
+            "text": "x",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          },
+          {
+            "name": "p.md",
+            "text": "x",
+            "hex": "215b615d2832303236313031392d3230333031352d306330632f612e706e6729",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          }
+        ],
+        "lock": [],
+        "noQueue": false
+      },
+      "expect": {"removed": [], "left": ["20261019-203015-0c0c/", "20261019-203015-0c0c/a.png", "p.md"]}
+    },
+    {
+      "name": "nested old folders go, deepest first",
+      "input": {
+        "queue": [
+          {"name": "a/", "text": "", "hex": "", "hidden": false, "created": 1800, "written": 1800},
+          {"name": "a/b/", "text": "", "hex": "", "hidden": false, "created": 1800, "written": 1800},
+          {
+            "name": "a/b/c/",
+            "text": "",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          },
+          {
+            "name": "a/b/c/f.png",
+            "text": "x",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          }
+        ],
+        "lock": [],
+        "noQueue": false
+      },
+      "expect": {"removed": ["a", "a/b", "a/b/c", "a/b/c/f.png"], "left": []}
+    },
+    {
+      "name": "a new folder inside an old one keeps both",
+      "input": {
+        "queue": [
+          {"name": "a/", "text": "", "hex": "", "hidden": false, "created": 1800, "written": 1800},
+          {"name": "a/b/", "text": "", "hex": "", "hidden": false, "created": 60, "written": 60},
+          {
+            "name": "a/b/f.png",
+            "text": "x",
+            "hex": "",
+            "hidden": false,
+            "created": 60,
+            "written": 60
+          }
+        ],
+        "lock": [],
+        "noQueue": false
+      },
+      "expect": {"removed": [], "left": ["a/", "a/b/", "a/b/f.png"]}
+    },
+    {
+      "name": "an old folder inside a new one goes, the new one stays empty",
+      "input": {
+        "queue": [
+          {"name": "a/", "text": "", "hex": "", "hidden": false, "created": 60, "written": 60},
+          {"name": "a/b/", "text": "", "hex": "", "hidden": false, "created": 1800, "written": 1800},
+          {
+            "name": "a/b/f.png",
+            "text": "x",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          }
+        ],
+        "lock": [],
+        "noQueue": false
+      },
+      "expect": {"removed": ["a/b", "a/b/f.png"], "left": ["a/"]}
+    },
+    {
+      "name": "an old folder inside a new one with a linked file stays",
+      "input": {
+        "queue": [
+          {"name": "a/", "text": "", "hex": "", "hidden": false, "created": 60, "written": 60},
+          {"name": "a/b/", "text": "", "hex": "", "hidden": false, "created": 1800, "written": 1800},
+          {
+            "name": "a/b/f.png",
+            "text": "x",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          },
+          {
+            "name": "a/g.png",
+            "text": "x",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          },
+          {
+            "name": "p.md",
+            "text": "x",
+            "hex": "215b785d28612f622f662e706e6729",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          }
+        ],
+        "lock": [],
+        "noQueue": false
+      },
+      "expect": {"removed": ["a/g.png"], "left": ["a/", "a/b/", "a/b/f.png", "p.md"]}
+    },
+    {
+      "name": "siblings of different depth",
+      "input": {
+        "queue": [
+          {"name": "a/", "text": "", "hex": "", "hidden": false, "created": 1800, "written": 1800},
+          {"name": "a/b/", "text": "", "hex": "", "hidden": false, "created": 1800, "written": 1800},
+          {
+            "name": "a/b/f.png",
+            "text": "x",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          },
+          {"name": "a/c/", "text": "", "hex": "", "hidden": false, "created": 1800, "written": 1800},
+          {
+            "name": "a/c/g.png",
+            "text": "x",
+            "hex": "",
+            "hidden": false,
+            "created": 60,
+            "written": 60
+          },
+          {"name": "z/", "text": "", "hex": "", "hidden": false, "created": 1800, "written": 1800}
+        ],
+        "lock": [],
+        "noQueue": false
+      },
+      "expect": {"removed": ["a/b", "a/b/f.png", "z"], "left": ["a/", "a/c/", "a/c/g.png"]}
+    },
+    {
+      "name": "a folder emptied of old folders but kept by a new file",
+      "input": {
+        "queue": [
+          {"name": "a/", "text": "", "hex": "", "hidden": false, "created": 1800, "written": 1800},
+          {"name": "a/b/", "text": "", "hex": "", "hidden": false, "created": 1800, "written": 1800},
+          {
+            "name": "a/b/f.png",
+            "text": "x",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          },
+          {
+            "name": "a/new.png",
+            "text": "x",
+            "hex": "",
+            "hidden": false,
+            "created": 60,
+            "written": 60
+          }
+        ],
+        "lock": [],
+        "noQueue": false
+      },
+      "expect": {"removed": ["a/b", "a/b/f.png"], "left": ["a/", "a/new.png"]}
+    },
+    {
+      "name": "two orphan folders, one linked into",
+      "input": {
+        "queue": [
+          {"name": "p1/", "text": "", "hex": "", "hidden": false, "created": 1800, "written": 1800},
+          {
+            "name": "p1/a.png",
+            "text": "x",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          },
+          {"name": "p2/", "text": "", "hex": "", "hidden": false, "created": 1800, "written": 1800},
+          {
+            "name": "p2/b.png",
+            "text": "x",
+            "hex": "",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          },
+          {
+            "name": "p.md",
+            "text": "x",
+            "hex": "215b785d2870322f622e706e6729",
+            "hidden": false,
+            "created": 1800,
+            "written": 1800
+          }
+        ],
+        "lock": [],
+        "noQueue": false
+      },
+      "expect": {"removed": ["p1", "p1/a.png"], "left": ["p.md", "p2/", "p2/b.png"]}
+    }
+  ]
+}

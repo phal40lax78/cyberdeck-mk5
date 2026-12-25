@@ -1,0 +1,55 @@
+{
+  "about": "The desk device's lines and question menu (docs/desk-device-spec.md 6.4, 9.5, 9.6), bodies both sides share: the PC's say, say-end, talk and talk-end with what a reader of each should get, and the device's said and talk. Each body is JSON text. In talkOut, a key left out of the case is left out of the body.",
+  "say": [
+    {
+      "body": "{\"t\":\"say\",\"id\":7,\"mood\":\"pleased\",\"name\":\"OVERLAY\",\"pri\":\"P2\",\"holdMs\":5000,\"endMs\":9340,\"boxes\":[\"web-app is done.\",\"Nice.\"]}",
+      "want": {"id": 7, "mood": "pleased", "name": "OVERLAY", "pri": "P2", "holdMs": 5000, "endMs": 9340, "boxes": ["web-app is done.", "Nice."]}
+    },
+    {
+      "body": "{\"t\":\"say\",\"id\":8,\"mood\":\"angry\",\"name\":\"SKIPPY\",\"pri\":\"P1\",\"holdMs\":6000,\"endMs\":43200000,\"boxes\":[\"api-server is waiting for you.\"]}",
+      "want": {"id": 8, "mood": "angry", "name": "SKIPPY", "pri": "P1", "holdMs": 6000, "endMs": 43200000, "boxes": ["api-server is waiting for you."]}
+    },
+    {
+      "body": "{\"t\":\"say\",\"id\":9,\"mood\":\"scared\",\"name\":\"OVERLAY\",\"pri\":\"SYS\",\"holdMs\":5000,\"endMs\":4200,\"boxes\":[\"Usage limit \\\"5h\\\" reached.\"]}",
+      "want": {"id": 9, "mood": "scared", "name": "OVERLAY", "pri": "SYS", "holdMs": 5000, "endMs": 4200, "boxes": ["Usage limit \"5h\" reached."]}
+    },
+    {
+      "body": "{\"t\":\"say\",\"id\":10,\"mood\":\"smug\",\"name\":\"OVERLAY\",\"pri\":\"P4\",\"holdMs\":4000,\"endMs\":5100,\"boxes\":[\"Still here.\"]}",
+      "want": {"id": 10, "mood": "smug", "name": "OVERLAY", "pri": "P4", "holdMs": 4000, "endMs": 5100, "boxes": ["Still here."]}
+    }
+  ],
+  "sayEnd": [
+    {"body": "{\"t\":\"say-end\",\"id\":8}", "id": 8}
+  ],
+  "talk": [
+    {
+      "body": "{\"t\":\"talk\",\"n\":3,\"mood\":\"idle\",\"name\":\"SKIPPY\",\"text\":\"What now?\",\"rows\":[{\"t\":\"How is the usage?\",\"main\":true},{\"t\":\"Nothing.\",\"main\":false}],\"lit\":-1}",
+      "want": {"n": 3, "mood": "idle", "name": "SKIPPY", "text": "What now?", "rows": [{"t": "How is the usage?", "main": true}, {"t": "Nothing.", "main": false}], "lit": -1}
+    },
+    {
+      "body": "{\"t\":\"talk\",\"n\":4,\"mood\":\"idle\",\"name\":\"\",\"text\":\"\",\"rows\":[],\"lit\":-1}",
+      "want": {"n": 4, "mood": "idle", "name": "", "text": "", "rows": [], "lit": -1}
+    },
+    {
+      "body": "{\"t\":\"talk\",\"n\":5,\"mood\":\"pleased\",\"name\":\"SKIPPY\",\"text\":\"What now?\",\"rows\":[{\"t\":\"How is the usage?\",\"main\":true},{\"t\":\"Nothing.\",\"main\":false}],\"lit\":1}",
+      "want": {"n": 5, "mood": "pleased", "name": "SKIPPY", "text": "What now?", "rows": [{"t": "How is the usage?", "main": true}, {"t": "Nothing.", "main": false}], "lit": 1}
+    },
+    {
+      "body": "{\"t\":\"talk\",\"n\":6,\"mood\":\"smug\",\"name\":\"SKIPPY\",\"text\":\"Let me tell you about your usage.\",\"rows\":[],\"lit\":-1}",
+      "want": {"n": 6, "mood": "smug", "name": "SKIPPY", "text": "Let me tell you about your usage.", "rows": [], "lit": -1}
+    }
+  ],
+  "talkEnd": [
+    {"body": "{\"t\":\"talk-end\"}"}
+  ],
+  "said": [
+    {"id": 7, "how": "done", "body": "{\"t\":\"said\",\"id\":7,\"how\":\"done\"}"},
+    {"id": 8, "how": "dismissed", "body": "{\"t\":\"said\",\"id\":8,\"how\":\"dismissed\"}"}
+  ],
+  "talkOut": [
+    {"do": "open", "body": "{\"t\":\"talk\",\"do\":\"open\"}"},
+    {"do": "pick", "n": 3, "row": 0, "body": "{\"t\":\"talk\",\"do\":\"pick\",\"n\":3,\"row\":0}"},
+    {"do": "next", "n": 4, "body": "{\"t\":\"talk\",\"do\":\"next\",\"n\":4}"},
+    {"do": "close", "body": "{\"t\":\"talk\",\"do\":\"close\"}"}
+  ]
+}

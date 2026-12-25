@@ -1,0 +1,2 @@
+{"timestamp": "2026-12-25T02:06:57.610Z", "type": "event_msg", "payload": {"type": "item_completed", "item": {"type": "FileChange", "id": "call_direct_appr_direct_2", "status": "declined", "changes": {"C:\\w\\outside\\appr.txt": {"type": "add", "content": "a\n"}}}, "completed_at_ms": 1798164417610}}
+{"timestamp": "2026-12-25T02:06:57.639Z", "type": "response_item", "payload": {"type": "custom_tool_call_output", "call_id": "call_direct_appr_direct_2", "output": "patch rejected by user"}}

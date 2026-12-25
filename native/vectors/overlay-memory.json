@@ -1,0 +1,1812 @@
+{
+  "about": "Windows' memory running short (Update-ChatOverlayMemory, Get-ChatMemoryTop, Get-ChatOverlayProcessSums), a program growing fast (Update-ChatOverlayLeaks), the overlay's restart fuse (Update-ChatOverlayRestartDue), and Get-ChatMemorySums over a listing of processes given through $script:ChatMemoryProcsSeam; bytes are GB times 1GB, times are seconds (restart: minutes) after 2026-03-01T00:00:00Z or the case's base, in Korea Standard Time or the case's zone",
+  "cases": [
+    {
+      "name": "memory: under memoryWarn is not low, at it is, the three holding most named",
+      "input": {
+        "kind": "memory",
+        "looks": [
+          {
+            "atSec": 0,
+            "warn": 90,
+            "procs": [
+              {"pid": 10, "name": "Code", "gb": 9.8},
+              {"pid": 11, "name": "claude", "gb": 3.1},
+              {"pid": 12, "name": "WINWORD", "gb": 1.5},
+              {"pid": 13, "name": "svchost", "gb": 0.2}
+            ],
+            "commit": {"limit": 25, "free": 2.75}
+          },
+          {"atSec": 10, "commit": {"limit": 25, "free": 2.5}},
+          {"atSec": 20, "commit": {"limit": 25, "free": 0.25}}
+        ]
+      },
+      "expect": [
+        {"result": null, "said": [], "news": null, "memSaid": false, "walks": 0, "error": null},
+        {
+          "result": {"percent": 90, "freeGB": 2.5, "top": ["Code 9.8 GB", "claude 3.1 GB", "WINWORD 1.5 GB"]},
+          "said": ["memory low: 90% used, 2.5 GB left - most: Code 9.8 GB, claude 3.1 GB, WINWORD 1.5 GB"],
+          "news": {"percent": 90, "freeGB": 2.5, "top": ["Code 9.8 GB", "claude 3.1 GB", "WINWORD 1.5 GB"]},
+          "memSaid": true,
+          "walks": 1,
+          "error": null
+        },
+        {
+          "result": {"percent": 99, "freeGB": 0.2, "top": ["Code 9.8 GB", "claude 3.1 GB", "WINWORD 1.5 GB"]},
+          "said": [],
+          "news": null,
+          "memSaid": true,
+          "walks": 0,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "memory: 94.999% used is 94",
+      "input": {
+        "kind": "memory",
+        "looks": [
+          {
+            "atSec": 0,
+            "warn": 95,
+            "procs": [
+              {"pid": 10, "name": "Code", "gb": 9.8},
+              {"pid": 11, "name": "claude", "gb": 3.1},
+              {"pid": 12, "name": "WINWORD", "gb": 1.5},
+              {"pid": 13, "name": "svchost", "gb": 0.2}
+            ],
+            "commit": {"limit": 100, "free": 5.001}
+          },
+          {"atSec": 10, "commit": {"limit": 100, "free": 5}}
+        ]
+      },
+      "expect": [
+        {"result": null, "said": [], "news": null, "memSaid": false, "walks": 0, "error": null},
+        {
+          "result": {"percent": 95, "freeGB": 5, "top": ["Code 9.8 GB", "claude 3.1 GB", "WINWORD 1.5 GB"]},
+          "said": ["memory low: 95% used, 5 GB left - most: Code 9.8 GB, claude 3.1 GB, WINWORD 1.5 GB"],
+          "news": {"percent": 95, "freeGB": 5, "top": ["Code 9.8 GB", "claude 3.1 GB", "WINWORD 1.5 GB"]},
+          "memSaid": true,
+          "walks": 1,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "memory: low until 3 under memoryWarn, then memoryWarn again to go low",
+      "input": {
+        "kind": "memory",
+        "looks": [
+          {
+            "atSec": 0,
+            "warn": 90,
+            "procs": [
+              {"pid": 10, "name": "Code", "gb": 9.8},
+              {"pid": 11, "name": "claude", "gb": 3.1},
+              {"pid": 12, "name": "WINWORD", "gb": 1.5},
+              {"pid": 13, "name": "svchost", "gb": 0.2}
+            ],
+            "commit": {"limit": 25, "free": 2.5}
+          },
+          {"atSec": 10, "commit": {"limit": 25, "free": 3.25}},
+          {"atSec": 20, "commit": {"limit": 25, "free": 3.5}},
+          {"atSec": 30, "commit": {"limit": 25, "free": 2.75}},
+          {"atSec": 40, "commit": {"limit": 25, "free": 2.5}}
+        ]
+      },
+      "expect": [
+        {
+          "result": {"percent": 90, "freeGB": 2.5, "top": ["Code 9.8 GB", "claude 3.1 GB", "WINWORD 1.5 GB"]},
+          "said": ["memory low: 90% used, 2.5 GB left - most: Code 9.8 GB, claude 3.1 GB, WINWORD 1.5 GB"],
+          "news": {"percent": 90, "freeGB": 2.5, "top": ["Code 9.8 GB", "claude 3.1 GB", "WINWORD 1.5 GB"]},
+          "memSaid": true,
+          "walks": 1,
+          "error": null
+        },
+        {
+          "result": {"percent": 87, "freeGB": 3.2, "top": ["Code 9.8 GB", "claude 3.1 GB", "WINWORD 1.5 GB"]},
+          "said": [],
+          "news": null,
+          "memSaid": true,
+          "walks": 0,
+          "error": null
+        },
+        {
+          "result": null,
+          "said": ["memory: back to 86% used"],
+          "news": null,
+          "memSaid": false,
+          "walks": 0,
+          "error": null
+        },
+        {"result": null, "said": [], "news": null, "memSaid": false, "walks": 0, "error": null},
+        {
+          "result": {"percent": 90, "freeGB": 2.5, "top": ["Code 9.8 GB", "claude 3.1 GB", "WINWORD 1.5 GB"]},
+          "said": ["memory low: 90% used, 2.5 GB left - most: Code 9.8 GB, claude 3.1 GB, WINWORD 1.5 GB"],
+          "news": null,
+          "memSaid": true,
+          "walks": 0,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "memory: looked at 10 s apart, and again when the clock goes back",
+      "input": {
+        "kind": "memory",
+        "looks": [
+          {
+            "atSec": 0,
+            "warn": 90,
+            "procs": [
+              {"pid": 10, "name": "Code", "gb": 9.8},
+              {"pid": 11, "name": "claude", "gb": 3.1},
+              {"pid": 12, "name": "WINWORD", "gb": 1.5},
+              {"pid": 13, "name": "svchost", "gb": 0.2}
+            ],
+            "commit": {"limit": 25, "free": 2.5}
+          },
+          {"atSec": 9.9, "commit": {"limit": 25, "free": 5}},
+          {"atSec": 10},
+          {"atSec": 5, "commit": {"limit": 25, "free": 2.5}}
+        ]
+      },
+      "expect": [
+        {
+          "result": {"percent": 90, "freeGB": 2.5, "top": ["Code 9.8 GB", "claude 3.1 GB", "WINWORD 1.5 GB"]},
+          "said": ["memory low: 90% used, 2.5 GB left - most: Code 9.8 GB, claude 3.1 GB, WINWORD 1.5 GB"],
+          "news": {"percent": 90, "freeGB": 2.5, "top": ["Code 9.8 GB", "claude 3.1 GB", "WINWORD 1.5 GB"]},
+          "memSaid": true,
+          "walks": 1,
+          "error": null
+        },
+        {
+          "result": {"percent": 90, "freeGB": 2.5, "top": ["Code 9.8 GB", "claude 3.1 GB", "WINWORD 1.5 GB"]},
+          "said": [],
+          "news": null,
+          "memSaid": true,
+          "walks": 0,
+          "error": null
+        },
+        {
+          "result": null,
+          "said": ["memory: back to 80% used"],
+          "news": null,
+          "memSaid": false,
+          "walks": 0,
+          "error": null
+        },
+        {
+          "result": {"percent": 90, "freeGB": 2.5, "top": ["Code 9.8 GB", "claude 3.1 GB", "WINWORD 1.5 GB"]},
+          "said": ["memory low: 90% used, 2.5 GB left - most: Code 9.8 GB, claude 3.1 GB, WINWORD 1.5 GB"],
+          "news": null,
+          "memSaid": true,
+          "walks": 0,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "memory: the top programs a minute apart, from the listing a minute keeps",
+      "input": {
+        "kind": "memory",
+        "looks": [
+          {
+            "atSec": 0,
+            "warn": 90,
+            "procs": [
+              {"pid": 10, "name": "Code", "gb": 9.8},
+              {"pid": 11, "name": "claude", "gb": 3.1},
+              {"pid": 12, "name": "WINWORD", "gb": 1.5},
+              {"pid": 13, "name": "svchost", "gb": 0.2}
+            ],
+            "commit": {"limit": 25, "free": 2.5}
+          },
+          {
+            "atSec": 10,
+            "procs": [{"pid": 20, "name": "Fresh", "gb": 5}, {"pid": 21, "name": "Code", "gb": 1}]
+          },
+          {"atSec": 59.9},
+          {"atSec": 69.9},
+          {
+            "atSec": 80,
+            "commit": {"limit": 25, "free": 5},
+            "procs": [
+              {"pid": 10, "name": "Code", "gb": 9.8},
+              {"pid": 11, "name": "claude", "gb": 3.1},
+              {"pid": 12, "name": "WINWORD", "gb": 1.5},
+              {"pid": 13, "name": "svchost", "gb": 0.2}
+            ]
+          },
+          {"atSec": 90, "commit": {"limit": 25, "free": 2.5}}
+        ]
+      },
+      "expect": [
+        {
+          "result": {"percent": 90, "freeGB": 2.5, "top": ["Code 9.8 GB", "claude 3.1 GB", "WINWORD 1.5 GB"]},
+          "said": ["memory low: 90% used, 2.5 GB left - most: Code 9.8 GB, claude 3.1 GB, WINWORD 1.5 GB"],
+          "news": {"percent": 90, "freeGB": 2.5, "top": ["Code 9.8 GB", "claude 3.1 GB", "WINWORD 1.5 GB"]},
+          "memSaid": true,
+          "walks": 1,
+          "error": null
+        },
+        {
+          "result": {"percent": 90, "freeGB": 2.5, "top": ["Code 9.8 GB", "claude 3.1 GB", "WINWORD 1.5 GB"]},
+          "said": [],
+          "news": null,
+          "memSaid": true,
+          "walks": 0,
+          "error": null
+        },
+        {
+          "result": {"percent": 90, "freeGB": 2.5, "top": ["Code 9.8 GB", "claude 3.1 GB", "WINWORD 1.5 GB"]},
+          "said": [],
+          "news": null,
+          "memSaid": true,
+          "walks": 0,
+          "error": null
+        },
+        {
+          "result": {"percent": 90, "freeGB": 2.5, "top": ["Fresh 5 GB", "Code 1 GB"]},
+          "said": [],
+          "news": null,
+          "memSaid": true,
+          "walks": 1,
+          "error": null
+        },
+        {
+          "result": null,
+          "said": ["memory: back to 80% used"],
+          "news": null,
+          "memSaid": false,
+          "walks": 0,
+          "error": null
+        },
+        {
+          "result": {"percent": 90, "freeGB": 2.5, "top": ["Fresh 5 GB", "Code 1 GB"]},
+          "said": ["memory low: 90% used, 2.5 GB left - most: Fresh 5 GB, Code 1 GB"],
+          "news": null,
+          "memSaid": true,
+          "walks": 0,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "memory: the tray told once in 15 minutes, again past it or with the clock gone back",
+      "input": {
+        "kind": "memory",
+        "looks": [
+          {
+            "atSec": 0,
+            "warn": 90,
+            "procs": [
+              {"pid": 10, "name": "Code", "gb": 9.8},
+              {"pid": 11, "name": "claude", "gb": 3.1},
+              {"pid": 12, "name": "WINWORD", "gb": 1.5},
+              {"pid": 13, "name": "svchost", "gb": 0.2}
+            ],
+            "commit": {"limit": 25, "free": 2.5}
+          },
+          {"atSec": 10, "commit": {"limit": 25, "free": 5}},
+          {"atSec": 20, "commit": {"limit": 25, "free": 2.5}},
+          {"atSec": 30, "commit": {"limit": 25, "free": 5}},
+          {"atSec": 900, "commit": {"limit": 25, "free": 2.5}},
+          {"atSec": 910, "commit": {"limit": 25, "free": 5}},
+          {"atSec": 800, "commit": {"limit": 25, "free": 2.5}}
+        ]
+      },
+      "expect": [
+        {
+          "result": {"percent": 90, "freeGB": 2.5, "top": ["Code 9.8 GB", "claude 3.1 GB", "WINWORD 1.5 GB"]},
+          "said": ["memory low: 90% used, 2.5 GB left - most: Code 9.8 GB, claude 3.1 GB, WINWORD 1.5 GB"],
+          "news": {"percent": 90, "freeGB": 2.5, "top": ["Code 9.8 GB", "claude 3.1 GB", "WINWORD 1.5 GB"]},
+          "memSaid": true,
+          "walks": 1,
+          "error": null
+        },
+        {
+          "result": null,
+          "said": ["memory: back to 80% used"],
+          "news": null,
+          "memSaid": false,
+          "walks": 0,
+          "error": null
+        },
+        {
+          "result": {"percent": 90, "freeGB": 2.5, "top": ["Code 9.8 GB", "claude 3.1 GB", "WINWORD 1.5 GB"]},
+          "said": ["memory low: 90% used, 2.5 GB left - most: Code 9.8 GB, claude 3.1 GB, WINWORD 1.5 GB"],
+          "news": null,
+          "memSaid": true,
+          "walks": 0,
+          "error": null
+        },
+        {
+          "result": null,
+          "said": ["memory: back to 80% used"],
+          "news": null,
+          "memSaid": false,
+          "walks": 0,
+          "error": null
+        },
+        {
+          "result": {"percent": 90, "freeGB": 2.5, "top": ["Code 9.8 GB", "claude 3.1 GB", "WINWORD 1.5 GB"]},
+          "said": ["memory low: 90% used, 2.5 GB left - most: Code 9.8 GB, claude 3.1 GB, WINWORD 1.5 GB"],
+          "news": {"percent": 90, "freeGB": 2.5, "top": ["Code 9.8 GB", "claude 3.1 GB", "WINWORD 1.5 GB"]},
+          "memSaid": true,
+          "walks": 1,
+          "error": null
+        },
+        {
+          "result": null,
+          "said": ["memory: back to 80% used"],
+          "news": null,
+          "memSaid": false,
+          "walks": 0,
+          "error": null
+        },
+        {
+          "result": {"percent": 90, "freeGB": 2.5, "top": ["Code 9.8 GB", "claude 3.1 GB", "WINWORD 1.5 GB"]},
+          "said": ["memory low: 90% used, 2.5 GB left - most: Code 9.8 GB, claude 3.1 GB, WINWORD 1.5 GB"],
+          "news": {"percent": 90, "freeGB": 2.5, "top": ["Code 9.8 GB", "claude 3.1 GB", "WINWORD 1.5 GB"]},
+          "memSaid": true,
+          "walks": 1,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "memory: a Peek pass says nothing, the next that acts does",
+      "input": {
+        "kind": "memory",
+        "looks": [
+          {
+            "atSec": 0,
+            "warn": 90,
+            "procs": [
+              {"pid": 10, "name": "Code", "gb": 9.8},
+              {"pid": 11, "name": "claude", "gb": 3.1},
+              {"pid": 12, "name": "WINWORD", "gb": 1.5},
+              {"pid": 13, "name": "svchost", "gb": 0.2}
+            ],
+            "commit": {"limit": 25, "free": 2.5},
+            "act": false
+          },
+          {"atSec": 10, "act": true},
+          {"atSec": 20, "commit": {"limit": 25, "free": 5}, "act": false},
+          {"atSec": 30, "act": true}
+        ]
+      },
+      "expect": [
+        {
+          "result": {"percent": 90, "freeGB": 2.5, "top": ["Code 9.8 GB", "claude 3.1 GB", "WINWORD 1.5 GB"]},
+          "said": [],
+          "news": null,
+          "memSaid": false,
+          "walks": 1,
+          "error": null
+        },
+        {
+          "result": {"percent": 90, "freeGB": 2.5, "top": ["Code 9.8 GB", "claude 3.1 GB", "WINWORD 1.5 GB"]},
+          "said": ["memory low: 90% used, 2.5 GB left - most: Code 9.8 GB, claude 3.1 GB, WINWORD 1.5 GB"],
+          "news": {"percent": 90, "freeGB": 2.5, "top": ["Code 9.8 GB", "claude 3.1 GB", "WINWORD 1.5 GB"]},
+          "memSaid": true,
+          "walks": 0,
+          "error": null
+        },
+        {"result": null, "said": [], "news": null, "memSaid": true, "walks": 0, "error": null},
+        {
+          "result": null,
+          "said": ["memory: back to 80% used"],
+          "news": null,
+          "memSaid": false,
+          "walks": 0,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "memory: memoryWarn 0, under 0, none or a fraction; a look skipped leaves the next gated",
+      "input": {
+        "kind": "memory",
+        "looks": [
+          {
+            "atSec": 0,
+            "warn": 90,
+            "procs": [
+              {"pid": 10, "name": "Code", "gb": 9.8},
+              {"pid": 11, "name": "claude", "gb": 3.1},
+              {"pid": 12, "name": "WINWORD", "gb": 1.5},
+              {"pid": 13, "name": "svchost", "gb": 0.2}
+            ],
+            "commit": {"limit": 25, "free": 2.5}
+          },
+          {"atSec": 5, "warn": 0},
+          {"atSec": 8, "warn": 90},
+          {"atSec": 10},
+          {"atSec": 20, "warn": -5},
+          {"atSec": 30, "warn": null},
+          {"atSec": 40, "warn": 94.5}
+        ]
+      },
+      "expect": [
+        {
+          "result": {"percent": 90, "freeGB": 2.5, "top": ["Code 9.8 GB", "claude 3.1 GB", "WINWORD 1.5 GB"]},
+          "said": ["memory low: 90% used, 2.5 GB left - most: Code 9.8 GB, claude 3.1 GB, WINWORD 1.5 GB"],
+          "news": {"percent": 90, "freeGB": 2.5, "top": ["Code 9.8 GB", "claude 3.1 GB", "WINWORD 1.5 GB"]},
+          "memSaid": true,
+          "walks": 1,
+          "error": null
+        },
+        {
+          "result": {"percent": 90, "freeGB": 2.5, "top": ["Code 9.8 GB", "claude 3.1 GB", "WINWORD 1.5 GB"]},
+          "said": [],
+          "news": null,
+          "memSaid": true,
+          "walks": 0,
+          "error": null
+        },
+        {
+          "result": {"percent": 90, "freeGB": 2.5, "top": ["Code 9.8 GB", "claude 3.1 GB", "WINWORD 1.5 GB"]},
+          "said": [],
+          "news": null,
+          "memSaid": true,
+          "walks": 0,
+          "error": null
+        },
+        {
+          "result": {"percent": 90, "freeGB": 2.5, "top": ["Code 9.8 GB", "claude 3.1 GB", "WINWORD 1.5 GB"]},
+          "said": [],
+          "news": null,
+          "memSaid": true,
+          "walks": 0,
+          "error": null
+        },
+        {"result": null, "said": [], "news": null, "memSaid": true, "walks": 0, "error": null},
+        {"result": null, "said": [], "news": null, "memSaid": true, "walks": 0, "error": null},
+        {
+          "result": null,
+          "said": ["memory: back to 90% used"],
+          "news": null,
+          "memSaid": false,
+          "walks": 0,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "memory: no commit figures, a limit of 0, free over the limit, free none",
+      "input": {
+        "kind": "memory",
+        "looks": [
+          {
+            "atSec": 0,
+            "warn": 90,
+            "procs": [
+              {"pid": 10, "name": "Code", "gb": 9.8},
+              {"pid": 11, "name": "claude", "gb": 3.1},
+              {"pid": 12, "name": "WINWORD", "gb": 1.5},
+              {"pid": 13, "name": "svchost", "gb": 0.2}
+            ],
+            "commit": {"limit": 25, "free": 2.5}
+          },
+          {"atSec": 10, "commit": null},
+          {"atSec": 20, "commit": {"limit": 25, "free": 2.5}},
+          {"atSec": 30, "commit": {"limit": 0, "free": 1}},
+          {"atSec": 40, "commit": {"limit": 25, "free": 27.5}},
+          {"atSec": 50, "commit": {"limit": 25, "free": null}}
+        ]
+      },
+      "expect": [
+        {
+          "result": {"percent": 90, "freeGB": 2.5, "top": ["Code 9.8 GB", "claude 3.1 GB", "WINWORD 1.5 GB"]},
+          "said": ["memory low: 90% used, 2.5 GB left - most: Code 9.8 GB, claude 3.1 GB, WINWORD 1.5 GB"],
+          "news": {"percent": 90, "freeGB": 2.5, "top": ["Code 9.8 GB", "claude 3.1 GB", "WINWORD 1.5 GB"]},
+          "memSaid": true,
+          "walks": 1,
+          "error": null
+        },
+        {"result": null, "said": [], "news": null, "memSaid": true, "walks": 0, "error": null},
+        {
+          "result": {"percent": 90, "freeGB": 2.5, "top": ["Code 9.8 GB", "claude 3.1 GB", "WINWORD 1.5 GB"]},
+          "said": [],
+          "news": null,
+          "memSaid": true,
+          "walks": 0,
+          "error": null
+        },
+        {"result": null, "said": [], "news": null, "memSaid": true, "walks": 0, "error": null},
+        {
+          "result": null,
+          "said": ["memory: back to -10% used"],
+          "news": null,
+          "memSaid": false,
+          "walks": 0,
+          "error": null
+        },
+        {
+          "result": {"percent": 100, "freeGB": 0, "top": ["Code 9.8 GB", "claude 3.1 GB", "WINWORD 1.5 GB"]},
+          "said": ["memory low: 100% used, 0 GB left - most: Code 9.8 GB, claude 3.1 GB, WINWORD 1.5 GB"],
+          "news": null,
+          "memSaid": true,
+          "walks": 0,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "memory: a walk that throws or gives nothing names no program",
+      "input": {
+        "kind": "memory",
+        "looks": [
+          {"atSec": 0, "warn": 90, "procs": "throw", "commit": {"limit": 25, "free": 2.5}},
+          {"atSec": 10, "commit": {"limit": 25, "free": 5}},
+          {
+            "atSec": 20,
+            "commit": {"limit": 25, "free": 2.5},
+            "procs": [
+              {"pid": 10, "name": "Code", "gb": 9.8},
+              {"pid": 11, "name": "claude", "gb": 3.1},
+              {"pid": 12, "name": "WINWORD", "gb": 1.5},
+              {"pid": 13, "name": "svchost", "gb": 0.2}
+            ]
+          },
+          {"atSec": 30, "commit": {"limit": 25, "free": 5}},
+          {"atSec": 70, "commit": {"limit": 25, "free": 2.5}, "procs": "none"}
+        ]
+      },
+      "expect": [
+        {
+          "result": {"percent": 90, "freeGB": 2.5, "top": []},
+          "said": ["memory low: 90% used, 2.5 GB left"],
+          "news": {"percent": 90, "freeGB": 2.5, "top": []},
+          "memSaid": true,
+          "walks": 1,
+          "error": null
+        },
+        {
+          "result": null,
+          "said": ["memory: back to 80% used"],
+          "news": null,
+          "memSaid": false,
+          "walks": 0,
+          "error": null
+        },
+        {
+          "result": {"percent": 90, "freeGB": 2.5, "top": []},
+          "said": ["memory low: 90% used, 2.5 GB left"],
+          "news": null,
+          "memSaid": true,
+          "walks": 0,
+          "error": null
+        },
+        {
+          "result": null,
+          "said": ["memory: back to 80% used"],
+          "news": null,
+          "memSaid": false,
+          "walks": 0,
+          "error": null
+        },
+        {
+          "result": {"percent": 90, "freeGB": 2.5, "top": []},
+          "said": ["memory low: 90% used, 2.5 GB left"],
+          "news": null,
+          "memSaid": true,
+          "walks": 1,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "memory: 100 times the used over the limit, in that order",
+      "input": {
+        "kind": "memory",
+        "looks": [
+          {
+            "atSec": 0,
+            "warn": 57,
+            "procs": [
+              {"pid": 10, "name": "Code", "gb": 9.8},
+              {"pid": 11, "name": "claude", "gb": 3.1},
+              {"pid": 12, "name": "WINWORD", "gb": 1.5},
+              {"pid": 13, "name": "svchost", "gb": 0.2}
+            ],
+            "commit": {"limit": 100, "free": 43}
+          }
+        ]
+      },
+      "expect": [
+        {
+          "result": {"percent": 57, "freeGB": 43, "top": ["Code 9.8 GB", "claude 3.1 GB", "WINWORD 1.5 GB"]},
+          "said": ["memory low: 57% used, 43 GB left - most: Code 9.8 GB, claude 3.1 GB, WINWORD 1.5 GB"],
+          "news": {"percent": 57, "freeGB": 43, "top": ["Code 9.8 GB", "claude 3.1 GB", "WINWORD 1.5 GB"]},
+          "memSaid": true,
+          "walks": 1,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "memory: GB to one place, half to even, a fourth program left out",
+      "input": {
+        "kind": "memory",
+        "looks": [
+          {
+            "atSec": 0,
+            "warn": 50,
+            "commit": {"limit": 32, "free": 0.25},
+            "procs": [
+              {"pid": 1, "name": "Fresh", "gb": 5},
+              {"pid": 2, "name": "D", "gb": 1.25},
+              {"pid": 3, "name": "C", "gb": 0.75},
+              {"pid": 4, "name": "B", "gb": 0.35}
+            ]
+          },
+          {"atSec": 10, "commit": {"limit": 32, "free": 0.35}},
+          {"atSec": 20, "commit": {"limit": 32, "free": 0.75}},
+          {"atSec": 30, "commit": {"limit": 32, "free": 1.25}},
+          {"atSec": 40, "commit": {"limit": 32, "free": 0.05}},
+          {
+            "atSec": 60,
+            "commit": {"limit": 32, "free": 1.35},
+            "procs": [
+              {"pid": 4, "name": "B", "gb": 0.35},
+              {"pid": 5, "name": "A", "gb": 0.25},
+              {"pid": 6, "name": "E", "gb": 0.05}
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "result": {"percent": 99, "freeGB": 0.2, "top": ["Fresh 5 GB", "D 1.2 GB", "C 0.8 GB"]},
+          "said": ["memory low: 99% used, 0.2 GB left - most: Fresh 5 GB, D 1.2 GB, C 0.8 GB"],
+          "news": {"percent": 99, "freeGB": 0.2, "top": ["Fresh 5 GB", "D 1.2 GB", "C 0.8 GB"]},
+          "memSaid": true,
+          "walks": 1,
+          "error": null
+        },
+        {
+          "result": {"percent": 98, "freeGB": 0.4, "top": ["Fresh 5 GB", "D 1.2 GB", "C 0.8 GB"]},
+          "said": [],
+          "news": null,
+          "memSaid": true,
+          "walks": 0,
+          "error": null
+        },
+        {
+          "result": {"percent": 97, "freeGB": 0.8, "top": ["Fresh 5 GB", "D 1.2 GB", "C 0.8 GB"]},
+          "said": [],
+          "news": null,
+          "memSaid": true,
+          "walks": 0,
+          "error": null
+        },
+        {
+          "result": {"percent": 96, "freeGB": 1.2, "top": ["Fresh 5 GB", "D 1.2 GB", "C 0.8 GB"]},
+          "said": [],
+          "news": null,
+          "memSaid": true,
+          "walks": 0,
+          "error": null
+        },
+        {
+          "result": {"percent": 99, "freeGB": 0, "top": ["Fresh 5 GB", "D 1.2 GB", "C 0.8 GB"]},
+          "said": [],
+          "news": null,
+          "memSaid": true,
+          "walks": 0,
+          "error": null
+        },
+        {
+          "result": {"percent": 95, "freeGB": 1.4, "top": ["B 0.4 GB", "A 0.2 GB", "E 0 GB"]},
+          "said": [],
+          "news": null,
+          "memSaid": true,
+          "walks": 1,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "memory: the same words under de-DE",
+      "input": {
+        "kind": "memory",
+        "culture": "de-DE",
+        "looks": [
+          {
+            "atSec": 0,
+            "warn": 50,
+            "commit": {"limit": 32, "free": 1.25},
+            "procs": [
+              {"pid": 1, "name": "Fresh", "gb": 5},
+              {"pid": 2, "name": "D", "gb": 1.25},
+              {"pid": 3, "name": "C", "gb": 0.75}
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "result": {"percent": 96, "freeGB": 1.2, "top": ["Fresh 5 GB", "D 1.2 GB", "C 0.8 GB"]},
+          "said": ["memory low: 96% used, 1.2 GB left - most: Fresh 5 GB, D 1.2 GB, C 0.8 GB"],
+          "news": {"percent": 96, "freeGB": 1.2, "top": ["Fresh 5 GB", "D 1.2 GB", "C 0.8 GB"]},
+          "memSaid": true,
+          "walks": 1,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "memory: a share past an Int32 throws and keeps what was",
+      "input": {
+        "kind": "memory",
+        "looks": [
+          {
+            "atSec": 0,
+            "warn": 90,
+            "procs": [
+              {"pid": 10, "name": "Code", "gb": 9.8},
+              {"pid": 11, "name": "claude", "gb": 3.1},
+              {"pid": 12, "name": "WINWORD", "gb": 1.5},
+              {"pid": 13, "name": "svchost", "gb": 0.2}
+            ],
+            "commit": {"limit": 25, "free": 2.5}
+          },
+          {"atSec": 10, "commit": {"limit": 1, "free": -100000000}},
+          {"atSec": 15, "commit": {"limit": 25, "free": 5}},
+          {"atSec": 20}
+        ]
+      },
+      "expect": [
+        {
+          "result": {"percent": 90, "freeGB": 2.5, "top": ["Code 9.8 GB", "claude 3.1 GB", "WINWORD 1.5 GB"]},
+          "said": ["memory low: 90% used, 2.5 GB left - most: Code 9.8 GB, claude 3.1 GB, WINWORD 1.5 GB"],
+          "news": {"percent": 90, "freeGB": 2.5, "top": ["Code 9.8 GB", "claude 3.1 GB", "WINWORD 1.5 GB"]},
+          "memSaid": true,
+          "walks": 1,
+          "error": null
+        },
+        {
+          "result": {"percent": 90, "freeGB": 2.5, "top": ["Code 9.8 GB", "claude 3.1 GB", "WINWORD 1.5 GB"]},
+          "said": [],
+          "news": null,
+          "memSaid": true,
+          "walks": 0,
+          "error": "Cannot convert value \"10000000100\" to type \"System.Int32\". Error: \"Value was either too large or too small for an Int32.\""
+        },
+        {
+          "result": {"percent": 90, "freeGB": 2.5, "top": ["Code 9.8 GB", "claude 3.1 GB", "WINWORD 1.5 GB"]},
+          "said": [],
+          "news": null,
+          "memSaid": true,
+          "walks": 0,
+          "error": null
+        },
+        {
+          "result": null,
+          "said": ["memory: back to 80% used"],
+          "news": null,
+          "memSaid": false,
+          "walks": 0,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "leaks: Word growing 0.4 GB a minute, held against the newest sample 10 to 15 minutes back",
+      "input": {
+        "kind": "leaks",
+        "looks": [
+          {
+            "atSec": 0,
+            "gb": 2,
+            "procs": [{"pid": 100, "name": "Code", "gb": 3}, {"pid": 33188, "name": "WINWORD", "gb": 2}]
+          },
+          {
+            "atSec": 300,
+            "procs": [{"pid": 100, "name": "Code", "gb": 3}, {"pid": 33188, "name": "WINWORD", "gb": 4}]
+          },
+          {
+            "atSec": 600,
+            "procs": [{"pid": 100, "name": "Code", "gb": 3}, {"pid": 33188, "name": "WINWORD", "gb": 6}]
+          },
+          {
+            "atSec": 660,
+            "procs": [{"pid": 100, "name": "Code", "gb": 3}, {"pid": 33188, "name": "WINWORD", "gb": 6.4}]
+          },
+          {
+            "atSec": 1200,
+            "procs": [{"pid": 100, "name": "Code", "gb": 3}, {"pid": 33188, "name": "WINWORD", "gb": 10}]
+          },
+          {
+            "atSec": 1560,
+            "procs": [{"pid": 100, "name": "Code", "gb": 3}, {"pid": 33188, "name": "WINWORD", "gb": 12.4}]
+          },
+          {
+            "atSec": 1800,
+            "procs": [{"pid": 100, "name": "Code", "gb": 3}, {"pid": 33188, "name": "WINWORD", "gb": 14}]
+          },
+          {
+            "atSec": 2400,
+            "procs": [{"pid": 100, "name": "Code", "gb": 3}, {"pid": 33188, "name": "WINWORD", "gb": 14}]
+          }
+        ]
+      },
+      "expect": [
+        {"leaks": [], "samples": [0], "news": [], "said": [], "walks": 1, "error": null},
+        {"leaks": [], "samples": [300000, 0], "news": [], "said": [], "walks": 1, "error": null},
+        {
+          "leaks": [{"name": "WINWORD", "grewGB": 4, "nowGB": 6, "pid": 33188, "minutes": 10}],
+          "samples": [600000, 300000, 0],
+          "news": ["WINWORD"],
+          "said": ["WINWORD grew 4 GB in 10 min, now 6 GB (pid 33188) - it may be leaking"],
+          "walks": 1,
+          "error": null
+        },
+        {
+          "leaks": [{"name": "WINWORD", "grewGB": 4.4, "nowGB": 6.4, "pid": 33188, "minutes": 11}],
+          "samples": [660000, 360000, 60000, 0],
+          "news": [],
+          "said": [],
+          "walks": 1,
+          "error": null
+        },
+        {
+          "leaks": [{"name": "WINWORD", "grewGB": 4, "nowGB": 10, "pid": 33188, "minutes": 10}],
+          "samples": [900000, 600000, 540000, 0],
+          "news": [],
+          "said": [],
+          "walks": 1,
+          "error": null
+        },
+        {
+          "leaks": [{"name": "WINWORD", "grewGB": 6, "nowGB": 12.4, "pid": 33188, "minutes": 15}],
+          "samples": [900000, 360000, 0],
+          "news": [],
+          "said": [],
+          "walks": 1,
+          "error": null
+        },
+        {
+          "leaks": [{"name": "WINWORD", "grewGB": 4, "nowGB": 14, "pid": 33188, "minutes": 10}],
+          "samples": [600000, 240000, 0],
+          "news": [],
+          "said": [],
+          "walks": 1,
+          "error": null
+        },
+        {
+          "leaks": [],
+          "samples": [840000, 600000, 0],
+          "news": [],
+          "said": [],
+          "walks": 1,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "leaks: grown leakGB exactly counts, a hair under does not",
+      "input": {
+        "kind": "leaks",
+        "looks": [
+          {
+            "atSec": 0,
+            "gb": 2,
+            "procs": [{"pid": 1, "name": "A", "gb": 1}, {"pid": 2, "name": "B", "gb": 1}]
+          },
+          {
+            "atSec": 600,
+            "procs": [{"pid": 1, "name": "A", "gb": 3}, {"pid": 2, "name": "B", "gb": 2.9999999}]
+          }
+        ]
+      },
+      "expect": [
+        {"leaks": [], "samples": [0], "news": [], "said": [], "walks": 1, "error": null},
+        {
+          "leaks": [{"name": "A", "grewGB": 2, "nowGB": 3, "pid": 1, "minutes": 10}],
+          "samples": [600000, 0],
+          "news": ["A"],
+          "said": ["A grew 2 GB in 10 min, now 3 GB (pid 1) - it may be leaking"],
+          "walks": 1,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "leaks: 9.99 minutes back is too near, 10.99 rounds to 11",
+      "input": {
+        "kind": "leaks",
+        "looks": [
+          {
+            "atSec": 0,
+            "gb": 2,
+            "procs": [{"pid": 100, "name": "Code", "gb": 3}, {"pid": 33188, "name": "WINWORD", "gb": 2}]
+          },
+          {
+            "atSec": 599.4,
+            "procs": [{"pid": 100, "name": "Code", "gb": 3}, {"pid": 33188, "name": "WINWORD", "gb": 5}]
+          },
+          {
+            "atSec": 659.4,
+            "procs": [{"pid": 100, "name": "Code", "gb": 3}, {"pid": 33188, "name": "WINWORD", "gb": 5.5}]
+          }
+        ]
+      },
+      "expect": [
+        {"leaks": [], "samples": [0], "news": [], "said": [], "walks": 1, "error": null},
+        {"leaks": [], "samples": [599400, 0], "news": [], "said": [], "walks": 1, "error": null},
+        {
+          "leaks": [{"name": "WINWORD", "grewGB": 3.5, "nowGB": 5.5, "pid": 33188, "minutes": 11}],
+          "samples": [659400, 60000, 0],
+          "news": ["WINWORD"],
+          "said": ["WINWORD grew 3.5 GB in 11 min, now 5.5 GB (pid 33188) - it may be leaking"],
+          "walks": 1,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "leaks: a sample 15 minutes back is kept",
+      "input": {
+        "kind": "leaks",
+        "looks": [
+          {
+            "atSec": 0,
+            "gb": 2,
+            "procs": [{"pid": 100, "name": "Code", "gb": 3}, {"pid": 33188, "name": "WINWORD", "gb": 2}]
+          },
+          {
+            "atSec": 900,
+            "procs": [{"pid": 100, "name": "Code", "gb": 3}, {"pid": 33188, "name": "WINWORD", "gb": 5}]
+          }
+        ]
+      },
+      "expect": [
+        {"leaks": [], "samples": [0], "news": [], "said": [], "walks": 1, "error": null},
+        {
+          "leaks": [{"name": "WINWORD", "grewGB": 3, "nowGB": 5, "pid": 33188, "minutes": 15}],
+          "samples": [900000, 0],
+          "news": ["WINWORD"],
+          "said": ["WINWORD grew 3 GB in 15 min, now 5 GB (pid 33188) - it may be leaking"],
+          "walks": 1,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "leaks: a sample 15.01 minutes back is gone",
+      "input": {
+        "kind": "leaks",
+        "looks": [
+          {
+            "atSec": 0,
+            "gb": 2,
+            "procs": [{"pid": 100, "name": "Code", "gb": 3}, {"pid": 33188, "name": "WINWORD", "gb": 2}]
+          },
+          {
+            "atSec": 900.6,
+            "procs": [{"pid": 100, "name": "Code", "gb": 3}, {"pid": 33188, "name": "WINWORD", "gb": 5}]
+          }
+        ]
+      },
+      "expect": [
+        {"leaks": [], "samples": [0], "news": [], "said": [], "walks": 1, "error": null},
+        {"leaks": [], "samples": [0], "news": [], "said": [], "walks": 1, "error": null}
+      ]
+    },
+    {
+      "name": "leaks: the newest of the samples 10 minutes back",
+      "input": {
+        "kind": "leaks",
+        "looks": [
+          {
+            "atSec": 0,
+            "gb": 2,
+            "procs": [{"pid": 100, "name": "Code", "gb": 3}, {"pid": 33188, "name": "WINWORD", "gb": 2}]
+          },
+          {
+            "atSec": 120,
+            "procs": [{"pid": 100, "name": "Code", "gb": 3}, {"pid": 33188, "name": "WINWORD", "gb": 3}]
+          },
+          {
+            "atSec": 720,
+            "procs": [{"pid": 100, "name": "Code", "gb": 3}, {"pid": 33188, "name": "WINWORD", "gb": 5.5}]
+          }
+        ]
+      },
+      "expect": [
+        {"leaks": [], "samples": [0], "news": [], "said": [], "walks": 1, "error": null},
+        {"leaks": [], "samples": [120000, 0], "news": [], "said": [], "walks": 1, "error": null},
+        {
+          "leaks": [{"name": "WINWORD", "grewGB": 2.5, "nowGB": 5.5, "pid": 33188, "minutes": 10}],
+          "samples": [720000, 600000, 0],
+          "news": ["WINWORD"],
+          "said": ["WINWORD grew 2.5 GB in 10 min, now 5.5 GB (pid 33188) - it may be leaking"],
+          "walks": 1,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "leaks: once a minute, on the listing memory took first",
+      "input": {
+        "kind": "leaks",
+        "looks": [
+          {
+            "atSec": 0,
+            "gb": 2,
+            "procs": [{"pid": 100, "name": "Code", "gb": 3}, {"pid": 33188, "name": "WINWORD", "gb": 2}]
+          },
+          {
+            "atSec": 590,
+            "do": "sums",
+            "procs": [{"pid": 100, "name": "Code", "gb": 3}, {"pid": 33188, "name": "WINWORD", "gb": 4.5}]
+          },
+          {
+            "atSec": 600,
+            "procs": [{"pid": 100, "name": "Code", "gb": 3}, {"pid": 33188, "name": "WINWORD", "gb": 9}]
+          },
+          {"atSec": 630},
+          {
+            "atSec": 660,
+            "procs": [{"pid": 100, "name": "Code", "gb": 3}, {"pid": 33188, "name": "WINWORD", "gb": 5}]
+          }
+        ]
+      },
+      "expect": [
+        {"leaks": [], "samples": [0], "news": [], "said": [], "walks": 1, "error": null},
+        {"walks": 1, "error": null},
+        {"leaks": [], "samples": [600000, 10000], "news": [], "said": [], "walks": 0, "error": null},
+        {"leaks": [], "samples": [630000, 40000], "news": [], "said": [], "walks": 0, "error": null},
+        {
+          "leaks": [{"name": "WINWORD", "grewGB": 3, "nowGB": 5, "pid": 33188, "minutes": 11}],
+          "samples": [660000, 70000, 0],
+          "news": ["WINWORD"],
+          "said": ["WINWORD grew 3 GB in 11 min, now 5 GB (pid 33188) - it may be leaking"],
+          "walks": 1,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "leaks: the clock gone back drops the samples ahead of it and what was told",
+      "input": {
+        "kind": "leaks",
+        "looks": [
+          {
+            "atSec": 0,
+            "gb": 2,
+            "procs": [{"pid": 100, "name": "Code", "gb": 3}, {"pid": 33188, "name": "WINWORD", "gb": 2}]
+          },
+          {
+            "atSec": 600,
+            "procs": [{"pid": 100, "name": "Code", "gb": 3}, {"pid": 33188, "name": "WINWORD", "gb": 5}]
+          },
+          {"atSec": 300},
+          {
+            "atSec": 960,
+            "procs": [{"pid": 100, "name": "Code", "gb": 3}, {"pid": 33188, "name": "WINWORD", "gb": 8}]
+          }
+        ]
+      },
+      "expect": [
+        {"leaks": [], "samples": [0], "news": [], "said": [], "walks": 1, "error": null},
+        {
+          "leaks": [{"name": "WINWORD", "grewGB": 3, "nowGB": 5, "pid": 33188, "minutes": 10}],
+          "samples": [600000, 0],
+          "news": ["WINWORD"],
+          "said": ["WINWORD grew 3 GB in 10 min, now 5 GB (pid 33188) - it may be leaking"],
+          "walks": 1,
+          "error": null
+        },
+        {"leaks": [], "samples": [300000, 0], "news": [], "said": [], "walks": 1, "error": null},
+        {
+          "leaks": [{"name": "WINWORD", "grewGB": 3, "nowGB": 8, "pid": 33188, "minutes": 11}],
+          "samples": [660000, 0],
+          "news": ["WINWORD"],
+          "said": ["WINWORD grew 3 GB in 11 min, now 8 GB (pid 33188) - it may be leaking"],
+          "walks": 1,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "leaks: no listing empties the samples",
+      "input": {
+        "kind": "leaks",
+        "looks": [
+          {
+            "atSec": 0,
+            "gb": 2,
+            "procs": [{"pid": 100, "name": "Code", "gb": 3}, {"pid": 33188, "name": "WINWORD", "gb": 2}]
+          },
+          {"atSec": 600, "procs": "none"},
+          {
+            "atSec": 660,
+            "procs": [{"pid": 100, "name": "Code", "gb": 3}, {"pid": 33188, "name": "WINWORD", "gb": 6}]
+          }
+        ]
+      },
+      "expect": [
+        {"leaks": [], "samples": [0], "news": [], "said": [], "walks": 1, "error": null},
+        {"leaks": [], "samples": [], "news": [], "said": [], "walks": 1, "error": null},
+        {"leaks": [], "samples": [0], "news": [], "said": [], "walks": 1, "error": null}
+      ]
+    },
+    {
+      "name": "leaks: a walk that throws, and the minute after it gives the list as it was",
+      "input": {
+        "kind": "leaks",
+        "looks": [
+          {
+            "atSec": 0,
+            "gb": 2,
+            "procs": [{"pid": 100, "name": "Code", "gb": 3}, {"pid": 33188, "name": "WINWORD", "gb": 2}]
+          },
+          {
+            "atSec": 600,
+            "procs": [{"pid": 100, "name": "Code", "gb": 3}, {"pid": 33188, "name": "WINWORD", "gb": 5}]
+          },
+          {"atSec": 660, "procs": "throw"},
+          {
+            "atSec": 690,
+            "procs": [{"pid": 100, "name": "Code", "gb": 3}, {"pid": 33188, "name": "WINWORD", "gb": 6}]
+          },
+          {"atSec": 720}
+        ]
+      },
+      "expect": [
+        {"leaks": [], "samples": [0], "news": [], "said": [], "walks": 1, "error": null},
+        {
+          "leaks": [{"name": "WINWORD", "grewGB": 3, "nowGB": 5, "pid": 33188, "minutes": 10}],
+          "samples": [600000, 0],
+          "news": ["WINWORD"],
+          "said": ["WINWORD grew 3 GB in 10 min, now 5 GB (pid 33188) - it may be leaking"],
+          "walks": 1,
+          "error": null
+        },
+        {
+          "leaks": [{"name": "WINWORD", "grewGB": 3, "nowGB": 5, "pid": 33188, "minutes": 10}],
+          "samples": [660000, 60000],
+          "news": [],
+          "said": [],
+          "walks": 1,
+          "error": "the walk broke"
+        },
+        {
+          "leaks": [{"name": "WINWORD", "grewGB": 3, "nowGB": 5, "pid": 33188, "minutes": 10}],
+          "samples": [690000, 90000],
+          "news": [],
+          "said": [],
+          "walks": 0,
+          "error": null
+        },
+        {
+          "leaks": [{"name": "WINWORD", "grewGB": 4, "nowGB": 6, "pid": 33188, "minutes": 12}],
+          "samples": [720000, 120000, 0],
+          "news": [],
+          "said": [],
+          "walks": 1,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "leaks: a new pid has not grown, nor a pid another program took",
+      "input": {
+        "kind": "leaks",
+        "looks": [
+          {"atSec": 0, "gb": 2, "procs": [{"pid": 5, "name": "WINWORD", "gb": 2}]},
+          {
+            "atSec": 600,
+            "procs": [{"pid": 6, "name": "WINWORD", "gb": 8}, {"pid": 5, "name": "EXCEL", "gb": 8}]
+          }
+        ]
+      },
+      "expect": [
+        {"leaks": [], "samples": [0], "news": [], "said": [], "walks": 1, "error": null},
+        {"leaks": [], "samples": [600000, 0], "news": [], "said": [], "walks": 1, "error": null}
+      ]
+    },
+    {
+      "name": "leaks: names case-blind, the listing's spelling, told once whatever the case",
+      "input": {
+        "kind": "leaks",
+        "looks": [
+          {"atSec": 0, "gb": 2, "procs": [{"pid": 5, "name": "WINWORD", "gb": 2}]},
+          {"atSec": 600, "procs": [{"pid": 5, "name": "winword", "gb": 5}]},
+          {"atSec": 660, "procs": [{"pid": 5, "name": "WinWord", "gb": 6}]}
+        ]
+      },
+      "expect": [
+        {"leaks": [], "samples": [0], "news": [], "said": [], "walks": 1, "error": null},
+        {
+          "leaks": [{"name": "winword", "grewGB": 3, "nowGB": 5, "pid": 5, "minutes": 10}],
+          "samples": [600000, 0],
+          "news": ["winword"],
+          "said": ["winword grew 3 GB in 10 min, now 5 GB (pid 5) - it may be leaking"],
+          "walks": 1,
+          "error": null
+        },
+        {
+          "leaks": [{"name": "WinWord", "grewGB": 4, "nowGB": 6, "pid": 5, "minutes": 11}],
+          "samples": [660000, 60000, 0],
+          "news": [],
+          "said": [],
+          "walks": 1,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "leaks: the process of a program that grew the most",
+      "input": {
+        "kind": "leaks",
+        "looks": [
+          {
+            "atSec": 0,
+            "gb": 2,
+            "procs": [{"pid": 10, "name": "Code", "gb": 1}, {"pid": 11, "name": "Code", "gb": 1}]
+          },
+          {
+            "atSec": 600,
+            "procs": [{"pid": 10, "name": "Code", "gb": 3.5}, {"pid": 11, "name": "Code", "gb": 4}]
+          }
+        ]
+      },
+      "expect": [
+        {"leaks": [], "samples": [0], "news": [], "said": [], "walks": 1, "error": null},
+        {
+          "leaks": [{"name": "Code", "grewGB": 3, "nowGB": 4, "pid": 11, "minutes": 10}],
+          "samples": [600000, 0],
+          "news": ["Code"],
+          "said": ["Code grew 3 GB in 10 min, now 4 GB (pid 11) - it may be leaking"],
+          "walks": 1,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "leaks: minutes half to even, 10.5 to 10 and 11.5 to 12",
+      "input": {
+        "kind": "leaks",
+        "looks": [
+          {
+            "atSec": 0,
+            "gb": 2,
+            "procs": [{"pid": 100, "name": "Code", "gb": 3}, {"pid": 33188, "name": "WINWORD", "gb": 2}]
+          },
+          {
+            "atSec": 630,
+            "procs": [{"pid": 100, "name": "Code", "gb": 3}, {"pid": 33188, "name": "WINWORD", "gb": 5}]
+          },
+          {
+            "atSec": 690,
+            "procs": [{"pid": 100, "name": "Code", "gb": 3}, {"pid": 33188, "name": "WINWORD", "gb": 5.5}]
+          }
+        ]
+      },
+      "expect": [
+        {"leaks": [], "samples": [0], "news": [], "said": [], "walks": 1, "error": null},
+        {
+          "leaks": [{"name": "WINWORD", "grewGB": 3, "nowGB": 5, "pid": 33188, "minutes": 10}],
+          "samples": [630000, 0],
+          "news": ["WINWORD"],
+          "said": ["WINWORD grew 3 GB in 10 min, now 5 GB (pid 33188) - it may be leaking"],
+          "walks": 1,
+          "error": null
+        },
+        {
+          "leaks": [{"name": "WINWORD", "grewGB": 3.5, "nowGB": 5.5, "pid": 33188, "minutes": 12}],
+          "samples": [690000, 60000, 0],
+          "news": [],
+          "said": [],
+          "walks": 1,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "leaks: told 29:59.9 ago is still told, 30:00 is not",
+      "input": {
+        "kind": "leaks",
+        "looks": [
+          {
+            "atSec": 0,
+            "gb": 2,
+            "procs": [{"pid": 100, "name": "Code", "gb": 3}, {"pid": 33188, "name": "WINWORD", "gb": 2}]
+          },
+          {
+            "atSec": 600,
+            "procs": [{"pid": 100, "name": "Code", "gb": 3}, {"pid": 33188, "name": "WINWORD", "gb": 5}],
+            "told": [{"name": "winword", "agoSec": 1799.9}]
+          },
+          {"atSec": 600.1}
+        ]
+      },
+      "expect": [
+        {"leaks": [], "samples": [0], "news": [], "said": [], "walks": 1, "error": null},
+        {
+          "leaks": [{"name": "WINWORD", "grewGB": 3, "nowGB": 5, "pid": 33188, "minutes": 10}],
+          "samples": [600000, 0],
+          "news": [],
+          "said": [],
+          "walks": 1,
+          "error": null
+        },
+        {
+          "leaks": [{"name": "WINWORD", "grewGB": 3, "nowGB": 5, "pid": 33188, "minutes": 10}],
+          "samples": [600100, 100],
+          "news": ["WINWORD"],
+          "said": ["WINWORD grew 3 GB in 10 min, now 5 GB (pid 33188) - it may be leaking"],
+          "walks": 0,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "leaks: told at a time ahead is let go",
+      "input": {
+        "kind": "leaks",
+        "looks": [
+          {
+            "atSec": 0,
+            "gb": 2,
+            "procs": [{"pid": 100, "name": "Code", "gb": 3}, {"pid": 33188, "name": "WINWORD", "gb": 2}]
+          },
+          {
+            "atSec": 600,
+            "procs": [{"pid": 100, "name": "Code", "gb": 3}, {"pid": 33188, "name": "WINWORD", "gb": 5}],
+            "told": [{"name": "WINWORD", "agoSec": -60}]
+          }
+        ]
+      },
+      "expect": [
+        {"leaks": [], "samples": [0], "news": [], "said": [], "walks": 1, "error": null},
+        {
+          "leaks": [{"name": "WINWORD", "grewGB": 3, "nowGB": 5, "pid": 33188, "minutes": 10}],
+          "samples": [600000, 0],
+          "news": ["WINWORD"],
+          "said": ["WINWORD grew 3 GB in 10 min, now 5 GB (pid 33188) - it may be leaking"],
+          "walks": 1,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "leaks: a Peek pass says nothing, the next that acts does",
+      "input": {
+        "kind": "leaks",
+        "looks": [
+          {
+            "atSec": 0,
+            "gb": 2,
+            "procs": [{"pid": 100, "name": "Code", "gb": 3}, {"pid": 33188, "name": "WINWORD", "gb": 2}],
+            "act": false
+          },
+          {
+            "atSec": 600,
+            "procs": [{"pid": 100, "name": "Code", "gb": 3}, {"pid": 33188, "name": "WINWORD", "gb": 5}],
+            "act": false
+          },
+          {"atSec": 610, "act": true}
+        ]
+      },
+      "expect": [
+        {"leaks": [], "samples": [0], "news": [], "said": [], "walks": 1, "error": null},
+        {
+          "leaks": [{"name": "WINWORD", "grewGB": 3, "nowGB": 5, "pid": 33188, "minutes": 10}],
+          "samples": [600000, 0],
+          "news": [],
+          "said": [],
+          "walks": 1,
+          "error": null
+        },
+        {
+          "leaks": [{"name": "WINWORD", "grewGB": 3, "nowGB": 5, "pid": 33188, "minutes": 10}],
+          "samples": [610000, 10000],
+          "news": ["WINWORD"],
+          "said": ["WINWORD grew 3 GB in 10 min, now 5 GB (pid 33188) - it may be leaking"],
+          "walks": 0,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "leaks: leakGB a fraction, then 0, none and under 0 drop it all",
+      "input": {
+        "kind": "leaks",
+        "looks": [
+          {"atSec": 0, "gb": 0.5, "procs": [{"pid": 1, "name": "A", "gb": 1}]},
+          {"atSec": 600, "procs": [{"pid": 1, "name": "A", "gb": 1.6}]},
+          {"atSec": 610, "gb": 0},
+          {"atSec": 620, "gb": null},
+          {"atSec": 630, "gb": -1},
+          {"atSec": 700, "gb": 0.5, "procs": [{"pid": 1, "name": "A", "gb": 2}]}
+        ]
+      },
+      "expect": [
+        {"leaks": [], "samples": [0], "news": [], "said": [], "walks": 1, "error": null},
+        {
+          "leaks": [{"name": "A", "grewGB": 0.6, "nowGB": 1.6, "pid": 1, "minutes": 10}],
+          "samples": [600000, 0],
+          "news": ["A"],
+          "said": ["A grew 0.6 GB in 10 min, now 1.6 GB (pid 1) - it may be leaking"],
+          "walks": 1,
+          "error": null
+        },
+        {"leaks": [], "samples": [], "news": [], "said": [], "walks": 0, "error": null},
+        {"leaks": [], "samples": [], "news": [], "said": [], "walks": 0, "error": null},
+        {"leaks": [], "samples": [], "news": [], "said": [], "walks": 0, "error": null},
+        {"leaks": [], "samples": [0], "news": [], "said": [], "walks": 1, "error": null}
+      ]
+    },
+    {
+      "name": "leaks: two programs, the most grown first",
+      "input": {
+        "kind": "leaks",
+        "looks": [
+          {
+            "atSec": 0,
+            "gb": 2,
+            "procs": [{"pid": 1, "name": "A", "gb": 1}, {"pid": 2, "name": "B", "gb": 1}]
+          },
+          {
+            "atSec": 600,
+            "procs": [{"pid": 1, "name": "A", "gb": 4}, {"pid": 2, "name": "B", "gb": 6}]
+          }
+        ]
+      },
+      "expect": [
+        {"leaks": [], "samples": [0], "news": [], "said": [], "walks": 1, "error": null},
+        {
+          "leaks": [
+            {"name": "B", "grewGB": 5, "nowGB": 6, "pid": 2, "minutes": 10},
+            {"name": "A", "grewGB": 3, "nowGB": 4, "pid": 1, "minutes": 10}
+          ],
+          "samples": [600000, 0],
+          "news": ["B", "A"],
+          "said": [
+            "B grew 5 GB in 10 min, now 6 GB (pid 2) - it may be leaking",
+            "A grew 3 GB in 10 min, now 4 GB (pid 1) - it may be leaking"
+          ],
+          "walks": 1,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "leaks: two grown alike, in no set order",
+      "input": {
+        "kind": "leaks",
+        "unordered": true,
+        "looks": [
+          {
+            "atSec": 0,
+            "gb": 2,
+            "procs": [{"pid": 1, "name": "A", "gb": 1}, {"pid": 2, "name": "B", "gb": 1}]
+          },
+          {
+            "atSec": 600,
+            "procs": [{"pid": 1, "name": "A", "gb": 4}, {"pid": 2, "name": "B", "gb": 4}]
+          }
+        ]
+      },
+      "expect": [
+        {"leaks": [], "samples": [0], "news": [], "said": [], "walks": 1, "error": null},
+        {
+          "leaks": [
+            {"name": "A", "grewGB": 3, "nowGB": 4, "pid": 1, "minutes": 10},
+            {"name": "B", "grewGB": 3, "nowGB": 4, "pid": 2, "minutes": 10}
+          ],
+          "samples": [600000, 0],
+          "news": ["A", "B"],
+          "said": [
+            "A grew 3 GB in 10 min, now 4 GB (pid 1) - it may be leaking",
+            "B grew 3 GB in 10 min, now 4 GB (pid 2) - it may be leaking"
+          ],
+          "walks": 1,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "leaks: DST starting, the wall clock an hour on",
+      "input": {
+        "kind": "leaks",
+        "zone": {
+          "id": "Pacific Standard Time",
+          "change": "2026-03-08T10:00:00Z",
+          "before": -480,
+          "after": -420
+        },
+        "base": "2026-03-08T09:55:00Z",
+        "looks": [
+          {
+            "atSec": 0,
+            "gb": 2,
+            "procs": [{"pid": 100, "name": "Code", "gb": 3}, {"pid": 33188, "name": "WINWORD", "gb": 2}]
+          },
+          {
+            "atSec": 600,
+            "procs": [{"pid": 100, "name": "Code", "gb": 3}, {"pid": 33188, "name": "WINWORD", "gb": 6}]
+          },
+          {
+            "atSec": 1200,
+            "procs": [{"pid": 100, "name": "Code", "gb": 3}, {"pid": 33188, "name": "WINWORD", "gb": 9}]
+          }
+        ]
+      },
+      "expect": [
+        {"leaks": [], "samples": [0], "news": [], "said": [], "walks": 1, "error": null},
+        {"leaks": [], "samples": [0], "news": [], "said": [], "walks": 1, "error": null},
+        {
+          "leaks": [{"name": "WINWORD", "grewGB": 3, "nowGB": 9, "pid": 33188, "minutes": 10}],
+          "samples": [600000, 0],
+          "news": ["WINWORD"],
+          "said": ["WINWORD grew 3 GB in 10 min, now 9 GB (pid 33188) - it may be leaking"],
+          "walks": 1,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "leaks: DST ending, the wall clock an hour back",
+      "input": {
+        "kind": "leaks",
+        "zone": {
+          "id": "Pacific Standard Time",
+          "change": "2026-11-01T09:00:00Z",
+          "before": -420,
+          "after": -480
+        },
+        "base": "2026-11-01T08:55:00Z",
+        "looks": [
+          {
+            "atSec": 0,
+            "gb": 2,
+            "procs": [{"pid": 100, "name": "Code", "gb": 3}, {"pid": 33188, "name": "WINWORD", "gb": 2}]
+          },
+          {
+            "atSec": 600,
+            "procs": [{"pid": 100, "name": "Code", "gb": 3}, {"pid": 33188, "name": "WINWORD", "gb": 6}]
+          },
+          {
+            "atSec": 1200,
+            "procs": [{"pid": 100, "name": "Code", "gb": 3}, {"pid": 33188, "name": "WINWORD", "gb": 9}]
+          }
+        ]
+      },
+      "expect": [
+        {"leaks": [], "samples": [0], "news": [], "said": [], "walks": 1, "error": null},
+        {"leaks": [], "samples": [0], "news": [], "said": [], "walks": 1, "error": null},
+        {
+          "leaks": [{"name": "WINWORD", "grewGB": 3, "nowGB": 9, "pid": 33188, "minutes": 10}],
+          "samples": [600000, 0],
+          "news": ["WINWORD"],
+          "said": ["WINWORD grew 3 GB in 10 min, now 9 GB (pid 33188) - it may be leaking"],
+          "walks": 1,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "restart: nothing settles in the first 30 minutes",
+      "input": {
+        "kind": "restart",
+        "calls": [{"min": 1, "mb": 400, "limit": 300}, {"min": 29.99, "mb": 250, "limit": 300}]
+      },
+      "expect": [{"settled": null, "restart": null}, {"settled": null, "restart": null}]
+    },
+    {
+      "name": "restart: settled from 30 minutes on, the lowest",
+      "input": {
+        "kind": "restart",
+        "calls": [
+          {"min": 30, "mb": 290, "limit": 300},
+          {"min": 40, "mb": 300, "limit": 300},
+          {"min": 50, "mb": 280, "limit": 300}
+        ]
+      },
+      "expect": [
+        {"settled": 290, "restart": null},
+        {"settled": 290, "restart": null},
+        {"settled": 280, "restart": null}
+      ]
+    },
+    {
+      "name": "restart: due an hour in, over restartMB and 50 over settled",
+      "input": {
+        "kind": "restart",
+        "calls": [
+          {"min": 30, "mb": 280, "limit": 300},
+          {"min": 59.99, "mb": 340, "limit": 300},
+          {"min": 60, "mb": 330.5, "limit": 300},
+          {"min": 70, "mb": 400, "limit": 300}
+        ]
+      },
+      "expect": [
+        {"settled": 280, "restart": null},
+        {"settled": 280, "restart": null},
+        {
+          "settled": 280,
+          "restart": "private 330.5 MB after the heap compacted, over overlay.restartMB 300 and 50.5 over where this run settled - restarting to give it back"
+        },
+        {
+          "settled": 280,
+          "restart": "private 330.5 MB after the heap compacted, over overlay.restartMB 300 and 50.5 over where this run settled - restarting to give it back"
+        }
+      ]
+    },
+    {
+      "name": "restart: 49.5 over settled is not due, 50 is",
+      "input": {
+        "kind": "restart",
+        "calls": [
+          {"min": 30, "mb": 280, "limit": 300},
+          {"min": 61, "mb": 329.5, "limit": 300},
+          {"min": 62, "mb": 330, "limit": 300}
+        ]
+      },
+      "expect": [
+        {"settled": 280, "restart": null},
+        {"settled": 280, "restart": null},
+        {
+          "settled": 280,
+          "restart": "private 330 MB after the heap compacted, over overlay.restartMB 300 and 50 over where this run settled - restarting to give it back"
+        }
+      ]
+    },
+    {
+      "name": "restart: under restartMB is not due, however far over settled",
+      "input": {
+        "kind": "restart",
+        "calls": [
+          {"min": 30, "mb": 100, "limit": 300},
+          {"min": 90, "mb": 299.5, "limit": 300},
+          {"min": 91, "mb": 300, "limit": 300}
+        ]
+      },
+      "expect": [
+        {"settled": 100, "restart": null},
+        {"settled": 100, "restart": null},
+        {
+          "settled": 100,
+          "restart": "private 300 MB after the heap compacted, over overlay.restartMB 300 and 200 over where this run settled - restarting to give it back"
+        }
+      ]
+    },
+    {
+      "name": "restart: restartMB 0, under 0 or none is never; a fraction rounds half to even",
+      "input": {
+        "kind": "restart",
+        "calls": [
+          {"min": 30, "mb": 200, "limit": 0},
+          {"min": 61, "mb": 900, "limit": 0},
+          {"min": 62, "mb": 900, "limit": -1},
+          {"min": 63, "mb": 900, "limit": null},
+          {"min": 64, "mb": 300, "limit": 300.5},
+          {"min": 65, "mb": 301.5, "limit": 301.5}
+        ]
+      },
+      "expect": [
+        {"settled": 200, "restart": null},
+        {"settled": 200, "restart": null},
+        {"settled": 200, "restart": null},
+        {"settled": 200, "restart": null},
+        {
+          "settled": 200,
+          "restart": "private 300 MB after the heap compacted, over overlay.restartMB 300 and 100 over where this run settled - restarting to give it back"
+        },
+        {
+          "settled": 200,
+          "restart": "private 300 MB after the heap compacted, over overlay.restartMB 300 and 100 over where this run settled - restarting to give it back"
+        }
+      ]
+    },
+    {
+      "name": "restart: no figure is nothing, not even settling",
+      "input": {
+        "kind": "restart",
+        "calls": [
+          {"min": 30, "mb": null, "limit": 300},
+          {"min": 61, "mb": 400, "limit": 300},
+          {"min": 62, "mb": null, "limit": 300}
+        ]
+      },
+      "expect": [
+        {"settled": null, "restart": null},
+        {"settled": 400, "restart": null},
+        {"settled": 400, "restart": null}
+      ]
+    },
+    {
+      "name": "restart: a start that is no time is nothing",
+      "input": {
+        "kind": "restart",
+        "started": "not a time",
+        "calls": [{"min": 30, "mb": 280, "limit": 300}, {"min": 90, "mb": 900, "limit": 300}]
+      },
+      "expect": [{"settled": null, "restart": null}, {"settled": null, "restart": null}]
+    },
+    {
+      "name": "restart: once due, the first reason stands",
+      "input": {
+        "kind": "restart",
+        "already": "an earlier reason",
+        "calls": [{"min": 30, "mb": 280, "limit": 300}, {"min": 90, "mb": 900, "limit": 300}]
+      },
+      "expect": [
+        {"settled": null, "restart": "an earlier reason"},
+        {"settled": null, "restart": "an earlier reason"}
+      ]
+    },
+    {
+      "name": "restart: due once, the reason kept as the figure moves on",
+      "input": {
+        "kind": "restart",
+        "calls": [
+          {"min": 31, "mb": 250.25, "limit": 300},
+          {"min": 75, "mb": 512, "limit": 300},
+          {"min": 76, "mb": 600, "limit": 300}
+        ]
+      },
+      "expect": [
+        {"settled": 250.25, "restart": null},
+        {
+          "settled": 250.25,
+          "restart": "private 512 MB after the heap compacted, over overlay.restartMB 300 and 261.75 over where this run settled - restarting to give it back"
+        },
+        {
+          "settled": 250.25,
+          "restart": "private 512 MB after the heap compacted, over overlay.restartMB 300 and 261.75 over where this run settled - restarting to give it back"
+        }
+      ]
+    },
+    {
+      "name": "reduce: each program summed over its processes",
+      "input": {
+        "kind": "reduce",
+        "procs": [
+          {"pid": 10, "name": "Code", "gb": 1.5},
+          {"pid": 20, "name": "claude", "gb": 0.5},
+          {"pid": 11, "name": "Code", "gb": 2.25}
+        ]
+      },
+      "expect": [
+        {
+          "name": "Code",
+          "bytes": 4026531840,
+          "procs": [{"pid": 10, "bytes": 1610612736}, {"pid": 11, "bytes": 2415919104}]
+        },
+        {"name": "claude", "bytes": 536870912, "procs": [{"pid": 20, "bytes": 536870912}]}
+      ]
+    },
+    {
+      "name": "reduce: names case-blind, the first spelling kept",
+      "input": {
+        "kind": "reduce",
+        "procs": [{"pid": 5, "name": "WINWORD", "gb": 1}, {"pid": 6, "name": "winword", "gb": 2}]
+      },
+      "expect": [
+        {
+          "name": "WINWORD",
+          "bytes": 3221225472,
+          "procs": [{"pid": 5, "bytes": 1073741824}, {"pid": 6, "bytes": 2147483648}]
+        }
+      ]
+    },
+    {
+      "name": "reduce: a pid seen twice adds both and keeps the last",
+      "input": {
+        "kind": "reduce",
+        "procs": [{"pid": 10, "name": "Code", "gb": 1}, {"pid": 10, "name": "Code", "gb": 2}]
+      },
+      "expect": [{"name": "Code", "bytes": 3221225472, "procs": [{"pid": 10, "bytes": 2147483648}]}]
+    },
+    {"name": "reduce: no process at all", "input": {"kind": "reduce", "procs": []}, "expect": []}
+  ]
+}

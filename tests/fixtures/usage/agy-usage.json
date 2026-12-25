@@ -1,0 +1,1 @@
+{"command":{"name":"usage","data":{"groups":[{"name":"Gemini models","description":"Weekly quota for the Gemini models","buckets":[{"id":"gemini-weekly","name":"Gemini weekly","window":"weekly","remaining_fraction":0.9072815775871277,"reset_time":"2026-12-24T08:12:24Z"}]}]}},"response":"Gemini weekly: 9% used, resets 2026-12-24","status":"SUCCESS"}

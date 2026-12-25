@@ -1,0 +1,449 @@
+{
+  "about": "The head check of the chip's native open, as the Rust overlay does it itself: Read-ChatJsonStringAt, Get-ChatEntrypointIn, Get-ChatUnlistedWhy and Read-ChatHeadTail",
+  "cases": [
+    {
+      "name": "jsonAt: plain",
+      "input": {"kind": "jsonAt", "text": "abc\"rest", "from": 0},
+      "expect": "abc"
+    },
+    {
+      "name": "jsonAt: an escaped quote inside",
+      "input": {"kind": "jsonAt", "text": "a\\\"b\"x", "from": 0},
+      "expect": "a\"b"
+    },
+    {
+      "name": "jsonAt: a unicode escape",
+      "input": {"kind": "jsonAt", "text": "caf\\u00e9\"", "from": 0},
+      "expect": "caf\u00e9"
+    },
+    {
+      "name": "jsonAt: a unicode escape of ASCII",
+      "input": {"kind": "jsonAt", "text": "A\\u0042\"", "from": 0},
+      "expect": "AB"
+    },
+    {
+      "name": "jsonAt: a \\n escape",
+      "input": {"kind": "jsonAt", "text": "a\\nb\"", "from": 0},
+      "expect": "a\nb"
+    },
+    {
+      "name": "jsonAt: an escaped backslash before the quote",
+      "input": {"kind": "jsonAt", "text": "a\\\\\"z", "from": 0},
+      "expect": "a\\"
+    },
+    {
+      "name": "jsonAt: an escape PowerShell may not read",
+      "input": {"kind": "jsonAt", "text": "a\\qb\"", "from": 0},
+      "expect": "a\\qb"
+    },
+    {
+      "name": "jsonAt: the empty string",
+      "input": {"kind": "jsonAt", "text": "\"", "from": 0},
+      "expect": ""
+    },
+    {
+      "name": "jsonAt: from the middle",
+      "input": {"kind": "jsonAt", "text": "xx\"yy\"", "from": 3},
+      "expect": "yy"
+    },
+    {
+      "name": "jsonAt: cut off",
+      "input": {"kind": "jsonAt", "text": "abc", "from": 0},
+      "expect": null
+    },
+    {
+      "name": "jsonAt: cut off after a backslash",
+      "input": {"kind": "jsonAt", "text": "abc\\", "from": 0},
+      "expect": null
+    },
+    {
+      "name": "jsonAt: cut off after an escaped quote",
+      "input": {"kind": "jsonAt", "text": "a\\\"", "from": 0},
+      "expect": null
+    },
+    {
+      "name": "jsonAt: nothing from the end",
+      "input": {"kind": "jsonAt", "text": "abc", "from": 3},
+      "expect": null
+    },
+    {
+      "name": "entrypoint: none, last False",
+      "input": {"kind": "entrypoint", "text": "{\"type\":\"user\"}", "last": false},
+      "expect": null
+    },
+    {
+      "name": "entrypoint: none, last True",
+      "input": {"kind": "entrypoint", "text": "{\"type\":\"user\"}", "last": true},
+      "expect": null
+    },
+    {
+      "name": "entrypoint: a key in capitals is no key, last False",
+      "input": {"kind": "entrypoint", "text": "{\"Entrypoint\":\"sdk-cli\"}", "last": false},
+      "expect": null
+    },
+    {
+      "name": "entrypoint: a key in capitals is no key, last True",
+      "input": {"kind": "entrypoint", "text": "{\"Entrypoint\":\"sdk-cli\"}", "last": true},
+      "expect": null
+    },
+    {
+      "name": "entrypoint: the tight form, last False",
+      "input": {
+        "kind": "entrypoint",
+        "text": "{\"type\":\"user\",\"entrypoint\":\"claude-vscode\",\"n\":1}",
+        "last": false
+      },
+      "expect": "claude-vscode"
+    },
+    {
+      "name": "entrypoint: the tight form, last True",
+      "input": {
+        "kind": "entrypoint",
+        "text": "{\"type\":\"user\",\"entrypoint\":\"claude-vscode\",\"n\":1}",
+        "last": true
+      },
+      "expect": "claude-vscode"
+    },
+    {
+      "name": "entrypoint: the spaced form only, last False",
+      "input": {
+        "kind": "entrypoint",
+        "text": "{\"type\":\"user\",\"entrypoint\": \"sdk-ts\",\"n\":1}",
+        "last": false
+      },
+      "expect": "sdk-ts"
+    },
+    {
+      "name": "entrypoint: the spaced form only, last True",
+      "input": {
+        "kind": "entrypoint",
+        "text": "{\"type\":\"user\",\"entrypoint\": \"sdk-ts\",\"n\":1}",
+        "last": true
+      },
+      "expect": "sdk-ts"
+    },
+    {
+      "name": "entrypoint: an empty value, last False",
+      "input": {
+        "kind": "entrypoint",
+        "text": "{\"type\":\"user\",\"entrypoint\":\"\",\"n\":1}",
+        "last": false
+      },
+      "expect": ""
+    },
+    {
+      "name": "entrypoint: an empty value, last True",
+      "input": {
+        "kind": "entrypoint",
+        "text": "{\"type\":\"user\",\"entrypoint\":\"\",\"n\":1}",
+        "last": true
+      },
+      "expect": ""
+    },
+    {
+      "name": "entrypoint: an escaped value, last False",
+      "input": {"kind": "entrypoint", "text": "{\"entrypoint\":\"sdk\\u002dcli\"}", "last": false},
+      "expect": "sdk-cli"
+    },
+    {
+      "name": "entrypoint: an escaped value, last True",
+      "input": {"kind": "entrypoint", "text": "{\"entrypoint\":\"sdk\\u002dcli\"}", "last": true},
+      "expect": "sdk-cli"
+    },
+    {
+      "name": "entrypoint: a value cut off, last False",
+      "input": {"kind": "entrypoint", "text": "{\"entrypoint\":\"sdk", "last": false},
+      "expect": null
+    },
+    {
+      "name": "entrypoint: a value cut off, last True",
+      "input": {"kind": "entrypoint", "text": "{\"entrypoint\":\"sdk", "last": true},
+      "expect": null
+    },
+    {
+      "name": "entrypoint: two tight ones, last False",
+      "input": {
+        "kind": "entrypoint",
+        "text": "{\"type\":\"user\",\"entrypoint\":\"first\",\"n\":1}",
+        "last": false
+      },
+      "expect": "first"
+    },
+    {
+      "name": "entrypoint: two tight ones, last True",
+      "input": {
+        "kind": "entrypoint",
+        "text": "{\"type\":\"user\",\"entrypoint\":\"first\",\"n\":1}",
+        "last": true
+      },
+      "expect": "first"
+    },
+    {
+      "name": "entrypoint: the spaced one first, then the tight, last False",
+      "input": {
+        "kind": "entrypoint",
+        "text": "{\"type\":\"user\",\"entrypoint\": \"spaced\",\"n\":1}\n{\"type\":\"user\",\"entrypoint\":\"tight\",\"n\":1}",
+        "last": false
+      },
+      "expect": "tight"
+    },
+    {
+      "name": "entrypoint: the spaced one first, then the tight, last True",
+      "input": {
+        "kind": "entrypoint",
+        "text": "{\"type\":\"user\",\"entrypoint\": \"spaced\",\"n\":1}\n{\"type\":\"user\",\"entrypoint\":\"tight\",\"n\":1}",
+        "last": true
+      },
+      "expect": "tight"
+    },
+    {
+      "name": "entrypoint: the tight one first, then the spaced, last False",
+      "input": {
+        "kind": "entrypoint",
+        "text": "{\"type\":\"user\",\"entrypoint\":\"tight\",\"n\":1}\n{\"type\":\"user\",\"entrypoint\": \"spaced\",\"n\":1}",
+        "last": false
+      },
+      "expect": "tight"
+    },
+    {
+      "name": "entrypoint: the tight one first, then the spaced, last True",
+      "input": {
+        "kind": "entrypoint",
+        "text": "{\"type\":\"user\",\"entrypoint\":\"tight\",\"n\":1}\n{\"type\":\"user\",\"entrypoint\": \"spaced\",\"n\":1}",
+        "last": true
+      },
+      "expect": "spaced"
+    },
+    {
+      "name": "entrypoint: a second one cut off, last False",
+      "input": {
+        "kind": "entrypoint",
+        "text": "{\"type\":\"user\",\"entrypoint\":\"first\",\"n\":1}",
+        "last": false
+      },
+      "expect": "first"
+    },
+    {
+      "name": "entrypoint: a second one cut off, last True",
+      "input": {
+        "kind": "entrypoint",
+        "text": "{\"type\":\"user\",\"entrypoint\":\"first\",\"n\":1}",
+        "last": true
+      },
+      "expect": "first"
+    },
+    {
+      "name": "entrypoint: the spaced one cut off, the tight whole, last False",
+      "input": {"kind": "entrypoint", "text": "{\"entrypoint\": \"sd", "last": false},
+      "expect": null
+    },
+    {
+      "name": "entrypoint: the spaced one cut off, the tight whole, last True",
+      "input": {"kind": "entrypoint", "text": "{\"entrypoint\": \"sd", "last": true},
+      "expect": null
+    },
+    {
+      "name": "why: head sdk-cli",
+      "input": {"kind": "why", "head": "{\"type\":\"user\",\"entrypoint\":\"sdk-cli\",\"n\":1}", "tail": ""},
+      "expect": "head"
+    },
+    {
+      "name": "why: head sdk-ts",
+      "input": {"kind": "why", "head": "{\"type\":\"user\",\"entrypoint\":\"sdk-ts\",\"n\":1}", "tail": ""},
+      "expect": "head"
+    },
+    {
+      "name": "why: head sdk-py",
+      "input": {"kind": "why", "head": "{\"type\":\"user\",\"entrypoint\":\"sdk-py\",\"n\":1}", "tail": ""},
+      "expect": "head"
+    },
+    {
+      "name": "why: head sdk-ts in capitals",
+      "input": {"kind": "why", "head": "{\"type\":\"user\",\"entrypoint\":\"SDK-TS\",\"n\":1}", "tail": ""},
+      "expect": ""
+    },
+    {
+      "name": "why: head sdk-ts in capitals over an sdk tail",
+      "input": {
+        "kind": "why",
+        "head": "{\"type\":\"user\",\"entrypoint\":\"SDK-TS\",\"n\":1}",
+        "tail": "{\"type\":\"user\",\"entrypoint\":\"sdk-cli\",\"n\":1}"
+      },
+      "expect": ""
+    },
+    {
+      "name": "why: head spaced sdk-cli",
+      "input": {"kind": "why", "head": "{\"type\":\"user\",\"entrypoint\": \"sdk-cli\",\"n\":1}", "tail": ""},
+      "expect": "head"
+    },
+    {
+      "name": "why: head claude-vscode, tail sdk-cli: the tail is not consulted",
+      "input": {
+        "kind": "why",
+        "head": "{\"type\":\"user\",\"entrypoint\":\"claude-vscode\",\"n\":1}",
+        "tail": "{\"type\":\"user\",\"entrypoint\":\"sdk-cli\",\"n\":1}"
+      },
+      "expect": ""
+    },
+    {
+      "name": "why: head empty entrypoint, tail sdk-cli",
+      "input": {
+        "kind": "why",
+        "head": "{\"type\":\"user\",\"entrypoint\":\"\",\"n\":1}",
+        "tail": "{\"type\":\"user\",\"entrypoint\":\"sdk-cli\",\"n\":1}"
+      },
+      "expect": ""
+    },
+    {
+      "name": "why: no head entrypoint, tail sdk-cli",
+      "input": {
+        "kind": "why",
+        "head": "{\"type\":\"user\"}",
+        "tail": "{\"type\":\"user\",\"entrypoint\":\"sdk-cli\",\"n\":1}"
+      },
+      "expect": "tail"
+    },
+    {
+      "name": "why: no head entrypoint, tail sdk-ts in capitals",
+      "input": {
+        "kind": "why",
+        "head": "{\"type\":\"user\"}",
+        "tail": "{\"type\":\"user\",\"entrypoint\":\"Sdk-Ts\",\"n\":1}"
+      },
+      "expect": ""
+    },
+    {
+      "name": "why: no head entrypoint, tail not sdk",
+      "input": {
+        "kind": "why",
+        "head": "{\"type\":\"user\"}",
+        "tail": "{\"type\":\"user\",\"entrypoint\":\"claude-vscode\",\"n\":1}"
+      },
+      "expect": ""
+    },
+    {
+      "name": "why: tail whose last is sdk",
+      "input": {
+        "kind": "why",
+        "head": "{\"type\":\"user\"}",
+        "tail": "{\"type\":\"user\",\"entrypoint\":\"claude-vscode\",\"n\":1}"
+      },
+      "expect": ""
+    },
+    {
+      "name": "why: tail whose first is sdk, last not",
+      "input": {
+        "kind": "why",
+        "head": "{\"type\":\"user\"}",
+        "tail": "{\"type\":\"user\",\"entrypoint\":\"sdk-cli\",\"n\":1}"
+      },
+      "expect": "tail"
+    },
+    {
+      "name": "why: tail whose last is the spaced form",
+      "input": {
+        "kind": "why",
+        "head": "{\"type\":\"user\"}",
+        "tail": "{\"type\":\"user\",\"entrypoint\":\"claude-vscode\",\"n\":1}"
+      },
+      "expect": ""
+    },
+    {
+      "name": "why: no entrypoint anywhere",
+      "input": {"kind": "why", "head": "{\"type\":\"user\"}", "tail": "{\"type\":\"assistant\"}"},
+      "expect": ""
+    },
+    {"name": "why: nothing at all", "input": {"kind": "why", "head": "", "tail": ""}, "expect": ""},
+    {
+      "name": "headTail: a file that is not there",
+      "input": {"kind": "headTail", "missing": true},
+      "expect": null
+    },
+    {
+      "name": "headTail: a 0-byte file",
+      "input": {"kind": "headTail", "parts": []},
+      "expect": {"length": 0, "headLen": 0, "tailLen": 0, "headFirst": "", "tailLast": ""}
+    },
+    {
+      "name": "headTail: a short file",
+      "input": {"kind": "headTail", "parts": [{"text": "hello"}]},
+      "expect": {"length": 5, "headLen": 5, "tailLen": 5, "headFirst": "hello", "tailLast": "hello"}
+    },
+    {
+      "name": "headTail: 65536 bytes",
+      "input": {"kind": "headTail", "parts": [{"fill": 65535}, {"text": "z"}]},
+      "expect": {
+        "length": 65536,
+        "headLen": 65536,
+        "tailLen": 65536,
+        "headFirst": "xxxxxxxxxxxxxxxx",
+        "tailLast": "xxxxxxxxxxxxxxxz"
+      }
+    },
+    {
+      "name": "headTail: 65537 bytes",
+      "input": {"kind": "headTail", "parts": [{"text": "a"}, {"fill": 65535}, {"text": "z"}]},
+      "expect": {
+        "length": 65537,
+        "headLen": 65536,
+        "tailLen": 65536,
+        "headFirst": "axxxxxxxxxxxxxxx",
+        "tailLast": "xxxxxxxxxxxxxxxz"
+      }
+    },
+    {
+      "name": "headTail: an entrypoint only in the tail of a long file",
+      "input": {"kind": "headTail", "parts": [{"fill": 70000}, {"text": "{\"entrypoint\":\"sdk-cli\"}"}]},
+      "expect": {
+        "length": 70024,
+        "headLen": 65536,
+        "tailLen": 65536,
+        "headFirst": "xxxxxxxxxxxxxxxx",
+        "tailLast": "oint\":\"sdk-cli\"}"
+      }
+    },
+    {
+      "name": "headTail: a UTF-8 char whole inside the head",
+      "input": {"kind": "headTail", "parts": [{"text": "caf"}, {"hex": "c3a9"}, {"text": "!"}]},
+      "expect": {"length": 6, "headLen": 5, "tailLen": 5, "headFirst": "caf\u00e9!", "tailLast": "caf\u00e9!"}
+    },
+    {
+      "name": "headTail: a UTF-8 char cut at the end of the head",
+      "input": {
+        "kind": "headTail",
+        "whyOnly": true,
+        "parts": [{"fill": 65535}, {"hex": "c3a9"}, {"text": "{\"entrypoint\":\"sdk-cli\"}"}]
+      },
+      "expect": {"length": 65561, "why": "tail"}
+    },
+    {
+      "name": "headTail: a UTF-8 char cut at the start of the tail",
+      "input": {
+        "kind": "headTail",
+        "whyOnly": true,
+        "parts": [
+          {"text": "{\"entrypoint\":\"claude-vscode\"}"},
+          {"fill": 40000},
+          {"hex": "c3a9"},
+          {"fill": 65535}
+        ]
+      },
+      "expect": {"length": 105567, "why": ""}
+    },
+    {
+      "name": "headTail: a 3-byte char cut at both marks",
+      "input": {
+        "kind": "headTail",
+        "whyOnly": true,
+        "parts": [
+          {"fill": 65535},
+          {"hex": "e282ac"},
+          {"fill": 65534},
+          {"hex": "e282ac"},
+          {"text": "{\"entrypoint\":\"sdk-cli\"}"}
+        ]
+      },
+      "expect": {"length": 131099, "why": "tail"}
+    }
+  ]
+}

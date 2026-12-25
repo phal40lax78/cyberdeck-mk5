@@ -1,0 +1,14 @@
+{"type":"session.start","data":{"context":{"cwd":"C:/w\\shop"},"startTime":"2026-12-25T02:06:36.124Z"},"timestamp":"2026-12-25T02:06:36.397Z"}
+{"type":"user.message","data":{"content":"SCEN:sub please"},"timestamp":"2026-12-25T02:06:37.055Z"}
+{"type":"assistant.turn_start","data":{},"timestamp":"2026-12-25T02:06:37.061Z"}
+{"type":"tool.execution_start","data":{"toolCallId":"call_28_0","toolName":"task","arguments":{"name":"helper","description":"help","agent_type":"general-purpose","prompt":"SCEN:child do the work","mode":"sync"}},"timestamp":"2026-12-25T02:06:37.098Z"}
+{"type":"user.message","data":{"content":"SCEN:child do the work"},"timestamp":"2026-12-25T02:06:37.880Z","agentId":"0a66cc11-f6bf-4316-af7c-e1b44674c99e"}
+{"type":"assistant.turn_start","data":{},"timestamp":"2026-12-25T02:06:37.882Z","agentId":"0a66cc11-f6bf-4316-af7c-e1b44674c99e"}
+{"type":"tool.execution_start","data":{"toolCallId":"call_29_0","toolName":"create","arguments":{"path":"C:/w\\shop\\child.txt","file_text":"c\n"}},"timestamp":"2026-12-25T02:06:37.935Z","agentId":"0a66cc11-f6bf-4316-af7c-e1b44674c99e"}
+{"type":"tool.execution_complete","data":{"toolCallId":"call_29_0","success":true,"fileEdits":[{"path":"C:/w\\shop\\child.txt","kind":"create"}],"result":{"content":"Created file C:/w\\shop\\child.txt with 3 characters"}},"timestamp":"2026-12-25T02:06:38.028Z","agentId":"0a66cc11-f6bf-4316-af7c-e1b44674c99e"}
+{"type":"assistant.turn_start","data":{},"timestamp":"2026-12-25T02:06:38.030Z","agentId":"0a66cc11-f6bf-4316-af7c-e1b44674c99e"}
+{"type":"tool.execution_start","data":{"toolCallId":"call_30_0","toolName":"powershell","arguments":{"command":"git add child.txt; git commit -m 'child commit'","description":"step"}},"timestamp":"2026-12-25T02:06:38.041Z","agentId":"0a66cc11-f6bf-4316-af7c-e1b44674c99e"}
+{"type":"tool.execution_complete","data":{"toolCallId":"call_30_0","success":true,"shellExecution":{"exitCode":0},"result":{"content":"[main 5abcee2] child commit\n 1 file changed, 1 insertion(+)\n create mode 100644 child.txt\n<shellId: 0 completed with exit code 0>"}},"timestamp":"2026-12-25T02:06:39.298Z","agentId":"0a66cc11-f6bf-4316-af7c-e1b44674c99e"}
+{"type":"assistant.turn_start","data":{},"timestamp":"2026-12-25T02:06:39.301Z","agentId":"0a66cc11-f6bf-4316-af7c-e1b44674c99e"}
+{"type":"tool.execution_complete","data":{"toolCallId":"call_28_0","success":true,"result":{"content":"child done"}},"timestamp":"2026-12-25T02:06:39.335Z"}
+{"type":"assistant.turn_start","data":{},"timestamp":"2026-12-25T02:06:39.338Z"}

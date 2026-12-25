@@ -1,0 +1,1591 @@
+{
+  "about": "The desk device's act (docs/desk-device-spec.md 8.4), made by an independent reading of the spec's table, since the PC's side is Rust and the device's is C: the snap last sent and the device's acts in; for each, the line appended to overlay-cmd (a verb the snap offered, through the host's grammar) or none, and the ack. Each verb offered, each snooze argument, the ask's keys joined by commas, a reload's key, a key with a line feed, archive, delete, skin, usage-ask, open, card and card-end, a stale snap, a verb not offered, an unknown verb, a message with no integer n, and the rate of 30 acts a minute.",
+  "cases": [
+    {
+      "name": "read: offered",
+      "input": {
+        "snap": {
+          "rows": [
+            {"k": "s:ses1", "acts": ["read", "snooze"]},
+            {"k": "s:ses2", "acts": ["unread", "snooze"]},
+            {"k": "s:ses3", "acts": ["continue", "read", "snooze"]},
+            {"k": "s:ses4", "acts": ["dont", "unread"]},
+            {"k": "j:job1", "acts": []},
+            {"k": "s:ses5", "acts": ["unread", "snooze", "open", "archive", "delete"]}
+          ],
+          "ask": {"keys": ["a_ua", "b_ub"]},
+          "reload": [{"k": "4321:r1"}],
+          "skins": ["default", "ink-2"]
+        },
+        "acts": [{"ms": 1765843200123, "act": {"t": "act", "n": 1, "verb": "read", "key": "s:ses1"}}]
+      },
+      "expect": [
+        {
+          "line": "2025-12-16T00:00:00.123000Z read s:ses1\n",
+          "ack": {"t": "ack", "n": 1, "ok": true, "say": ""}
+        }
+      ]
+    },
+    {
+      "name": "unread: offered",
+      "input": {
+        "snap": {
+          "rows": [
+            {"k": "s:ses1", "acts": ["read", "snooze"]},
+            {"k": "s:ses2", "acts": ["unread", "snooze"]},
+            {"k": "s:ses3", "acts": ["continue", "read", "snooze"]},
+            {"k": "s:ses4", "acts": ["dont", "unread"]},
+            {"k": "j:job1", "acts": []},
+            {"k": "s:ses5", "acts": ["unread", "snooze", "open", "archive", "delete"]}
+          ],
+          "ask": {"keys": ["a_ua", "b_ub"]},
+          "reload": [{"k": "4321:r1"}],
+          "skins": ["default", "ink-2"]
+        },
+        "acts": [{"ms": 1765843200123, "act": {"t": "act", "n": 2, "verb": "unread", "key": "s:ses2"}}]
+      },
+      "expect": [
+        {
+          "line": "2025-12-16T00:00:00.123000Z unread s:ses2\n",
+          "ack": {"t": "ack", "n": 2, "ok": true, "say": ""}
+        }
+      ]
+    },
+    {
+      "name": "continue is the host's auto-chip continue",
+      "input": {
+        "snap": {
+          "rows": [
+            {"k": "s:ses1", "acts": ["read", "snooze"]},
+            {"k": "s:ses2", "acts": ["unread", "snooze"]},
+            {"k": "s:ses3", "acts": ["continue", "read", "snooze"]},
+            {"k": "s:ses4", "acts": ["dont", "unread"]},
+            {"k": "j:job1", "acts": []},
+            {"k": "s:ses5", "acts": ["unread", "snooze", "open", "archive", "delete"]}
+          ],
+          "ask": {"keys": ["a_ua", "b_ub"]},
+          "reload": [{"k": "4321:r1"}],
+          "skins": ["default", "ink-2"]
+        },
+        "acts": [{"ms": 1765843200123, "act": {"t": "act", "n": 3, "verb": "continue", "key": "s:ses3"}}]
+      },
+      "expect": [
+        {
+          "line": "2025-12-16T00:00:00.123000Z auto-chip s:ses3 continue\n",
+          "ack": {"t": "ack", "n": 3, "ok": true, "say": ""}
+        }
+      ]
+    },
+    {
+      "name": "dont is the host's auto-chip dont",
+      "input": {
+        "snap": {
+          "rows": [
+            {"k": "s:ses1", "acts": ["read", "snooze"]},
+            {"k": "s:ses2", "acts": ["unread", "snooze"]},
+            {"k": "s:ses3", "acts": ["continue", "read", "snooze"]},
+            {"k": "s:ses4", "acts": ["dont", "unread"]},
+            {"k": "j:job1", "acts": []},
+            {"k": "s:ses5", "acts": ["unread", "snooze", "open", "archive", "delete"]}
+          ],
+          "ask": {"keys": ["a_ua", "b_ub"]},
+          "reload": [{"k": "4321:r1"}],
+          "skins": ["default", "ink-2"]
+        },
+        "acts": [{"ms": 1765843200123, "act": {"t": "act", "n": 4, "verb": "dont", "key": "s:ses4"}}]
+      },
+      "expect": [
+        {
+          "line": "2025-12-16T00:00:00.123000Z auto-chip s:ses4 dont\n",
+          "ack": {"t": "ack", "n": 4, "ok": true, "say": ""}
+        }
+      ]
+    },
+    {
+      "name": "read with an argument ignores it",
+      "input": {
+        "snap": {
+          "rows": [
+            {"k": "s:ses1", "acts": ["read", "snooze"]},
+            {"k": "s:ses2", "acts": ["unread", "snooze"]},
+            {"k": "s:ses3", "acts": ["continue", "read", "snooze"]},
+            {"k": "s:ses4", "acts": ["dont", "unread"]},
+            {"k": "j:job1", "acts": []},
+            {"k": "s:ses5", "acts": ["unread", "snooze", "open", "archive", "delete"]}
+          ],
+          "ask": {"keys": ["a_ua", "b_ub"]},
+          "reload": [{"k": "4321:r1"}],
+          "skins": ["default", "ink-2"]
+        },
+        "acts": [
+          {
+            "ms": 1765843200123,
+            "act": {"t": "act", "n": 5, "verb": "read", "key": "s:ses1", "arg": "1h"}
+          }
+        ]
+      },
+      "expect": [
+        {
+          "line": "2025-12-16T00:00:00.123000Z read s:ses1\n",
+          "ack": {"t": "ack", "n": 5, "ok": true, "say": ""}
+        }
+      ]
+    },
+    {
+      "name": "snooze: each argument",
+      "input": {
+        "snap": {
+          "rows": [
+            {"k": "s:ses1", "acts": ["read", "snooze"]},
+            {"k": "s:ses2", "acts": ["unread", "snooze"]},
+            {"k": "s:ses3", "acts": ["continue", "read", "snooze"]},
+            {"k": "s:ses4", "acts": ["dont", "unread"]},
+            {"k": "j:job1", "acts": []},
+            {"k": "s:ses5", "acts": ["unread", "snooze", "open", "archive", "delete"]}
+          ],
+          "ask": {"keys": ["a_ua", "b_ub"]},
+          "reload": [{"k": "4321:r1"}],
+          "skins": ["default", "ink-2"]
+        },
+        "acts": [
+          {"ms": 1000, "act": {"t": "act", "n": 1, "verb": "snooze", "key": "s:ses1", "arg": "1h"}},
+          {"ms": 2000, "act": {"t": "act", "n": 2, "verb": "snooze", "key": "s:ses1", "arg": "4h"}},
+          {
+            "ms": 3000,
+            "act": {"t": "act", "n": 3, "verb": "snooze", "key": "s:ses2", "arg": "tomorrow"}
+          }
+        ]
+      },
+      "expect": [
+        {
+          "line": "1970-01-01T00:00:01.000000Z snooze s:ses1 1h\n",
+          "ack": {"t": "ack", "n": 1, "ok": true, "say": ""}
+        },
+        {
+          "line": "1970-01-01T00:00:02.000000Z snooze s:ses1 4h\n",
+          "ack": {"t": "ack", "n": 2, "ok": true, "say": ""}
+        },
+        {
+          "line": "1970-01-01T00:00:03.000000Z snooze s:ses2 tomorrow\n",
+          "ack": {"t": "ack", "n": 3, "ok": true, "say": ""}
+        }
+      ]
+    },
+    {
+      "name": "snooze: 2h is outside the grammar",
+      "input": {
+        "snap": {
+          "rows": [
+            {"k": "s:ses1", "acts": ["read", "snooze"]},
+            {"k": "s:ses2", "acts": ["unread", "snooze"]},
+            {"k": "s:ses3", "acts": ["continue", "read", "snooze"]},
+            {"k": "s:ses4", "acts": ["dont", "unread"]},
+            {"k": "j:job1", "acts": []},
+            {"k": "s:ses5", "acts": ["unread", "snooze", "open", "archive", "delete"]}
+          ],
+          "ask": {"keys": ["a_ua", "b_ub"]},
+          "reload": [{"k": "4321:r1"}],
+          "skins": ["default", "ink-2"]
+        },
+        "acts": [
+          {
+            "ms": 1765843200123,
+            "act": {"t": "act", "n": 6, "verb": "snooze", "key": "s:ses1", "arg": "2h"}
+          }
+        ]
+      },
+      "expect": [{"line": null, "ack": {"t": "ack", "n": 6, "ok": false, "say": "That list is out of date."}}]
+    },
+    {
+      "name": "snooze: no argument",
+      "input": {
+        "snap": {
+          "rows": [
+            {"k": "s:ses1", "acts": ["read", "snooze"]},
+            {"k": "s:ses2", "acts": ["unread", "snooze"]},
+            {"k": "s:ses3", "acts": ["continue", "read", "snooze"]},
+            {"k": "s:ses4", "acts": ["dont", "unread"]},
+            {"k": "j:job1", "acts": []},
+            {"k": "s:ses5", "acts": ["unread", "snooze", "open", "archive", "delete"]}
+          ],
+          "ask": {"keys": ["a_ua", "b_ub"]},
+          "reload": [{"k": "4321:r1"}],
+          "skins": ["default", "ink-2"]
+        },
+        "acts": [{"ms": 1765843200123, "act": {"t": "act", "n": 7, "verb": "snooze", "key": "s:ses1"}}]
+      },
+      "expect": [{"line": null, "ack": {"t": "ack", "n": 7, "ok": false, "say": "That list is out of date."}}]
+    },
+    {
+      "name": "snooze: a row that does not offer it",
+      "input": {
+        "snap": {
+          "rows": [
+            {"k": "s:ses1", "acts": ["read", "snooze"]},
+            {"k": "s:ses2", "acts": ["unread", "snooze"]},
+            {"k": "s:ses3", "acts": ["continue", "read", "snooze"]},
+            {"k": "s:ses4", "acts": ["dont", "unread"]},
+            {"k": "j:job1", "acts": []},
+            {"k": "s:ses5", "acts": ["unread", "snooze", "open", "archive", "delete"]}
+          ],
+          "ask": {"keys": ["a_ua", "b_ub"]},
+          "reload": [{"k": "4321:r1"}],
+          "skins": ["default", "ink-2"]
+        },
+        "acts": [
+          {
+            "ms": 1765843200123,
+            "act": {"t": "act", "n": 8, "verb": "snooze", "key": "s:ses4", "arg": "1h"}
+          }
+        ]
+      },
+      "expect": [{"line": null, "ack": {"t": "ack", "n": 8, "ok": false, "say": "That list is out of date."}}]
+    },
+    {
+      "name": "ask: go and leave name the ask's keys joined by commas",
+      "input": {
+        "snap": {
+          "rows": [
+            {"k": "s:ses1", "acts": ["read", "snooze"]},
+            {"k": "s:ses2", "acts": ["unread", "snooze"]},
+            {"k": "s:ses3", "acts": ["continue", "read", "snooze"]},
+            {"k": "s:ses4", "acts": ["dont", "unread"]},
+            {"k": "j:job1", "acts": []},
+            {"k": "s:ses5", "acts": ["unread", "snooze", "open", "archive", "delete"]}
+          ],
+          "ask": {"keys": ["a_ua", "b_ub"]},
+          "reload": [{"k": "4321:r1"}],
+          "skins": ["default", "ink-2"]
+        },
+        "acts": [
+          {"ms": 1000, "act": {"t": "act", "n": 1, "verb": "ask-go"}},
+          {"ms": 2000, "act": {"t": "act", "n": 2, "verb": "ask-leave"}}
+        ]
+      },
+      "expect": [
+        {
+          "line": "1970-01-01T00:00:01.000000Z ask-go a_ua,b_ub\n",
+          "ack": {"t": "ack", "n": 1, "ok": true, "say": ""}
+        },
+        {
+          "line": "1970-01-01T00:00:02.000000Z ask-leave a_ua,b_ub\n",
+          "ack": {"t": "ack", "n": 2, "ok": true, "say": ""}
+        }
+      ]
+    },
+    {
+      "name": "ask: go with no ask",
+      "input": {
+        "snap": {
+          "rows": [
+            {"k": "s:ses1", "acts": ["read", "snooze"]},
+            {"k": "s:ses2", "acts": ["unread", "snooze"]},
+            {"k": "s:ses3", "acts": ["continue", "read", "snooze"]},
+            {"k": "s:ses4", "acts": ["dont", "unread"]},
+            {"k": "j:job1", "acts": []},
+            {"k": "s:ses5", "acts": ["unread", "snooze", "open", "archive", "delete"]}
+          ],
+          "ask": null,
+          "reload": [{"k": "4321:r1"}],
+          "skins": ["default", "ink-2"]
+        },
+        "acts": [{"ms": 1765843200123, "act": {"t": "act", "n": 9, "verb": "ask-go"}}]
+      },
+      "expect": [{"line": null, "ack": {"t": "ack", "n": 9, "ok": false, "say": "That list is out of date."}}]
+    },
+    {
+      "name": "ask: a key outside the grammar",
+      "input": {
+        "snap": {
+          "rows": [
+            {"k": "s:ses1", "acts": ["read", "snooze"]},
+            {"k": "s:ses2", "acts": ["unread", "snooze"]},
+            {"k": "s:ses3", "acts": ["continue", "read", "snooze"]},
+            {"k": "s:ses4", "acts": ["dont", "unread"]},
+            {"k": "j:job1", "acts": []},
+            {"k": "s:ses5", "acts": ["unread", "snooze", "open", "archive", "delete"]}
+          ],
+          "ask": {"keys": ["a_ua", "b ub"]},
+          "reload": [{"k": "4321:r1"}],
+          "skins": ["default", "ink-2"]
+        },
+        "acts": [{"ms": 1765843200123, "act": {"t": "act", "n": 10, "verb": "ask-go"}}]
+      },
+      "expect": [
+        {
+          "line": null,
+          "ack": {"t": "ack", "n": 10, "ok": false, "say": "That list is out of date."}
+        }
+      ]
+    },
+    {
+      "name": "reload: reload and later",
+      "input": {
+        "snap": {
+          "rows": [
+            {"k": "s:ses1", "acts": ["read", "snooze"]},
+            {"k": "s:ses2", "acts": ["unread", "snooze"]},
+            {"k": "s:ses3", "acts": ["continue", "read", "snooze"]},
+            {"k": "s:ses4", "acts": ["dont", "unread"]},
+            {"k": "j:job1", "acts": []},
+            {"k": "s:ses5", "acts": ["unread", "snooze", "open", "archive", "delete"]}
+          ],
+          "ask": {"keys": ["a_ua", "b_ub"]},
+          "reload": [{"k": "4321:r1"}],
+          "skins": ["default", "ink-2"]
+        },
+        "acts": [
+          {
+            "ms": 1000,
+            "act": {"t": "act", "n": 1, "verb": "reload", "key": "4321:r1", "arg": "reload"}
+          },
+          {
+            "ms": 2000,
+            "act": {"t": "act", "n": 2, "verb": "reload", "key": "4321:r1", "arg": "later"}
+          }
+        ]
+      },
+      "expect": [
+        {
+          "line": "1970-01-01T00:00:01.000000Z reload-answer 4321:r1 reload\n",
+          "ack": {"t": "ack", "n": 1, "ok": true, "say": ""}
+        },
+        {
+          "line": "1970-01-01T00:00:02.000000Z reload-answer 4321:r1 later\n",
+          "ack": {"t": "ack", "n": 2, "ok": true, "say": ""}
+        }
+      ]
+    },
+    {
+      "name": "reload: another answer",
+      "input": {
+        "snap": {
+          "rows": [
+            {"k": "s:ses1", "acts": ["read", "snooze"]},
+            {"k": "s:ses2", "acts": ["unread", "snooze"]},
+            {"k": "s:ses3", "acts": ["continue", "read", "snooze"]},
+            {"k": "s:ses4", "acts": ["dont", "unread"]},
+            {"k": "j:job1", "acts": []},
+            {"k": "s:ses5", "acts": ["unread", "snooze", "open", "archive", "delete"]}
+          ],
+          "ask": {"keys": ["a_ua", "b_ub"]},
+          "reload": [{"k": "4321:r1"}],
+          "skins": ["default", "ink-2"]
+        },
+        "acts": [
+          {
+            "ms": 1765843200123,
+            "act": {"t": "act", "n": 11, "verb": "reload", "key": "4321:r1", "arg": "never"}
+          }
+        ]
+      },
+      "expect": [
+        {
+          "line": null,
+          "ack": {"t": "ack", "n": 11, "ok": false, "say": "That list is out of date."}
+        }
+      ]
+    },
+    {
+      "name": "reload: a key that is not in the list",
+      "input": {
+        "snap": {
+          "rows": [
+            {"k": "s:ses1", "acts": ["read", "snooze"]},
+            {"k": "s:ses2", "acts": ["unread", "snooze"]},
+            {"k": "s:ses3", "acts": ["continue", "read", "snooze"]},
+            {"k": "s:ses4", "acts": ["dont", "unread"]},
+            {"k": "j:job1", "acts": []},
+            {"k": "s:ses5", "acts": ["unread", "snooze", "open", "archive", "delete"]}
+          ],
+          "ask": {"keys": ["a_ua", "b_ub"]},
+          "reload": [{"k": "4321:r1"}],
+          "skins": ["default", "ink-2"]
+        },
+        "acts": [
+          {
+            "ms": 1765843200123,
+            "act": {"t": "act", "n": 12, "verb": "reload", "key": "9999:r9", "arg": "later"}
+          }
+        ]
+      },
+      "expect": [
+        {
+          "line": null,
+          "ack": {"t": "ack", "n": 12, "ok": false, "say": "That list is out of date."}
+        }
+      ]
+    },
+    {
+      "name": "a key with a line feed that the snap offered",
+      "input": {
+        "snap": {
+          "rows": [{"k": "s:bad\nkey", "acts": ["read"]}],
+          "ask": null,
+          "reload": [{"k": "4321:r1"}],
+          "skins": ["default", "ink-2"]
+        },
+        "acts": [{"ms": 1765843200123, "act": {"t": "act", "n": 13, "verb": "read", "key": "s:bad\nkey"}}]
+      },
+      "expect": [
+        {
+          "line": null,
+          "ack": {"t": "ack", "n": 13, "ok": false, "say": "That list is out of date."}
+        }
+      ]
+    },
+    {
+      "name": "a verb the row does not offer",
+      "input": {
+        "snap": {
+          "rows": [
+            {"k": "s:ses1", "acts": ["read", "snooze"]},
+            {"k": "s:ses2", "acts": ["unread", "snooze"]},
+            {"k": "s:ses3", "acts": ["continue", "read", "snooze"]},
+            {"k": "s:ses4", "acts": ["dont", "unread"]},
+            {"k": "j:job1", "acts": []},
+            {"k": "s:ses5", "acts": ["unread", "snooze", "open", "archive", "delete"]}
+          ],
+          "ask": {"keys": ["a_ua", "b_ub"]},
+          "reload": [{"k": "4321:r1"}],
+          "skins": ["default", "ink-2"]
+        },
+        "acts": [{"ms": 1765843200123, "act": {"t": "act", "n": 14, "verb": "unread", "key": "s:ses1"}}]
+      },
+      "expect": [
+        {
+          "line": null,
+          "ack": {"t": "ack", "n": 14, "ok": false, "say": "That list is out of date."}
+        }
+      ]
+    },
+    {
+      "name": "a row the snap did not list",
+      "input": {
+        "snap": {
+          "rows": [
+            {"k": "s:ses1", "acts": ["read", "snooze"]},
+            {"k": "s:ses2", "acts": ["unread", "snooze"]},
+            {"k": "s:ses3", "acts": ["continue", "read", "snooze"]},
+            {"k": "s:ses4", "acts": ["dont", "unread"]},
+            {"k": "j:job1", "acts": []},
+            {"k": "s:ses5", "acts": ["unread", "snooze", "open", "archive", "delete"]}
+          ],
+          "ask": {"keys": ["a_ua", "b_ub"]},
+          "reload": [{"k": "4321:r1"}],
+          "skins": ["default", "ink-2"]
+        },
+        "acts": [{"ms": 1765843200123, "act": {"t": "act", "n": 15, "verb": "read", "key": "s:other"}}]
+      },
+      "expect": [
+        {
+          "line": null,
+          "ack": {"t": "ack", "n": 15, "ok": false, "say": "That list is out of date."}
+        }
+      ]
+    },
+    {
+      "name": "an unknown verb",
+      "input": {
+        "snap": {
+          "rows": [
+            {"k": "s:ses1", "acts": ["read", "snooze"]},
+            {"k": "s:ses2", "acts": ["unread", "snooze"]},
+            {"k": "s:ses3", "acts": ["continue", "read", "snooze"]},
+            {"k": "s:ses4", "acts": ["dont", "unread"]},
+            {"k": "j:job1", "acts": []},
+            {"k": "s:ses5", "acts": ["unread", "snooze", "open", "archive", "delete"]}
+          ],
+          "ask": {"keys": ["a_ua", "b_ub"]},
+          "reload": [{"k": "4321:r1"}],
+          "skins": ["default", "ink-2"]
+        },
+        "acts": [{"ms": 1765843200123, "act": {"t": "act", "n": 16, "verb": "rename", "key": "s:ses1"}}]
+      },
+      "expect": [
+        {
+          "line": null,
+          "ack": {"t": "ack", "n": 16, "ok": false, "say": "That list is out of date."}
+        }
+      ]
+    },
+    {
+      "name": "archive: offered",
+      "input": {
+        "snap": {
+          "rows": [
+            {"k": "s:ses1", "acts": ["read", "snooze"]},
+            {"k": "s:ses2", "acts": ["unread", "snooze"]},
+            {"k": "s:ses3", "acts": ["continue", "read", "snooze"]},
+            {"k": "s:ses4", "acts": ["dont", "unread"]},
+            {"k": "j:job1", "acts": []},
+            {"k": "s:ses5", "acts": ["unread", "snooze", "open", "archive", "delete"]}
+          ],
+          "ask": {"keys": ["a_ua", "b_ub"]},
+          "reload": [{"k": "4321:r1"}],
+          "skins": ["default", "ink-2"]
+        },
+        "acts": [{"ms": 1765843200123, "act": {"t": "act", "n": 20, "verb": "archive", "key": "s:ses5"}}]
+      },
+      "expect": [
+        {
+          "line": "2025-12-16T00:00:00.123000Z archive s:ses5\n",
+          "ack": {"t": "ack", "n": 20, "ok": true, "say": ""}
+        }
+      ]
+    },
+    {
+      "name": "delete: offered",
+      "input": {
+        "snap": {
+          "rows": [
+            {"k": "s:ses1", "acts": ["read", "snooze"]},
+            {"k": "s:ses2", "acts": ["unread", "snooze"]},
+            {"k": "s:ses3", "acts": ["continue", "read", "snooze"]},
+            {"k": "s:ses4", "acts": ["dont", "unread"]},
+            {"k": "j:job1", "acts": []},
+            {"k": "s:ses5", "acts": ["unread", "snooze", "open", "archive", "delete"]}
+          ],
+          "ask": {"keys": ["a_ua", "b_ub"]},
+          "reload": [{"k": "4321:r1"}],
+          "skins": ["default", "ink-2"]
+        },
+        "acts": [{"ms": 1765843200123, "act": {"t": "act", "n": 21, "verb": "delete", "key": "s:ses5"}}]
+      },
+      "expect": [
+        {
+          "line": "2025-12-16T00:00:00.123000Z delete s:ses5\n",
+          "ack": {"t": "ack", "n": 21, "ok": true, "say": ""}
+        }
+      ]
+    },
+    {
+      "name": "archive: a row that does not offer it",
+      "input": {
+        "snap": {
+          "rows": [
+            {"k": "s:ses1", "acts": ["read", "snooze"]},
+            {"k": "s:ses2", "acts": ["unread", "snooze"]},
+            {"k": "s:ses3", "acts": ["continue", "read", "snooze"]},
+            {"k": "s:ses4", "acts": ["dont", "unread"]},
+            {"k": "j:job1", "acts": []},
+            {"k": "s:ses5", "acts": ["unread", "snooze", "open", "archive", "delete"]}
+          ],
+          "ask": {"keys": ["a_ua", "b_ub"]},
+          "reload": [{"k": "4321:r1"}],
+          "skins": ["default", "ink-2"]
+        },
+        "acts": [{"ms": 1765843200123, "act": {"t": "act", "n": 22, "verb": "archive", "key": "s:ses1"}}]
+      },
+      "expect": [
+        {
+          "line": null,
+          "ack": {"t": "ack", "n": 22, "ok": false, "say": "That list is out of date."}
+        }
+      ]
+    },
+    {
+      "name": "delete: a row that does not offer it",
+      "input": {
+        "snap": {
+          "rows": [
+            {"k": "s:ses1", "acts": ["read", "snooze"]},
+            {"k": "s:ses2", "acts": ["unread", "snooze"]},
+            {"k": "s:ses3", "acts": ["continue", "read", "snooze"]},
+            {"k": "s:ses4", "acts": ["dont", "unread"]},
+            {"k": "j:job1", "acts": []},
+            {"k": "s:ses5", "acts": ["unread", "snooze", "open", "archive", "delete"]}
+          ],
+          "ask": {"keys": ["a_ua", "b_ub"]},
+          "reload": [{"k": "4321:r1"}],
+          "skins": ["default", "ink-2"]
+        },
+        "acts": [{"ms": 1765843200123, "act": {"t": "act", "n": 23, "verb": "delete", "key": "j:job1"}}]
+      },
+      "expect": [
+        {
+          "line": null,
+          "ack": {"t": "ack", "n": 23, "ok": false, "say": "That list is out of date."}
+        }
+      ]
+    },
+    {
+      "name": "a key outside the grammar that the snap offered: archive, delete, open, card",
+      "input": {
+        "snap": {
+          "rows": [{"k": "s:bad key", "acts": ["open", "archive", "delete"]}],
+          "ask": null,
+          "reload": [{"k": "4321:r1"}],
+          "skins": ["default", "ink-2"]
+        },
+        "acts": [
+          {"ms": 1000, "act": {"t": "act", "n": 1, "verb": "archive", "key": "s:bad key"}},
+          {"ms": 2000, "act": {"t": "act", "n": 2, "verb": "delete", "key": "s:bad key"}},
+          {"ms": 3000, "act": {"t": "act", "n": 3, "verb": "open", "key": "s:bad key"}},
+          {"ms": 4000, "act": {"t": "act", "n": 4, "verb": "card", "key": "s:bad key"}}
+        ]
+      },
+      "expect": [
+        {"line": null, "ack": {"t": "ack", "n": 1, "ok": false, "say": "That list is out of date."}},
+        {"line": null, "ack": {"t": "ack", "n": 2, "ok": false, "say": "That list is out of date."}},
+        {"line": null, "ack": {"t": "ack", "n": 3, "ok": false, "say": "That list is out of date."}},
+        {"line": null, "ack": {"t": "ack", "n": 4, "ok": false, "say": "That list is out of date."}}
+      ]
+    },
+    {
+      "name": "skin: a listed id",
+      "input": {
+        "snap": {
+          "rows": [
+            {"k": "s:ses1", "acts": ["read", "snooze"]},
+            {"k": "s:ses2", "acts": ["unread", "snooze"]},
+            {"k": "s:ses3", "acts": ["continue", "read", "snooze"]},
+            {"k": "s:ses4", "acts": ["dont", "unread"]},
+            {"k": "j:job1", "acts": []},
+            {"k": "s:ses5", "acts": ["unread", "snooze", "open", "archive", "delete"]}
+          ],
+          "ask": {"keys": ["a_ua", "b_ub"]},
+          "reload": [{"k": "4321:r1"}],
+          "skins": ["default", "ink-2"]
+        },
+        "acts": [{"ms": 1765843200123, "act": {"t": "act", "n": 24, "verb": "skin", "arg": "ink-2"}}]
+      },
+      "expect": [
+        {
+          "line": "2025-12-16T00:00:00.123000Z skin ink-2\n",
+          "ack": {"t": "ack", "n": 24, "ok": true, "say": ""}
+        }
+      ]
+    },
+    {
+      "name": "skin: stale false, a key ignored",
+      "input": {
+        "snap": {
+          "rows": [
+            {"k": "s:ses1", "acts": ["read", "snooze"]},
+            {"k": "s:ses2", "acts": ["unread", "snooze"]},
+            {"k": "s:ses3", "acts": ["continue", "read", "snooze"]},
+            {"k": "s:ses4", "acts": ["dont", "unread"]},
+            {"k": "j:job1", "acts": []},
+            {"k": "s:ses5", "acts": ["unread", "snooze", "open", "archive", "delete"]}
+          ],
+          "ask": null,
+          "reload": [{"k": "4321:r1"}],
+          "skins": ["default", "ink-2"],
+          "stale": false
+        },
+        "acts": [
+          {
+            "ms": 1765843200123,
+            "act": {"t": "act", "n": 25, "verb": "skin", "key": "s:ses1", "arg": "default"}
+          }
+        ]
+      },
+      "expect": [
+        {
+          "line": "2025-12-16T00:00:00.123000Z skin default\n",
+          "ack": {"t": "ack", "n": 25, "ok": true, "say": ""}
+        }
+      ]
+    },
+    {
+      "name": "skin: an id the cfg did not list",
+      "input": {
+        "snap": {
+          "rows": [
+            {"k": "s:ses1", "acts": ["read", "snooze"]},
+            {"k": "s:ses2", "acts": ["unread", "snooze"]},
+            {"k": "s:ses3", "acts": ["continue", "read", "snooze"]},
+            {"k": "s:ses4", "acts": ["dont", "unread"]},
+            {"k": "j:job1", "acts": []},
+            {"k": "s:ses5", "acts": ["unread", "snooze", "open", "archive", "delete"]}
+          ],
+          "ask": {"keys": ["a_ua", "b_ub"]},
+          "reload": [{"k": "4321:r1"}],
+          "skins": ["default", "ink-2"]
+        },
+        "acts": [{"ms": 1765843200123, "act": {"t": "act", "n": 26, "verb": "skin", "arg": "ink-3"}}]
+      },
+      "expect": [
+        {
+          "line": null,
+          "ack": {"t": "ack", "n": 26, "ok": false, "say": "That list is out of date."}
+        }
+      ]
+    },
+    {
+      "name": "skin: no argument",
+      "input": {
+        "snap": {
+          "rows": [
+            {"k": "s:ses1", "acts": ["read", "snooze"]},
+            {"k": "s:ses2", "acts": ["unread", "snooze"]},
+            {"k": "s:ses3", "acts": ["continue", "read", "snooze"]},
+            {"k": "s:ses4", "acts": ["dont", "unread"]},
+            {"k": "j:job1", "acts": []},
+            {"k": "s:ses5", "acts": ["unread", "snooze", "open", "archive", "delete"]}
+          ],
+          "ask": {"keys": ["a_ua", "b_ub"]},
+          "reload": [{"k": "4321:r1"}],
+          "skins": ["default", "ink-2"]
+        },
+        "acts": [{"ms": 1765843200123, "act": {"t": "act", "n": 27, "verb": "skin"}}]
+      },
+      "expect": [
+        {
+          "line": null,
+          "ack": {"t": "ack", "n": 27, "ok": false, "say": "That list is out of date."}
+        }
+      ]
+    },
+    {
+      "name": "skin: a cfg with no skins",
+      "input": {
+        "snap": {
+          "rows": [
+            {"k": "s:ses1", "acts": ["read", "snooze"]},
+            {"k": "s:ses2", "acts": ["unread", "snooze"]},
+            {"k": "s:ses3", "acts": ["continue", "read", "snooze"]},
+            {"k": "s:ses4", "acts": ["dont", "unread"]},
+            {"k": "j:job1", "acts": []},
+            {"k": "s:ses5", "acts": ["unread", "snooze", "open", "archive", "delete"]}
+          ],
+          "ask": null,
+          "reload": [{"k": "4321:r1"}]
+        },
+        "acts": [{"ms": 1765843200123, "act": {"t": "act", "n": 28, "verb": "skin", "arg": "default"}}]
+      },
+      "expect": [
+        {
+          "line": null,
+          "ack": {"t": "ack", "n": 28, "ok": false, "say": "That list is out of date."}
+        }
+      ]
+    },
+    {
+      "name": "skin: a listed id outside the grammar",
+      "input": {
+        "snap": {
+          "rows": [
+            {"k": "s:ses1", "acts": ["read", "snooze"]},
+            {"k": "s:ses2", "acts": ["unread", "snooze"]},
+            {"k": "s:ses3", "acts": ["continue", "read", "snooze"]},
+            {"k": "s:ses4", "acts": ["dont", "unread"]},
+            {"k": "j:job1", "acts": []},
+            {"k": "s:ses5", "acts": ["unread", "snooze", "open", "archive", "delete"]}
+          ],
+          "ask": null,
+          "reload": [{"k": "4321:r1"}],
+          "skins": ["two words"]
+        },
+        "acts": [{"ms": 1765843200123, "act": {"t": "act", "n": 29, "verb": "skin", "arg": "two words"}}]
+      },
+      "expect": [
+        {
+          "line": null,
+          "ack": {"t": "ack", "n": 29, "ok": false, "say": "That list is out of date."}
+        }
+      ]
+    },
+    {
+      "name": "skin: a stale snap",
+      "input": {
+        "snap": {"rows": [], "ask": null, "reload": [], "skins": ["default", "ink-2"], "stale": true},
+        "acts": [{"ms": 1765843200123, "act": {"t": "act", "n": 30, "verb": "skin", "arg": "ink-2"}}]
+      },
+      "expect": [
+        {
+          "line": null,
+          "ack": {"t": "ack", "n": 30, "ok": false, "say": "That list is out of date."}
+        }
+      ]
+    },
+    {
+      "name": "usage-ask: the line is the bare word refresh",
+      "input": {
+        "snap": {
+          "rows": [
+            {"k": "s:ses1", "acts": ["read", "snooze"]},
+            {"k": "s:ses2", "acts": ["unread", "snooze"]},
+            {"k": "s:ses3", "acts": ["continue", "read", "snooze"]},
+            {"k": "s:ses4", "acts": ["dont", "unread"]},
+            {"k": "j:job1", "acts": []},
+            {"k": "s:ses5", "acts": ["unread", "snooze", "open", "archive", "delete"]}
+          ],
+          "ask": {"keys": ["a_ua", "b_ub"]},
+          "reload": [{"k": "4321:r1"}],
+          "skins": ["default", "ink-2"]
+        },
+        "acts": [{"ms": 1765843200123, "act": {"t": "act", "n": 31, "verb": "usage-ask"}}]
+      },
+      "expect": [
+        {
+          "line": "2025-12-16T00:00:00.123000Z refresh\n",
+          "ack": {"t": "ack", "n": 31, "ok": true, "say": ""}
+        }
+      ]
+    },
+    {
+      "name": "usage-ask: a stale snap",
+      "input": {
+        "snap": {"rows": [], "ask": null, "reload": [], "skins": ["default", "ink-2"], "stale": true},
+        "acts": [{"ms": 1765843200123, "act": {"t": "act", "n": 32, "verb": "usage-ask"}}]
+      },
+      "expect": [
+        {
+          "line": null,
+          "ack": {"t": "ack", "n": 32, "ok": false, "say": "That list is out of date."}
+        }
+      ]
+    },
+    {
+      "name": "open: offered",
+      "input": {
+        "snap": {
+          "rows": [
+            {"k": "s:ses1", "acts": ["read", "snooze"]},
+            {"k": "s:ses2", "acts": ["unread", "snooze"]},
+            {"k": "s:ses3", "acts": ["continue", "read", "snooze"]},
+            {"k": "s:ses4", "acts": ["dont", "unread"]},
+            {"k": "j:job1", "acts": []},
+            {"k": "s:ses5", "acts": ["unread", "snooze", "open", "archive", "delete"]}
+          ],
+          "ask": {"keys": ["a_ua", "b_ub"]},
+          "reload": [{"k": "4321:r1"}],
+          "skins": ["default", "ink-2"]
+        },
+        "acts": [{"ms": 1765843200123, "act": {"t": "act", "n": 33, "verb": "open", "key": "s:ses5"}}]
+      },
+      "expect": [{"line": null, "ack": {"t": "ack", "n": 33, "ok": true, "say": ""}, "here": "open"}]
+    },
+    {
+      "name": "open: a row that does not offer it",
+      "input": {
+        "snap": {
+          "rows": [
+            {"k": "s:ses1", "acts": ["read", "snooze"]},
+            {"k": "s:ses2", "acts": ["unread", "snooze"]},
+            {"k": "s:ses3", "acts": ["continue", "read", "snooze"]},
+            {"k": "s:ses4", "acts": ["dont", "unread"]},
+            {"k": "j:job1", "acts": []},
+            {"k": "s:ses5", "acts": ["unread", "snooze", "open", "archive", "delete"]}
+          ],
+          "ask": {"keys": ["a_ua", "b_ub"]},
+          "reload": [{"k": "4321:r1"}],
+          "skins": ["default", "ink-2"]
+        },
+        "acts": [{"ms": 1765843200123, "act": {"t": "act", "n": 34, "verb": "open", "key": "s:ses1"}}]
+      },
+      "expect": [
+        {
+          "line": null,
+          "ack": {"t": "ack", "n": 34, "ok": false, "say": "That list is out of date."}
+        }
+      ]
+    },
+    {
+      "name": "open: a stale snap has no rows",
+      "input": {
+        "snap": {"rows": [], "ask": null, "reload": [], "skins": ["default", "ink-2"], "stale": true},
+        "acts": [{"ms": 1765843200123, "act": {"t": "act", "n": 35, "verb": "open", "key": "s:ses5"}}]
+      },
+      "expect": [
+        {
+          "line": null,
+          "ack": {"t": "ack", "n": 35, "ok": false, "say": "That list is out of date."}
+        }
+      ]
+    },
+    {
+      "name": "card: a listed row",
+      "input": {
+        "snap": {
+          "rows": [
+            {"k": "s:ses1", "acts": ["read", "snooze"]},
+            {"k": "s:ses2", "acts": ["unread", "snooze"]},
+            {"k": "s:ses3", "acts": ["continue", "read", "snooze"]},
+            {"k": "s:ses4", "acts": ["dont", "unread"]},
+            {"k": "j:job1", "acts": []},
+            {"k": "s:ses5", "acts": ["unread", "snooze", "open", "archive", "delete"]}
+          ],
+          "ask": {"keys": ["a_ua", "b_ub"]},
+          "reload": [{"k": "4321:r1"}],
+          "skins": ["default", "ink-2"]
+        },
+        "acts": [{"ms": 1765843200123, "act": {"t": "act", "n": 36, "verb": "card", "key": "s:ses1"}}]
+      },
+      "expect": [{"line": null, "ack": {"t": "ack", "n": 36, "ok": true, "say": ""}, "here": "card"}]
+    },
+    {
+      "name": "card: a row with no acts",
+      "input": {
+        "snap": {
+          "rows": [
+            {"k": "s:ses1", "acts": ["read", "snooze"]},
+            {"k": "s:ses2", "acts": ["unread", "snooze"]},
+            {"k": "s:ses3", "acts": ["continue", "read", "snooze"]},
+            {"k": "s:ses4", "acts": ["dont", "unread"]},
+            {"k": "j:job1", "acts": []},
+            {"k": "s:ses5", "acts": ["unread", "snooze", "open", "archive", "delete"]}
+          ],
+          "ask": {"keys": ["a_ua", "b_ub"]},
+          "reload": [{"k": "4321:r1"}],
+          "skins": ["default", "ink-2"]
+        },
+        "acts": [{"ms": 1765843200123, "act": {"t": "act", "n": 37, "verb": "card", "key": "j:job1"}}]
+      },
+      "expect": [{"line": null, "ack": {"t": "ack", "n": 37, "ok": true, "say": ""}, "here": "card"}]
+    },
+    {
+      "name": "card: a row the snap did not list",
+      "input": {
+        "snap": {
+          "rows": [
+            {"k": "s:ses1", "acts": ["read", "snooze"]},
+            {"k": "s:ses2", "acts": ["unread", "snooze"]},
+            {"k": "s:ses3", "acts": ["continue", "read", "snooze"]},
+            {"k": "s:ses4", "acts": ["dont", "unread"]},
+            {"k": "j:job1", "acts": []},
+            {"k": "s:ses5", "acts": ["unread", "snooze", "open", "archive", "delete"]}
+          ],
+          "ask": {"keys": ["a_ua", "b_ub"]},
+          "reload": [{"k": "4321:r1"}],
+          "skins": ["default", "ink-2"]
+        },
+        "acts": [{"ms": 1765843200123, "act": {"t": "act", "n": 38, "verb": "card", "key": "s:other"}}]
+      },
+      "expect": [
+        {
+          "line": null,
+          "ack": {"t": "ack", "n": 38, "ok": false, "say": "That list is out of date."}
+        }
+      ]
+    },
+    {
+      "name": "card: a stale snap has no rows",
+      "input": {
+        "snap": {"rows": [], "ask": null, "reload": [], "skins": ["default", "ink-2"], "stale": true},
+        "acts": [{"ms": 1765843200123, "act": {"t": "act", "n": 39, "verb": "card", "key": "s:ses1"}}]
+      },
+      "expect": [
+        {
+          "line": null,
+          "ack": {"t": "ack", "n": 39, "ok": false, "say": "That list is out of date."}
+        }
+      ]
+    },
+    {
+      "name": "card-end: taken",
+      "input": {
+        "snap": {
+          "rows": [
+            {"k": "s:ses1", "acts": ["read", "snooze"]},
+            {"k": "s:ses2", "acts": ["unread", "snooze"]},
+            {"k": "s:ses3", "acts": ["continue", "read", "snooze"]},
+            {"k": "s:ses4", "acts": ["dont", "unread"]},
+            {"k": "j:job1", "acts": []},
+            {"k": "s:ses5", "acts": ["unread", "snooze", "open", "archive", "delete"]}
+          ],
+          "ask": {"keys": ["a_ua", "b_ub"]},
+          "reload": [{"k": "4321:r1"}],
+          "skins": ["default", "ink-2"]
+        },
+        "acts": [{"ms": 1765843200123, "act": {"t": "act", "n": 40, "verb": "card-end"}}]
+      },
+      "expect": [{"line": null, "ack": {"t": "ack", "n": 40, "ok": true, "say": ""}, "here": "card-end"}]
+    },
+    {
+      "name": "card-end: a stale snap",
+      "input": {
+        "snap": {"rows": [], "ask": null, "reload": [], "skins": ["default", "ink-2"], "stale": true},
+        "acts": [{"ms": 1765843200123, "act": {"t": "act", "n": 41, "verb": "card-end"}}]
+      },
+      "expect": [{"line": null, "ack": {"t": "ack", "n": 41, "ok": true, "say": ""}, "here": "card-end"}]
+    },
+    {
+      "name": "rate: card-end is taken past the limit",
+      "input": {
+        "snap": {
+          "rows": [
+            {"k": "s:ses1", "acts": ["read", "snooze"]},
+            {"k": "s:ses2", "acts": ["unread", "snooze"]},
+            {"k": "s:ses3", "acts": ["continue", "read", "snooze"]},
+            {"k": "s:ses4", "acts": ["dont", "unread"]},
+            {"k": "j:job1", "acts": []},
+            {"k": "s:ses5", "acts": ["unread", "snooze", "open", "archive", "delete"]}
+          ],
+          "ask": {"keys": ["a_ua", "b_ub"]},
+          "reload": [{"k": "4321:r1"}],
+          "skins": ["default", "ink-2"]
+        },
+        "acts": [
+          {
+            "ms": 0,
+            "repeat": 30,
+            "step": 100,
+            "act": {"t": "act", "n": 1, "verb": "card", "key": "s:ses1"}
+          },
+          {"ms": 3100, "act": {"t": "act", "n": 100, "verb": "open", "key": "s:ses5"}},
+          {"ms": 3200, "act": {"t": "act", "n": 101, "verb": "card-end"}},
+          {"ms": 3300, "act": {"t": "act", "n": 102, "verb": "card", "key": "s:ses1"}}
+        ]
+      },
+      "expect": [
+        {"line": null, "ack": {"t": "ack", "n": 1, "ok": true, "say": ""}, "here": "card"},
+        {"line": null, "ack": {"t": "ack", "n": 2, "ok": true, "say": ""}, "here": "card"},
+        {"line": null, "ack": {"t": "ack", "n": 3, "ok": true, "say": ""}, "here": "card"},
+        {"line": null, "ack": {"t": "ack", "n": 4, "ok": true, "say": ""}, "here": "card"},
+        {"line": null, "ack": {"t": "ack", "n": 5, "ok": true, "say": ""}, "here": "card"},
+        {"line": null, "ack": {"t": "ack", "n": 6, "ok": true, "say": ""}, "here": "card"},
+        {"line": null, "ack": {"t": "ack", "n": 7, "ok": true, "say": ""}, "here": "card"},
+        {"line": null, "ack": {"t": "ack", "n": 8, "ok": true, "say": ""}, "here": "card"},
+        {"line": null, "ack": {"t": "ack", "n": 9, "ok": true, "say": ""}, "here": "card"},
+        {"line": null, "ack": {"t": "ack", "n": 10, "ok": true, "say": ""}, "here": "card"},
+        {"line": null, "ack": {"t": "ack", "n": 11, "ok": true, "say": ""}, "here": "card"},
+        {"line": null, "ack": {"t": "ack", "n": 12, "ok": true, "say": ""}, "here": "card"},
+        {"line": null, "ack": {"t": "ack", "n": 13, "ok": true, "say": ""}, "here": "card"},
+        {"line": null, "ack": {"t": "ack", "n": 14, "ok": true, "say": ""}, "here": "card"},
+        {"line": null, "ack": {"t": "ack", "n": 15, "ok": true, "say": ""}, "here": "card"},
+        {"line": null, "ack": {"t": "ack", "n": 16, "ok": true, "say": ""}, "here": "card"},
+        {"line": null, "ack": {"t": "ack", "n": 17, "ok": true, "say": ""}, "here": "card"},
+        {"line": null, "ack": {"t": "ack", "n": 18, "ok": true, "say": ""}, "here": "card"},
+        {"line": null, "ack": {"t": "ack", "n": 19, "ok": true, "say": ""}, "here": "card"},
+        {"line": null, "ack": {"t": "ack", "n": 20, "ok": true, "say": ""}, "here": "card"},
+        {"line": null, "ack": {"t": "ack", "n": 21, "ok": true, "say": ""}, "here": "card"},
+        {"line": null, "ack": {"t": "ack", "n": 22, "ok": true, "say": ""}, "here": "card"},
+        {"line": null, "ack": {"t": "ack", "n": 23, "ok": true, "say": ""}, "here": "card"},
+        {"line": null, "ack": {"t": "ack", "n": 24, "ok": true, "say": ""}, "here": "card"},
+        {"line": null, "ack": {"t": "ack", "n": 25, "ok": true, "say": ""}, "here": "card"},
+        {"line": null, "ack": {"t": "ack", "n": 26, "ok": true, "say": ""}, "here": "card"},
+        {"line": null, "ack": {"t": "ack", "n": 27, "ok": true, "say": ""}, "here": "card"},
+        {"line": null, "ack": {"t": "ack", "n": 28, "ok": true, "say": ""}, "here": "card"},
+        {"line": null, "ack": {"t": "ack", "n": 29, "ok": true, "say": ""}, "here": "card"},
+        {"line": null, "ack": {"t": "ack", "n": 30, "ok": true, "say": ""}, "here": "card"},
+        {
+          "line": null,
+          "ack": {"t": "ack", "n": 100, "ok": false, "say": "Too many taps. Wait a moment."}
+        },
+        {"line": null, "ack": {"t": "ack", "n": 101, "ok": true, "say": ""}, "here": "card-end"},
+        {
+          "line": null,
+          "ack": {"t": "ack", "n": 102, "ok": false, "say": "Too many taps. Wait a moment."}
+        }
+      ]
+    },
+    {
+      "name": "rate: card-end is not counted",
+      "input": {
+        "snap": {
+          "rows": [
+            {"k": "s:ses1", "acts": ["read", "snooze"]},
+            {"k": "s:ses2", "acts": ["unread", "snooze"]},
+            {"k": "s:ses3", "acts": ["continue", "read", "snooze"]},
+            {"k": "s:ses4", "acts": ["dont", "unread"]},
+            {"k": "j:job1", "acts": []},
+            {"k": "s:ses5", "acts": ["unread", "snooze", "open", "archive", "delete"]}
+          ],
+          "ask": {"keys": ["a_ua", "b_ub"]},
+          "reload": [{"k": "4321:r1"}],
+          "skins": ["default", "ink-2"]
+        },
+        "acts": [
+          {"ms": 0, "repeat": 40, "step": 10, "act": {"t": "act", "n": 1, "verb": "card-end"}},
+          {
+            "ms": 1000,
+            "repeat": 31,
+            "step": 10,
+            "act": {"t": "act", "n": 100, "verb": "read", "key": "s:ses1"}
+          }
+        ]
+      },
+      "expect": [
+        {"line": null, "ack": {"t": "ack", "n": 1, "ok": true, "say": ""}, "here": "card-end"},
+        {"line": null, "ack": {"t": "ack", "n": 2, "ok": true, "say": ""}, "here": "card-end"},
+        {"line": null, "ack": {"t": "ack", "n": 3, "ok": true, "say": ""}, "here": "card-end"},
+        {"line": null, "ack": {"t": "ack", "n": 4, "ok": true, "say": ""}, "here": "card-end"},
+        {"line": null, "ack": {"t": "ack", "n": 5, "ok": true, "say": ""}, "here": "card-end"},
+        {"line": null, "ack": {"t": "ack", "n": 6, "ok": true, "say": ""}, "here": "card-end"},
+        {"line": null, "ack": {"t": "ack", "n": 7, "ok": true, "say": ""}, "here": "card-end"},
+        {"line": null, "ack": {"t": "ack", "n": 8, "ok": true, "say": ""}, "here": "card-end"},
+        {"line": null, "ack": {"t": "ack", "n": 9, "ok": true, "say": ""}, "here": "card-end"},
+        {"line": null, "ack": {"t": "ack", "n": 10, "ok": true, "say": ""}, "here": "card-end"},
+        {"line": null, "ack": {"t": "ack", "n": 11, "ok": true, "say": ""}, "here": "card-end"},
+        {"line": null, "ack": {"t": "ack", "n": 12, "ok": true, "say": ""}, "here": "card-end"},
+        {"line": null, "ack": {"t": "ack", "n": 13, "ok": true, "say": ""}, "here": "card-end"},
+        {"line": null, "ack": {"t": "ack", "n": 14, "ok": true, "say": ""}, "here": "card-end"},
+        {"line": null, "ack": {"t": "ack", "n": 15, "ok": true, "say": ""}, "here": "card-end"},
+        {"line": null, "ack": {"t": "ack", "n": 16, "ok": true, "say": ""}, "here": "card-end"},
+        {"line": null, "ack": {"t": "ack", "n": 17, "ok": true, "say": ""}, "here": "card-end"},
+        {"line": null, "ack": {"t": "ack", "n": 18, "ok": true, "say": ""}, "here": "card-end"},
+        {"line": null, "ack": {"t": "ack", "n": 19, "ok": true, "say": ""}, "here": "card-end"},
+        {"line": null, "ack": {"t": "ack", "n": 20, "ok": true, "say": ""}, "here": "card-end"},
+        {"line": null, "ack": {"t": "ack", "n": 21, "ok": true, "say": ""}, "here": "card-end"},
+        {"line": null, "ack": {"t": "ack", "n": 22, "ok": true, "say": ""}, "here": "card-end"},
+        {"line": null, "ack": {"t": "ack", "n": 23, "ok": true, "say": ""}, "here": "card-end"},
+        {"line": null, "ack": {"t": "ack", "n": 24, "ok": true, "say": ""}, "here": "card-end"},
+        {"line": null, "ack": {"t": "ack", "n": 25, "ok": true, "say": ""}, "here": "card-end"},
+        {"line": null, "ack": {"t": "ack", "n": 26, "ok": true, "say": ""}, "here": "card-end"},
+        {"line": null, "ack": {"t": "ack", "n": 27, "ok": true, "say": ""}, "here": "card-end"},
+        {"line": null, "ack": {"t": "ack", "n": 28, "ok": true, "say": ""}, "here": "card-end"},
+        {"line": null, "ack": {"t": "ack", "n": 29, "ok": true, "say": ""}, "here": "card-end"},
+        {"line": null, "ack": {"t": "ack", "n": 30, "ok": true, "say": ""}, "here": "card-end"},
+        {"line": null, "ack": {"t": "ack", "n": 31, "ok": true, "say": ""}, "here": "card-end"},
+        {"line": null, "ack": {"t": "ack", "n": 32, "ok": true, "say": ""}, "here": "card-end"},
+        {"line": null, "ack": {"t": "ack", "n": 33, "ok": true, "say": ""}, "here": "card-end"},
+        {"line": null, "ack": {"t": "ack", "n": 34, "ok": true, "say": ""}, "here": "card-end"},
+        {"line": null, "ack": {"t": "ack", "n": 35, "ok": true, "say": ""}, "here": "card-end"},
+        {"line": null, "ack": {"t": "ack", "n": 36, "ok": true, "say": ""}, "here": "card-end"},
+        {"line": null, "ack": {"t": "ack", "n": 37, "ok": true, "say": ""}, "here": "card-end"},
+        {"line": null, "ack": {"t": "ack", "n": 38, "ok": true, "say": ""}, "here": "card-end"},
+        {"line": null, "ack": {"t": "ack", "n": 39, "ok": true, "say": ""}, "here": "card-end"},
+        {"line": null, "ack": {"t": "ack", "n": 40, "ok": true, "say": ""}, "here": "card-end"},
+        {
+          "line": "1970-01-01T00:00:01.000000Z read s:ses1\n",
+          "ack": {"t": "ack", "n": 100, "ok": true, "say": ""}
+        },
+        {
+          "line": "1970-01-01T00:00:01.010000Z read s:ses1\n",
+          "ack": {"t": "ack", "n": 101, "ok": true, "say": ""}
+        },
+        {
+          "line": "1970-01-01T00:00:01.020000Z read s:ses1\n",
+          "ack": {"t": "ack", "n": 102, "ok": true, "say": ""}
+        },
+        {
+          "line": "1970-01-01T00:00:01.030000Z read s:ses1\n",
+          "ack": {"t": "ack", "n": 103, "ok": true, "say": ""}
+        },
+        {
+          "line": "1970-01-01T00:00:01.040000Z read s:ses1\n",
+          "ack": {"t": "ack", "n": 104, "ok": true, "say": ""}
+        },
+        {
+          "line": "1970-01-01T00:00:01.050000Z read s:ses1\n",
+          "ack": {"t": "ack", "n": 105, "ok": true, "say": ""}
+        },
+        {
+          "line": "1970-01-01T00:00:01.060000Z read s:ses1\n",
+          "ack": {"t": "ack", "n": 106, "ok": true, "say": ""}
+        },
+        {
+          "line": "1970-01-01T00:00:01.070000Z read s:ses1\n",
+          "ack": {"t": "ack", "n": 107, "ok": true, "say": ""}
+        },
+        {
+          "line": "1970-01-01T00:00:01.080000Z read s:ses1\n",
+          "ack": {"t": "ack", "n": 108, "ok": true, "say": ""}
+        },
+        {
+          "line": "1970-01-01T00:00:01.090000Z read s:ses1\n",
+          "ack": {"t": "ack", "n": 109, "ok": true, "say": ""}
+        },
+        {
+          "line": "1970-01-01T00:00:01.100000Z read s:ses1\n",
+          "ack": {"t": "ack", "n": 110, "ok": true, "say": ""}
+        },
+        {
+          "line": "1970-01-01T00:00:01.110000Z read s:ses1\n",
+          "ack": {"t": "ack", "n": 111, "ok": true, "say": ""}
+        },
+        {
+          "line": "1970-01-01T00:00:01.120000Z read s:ses1\n",
+          "ack": {"t": "ack", "n": 112, "ok": true, "say": ""}
+        },
+        {
+          "line": "1970-01-01T00:00:01.130000Z read s:ses1\n",
+          "ack": {"t": "ack", "n": 113, "ok": true, "say": ""}
+        },
+        {
+          "line": "1970-01-01T00:00:01.140000Z read s:ses1\n",
+          "ack": {"t": "ack", "n": 114, "ok": true, "say": ""}
+        },
+        {
+          "line": "1970-01-01T00:00:01.150000Z read s:ses1\n",
+          "ack": {"t": "ack", "n": 115, "ok": true, "say": ""}
+        },
+        {
+          "line": "1970-01-01T00:00:01.160000Z read s:ses1\n",
+          "ack": {"t": "ack", "n": 116, "ok": true, "say": ""}
+        },
+        {
+          "line": "1970-01-01T00:00:01.170000Z read s:ses1\n",
+          "ack": {"t": "ack", "n": 117, "ok": true, "say": ""}
+        },
+        {
+          "line": "1970-01-01T00:00:01.180000Z read s:ses1\n",
+          "ack": {"t": "ack", "n": 118, "ok": true, "say": ""}
+        },
+        {
+          "line": "1970-01-01T00:00:01.190000Z read s:ses1\n",
+          "ack": {"t": "ack", "n": 119, "ok": true, "say": ""}
+        },
+        {
+          "line": "1970-01-01T00:00:01.200000Z read s:ses1\n",
+          "ack": {"t": "ack", "n": 120, "ok": true, "say": ""}
+        },
+        {
+          "line": "1970-01-01T00:00:01.210000Z read s:ses1\n",
+          "ack": {"t": "ack", "n": 121, "ok": true, "say": ""}
+        },
+        {
+          "line": "1970-01-01T00:00:01.220000Z read s:ses1\n",
+          "ack": {"t": "ack", "n": 122, "ok": true, "say": ""}
+        },
+        {
+          "line": "1970-01-01T00:00:01.230000Z read s:ses1\n",
+          "ack": {"t": "ack", "n": 123, "ok": true, "say": ""}
+        },
+        {
+          "line": "1970-01-01T00:00:01.240000Z read s:ses1\n",
+          "ack": {"t": "ack", "n": 124, "ok": true, "say": ""}
+        },
+        {
+          "line": "1970-01-01T00:00:01.250000Z read s:ses1\n",
+          "ack": {"t": "ack", "n": 125, "ok": true, "say": ""}
+        },
+        {
+          "line": "1970-01-01T00:00:01.260000Z read s:ses1\n",
+          "ack": {"t": "ack", "n": 126, "ok": true, "say": ""}
+        },
+        {
+          "line": "1970-01-01T00:00:01.270000Z read s:ses1\n",
+          "ack": {"t": "ack", "n": 127, "ok": true, "say": ""}
+        },
+        {
+          "line": "1970-01-01T00:00:01.280000Z read s:ses1\n",
+          "ack": {"t": "ack", "n": 128, "ok": true, "say": ""}
+        },
+        {
+          "line": "1970-01-01T00:00:01.290000Z read s:ses1\n",
+          "ack": {"t": "ack", "n": 129, "ok": true, "say": ""}
+        },
+        {
+          "line": null,
+          "ack": {"t": "ack", "n": 130, "ok": false, "say": "Too many taps. Wait a moment."}
+        }
+      ]
+    },
+    {
+      "name": "no integer n is ignored",
+      "input": {
+        "snap": {
+          "rows": [
+            {"k": "s:ses1", "acts": ["read", "snooze"]},
+            {"k": "s:ses2", "acts": ["unread", "snooze"]},
+            {"k": "s:ses3", "acts": ["continue", "read", "snooze"]},
+            {"k": "s:ses4", "acts": ["dont", "unread"]},
+            {"k": "j:job1", "acts": []},
+            {"k": "s:ses5", "acts": ["unread", "snooze", "open", "archive", "delete"]}
+          ],
+          "ask": {"keys": ["a_ua", "b_ub"]},
+          "reload": [{"k": "4321:r1"}],
+          "skins": ["default", "ink-2"]
+        },
+        "acts": [
+          {"ms": 1000, "act": {"t": "act", "verb": "read", "key": "s:ses1"}},
+          {"ms": 2000, "act": {"t": "act", "n": "1", "verb": "read", "key": "s:ses1"}},
+          {"ms": 3000, "act": {"t": "act", "n": 1.5, "verb": "read", "key": "s:ses1"}},
+          {"ms": 4000, "act": {"t": "act", "n": 1, "verb": "read", "key": "s:ses1"}}
+        ]
+      },
+      "expect": [
+        {"line": null, "ack": null},
+        {"line": null, "ack": null},
+        {"line": null, "ack": null},
+        {
+          "line": "1970-01-01T00:00:04.000000Z read s:ses1\n",
+          "ack": {"t": "ack", "n": 1, "ok": true, "say": ""}
+        }
+      ]
+    },
+    {
+      "name": "rate: 30 in 58 s, the 31st refused, one more a minute after the first",
+      "input": {
+        "snap": {
+          "rows": [
+            {"k": "s:ses1", "acts": ["read", "snooze"]},
+            {"k": "s:ses2", "acts": ["unread", "snooze"]},
+            {"k": "s:ses3", "acts": ["continue", "read", "snooze"]},
+            {"k": "s:ses4", "acts": ["dont", "unread"]},
+            {"k": "j:job1", "acts": []},
+            {"k": "s:ses5", "acts": ["unread", "snooze", "open", "archive", "delete"]}
+          ],
+          "ask": {"keys": ["a_ua", "b_ub"]},
+          "reload": [{"k": "4321:r1"}],
+          "skins": ["default", "ink-2"]
+        },
+        "acts": [
+          {
+            "ms": 0,
+            "repeat": 30,
+            "step": 2000,
+            "act": {"t": "act", "n": 1, "verb": "read", "key": "s:ses1"}
+          },
+          {"ms": 59000, "act": {"t": "act", "n": 100, "verb": "read", "key": "s:ses1"}},
+          {"ms": 60001, "act": {"t": "act", "n": 101, "verb": "read", "key": "s:ses1"}},
+          {"ms": 60002, "act": {"t": "act", "n": 102, "verb": "read", "key": "s:ses1"}}
+        ]
+      },
+      "expect": [
+        {
+          "line": "1970-01-01T00:00:00.000000Z read s:ses1\n",
+          "ack": {"t": "ack", "n": 1, "ok": true, "say": ""}
+        },
+        {
+          "line": "1970-01-01T00:00:02.000000Z read s:ses1\n",
+          "ack": {"t": "ack", "n": 2, "ok": true, "say": ""}
+        },
+        {
+          "line": "1970-01-01T00:00:04.000000Z read s:ses1\n",
+          "ack": {"t": "ack", "n": 3, "ok": true, "say": ""}
+        },
+        {
+          "line": "1970-01-01T00:00:06.000000Z read s:ses1\n",
+          "ack": {"t": "ack", "n": 4, "ok": true, "say": ""}
+        },
+        {
+          "line": "1970-01-01T00:00:08.000000Z read s:ses1\n",
+          "ack": {"t": "ack", "n": 5, "ok": true, "say": ""}
+        },
+        {
+          "line": "1970-01-01T00:00:10.000000Z read s:ses1\n",
+          "ack": {"t": "ack", "n": 6, "ok": true, "say": ""}
+        },
+        {
+          "line": "1970-01-01T00:00:12.000000Z read s:ses1\n",
+          "ack": {"t": "ack", "n": 7, "ok": true, "say": ""}
+        },
+        {
+          "line": "1970-01-01T00:00:14.000000Z read s:ses1\n",
+          "ack": {"t": "ack", "n": 8, "ok": true, "say": ""}
+        },
+        {
+          "line": "1970-01-01T00:00:16.000000Z read s:ses1\n",
+          "ack": {"t": "ack", "n": 9, "ok": true, "say": ""}
+        },
+        {
+          "line": "1970-01-01T00:00:18.000000Z read s:ses1\n",
+          "ack": {"t": "ack", "n": 10, "ok": true, "say": ""}
+        },
+        {
+          "line": "1970-01-01T00:00:20.000000Z read s:ses1\n",
+          "ack": {"t": "ack", "n": 11, "ok": true, "say": ""}
+        },
+        {
+          "line": "1970-01-01T00:00:22.000000Z read s:ses1\n",
+          "ack": {"t": "ack", "n": 12, "ok": true, "say": ""}
+        },
+        {
+          "line": "1970-01-01T00:00:24.000000Z read s:ses1\n",
+          "ack": {"t": "ack", "n": 13, "ok": true, "say": ""}
+        },
+        {
+          "line": "1970-01-01T00:00:26.000000Z read s:ses1\n",
+          "ack": {"t": "ack", "n": 14, "ok": true, "say": ""}
+        },
+        {
+          "line": "1970-01-01T00:00:28.000000Z read s:ses1\n",
+          "ack": {"t": "ack", "n": 15, "ok": true, "say": ""}
+        },
+        {
+          "line": "1970-01-01T00:00:30.000000Z read s:ses1\n",
+          "ack": {"t": "ack", "n": 16, "ok": true, "say": ""}
+        },
+        {
+          "line": "1970-01-01T00:00:32.000000Z read s:ses1\n",
+          "ack": {"t": "ack", "n": 17, "ok": true, "say": ""}
+        },
+        {
+          "line": "1970-01-01T00:00:34.000000Z read s:ses1\n",
+          "ack": {"t": "ack", "n": 18, "ok": true, "say": ""}
+        },
+        {
+          "line": "1970-01-01T00:00:36.000000Z read s:ses1\n",
+          "ack": {"t": "ack", "n": 19, "ok": true, "say": ""}
+        },
+        {
+          "line": "1970-01-01T00:00:38.000000Z read s:ses1\n",
+          "ack": {"t": "ack", "n": 20, "ok": true, "say": ""}
+        },
+        {
+          "line": "1970-01-01T00:00:40.000000Z read s:ses1\n",
+          "ack": {"t": "ack", "n": 21, "ok": true, "say": ""}
+        },
+        {
+          "line": "1970-01-01T00:00:42.000000Z read s:ses1\n",
+          "ack": {"t": "ack", "n": 22, "ok": true, "say": ""}
+        },
+        {
+          "line": "1970-01-01T00:00:44.000000Z read s:ses1\n",
+          "ack": {"t": "ack", "n": 23, "ok": true, "say": ""}
+        },
+        {
+          "line": "1970-01-01T00:00:46.000000Z read s:ses1\n",
+          "ack": {"t": "ack", "n": 24, "ok": true, "say": ""}
+        },
+        {
+          "line": "1970-01-01T00:00:48.000000Z read s:ses1\n",
+          "ack": {"t": "ack", "n": 25, "ok": true, "say": ""}
+        },
+        {
+          "line": "1970-01-01T00:00:50.000000Z read s:ses1\n",
+          "ack": {"t": "ack", "n": 26, "ok": true, "say": ""}
+        },
+        {
+          "line": "1970-01-01T00:00:52.000000Z read s:ses1\n",
+          "ack": {"t": "ack", "n": 27, "ok": true, "say": ""}
+        },
+        {
+          "line": "1970-01-01T00:00:54.000000Z read s:ses1\n",
+          "ack": {"t": "ack", "n": 28, "ok": true, "say": ""}
+        },
+        {
+          "line": "1970-01-01T00:00:56.000000Z read s:ses1\n",
+          "ack": {"t": "ack", "n": 29, "ok": true, "say": ""}
+        },
+        {
+          "line": "1970-01-01T00:00:58.000000Z read s:ses1\n",
+          "ack": {"t": "ack", "n": 30, "ok": true, "say": ""}
+        },
+        {
+          "line": null,
+          "ack": {"t": "ack", "n": 100, "ok": false, "say": "Too many taps. Wait a moment."}
+        },
+        {
+          "line": "1970-01-01T00:01:00.001000Z read s:ses1\n",
+          "ack": {"t": "ack", "n": 101, "ok": true, "say": ""}
+        },
+        {
+          "line": null,
+          "ack": {"t": "ack", "n": 102, "ok": false, "say": "Too many taps. Wait a moment."}
+        }
+      ]
+    },
+    {
+      "name": "rate: refused acts count too",
+      "input": {
+        "snap": {
+          "rows": [
+            {"k": "s:ses1", "acts": ["read", "snooze"]},
+            {"k": "s:ses2", "acts": ["unread", "snooze"]},
+            {"k": "s:ses3", "acts": ["continue", "read", "snooze"]},
+            {"k": "s:ses4", "acts": ["dont", "unread"]},
+            {"k": "j:job1", "acts": []},
+            {"k": "s:ses5", "acts": ["unread", "snooze", "open", "archive", "delete"]}
+          ],
+          "ask": {"keys": ["a_ua", "b_ub"]},
+          "reload": [{"k": "4321:r1"}],
+          "skins": ["default", "ink-2"]
+        },
+        "acts": [
+          {
+            "ms": 0,
+            "repeat": 30,
+            "step": 100,
+            "act": {"t": "act", "n": 1, "verb": "delete", "key": "s:ses1"}
+          },
+          {"ms": 3100, "act": {"t": "act", "n": 100, "verb": "read", "key": "s:ses1"}}
+        ]
+      },
+      "expect": [
+        {"line": null, "ack": {"t": "ack", "n": 1, "ok": false, "say": "That list is out of date."}},
+        {"line": null, "ack": {"t": "ack", "n": 2, "ok": false, "say": "That list is out of date."}},
+        {"line": null, "ack": {"t": "ack", "n": 3, "ok": false, "say": "That list is out of date."}},
+        {"line": null, "ack": {"t": "ack", "n": 4, "ok": false, "say": "That list is out of date."}},
+        {"line": null, "ack": {"t": "ack", "n": 5, "ok": false, "say": "That list is out of date."}},
+        {"line": null, "ack": {"t": "ack", "n": 6, "ok": false, "say": "That list is out of date."}},
+        {"line": null, "ack": {"t": "ack", "n": 7, "ok": false, "say": "That list is out of date."}},
+        {"line": null, "ack": {"t": "ack", "n": 8, "ok": false, "say": "That list is out of date."}},
+        {"line": null, "ack": {"t": "ack", "n": 9, "ok": false, "say": "That list is out of date."}},
+        {
+          "line": null,
+          "ack": {"t": "ack", "n": 10, "ok": false, "say": "That list is out of date."}
+        },
+        {
+          "line": null,
+          "ack": {"t": "ack", "n": 11, "ok": false, "say": "That list is out of date."}
+        },
+        {
+          "line": null,
+          "ack": {"t": "ack", "n": 12, "ok": false, "say": "That list is out of date."}
+        },
+        {
+          "line": null,
+          "ack": {"t": "ack", "n": 13, "ok": false, "say": "That list is out of date."}
+        },
+        {
+          "line": null,
+          "ack": {"t": "ack", "n": 14, "ok": false, "say": "That list is out of date."}
+        },
+        {
+          "line": null,
+          "ack": {"t": "ack", "n": 15, "ok": false, "say": "That list is out of date."}
+        },
+        {
+          "line": null,
+          "ack": {"t": "ack", "n": 16, "ok": false, "say": "That list is out of date."}
+        },
+        {
+          "line": null,
+          "ack": {"t": "ack", "n": 17, "ok": false, "say": "That list is out of date."}
+        },
+        {
+          "line": null,
+          "ack": {"t": "ack", "n": 18, "ok": false, "say": "That list is out of date."}
+        },
+        {
+          "line": null,
+          "ack": {"t": "ack", "n": 19, "ok": false, "say": "That list is out of date."}
+        },
+        {
+          "line": null,
+          "ack": {"t": "ack", "n": 20, "ok": false, "say": "That list is out of date."}
+        },
+        {
+          "line": null,
+          "ack": {"t": "ack", "n": 21, "ok": false, "say": "That list is out of date."}
+        },
+        {
+          "line": null,
+          "ack": {"t": "ack", "n": 22, "ok": false, "say": "That list is out of date."}
+        },
+        {
+          "line": null,
+          "ack": {"t": "ack", "n": 23, "ok": false, "say": "That list is out of date."}
+        },
+        {
+          "line": null,
+          "ack": {"t": "ack", "n": 24, "ok": false, "say": "That list is out of date."}
+        },
+        {
+          "line": null,
+          "ack": {"t": "ack", "n": 25, "ok": false, "say": "That list is out of date."}
+        },
+        {
+          "line": null,
+          "ack": {"t": "ack", "n": 26, "ok": false, "say": "That list is out of date."}
+        },
+        {
+          "line": null,
+          "ack": {"t": "ack", "n": 27, "ok": false, "say": "That list is out of date."}
+        },
+        {
+          "line": null,
+          "ack": {"t": "ack", "n": 28, "ok": false, "say": "That list is out of date."}
+        },
+        {
+          "line": null,
+          "ack": {"t": "ack", "n": 29, "ok": false, "say": "That list is out of date."}
+        },
+        {
+          "line": null,
+          "ack": {"t": "ack", "n": 30, "ok": false, "say": "That list is out of date."}
+        },
+        {
+          "line": null,
+          "ack": {"t": "ack", "n": 100, "ok": false, "say": "Too many taps. Wait a moment."}
+        }
+      ]
+    }
+  ]
+}

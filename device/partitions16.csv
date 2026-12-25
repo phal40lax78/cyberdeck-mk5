@@ -1,0 +1,12 @@
+# chatq desk device, 16 MB fallback: spec 10.5, second bullet. Use it only if
+# 32 MB cannot be addressed from this toolchain (T2-1 finds out): set
+# board_build.partitions = partitions16.csv and board_upload.flash_size = 16MB.
+# 4 MiB app slots and an fs of 0x7E0000 (7.9 MiB) from 0x820000. nvs keeps its
+# offset and size (10.7). The sizes add up: 0x820000 + 0x7E0000 = 0x1000000.
+# Name,    Type, SubType,  Offset,    Size,      Flags
+nvs,       data, nvs,      0x9000,    0x5000,
+otadata,   data, ota,      0xE000,    0x2000,
+app0,      app,  ota_0,    0x10000,   0x400000,
+app1,      app,  ota_1,    0x410000,  0x400000,
+coredump,  data, coredump, 0x810000,  0x10000,
+fs,        data, littlefs, 0x820000,  0x7E0000,

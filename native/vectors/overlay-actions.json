@@ -1,0 +1,6111 @@
+{
+  "about": "The panel's settings, the chip's reload answer, the crash and auto-continue switches and the answered-jobs close as the Rust host does them itself: Invoke-ChatOverlayActStep config, reload-answer, crash-on|off, auto-on|ask|off, auto-notice and answered-jobs, as the done and events they answer and the config.json, auto-continue.json, reload-answer files, job files, jobs.log and log lines they leave",
+  "cases": [
+    {
+      "name": "config opacity '0.85'",
+      "input": {"kind": "config", "op": "config", "verb": "config opacity 0.85"},
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"overlay": {"opacity": 0.85}},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "settings: opacity from the panel", "always": true}]
+      }
+    },
+    {
+      "name": "config opacity '0.1'",
+      "input": {"kind": "config", "op": "config", "verb": "config opacity 0.1"},
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"overlay": {"opacity": 0.3}},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "settings: opacity from the panel", "always": true}]
+      }
+    },
+    {
+      "name": "config opacity '1.5'",
+      "input": {"kind": "config", "op": "config", "verb": "config opacity 1.5"},
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"overlay": {"opacity": 1}},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "settings: opacity from the panel", "always": true}]
+      }
+    },
+    {
+      "name": "config opacity '1'",
+      "input": {"kind": "config", "op": "config", "verb": "config opacity 1"},
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"overlay": {"opacity": 1}},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "settings: opacity from the panel", "always": true}]
+      }
+    },
+    {
+      "name": "config opacity '0'",
+      "input": {"kind": "config", "op": "config", "verb": "config opacity 0"},
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"overlay": {"opacity": 0.3}},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "settings: opacity from the panel", "always": true}]
+      }
+    },
+    {
+      "name": "config opacity '.5'",
+      "input": {"kind": "config", "op": "config", "verb": "config opacity .5"},
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"overlay": {"opacity": 0.5}},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "settings: opacity from the panel", "always": true}]
+      }
+    },
+    {
+      "name": "config opacity '0.126'",
+      "input": {"kind": "config", "op": "config", "verb": "config opacity 0.126"},
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"overlay": {"opacity": 0.3}},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "settings: opacity from the panel", "always": true}]
+      }
+    },
+    {
+      "name": "config opacity '0.125'",
+      "input": {"kind": "config", "op": "config", "verb": "config opacity 0.125"},
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"overlay": {"opacity": 0.3}},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "settings: opacity from the panel", "always": true}]
+      }
+    },
+    {
+      "name": "config opacity '0.135'",
+      "input": {"kind": "config", "op": "config", "verb": "config opacity 0.135"},
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"overlay": {"opacity": 0.3}},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "settings: opacity from the panel", "always": true}]
+      }
+    },
+    {
+      "name": "config opacity '0.285'",
+      "input": {"kind": "config", "op": "config", "verb": "config opacity 0.285"},
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"overlay": {"opacity": 0.3}},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "settings: opacity from the panel", "always": true}]
+      }
+    },
+    {
+      "name": "config opacity '0.3'",
+      "input": {"kind": "config", "op": "config", "verb": "config opacity 0.3"},
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"overlay": {"opacity": 0.3}},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "settings: opacity from the panel", "always": true}]
+      }
+    },
+    {
+      "name": "config opacity '1.0'",
+      "input": {"kind": "config", "op": "config", "verb": "config opacity 1.0"},
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"overlay": {"opacity": 1}},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "settings: opacity from the panel", "always": true}]
+      }
+    },
+    {
+      "name": "config opacity '1e0'",
+      "input": {"kind": "config", "op": "config", "verb": "config opacity 1e0"},
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"overlay": {"opacity": 1}},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "settings: opacity from the panel", "always": true}]
+      }
+    },
+    {
+      "name": "config opacity '5e-1'",
+      "input": {"kind": "config", "op": "config", "verb": "config opacity 5e-1"},
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"overlay": {"opacity": 0.5}},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "settings: opacity from the panel", "always": true}]
+      }
+    },
+    {
+      "name": "config opacity '1,5'",
+      "input": {"kind": "config", "op": "config", "verb": "config opacity 1,5"},
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"overlay": {"opacity": 1}},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "settings: opacity from the panel", "always": true}]
+      }
+    },
+    {
+      "name": "config opacity '+0.7'",
+      "input": {"kind": "config", "op": "config", "verb": "config opacity +0.7"},
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"overlay": {"opacity": 0.7}},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "settings: opacity from the panel", "always": true}]
+      }
+    },
+    {
+      "name": "config opacity '-0.7'",
+      "input": {"kind": "config", "op": "config", "verb": "config opacity -0.7"},
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"overlay": {"opacity": 0.3}},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "settings: opacity from the panel", "always": true}]
+      }
+    },
+    {
+      "name": "config opacity 'Infinity'",
+      "input": {"kind": "config", "op": "config", "verb": "config opacity Infinity"},
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"overlay": {"opacity": 1}},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "settings: opacity from the panel", "always": true}]
+      }
+    },
+    {
+      "name": "config opacity '-Infinity'",
+      "input": {"kind": "config", "op": "config", "verb": "config opacity -Infinity"},
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"overlay": {"opacity": 0.3}},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "settings: opacity from the panel", "always": true}]
+      }
+    },
+    {
+      "name": "config opacity 'infinity'",
+      "input": {"kind": "config", "op": "config", "verb": "config opacity infinity"},
+      "expectByEdition": {
+        "Desktop": {
+          "done": false,
+          "say": [],
+          "request": null,
+          "config": null,
+          "auto": null,
+          "reload": {},
+          "jobs": {},
+          "jobsLog": [],
+          "log": [
+            {
+              "text": "panel config: Exception calling \"Parse\" with \"2\" argument(s): <detail>",
+              "always": false
+            }
+          ]
+        },
+        "Core": {
+          "done": true,
+          "say": [],
+          "request": null,
+          "config": {"overlay": {"opacity": 1}},
+          "auto": null,
+          "reload": {},
+          "jobs": {},
+          "jobsLog": [],
+          "log": [{"text": "settings: opacity from the panel", "always": true}]
+        }
+      }
+    },
+    {
+      "name": "config opacity '1e400'",
+      "input": {"kind": "config", "op": "config", "verb": "config opacity 1e400"},
+      "expectByEdition": {
+        "Desktop": {
+          "done": false,
+          "say": [],
+          "request": null,
+          "config": null,
+          "auto": null,
+          "reload": {},
+          "jobs": {},
+          "jobsLog": [],
+          "log": [
+            {
+              "text": "panel config: Exception calling \"Parse\" with \"2\" argument(s): <detail>",
+              "always": false
+            }
+          ]
+        },
+        "Core": {
+          "done": true,
+          "say": [],
+          "request": null,
+          "config": {"overlay": {"opacity": 1}},
+          "auto": null,
+          "reload": {},
+          "jobs": {},
+          "jobsLog": [],
+          "log": [{"text": "settings: opacity from the panel", "always": true}]
+        }
+      }
+    },
+    {
+      "name": "config opacity 'abc'",
+      "input": {"kind": "config", "op": "config", "verb": "config opacity abc"},
+      "expect": {
+        "done": false,
+        "say": [],
+        "request": null,
+        "config": null,
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [
+          {
+            "text": "panel config: Exception calling \"Parse\" with \"2\" argument(s): <detail>",
+            "always": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "config opacity '0x10'",
+      "input": {"kind": "config", "op": "config", "verb": "config opacity 0x10"},
+      "expect": {
+        "done": false,
+        "say": [],
+        "request": null,
+        "config": null,
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [
+          {
+            "text": "panel config: Exception calling \"Parse\" with \"2\" argument(s): <detail>",
+            "always": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "config opacity ''",
+      "input": {"kind": "config", "op": "config", "verb": "config opacity "},
+      "expect": {
+        "done": false,
+        "say": [],
+        "request": null,
+        "config": null,
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [
+          {
+            "text": "panel config: Exception calling \"Parse\" with \"2\" argument(s): <detail>",
+            "always": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "config opacity '0.5.5'",
+      "input": {"kind": "config", "op": "config", "verb": "config opacity 0.5.5"},
+      "expect": {
+        "done": false,
+        "say": [],
+        "request": null,
+        "config": null,
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [
+          {
+            "text": "panel config: Exception calling \"Parse\" with \"2\" argument(s): <detail>",
+            "always": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "config opacity with no value",
+      "input": {"kind": "config", "op": "config", "verb": "config opacity"},
+      "expect": {
+        "done": false,
+        "say": [],
+        "request": null,
+        "config": null,
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [
+          {
+            "text": "panel config: Exception calling \"Parse\" with \"2\" argument(s): <detail>",
+            "always": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "config opacity over an old value",
+      "input": {
+        "kind": "config",
+        "op": "config",
+        "verb": "config opacity 0.62",
+        "config": "{\"overlay\":{\"opacity\":0.9,\"maxRows\":9}}"
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"overlay": {"opacity": 0.62, "maxRows": 9}},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "settings: opacity from the panel", "always": true}]
+      }
+    },
+    {
+      "name": "config maxRows '12'",
+      "input": {"kind": "config", "op": "config", "verb": "config maxRows 12"},
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"overlay": {"maxRows": 12}},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "settings: maxRows from the panel", "always": true}]
+      }
+    },
+    {
+      "name": "config maxRows '0'",
+      "input": {"kind": "config", "op": "config", "verb": "config maxRows 0"},
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"overlay": {"maxRows": 1}},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "settings: maxRows from the panel", "always": true}]
+      }
+    },
+    {
+      "name": "config maxRows '1'",
+      "input": {"kind": "config", "op": "config", "verb": "config maxRows 1"},
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"overlay": {"maxRows": 1}},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "settings: maxRows from the panel", "always": true}]
+      }
+    },
+    {
+      "name": "config maxRows '30'",
+      "input": {"kind": "config", "op": "config", "verb": "config maxRows 30"},
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"overlay": {"maxRows": 30}},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "settings: maxRows from the panel", "always": true}]
+      }
+    },
+    {
+      "name": "config maxRows '31'",
+      "input": {"kind": "config", "op": "config", "verb": "config maxRows 31"},
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"overlay": {"maxRows": 30}},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "settings: maxRows from the panel", "always": true}]
+      }
+    },
+    {
+      "name": "config maxRows '99'",
+      "input": {"kind": "config", "op": "config", "verb": "config maxRows 99"},
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"overlay": {"maxRows": 30}},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "settings: maxRows from the panel", "always": true}]
+      }
+    },
+    {
+      "name": "config maxRows '-5'",
+      "input": {"kind": "config", "op": "config", "verb": "config maxRows -5"},
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"overlay": {"maxRows": 1}},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "settings: maxRows from the panel", "always": true}]
+      }
+    },
+    {
+      "name": "config maxRows '12.5'",
+      "input": {"kind": "config", "op": "config", "verb": "config maxRows 12.5"},
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"overlay": {"maxRows": 12}},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "settings: maxRows from the panel", "always": true}]
+      }
+    },
+    {
+      "name": "config maxRows '13.5'",
+      "input": {"kind": "config", "op": "config", "verb": "config maxRows 13.5"},
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"overlay": {"maxRows": 14}},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "settings: maxRows from the panel", "always": true}]
+      }
+    },
+    {
+      "name": "config maxRows '12.4'",
+      "input": {"kind": "config", "op": "config", "verb": "config maxRows 12.4"},
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"overlay": {"maxRows": 12}},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "settings: maxRows from the panel", "always": true}]
+      }
+    },
+    {
+      "name": "config maxRows '0x10'",
+      "input": {"kind": "config", "op": "config", "verb": "config maxRows 0x10"},
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"overlay": {"maxRows": 16}},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "settings: maxRows from the panel", "always": true}]
+      }
+    },
+    {
+      "name": "config maxRows '1e1'",
+      "input": {"kind": "config", "op": "config", "verb": "config maxRows 1e1"},
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"overlay": {"maxRows": 10}},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "settings: maxRows from the panel", "always": true}]
+      }
+    },
+    {
+      "name": "config maxRows ''",
+      "input": {"kind": "config", "op": "config", "verb": "config maxRows "},
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"overlay": {"maxRows": 1}},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "settings: maxRows from the panel", "always": true}]
+      }
+    },
+    {
+      "name": "config maxRows 'abc'",
+      "input": {"kind": "config", "op": "config", "verb": "config maxRows abc"},
+      "expect": {
+        "done": false,
+        "say": [],
+        "request": null,
+        "config": null,
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [
+          {
+            "text": "panel config: Cannot convert value \"abc\" to type \"System.Int32\".",
+            "always": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "config maxRows '2147483648'",
+      "input": {"kind": "config", "op": "config", "verb": "config maxRows 2147483648"},
+      "expect": {
+        "done": false,
+        "say": [],
+        "request": null,
+        "config": null,
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [
+          {
+            "text": "panel config: Cannot convert value \"2147483648\" to type \"System.Int32\".",
+            "always": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "config hudSize '120'",
+      "input": {"kind": "config", "op": "config", "verb": "config hudSize 120"},
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"overlay": {"hudSize": 120}},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "settings: hudSize from the panel", "always": true}]
+      }
+    },
+    {
+      "name": "config hudSize '10'",
+      "input": {"kind": "config", "op": "config", "verb": "config hudSize 10"},
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"overlay": {"hudSize": 50}},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "settings: hudSize from the panel", "always": true}]
+      }
+    },
+    {
+      "name": "config hudSize '50'",
+      "input": {"kind": "config", "op": "config", "verb": "config hudSize 50"},
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"overlay": {"hudSize": 50}},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "settings: hudSize from the panel", "always": true}]
+      }
+    },
+    {
+      "name": "config hudSize '200'",
+      "input": {"kind": "config", "op": "config", "verb": "config hudSize 200"},
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"overlay": {"hudSize": 200}},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "settings: hudSize from the panel", "always": true}]
+      }
+    },
+    {
+      "name": "config hudSize '500'",
+      "input": {"kind": "config", "op": "config", "verb": "config hudSize 500"},
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"overlay": {"hudSize": 200}},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "settings: hudSize from the panel", "always": true}]
+      }
+    },
+    {
+      "name": "config characterSize '120'",
+      "input": {"kind": "config", "op": "config", "verb": "config characterSize 120"},
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"overlay": {"characterSize": 120}},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "settings: characterSize from the panel", "always": true}]
+      }
+    },
+    {
+      "name": "config characterSize '49'",
+      "input": {"kind": "config", "op": "config", "verb": "config characterSize 49"},
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"overlay": {"characterSize": 50}},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "settings: characterSize from the panel", "always": true}]
+      }
+    },
+    {
+      "name": "config characterSize '201'",
+      "input": {"kind": "config", "op": "config", "verb": "config characterSize 201"},
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"overlay": {"characterSize": 200}},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "settings: characterSize from the panel", "always": true}]
+      }
+    },
+    {
+      "name": "config recent '0'",
+      "input": {"kind": "config", "op": "config", "verb": "config recent 0"},
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"overlay": {"recent": 0}},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "settings: recent from the panel", "always": true}]
+      }
+    },
+    {
+      "name": "config recent '7'",
+      "input": {"kind": "config", "op": "config", "verb": "config recent 7"},
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"overlay": {"recent": 7}},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "settings: recent from the panel", "always": true}]
+      }
+    },
+    {
+      "name": "config recent '20'",
+      "input": {"kind": "config", "op": "config", "verb": "config recent 20"},
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"overlay": {"recent": 20}},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "settings: recent from the panel", "always": true}]
+      }
+    },
+    {
+      "name": "config recent '25'",
+      "input": {"kind": "config", "op": "config", "verb": "config recent 25"},
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"overlay": {"recent": 20}},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "settings: recent from the panel", "always": true}]
+      }
+    },
+    {
+      "name": "config recent '-3'",
+      "input": {"kind": "config", "op": "config", "verb": "config recent -3"},
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"overlay": {"recent": 0}},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "settings: recent from the panel", "always": true}]
+      }
+    },
+    {
+      "name": "config maxRows with no value",
+      "input": {"kind": "config", "op": "config", "verb": "config maxRows"},
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"overlay": {"maxRows": 1}},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "settings: maxRows from the panel", "always": true}]
+      }
+    },
+    {
+      "name": "config theme dark",
+      "input": {"kind": "config", "op": "config", "verb": "config theme dark"},
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"overlay": {"theme": "dark"}},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "settings: theme from the panel", "always": true}]
+      }
+    },
+    {
+      "name": "config theme with no value",
+      "input": {"kind": "config", "op": "config", "verb": "config theme"},
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"overlay": {"theme": null}},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "settings: theme from the panel", "always": true}]
+      }
+    },
+    {
+      "name": "config a number stays a string",
+      "input": {"kind": "config", "op": "config", "verb": "config skin 12"},
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"overlay": {"skin": "12"}},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "settings: skin from the panel", "always": true}]
+      }
+    },
+    {
+      "name": "config Opacity in capitals is no clamp, and sets the key that is there",
+      "input": {
+        "kind": "config",
+        "op": "config",
+        "verb": "config Opacity 0.2",
+        "config": "{\"overlay\":{\"opacity\":0.9,\"maxRows\":9}}"
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"overlay": {"opacity": "0.2", "maxRows": 9}},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "settings: Opacity from the panel", "always": true}]
+      }
+    },
+    {
+      "name": "config MAXROWS in capitals is a string over maxRows",
+      "input": {
+        "kind": "config",
+        "op": "config",
+        "verb": "config MAXROWS 99",
+        "config": "{\"overlay\":{\"maxRows\":9}}"
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"overlay": {"maxRows": "99"}},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "settings: MAXROWS from the panel", "always": true}]
+      }
+    },
+    {
+      "name": "config no config.json",
+      "input": {"kind": "config", "op": "config", "verb": "config maxRows 5"},
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"overlay": {"maxRows": 5}},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "settings: maxRows from the panel", "always": true}]
+      }
+    },
+    {
+      "name": "config an empty config.json",
+      "input": {"kind": "config", "op": "config", "verb": "config maxRows 5", "config": ""},
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"overlay": {"maxRows": 5}},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "settings: maxRows from the panel", "always": true}]
+      }
+    },
+    {
+      "name": "config a config.json of white space",
+      "input": {"kind": "config", "op": "config", "verb": "config maxRows 5", "config": "  \n"},
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"overlay": {"maxRows": 5}},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "settings: maxRows from the panel", "always": true}]
+      }
+    },
+    {
+      "name": "config an empty list",
+      "input": {"kind": "config", "op": "config", "verb": "config maxRows 5", "config": "[]"},
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"overlay": {"maxRows": 5}},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "settings: maxRows from the panel", "always": true}]
+      }
+    },
+    {
+      "name": "config null",
+      "input": {"kind": "config", "op": "config", "verb": "config maxRows 5", "config": "null"},
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"overlay": {"maxRows": 5}},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "settings: maxRows from the panel", "always": true}]
+      }
+    },
+    {
+      "name": "config an empty object",
+      "input": {"kind": "config", "op": "config", "verb": "config maxRows 5", "config": "{}"},
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"overlay": {"maxRows": 5}},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "settings: maxRows from the panel", "always": true}]
+      }
+    },
+    {
+      "name": "config the other keys are kept",
+      "input": {
+        "kind": "config",
+        "op": "config",
+        "verb": "config recent 3",
+        "config": "{\"autoContinue\":\"on\",\"phone\":{\"key\":{\"value\":\"abc==\",\"protected\":true},\"paired\":[\"a\",\"b\"],\"n\":1.5,\"big\":10000000000,\"none\":null,\"t\":true},\"overlay\":{\"theme\":\"dark\",\"maxRows\":9,\"x\":{\"y\":[1,2,{\"z\":\"\ud55c\uae00\"}]}},\"note\":\"\ud55c\uae00 \\u00e9 \\\" \\\\ /\"}"
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {
+          "autoContinue": "on",
+          "phone": {
+            "key": {"value": "abc==", "protected": true},
+            "paired": ["a", "b"],
+            "n": 1.5,
+            "big": 10000000000,
+            "none": null,
+            "t": true
+          },
+          "overlay": {"theme": "dark", "maxRows": 9, "x": {"y": [1, 2, {"z": "\ud55c\uae00"}]}, "recent": 3},
+          "note": "\ud55c\uae00 \u00e9 \" / /"
+        },
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "settings: recent from the panel", "always": true}]
+      }
+    },
+    {
+      "name": "config an overlay section of null",
+      "input": {
+        "kind": "config",
+        "op": "config",
+        "verb": "config maxRows 5",
+        "config": "{\"a\":1,\"overlay\":null}"
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"a": 1, "overlay": {"maxRows": 5}},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "settings: maxRows from the panel", "always": true}]
+      }
+    },
+    {
+      "name": "config an overlay section of an empty list",
+      "input": {
+        "kind": "config",
+        "op": "config",
+        "verb": "config maxRows 5",
+        "config": "{\"a\":1,\"overlay\":[]}"
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"a": 1, "overlay": {"maxRows": 5}},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "settings: maxRows from the panel", "always": true}]
+      }
+    },
+    {
+      "name": "config an overlay section of an empty object",
+      "input": {
+        "kind": "config",
+        "op": "config",
+        "verb": "config maxRows 5",
+        "config": "{\"overlay\":{},\"a\":1}"
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"overlay": {"maxRows": 5}, "a": 1},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "settings: maxRows from the panel", "always": true}]
+      }
+    },
+    {
+      "name": "config the key Overlay in capitals is the section",
+      "input": {
+        "kind": "config",
+        "op": "config",
+        "verb": "config maxRows 5",
+        "config": "{\"Overlay\":{\"theme\":\"dark\"}}"
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"Overlay": {"theme": "dark", "maxRows": 5}},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "settings: maxRows from the panel", "always": true}]
+      }
+    },
+    {
+      "name": "config the lock is held",
+      "input": {
+        "kind": "config",
+        "op": "config",
+        "verb": "config maxRows 5",
+        "lock": "config.lock",
+        "real": true
+      },
+      "expect": {
+        "done": false,
+        "say": [],
+        "request": null,
+        "config": null,
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "panel config: data/config.lock is held by another process", "always": false}]
+      }
+    },
+    {
+      "name": "crash-on, no config",
+      "input": {"kind": "crash", "op": "crash-on", "verb": "crash-on"},
+      "expect": {
+        "done": false,
+        "say": [],
+        "request": null,
+        "config": null,
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": []
+      }
+    },
+    {
+      "name": "crash-off, no config",
+      "input": {"kind": "crash", "op": "crash-off", "verb": "crash-off"},
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"autoContinueCrash": false},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "crash continue off from the panel", "always": true}]
+      }
+    },
+    {
+      "name": "crash-on, already on",
+      "input": {
+        "kind": "crash",
+        "op": "crash-on",
+        "verb": "crash-on",
+        "config": "{\"autoContinueCrash\":true,\"a\":1}"
+      },
+      "expect": {
+        "done": false,
+        "say": [],
+        "request": null,
+        "config": {"autoContinueCrash": true, "a": 1},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": []
+      }
+    },
+    {
+      "name": "crash-off, on",
+      "input": {
+        "kind": "crash",
+        "op": "crash-off",
+        "verb": "crash-off",
+        "config": "{\"autoContinueCrash\":true,\"a\":1}"
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"autoContinueCrash": false, "a": 1},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "crash continue off from the panel", "always": true}]
+      }
+    },
+    {
+      "name": "crash-off, already off",
+      "input": {
+        "kind": "crash",
+        "op": "crash-off",
+        "verb": "crash-off",
+        "config": "{\"autoContinueCrash\":false}"
+      },
+      "expect": {
+        "done": false,
+        "say": [],
+        "request": null,
+        "config": {"autoContinueCrash": false},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": []
+      }
+    },
+    {
+      "name": "crash-on, off",
+      "input": {
+        "kind": "crash",
+        "op": "crash-on",
+        "verb": "crash-on",
+        "config": "{\"autoContinueCrash\":false,\"overlay\":{\"maxRows\":4}}"
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"autoContinueCrash": true, "overlay": {"maxRows": 4}},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "crash continue on from the panel", "always": true}]
+      }
+    },
+    {
+      "name": "crash-on, autoContinueCrash \"on\"",
+      "input": {
+        "kind": "crash",
+        "op": "crash-on",
+        "verb": "crash-on",
+        "config": "{\"autoContinueCrash\":\"on\"}"
+      },
+      "expect": {
+        "done": false,
+        "say": [],
+        "request": null,
+        "config": {"autoContinueCrash": "on"},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": []
+      }
+    },
+    {
+      "name": "crash-off, autoContinueCrash \"on\"",
+      "input": {
+        "kind": "crash",
+        "op": "crash-off",
+        "verb": "crash-off",
+        "config": "{\"autoContinueCrash\":\"on\"}"
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"autoContinueCrash": false},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "crash continue off from the panel", "always": true}]
+      }
+    },
+    {
+      "name": "crash-on, autoContinueCrash \"true\"",
+      "input": {
+        "kind": "crash",
+        "op": "crash-on",
+        "verb": "crash-on",
+        "config": "{\"autoContinueCrash\":\"true\"}"
+      },
+      "expect": {
+        "done": false,
+        "say": [],
+        "request": null,
+        "config": {"autoContinueCrash": "true"},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": []
+      }
+    },
+    {
+      "name": "crash-off, autoContinueCrash \"true\"",
+      "input": {
+        "kind": "crash",
+        "op": "crash-off",
+        "verb": "crash-off",
+        "config": "{\"autoContinueCrash\":\"true\"}"
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"autoContinueCrash": false},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "crash continue off from the panel", "always": true}]
+      }
+    },
+    {
+      "name": "crash-on, autoContinueCrash \" ON \"",
+      "input": {
+        "kind": "crash",
+        "op": "crash-on",
+        "verb": "crash-on",
+        "config": "{\"autoContinueCrash\":\" ON \"}"
+      },
+      "expect": {
+        "done": false,
+        "say": [],
+        "request": null,
+        "config": {"autoContinueCrash": " ON "},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": []
+      }
+    },
+    {
+      "name": "crash-off, autoContinueCrash \" ON \"",
+      "input": {
+        "kind": "crash",
+        "op": "crash-off",
+        "verb": "crash-off",
+        "config": "{\"autoContinueCrash\":\" ON \"}"
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"autoContinueCrash": false},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "crash continue off from the panel", "always": true}]
+      }
+    },
+    {
+      "name": "crash-on, autoContinueCrash \"TRUE\"",
+      "input": {
+        "kind": "crash",
+        "op": "crash-on",
+        "verb": "crash-on",
+        "config": "{\"autoContinueCrash\":\"TRUE\"}"
+      },
+      "expect": {
+        "done": false,
+        "say": [],
+        "request": null,
+        "config": {"autoContinueCrash": "TRUE"},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": []
+      }
+    },
+    {
+      "name": "crash-off, autoContinueCrash \"TRUE\"",
+      "input": {
+        "kind": "crash",
+        "op": "crash-off",
+        "verb": "crash-off",
+        "config": "{\"autoContinueCrash\":\"TRUE\"}"
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"autoContinueCrash": false},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "crash continue off from the panel", "always": true}]
+      }
+    },
+    {
+      "name": "crash-on, autoContinueCrash \"yes\"",
+      "input": {
+        "kind": "crash",
+        "op": "crash-on",
+        "verb": "crash-on",
+        "config": "{\"autoContinueCrash\":\"yes\"}"
+      },
+      "expect": {
+        "done": false,
+        "say": [],
+        "request": null,
+        "config": {"autoContinueCrash": "yes"},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": []
+      }
+    },
+    {
+      "name": "crash-off, autoContinueCrash \"yes\"",
+      "input": {
+        "kind": "crash",
+        "op": "crash-off",
+        "verb": "crash-off",
+        "config": "{\"autoContinueCrash\":\"yes\"}"
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"autoContinueCrash": false},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "crash continue off from the panel", "always": true}]
+      }
+    },
+    {
+      "name": "crash-on, autoContinueCrash \"off\"",
+      "input": {
+        "kind": "crash",
+        "op": "crash-on",
+        "verb": "crash-on",
+        "config": "{\"autoContinueCrash\":\"off\"}"
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"autoContinueCrash": true},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "crash continue on from the panel", "always": true}]
+      }
+    },
+    {
+      "name": "crash-off, autoContinueCrash \"off\"",
+      "input": {
+        "kind": "crash",
+        "op": "crash-off",
+        "verb": "crash-off",
+        "config": "{\"autoContinueCrash\":\"off\"}"
+      },
+      "expect": {
+        "done": false,
+        "say": [],
+        "request": null,
+        "config": {"autoContinueCrash": "off"},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": []
+      }
+    },
+    {
+      "name": "crash-on, autoContinueCrash 1",
+      "input": {"kind": "crash", "op": "crash-on", "verb": "crash-on", "config": "{\"autoContinueCrash\":1}"},
+      "expect": {
+        "done": false,
+        "say": [],
+        "request": null,
+        "config": {"autoContinueCrash": 1},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": []
+      }
+    },
+    {
+      "name": "crash-off, autoContinueCrash 1",
+      "input": {
+        "kind": "crash",
+        "op": "crash-off",
+        "verb": "crash-off",
+        "config": "{\"autoContinueCrash\":1}"
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"autoContinueCrash": false},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "crash continue off from the panel", "always": true}]
+      }
+    },
+    {
+      "name": "crash-on, autoContinueCrash 0",
+      "input": {"kind": "crash", "op": "crash-on", "verb": "crash-on", "config": "{\"autoContinueCrash\":0}"},
+      "expect": {
+        "done": false,
+        "say": [],
+        "request": null,
+        "config": {"autoContinueCrash": 0},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": []
+      }
+    },
+    {
+      "name": "crash-off, autoContinueCrash 0",
+      "input": {
+        "kind": "crash",
+        "op": "crash-off",
+        "verb": "crash-off",
+        "config": "{\"autoContinueCrash\":0}"
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"autoContinueCrash": false},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "crash continue off from the panel", "always": true}]
+      }
+    },
+    {
+      "name": "crash-on, autoContinueCrash null",
+      "input": {
+        "kind": "crash",
+        "op": "crash-on",
+        "verb": "crash-on",
+        "config": "{\"autoContinueCrash\":null}"
+      },
+      "expect": {
+        "done": false,
+        "say": [],
+        "request": null,
+        "config": {"autoContinueCrash": null},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": []
+      }
+    },
+    {
+      "name": "crash-off, autoContinueCrash null",
+      "input": {
+        "kind": "crash",
+        "op": "crash-off",
+        "verb": "crash-off",
+        "config": "{\"autoContinueCrash\":null}"
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"autoContinueCrash": false},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "crash continue off from the panel", "always": true}]
+      }
+    },
+    {
+      "name": "crash-on, autoContinueCrash \"1\"",
+      "input": {
+        "kind": "crash",
+        "op": "crash-on",
+        "verb": "crash-on",
+        "config": "{\"autoContinueCrash\":\"1\"}"
+      },
+      "expect": {
+        "done": false,
+        "say": [],
+        "request": null,
+        "config": {"autoContinueCrash": "1"},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": []
+      }
+    },
+    {
+      "name": "crash-off, autoContinueCrash \"1\"",
+      "input": {
+        "kind": "crash",
+        "op": "crash-off",
+        "verb": "crash-off",
+        "config": "{\"autoContinueCrash\":\"1\"}"
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"autoContinueCrash": false},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "crash continue off from the panel", "always": true}]
+      }
+    },
+    {
+      "name": "crash-off, the key in capitals",
+      "input": {
+        "kind": "crash",
+        "op": "crash-off",
+        "verb": "crash-off",
+        "config": "{\"AutoContinueCrash\":true}"
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"AutoContinueCrash": false},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "crash continue off from the panel", "always": true}]
+      }
+    },
+    {
+      "name": "crash-ON in capitals",
+      "input": {"kind": "crash", "op": "crash-on", "verb": "crash-ON"},
+      "expect": {
+        "done": false,
+        "say": [],
+        "request": null,
+        "config": null,
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": []
+      }
+    },
+    {
+      "name": "crash-on keeps the other keys, Korean too",
+      "input": {
+        "kind": "crash",
+        "op": "crash-on",
+        "verb": "crash-on",
+        "config": "{\"phone\":{\"k\":\"\ud55c\uae00\"},\"autoContinue\":\"ask\"}"
+      },
+      "expect": {
+        "done": false,
+        "say": [],
+        "request": null,
+        "config": {"phone": {"k": "\ud55c\uae00"}, "autoContinue": "ask"},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": []
+      }
+    },
+    {
+      "name": "reload-answer reload",
+      "input": {
+        "kind": "reload",
+        "op": "reload-answer",
+        "verb": "reload-answer 4100:r1 reload",
+        "reloads": [
+          {"pid": 4100, "id": "r1", "window": "proj-a"},
+          {"pid": 4200, "id": "r2", "window": ""},
+          {"pid": 4300, "id": "r3", "window": "\ud55c\uae00"}
+        ]
+      },
+      "expect": {
+        "done": true,
+        "say": [
+          {
+            "kind": "said",
+            "about": "reload:4100",
+            "ms": 6000,
+            "said": "reload",
+            "text": "proj-a reloads - within 2 s",
+            "tone": "dim"
+          }
+        ],
+        "request": null,
+        "config": null,
+        "auto": null,
+        "reload": {"4100.json": {"id": "r1", "answer": "reload", "at": "2026-10-15T05:00:00.000Z"}},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "reload: reload, to the window of pid 4100", "always": true}]
+      }
+    },
+    {
+      "name": "reload-answer later",
+      "input": {
+        "kind": "reload",
+        "op": "reload-answer",
+        "verb": "reload-answer 4100:r1 later",
+        "reloads": [
+          {"pid": 4100, "id": "r1", "window": "proj-a"},
+          {"pid": 4200, "id": "r2", "window": ""},
+          {"pid": 4300, "id": "r3", "window": "\ud55c\uae00"}
+        ]
+      },
+      "expect": {
+        "done": true,
+        "say": [
+          {
+            "kind": "said",
+            "about": "reload:4100",
+            "ms": 6000,
+            "said": "reload",
+            "text": "left for later - the notice is still in proj-a",
+            "tone": "dim"
+          }
+        ],
+        "request": null,
+        "config": null,
+        "auto": null,
+        "reload": {"4100.json": {"id": "r1", "answer": "later", "at": "2026-10-15T05:00:00.000Z"}},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "reload: later, to the window of pid 4100", "always": true}]
+      }
+    },
+    {
+      "name": "reload-answer reload, a window with no name",
+      "input": {
+        "kind": "reload",
+        "op": "reload-answer",
+        "verb": "reload-answer 4200:r2 reload",
+        "reloads": [
+          {"pid": 4100, "id": "r1", "window": "proj-a"},
+          {"pid": 4200, "id": "r2", "window": ""},
+          {"pid": 4300, "id": "r3", "window": "\ud55c\uae00"}
+        ]
+      },
+      "expect": {
+        "done": true,
+        "say": [
+          {
+            "kind": "said",
+            "about": "reload:4200",
+            "ms": 6000,
+            "said": "reload",
+            "text": "the VS Code window reloads - within 2 s",
+            "tone": "dim"
+          }
+        ],
+        "request": null,
+        "config": null,
+        "auto": null,
+        "reload": {"4200.json": {"id": "r2", "answer": "reload", "at": "2026-10-15T05:00:00.000Z"}},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "reload: reload, to the window of pid 4200", "always": true}]
+      }
+    },
+    {
+      "name": "reload-answer later, a window with no name",
+      "input": {
+        "kind": "reload",
+        "op": "reload-answer",
+        "verb": "reload-answer 4200:r2 later",
+        "reloads": [
+          {"pid": 4100, "id": "r1", "window": "proj-a"},
+          {"pid": 4200, "id": "r2", "window": ""},
+          {"pid": 4300, "id": "r3", "window": "\ud55c\uae00"}
+        ]
+      },
+      "expect": {
+        "done": true,
+        "say": [
+          {
+            "kind": "said",
+            "about": "reload:4200",
+            "ms": 6000,
+            "said": "reload",
+            "text": "left for later - the notice is still in the VS Code window",
+            "tone": "dim"
+          }
+        ],
+        "request": null,
+        "config": null,
+        "auto": null,
+        "reload": {"4200.json": {"id": "r2", "answer": "later", "at": "2026-10-15T05:00:00.000Z"}},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "reload: later, to the window of pid 4200", "always": true}]
+      }
+    },
+    {
+      "name": "reload-answer reload, a Korean window",
+      "input": {
+        "kind": "reload",
+        "op": "reload-answer",
+        "verb": "reload-answer 4300:r3 reload",
+        "reloads": [
+          {"pid": 4100, "id": "r1", "window": "proj-a"},
+          {"pid": 4200, "id": "r2", "window": ""},
+          {"pid": 4300, "id": "r3", "window": "\ud55c\uae00"}
+        ]
+      },
+      "expect": {
+        "done": true,
+        "say": [
+          {
+            "kind": "said",
+            "about": "reload:4300",
+            "ms": 6000,
+            "said": "reload",
+            "text": "\ud55c\uae00 reloads - within 2 s",
+            "tone": "dim"
+          }
+        ],
+        "request": null,
+        "config": null,
+        "auto": null,
+        "reload": {"4300.json": {"id": "r3", "answer": "reload", "at": "2026-10-15T05:00:00.000Z"}},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "reload: reload, to the window of pid 4300", "always": true}]
+      }
+    },
+    {
+      "name": "reload-answer for an ask no window has",
+      "input": {
+        "kind": "reload",
+        "op": "reload-answer",
+        "verb": "reload-answer 4100:zz reload",
+        "reloads": [
+          {"pid": 4100, "id": "r1", "window": "proj-a"},
+          {"pid": 4200, "id": "r2", "window": ""},
+          {"pid": 4300, "id": "r3", "window": "\ud55c\uae00"}
+        ]
+      },
+      "expect": {
+        "done": false,
+        "say": [],
+        "request": null,
+        "config": null,
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "reload: reload, for an ask no window has now", "always": false}]
+      }
+    },
+    {
+      "name": "reload-answer with no asks",
+      "input": {
+        "kind": "reload",
+        "op": "reload-answer",
+        "verb": "reload-answer 4100:r1 reload",
+        "reloads": []
+      },
+      "expect": {
+        "done": false,
+        "say": [],
+        "request": null,
+        "config": null,
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "reload: reload, for an ask no window has now", "always": false}]
+      }
+    },
+    {
+      "name": "reload-answer, the id in capitals is another ask",
+      "input": {
+        "kind": "reload",
+        "op": "reload-answer",
+        "verb": "reload-answer 4100:R1 reload",
+        "reloads": [
+          {"pid": 4100, "id": "r1", "window": "proj-a"},
+          {"pid": 4200, "id": "r2", "window": ""},
+          {"pid": 4300, "id": "r3", "window": "\ud55c\uae00"}
+        ]
+      },
+      "expect": {
+        "done": false,
+        "say": [],
+        "request": null,
+        "config": null,
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "reload: reload, for an ask no window has now", "always": false}]
+      }
+    },
+    {
+      "name": "reload-answer, the first ask of two with one key",
+      "input": {
+        "kind": "reload",
+        "op": "reload-answer",
+        "verb": "reload-answer 4100:r1 later",
+        "reloads": [
+          {"pid": 4100, "id": "r1", "window": "first"},
+          {"pid": 4100, "id": "r1", "window": "second"}
+        ]
+      },
+      "expect": {
+        "done": true,
+        "say": [
+          {
+            "kind": "said",
+            "about": "reload:4100",
+            "ms": 6000,
+            "said": "reload",
+            "text": "left for later - the notice is still in first",
+            "tone": "dim"
+          }
+        ],
+        "request": null,
+        "config": null,
+        "auto": null,
+        "reload": {"4100.json": {"id": "r1", "answer": "later", "at": "2026-10-15T05:00:00.000Z"}},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "reload: later, to the window of pid 4100", "always": true}]
+      }
+    },
+    {
+      "name": "reload-answer, an id with a quote and a slash",
+      "input": {
+        "kind": "reload",
+        "op": "reload-answer",
+        "verb": "reload-answer 4100:a\"b/c reload",
+        "reloads": [{"pid": 4100, "id": "a\"b/c", "window": "w"}]
+      },
+      "expect": {
+        "done": true,
+        "say": [
+          {
+            "kind": "said",
+            "about": "reload:4100",
+            "ms": 6000,
+            "said": "reload",
+            "text": "w reloads - within 2 s",
+            "tone": "dim"
+          }
+        ],
+        "request": null,
+        "config": null,
+        "auto": null,
+        "reload": {"4100.json": {"id": "a\"b/c", "answer": "reload", "at": "2026-10-15T05:00:00.000Z"}},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "reload: reload, to the window of pid 4100", "always": true}]
+      }
+    },
+    {
+      "name": "reload-answer over the answer there already",
+      "input": {
+        "kind": "reload",
+        "op": "reload-answer",
+        "verb": "reload-answer 4100:r1 later",
+        "reloads": [
+          {"pid": 4100, "id": "r1", "window": "proj-a"},
+          {"pid": 4200, "id": "r2", "window": ""},
+          {"pid": 4300, "id": "r3", "window": "\ud55c\uae00"}
+        ]
+      },
+      "expect": {
+        "done": true,
+        "say": [
+          {
+            "kind": "said",
+            "about": "reload:4100",
+            "ms": 6000,
+            "said": "reload",
+            "text": "left for later - the notice is still in proj-a",
+            "tone": "dim"
+          }
+        ],
+        "request": null,
+        "config": null,
+        "auto": null,
+        "reload": {"4100.json": {"id": "r1", "answer": "later", "at": "2026-10-15T05:00:00.000Z"}},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "reload: later, to the window of pid 4100", "always": true}]
+      }
+    },
+    {
+      "name": "auto-on from no config, closing False",
+      "input": {"kind": "auto", "op": "auto-on", "verb": "auto-on", "closing": false},
+      "expect": {
+        "done": true,
+        "say": [
+          {
+            "kind": "balloon",
+            "click": "",
+            "icon": "None",
+            "keys": [],
+            "ms": 10000,
+            "text": "chatq now continues chats the usage limit cuts off from here on, a minute after the reset. Settings (the gear) > Cut off > Ask or Leave changes it.",
+            "title": "Mk.5"
+          }
+        ],
+        "request": null,
+        "config": {"autoContinue": "on"},
+        "auto": {
+          "v": 1,
+          "since": "2026-10-15T05:00:00.0000000Z",
+          "noticed": true,
+          "told": false,
+          "chats": {},
+          "streak": {}
+        },
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "auto-continue on from overlay-cmd", "always": true}]
+      }
+    },
+    {
+      "name": "auto-on from no config, closing True",
+      "input": {"kind": "auto", "op": "auto-on", "verb": "auto-on", "closing": true},
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"autoContinue": "on"},
+        "auto": {
+          "v": 1,
+          "since": "2026-10-15T05:00:00.0000000Z",
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {}
+        },
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "auto-continue on from overlay-cmd", "always": true}]
+      }
+    },
+    {
+      "name": "auto-ask from no config, closing False",
+      "input": {"kind": "auto", "op": "auto-ask", "verb": "auto-ask", "closing": false},
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"autoContinue": "ask"},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "auto-continue ask from overlay-cmd", "always": true}]
+      }
+    },
+    {
+      "name": "auto-ask from no config, closing True",
+      "input": {"kind": "auto", "op": "auto-ask", "verb": "auto-ask", "closing": true},
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"autoContinue": "ask"},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "auto-continue ask from overlay-cmd", "always": true}]
+      }
+    },
+    {
+      "name": "auto-off from no config, closing False",
+      "input": {"kind": "auto", "op": "auto-off", "verb": "auto-off", "closing": false},
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"autoContinue": "off"},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "auto-continue off from overlay-cmd", "always": true}]
+      }
+    },
+    {
+      "name": "auto-off from no config, closing True",
+      "input": {"kind": "auto", "op": "auto-off", "verb": "auto-off", "closing": true},
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"autoContinue": "off"},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "auto-continue off from overlay-cmd", "always": true}]
+      }
+    },
+    {
+      "name": "auto-ON in capitals is kept as written",
+      "input": {"kind": "auto", "op": "auto-on", "verb": "auto-ON", "closing": false},
+      "expect": {
+        "done": true,
+        "say": [
+          {
+            "kind": "balloon",
+            "click": "",
+            "icon": "None",
+            "keys": [],
+            "ms": 10000,
+            "text": "chatq now continues chats the usage limit cuts off from here on, a minute after the reset. Settings (the gear) > Cut off > Ask or Leave changes it.",
+            "title": "Mk.5"
+          }
+        ],
+        "request": null,
+        "config": {"autoContinue": "ON"},
+        "auto": {
+          "v": 1,
+          "since": "2026-10-15T05:00:00.0000000Z",
+          "noticed": true,
+          "told": false,
+          "chats": {},
+          "streak": {}
+        },
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "auto-continue ON from overlay-cmd", "always": true}]
+      }
+    },
+    {
+      "name": "auto-Ask in capitals is kept as written",
+      "input": {"kind": "auto", "op": "auto-ask", "verb": "auto-Ask", "closing": false},
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"autoContinue": "Ask"},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "auto-continue Ask from overlay-cmd", "always": true}]
+      }
+    },
+    {
+      "name": "auto-on over autoContinue \"on\"",
+      "input": {
+        "kind": "auto",
+        "op": "auto-on",
+        "verb": "auto-on",
+        "closing": false,
+        "config": "{\"autoContinue\":\"on\",\"keep\":1}"
+      },
+      "expect": {
+        "done": true,
+        "say": [
+          {
+            "kind": "balloon",
+            "click": "",
+            "icon": "None",
+            "keys": [],
+            "ms": 10000,
+            "text": "chatq now continues chats the usage limit cuts off from here on, a minute after the reset. Settings (the gear) > Cut off > Ask or Leave changes it.",
+            "title": "Mk.5"
+          }
+        ],
+        "request": null,
+        "config": {"autoContinue": "on", "keep": 1},
+        "auto": {"v": 1, "since": null, "noticed": true, "told": false, "chats": {}, "streak": {}},
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "auto-continue on from overlay-cmd", "always": true}]
+      }
+    },
+    {
+      "name": "auto-off over autoContinue \"on\"",
+      "input": {
+        "kind": "auto",
+        "op": "auto-off",
+        "verb": "auto-off",
+        "closing": false,
+        "config": "{\"autoContinue\":\"on\",\"keep\":1}"
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"autoContinue": "off", "keep": 1},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "auto-continue off from overlay-cmd", "always": true}]
+      }
+    },
+    {
+      "name": "auto-on over autoContinue \"ask\"",
+      "input": {
+        "kind": "auto",
+        "op": "auto-on",
+        "verb": "auto-on",
+        "closing": false,
+        "config": "{\"autoContinue\":\"ask\",\"keep\":1}"
+      },
+      "expect": {
+        "done": true,
+        "say": [
+          {
+            "kind": "balloon",
+            "click": "",
+            "icon": "None",
+            "keys": [],
+            "ms": 10000,
+            "text": "chatq now continues chats the usage limit cuts off from here on, a minute after the reset. Settings (the gear) > Cut off > Ask or Leave changes it.",
+            "title": "Mk.5"
+          }
+        ],
+        "request": null,
+        "config": {"autoContinue": "on", "keep": 1},
+        "auto": {
+          "v": 1,
+          "since": "2026-10-15T05:00:00.0000000Z",
+          "noticed": true,
+          "told": false,
+          "chats": {},
+          "streak": {}
+        },
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "auto-continue on from overlay-cmd", "always": true}]
+      }
+    },
+    {
+      "name": "auto-off over autoContinue \"ask\"",
+      "input": {
+        "kind": "auto",
+        "op": "auto-off",
+        "verb": "auto-off",
+        "closing": false,
+        "config": "{\"autoContinue\":\"ask\",\"keep\":1}"
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"autoContinue": "off", "keep": 1},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "auto-continue off from overlay-cmd", "always": true}]
+      }
+    },
+    {
+      "name": "auto-on over autoContinue \"off\"",
+      "input": {
+        "kind": "auto",
+        "op": "auto-on",
+        "verb": "auto-on",
+        "closing": false,
+        "config": "{\"autoContinue\":\"off\",\"keep\":1}"
+      },
+      "expect": {
+        "done": true,
+        "say": [
+          {
+            "kind": "balloon",
+            "click": "",
+            "icon": "None",
+            "keys": [],
+            "ms": 10000,
+            "text": "chatq now continues chats the usage limit cuts off from here on, a minute after the reset. Settings (the gear) > Cut off > Ask or Leave changes it.",
+            "title": "Mk.5"
+          }
+        ],
+        "request": null,
+        "config": {"autoContinue": "on", "keep": 1},
+        "auto": {
+          "v": 1,
+          "since": "2026-10-15T05:00:00.0000000Z",
+          "noticed": true,
+          "told": false,
+          "chats": {},
+          "streak": {}
+        },
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "auto-continue on from overlay-cmd", "always": true}]
+      }
+    },
+    {
+      "name": "auto-off over autoContinue \"off\"",
+      "input": {
+        "kind": "auto",
+        "op": "auto-off",
+        "verb": "auto-off",
+        "closing": false,
+        "config": "{\"autoContinue\":\"off\",\"keep\":1}"
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"autoContinue": "off", "keep": 1},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "auto-continue off from overlay-cmd", "always": true}]
+      }
+    },
+    {
+      "name": "auto-on over autoContinue true",
+      "input": {
+        "kind": "auto",
+        "op": "auto-on",
+        "verb": "auto-on",
+        "closing": false,
+        "config": "{\"autoContinue\":true,\"keep\":1}"
+      },
+      "expect": {
+        "done": true,
+        "say": [
+          {
+            "kind": "balloon",
+            "click": "",
+            "icon": "None",
+            "keys": [],
+            "ms": 10000,
+            "text": "chatq now continues chats the usage limit cuts off from here on, a minute after the reset. Settings (the gear) > Cut off > Ask or Leave changes it.",
+            "title": "Mk.5"
+          }
+        ],
+        "request": null,
+        "config": {"autoContinue": "on", "keep": 1},
+        "auto": {
+          "v": 1,
+          "since": "2026-10-15T05:00:00.0000000Z",
+          "noticed": true,
+          "told": false,
+          "chats": {},
+          "streak": {}
+        },
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "auto-continue on from overlay-cmd", "always": true}]
+      }
+    },
+    {
+      "name": "auto-off over autoContinue true",
+      "input": {
+        "kind": "auto",
+        "op": "auto-off",
+        "verb": "auto-off",
+        "closing": false,
+        "config": "{\"autoContinue\":true,\"keep\":1}"
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"autoContinue": "off", "keep": 1},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "auto-continue off from overlay-cmd", "always": true}]
+      }
+    },
+    {
+      "name": "auto-on over autoContinue false",
+      "input": {
+        "kind": "auto",
+        "op": "auto-on",
+        "verb": "auto-on",
+        "closing": false,
+        "config": "{\"autoContinue\":false,\"keep\":1}"
+      },
+      "expect": {
+        "done": true,
+        "say": [
+          {
+            "kind": "balloon",
+            "click": "",
+            "icon": "None",
+            "keys": [],
+            "ms": 10000,
+            "text": "chatq now continues chats the usage limit cuts off from here on, a minute after the reset. Settings (the gear) > Cut off > Ask or Leave changes it.",
+            "title": "Mk.5"
+          }
+        ],
+        "request": null,
+        "config": {"autoContinue": "on", "keep": 1},
+        "auto": {
+          "v": 1,
+          "since": "2026-10-15T05:00:00.0000000Z",
+          "noticed": true,
+          "told": false,
+          "chats": {},
+          "streak": {}
+        },
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "auto-continue on from overlay-cmd", "always": true}]
+      }
+    },
+    {
+      "name": "auto-off over autoContinue false",
+      "input": {
+        "kind": "auto",
+        "op": "auto-off",
+        "verb": "auto-off",
+        "closing": false,
+        "config": "{\"autoContinue\":false,\"keep\":1}"
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"autoContinue": "off", "keep": 1},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "auto-continue off from overlay-cmd", "always": true}]
+      }
+    },
+    {
+      "name": "auto-on over autoContinue \"false\"",
+      "input": {
+        "kind": "auto",
+        "op": "auto-on",
+        "verb": "auto-on",
+        "closing": false,
+        "config": "{\"autoContinue\":\"false\",\"keep\":1}"
+      },
+      "expect": {
+        "done": true,
+        "say": [
+          {
+            "kind": "balloon",
+            "click": "",
+            "icon": "None",
+            "keys": [],
+            "ms": 10000,
+            "text": "chatq now continues chats the usage limit cuts off from here on, a minute after the reset. Settings (the gear) > Cut off > Ask or Leave changes it.",
+            "title": "Mk.5"
+          }
+        ],
+        "request": null,
+        "config": {"autoContinue": "on", "keep": 1},
+        "auto": {
+          "v": 1,
+          "since": "2026-10-15T05:00:00.0000000Z",
+          "noticed": true,
+          "told": false,
+          "chats": {},
+          "streak": {}
+        },
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "auto-continue on from overlay-cmd", "always": true}]
+      }
+    },
+    {
+      "name": "auto-off over autoContinue \"false\"",
+      "input": {
+        "kind": "auto",
+        "op": "auto-off",
+        "verb": "auto-off",
+        "closing": false,
+        "config": "{\"autoContinue\":\"false\",\"keep\":1}"
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"autoContinue": "off", "keep": 1},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "auto-continue off from overlay-cmd", "always": true}]
+      }
+    },
+    {
+      "name": "auto-on over autoContinue \" ON \"",
+      "input": {
+        "kind": "auto",
+        "op": "auto-on",
+        "verb": "auto-on",
+        "closing": false,
+        "config": "{\"autoContinue\":\" ON \",\"keep\":1}"
+      },
+      "expect": {
+        "done": true,
+        "say": [
+          {
+            "kind": "balloon",
+            "click": "",
+            "icon": "None",
+            "keys": [],
+            "ms": 10000,
+            "text": "chatq now continues chats the usage limit cuts off from here on, a minute after the reset. Settings (the gear) > Cut off > Ask or Leave changes it.",
+            "title": "Mk.5"
+          }
+        ],
+        "request": null,
+        "config": {"autoContinue": "on", "keep": 1},
+        "auto": {"v": 1, "since": null, "noticed": true, "told": false, "chats": {}, "streak": {}},
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "auto-continue on from overlay-cmd", "always": true}]
+      }
+    },
+    {
+      "name": "auto-off over autoContinue \" ON \"",
+      "input": {
+        "kind": "auto",
+        "op": "auto-off",
+        "verb": "auto-off",
+        "closing": false,
+        "config": "{\"autoContinue\":\" ON \",\"keep\":1}"
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"autoContinue": "off", "keep": 1},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "auto-continue off from overlay-cmd", "always": true}]
+      }
+    },
+    {
+      "name": "auto-on over autoContinue \"maybe\"",
+      "input": {
+        "kind": "auto",
+        "op": "auto-on",
+        "verb": "auto-on",
+        "closing": false,
+        "config": "{\"autoContinue\":\"maybe\",\"keep\":1}"
+      },
+      "expect": {
+        "done": true,
+        "say": [
+          {
+            "kind": "balloon",
+            "click": "",
+            "icon": "None",
+            "keys": [],
+            "ms": 10000,
+            "text": "chatq now continues chats the usage limit cuts off from here on, a minute after the reset. Settings (the gear) > Cut off > Ask or Leave changes it.",
+            "title": "Mk.5"
+          }
+        ],
+        "request": null,
+        "config": {"autoContinue": "on", "keep": 1},
+        "auto": {
+          "v": 1,
+          "since": "2026-10-15T05:00:00.0000000Z",
+          "noticed": true,
+          "told": false,
+          "chats": {},
+          "streak": {}
+        },
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "auto-continue on from overlay-cmd", "always": true}]
+      }
+    },
+    {
+      "name": "auto-off over autoContinue \"maybe\"",
+      "input": {
+        "kind": "auto",
+        "op": "auto-off",
+        "verb": "auto-off",
+        "closing": false,
+        "config": "{\"autoContinue\":\"maybe\",\"keep\":1}"
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"autoContinue": "off", "keep": 1},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "auto-continue off from overlay-cmd", "always": true}]
+      }
+    },
+    {
+      "name": "auto-on over autoContinue null",
+      "input": {
+        "kind": "auto",
+        "op": "auto-on",
+        "verb": "auto-on",
+        "closing": false,
+        "config": "{\"autoContinue\":null,\"keep\":1}"
+      },
+      "expect": {
+        "done": true,
+        "say": [
+          {
+            "kind": "balloon",
+            "click": "",
+            "icon": "None",
+            "keys": [],
+            "ms": 10000,
+            "text": "chatq now continues chats the usage limit cuts off from here on, a minute after the reset. Settings (the gear) > Cut off > Ask or Leave changes it.",
+            "title": "Mk.5"
+          }
+        ],
+        "request": null,
+        "config": {"autoContinue": "on", "keep": 1},
+        "auto": {
+          "v": 1,
+          "since": "2026-10-15T05:00:00.0000000Z",
+          "noticed": true,
+          "told": false,
+          "chats": {},
+          "streak": {}
+        },
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "auto-continue on from overlay-cmd", "always": true}]
+      }
+    },
+    {
+      "name": "auto-off over autoContinue null",
+      "input": {
+        "kind": "auto",
+        "op": "auto-off",
+        "verb": "auto-off",
+        "closing": false,
+        "config": "{\"autoContinue\":null,\"keep\":1}"
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"autoContinue": "off", "keep": 1},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "auto-continue off from overlay-cmd", "always": true}]
+      }
+    },
+    {
+      "name": "auto-on over autoContinue 3",
+      "input": {
+        "kind": "auto",
+        "op": "auto-on",
+        "verb": "auto-on",
+        "closing": false,
+        "config": "{\"autoContinue\":3,\"keep\":1}"
+      },
+      "expect": {
+        "done": true,
+        "say": [
+          {
+            "kind": "balloon",
+            "click": "",
+            "icon": "None",
+            "keys": [],
+            "ms": 10000,
+            "text": "chatq now continues chats the usage limit cuts off from here on, a minute after the reset. Settings (the gear) > Cut off > Ask or Leave changes it.",
+            "title": "Mk.5"
+          }
+        ],
+        "request": null,
+        "config": {"autoContinue": "on", "keep": 1},
+        "auto": {
+          "v": 1,
+          "since": "2026-10-15T05:00:00.0000000Z",
+          "noticed": true,
+          "told": false,
+          "chats": {},
+          "streak": {}
+        },
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "auto-continue on from overlay-cmd", "always": true}]
+      }
+    },
+    {
+      "name": "auto-off over autoContinue 3",
+      "input": {
+        "kind": "auto",
+        "op": "auto-off",
+        "verb": "auto-off",
+        "closing": false,
+        "config": "{\"autoContinue\":3,\"keep\":1}"
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"autoContinue": "off", "keep": 1},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "auto-continue off from overlay-cmd", "always": true}]
+      }
+    },
+    {
+      "name": "auto-on over on, noticed already",
+      "input": {
+        "kind": "auto",
+        "op": "auto-on",
+        "verb": "auto-on",
+        "closing": false,
+        "config": "{\"autoContinue\":\"on\"}",
+        "auto": "{\"v\":1,\"since\":\"2026-10-14T00:00:00.0000000Z\",\"noticed\":true,\"told\":false,\"chats\":{},\"streak\":{}}"
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"autoContinue": "on"},
+        "auto": {
+          "v": 1,
+          "since": "2026-10-14T00:00:00.0000000Z",
+          "noticed": true,
+          "told": false,
+          "chats": {},
+          "streak": {}
+        },
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "auto-continue on from overlay-cmd", "always": true}]
+      }
+    },
+    {
+      "name": "auto-on over on, not noticed yet: since kept, the notice said",
+      "input": {
+        "kind": "auto",
+        "op": "auto-on",
+        "verb": "auto-on",
+        "closing": false,
+        "config": "{\"autoContinue\":\"on\"}",
+        "auto": "{\"v\":1,\"since\":\"2026-10-14T00:00:00.0000000Z\",\"noticed\":false,\"told\":false,\"chats\":{},\"streak\":{}}"
+      },
+      "expect": {
+        "done": true,
+        "say": [
+          {
+            "kind": "balloon",
+            "click": "",
+            "icon": "None",
+            "keys": [],
+            "ms": 10000,
+            "text": "chatq now continues chats the usage limit cuts off from here on, a minute after the reset. Settings (the gear) > Cut off > Ask or Leave changes it.",
+            "title": "Mk.5"
+          }
+        ],
+        "request": null,
+        "config": {"autoContinue": "on"},
+        "auto": {
+          "v": 1,
+          "since": "2026-10-14T00:00:00.0000000Z",
+          "noticed": true,
+          "told": false,
+          "chats": {},
+          "streak": {}
+        },
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "auto-continue on from overlay-cmd", "always": true}]
+      }
+    },
+    {
+      "name": "auto-on over off, noticed already: since is now, no notice",
+      "input": {
+        "kind": "auto",
+        "op": "auto-on",
+        "verb": "auto-on",
+        "closing": false,
+        "config": "{\"autoContinue\":\"off\"}",
+        "auto": "{\"v\":1,\"since\":\"2026-10-14T00:00:00.0000000Z\",\"noticed\":true,\"told\":false,\"chats\":{},\"streak\":{}}"
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"autoContinue": "on"},
+        "auto": {
+          "v": 1,
+          "since": "2026-10-15T05:00:00.0000000Z",
+          "noticed": true,
+          "told": false,
+          "chats": {},
+          "streak": {}
+        },
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "auto-continue on from overlay-cmd", "always": true}]
+      }
+    },
+    {
+      "name": "auto-on over ask, a state file with chats and streaks",
+      "input": {
+        "kind": "auto",
+        "op": "auto-on",
+        "verb": "auto-on",
+        "closing": true,
+        "config": "{\"autoContinue\":\"ask\"}",
+        "auto": "{\"v\":1,\"since\":\"2026-10-14T09:30:00.0000000+09:00\",\"noticed\":false,\"told\":true,\"chats\":{\"s-b\":{\"auto\":\"never\",\"at\":\"2026-10-14\",\"title\":\"Bee \ud55c\uae00\"},\"S-a\":{\"auto\":\"always\",\"at\":\"x\",\"title\":\"Ay\"},\"s-c\":{\"auto\":\"ask\",\"at\":\"y\",\"title\":\"drop me\"}},\"streak\":{\"s-b\":2,\"S-a\":{\"n\":1,\"uuid\":\"u-1\"},\"s-z\":{\"n\":0,\"uuid\":null}}}"
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"autoContinue": "on"},
+        "auto": {
+          "v": 1,
+          "since": "2026-10-15T05:00:00.0000000Z",
+          "noticed": false,
+          "told": true,
+          "chats": {
+            "S-a": {"auto": "always", "at": "x", "title": "Ay"},
+            "s-b": {"auto": "never", "at": "2026-10-14", "title": "Bee \ud55c\uae00"}
+          },
+          "streak": {
+            "S-a": {"n": 1, "uuid": "u-1"},
+            "s-b": {"n": 2, "uuid": null},
+            "s-z": {"n": 0, "uuid": null}
+          }
+        },
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "auto-continue on from overlay-cmd", "always": true}]
+      }
+    },
+    {
+      "name": "auto-off, a state file with chats and streaks is not touched",
+      "input": {
+        "kind": "auto",
+        "op": "auto-off",
+        "verb": "auto-off",
+        "closing": false,
+        "config": "{\"autoContinue\":\"on\"}",
+        "auto": "{\"v\":1,\"since\":\"2026-10-14T09:30:00.0000000+09:00\",\"noticed\":false,\"told\":true,\"chats\":{\"s-b\":{\"auto\":\"never\",\"at\":\"2026-10-14\",\"title\":\"Bee \ud55c\uae00\"},\"S-a\":{\"auto\":\"always\",\"at\":\"x\",\"title\":\"Ay\"},\"s-c\":{\"auto\":\"ask\",\"at\":\"y\",\"title\":\"drop me\"}},\"streak\":{\"s-b\":2,\"S-a\":{\"n\":1,\"uuid\":\"u-1\"},\"s-z\":{\"n\":0,\"uuid\":null}}}"
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"autoContinue": "off"},
+        "auto": {
+          "v": 1,
+          "since": "2026-10-14T09:30:00.0000000+09:00",
+          "noticed": false,
+          "told": true,
+          "chats": {
+            "s-b": {"auto": "never", "at": "2026-10-14", "title": "Bee \ud55c\uae00"},
+            "S-a": {"auto": "always", "at": "x", "title": "Ay"},
+            "s-c": {"auto": "ask", "at": "y", "title": "drop me"}
+          },
+          "streak": {"s-b": 2, "S-a": {"n": 1, "uuid": "u-1"}, "s-z": {"n": 0, "uuid": null}}
+        },
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "auto-continue off from overlay-cmd", "always": true}]
+      }
+    },
+    {
+      "name": "auto-on over on, a state file with chats and streaks: noticed set, the rest written whole",
+      "input": {
+        "kind": "auto",
+        "op": "auto-on",
+        "verb": "auto-on",
+        "closing": false,
+        "config": "{\"autoContinue\":\"on\"}",
+        "auto": "{\"v\":1,\"since\":\"2026-10-14T09:30:00.0000000+09:00\",\"noticed\":false,\"told\":true,\"chats\":{\"s-b\":{\"auto\":\"never\",\"at\":\"2026-10-14\",\"title\":\"Bee \ud55c\uae00\"},\"S-a\":{\"auto\":\"always\",\"at\":\"x\",\"title\":\"Ay\"},\"s-c\":{\"auto\":\"ask\",\"at\":\"y\",\"title\":\"drop me\"}},\"streak\":{\"s-b\":2,\"S-a\":{\"n\":1,\"uuid\":\"u-1\"},\"s-z\":{\"n\":0,\"uuid\":null}}}"
+      },
+      "expect": {
+        "done": true,
+        "say": [
+          {
+            "kind": "balloon",
+            "click": "",
+            "icon": "None",
+            "keys": [],
+            "ms": 10000,
+            "text": "chatq now continues chats the usage limit cuts off from here on, a minute after the reset. Settings (the gear) > Cut off > Ask or Leave changes it.",
+            "title": "Mk.5"
+          }
+        ],
+        "request": null,
+        "config": {"autoContinue": "on"},
+        "auto": {
+          "v": 1,
+          "since": "2026-10-14T00:30:00.0000000Z",
+          "noticed": true,
+          "told": true,
+          "chats": {
+            "S-a": {"auto": "always", "at": "x", "title": "Ay"},
+            "s-b": {"auto": "never", "at": "2026-10-14", "title": "Bee \ud55c\uae00"}
+          },
+          "streak": {
+            "S-a": {"n": 1, "uuid": "u-1"},
+            "s-b": {"n": 2, "uuid": null},
+            "s-z": {"n": 0, "uuid": null}
+          }
+        },
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "auto-continue on from overlay-cmd", "always": true}]
+      }
+    },
+    {
+      "name": "auto-on over ask, a state file that is not JSON",
+      "input": {
+        "kind": "auto",
+        "op": "auto-on",
+        "verb": "auto-on",
+        "closing": true,
+        "config": "{\"autoContinue\":\"ask\"}",
+        "auto": "not json"
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"autoContinue": "on"},
+        "auto": {
+          "v": 1,
+          "since": "2026-10-15T05:00:00.0000000Z",
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {}
+        },
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "auto-continue on from overlay-cmd", "always": true}]
+      }
+    },
+    {
+      "name": "auto-on over ask, a state file with no since",
+      "input": {
+        "kind": "auto",
+        "op": "auto-on",
+        "verb": "auto-on",
+        "closing": true,
+        "config": "{\"autoContinue\":\"ask\"}",
+        "auto": "{\"v\":1,\"noticed\":false}"
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": {"autoContinue": "on"},
+        "auto": {
+          "v": 1,
+          "since": "2026-10-15T05:00:00.0000000Z",
+          "noticed": false,
+          "told": false,
+          "chats": {},
+          "streak": {}
+        },
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "auto-continue on from overlay-cmd", "always": true}]
+      }
+    },
+    {
+      "name": "auto-on keeps the other keys, Korean too",
+      "input": {
+        "kind": "auto",
+        "op": "auto-on",
+        "verb": "auto-on",
+        "closing": false,
+        "config": "{\"phone\":{\"k\":\"\ud55c\uae00\"},\"overlay\":{\"maxRows\":4},\"autoContinue\":\"ask\"}"
+      },
+      "expect": {
+        "done": true,
+        "say": [
+          {
+            "kind": "balloon",
+            "click": "",
+            "icon": "None",
+            "keys": [],
+            "ms": 10000,
+            "text": "chatq now continues chats the usage limit cuts off from here on, a minute after the reset. Settings (the gear) > Cut off > Ask or Leave changes it.",
+            "title": "Mk.5"
+          }
+        ],
+        "request": null,
+        "config": {"phone": {"k": "\ud55c\uae00"}, "overlay": {"maxRows": 4}, "autoContinue": "on"},
+        "auto": {
+          "v": 1,
+          "since": "2026-10-15T05:00:00.0000000Z",
+          "noticed": true,
+          "told": false,
+          "chats": {},
+          "streak": {}
+        },
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "auto-continue on from overlay-cmd", "always": true}]
+      }
+    },
+    {
+      "name": "auto-on, the key in capitals",
+      "input": {
+        "kind": "auto",
+        "op": "auto-on",
+        "verb": "auto-on",
+        "closing": false,
+        "config": "{\"AutoContinue\":\"ask\"}"
+      },
+      "expect": {
+        "done": true,
+        "say": [
+          {
+            "kind": "balloon",
+            "click": "",
+            "icon": "None",
+            "keys": [],
+            "ms": 10000,
+            "text": "chatq now continues chats the usage limit cuts off from here on, a minute after the reset. Settings (the gear) > Cut off > Ask or Leave changes it.",
+            "title": "Mk.5"
+          }
+        ],
+        "request": null,
+        "config": {"AutoContinue": "on"},
+        "auto": {
+          "v": 1,
+          "since": "2026-10-15T05:00:00.0000000Z",
+          "noticed": true,
+          "told": false,
+          "chats": {},
+          "streak": {}
+        },
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "auto-continue on from overlay-cmd", "always": true}]
+      }
+    },
+    {
+      "name": "auto-on, the lock is held",
+      "input": {
+        "kind": "auto",
+        "op": "auto-on",
+        "verb": "auto-on",
+        "closing": false,
+        "lock": "config.lock",
+        "real": true
+      },
+      "expect": {
+        "done": false,
+        "say": [],
+        "request": null,
+        "config": null,
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": [{"text": "auto-continue: data/config.lock is held by another process", "always": false}]
+      }
+    },
+    {
+      "name": "auto-notice, on and not noticed",
+      "input": {
+        "kind": "notice",
+        "op": "auto-notice",
+        "verb": "auto-notice",
+        "config": "{\"autoContinue\":\"on\"}"
+      },
+      "expect": {
+        "done": false,
+        "say": [
+          {
+            "kind": "balloon",
+            "click": "",
+            "icon": "None",
+            "keys": [],
+            "ms": 10000,
+            "text": "chatq now continues chats the usage limit cuts off from here on, a minute after the reset. Settings (the gear) > Cut off > Ask or Leave changes it.",
+            "title": "Mk.5"
+          }
+        ],
+        "request": null,
+        "config": {"autoContinue": "on"},
+        "auto": {"v": 1, "since": null, "noticed": true, "told": false, "chats": {}, "streak": {}},
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": []
+      }
+    },
+    {
+      "name": "auto-notice, on and noticed",
+      "input": {
+        "kind": "notice",
+        "op": "auto-notice",
+        "verb": "auto-notice",
+        "config": "{\"autoContinue\":\"on\"}",
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":true,\"told\":false,\"chats\":{},\"streak\":{}}"
+      },
+      "expect": {
+        "done": false,
+        "say": [],
+        "request": null,
+        "config": {"autoContinue": "on"},
+        "auto": {"v": 1, "since": null, "noticed": true, "told": false, "chats": {}, "streak": {}},
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": []
+      }
+    },
+    {
+      "name": "auto-notice, on, a state file with chats and streaks",
+      "input": {
+        "kind": "notice",
+        "op": "auto-notice",
+        "verb": "auto-notice",
+        "config": "{\"autoContinue\":\"on\"}",
+        "auto": "{\"v\":1,\"since\":\"2026-10-14T09:30:00.0000000+09:00\",\"noticed\":false,\"told\":true,\"chats\":{\"s-b\":{\"auto\":\"never\",\"at\":\"2026-10-14\",\"title\":\"Bee \ud55c\uae00\"},\"S-a\":{\"auto\":\"always\",\"at\":\"x\",\"title\":\"Ay\"},\"s-c\":{\"auto\":\"ask\",\"at\":\"y\",\"title\":\"drop me\"}},\"streak\":{\"s-b\":2,\"S-a\":{\"n\":1,\"uuid\":\"u-1\"},\"s-z\":{\"n\":0,\"uuid\":null}}}"
+      },
+      "expect": {
+        "done": false,
+        "say": [
+          {
+            "kind": "balloon",
+            "click": "",
+            "icon": "None",
+            "keys": [],
+            "ms": 10000,
+            "text": "chatq now continues chats the usage limit cuts off from here on, a minute after the reset. Settings (the gear) > Cut off > Ask or Leave changes it.",
+            "title": "Mk.5"
+          }
+        ],
+        "request": null,
+        "config": {"autoContinue": "on"},
+        "auto": {
+          "v": 1,
+          "since": "2026-10-14T00:30:00.0000000Z",
+          "noticed": true,
+          "told": true,
+          "chats": {
+            "S-a": {"auto": "always", "at": "x", "title": "Ay"},
+            "s-b": {"auto": "never", "at": "2026-10-14", "title": "Bee \ud55c\uae00"}
+          },
+          "streak": {
+            "S-a": {"n": 1, "uuid": "u-1"},
+            "s-b": {"n": 2, "uuid": null},
+            "s-z": {"n": 0, "uuid": null}
+          }
+        },
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": []
+      }
+    },
+    {
+      "name": "auto-notice, ask",
+      "input": {
+        "kind": "notice",
+        "op": "auto-notice",
+        "verb": "auto-notice",
+        "config": "{\"autoContinue\":\"ask\"}"
+      },
+      "expect": {
+        "done": false,
+        "say": [],
+        "request": null,
+        "config": {"autoContinue": "ask"},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": []
+      }
+    },
+    {
+      "name": "auto-notice, off",
+      "input": {
+        "kind": "notice",
+        "op": "auto-notice",
+        "verb": "auto-notice",
+        "config": "{\"autoContinue\":\"off\"}"
+      },
+      "expect": {
+        "done": false,
+        "say": [],
+        "request": null,
+        "config": {"autoContinue": "off"},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": []
+      }
+    },
+    {
+      "name": "auto-notice, no files",
+      "input": {"kind": "notice", "op": "auto-notice", "verb": "auto-notice"},
+      "expect": {
+        "done": false,
+        "say": [],
+        "request": null,
+        "config": null,
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": []
+      }
+    },
+    {
+      "name": "auto-notice, ON in capitals",
+      "input": {
+        "kind": "notice",
+        "op": "auto-notice",
+        "verb": "auto-notice",
+        "config": "{\"autoContinue\":\"ON\"}"
+      },
+      "expect": {
+        "done": false,
+        "say": [
+          {
+            "kind": "balloon",
+            "click": "",
+            "icon": "None",
+            "keys": [],
+            "ms": 10000,
+            "text": "chatq now continues chats the usage limit cuts off from here on, a minute after the reset. Settings (the gear) > Cut off > Ask or Leave changes it.",
+            "title": "Mk.5"
+          }
+        ],
+        "request": null,
+        "config": {"autoContinue": "ON"},
+        "auto": {"v": 1, "since": null, "noticed": true, "told": false, "chats": {}, "streak": {}},
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": []
+      }
+    },
+    {
+      "name": "answered: one job waiting for you",
+      "input": {
+        "kind": "answered",
+        "op": "answered-jobs",
+        "ids": ["j1"],
+        "jobs": [
+          {
+            "id": "j1",
+            "seq": 7,
+            "kind": "prompt",
+            "state": "needs-input",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+            "title": "Fix the build",
+            "createdAt": "2026-10-15T04:00:00.000Z",
+            "runnerPid": 4242,
+            "history": [
+              {"at": "2026-10-15T04:00:00.000Z", "state": "queued", "why": "queued"},
+              {"at": "2026-10-15T04:10:00.000Z", "state": "needs-input", "why": "asked"}
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": null,
+        "auto": null,
+        "reload": {},
+        "jobs": {
+          "j1.json": {
+            "id": "j1",
+            "seq": 7,
+            "kind": "prompt",
+            "state": "skipped",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+            "title": "Fix the build",
+            "createdAt": "<t:1792036800000>",
+            "runnerPid": null,
+            "history": [
+              {"at": "<t:1792036800000>", "state": "queued", "why": "queued"},
+              {"at": "<t:1792037400000>", "state": "needs-input", "why": "asked"},
+              {"at": "<t:1792040400000>", "state": "skipped", "why": "answered in the chat"}
+            ],
+            "result": {"kind": "skipped", "reason": "answered in the chat"},
+            "endedAt": "<t:1792040400000>",
+            "endLen": null
+          }
+        },
+        "jobsLog": ["#7 skipped - answered in the chat \u00b7 Fix the build"],
+        "log": [{"text": "job j1 skipped: answered in the chat", "always": false}]
+      }
+    },
+    {
+      "name": "answered: a job that is queued is left",
+      "input": {
+        "kind": "answered",
+        "op": "answered-jobs",
+        "ids": ["j1"],
+        "jobs": [
+          {
+            "id": "j1",
+            "seq": 7,
+            "kind": "prompt",
+            "state": "queued",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+            "title": "Fix the build",
+            "createdAt": "2026-10-15T04:00:00.000Z",
+            "runnerPid": 4242,
+            "history": [
+              {"at": "2026-10-15T04:00:00.000Z", "state": "queued", "why": "queued"},
+              {"at": "2026-10-15T04:10:00.000Z", "state": "queued", "why": "asked"}
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "done": false,
+        "say": [],
+        "request": null,
+        "config": null,
+        "auto": null,
+        "reload": {},
+        "jobs": {
+          "j1.json": {
+            "id": "j1",
+            "seq": 7,
+            "kind": "prompt",
+            "state": "queued",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+            "title": "Fix the build",
+            "createdAt": "<t:1792036800000>",
+            "runnerPid": 4242,
+            "history": [
+              {"at": "<t:1792036800000>", "state": "queued", "why": "queued"},
+              {"at": "<t:1792037400000>", "state": "queued", "why": "asked"}
+            ]
+          }
+        },
+        "jobsLog": [],
+        "log": []
+      }
+    },
+    {
+      "name": "answered: a job that is running is left",
+      "input": {
+        "kind": "answered",
+        "op": "answered-jobs",
+        "ids": ["j1"],
+        "jobs": [
+          {
+            "id": "j1",
+            "seq": 7,
+            "kind": "prompt",
+            "state": "running",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+            "title": "Fix the build",
+            "createdAt": "2026-10-15T04:00:00.000Z",
+            "runnerPid": 4242,
+            "history": [
+              {"at": "2026-10-15T04:00:00.000Z", "state": "queued", "why": "queued"},
+              {"at": "2026-10-15T04:10:00.000Z", "state": "running", "why": "asked"}
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "done": false,
+        "say": [],
+        "request": null,
+        "config": null,
+        "auto": null,
+        "reload": {},
+        "jobs": {
+          "j1.json": {
+            "id": "j1",
+            "seq": 7,
+            "kind": "prompt",
+            "state": "running",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+            "title": "Fix the build",
+            "createdAt": "<t:1792036800000>",
+            "runnerPid": 4242,
+            "history": [
+              {"at": "<t:1792036800000>", "state": "queued", "why": "queued"},
+              {"at": "<t:1792037400000>", "state": "running", "why": "asked"}
+            ]
+          }
+        },
+        "jobsLog": [],
+        "log": []
+      }
+    },
+    {
+      "name": "answered: needs-input in capitals",
+      "input": {
+        "kind": "answered",
+        "op": "answered-jobs",
+        "ids": ["j1"],
+        "jobs": [
+          {
+            "id": "j1",
+            "seq": 7,
+            "kind": "prompt",
+            "state": "Needs-Input",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+            "title": "Fix the build",
+            "createdAt": "2026-10-15T04:00:00.000Z",
+            "runnerPid": 4242,
+            "history": [
+              {"at": "2026-10-15T04:00:00.000Z", "state": "queued", "why": "queued"},
+              {"at": "2026-10-15T04:10:00.000Z", "state": "Needs-Input", "why": "asked"}
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": null,
+        "auto": null,
+        "reload": {},
+        "jobs": {
+          "j1.json": {
+            "id": "j1",
+            "seq": 7,
+            "kind": "prompt",
+            "state": "skipped",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+            "title": "Fix the build",
+            "createdAt": "<t:1792036800000>",
+            "runnerPid": null,
+            "history": [
+              {"at": "<t:1792036800000>", "state": "queued", "why": "queued"},
+              {"at": "<t:1792037400000>", "state": "Needs-Input", "why": "asked"},
+              {"at": "<t:1792040400000>", "state": "skipped", "why": "answered in the chat"}
+            ],
+            "result": {"kind": "skipped", "reason": "answered in the chat"},
+            "endedAt": "<t:1792040400000>",
+            "endLen": null
+          }
+        },
+        "jobsLog": ["#7 skipped - answered in the chat \u00b7 Fix the build"],
+        "log": [{"text": "job j1 skipped: answered in the chat", "always": false}]
+      }
+    },
+    {
+      "name": "answered: no such job",
+      "input": {
+        "kind": "answered",
+        "op": "answered-jobs",
+        "ids": ["j9"],
+        "jobs": [
+          {
+            "id": "j1",
+            "seq": 7,
+            "kind": "prompt",
+            "state": "needs-input",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+            "title": "Fix the build",
+            "createdAt": "2026-10-15T04:00:00.000Z",
+            "runnerPid": 4242,
+            "history": [
+              {"at": "2026-10-15T04:00:00.000Z", "state": "queued", "why": "queued"},
+              {"at": "2026-10-15T04:10:00.000Z", "state": "needs-input", "why": "asked"}
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "done": false,
+        "say": [],
+        "request": null,
+        "config": null,
+        "auto": null,
+        "reload": {},
+        "jobs": {
+          "j1.json": {
+            "id": "j1",
+            "seq": 7,
+            "kind": "prompt",
+            "state": "needs-input",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+            "title": "Fix the build",
+            "createdAt": "<t:1792036800000>",
+            "runnerPid": 4242,
+            "history": [
+              {"at": "<t:1792036800000>", "state": "queued", "why": "queued"},
+              {"at": "<t:1792037400000>", "state": "needs-input", "why": "asked"}
+            ]
+          }
+        },
+        "jobsLog": [],
+        "log": []
+      }
+    },
+    {
+      "name": "answered: no ids",
+      "input": {
+        "kind": "answered",
+        "op": "answered-jobs",
+        "ids": [],
+        "jobs": [
+          {
+            "id": "j1",
+            "seq": 7,
+            "kind": "prompt",
+            "state": "needs-input",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+            "title": "Fix the build",
+            "createdAt": "2026-10-15T04:00:00.000Z",
+            "runnerPid": 4242,
+            "history": [
+              {"at": "2026-10-15T04:00:00.000Z", "state": "queued", "why": "queued"},
+              {"at": "2026-10-15T04:10:00.000Z", "state": "needs-input", "why": "asked"}
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "done": false,
+        "say": [],
+        "request": null,
+        "config": null,
+        "auto": null,
+        "reload": {},
+        "jobs": {
+          "j1.json": {
+            "id": "j1",
+            "seq": 7,
+            "kind": "prompt",
+            "state": "needs-input",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+            "title": "Fix the build",
+            "createdAt": "<t:1792036800000>",
+            "runnerPid": 4242,
+            "history": [
+              {"at": "<t:1792036800000>", "state": "queued", "why": "queued"},
+              {"at": "<t:1792037400000>", "state": "needs-input", "why": "asked"}
+            ]
+          }
+        },
+        "jobsLog": [],
+        "log": []
+      }
+    },
+    {
+      "name": "answered: an empty id among them",
+      "input": {
+        "kind": "answered",
+        "op": "answered-jobs",
+        "ids": ["", "j1"],
+        "jobs": [
+          {
+            "id": "j1",
+            "seq": 7,
+            "kind": "prompt",
+            "state": "needs-input",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+            "title": "Fix the build",
+            "createdAt": "2026-10-15T04:00:00.000Z",
+            "runnerPid": 4242,
+            "history": [
+              {"at": "2026-10-15T04:00:00.000Z", "state": "queued", "why": "queued"},
+              {"at": "2026-10-15T04:10:00.000Z", "state": "needs-input", "why": "asked"}
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": null,
+        "auto": null,
+        "reload": {},
+        "jobs": {
+          "j1.json": {
+            "id": "j1",
+            "seq": 7,
+            "kind": "prompt",
+            "state": "skipped",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+            "title": "Fix the build",
+            "createdAt": "<t:1792036800000>",
+            "runnerPid": null,
+            "history": [
+              {"at": "<t:1792036800000>", "state": "queued", "why": "queued"},
+              {"at": "<t:1792037400000>", "state": "needs-input", "why": "asked"},
+              {"at": "<t:1792040400000>", "state": "skipped", "why": "answered in the chat"}
+            ],
+            "result": {"kind": "skipped", "reason": "answered in the chat"},
+            "endedAt": "<t:1792040400000>",
+            "endLen": null
+          }
+        },
+        "jobsLog": ["#7 skipped - answered in the chat \u00b7 Fix the build"],
+        "log": [{"text": "job j1 skipped: answered in the chat", "always": false}]
+      }
+    },
+    {
+      "name": "answered: the id in capitals",
+      "input": {
+        "kind": "answered",
+        "op": "answered-jobs",
+        "ids": ["J1"],
+        "jobs": [
+          {
+            "id": "j1",
+            "seq": 7,
+            "kind": "prompt",
+            "state": "needs-input",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+            "title": "Fix the build",
+            "createdAt": "2026-10-15T04:00:00.000Z",
+            "runnerPid": 4242,
+            "history": [
+              {"at": "2026-10-15T04:00:00.000Z", "state": "queued", "why": "queued"},
+              {"at": "2026-10-15T04:10:00.000Z", "state": "needs-input", "why": "asked"}
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": null,
+        "auto": null,
+        "reload": {},
+        "jobs": {
+          "j1.json": {
+            "id": "j1",
+            "seq": 7,
+            "kind": "prompt",
+            "state": "skipped",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+            "title": "Fix the build",
+            "createdAt": "<t:1792036800000>",
+            "runnerPid": null,
+            "history": [
+              {"at": "<t:1792036800000>", "state": "queued", "why": "queued"},
+              {"at": "<t:1792037400000>", "state": "needs-input", "why": "asked"},
+              {"at": "<t:1792040400000>", "state": "skipped", "why": "answered in the chat"}
+            ],
+            "result": {"kind": "skipped", "reason": "answered in the chat"},
+            "endedAt": "<t:1792040400000>",
+            "endLen": null
+          }
+        },
+        "jobsLog": ["#7 skipped - answered in the chat \u00b7 Fix the build"],
+        "log": [{"text": "job J1 skipped: answered in the chat", "always": false}]
+      }
+    },
+    {
+      "name": "answered: the id with a hash",
+      "input": {
+        "kind": "answered",
+        "op": "answered-jobs",
+        "ids": ["#j1"],
+        "jobs": [
+          {
+            "id": "j1",
+            "seq": 7,
+            "kind": "prompt",
+            "state": "needs-input",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+            "title": "Fix the build",
+            "createdAt": "2026-10-15T04:00:00.000Z",
+            "runnerPid": 4242,
+            "history": [
+              {"at": "2026-10-15T04:00:00.000Z", "state": "queued", "why": "queued"},
+              {"at": "2026-10-15T04:10:00.000Z", "state": "needs-input", "why": "asked"}
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": null,
+        "auto": null,
+        "reload": {},
+        "jobs": {
+          "j1.json": {
+            "id": "j1",
+            "seq": 7,
+            "kind": "prompt",
+            "state": "skipped",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+            "title": "Fix the build",
+            "createdAt": "<t:1792036800000>",
+            "runnerPid": null,
+            "history": [
+              {"at": "<t:1792036800000>", "state": "queued", "why": "queued"},
+              {"at": "<t:1792037400000>", "state": "needs-input", "why": "asked"},
+              {"at": "<t:1792040400000>", "state": "skipped", "why": "answered in the chat"}
+            ],
+            "result": {"kind": "skipped", "reason": "answered in the chat"},
+            "endedAt": "<t:1792040400000>",
+            "endLen": null
+          }
+        },
+        "jobsLog": ["#7 skipped - answered in the chat \u00b7 Fix the build"],
+        "log": [{"text": "job #j1 skipped: answered in the chat", "always": false}]
+      }
+    },
+    {
+      "name": "answered: two of three",
+      "input": {
+        "kind": "answered",
+        "op": "answered-jobs",
+        "ids": ["j1", "j2", "j3"],
+        "jobs": [
+          {
+            "id": "j1",
+            "seq": 7,
+            "kind": "prompt",
+            "state": "needs-input",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+            "title": "Fix the build",
+            "createdAt": "2026-10-15T04:00:00.000Z",
+            "runnerPid": 4242,
+            "history": [
+              {"at": "2026-10-15T04:00:00.000Z", "state": "queued", "why": "queued"},
+              {"at": "2026-10-15T04:10:00.000Z", "state": "needs-input", "why": "asked"}
+            ]
+          },
+          {
+            "id": "j2",
+            "seq": 8,
+            "kind": "prompt",
+            "state": "queued",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+            "title": "Fix the build",
+            "createdAt": "2026-10-15T04:00:00.000Z",
+            "runnerPid": 4242,
+            "history": [
+              {"at": "2026-10-15T04:00:00.000Z", "state": "queued", "why": "queued"},
+              {"at": "2026-10-15T04:10:00.000Z", "state": "queued", "why": "asked"}
+            ]
+          },
+          {
+            "id": "j3",
+            "seq": 9,
+            "kind": "prompt",
+            "state": "needs-input",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+            "title": "Fix \ud55c\uae00",
+            "createdAt": "2026-10-15T04:00:00.000Z",
+            "runnerPid": 4242,
+            "history": [
+              {"at": "2026-10-15T04:00:00.000Z", "state": "queued", "why": "queued"},
+              {"at": "2026-10-15T04:10:00.000Z", "state": "needs-input", "why": "asked"}
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": null,
+        "auto": null,
+        "reload": {},
+        "jobs": {
+          "j1.json": {
+            "id": "j1",
+            "seq": 7,
+            "kind": "prompt",
+            "state": "skipped",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+            "title": "Fix the build",
+            "createdAt": "<t:1792036800000>",
+            "runnerPid": null,
+            "history": [
+              {"at": "<t:1792036800000>", "state": "queued", "why": "queued"},
+              {"at": "<t:1792037400000>", "state": "needs-input", "why": "asked"},
+              {"at": "<t:1792040400000>", "state": "skipped", "why": "answered in the chat"}
+            ],
+            "result": {"kind": "skipped", "reason": "answered in the chat"},
+            "endedAt": "<t:1792040400000>",
+            "endLen": null
+          },
+          "j2.json": {
+            "id": "j2",
+            "seq": 8,
+            "kind": "prompt",
+            "state": "queued",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+            "title": "Fix the build",
+            "createdAt": "<t:1792036800000>",
+            "runnerPid": 4242,
+            "history": [
+              {"at": "<t:1792036800000>", "state": "queued", "why": "queued"},
+              {"at": "<t:1792037400000>", "state": "queued", "why": "asked"}
+            ]
+          },
+          "j3.json": {
+            "id": "j3",
+            "seq": 9,
+            "kind": "prompt",
+            "state": "skipped",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+            "title": "Fix \ud55c\uae00",
+            "createdAt": "<t:1792036800000>",
+            "runnerPid": null,
+            "history": [
+              {"at": "<t:1792036800000>", "state": "queued", "why": "queued"},
+              {"at": "<t:1792037400000>", "state": "needs-input", "why": "asked"},
+              {"at": "<t:1792040400000>", "state": "skipped", "why": "answered in the chat"}
+            ],
+            "result": {"kind": "skipped", "reason": "answered in the chat"},
+            "endedAt": "<t:1792040400000>",
+            "endLen": null
+          }
+        },
+        "jobsLog": [
+          "#7 skipped - answered in the chat \u00b7 Fix the build",
+          "#9 skipped - answered in the chat \u00b7 Fix \ud55c\uae00"
+        ],
+        "log": [
+          {"text": "job j1 skipped: answered in the chat", "always": false},
+          {"text": "job j3 skipped: answered in the chat", "always": false}
+        ]
+      }
+    },
+    {
+      "name": "answered: the same id twice is skipped once",
+      "input": {
+        "kind": "answered",
+        "op": "answered-jobs",
+        "ids": ["j1", "j1"],
+        "jobs": [
+          {
+            "id": "j1",
+            "seq": 7,
+            "kind": "prompt",
+            "state": "needs-input",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+            "title": "Fix the build",
+            "createdAt": "2026-10-15T04:00:00.000Z",
+            "runnerPid": 4242,
+            "history": [
+              {"at": "2026-10-15T04:00:00.000Z", "state": "queued", "why": "queued"},
+              {"at": "2026-10-15T04:10:00.000Z", "state": "needs-input", "why": "asked"}
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": null,
+        "auto": null,
+        "reload": {},
+        "jobs": {
+          "j1.json": {
+            "id": "j1",
+            "seq": 7,
+            "kind": "prompt",
+            "state": "skipped",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+            "title": "Fix the build",
+            "createdAt": "<t:1792036800000>",
+            "runnerPid": null,
+            "history": [
+              {"at": "<t:1792036800000>", "state": "queued", "why": "queued"},
+              {"at": "<t:1792037400000>", "state": "needs-input", "why": "asked"},
+              {"at": "<t:1792040400000>", "state": "skipped", "why": "answered in the chat"}
+            ],
+            "result": {"kind": "skipped", "reason": "answered in the chat"},
+            "endedAt": "<t:1792040400000>",
+            "endLen": null
+          }
+        },
+        "jobsLog": ["#7 skipped - answered in the chat \u00b7 Fix the build"],
+        "log": [{"text": "job j1 skipped: answered in the chat", "always": false}]
+      }
+    },
+    {
+      "name": "answered: a job with its transcript to measure",
+      "input": {
+        "kind": "answered",
+        "op": "answered-jobs",
+        "ids": ["j1"],
+        "jobs": [
+          {
+            "id": "j1",
+            "seq": 7,
+            "kind": "prompt",
+            "state": "needs-input",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+            "title": "Fix the build",
+            "createdAt": "2026-10-15T04:00:00.000Z",
+            "runnerPid": 4242,
+            "history": [
+              {"at": "2026-10-15T04:00:00.000Z", "state": "queued", "why": "queued"},
+              {"at": "2026-10-15T04:10:00.000Z", "state": "needs-input", "why": "asked"}
+            ],
+            "path": "{D}/t/x.jsonl"
+          }
+        ],
+        "files": [
+          {
+            "path": "t/x.jsonl",
+            "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          }
+        ]
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": null,
+        "auto": null,
+        "reload": {},
+        "jobs": {
+          "j1.json": {
+            "id": "j1",
+            "seq": 7,
+            "kind": "prompt",
+            "state": "skipped",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+            "title": "Fix the build",
+            "createdAt": "<t:1792036800000>",
+            "runnerPid": null,
+            "history": [
+              {"at": "<t:1792036800000>", "state": "queued", "why": "queued"},
+              {"at": "<t:1792037400000>", "state": "needs-input", "why": "asked"},
+              {"at": "<t:1792040400000>", "state": "skipped", "why": "answered in the chat"}
+            ],
+            "path": "<D>/t/x.jsonl",
+            "result": {"kind": "skipped", "reason": "answered in the chat"},
+            "endedAt": "<t:1792040400000>",
+            "endLen": 123
+          }
+        },
+        "jobsLog": ["#7 skipped - answered in the chat \u00b7 Fix the build"],
+        "log": [{"text": "job j1 skipped: answered in the chat", "always": false}]
+      }
+    },
+    {
+      "name": "answered: a job whose transcript is gone",
+      "input": {
+        "kind": "answered",
+        "op": "answered-jobs",
+        "ids": ["j1"],
+        "jobs": [
+          {
+            "id": "j1",
+            "seq": 7,
+            "kind": "prompt",
+            "state": "needs-input",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+            "title": "Fix the build",
+            "createdAt": "2026-10-15T04:00:00.000Z",
+            "runnerPid": 4242,
+            "history": [
+              {"at": "2026-10-15T04:00:00.000Z", "state": "queued", "why": "queued"},
+              {"at": "2026-10-15T04:10:00.000Z", "state": "needs-input", "why": "asked"}
+            ],
+            "path": "{D}/t/gone.jsonl"
+          }
+        ]
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": null,
+        "auto": null,
+        "reload": {},
+        "jobs": {
+          "j1.json": {
+            "id": "j1",
+            "seq": 7,
+            "kind": "prompt",
+            "state": "skipped",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+            "title": "Fix the build",
+            "createdAt": "<t:1792036800000>",
+            "runnerPid": null,
+            "history": [
+              {"at": "<t:1792036800000>", "state": "queued", "why": "queued"},
+              {"at": "<t:1792037400000>", "state": "needs-input", "why": "asked"},
+              {"at": "<t:1792040400000>", "state": "skipped", "why": "answered in the chat"}
+            ],
+            "path": "<D>/t/gone.jsonl",
+            "result": {"kind": "skipped", "reason": "answered in the chat"},
+            "endedAt": "<t:1792040400000>",
+            "endLen": null
+          }
+        },
+        "jobsLog": ["#7 skipped - answered in the chat \u00b7 Fix the build"],
+        "log": [{"text": "job j1 skipped: answered in the chat", "always": false}]
+      }
+    },
+    {
+      "name": "answered: a job with a result and a note already",
+      "input": {
+        "kind": "answered",
+        "op": "answered-jobs",
+        "ids": ["j1"],
+        "jobs": [
+          {
+            "id": "j1",
+            "seq": 7,
+            "kind": "prompt",
+            "state": "needs-input",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+            "title": "Fix the build",
+            "createdAt": "2026-10-15T04:00:00.000Z",
+            "runnerPid": 4242,
+            "history": [
+              {"at": "2026-10-15T04:00:00.000Z", "state": "queued", "why": "queued"},
+              {"at": "2026-10-15T04:10:00.000Z", "state": "needs-input", "why": "asked"}
+            ],
+            "result": {"kind": "asked", "question": "which one?"},
+            "endLen": 5,
+            "note": "keep me"
+          }
+        ]
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": null,
+        "auto": null,
+        "reload": {},
+        "jobs": {
+          "j1.json": {
+            "id": "j1",
+            "seq": 7,
+            "kind": "prompt",
+            "state": "skipped",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+            "title": "Fix the build",
+            "createdAt": "<t:1792036800000>",
+            "runnerPid": null,
+            "history": [
+              {"at": "<t:1792036800000>", "state": "queued", "why": "queued"},
+              {"at": "<t:1792037400000>", "state": "needs-input", "why": "asked"},
+              {"at": "<t:1792040400000>", "state": "skipped", "why": "answered in the chat"}
+            ],
+            "result": {"kind": "skipped", "reason": "answered in the chat"},
+            "endLen": null,
+            "note": "keep me",
+            "endedAt": "<t:1792040400000>"
+          }
+        },
+        "jobsLog": ["#7 skipped - answered in the chat \u00b7 Fix the build"],
+        "log": [{"text": "job j1 skipped: answered in the chat", "always": false}]
+      }
+    },
+    {
+      "name": "answered: a title with a quote and Korean",
+      "input": {
+        "kind": "answered",
+        "op": "answered-jobs",
+        "ids": ["j1"],
+        "jobs": [
+          {
+            "id": "j1",
+            "seq": 7,
+            "kind": "prompt",
+            "state": "needs-input",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+            "title": "say \"hi\" \ud55c\uae00",
+            "createdAt": "2026-10-15T04:00:00.000Z",
+            "runnerPid": 4242,
+            "history": [
+              {"at": "2026-10-15T04:00:00.000Z", "state": "queued", "why": "queued"},
+              {"at": "2026-10-15T04:10:00.000Z", "state": "needs-input", "why": "asked"}
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": null,
+        "auto": null,
+        "reload": {},
+        "jobs": {
+          "j1.json": {
+            "id": "j1",
+            "seq": 7,
+            "kind": "prompt",
+            "state": "skipped",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+            "title": "say \"hi\" \ud55c\uae00",
+            "createdAt": "<t:1792036800000>",
+            "runnerPid": null,
+            "history": [
+              {"at": "<t:1792036800000>", "state": "queued", "why": "queued"},
+              {"at": "<t:1792037400000>", "state": "needs-input", "why": "asked"},
+              {"at": "<t:1792040400000>", "state": "skipped", "why": "answered in the chat"}
+            ],
+            "result": {"kind": "skipped", "reason": "answered in the chat"},
+            "endedAt": "<t:1792040400000>",
+            "endLen": null
+          }
+        },
+        "jobsLog": ["#7 skipped - answered in the chat \u00b7 say \"hi\" \ud55c\uae00"],
+        "log": [{"text": "job j1 skipped: answered in the chat", "always": false}]
+      }
+    },
+    {
+      "name": "answered: a job with a non-ASCII id file",
+      "input": {
+        "kind": "answered",
+        "op": "answered-jobs",
+        "ids": ["j1"],
+        "jobs": [
+          {
+            "id": "j1",
+            "seq": 7,
+            "kind": "prompt",
+            "state": "needs-input",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+            "title": "Fix the build",
+            "createdAt": "2026-10-15T04:00:00.000Z",
+            "runnerPid": 4242,
+            "history": [
+              {"at": "2026-10-15T04:00:00.000Z", "state": "queued", "why": "queued"},
+              {"at": "2026-10-15T04:10:00.000Z", "state": "needs-input", "why": "asked"}
+            ],
+            "cwd": "C:\\p\\hc",
+            "model": "x"
+          }
+        ]
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": null,
+        "config": null,
+        "auto": null,
+        "reload": {},
+        "jobs": {
+          "j1.json": {
+            "id": "j1",
+            "seq": 7,
+            "kind": "prompt",
+            "state": "skipped",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+            "title": "Fix the build",
+            "createdAt": "<t:1792036800000>",
+            "runnerPid": null,
+            "history": [
+              {"at": "<t:1792036800000>", "state": "queued", "why": "queued"},
+              {"at": "<t:1792037400000>", "state": "needs-input", "why": "asked"},
+              {"at": "<t:1792040400000>", "state": "skipped", "why": "answered in the chat"}
+            ],
+            "cwd": "C:/p/hc",
+            "model": "x",
+            "result": {"kind": "skipped", "reason": "answered in the chat"},
+            "endedAt": "<t:1792040400000>",
+            "endLen": null
+          }
+        },
+        "jobsLog": ["#7 skipped - answered in the chat \u00b7 Fix the build"],
+        "log": [{"text": "job j1 skipped: answered in the chat", "always": false}]
+      }
+    },
+    {
+      "name": "ask: leave one of two",
+      "input": {
+        "kind": "ask",
+        "op": "ask-answer",
+        "answer": "leave",
+        "cuts": ["bbbbbbbb-0000-4000-8000-000000000002_lim-2"],
+        "source": "overlay",
+        "ask": {
+          "count": 2,
+          "resetsAt": "2026-10-15T07:00:00.0000000Z",
+          "items": [
+            {
+              "id": "aaaaaaaa-0000-4000-8000-000000000001",
+              "title": "Chat 0",
+              "why": "limit",
+              "resetsAt": "2026-10-15T07:00:00.0000000Z",
+              "at": "2026-10-15T04:30:00.0000000Z",
+              "cwd": "C:\\p",
+              "path": null,
+              "cause": "",
+              "group": "g",
+              "limitUuid": "lim-1",
+              "mid": null,
+              "hostPid": null,
+              "tasks": []
+            },
+            {
+              "id": "bbbbbbbb-0000-4000-8000-000000000002",
+              "title": "Chat 1",
+              "why": "limit",
+              "resetsAt": "2026-10-15T07:00:00.0000000Z",
+              "at": "2026-10-15T04:30:00.0000000Z",
+              "cwd": "C:\\p",
+              "path": null,
+              "cause": "",
+              "group": "g",
+              "limitUuid": "lim-2",
+              "mid": null,
+              "hostPid": null,
+              "tasks": []
+            }
+          ],
+          "keys": [
+            "aaaaaaaa-0000-4000-8000-000000000001_lim-1",
+            "bbbbbbbb-0000-4000-8000-000000000002_lim-2"
+          ],
+          "restart": 0,
+          "cause": "",
+          "left": []
+        }
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": {"stale": false, "queued": 0, "watcher": "none"},
+        "config": null,
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "markers": {
+          "bbbbbbbb-0000-4000-8000-000000000002_lim-2.json": {
+            "at": "2026-10-15T05:00:00.0000000Z",
+            "answer": "leave",
+            "source": "overlay",
+            "seq": [],
+            "sessionId": "bbbbbbbb-0000-4000-8000-000000000002",
+            "resetsAt": "2026-10-15T07:00:00.0000000Z"
+          }
+        },
+        "log": [{"text": "ask: left 1 as they are", "always": true}]
+      }
+    },
+    {
+      "name": "ask: leave both, from the phone",
+      "input": {
+        "kind": "ask",
+        "op": "ask-answer",
+        "answer": "leave",
+        "cuts": ["aaaaaaaa-0000-4000-8000-000000000001_lim-1", "bbbbbbbb-0000-4000-8000-000000000002_lim-2"],
+        "source": "mac",
+        "ask": {
+          "count": 2,
+          "resetsAt": "2026-10-15T07:00:00.0000000Z",
+          "items": [
+            {
+              "id": "aaaaaaaa-0000-4000-8000-000000000001",
+              "title": "Chat 0",
+              "why": "limit",
+              "resetsAt": "2026-10-15T07:00:00.0000000Z",
+              "at": "2026-10-15T04:30:00.0000000Z",
+              "cwd": "C:\\p",
+              "path": null,
+              "cause": "",
+              "group": "g",
+              "limitUuid": "lim-1",
+              "mid": null,
+              "hostPid": null,
+              "tasks": []
+            },
+            {
+              "id": "bbbbbbbb-0000-4000-8000-000000000002",
+              "title": "Chat 1",
+              "why": "limit",
+              "resetsAt": "2026-10-15T07:00:00.0000000Z",
+              "at": "2026-10-15T04:30:00.0000000Z",
+              "cwd": "C:\\p",
+              "path": null,
+              "cause": "",
+              "group": "g",
+              "limitUuid": "lim-2",
+              "mid": null,
+              "hostPid": null,
+              "tasks": []
+            }
+          ],
+          "keys": [
+            "aaaaaaaa-0000-4000-8000-000000000001_lim-1",
+            "bbbbbbbb-0000-4000-8000-000000000002_lim-2"
+          ],
+          "restart": 0,
+          "cause": "",
+          "left": []
+        }
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": {"stale": false, "queued": 0, "watcher": "none"},
+        "config": null,
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "markers": {
+          "aaaaaaaa-0000-4000-8000-000000000001_lim-1.json": {
+            "at": "2026-10-15T05:00:00.0000000Z",
+            "answer": "leave",
+            "source": "mac",
+            "seq": [],
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+            "resetsAt": "2026-10-15T07:00:00.0000000Z"
+          },
+          "bbbbbbbb-0000-4000-8000-000000000002_lim-2.json": {
+            "at": "2026-10-15T05:00:00.0000000Z",
+            "answer": "leave",
+            "source": "mac",
+            "seq": [],
+            "sessionId": "bbbbbbbb-0000-4000-8000-000000000002",
+            "resetsAt": "2026-10-15T07:00:00.0000000Z"
+          }
+        },
+        "log": [{"text": "ask: left 2 as they are", "always": true}]
+      }
+    },
+    {
+      "name": "ask: leave with no source is overlay",
+      "input": {
+        "kind": "ask",
+        "op": "ask-answer",
+        "answer": "leave",
+        "cuts": ["aaaaaaaa-0000-4000-8000-000000000001_lim-1"],
+        "source": "",
+        "ask": {
+          "count": 2,
+          "resetsAt": "2026-10-15T07:00:00.0000000Z",
+          "items": [
+            {
+              "id": "aaaaaaaa-0000-4000-8000-000000000001",
+              "title": "Chat 0",
+              "why": "limit",
+              "resetsAt": "2026-10-15T07:00:00.0000000Z",
+              "at": "2026-10-15T04:30:00.0000000Z",
+              "cwd": "C:\\p",
+              "path": null,
+              "cause": "",
+              "group": "g",
+              "limitUuid": "lim-1",
+              "mid": null,
+              "hostPid": null,
+              "tasks": []
+            },
+            {
+              "id": "bbbbbbbb-0000-4000-8000-000000000002",
+              "title": "Chat 1",
+              "why": "limit",
+              "resetsAt": "2026-10-15T07:00:00.0000000Z",
+              "at": "2026-10-15T04:30:00.0000000Z",
+              "cwd": "C:\\p",
+              "path": null,
+              "cause": "",
+              "group": "g",
+              "limitUuid": "lim-2",
+              "mid": null,
+              "hostPid": null,
+              "tasks": []
+            }
+          ],
+          "keys": [
+            "aaaaaaaa-0000-4000-8000-000000000001_lim-1",
+            "bbbbbbbb-0000-4000-8000-000000000002_lim-2"
+          ],
+          "restart": 0,
+          "cause": "",
+          "left": []
+        }
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": {"stale": false, "queued": 0, "watcher": "none"},
+        "config": null,
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "markers": {
+          "aaaaaaaa-0000-4000-8000-000000000001_lim-1.json": {
+            "at": "2026-10-15T05:00:00.0000000Z",
+            "answer": "leave",
+            "source": "overlay",
+            "seq": [],
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+            "resetsAt": "2026-10-15T07:00:00.0000000Z"
+          }
+        },
+        "log": [{"text": "ask: left 1 as they are", "always": true}]
+      }
+    },
+    {
+      "name": "ask: leave a restart cut-off has no reset and says why",
+      "input": {
+        "kind": "ask",
+        "op": "ask-answer",
+        "answer": "leave",
+        "cuts": ["cccccccc-0000-4000-8000-000000000003_u3"],
+        "source": "overlay",
+        "ask": {
+          "count": 2,
+          "resetsAt": "2026-10-15T07:00:00.0000000Z",
+          "items": [
+            {
+              "id": "aaaaaaaa-0000-4000-8000-000000000001",
+              "title": "Chat 0",
+              "why": "limit",
+              "resetsAt": "2026-10-15T07:00:00.0000000Z",
+              "at": "2026-10-15T04:30:00.0000000Z",
+              "cwd": "C:\\p",
+              "path": null,
+              "cause": "",
+              "group": "g",
+              "limitUuid": "lim-1",
+              "mid": null,
+              "hostPid": null,
+              "tasks": []
+            },
+            {
+              "id": "cccccccc-0000-4000-8000-000000000003",
+              "title": "Chat 1",
+              "why": "restart",
+              "resetsAt": null,
+              "at": "2026-10-15T04:30:00.0000000Z",
+              "cwd": "C:\\p",
+              "path": null,
+              "cause": "",
+              "group": "g",
+              "limitUuid": "u3",
+              "mid": null,
+              "hostPid": null,
+              "tasks": []
+            }
+          ],
+          "keys": ["aaaaaaaa-0000-4000-8000-000000000001_lim-1", "cccccccc-0000-4000-8000-000000000003_u3"],
+          "restart": 1,
+          "cause": "",
+          "left": []
+        }
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": {"stale": false, "queued": 0, "watcher": "none"},
+        "config": null,
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "markers": {
+          "cccccccc-0000-4000-8000-000000000003_u3.json": {
+            "at": "2026-10-15T05:00:00.0000000Z",
+            "answer": "leave",
+            "source": "overlay",
+            "seq": [],
+            "sessionId": "cccccccc-0000-4000-8000-000000000003",
+            "resetsAt": null,
+            "why": "restart"
+          }
+        },
+        "log": [{"text": "ask: left 1 as they are", "always": true}]
+      }
+    },
+    {
+      "name": "ask: leave, the keys in capitals",
+      "input": {
+        "kind": "ask",
+        "op": "ask-answer",
+        "answer": "leave",
+        "cuts": ["AAAAAAAA-0000-4000-8000-000000000001_LIM-1"],
+        "source": "overlay",
+        "ask": {
+          "count": 2,
+          "resetsAt": "2026-10-15T07:00:00.0000000Z",
+          "items": [
+            {
+              "id": "aaaaaaaa-0000-4000-8000-000000000001",
+              "title": "Chat 0",
+              "why": "limit",
+              "resetsAt": "2026-10-15T07:00:00.0000000Z",
+              "at": "2026-10-15T04:30:00.0000000Z",
+              "cwd": "C:\\p",
+              "path": null,
+              "cause": "",
+              "group": "g",
+              "limitUuid": "lim-1",
+              "mid": null,
+              "hostPid": null,
+              "tasks": []
+            },
+            {
+              "id": "bbbbbbbb-0000-4000-8000-000000000002",
+              "title": "Chat 1",
+              "why": "limit",
+              "resetsAt": "2026-10-15T07:00:00.0000000Z",
+              "at": "2026-10-15T04:30:00.0000000Z",
+              "cwd": "C:\\p",
+              "path": null,
+              "cause": "",
+              "group": "g",
+              "limitUuid": "lim-2",
+              "mid": null,
+              "hostPid": null,
+              "tasks": []
+            }
+          ],
+          "keys": [
+            "aaaaaaaa-0000-4000-8000-000000000001_lim-1",
+            "bbbbbbbb-0000-4000-8000-000000000002_lim-2"
+          ],
+          "restart": 0,
+          "cause": "",
+          "left": []
+        }
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": {"stale": false, "queued": 0, "watcher": "none"},
+        "config": null,
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "markers": {
+          "aaaaaaaa-0000-4000-8000-000000000001_lim-1.json": {
+            "at": "2026-10-15T05:00:00.0000000Z",
+            "answer": "leave",
+            "source": "overlay",
+            "seq": [],
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+            "resetsAt": "2026-10-15T07:00:00.0000000Z"
+          }
+        },
+        "log": [{"text": "ask: left 1 as they are", "always": true}]
+      }
+    },
+    {
+      "name": "ask: leave a key the ask does not have is stale",
+      "input": {
+        "kind": "ask",
+        "op": "ask-answer",
+        "answer": "leave",
+        "cuts": ["zzzzzzzz-0000-4000-8000-000000000009_lim-9"],
+        "source": "overlay",
+        "ask": {
+          "count": 2,
+          "resetsAt": "2026-10-15T07:00:00.0000000Z",
+          "items": [
+            {
+              "id": "aaaaaaaa-0000-4000-8000-000000000001",
+              "title": "Chat 0",
+              "why": "limit",
+              "resetsAt": "2026-10-15T07:00:00.0000000Z",
+              "at": "2026-10-15T04:30:00.0000000Z",
+              "cwd": "C:\\p",
+              "path": null,
+              "cause": "",
+              "group": "g",
+              "limitUuid": "lim-1",
+              "mid": null,
+              "hostPid": null,
+              "tasks": []
+            },
+            {
+              "id": "bbbbbbbb-0000-4000-8000-000000000002",
+              "title": "Chat 1",
+              "why": "limit",
+              "resetsAt": "2026-10-15T07:00:00.0000000Z",
+              "at": "2026-10-15T04:30:00.0000000Z",
+              "cwd": "C:\\p",
+              "path": null,
+              "cause": "",
+              "group": "g",
+              "limitUuid": "lim-2",
+              "mid": null,
+              "hostPid": null,
+              "tasks": []
+            }
+          ],
+          "keys": [
+            "aaaaaaaa-0000-4000-8000-000000000001_lim-1",
+            "bbbbbbbb-0000-4000-8000-000000000002_lim-2"
+          ],
+          "restart": 0,
+          "cause": "",
+          "left": []
+        }
+      },
+      "expect": {
+        "done": false,
+        "say": [],
+        "request": {"stale": true, "queued": 0, "watcher": "none"},
+        "config": null,
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": []
+      }
+    },
+    {
+      "name": "ask: leave with no ask is stale",
+      "input": {
+        "kind": "ask",
+        "op": "ask-answer",
+        "answer": "leave",
+        "cuts": ["aaaaaaaa-0000-4000-8000-000000000001_lim-1"],
+        "source": "overlay",
+        "ask": null
+      },
+      "expect": {
+        "done": false,
+        "say": [],
+        "request": {"stale": true, "queued": 0, "watcher": "none"},
+        "config": null,
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": []
+      }
+    },
+    {
+      "name": "ask: leave with no keys is stale",
+      "input": {
+        "kind": "ask",
+        "op": "ask-answer",
+        "answer": "leave",
+        "cuts": [],
+        "source": "overlay",
+        "ask": {
+          "count": 2,
+          "resetsAt": "2026-10-15T07:00:00.0000000Z",
+          "items": [
+            {
+              "id": "aaaaaaaa-0000-4000-8000-000000000001",
+              "title": "Chat 0",
+              "why": "limit",
+              "resetsAt": "2026-10-15T07:00:00.0000000Z",
+              "at": "2026-10-15T04:30:00.0000000Z",
+              "cwd": "C:\\p",
+              "path": null,
+              "cause": "",
+              "group": "g",
+              "limitUuid": "lim-1",
+              "mid": null,
+              "hostPid": null,
+              "tasks": []
+            },
+            {
+              "id": "bbbbbbbb-0000-4000-8000-000000000002",
+              "title": "Chat 1",
+              "why": "limit",
+              "resetsAt": "2026-10-15T07:00:00.0000000Z",
+              "at": "2026-10-15T04:30:00.0000000Z",
+              "cwd": "C:\\p",
+              "path": null,
+              "cause": "",
+              "group": "g",
+              "limitUuid": "lim-2",
+              "mid": null,
+              "hostPid": null,
+              "tasks": []
+            }
+          ],
+          "keys": [
+            "aaaaaaaa-0000-4000-8000-000000000001_lim-1",
+            "bbbbbbbb-0000-4000-8000-000000000002_lim-2"
+          ],
+          "restart": 0,
+          "cause": "",
+          "left": []
+        }
+      },
+      "expect": {
+        "done": false,
+        "say": [],
+        "request": {"stale": true, "queued": 0, "watcher": "none"},
+        "config": null,
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": []
+      }
+    },
+    {
+      "name": "ask: leave a cut-off answered before is left as it is",
+      "input": {
+        "kind": "ask",
+        "op": "ask-answer",
+        "answer": "leave",
+        "cuts": ["aaaaaaaa-0000-4000-8000-000000000001_lim-1", "bbbbbbbb-0000-4000-8000-000000000002_lim-2"],
+        "source": "overlay",
+        "ask": {
+          "count": 2,
+          "resetsAt": "2026-10-15T07:00:00.0000000Z",
+          "items": [
+            {
+              "id": "aaaaaaaa-0000-4000-8000-000000000001",
+              "title": "Chat 0",
+              "why": "limit",
+              "resetsAt": "2026-10-15T07:00:00.0000000Z",
+              "at": "2026-10-15T04:30:00.0000000Z",
+              "cwd": "C:\\p",
+              "path": null,
+              "cause": "",
+              "group": "g",
+              "limitUuid": "lim-1",
+              "mid": null,
+              "hostPid": null,
+              "tasks": []
+            },
+            {
+              "id": "bbbbbbbb-0000-4000-8000-000000000002",
+              "title": "Chat 1",
+              "why": "limit",
+              "resetsAt": "2026-10-15T07:00:00.0000000Z",
+              "at": "2026-10-15T04:30:00.0000000Z",
+              "cwd": "C:\\p",
+              "path": null,
+              "cause": "",
+              "group": "g",
+              "limitUuid": "lim-2",
+              "mid": null,
+              "hostPid": null,
+              "tasks": []
+            }
+          ],
+          "keys": [
+            "aaaaaaaa-0000-4000-8000-000000000001_lim-1",
+            "bbbbbbbb-0000-4000-8000-000000000002_lim-2"
+          ],
+          "restart": 0,
+          "cause": "",
+          "left": []
+        },
+        "files": [
+          {
+            "path": "auto/aaaaaaaa-0000-4000-8000-000000000001_lim-1.json",
+            "text": "{\"at\":\"2026-10-14T00:00:00.0000000Z\",\"answer\":\"continue\",\"source\":\"mac\",\"seq\":[3]}"
+          }
+        ]
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": {"stale": false, "queued": 0, "watcher": "none"},
+        "config": null,
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "markers": {
+          "aaaaaaaa-0000-4000-8000-000000000001_lim-1.json": {"at": "2026-10-14T00:00:00.0000000Z", "answer": "continue", "source": "mac", "seq": [3]},
+          "bbbbbbbb-0000-4000-8000-000000000002_lim-2.json": {
+            "at": "2026-10-15T05:00:00.0000000Z",
+            "answer": "leave",
+            "source": "overlay",
+            "seq": [],
+            "sessionId": "bbbbbbbb-0000-4000-8000-000000000002",
+            "resetsAt": "2026-10-15T07:00:00.0000000Z"
+          }
+        },
+        "log": [{"text": "ask: left 2 as they are", "always": true}]
+      }
+    },
+    {
+      "name": "ask: leave a key that would not make a file name is not marked",
+      "input": {
+        "kind": "ask",
+        "op": "ask-answer",
+        "answer": "leave",
+        "cuts": ["a_b c"],
+        "source": "overlay",
+        "ask": {
+          "count": 1,
+          "resetsAt": "2026-10-15T07:00:00.0000000Z",
+          "items": [
+            {
+              "id": "a",
+              "title": "Chat 0",
+              "why": "limit",
+              "resetsAt": "2026-10-15T07:00:00.0000000Z",
+              "at": "2026-10-15T04:30:00.0000000Z",
+              "cwd": "C:\\p",
+              "path": null,
+              "cause": "",
+              "group": "g",
+              "limitUuid": "b c",
+              "mid": null,
+              "hostPid": null,
+              "tasks": []
+            }
+          ],
+          "keys": ["a_b c"],
+          "restart": 0,
+          "cause": "",
+          "left": []
+        }
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": {"stale": false, "queued": 0, "watcher": "none"},
+        "config": null,
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "markers": {},
+        "log": [
+          {"text": "ask: left 1 as they are", "always": true},
+          {"text": "ask: 1 to mark answered, 0 marked - data/auto", "always": true}
+        ]
+      }
+    },
+    {
+      "name": "ask-watch: a watcher up",
+      "input": {
+        "kind": "ask",
+        "op": "ask-watch",
+        "alive": true,
+        "spawned": false,
+        "lock": "watcher.lock",
+        "real": true
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": {"watcher": "up"},
+        "config": null,
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": []
+      }
+    },
+    {
+      "name": "ask-watch: a request, nothing queued",
+      "input": {"kind": "ask", "op": "ask-watch", "alive": false, "spawned": true},
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": {"watcher": "up"},
+        "config": null,
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": []
+      }
+    },
+    {
+      "name": "ask-watch: a watcher that was up, nothing queued",
+      "input": {"kind": "ask", "op": "ask-watch", "alive": true, "spawned": false},
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": {"watcher": "up"},
+        "config": null,
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": []
+      }
+    },
+    {
+      "name": "ask-watch: gone with a job queued, the PowerShell watcher is started",
+      "input": {
+        "kind": "ask",
+        "op": "ask-watch",
+        "alive": true,
+        "spawned": false,
+        "jobs": [
+          {
+            "id": "j1",
+            "seq": 1,
+            "kind": "prompt",
+            "state": "queued",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+            "title": "Fix the build",
+            "createdAt": "2026-10-15T04:00:00.000Z",
+            "runnerPid": 4242,
+            "history": [
+              {"at": "2026-10-15T04:00:00.000Z", "state": "queued", "why": "queued"},
+              {"at": "2026-10-15T04:10:00.000Z", "state": "queued", "why": "asked"}
+            ]
+          }
+        ],
+        "ps": "C:\\fake\\ps\\powershell.exe",
+        "spawn": ["ok"]
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": {"watcher": "up"},
+        "config": null,
+        "auto": null,
+        "reload": {},
+        "jobs": {
+          "j1.json": {
+            "id": "j1",
+            "seq": 1,
+            "kind": "prompt",
+            "state": "queued",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+            "title": "Fix the build",
+            "createdAt": "<t:1792036800000>",
+            "runnerPid": 4242,
+            "history": [
+              {"at": "<t:1792036800000>", "state": "queued", "why": "queued"},
+              {"at": "<t:1792037400000>", "state": "queued", "why": "asked"}
+            ]
+          }
+        },
+        "jobsLog": [],
+        "spawns": [
+          {
+            "engine": "ps",
+            "exe": "C:/fake/ps/powershell.exe",
+            "args": [
+              "-NoProfile",
+              "-NonInteractive",
+              "-ExecutionPolicy",
+              "Bypass",
+              "-EncodedCommand",
+              "<encoded command>"
+            ],
+            "command": "$env:CHATQ_WATCHER='1'; try { . '<R>/Chat-Session-Agent-Mk5.ps1' } catch { try { [void][IO.Directory]::CreateDirectory('<D>/logs'); [IO.File]::AppendAllText('<D>/logs/watcher.log', (Get-Date).ToString('o') + '  the watcher did not load: ' + $_.Exception.Message + [char]10) } catch {}; exit 1 }; Remove-Item -LiteralPath 'env:PSExecutionPolicyPreference' -EA SilentlyContinue; Invoke-ChatqWatchLoop"
+          }
+        ],
+        "log": []
+      }
+    },
+    {
+      "name": "ask-watch: gone, PowerShell 7 is the one started",
+      "input": {
+        "kind": "ask",
+        "op": "ask-watch",
+        "alive": true,
+        "spawned": false,
+        "jobs": [
+          {
+            "id": "j1",
+            "seq": 1,
+            "kind": "prompt",
+            "state": "queued",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+            "title": "Fix the build",
+            "createdAt": "2026-10-15T04:00:00.000Z",
+            "runnerPid": 4242,
+            "history": [
+              {"at": "2026-10-15T04:00:00.000Z", "state": "queued", "why": "queued"},
+              {"at": "2026-10-15T04:10:00.000Z", "state": "queued", "why": "asked"}
+            ]
+          }
+        ],
+        "ps": "C:\\Program Files\\PowerShell\\7\\pwsh.exe",
+        "spawn": ["ok"]
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": {"watcher": "up"},
+        "config": null,
+        "auto": null,
+        "reload": {},
+        "jobs": {
+          "j1.json": {
+            "id": "j1",
+            "seq": 1,
+            "kind": "prompt",
+            "state": "queued",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+            "title": "Fix the build",
+            "createdAt": "<t:1792036800000>",
+            "runnerPid": 4242,
+            "history": [
+              {"at": "<t:1792036800000>", "state": "queued", "why": "queued"},
+              {"at": "<t:1792037400000>", "state": "queued", "why": "asked"}
+            ]
+          }
+        },
+        "jobsLog": [],
+        "spawns": [
+          {
+            "engine": "ps",
+            "exe": "C:/Program Files/PowerShell/7/pwsh.exe",
+            "args": [
+              "-NoProfile",
+              "-NonInteractive",
+              "-ExecutionPolicy",
+              "Bypass",
+              "-EncodedCommand",
+              "<encoded command>"
+            ],
+            "command": "$env:CHATQ_WATCHER='1'; try { . '<R>/Chat-Session-Agent-Mk5.ps1' } catch { try { [void][IO.Directory]::CreateDirectory('<D>/logs'); [IO.File]::AppendAllText('<D>/logs/watcher.log', (Get-Date).ToString('o') + '  the watcher did not load: ' + $_.Exception.Message + [char]10) } catch {}; exit 1 }; Remove-Item -LiteralPath 'env:PSExecutionPolicyPreference' -EA SilentlyContinue; Invoke-ChatqWatchLoop"
+          }
+        ],
+        "log": []
+      }
+    },
+    {
+      "name": "ask-watch: gone, CHATQ_CLAUDE and CHATQ_CODEX go into the command",
+      "input": {
+        "kind": "ask",
+        "op": "ask-watch",
+        "alive": true,
+        "spawned": false,
+        "jobs": [
+          {
+            "id": "j1",
+            "seq": 1,
+            "kind": "prompt",
+            "state": "queued",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+            "title": "Fix the build",
+            "createdAt": "2026-10-15T04:00:00.000Z",
+            "runnerPid": 4242,
+            "history": [
+              {"at": "2026-10-15T04:00:00.000Z", "state": "queued", "why": "queued"},
+              {"at": "2026-10-15T04:10:00.000Z", "state": "queued", "why": "asked"}
+            ]
+          }
+        ],
+        "ps": "C:\\fake\\ps\\powershell.exe",
+        "spawn": ["ok"],
+        "env": {"CHATQ_CLAUDE": "C:\\it's\\claude.cmd", "CHATQ_CODEX": "C:\\npm\\codex.cmd"}
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": {"watcher": "up"},
+        "config": null,
+        "auto": null,
+        "reload": {},
+        "jobs": {
+          "j1.json": {
+            "id": "j1",
+            "seq": 1,
+            "kind": "prompt",
+            "state": "queued",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+            "title": "Fix the build",
+            "createdAt": "<t:1792036800000>",
+            "runnerPid": 4242,
+            "history": [
+              {"at": "<t:1792036800000>", "state": "queued", "why": "queued"},
+              {"at": "<t:1792037400000>", "state": "queued", "why": "asked"}
+            ]
+          }
+        },
+        "jobsLog": [],
+        "spawns": [
+          {
+            "engine": "ps",
+            "exe": "C:/fake/ps/powershell.exe",
+            "args": [
+              "-NoProfile",
+              "-NonInteractive",
+              "-ExecutionPolicy",
+              "Bypass",
+              "-EncodedCommand",
+              "<encoded command>"
+            ],
+            "command": "$env:CHATQ_WATCHER='1'; $env:CHATQ_CLAUDE='C:/it''s/claude.cmd'; $env:CHATQ_CODEX='C:/npm/codex.cmd'; try { . '<R>/Chat-Session-Agent-Mk5.ps1' } catch { try { [void][IO.Directory]::CreateDirectory('<D>/logs'); [IO.File]::AppendAllText('<D>/logs/watcher.log', (Get-Date).ToString('o') + '  the watcher did not load: ' + $_.Exception.Message + [char]10) } catch {}; exit 1 }; Remove-Item -LiteralPath 'env:PSExecutionPolicyPreference' -EA SilentlyContinue; Invoke-ChatqWatchLoop"
+          }
+        ],
+        "log": []
+      }
+    },
+    {
+      "name": "ask-watch: gone, CHATQ_ANTIGRAVITY goes into the command too",
+      "input": {
+        "kind": "ask",
+        "op": "ask-watch",
+        "alive": true,
+        "spawned": false,
+        "jobs": [
+          {
+            "id": "j1",
+            "seq": 1,
+            "kind": "prompt",
+            "state": "queued",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+            "title": "Fix the build",
+            "createdAt": "2026-10-15T04:00:00.000Z",
+            "runnerPid": 4242,
+            "history": [
+              {"at": "2026-10-15T04:00:00.000Z", "state": "queued", "why": "queued"},
+              {"at": "2026-10-15T04:10:00.000Z", "state": "queued", "why": "asked"}
+            ]
+          }
+        ],
+        "ps": "C:\\fake\\ps\\powershell.exe",
+        "spawn": ["ok"],
+        "env": {"CHATQ_CLAUDE": "C:\\c\\claude.cmd", "CHATQ_ANTIGRAVITY": "C:\\it's\\agy.exe"}
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": {"watcher": "up"},
+        "config": null,
+        "auto": null,
+        "reload": {},
+        "jobs": {
+          "j1.json": {
+            "id": "j1",
+            "seq": 1,
+            "kind": "prompt",
+            "state": "queued",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+            "title": "Fix the build",
+            "createdAt": "<t:1792036800000>",
+            "runnerPid": 4242,
+            "history": [
+              {"at": "<t:1792036800000>", "state": "queued", "why": "queued"},
+              {"at": "<t:1792037400000>", "state": "queued", "why": "asked"}
+            ]
+          }
+        },
+        "jobsLog": [],
+        "spawns": [
+          {
+            "engine": "ps",
+            "exe": "C:/fake/ps/powershell.exe",
+            "args": [
+              "-NoProfile",
+              "-NonInteractive",
+              "-ExecutionPolicy",
+              "Bypass",
+              "-EncodedCommand",
+              "<encoded command>"
+            ],
+            "command": "$env:CHATQ_WATCHER='1'; $env:CHATQ_CLAUDE='C:/c/claude.cmd'; $env:CHATQ_ANTIGRAVITY='C:/it''s/agy.exe'; try { . '<R>/Chat-Session-Agent-Mk5.ps1' } catch { try { [void][IO.Directory]::CreateDirectory('<D>/logs'); [IO.File]::AppendAllText('<D>/logs/watcher.log', (Get-Date).ToString('o') + '  the watcher did not load: ' + $_.Exception.Message + [char]10) } catch {}; exit 1 }; Remove-Item -LiteralPath 'env:PSExecutionPolicyPreference' -EA SilentlyContinue; Invoke-ChatqWatchLoop"
+          }
+        ],
+        "log": []
+      }
+    },
+    {
+      "name": "ask-watch: gone, chatqd is started (en-US)",
+      "input": {
+        "kind": "ask",
+        "op": "ask-watch",
+        "alive": true,
+        "spawned": false,
+        "jobs": [
+          {
+            "id": "j1",
+            "seq": 1,
+            "kind": "prompt",
+            "state": "queued",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+            "title": "Fix the build",
+            "createdAt": "2026-10-15T04:00:00.000Z",
+            "runnerPid": 4242,
+            "history": [
+              {"at": "2026-10-15T04:00:00.000Z", "state": "queued", "why": "queued"},
+              {"at": "2026-10-15T04:10:00.000Z", "state": "queued", "why": "asked"}
+            ]
+          }
+        ],
+        "ps": "C:\\fake\\ps\\powershell.exe",
+        "spawn": ["ok"],
+        "native": true,
+        "culture": "en-US",
+        "cultureBlock": {"name": "en-US", "timeSep": ":", "groupSep": ",", "groupSizes": [3]}
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": {"watcher": "up"},
+        "config": null,
+        "auto": null,
+        "reload": {},
+        "jobs": {
+          "j1.json": {
+            "id": "j1",
+            "seq": 1,
+            "kind": "prompt",
+            "state": "queued",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+            "title": "Fix the build",
+            "createdAt": "<t:1792036800000>",
+            "runnerPid": 4242,
+            "history": [
+              {"at": "<t:1792036800000>", "state": "queued", "why": "queued"},
+              {"at": "<t:1792037400000>", "state": "queued", "why": "asked"}
+            ]
+          }
+        },
+        "jobsLog": [],
+        "spawns": [
+          {
+            "engine": "native",
+            "exe": "<R>/bin/9.9.9/x86_64-pc-windows-msvc/chatqd.exe",
+            "args": [
+              "watch",
+              "--root",
+              "<R>",
+              "--script",
+              "<R>/Chat-Session-Agent-Mk5.ps1",
+              "--ps",
+              "C:/fake/ps/powershell.exe",
+              "--culture",
+              "eyJuYW1lIjoiZW4tVVMiLCJ0aW1lU2VwIjoiOiIsImdyb3VwU2VwIjoiLCIsImdyb3VwU2l6ZXMiOlszXX0",
+              "--launch-id",
+              "<launch id>"
+            ],
+            "command": null
+          }
+        ],
+        "log": []
+      }
+    },
+    {
+      "name": "ask-watch: gone, chatqd is started (fi-FI)",
+      "input": {
+        "kind": "ask",
+        "op": "ask-watch",
+        "alive": true,
+        "spawned": false,
+        "jobs": [
+          {
+            "id": "j1",
+            "seq": 1,
+            "kind": "prompt",
+            "state": "queued",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+            "title": "Fix the build",
+            "createdAt": "2026-10-15T04:00:00.000Z",
+            "runnerPid": 4242,
+            "history": [
+              {"at": "2026-10-15T04:00:00.000Z", "state": "queued", "why": "queued"},
+              {"at": "2026-10-15T04:10:00.000Z", "state": "queued", "why": "asked"}
+            ]
+          }
+        ],
+        "ps": "C:\\fake\\ps\\powershell.exe",
+        "spawn": ["ok"],
+        "native": true,
+        "culture": "fi-FI",
+        "cultureBlock": {"name": "fi-FI", "timeSep": ".", "groupSep": "\u00a0", "groupSizes": [3]}
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": {"watcher": "up"},
+        "config": null,
+        "auto": null,
+        "reload": {},
+        "jobs": {
+          "j1.json": {
+            "id": "j1",
+            "seq": 1,
+            "kind": "prompt",
+            "state": "queued",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+            "title": "Fix the build",
+            "createdAt": "<t:1792036800000>",
+            "runnerPid": 4242,
+            "history": [
+              {"at": "<t:1792036800000>", "state": "queued", "why": "queued"},
+              {"at": "<t:1792037400000>", "state": "queued", "why": "asked"}
+            ]
+          }
+        },
+        "jobsLog": [],
+        "spawns": [
+          {
+            "engine": "native",
+            "exe": "<R>/bin/9.9.9/x86_64-pc-windows-msvc/chatqd.exe",
+            "args": [
+              "watch",
+              "--root",
+              "<R>",
+              "--script",
+              "<R>/Chat-Session-Agent-Mk5.ps1",
+              "--ps",
+              "C:/fake/ps/powershell.exe",
+              "--culture",
+              "eyJuYW1lIjoiZmktRkkiLCJ0aW1lU2VwIjoiLiIsImdyb3VwU2VwIjoiwqAiLCJncm91cFNpemVzIjpbM119",
+              "--launch-id",
+              "<launch id>"
+            ],
+            "command": null
+          }
+        ],
+        "log": []
+      }
+    },
+    {
+      "name": "ask-watch: gone, chatqd is there but CHATQ_ENGINE says ps",
+      "input": {
+        "kind": "ask",
+        "op": "ask-watch",
+        "alive": true,
+        "spawned": false,
+        "jobs": [
+          {
+            "id": "j1",
+            "seq": 1,
+            "kind": "prompt",
+            "state": "queued",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+            "title": "Fix the build",
+            "createdAt": "2026-10-15T04:00:00.000Z",
+            "runnerPid": 4242,
+            "history": [
+              {"at": "2026-10-15T04:00:00.000Z", "state": "queued", "why": "queued"},
+              {"at": "2026-10-15T04:10:00.000Z", "state": "queued", "why": "asked"}
+            ]
+          }
+        ],
+        "ps": "C:\\fake\\ps\\powershell.exe",
+        "spawn": ["ok"],
+        "native": true,
+        "culture": "en-US",
+        "cultureBlock": {"name": "en-US", "timeSep": ":", "groupSep": ",", "groupSizes": [3]},
+        "env": {"CHATQ_ENGINE": "ps"}
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": {"watcher": "up"},
+        "config": null,
+        "auto": null,
+        "reload": {},
+        "jobs": {
+          "j1.json": {
+            "id": "j1",
+            "seq": 1,
+            "kind": "prompt",
+            "state": "queued",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+            "title": "Fix the build",
+            "createdAt": "<t:1792036800000>",
+            "runnerPid": 4242,
+            "history": [
+              {"at": "<t:1792036800000>", "state": "queued", "why": "queued"},
+              {"at": "<t:1792037400000>", "state": "queued", "why": "asked"}
+            ]
+          }
+        },
+        "jobsLog": [],
+        "spawns": [
+          {
+            "engine": "ps",
+            "exe": "C:/fake/ps/powershell.exe",
+            "args": [
+              "-NoProfile",
+              "-NonInteractive",
+              "-ExecutionPolicy",
+              "Bypass",
+              "-EncodedCommand",
+              "<encoded command>"
+            ],
+            "command": "$env:CHATQ_WATCHER='1'; try { . '<R>/Chat-Session-Agent-Mk5.ps1' } catch { try { [void][IO.Directory]::CreateDirectory('<D>/logs'); [IO.File]::AppendAllText('<D>/logs/watcher.log', (Get-Date).ToString('o') + '  the watcher did not load: ' + $_.Exception.Message + [char]10) } catch {}; exit 1 }; Remove-Item -LiteralPath 'env:PSExecutionPolicyPreference' -EA SilentlyContinue; Invoke-ChatqWatchLoop"
+          }
+        ],
+        "log": []
+      }
+    },
+    {
+      "name": "ask-watch: gone, chatqd is there but config says ps",
+      "input": {
+        "kind": "ask",
+        "op": "ask-watch",
+        "alive": true,
+        "spawned": false,
+        "jobs": [
+          {
+            "id": "j1",
+            "seq": 1,
+            "kind": "prompt",
+            "state": "queued",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+            "title": "Fix the build",
+            "createdAt": "2026-10-15T04:00:00.000Z",
+            "runnerPid": 4242,
+            "history": [
+              {"at": "2026-10-15T04:00:00.000Z", "state": "queued", "why": "queued"},
+              {"at": "2026-10-15T04:10:00.000Z", "state": "queued", "why": "asked"}
+            ]
+          }
+        ],
+        "ps": "C:\\fake\\ps\\powershell.exe",
+        "spawn": ["ok"],
+        "native": true,
+        "culture": "en-US",
+        "cultureBlock": {"name": "en-US", "timeSep": ":", "groupSep": ",", "groupSizes": [3]},
+        "config": "{\"watcher\":\"ps\"}"
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": {"watcher": "up"},
+        "config": {"watcher": "ps"},
+        "auto": null,
+        "reload": {},
+        "jobs": {
+          "j1.json": {
+            "id": "j1",
+            "seq": 1,
+            "kind": "prompt",
+            "state": "queued",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+            "title": "Fix the build",
+            "createdAt": "<t:1792036800000>",
+            "runnerPid": 4242,
+            "history": [
+              {"at": "<t:1792036800000>", "state": "queued", "why": "queued"},
+              {"at": "<t:1792037400000>", "state": "queued", "why": "asked"}
+            ]
+          }
+        },
+        "jobsLog": [],
+        "spawns": [
+          {
+            "engine": "ps",
+            "exe": "C:/fake/ps/powershell.exe",
+            "args": [
+              "-NoProfile",
+              "-NonInteractive",
+              "-ExecutionPolicy",
+              "Bypass",
+              "-EncodedCommand",
+              "<encoded command>"
+            ],
+            "command": "$env:CHATQ_WATCHER='1'; try { . '<R>/Chat-Session-Agent-Mk5.ps1' } catch { try { [void][IO.Directory]::CreateDirectory('<D>/logs'); [IO.File]::AppendAllText('<D>/logs/watcher.log', (Get-Date).ToString('o') + '  the watcher did not load: ' + $_.Exception.Message + [char]10) } catch {}; exit 1 }; Remove-Item -LiteralPath 'env:PSExecutionPolicyPreference' -EA SilentlyContinue; Invoke-ChatqWatchLoop"
+          }
+        ],
+        "log": []
+      }
+    },
+    {
+      "name": "ask-watch: gone, the loader says no version: the PowerShell watcher",
+      "input": {
+        "kind": "ask",
+        "op": "ask-watch",
+        "alive": true,
+        "spawned": false,
+        "jobs": [
+          {
+            "id": "j1",
+            "seq": 1,
+            "kind": "prompt",
+            "state": "queued",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+            "title": "Fix the build",
+            "createdAt": "2026-10-15T04:00:00.000Z",
+            "runnerPid": 4242,
+            "history": [
+              {"at": "2026-10-15T04:00:00.000Z", "state": "queued", "why": "queued"},
+              {"at": "2026-10-15T04:10:00.000Z", "state": "queued", "why": "asked"}
+            ]
+          }
+        ],
+        "ps": "C:\\fake\\ps\\powershell.exe",
+        "spawn": ["ok"],
+        "native": true,
+        "culture": "en-US",
+        "cultureBlock": {"name": "en-US", "timeSep": ":", "groupSep": ",", "groupSizes": [3]},
+        "loader": "# no version here\n"
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": {"watcher": "up"},
+        "config": null,
+        "auto": null,
+        "reload": {},
+        "jobs": {
+          "j1.json": {
+            "id": "j1",
+            "seq": 1,
+            "kind": "prompt",
+            "state": "queued",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+            "title": "Fix the build",
+            "createdAt": "<t:1792036800000>",
+            "runnerPid": 4242,
+            "history": [
+              {"at": "<t:1792036800000>", "state": "queued", "why": "queued"},
+              {"at": "<t:1792037400000>", "state": "queued", "why": "asked"}
+            ]
+          }
+        },
+        "jobsLog": [],
+        "spawns": [
+          {
+            "engine": "ps",
+            "exe": "C:/fake/ps/powershell.exe",
+            "args": [
+              "-NoProfile",
+              "-NonInteractive",
+              "-ExecutionPolicy",
+              "Bypass",
+              "-EncodedCommand",
+              "<encoded command>"
+            ],
+            "command": "$env:CHATQ_WATCHER='1'; try { . '<R>/Chat-Session-Agent-Mk5.ps1' } catch { try { [void][IO.Directory]::CreateDirectory('<D>/logs'); [IO.File]::AppendAllText('<D>/logs/watcher.log', (Get-Date).ToString('o') + '  the watcher did not load: ' + $_.Exception.Message + [char]10) } catch {}; exit 1 }; Remove-Item -LiteralPath 'env:PSExecutionPolicyPreference' -EA SilentlyContinue; Invoke-ChatqWatchLoop"
+          }
+        ],
+        "log": []
+      }
+    },
+    {
+      "name": "ask-watch: gone, a launch never acked is a strike, the PowerShell watcher is started",
+      "input": {
+        "kind": "ask",
+        "op": "ask-watch",
+        "alive": true,
+        "spawned": false,
+        "jobs": [
+          {
+            "id": "j1",
+            "seq": 1,
+            "kind": "prompt",
+            "state": "queued",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+            "title": "Fix the build",
+            "createdAt": "2026-10-15T04:00:00.000Z",
+            "runnerPid": 4242,
+            "history": [
+              {"at": "2026-10-15T04:00:00.000Z", "state": "queued", "why": "queued"},
+              {"at": "2026-10-15T04:10:00.000Z", "state": "queued", "why": "asked"}
+            ]
+          }
+        ],
+        "ps": "C:\\fake\\ps\\powershell.exe",
+        "spawn": ["ok"],
+        "native": true,
+        "culture": "en-US",
+        "cultureBlock": {"name": "en-US", "timeSep": ":", "groupSep": ",", "groupSizes": [3]},
+        "files": [
+          {
+            "path": "native/pending.json",
+            "text": "{\"pid\":4242421,\"version\":\"9.9.9\",\"at\":\"2026-10-15T04:00:00.0000000Z\"}"
+          }
+        ]
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": {"watcher": "up"},
+        "config": null,
+        "auto": null,
+        "reload": {},
+        "jobs": {
+          "j1.json": {
+            "id": "j1",
+            "seq": 1,
+            "kind": "prompt",
+            "state": "queued",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+            "title": "Fix the build",
+            "createdAt": "<t:1792036800000>",
+            "runnerPid": 4242,
+            "history": [
+              {"at": "<t:1792036800000>", "state": "queued", "why": "queued"},
+              {"at": "<t:1792037400000>", "state": "queued", "why": "asked"}
+            ]
+          }
+        },
+        "jobsLog": [],
+        "spawns": [
+          {
+            "engine": "ps",
+            "exe": "C:/fake/ps/powershell.exe",
+            "args": [
+              "-NoProfile",
+              "-NonInteractive",
+              "-ExecutionPolicy",
+              "Bypass",
+              "-EncodedCommand",
+              "<encoded command>"
+            ],
+            "command": "$env:CHATQ_WATCHER='1'; try { . '<R>/Chat-Session-Agent-Mk5.ps1' } catch { try { [void][IO.Directory]::CreateDirectory('<D>/logs'); [IO.File]::AppendAllText('<D>/logs/watcher.log', (Get-Date).ToString('o') + '  the watcher did not load: ' + $_.Exception.Message + [char]10) } catch {}; exit 1 }; Remove-Item -LiteralPath 'env:PSExecutionPolicyPreference' -EA SilentlyContinue; Invoke-ChatqWatchLoop"
+          }
+        ],
+        "strikes": [{"why": "no ack", "pid": 4242421}],
+        "chatqdLog": ["fuse strike: a launch was never acked (pid 4242421)"],
+        "log": []
+      }
+    },
+    {
+      "name": "ask-watch: gone, chatqd does not start: a strike, then the PowerShell watcher",
+      "input": {
+        "kind": "ask",
+        "op": "ask-watch",
+        "alive": true,
+        "spawned": false,
+        "jobs": [
+          {
+            "id": "j1",
+            "seq": 1,
+            "kind": "prompt",
+            "state": "queued",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+            "title": "Fix the build",
+            "createdAt": "2026-10-15T04:00:00.000Z",
+            "runnerPid": 4242,
+            "history": [
+              {"at": "2026-10-15T04:00:00.000Z", "state": "queued", "why": "queued"},
+              {"at": "2026-10-15T04:10:00.000Z", "state": "queued", "why": "asked"}
+            ]
+          }
+        ],
+        "ps": "C:\\fake\\ps\\powershell.exe",
+        "spawn": ["throw", "ok"],
+        "native": true,
+        "culture": "en-US",
+        "cultureBlock": {"name": "en-US", "timeSep": ":", "groupSep": ",", "groupSizes": [3]}
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": {"watcher": "up"},
+        "config": null,
+        "auto": null,
+        "reload": {},
+        "jobs": {
+          "j1.json": {
+            "id": "j1",
+            "seq": 1,
+            "kind": "prompt",
+            "state": "queued",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+            "title": "Fix the build",
+            "createdAt": "<t:1792036800000>",
+            "runnerPid": 4242,
+            "history": [
+              {"at": "<t:1792036800000>", "state": "queued", "why": "queued"},
+              {"at": "<t:1792037400000>", "state": "queued", "why": "asked"}
+            ]
+          }
+        },
+        "jobsLog": [],
+        "spawns": [
+          {
+            "engine": "native",
+            "exe": "<R>/bin/9.9.9/x86_64-pc-windows-msvc/chatqd.exe",
+            "args": [
+              "watch",
+              "--root",
+              "<R>",
+              "--script",
+              "<R>/Chat-Session-Agent-Mk5.ps1",
+              "--ps",
+              "C:/fake/ps/powershell.exe",
+              "--culture",
+              "eyJuYW1lIjoiZW4tVVMiLCJ0aW1lU2VwIjoiOiIsImdyb3VwU2VwIjoiLCIsImdyb3VwU2l6ZXMiOlszXX0",
+              "--launch-id",
+              "<launch id>"
+            ],
+            "command": null
+          },
+          {
+            "engine": "ps",
+            "exe": "C:/fake/ps/powershell.exe",
+            "args": [
+              "-NoProfile",
+              "-NonInteractive",
+              "-ExecutionPolicy",
+              "Bypass",
+              "-EncodedCommand",
+              "<encoded command>"
+            ],
+            "command": "$env:CHATQ_WATCHER='1'; try { . '<R>/Chat-Session-Agent-Mk5.ps1' } catch { try { [void][IO.Directory]::CreateDirectory('<D>/logs'); [IO.File]::AppendAllText('<D>/logs/watcher.log', (Get-Date).ToString('o') + '  the watcher did not load: ' + $_.Exception.Message + [char]10) } catch {}; exit 1 }; Remove-Item -LiteralPath 'env:PSExecutionPolicyPreference' -EA SilentlyContinue; Invoke-ChatqWatchLoop"
+          }
+        ],
+        "strikes": [{"why": "start failed", "pid": null}],
+        "chatqdLog": ["fuse strike: chatqd did not start: boom"],
+        "log": []
+      }
+    },
+    {
+      "name": "ask-watch: gone, the PowerShell watcher does not start: failed after 10 s",
+      "input": {
+        "kind": "ask",
+        "op": "ask-watch",
+        "alive": true,
+        "spawned": false,
+        "jobs": [
+          {
+            "id": "j1",
+            "seq": 1,
+            "kind": "prompt",
+            "state": "queued",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+            "title": "Fix the build",
+            "createdAt": "2026-10-15T04:00:00.000Z",
+            "runnerPid": 4242,
+            "history": [
+              {"at": "2026-10-15T04:00:00.000Z", "state": "queued", "why": "queued"},
+              {"at": "2026-10-15T04:10:00.000Z", "state": "queued", "why": "asked"}
+            ]
+          }
+        ],
+        "ps": "C:\\fake\\ps\\powershell.exe",
+        "spawn": ["false"],
+        "moves": true
+      },
+      "expect": {
+        "done": true,
+        "say": [
+          {
+            "kind": "balloon",
+            "click": "",
+            "icon": "None",
+            "keys": [],
+            "ms": 6000,
+            "text": "the watcher did not start - chatqrun -Foreground shows why",
+            "title": "Mk.5"
+          }
+        ],
+        "request": {"watcher": "failed"},
+        "config": null,
+        "auto": null,
+        "reload": {},
+        "jobs": {
+          "j1.json": {
+            "id": "j1",
+            "seq": 1,
+            "kind": "prompt",
+            "state": "queued",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+            "title": "Fix the build",
+            "createdAt": "<t:1792036800000>",
+            "runnerPid": 4242,
+            "history": [
+              {"at": "<t:1792036800000>", "state": "queued", "why": "queued"},
+              {"at": "<t:1792037400000>", "state": "queued", "why": "asked"}
+            ]
+          }
+        },
+        "jobsLog": [],
+        "spawns": [
+          {
+            "engine": "ps",
+            "exe": "C:/fake/ps/powershell.exe",
+            "args": [
+              "-NoProfile",
+              "-NonInteractive",
+              "-ExecutionPolicy",
+              "Bypass",
+              "-EncodedCommand",
+              "<encoded command>"
+            ],
+            "command": "$env:CHATQ_WATCHER='1'; try { . '<R>/Chat-Session-Agent-Mk5.ps1' } catch { try { [void][IO.Directory]::CreateDirectory('<D>/logs'); [IO.File]::AppendAllText('<D>/logs/watcher.log', (Get-Date).ToString('o') + '  the watcher did not load: ' + $_.Exception.Message + [char]10) } catch {}; exit 1 }; Remove-Item -LiteralPath 'env:PSExecutionPolicyPreference' -EA SilentlyContinue; Invoke-ChatqWatchLoop"
+          }
+        ],
+        "log": []
+      }
+    },
+    {
+      "name": "ask-watch: a request, nothing comes: failed after 10 s",
+      "input": {
+        "kind": "ask",
+        "op": "ask-watch",
+        "alive": false,
+        "spawned": true,
+        "jobs": [
+          {
+            "id": "j1",
+            "seq": 1,
+            "kind": "prompt",
+            "state": "queued",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+            "title": "Fix the build",
+            "createdAt": "2026-10-15T04:00:00.000Z",
+            "runnerPid": 4242,
+            "history": [
+              {"at": "2026-10-15T04:00:00.000Z", "state": "queued", "why": "queued"},
+              {"at": "2026-10-15T04:10:00.000Z", "state": "queued", "why": "asked"}
+            ]
+          }
+        ],
+        "spawn": [],
+        "moves": true,
+        "ps": "C:\\fake\\ps\\powershell.exe"
+      },
+      "expect": {
+        "done": true,
+        "say": [
+          {
+            "kind": "balloon",
+            "click": "",
+            "icon": "None",
+            "keys": [],
+            "ms": 6000,
+            "text": "the watcher did not start - chatqrun -Foreground shows why",
+            "title": "Mk.5"
+          }
+        ],
+        "request": {"watcher": "failed"},
+        "config": null,
+        "auto": null,
+        "reload": {},
+        "jobs": {
+          "j1.json": {
+            "id": "j1",
+            "seq": 1,
+            "kind": "prompt",
+            "state": "queued",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+            "title": "Fix the build",
+            "createdAt": "<t:1792036800000>",
+            "runnerPid": 4242,
+            "history": [
+              {"at": "<t:1792036800000>", "state": "queued", "why": "queued"},
+              {"at": "<t:1792037400000>", "state": "queued", "why": "asked"}
+            ]
+          }
+        },
+        "jobsLog": [],
+        "spawns": [],
+        "log": []
+      }
+    },
+    {
+      "name": "startup: no config",
+      "input": {"kind": "ask", "op": "startup"},
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": {"standing": false},
+        "config": null,
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": []
+      }
+    },
+    {
+      "name": "startup: replies off",
+      "input": {
+        "kind": "ask",
+        "op": "startup",
+        "config": "{\"reply\":{\"on\":false,\"topic\":\"t\",\"key\":\"k\",\"listen\":\"always\"}}"
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": {"standing": false},
+        "config": {"reply": {"on": false, "topic": "t", "key": "k", "listen": "always"}},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": []
+      }
+    },
+    {
+      "name": "startup: replies on, listening for alerts only",
+      "input": {
+        "kind": "ask",
+        "op": "startup",
+        "config": "{\"reply\":{\"on\":true,\"topic\":\"t\",\"key\":\"k\",\"listen\":\"alerts\"}}"
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": {"standing": false},
+        "config": {"reply": {"on": true, "topic": "t", "key": "k", "listen": "alerts"}},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": []
+      }
+    },
+    {
+      "name": "startup: replies on, always, no topic",
+      "input": {
+        "kind": "ask",
+        "op": "startup",
+        "config": "{\"reply\":{\"on\":true,\"key\":\"k\",\"listen\":\"always\"}}"
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": {"standing": false},
+        "config": {"reply": {"on": true, "key": "k", "listen": "always"}},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": []
+      }
+    },
+    {
+      "name": "startup: the switch on, not noticed: the notice",
+      "input": {"kind": "ask", "op": "startup", "config": "{\"autoContinue\":\"on\"}"},
+      "expect": {
+        "done": true,
+        "say": [
+          {
+            "kind": "balloon",
+            "click": "",
+            "icon": "None",
+            "keys": [],
+            "ms": 10000,
+            "text": "chatq now continues chats the usage limit cuts off from here on, a minute after the reset. Settings (the gear) > Cut off > Ask or Leave changes it.",
+            "title": "Mk.5"
+          }
+        ],
+        "request": {"standing": false},
+        "config": {"autoContinue": "on"},
+        "auto": {"v": 1, "since": null, "noticed": true, "told": false, "chats": {}, "streak": {}},
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": []
+      }
+    },
+    {
+      "name": "startup: the switch on, noticed",
+      "input": {
+        "kind": "ask",
+        "op": "startup",
+        "config": "{\"autoContinue\":\"on\"}",
+        "auto": "{\"v\":1,\"since\":null,\"noticed\":true,\"told\":false,\"chats\":{},\"streak\":{}}"
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": {"standing": false},
+        "config": {"autoContinue": "on"},
+        "auto": {"v": 1, "since": null, "noticed": true, "told": false, "chats": {}, "streak": {}},
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": []
+      }
+    }
+  ]
+}

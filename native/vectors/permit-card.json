@@ -1,0 +1,647 @@
+{
+  "about": "New-ChatqPermitCardJson and Get-ChatqPermitPushText (src/permit.ps1) of a request: input.tool, the excerpt {what, detail, hidden}, the job {title, cwd, seq}, input.until, the digest '0123456789abcdefghijkl' -> {card (its text), push (in a zone of UTC+9, en-US)}. Rust: permitcard",
+  "cases": [
+    {
+      "name": "a command",
+      "input": {
+        "tool": "Bash",
+        "what": "npm test",
+        "detail": "run the unit tests",
+        "hidden": false,
+        "title": "Fix the login page",
+        "cwd": "C:\\work\\web",
+        "seq": 7,
+        "until": "2026-10-15T09:10:00.0000000Z"
+      },
+      "expect": {
+        "card": "{\"v\":1,\"t\":\"Bash\",\"w\":\"npm test\",\"d\":\"run the unit tests\",\"f\":\"web\",\"c\":\"Fix the login page\",\"n\":7,\"h\":\"0123456789abcdefghijkl\",\"u\":1792055400000}",
+        "push": "Fix the login page \u00b7 #7 asks to run a command - tap to see it and answer by 18:10"
+      }
+    },
+    {
+      "name": "the tool bash",
+      "input": {
+        "tool": "bash",
+        "what": "npm test",
+        "detail": "run the unit tests",
+        "hidden": false,
+        "title": "Fix the login page",
+        "cwd": "C:\\work\\web",
+        "seq": 7,
+        "until": "2026-10-15T09:10:00.0000000Z"
+      },
+      "expect": {
+        "card": "{\"v\":1,\"t\":\"bash\",\"w\":\"npm test\",\"d\":\"run the unit tests\",\"f\":\"web\",\"c\":\"Fix the login page\",\"n\":7,\"h\":\"0123456789abcdefghijkl\",\"u\":1792055400000}",
+        "push": "Fix the login page \u00b7 #7 asks to run a command - tap to see it and answer by 18:10"
+      }
+    },
+    {
+      "name": "the tool PowerShell",
+      "input": {
+        "tool": "PowerShell",
+        "what": "npm test",
+        "detail": "run the unit tests",
+        "hidden": false,
+        "title": "Fix the login page",
+        "cwd": "C:\\work\\web",
+        "seq": 7,
+        "until": "2026-10-15T09:10:00.0000000Z"
+      },
+      "expect": {
+        "card": "{\"v\":1,\"t\":\"PowerShell\",\"w\":\"npm test\",\"d\":\"run the unit tests\",\"f\":\"web\",\"c\":\"Fix the login page\",\"n\":7,\"h\":\"0123456789abcdefghijkl\",\"u\":1792055400000}",
+        "push": "Fix the login page \u00b7 #7 asks to run a command - tap to see it and answer by 18:10"
+      }
+    },
+    {
+      "name": "the tool Edit",
+      "input": {
+        "tool": "Edit",
+        "what": "npm test",
+        "detail": "run the unit tests",
+        "hidden": false,
+        "title": "Fix the login page",
+        "cwd": "C:\\work\\web",
+        "seq": 7,
+        "until": "2026-10-15T09:10:00.0000000Z"
+      },
+      "expect": {
+        "card": "{\"v\":1,\"t\":\"Edit\",\"w\":\"npm test\",\"d\":\"run the unit tests\",\"f\":\"web\",\"c\":\"Fix the login page\",\"n\":7,\"h\":\"0123456789abcdefghijkl\",\"u\":1792055400000}",
+        "push": "Fix the login page \u00b7 #7 asks to edit a file - tap to see it and answer by 18:10"
+      }
+    },
+    {
+      "name": "the tool MULTIEDIT",
+      "input": {
+        "tool": "MULTIEDIT",
+        "what": "npm test",
+        "detail": "run the unit tests",
+        "hidden": false,
+        "title": "Fix the login page",
+        "cwd": "C:\\work\\web",
+        "seq": 7,
+        "until": "2026-10-15T09:10:00.0000000Z"
+      },
+      "expect": {
+        "card": "{\"v\":1,\"t\":\"MULTIEDIT\",\"w\":\"npm test\",\"d\":\"run the unit tests\",\"f\":\"web\",\"c\":\"Fix the login page\",\"n\":7,\"h\":\"0123456789abcdefghijkl\",\"u\":1792055400000}",
+        "push": "Fix the login page \u00b7 #7 asks to edit a file - tap to see it and answer by 18:10"
+      }
+    },
+    {
+      "name": "the tool Write",
+      "input": {
+        "tool": "Write",
+        "what": "npm test",
+        "detail": "run the unit tests",
+        "hidden": false,
+        "title": "Fix the login page",
+        "cwd": "C:\\work\\web",
+        "seq": 7,
+        "until": "2026-10-15T09:10:00.0000000Z"
+      },
+      "expect": {
+        "card": "{\"v\":1,\"t\":\"Write\",\"w\":\"npm test\",\"d\":\"run the unit tests\",\"f\":\"web\",\"c\":\"Fix the login page\",\"n\":7,\"h\":\"0123456789abcdefghijkl\",\"u\":1792055400000}",
+        "push": "Fix the login page \u00b7 #7 asks to write a file - tap to see it and answer by 18:10"
+      }
+    },
+    {
+      "name": "the tool WebFetch",
+      "input": {
+        "tool": "WebFetch",
+        "what": "npm test",
+        "detail": "run the unit tests",
+        "hidden": false,
+        "title": "Fix the login page",
+        "cwd": "C:\\work\\web",
+        "seq": 7,
+        "until": "2026-10-15T09:10:00.0000000Z"
+      },
+      "expect": {
+        "card": "{\"v\":1,\"t\":\"WebFetch\",\"w\":\"npm test\",\"d\":\"run the unit tests\",\"f\":\"web\",\"c\":\"Fix the login page\",\"n\":7,\"h\":\"0123456789abcdefghijkl\",\"u\":1792055400000}",
+        "push": "Fix the login page \u00b7 #7 asks to fetch a web page - tap to see it and answer by 18:10"
+      }
+    },
+    {
+      "name": "the tool NotebookEdit",
+      "input": {
+        "tool": "NotebookEdit",
+        "what": "npm test",
+        "detail": "run the unit tests",
+        "hidden": false,
+        "title": "Fix the login page",
+        "cwd": "C:\\work\\web",
+        "seq": 7,
+        "until": "2026-10-15T09:10:00.0000000Z"
+      },
+      "expect": {
+        "card": "{\"v\":1,\"t\":\"NotebookEdit\",\"w\":\"npm test\",\"d\":\"run the unit tests\",\"f\":\"web\",\"c\":\"Fix the login page\",\"n\":7,\"h\":\"0123456789abcdefghijkl\",\"u\":1792055400000}",
+        "push": "Fix the login page \u00b7 #7 asks to use NotebookEdit - tap to see it and answer by 18:10"
+      }
+    },
+    {
+      "name": "the tool mcp__github__create_issue",
+      "input": {
+        "tool": "mcp__github__create_issue",
+        "what": "npm test",
+        "detail": "run the unit tests",
+        "hidden": false,
+        "title": "Fix the login page",
+        "cwd": "C:\\work\\web",
+        "seq": 7,
+        "until": "2026-10-15T09:10:00.0000000Z"
+      },
+      "expect": {
+        "card": "{\"v\":1,\"t\":\"mcp__github__create_issue\",\"w\":\"npm test\",\"d\":\"run the unit tests\",\"f\":\"web\",\"c\":\"Fix the login page\",\"n\":7,\"h\":\"0123456789abcdefghijkl\",\"u\":1792055400000}",
+        "push": "Fix the login page \u00b7 #7 asks to use mcp__github__create_issue - tap to see it and answer by 18:10"
+      }
+    },
+    {
+      "name": "redacted",
+      "input": {
+        "tool": "Bash",
+        "what": "npm test",
+        "detail": "run the unit tests",
+        "hidden": true,
+        "title": "Fix the login page",
+        "cwd": "C:\\work\\web",
+        "seq": 7,
+        "until": "2026-10-15T09:10:00.0000000Z"
+      },
+      "expect": {
+        "card": "{\"v\":1,\"t\":\"Bash\",\"w\":\"npm test\",\"d\":\"run the unit tests\",\"f\":\"web\",\"c\":\"Fix the login page\",\"n\":7,\"h\":\"0123456789abcdefghijkl\",\"u\":1792055400000,\"x\":1}",
+        "push": "Fix the login page \u00b7 #7 asks to run a command - tap to see it and answer by 18:10"
+      }
+    },
+    {
+      "name": "quotes and signs",
+      "input": {
+        "tool": "Bash",
+        "what": "echo 'a' \"b\" <c> & d\\e",
+        "detail": "it's",
+        "hidden": false,
+        "title": "Fix the login page",
+        "cwd": "C:\\work\\web",
+        "seq": 7,
+        "until": "2026-10-15T09:10:00.0000000Z"
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "card": "{\"v\":1,\"t\":\"Bash\",\"w\":\"echo \\u0027a\\u0027 \\\"b\\\" \\u003cc\\u003e \\u0026 d\\\\e\",\"d\":\"it\\u0027s\",\"f\":\"web\",\"c\":\"Fix the login page\",\"n\":7,\"h\":\"0123456789abcdefghijkl\",\"u\":1792055400000}",
+          "push": "Fix the login page \u00b7 #7 asks to run a command - tap to see it and answer by 18:10"
+        },
+        "Core": {
+          "card": "{\"v\":1,\"t\":\"Bash\",\"w\":\"echo 'a' \\\"b\\\" <c> & d\\\\e\",\"d\":\"it's\",\"f\":\"web\",\"c\":\"Fix the login page\",\"n\":7,\"h\":\"0123456789abcdefghijkl\",\"u\":1792055400000}",
+          "push": "Fix the login page \u00b7 #7 asks to run a command - tap to see it and answer by 18:10"
+        }
+      }
+    },
+    {
+      "name": "no description",
+      "input": {
+        "tool": "Bash",
+        "what": "npm test",
+        "detail": "",
+        "hidden": false,
+        "title": "Fix the login page",
+        "cwd": "C:\\work\\web",
+        "seq": 7,
+        "until": "2026-10-15T09:10:00.0000000Z"
+      },
+      "expect": {
+        "card": "{\"v\":1,\"t\":\"Bash\",\"w\":\"npm test\",\"d\":\"\",\"f\":\"web\",\"c\":\"Fix the login page\",\"n\":7,\"h\":\"0123456789abcdefghijkl\",\"u\":1792055400000}",
+        "push": "Fix the login page \u00b7 #7 asks to run a command - tap to see it and answer by 18:10"
+      }
+    },
+    {
+      "name": "no folder",
+      "input": {
+        "tool": "Bash",
+        "what": "npm test",
+        "detail": "run the unit tests",
+        "hidden": false,
+        "title": "Fix the login page",
+        "cwd": null,
+        "seq": 7,
+        "until": "2026-10-15T09:10:00.0000000Z"
+      },
+      "expect": {
+        "card": "{\"v\":1,\"t\":\"Bash\",\"w\":\"npm test\",\"d\":\"run the unit tests\",\"f\":\"\",\"c\":\"Fix the login page\",\"n\":7,\"h\":\"0123456789abcdefghijkl\",\"u\":1792055400000}",
+        "push": "Fix the login page \u00b7 #7 asks to run a command - tap to see it and answer by 18:10"
+      }
+    },
+    {
+      "name": "an empty folder",
+      "input": {
+        "tool": "Bash",
+        "what": "npm test",
+        "detail": "run the unit tests",
+        "hidden": false,
+        "title": "Fix the login page",
+        "cwd": "",
+        "seq": 7,
+        "until": "2026-10-15T09:10:00.0000000Z"
+      },
+      "expect": {
+        "card": "{\"v\":1,\"t\":\"Bash\",\"w\":\"npm test\",\"d\":\"run the unit tests\",\"f\":\"\",\"c\":\"Fix the login page\",\"n\":7,\"h\":\"0123456789abcdefghijkl\",\"u\":1792055400000}",
+        "push": "Fix the login page \u00b7 #7 asks to run a command - tap to see it and answer by 18:10"
+      }
+    },
+    {
+      "name": "a folder with a slash at its end",
+      "input": {
+        "tool": "Bash",
+        "what": "npm test",
+        "detail": "run the unit tests",
+        "hidden": false,
+        "title": "Fix the login page",
+        "cwd": "C:\\work\\web\\",
+        "seq": 7,
+        "until": "2026-10-15T09:10:00.0000000Z"
+      },
+      "expect": {
+        "card": "{\"v\":1,\"t\":\"Bash\",\"w\":\"npm test\",\"d\":\"run the unit tests\",\"f\":\"web\",\"c\":\"Fix the login page\",\"n\":7,\"h\":\"0123456789abcdefghijkl\",\"u\":1792055400000}",
+        "push": "Fix the login page \u00b7 #7 asks to run a command - tap to see it and answer by 18:10"
+      }
+    },
+    {
+      "name": "a folder of slashes",
+      "input": {
+        "tool": "Bash",
+        "what": "npm test",
+        "detail": "run the unit tests",
+        "hidden": false,
+        "title": "Fix the login page",
+        "cwd": "/home/me/app",
+        "seq": 7,
+        "until": "2026-10-15T09:10:00.0000000Z"
+      },
+      "expect": {
+        "card": "{\"v\":1,\"t\":\"Bash\",\"w\":\"npm test\",\"d\":\"run the unit tests\",\"f\":\"app\",\"c\":\"Fix the login page\",\"n\":7,\"h\":\"0123456789abcdefghijkl\",\"u\":1792055400000}",
+        "push": "Fix the login page \u00b7 #7 asks to run a command - tap to see it and answer by 18:10"
+      }
+    },
+    {
+      "name": "a folder of 40",
+      "input": {
+        "tool": "Bash",
+        "what": "npm test",
+        "detail": "run the unit tests",
+        "hidden": false,
+        "title": "Fix the login page",
+        "cwd": "C:\\ffffffffffffffffffffffffffffffffffffffff",
+        "seq": 7,
+        "until": "2026-10-15T09:10:00.0000000Z"
+      },
+      "expect": {
+        "card": "{\"v\":1,\"t\":\"Bash\",\"w\":\"npm test\",\"d\":\"run the unit tests\",\"f\":\"ffffffffffffffffffffffffffffffffffffffff\",\"c\":\"Fix the login page\",\"n\":7,\"h\":\"0123456789abcdefghijkl\",\"u\":1792055400000}",
+        "push": "Fix the login page \u00b7 #7 asks to run a command - tap to see it and answer by 18:10"
+      }
+    },
+    {
+      "name": "a folder of 41",
+      "input": {
+        "tool": "Bash",
+        "what": "npm test",
+        "detail": "run the unit tests",
+        "hidden": false,
+        "title": "Fix the login page",
+        "cwd": "C:\\fffffffffffffffffffffffffffffffffffffffff",
+        "seq": 7,
+        "until": "2026-10-15T09:10:00.0000000Z"
+      },
+      "expect": {
+        "card": "{\"v\":1,\"t\":\"Bash\",\"w\":\"npm test\",\"d\":\"run the unit tests\",\"f\":\"fffffffffffffffffffffffffffffffffffffff\u2026\",\"c\":\"Fix the login page\",\"n\":7,\"h\":\"0123456789abcdefghijkl\",\"u\":1792055400000}",
+        "push": "Fix the login page \u00b7 #7 asks to run a command - tap to see it and answer by 18:10"
+      }
+    },
+    {
+      "name": "no title",
+      "input": {
+        "tool": "Bash",
+        "what": "npm test",
+        "detail": "run the unit tests",
+        "hidden": false,
+        "title": null,
+        "cwd": "C:\\work\\web",
+        "seq": 7,
+        "until": "2026-10-15T09:10:00.0000000Z"
+      },
+      "expect": {
+        "card": "{\"v\":1,\"t\":\"Bash\",\"w\":\"npm test\",\"d\":\"run the unit tests\",\"f\":\"web\",\"c\":\"\",\"n\":7,\"h\":\"0123456789abcdefghijkl\",\"u\":1792055400000}",
+        "push": " \u00b7 #7 asks to run a command - tap to see it and answer by 18:10"
+      }
+    },
+    {
+      "name": "a title of 60",
+      "input": {
+        "tool": "Bash",
+        "what": "npm test",
+        "detail": "run the unit tests",
+        "hidden": false,
+        "title": "tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt",
+        "cwd": "C:\\work\\web",
+        "seq": 7,
+        "until": "2026-10-15T09:10:00.0000000Z"
+      },
+      "expect": {
+        "card": "{\"v\":1,\"t\":\"Bash\",\"w\":\"npm test\",\"d\":\"run the unit tests\",\"f\":\"web\",\"c\":\"tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt\",\"n\":7,\"h\":\"0123456789abcdefghijkl\",\"u\":1792055400000}",
+        "push": "tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt \u00b7 #7 asks to run a command - tap to see it and answer by 18:10"
+      }
+    },
+    {
+      "name": "a title of 61",
+      "input": {
+        "tool": "Bash",
+        "what": "npm test",
+        "detail": "run the unit tests",
+        "hidden": false,
+        "title": "ttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt",
+        "cwd": "C:\\work\\web",
+        "seq": 7,
+        "until": "2026-10-15T09:10:00.0000000Z"
+      },
+      "expect": {
+        "card": "{\"v\":1,\"t\":\"Bash\",\"w\":\"npm test\",\"d\":\"run the unit tests\",\"f\":\"web\",\"c\":\"ttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt\u2026\",\"n\":7,\"h\":\"0123456789abcdefghijkl\",\"u\":1792055400000}",
+        "push": "ttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt \u00b7 #7 asks to run a command - tap to see it and answer by 18:10"
+      }
+    },
+    {
+      "name": "a title with a pair at its cut",
+      "input": {
+        "tool": "Bash",
+        "what": "npm test",
+        "detail": "run the unit tests",
+        "hidden": false,
+        "title": "tttttttttttttttttttttttttttttttttttttttttttttttttttttttttt\ud83d\ude00tail",
+        "cwd": "C:\\work\\web",
+        "seq": 7,
+        "until": "2026-10-15T09:10:00.0000000Z"
+      },
+      "expect": {
+        "card": "{\"v\":1,\"t\":\"Bash\",\"w\":\"npm test\",\"d\":\"run the unit tests\",\"f\":\"web\",\"c\":\"tttttttttttttttttttttttttttttttttttttttttttttttttttttttttt\u2026\",\"n\":7,\"h\":\"0123456789abcdefghijkl\",\"u\":1792055400000}",
+        "push": "tttttttttttttttttttttttttttttttttttttttttttttttttttttttttt\ud83d\ude00tail \u00b7 #7 asks to run a command - tap to see it and answer by 18:10"
+      }
+    },
+    {
+      "name": "a deadline with a part of a second",
+      "input": {
+        "tool": "Bash",
+        "what": "npm test",
+        "detail": "run the unit tests",
+        "hidden": false,
+        "title": "Fix the login page",
+        "cwd": "C:\\work\\web",
+        "seq": 7,
+        "until": "2026-10-15T14:59:59.1239999Z"
+      },
+      "expect": {
+        "card": "{\"v\":1,\"t\":\"Bash\",\"w\":\"npm test\",\"d\":\"run the unit tests\",\"f\":\"web\",\"c\":\"Fix the login page\",\"n\":7,\"h\":\"0123456789abcdefghijkl\",\"u\":1792076399123}",
+        "push": "Fix the login page \u00b7 #7 asks to run a command - tap to see it and answer by 23:59"
+      }
+    },
+    {
+      "name": "a deadline past midnight there",
+      "input": {
+        "tool": "Bash",
+        "what": "npm test",
+        "detail": "run the unit tests",
+        "hidden": false,
+        "title": "Fix the login page",
+        "cwd": "C:\\work\\web",
+        "seq": 7,
+        "until": "2026-10-15T15:00:00.0000000Z"
+      },
+      "expect": {
+        "card": "{\"v\":1,\"t\":\"Bash\",\"w\":\"npm test\",\"d\":\"run the unit tests\",\"f\":\"web\",\"c\":\"Fix the login page\",\"n\":7,\"h\":\"0123456789abcdefghijkl\",\"u\":1792076400000}",
+        "push": "Fix the login page \u00b7 #7 asks to run a command - tap to see it and answer by 00:00"
+      }
+    },
+    {
+      "name": "a long command",
+      "input": {
+        "tool": "Bash",
+        "what": "a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a ",
+        "detail": "run the unit tests",
+        "hidden": false,
+        "title": "Fix the login page",
+        "cwd": "C:\\work\\web",
+        "seq": 7,
+        "until": "2026-10-15T09:10:00.0000000Z"
+      },
+      "expect": {
+        "card": "{\"v\":1,\"t\":\"Bash\",\"w\":\"a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a \",\"d\":\"run the unit tests\",\"f\":\"web\",\"c\":\"Fix the login page\",\"n\":7,\"h\":\"0123456789abcdefghijkl\",\"u\":1792055400000}",
+        "push": "Fix the login page \u00b7 #7 asks to run a command - tap to see it and answer by 18:10"
+      }
+    },
+    {
+      "name": "a long command, cut above",
+      "input": {
+        "tool": "Bash",
+        "what": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\u2026",
+        "detail": "run the unit tests",
+        "hidden": true,
+        "title": "Fix the login page",
+        "cwd": "C:\\work\\web",
+        "seq": 7,
+        "until": "2026-10-15T09:10:00.0000000Z"
+      },
+      "expect": {
+        "card": "{\"v\":1,\"t\":\"Bash\",\"w\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\u2026\",\"d\":\"run the unit tests\",\"f\":\"web\",\"c\":\"Fix the login page\",\"n\":7,\"h\":\"0123456789abcdefghijkl\",\"u\":1792055400000,\"x\":1}",
+        "push": "Fix the login page \u00b7 #7 asks to run a command - tap to see it and answer by 18:10"
+      }
+    },
+    {
+      "name": "a command that just does not fit",
+      "input": {
+        "tool": "Bash",
+        "what": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "detail": "run the unit tests",
+        "hidden": false,
+        "title": "Fix the login page",
+        "cwd": "C:\\work\\web",
+        "seq": 7,
+        "until": "2026-10-15T09:10:00.0000000Z"
+      },
+      "expect": {
+        "card": "{\"v\":1,\"t\":\"Bash\",\"w\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"d\":\"run the unit tests\",\"f\":\"web\",\"c\":\"Fix the login page\",\"n\":7,\"h\":\"0123456789abcdefghijkl\",\"u\":1792055400000}",
+        "push": "Fix the login page \u00b7 #7 asks to run a command - tap to see it and answer by 18:10"
+      }
+    },
+    {
+      "name": "a command of quotes",
+      "input": {
+        "tool": "Bash",
+        "what": "\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"",
+        "detail": "run the unit tests",
+        "hidden": false,
+        "title": "Fix the login page",
+        "cwd": "C:\\work\\web",
+        "seq": 7,
+        "until": "2026-10-15T09:10:00.0000000Z"
+      },
+      "expect": {
+        "card": "{\"v\":1,\"t\":\"Bash\",\"w\":\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\u2026\",\"d\":\"run the unit tests\",\"f\":\"web\",\"c\":\"Fix the login page\",\"n\":7,\"h\":\"0123456789abcdefghijkl\",\"u\":1792055400000,\"x\":1}",
+        "push": "Fix the login page \u00b7 #7 asks to run a command - tap to see it and answer by 18:10"
+      }
+    },
+    {
+      "name": "a command of apostrophes",
+      "input": {
+        "tool": "Bash",
+        "what": "''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''",
+        "detail": "run the unit tests",
+        "hidden": false,
+        "title": "Fix the login page",
+        "cwd": "C:\\work\\web",
+        "seq": 7,
+        "until": "2026-10-15T09:10:00.0000000Z"
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "card": "{\"v\":1,\"t\":\"Bash\",\"w\":\"\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\u2026\",\"d\":\"run the unit \u2026\",\"f\":\"web\",\"c\":\"Fix the login\u2026\",\"n\":7,\"h\":\"0123456789abcdefghijkl\",\"u\":1792055400000,\"x\":1}",
+          "push": "Fix the login page \u00b7 #7 asks to run a command - tap to see it and answer by 18:10"
+        },
+        "Core": {
+          "card": "{\"v\":1,\"t\":\"Bash\",\"w\":\"''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''\",\"d\":\"run the unit tests\",\"f\":\"web\",\"c\":\"Fix the login page\",\"n\":7,\"h\":\"0123456789abcdefghijkl\",\"u\":1792055400000}",
+          "push": "Fix the login page \u00b7 #7 asks to run a command - tap to see it and answer by 18:10"
+        }
+      }
+    },
+    {
+      "name": "a Hangul command",
+      "input": {
+        "tool": "Bash",
+        "what": "\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00",
+        "detail": "\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00",
+        "hidden": false,
+        "title": "\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00",
+        "cwd": "C:\\work\\web",
+        "seq": 7,
+        "until": "2026-10-15T09:10:00.0000000Z"
+      },
+      "expect": {
+        "card": "{\"v\":1,\"t\":\"Bash\",\"w\":\"\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\u2026\",\"d\":\"\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\u2026\",\"f\":\"web\",\"c\":\"\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\u2026\",\"n\":7,\"h\":\"0123456789abcdefghijkl\",\"u\":1792055400000,\"x\":1}",
+        "push": "\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00 \u00b7 #7 asks to run a command - tap to see it and answer by 18:10"
+      }
+    },
+    {
+      "name": "a Hangul command of 121",
+      "input": {
+        "tool": "Bash",
+        "what": "\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00",
+        "detail": "\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00",
+        "hidden": false,
+        "title": "\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00",
+        "cwd": "C:\\work\\web",
+        "seq": 7,
+        "until": "2026-10-15T09:10:00.0000000Z"
+      },
+      "expect": {
+        "card": "{\"v\":1,\"t\":\"Bash\",\"w\":\"\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\u2026\",\"d\":\"\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\u2026\",\"f\":\"web\",\"c\":\"\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\u2026\",\"n\":7,\"h\":\"0123456789abcdefghijkl\",\"u\":1792055400000,\"x\":1}",
+        "push": "\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00 \u00b7 #7 asks to run a command - tap to see it and answer by 18:10"
+      }
+    },
+    {
+      "name": "a command of pairs",
+      "input": {
+        "tool": "Bash",
+        "what": "\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00",
+        "detail": "\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00",
+        "hidden": false,
+        "title": "\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00",
+        "cwd": "C:\\work\\web",
+        "seq": 7,
+        "until": "2026-10-15T09:10:00.0000000Z"
+      },
+      "expect": {
+        "card": "{\"v\":1,\"t\":\"Bash\",\"w\":\"\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\u2026\",\"d\":\"\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\u2026\",\"f\":\"web\",\"c\":\"\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\",\"n\":7,\"h\":\"0123456789abcdefghijkl\",\"u\":1792055400000,\"x\":1}",
+        "push": "\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00 \u00b7 #7 asks to run a command - tap to see it and answer by 18:10"
+      }
+    },
+    {
+      "name": "a long description alone",
+      "input": {
+        "tool": "Bash",
+        "what": "ls",
+        "detail": "''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''",
+        "hidden": false,
+        "title": "Fix the login page",
+        "cwd": "C:\\work\\web",
+        "seq": 7,
+        "until": "2026-10-15T09:10:00.0000000Z"
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "card": "{\"v\":1,\"t\":\"Bash\",\"w\":\"ls\",\"d\":\"\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\u2026\",\"f\":\"web\",\"c\":\"Fix the login page\",\"n\":7,\"h\":\"0123456789abcdefghijkl\",\"u\":1792055400000}",
+          "push": "Fix the login page \u00b7 #7 asks to run a command - tap to see it and answer by 18:10"
+        },
+        "Core": {
+          "card": "{\"v\":1,\"t\":\"Bash\",\"w\":\"ls\",\"d\":\"''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''\",\"f\":\"web\",\"c\":\"Fix the login page\",\"n\":7,\"h\":\"0123456789abcdefghijkl\",\"u\":1792055400000}",
+          "push": "Fix the login page \u00b7 #7 asks to run a command - tap to see it and answer by 18:10"
+        }
+      }
+    },
+    {
+      "name": "everything long",
+      "input": {
+        "tool": "Bash",
+        "what": "''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''",
+        "detail": "''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''",
+        "hidden": false,
+        "title": "''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''",
+        "cwd": "C:\\''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''",
+        "seq": 7,
+        "until": "2026-10-15T09:10:00.0000000Z"
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "card": "{\"v\":1,\"t\":\"Bash\",\"w\":\"\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\u2026\",\"d\":\"\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\u2026\",\"f\":\"\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\u2026\",\"c\":\"\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\\u0027\u2026\",\"n\":7,\"h\":\"0123456789abcdefghijkl\",\"u\":1792055400000,\"x\":1}",
+          "push": "'''''''''''''''''''''''''''''''''''''''''''''''''''''''''''' \u00b7 #7 asks to run a command - tap to see it and answer by 18:10"
+        },
+        "Core": {
+          "card": "{\"v\":1,\"t\":\"Bash\",\"w\":\"''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''\u2026\",\"d\":\"''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''\",\"f\":\"'''''''''''''''''''''''''''''''''''''''\u2026\",\"c\":\"''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''\",\"n\":7,\"h\":\"0123456789abcdefghijkl\",\"u\":1792055400000,\"x\":1}",
+          "push": "'''''''''''''''''''''''''''''''''''''''''''''''''''''''''''' \u00b7 #7 asks to run a command - tap to see it and answer by 18:10"
+        }
+      }
+    },
+    {
+      "name": "dots at the end of the command",
+      "input": {
+        "tool": "Bash",
+        "what": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026",
+        "detail": "run the unit tests",
+        "hidden": false,
+        "title": "Fix the login page",
+        "cwd": "C:\\work\\web",
+        "seq": 7,
+        "until": "2026-10-15T09:10:00.0000000Z"
+      },
+      "expect": {
+        "card": "{\"v\":1,\"t\":\"Bash\",\"w\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\",\"d\":\"run the unit tests\",\"f\":\"web\",\"c\":\"Fix the login page\",\"n\":7,\"h\":\"0123456789abcdefghijkl\",\"u\":1792055400000}",
+        "push": "Fix the login page \u00b7 #7 asks to run a command - tap to see it and answer by 18:10"
+      }
+    },
+    {
+      "name": "a tool name that fills the card",
+      "input": {
+        "tool": "mcp__nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",
+        "what": "''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''",
+        "detail": "abcdefghijklmnopqrst",
+        "hidden": false,
+        "title": "Fix the login page",
+        "cwd": "C:\\work\\web",
+        "seq": 7,
+        "until": "2026-10-15T09:10:00.0000000Z"
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "card": "{\"v\":1,\"t\":\"mcp__nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn\",\"w\":\"\\u0027\u2026\",\"d\":\"a\u2026\",\"f\":\"web\",\"c\":\"F\u2026\",\"n\":7,\"h\":\"0123456789abcdefghijkl\",\"u\":1792055400000,\"x\":1}",
+          "push": "Fix the login page \u00b7 #7 asks to use mcp__nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn - tap to see it and answer by 18:10"
+        },
+        "Core": {
+          "card": "{\"v\":1,\"t\":\"mcp__nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn\",\"w\":\"'\u2026\",\"d\":\"a\u2026\",\"f\":\"web\",\"c\":\"F\u2026\",\"n\":7,\"h\":\"0123456789abcdefghijkl\",\"u\":1792055400000,\"x\":1}",
+          "push": "Fix the login page \u00b7 #7 asks to use mcp__nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn - tap to see it and answer by 18:10"
+        }
+      }
+    }
+  ]
+}

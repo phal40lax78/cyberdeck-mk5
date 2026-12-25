@@ -1,0 +1,38 @@
+[package]
+name = "chatqd"
+description = "The native watcher"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+chatq-core.workspace = true
+# The sender; chatqd gives it its transport
+# and Env (send.rs). A path here, not [workspace.dependencies], so the
+# workspace manifest stays as it is.
+chatq-send = { path = "../chatq-send" }
+serde_json.workspace = true
+chrono.workspace = true
+ureq.workspace = true
+zeroize.workspace = true
+
+[build-dependencies]
+embed-resource.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows = { workspace = true, features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_System_Threading",
+    "Win32_System_JobObjects",
+    "Win32_System_Pipes",
+    "Win32_System_ProcessStatus",
+    "Win32_System_Power",
+    "Win32_System_SystemInformation",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_WindowsAndMessaging",
+    "Win32_Networking_WinHttp",
+] }
+
+[target.'cfg(unix)'.dependencies]
+libc.workspace = true

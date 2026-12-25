@@ -1,0 +1,9 @@
+[package]
+name = "fake-cli"
+description = "A test-only stand-in for claude, codex and agy (native/SPEC.md 3.1, 6.3)"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows = { workspace = true, features = ["Win32_Foundation", "Win32_System_Environment"] }

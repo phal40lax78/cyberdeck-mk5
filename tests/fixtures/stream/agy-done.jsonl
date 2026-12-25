@@ -1,0 +1,8 @@
+{"event":"init","conversation_id":"{{SESSION}}","init":{"cwd":"C:\\proj","tools":["run_command","write_to_file","view_file"]}}
+{"event":"step_update","step_update":{"conversation_id":"{{SESSION}}","step_index":0,"state":"DONE","step_type":"user_input","text_delta":"build it"}}
+{"event":"step_update","step_update":{"conversation_id":"{{SESSION}}","step_index":1,"state":"ACTIVE","step_type":"tool","tool_name":"run_command"}}
+{"event":"step_update","step_update":{"conversation_id":"{{SESSION}}","step_index":1,"state":"DONE","step_type":"tool","tool_name":"run_command","duration_seconds":1.2}}
+{"event":"step_update","step_update":{"conversation_id":"{{SESSION}}","step_index":2,"state":"ACTIVE","step_type":"agent_response","text_delta":"Done - the "}}
+{"event":"step_update","step_update":{"conversation_id":"{{SESSION}}","step_index":2,"state":"ACTIVE","step_type":"agent_response","text_delta":"build passes"}}
+{"event":"step_update","step_update":{"conversation_id":"{{SESSION}}","step_index":2,"state":"DONE","step_type":"agent_response","text_delta":"."}}
+{"event":"result","result":{"conversation_id":"{{SESSION}}","status":"SUCCESS","response":"Done - the build passes.","duration_seconds":4.5,"num_turns":1,"usage":{"input_tokens":11000,"output_tokens":20,"thinking_tokens":0,"cache_read_tokens":0,"total_tokens":11020}}}

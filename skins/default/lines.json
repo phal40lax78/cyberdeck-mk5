@@ -1,0 +1,773 @@
+{
+  "events": [
+    {
+      "n": 1,
+      "id": "start",
+      "name": "Chat starts work",
+      "trig": "State becomes working",
+      "mood": "ready",
+      "hold": "4s",
+      "pri": "P3",
+      "cd": "3 min per chat, 10 min global",
+      "freq": "35% chance. Coalesce starts within 30 s",
+      "s": {},
+      "killer": [
+        "{chat} started."
+      ],
+      "extra": [
+        {
+          "lb": "COALESCED",
+          "killer": [
+            "{count} chats started."
+          ]
+        }
+      ]
+    },
+    {
+      "n": 2,
+      "id": "m5",
+      "name": "Job hits 5 min",
+      "trig": "Working 5 min or more",
+      "mood": "ready",
+      "hold": "3s",
+      "pri": "P3",
+      "cd": "Once per job",
+      "freq": "30% chance. Skipped if #3 is also due",
+      "s": {
+        "minutes": 5
+      },
+      "killer": [
+        "{chat}: {minutes} minutes."
+      ]
+    },
+    {
+      "n": 3,
+      "id": "m20",
+      "name": "Job hits 20 min",
+      "trig": "Working 20 min or more",
+      "mood": "ready",
+      "hold": "3s",
+      "pri": "P3",
+      "cd": "Once per job",
+      "freq": "60% chance",
+      "s": {
+        "minutes": 20
+      },
+      "killer": [
+        "{chat}: {minutes} minutes."
+      ]
+    },
+    {
+      "n": 4,
+      "id": "m30",
+      "name": "Job hits 30 min",
+      "trig": "Working 30 min or more",
+      "mood": "sad",
+      "hold": "4s",
+      "pri": "P2",
+      "cd": "Once per job",
+      "freq": "Always. No time lines after this; badge only",
+      "s": {
+        "minutes": 30
+      },
+      "killer": [
+        "{chat}: {minutes} minutes."
+      ]
+    },
+    {
+      "n": 5,
+      "id": "wait",
+      "name": "Chat waits on you",
+      "trig": "Waiting state, no prompt",
+      "mood": "ready",
+      "hold": "until handled",
+      "pri": "P1",
+      "cd": "Once per entry",
+      "freq": "One re-nag after 10 min, then badge only",
+      "s": {
+        "minutes": 12
+      },
+      "killer": [
+        "{chat} is waiting."
+      ],
+      "extra": [
+        {
+          "lb": "RE-NAG, 10 MIN",
+          "killer": [
+            "{chat} is still waiting."
+          ]
+        }
+      ]
+    },
+    {
+      "n": 6,
+      "id": "perm",
+      "name": "Asks permission",
+      "trig": "Permission prompt open",
+      "mood": "ready",
+      "hold": "until handled",
+      "pri": "P1",
+      "cd": "Once per entry",
+      "freq": "As #5",
+      "s": {},
+      "killer": [
+        "{chat} needs permission."
+      ]
+    },
+    {
+      "n": 7,
+      "id": "ques",
+      "name": "Asks a question",
+      "trig": "Question prompt open",
+      "mood": "ready",
+      "hold": "until handled",
+      "pri": "P1",
+      "cd": "Once per entry",
+      "freq": "As #5",
+      "s": {},
+      "killer": [
+        "{chat} has a question."
+      ]
+    },
+    {
+      "n": 8,
+      "id": "done",
+      "name": "Chat finishes",
+      "trig": "Working becomes done",
+      "mood": "pleased",
+      "hold": "5s",
+      "pri": "P2",
+      "cd": "2 min global",
+      "freq": "Once per chat. Coalesce: {count} chats finished",
+      "s": {
+        "minutes": 18
+      },
+      "killer": [
+        "{chat} finished."
+      ],
+      "extra": [
+        {
+          "lb": "COALESCED",
+          "killer": [
+            "{count} chats finished."
+          ]
+        }
+      ]
+    },
+    {
+      "n": 9,
+      "id": "allidle",
+      "name": "All chats idle",
+      "trig": "None working for 5 min",
+      "mood": "idle",
+      "hold": "",
+      "pri": "P4",
+      "cd": "Once per idle stretch, 45 min apart",
+      "freq": "Max 6 a day",
+      "s": {},
+      "killer": [
+        "All chats are idle."
+      ]
+    },
+    {
+      "n": 10,
+      "id": "u75",
+      "name": "Usage threshold",
+      "trig": "Provider window passes a usage threshold below the highest one set",
+      "mood": "ready",
+      "hold": "3s",
+      "pri": "P3",
+      "cd": "Once per window per provider",
+      "freq": "Always, unless capped",
+      "s": {
+        "percent": 76
+      },
+      "killer": [
+        "{provider}: {percent}% used."
+      ]
+    },
+    {
+      "n": 11,
+      "id": "u90",
+      "name": "Usage top threshold",
+      "trig": "Provider window passes the highest usage threshold set (90% by default)",
+      "mood": "sad",
+      "hold": "4s",
+      "pri": "P2",
+      "cd": "Once per window per provider",
+      "freq": "Always",
+      "s": {
+        "percent": 91
+      },
+      "killer": [
+        "{provider}: {percent}% used."
+      ]
+    },
+    {
+      "n": 12,
+      "id": "cut",
+      "name": "Limit hit (cut off)",
+      "trig": "A chat cut off by the limit",
+      "mood": "sad",
+      "hold": "6s",
+      "pri": "P1",
+      "cd": "Once per window per provider",
+      "freq": "Coalesce all cut-off chats into one line",
+      "s": {},
+      "killer": [
+        "{chat} was cut off by {provider}. Resets at {reset_time}."
+      ],
+      "extra": [
+        {
+          "lb": "COALESCED",
+          "killer": [
+            "{count} chats were cut off. Resets at {reset_time}."
+          ]
+        }
+      ]
+    },
+    {
+      "n": 13,
+      "id": "reset",
+      "name": "Limit resets",
+      "trig": "Window rolls over",
+      "mood": "pleased",
+      "hold": "5s",
+      "pri": "P2",
+      "cd": "Once per window",
+      "freq": "Every window that rolls over",
+      "s": {
+        "percent": 4,
+        "hours": 4
+      },
+      "killer": [
+        "{provider} window has reset."
+      ]
+    },
+    {
+      "n": 14,
+      "id": "queue",
+      "name": "Queued prompt sends",
+      "trig": "Queue item delivered",
+      "mood": "pleased",
+      "hold": "3s",
+      "pri": "P3",
+      "cd": "5 min",
+      "freq": "50% chance",
+      "s": {
+        "count": 2
+      },
+      "killer": [
+        "{chat}: queued prompt sent."
+      ]
+    },
+    {
+      "n": 15,
+      "id": "resume",
+      "name": "Auto-continue resumes",
+      "trig": "Cut-off chat resumed",
+      "mood": "pleased",
+      "hold": "5s",
+      "pri": "P2",
+      "cd": "Per resume",
+      "freq": "Coalesce resumes within 60 s",
+      "s": {},
+      "killer": [
+        "{chat} resumed."
+      ]
+    },
+    {
+      "n": 16,
+      "id": "reload",
+      "name": "VS Code reload needed",
+      "trig": "Reload flag set",
+      "mood": "sad",
+      "hold": "4s",
+      "pri": "P1",
+      "cd": "Once per flag",
+      "freq": "One re-nag at 30 min, then badge only",
+      "s": {
+        "minutes": 30
+      },
+      "killer": [
+        "Reload needed. {minutes} minutes ago."
+      ]
+    },
+    {
+      "n": 17,
+      "id": "crash",
+      "name": "Crash / stop",
+      "trig": "Chat process died",
+      "mood": "sad",
+      "hold": "8s",
+      "pri": "P1",
+      "cd": "Once per chat",
+      "freq": "Always",
+      "s": {
+        "time": "14:37"
+      },
+      "killer": [
+        "{chat} stopped at {time}."
+      ]
+    },
+    {
+      "n": "+",
+      "id": "restart",
+      "name": "VS Code restarted",
+      "trig": "VS Code restarted or closed under a working chat",
+      "mood": "sad",
+      "hold": "8s",
+      "pri": "P1",
+      "cd": "Once per chat",
+      "freq": "Always. Coalesce: {count} chats stopped",
+      "s": {
+        "time": "14:37"
+      },
+      "extra": [
+        {
+          "lb": "COALESCED",
+          "killer": [
+            "VS Code restarted. {count} chats stopped."
+          ]
+        }
+      ],
+      "killer": [
+        "VS Code restarted. {chat} stopped at {time}."
+      ]
+    },
+    {
+      "n": 18,
+      "id": "o529",
+      "name": "529 overloaded",
+      "trig": "Provider returns 529",
+      "mood": "sad",
+      "hold": "4s",
+      "pri": "P2",
+      "cd": "15 min per provider",
+      "freq": "Retries in that window are silent",
+      "s": {},
+      "killer": [
+        "{provider} is overloaded."
+      ]
+    },
+    {
+      "n": 19,
+      "id": "poke",
+      "name": "Hover the mascot",
+      "trig": "1.5 s hover dwell",
+      "mood": "pleased",
+      "hold": "2s",
+      "pri": "P4",
+      "cd": "Hover 10 min",
+      "freq": "Always",
+      "s": {},
+      "killer": [
+        "{waiting} chats are waiting."
+      ]
+    },
+    {
+      "n": 21,
+      "id": "morning",
+      "name": "First launch of the day",
+      "trig": "First start after 05:00",
+      "mood": "ready",
+      "hold": "4s",
+      "pri": "P3",
+      "cd": "Once per day",
+      "freq": "Always",
+      "s": {
+        "time": "08:55",
+        "percent": 12,
+        "count": 2
+      },
+      "killer": [
+        "Started at {time}."
+      ]
+    },
+    {
+      "n": 22,
+      "id": "late",
+      "name": "Late night",
+      "trig": "First input after 23:30 (configurable)",
+      "mood": "idle",
+      "hold": "dimmed",
+      "pri": "P4",
+      "cd": "Once per night",
+      "freq": "Once a night past 23:30",
+      "s": {
+        "time": "23:47"
+      },
+      "killer": [
+        "It is {time}."
+      ]
+    },
+    {
+      "n": 23,
+      "id": "del",
+      "name": "Chat deleted",
+      "trig": "Chat removed from tracking",
+      "mood": "sad",
+      "hold": "3s",
+      "pri": "P3",
+      "cd": "5 min",
+      "freq": "Coalesce deletes within 30 s",
+      "s": {},
+      "killer": [
+        "{chat} deleted."
+      ]
+    },
+    {
+      "n": 24,
+      "id": "back",
+      "name": "Long idle, on your return",
+      "trig": "No chats and no input for 2 h",
+      "mood": "idle",
+      "hold": "",
+      "pri": "P4",
+      "cd": "Once per stretch",
+      "freq": "Fires when you return, not into an empty room. Max 2 a day",
+      "s": {
+        "hours": 3
+      },
+      "killer": [
+        "Away for {hours} hours."
+      ]
+    },
+    {
+      "n": "+",
+      "id": "mute",
+      "name": "Mute",
+      "trig": "User mutes the mascot",
+      "mood": "sad",
+      "hold": "2s",
+      "pri": "",
+      "cd": "n/a",
+      "freq": "One line, then silence",
+      "s": {},
+      "killer": [
+        "Muted."
+      ]
+    },
+    {
+      "n": "+",
+      "id": "unmute",
+      "name": "Unmute",
+      "trig": "User unmutes",
+      "mood": "pleased",
+      "hold": "2s",
+      "pri": "",
+      "cd": "n/a",
+      "freq": "One line",
+      "s": {},
+      "killer": [
+        "Unmuted."
+      ]
+    },
+    {
+      "n": "+",
+      "id": "sulk",
+      "name": "Unmute after 3+ mutes today",
+      "trig": "Third unmute in a day",
+      "mood": "sad",
+      "hold": "3s",
+      "pri": "",
+      "cd": "n/a",
+      "freq": "The sulk payoff",
+      "s": {},
+      "killer": [
+        "Unmuted."
+      ]
+    },
+    {
+      "n": "+",
+      "id": "unmask",
+      "name": "Character view",
+      "trig": "User switches from Panel view to Character view",
+      "mood": "pleased",
+      "hold": "3s",
+      "pri": "P2",
+      "cd": "n/a",
+      "freq": "Max 4 a day",
+      "s": {
+        "minutes": 25
+      },
+      "killer": [
+        "Out of Panel view after {minutes} min."
+      ]
+    },
+    {
+      "n": "+",
+      "id": "taskdone",
+      "name": "VS Code task ends well",
+      "trig": "A task that ran 2 s or more ended with 0, nothing queued behind it",
+      "mood": "pleased",
+      "hold": "5s",
+      "pri": "P2",
+      "cd": "Once per run",
+      "freq": "Always. Coalesce: {count} tasks finished",
+      "extra": [
+        {
+          "lb": "COALESCED",
+          "killer": [
+            "{count} tasks finished."
+          ]
+        }
+      ],
+      "killer": [
+        "{chat} finished."
+      ]
+    },
+    {
+      "n": "+",
+      "id": "taskfail",
+      "name": "VS Code task fails",
+      "trig": "A task ended with any other exit code",
+      "mood": "sad",
+      "hold": "6s",
+      "pri": "P2",
+      "cd": "Once per run",
+      "freq": "Always",
+      "s": {
+        "code": "1"
+      },
+      "killer": [
+        "{chat} failed, exit {code}."
+      ]
+    },
+    {
+      "n": "+",
+      "id": "tokfirst",
+      "name": "First figure of the day",
+      "trig": "The day's first counted turn (local day)",
+      "mood": "ready",
+      "hold": "3s",
+      "pri": "P4",
+      "cd": "Once per day",
+      "freq": "Always",
+      "s": {
+        "tokens_week": "4.1M",
+        "cost_week": "$25",
+        "last": "3.6M",
+        "change": 12,
+        "trend": "up 12%"
+      },
+      "killer": [
+        "First turn today. {tokens_week} this week, {trend} on last week's {last}, {cost_week} at list price.",
+        "First turn today. {tokens_week} this week, {trend} on last week's {last}.",
+        "First turn today. {tokens_week} this week, {cost_week} at list price.",
+        "First turn today. {tokens_week} this week."
+      ]
+    },
+    {
+      "n": "+",
+      "id": "tokheavy",
+      "name": "Heavy day",
+      "trig": "Today at twice the rest of the week's mean day or more",
+      "mood": "ready",
+      "hold": "3s",
+      "pri": "P3",
+      "cd": "Once per day",
+      "freq": "Always",
+      "s": {
+        "tokens_today": "2.4M",
+        "cost_today": "$14",
+        "times": "2.4"
+      },
+      "killer": [
+        "Heavy day: {tokens_today} so far, {times} times a usual day, {cost_today} at list price.",
+        "Heavy day: {tokens_today} so far, {times} times a usual day."
+      ]
+    },
+    {
+      "n": "+",
+      "id": "tokday",
+      "name": "The day's end",
+      "trig": "The local day rolls over, the day gone having had turns",
+      "mood": "ready",
+      "hold": "3s",
+      "pri": "P3",
+      "cd": "Once per day",
+      "freq": "Only when the panel saw the day gone",
+      "s": {
+        "tokens_day": "1.1M",
+        "turns_day": "86",
+        "cost_day": "$7"
+      },
+      "killer": [
+        "Day done: {tokens_day} in {turns_day} turns, {cost_day} at list price.",
+        "Day done: {tokens_day} in {turns_day} turns."
+      ]
+    }
+  ],
+  "status": {
+    "mood": "ready",
+    "opening": "Opening {chat}.",
+    "opened": "Now tracking: {chat}.",
+    "denied": "{chat} cannot be opened from here.",
+    "deleted": "{chat} deleted.",
+    "answer": "{chat}: answered.",
+    "lock": {
+      "on": "Locked.",
+      "off": "Unlocked.",
+      "drag": "Locked. Unlock to move."
+    },
+    "relocation": "Moved to the top.",
+    "brain": {
+      "drop": {
+        "killer": "Brain unreachable. Using rules."
+      },
+      "back": "Brain: {where}.",
+      "start": "Brain: {where}.",
+      "stop": "Brain: Off.",
+      "latency": "Brain: {where}. {ms} ms."
+    },
+    "usage": {
+      "asking": "Checking usage.",
+      "done": "Usage updated at {time}."
+    },
+    "queue": {
+      "yes": "{count} chats queued.",
+      "no": "Not queued.",
+      "cont": "{chat}: will continue.",
+      "nocont": "{chat}: will not continue."
+    },
+    "reload": {
+      "yes": "{window}: reload requested.",
+      "no": "Reload postponed."
+    },
+    "console": "Console opened.",
+    "crash": {
+      "on": "Auto-restart on.",
+      "off": "Auto-restart off."
+    }
+  },
+  "dialog": {
+    "say": "Reports available.",
+    "mood": "ready",
+    "rows": [
+      {
+        "t": "Usage",
+        "kind": "main",
+        "go": "usage"
+      },
+      {
+        "t": "Chats",
+        "kind": "main",
+        "go": "gigs"
+      },
+      {
+        "t": "Machine",
+        "kind": "main",
+        "go": "deck"
+      },
+      {
+        "t": "Tokens",
+        "kind": "main",
+        "go": "tokens"
+      }
+    ],
+    "nodes": {
+      "usage": {
+        "say": "Usage report.",
+        "report": "usage",
+        "lines": {
+          "window": [
+            "{provider} {window}: {percent}% used, resets {reset_time}.",
+            "{provider} {window}: {percent}% used."
+          ],
+          "limited": [
+            "{provider} {window}: limit reached, resets {reset_time}.",
+            "{provider} {window}: limit reached."
+          ],
+          "none": [
+            "No usage data."
+          ]
+        }
+      },
+      "gigs": {
+        "say": "Chat report.",
+        "report": "gigs",
+        "lines": {
+          "waiting": [
+            "{count} waiting for input: {names}.",
+            "{count} waiting for input."
+          ],
+          "cutoff": [
+            "{count} cut off: {names}.",
+            "{count} cut off."
+          ],
+          "working": [
+            "{count} working: {names}.",
+            "{count} working."
+          ],
+          "quiet": [
+            "{count} open, none working."
+          ],
+          "none": [
+            "No chats open."
+          ]
+        }
+      },
+      "deck": {
+        "say": "Machine report.",
+        "report": "deck",
+        "lines": {
+          "memory": [
+            "Memory: {percent}% used, {free} GB of {total} GB free."
+          ],
+          "disk": [
+            "Drive {drive}: {free} GB of {total} GB free."
+          ],
+          "none": [
+            "No machine data."
+          ]
+        }
+      },
+      "tokens": {
+        "say": "Token report.",
+        "report": "tokens",
+        "lines": {
+          "today": [
+            "Today: {tokens} tokens in {turns} turns, {cost} at list price.",
+            "Today: {tokens} tokens in {turns} turns."
+          ],
+          "week_up": [
+            "This week: {tokens} tokens, up {change}% on last week's {last}, {cost} at list price.",
+            "This week: {tokens} tokens, up {change}% on last week's {last}."
+          ],
+          "week_down": [
+            "This week: {tokens} tokens, down {change}% on last week's {last}, {cost} at list price.",
+            "This week: {tokens} tokens, down {change}% on last week's {last}."
+          ],
+          "week_level": [
+            "This week: {tokens} tokens, level with last week's {last}, {cost} at list price.",
+            "This week: {tokens} tokens, level with last week's {last}."
+          ],
+          "week": [
+            "This week: {tokens} tokens in {turns} turns, {cost} at list price.",
+            "This week: {tokens} tokens in {turns} turns."
+          ],
+          "saved": [
+            "The cache saved {saved} this week, on {cost} at list price.",
+            "The cache saved {saved} this week at list price."
+          ],
+          "hour": [
+            "Busiest hour this week: {hour}."
+          ],
+          "project": [
+            "Top project this week: {project}, {share}% of tokens."
+          ],
+          "model": [
+            "Top model this week: {model}, {share}% of tokens."
+          ],
+          "month": [
+            "Next 30 days at this week's rate: {cost} at list price."
+          ],
+          "none": [
+            "No token data."
+          ]
+        }
+      }
+    }
+  }
+}

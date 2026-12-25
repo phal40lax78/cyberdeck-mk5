@@ -1,0 +1,1394 @@
+{
+  "about": "Get-ChatqAttachments and Format-ChatqAttachSummary (src/queue.ps1) over fixture job folders: the files of data/queue/<job id>/ in the order they were added (creation time, then name; hidden files left out, system ones not; a missing folder is none), and the console's attachments line (n files (size): the first four names, +k more; KB under 1 MB, MB above, in the culture's separators). input: id, node (folder | missing | file), files ({name, size, at, hidden, system}), dirs, culture ({name, groupSep, decimalSep, groupSizes}). expect: {files: [{name, length}], summary}. Rust: attach::list and attach::summary",
+  "cases": [
+    {
+      "name": "no folder",
+      "input": {
+        "id": "job-attach-1",
+        "node": "missing",
+        "files": [],
+        "dirs": [],
+        "culture": {"name": "en-US", "groupSep": ",", "decimalSep": ".", "groupSizes": [3]}
+      },
+      "expect": {"files": [], "summary": ""}
+    },
+    {
+      "name": "an empty folder",
+      "input": {
+        "id": "job-attach-1",
+        "node": "folder",
+        "files": [],
+        "dirs": [],
+        "culture": {"name": "en-US", "groupSep": ",", "decimalSep": ".", "groupSizes": [3]}
+      },
+      "expect": {"files": [], "summary": ""}
+    },
+    {
+      "name": "a folder of one folder",
+      "input": {
+        "id": "job-attach-1",
+        "node": "folder",
+        "files": [],
+        "dirs": ["shots"],
+        "culture": {"name": "en-US", "groupSep": ",", "decimalSep": ".", "groupSizes": [3]}
+      },
+      "expect": {"files": [], "summary": ""}
+    },
+    {
+      "name": "a folder of folders, and one file",
+      "input": {
+        "id": "job-attach-1",
+        "node": "folder",
+        "files": [{"name": "a.png", "size": 10, "at": 10000000}],
+        "dirs": ["shots", "old"],
+        "culture": {"name": "en-US", "groupSep": ",", "decimalSep": ".", "groupSizes": [3]}
+      },
+      "expect": {"files": [{"name": "a.png", "length": 10}], "summary": "1 file (1 KB): a.png"}
+    },
+    {
+      "name": "a file where the folder should be",
+      "input": {
+        "id": "job-attach-1",
+        "node": "file",
+        "files": [{"name": "job-attach-1", "size": 300, "at": 10000000}],
+        "dirs": [],
+        "culture": {"name": "en-US", "groupSep": ",", "decimalSep": ".", "groupSizes": [3]}
+      },
+      "expect": {"files": [{"name": "job-attach-1", "length": 300}], "summary": "1 file (1 KB): job-attach-1"}
+    },
+    {
+      "name": "a hidden file where the folder should be",
+      "input": {
+        "id": "job-attach-1",
+        "node": "file",
+        "files": [{"name": "job-attach-1", "size": 300, "hidden": true, "at": 10000000}],
+        "dirs": [],
+        "culture": {"name": "en-US", "groupSep": ",", "decimalSep": ".", "groupSizes": [3]}
+      },
+      "expect": {"files": [], "summary": ""}
+    },
+    {
+      "name": "a system file where the folder should be",
+      "input": {
+        "id": "job-attach-1",
+        "node": "file",
+        "files": [{"name": "job-attach-1", "size": 300, "system": true, "at": 10000000}],
+        "dirs": [],
+        "culture": {"name": "en-US", "groupSep": ",", "decimalSep": ".", "groupSizes": [3]}
+      },
+      "expect": {"files": [{"name": "job-attach-1", "length": 300}], "summary": "1 file (1 KB): job-attach-1"}
+    },
+    {
+      "name": "a hidden and system file where the folder should be",
+      "input": {
+        "id": "job-attach-1",
+        "node": "file",
+        "files": [{"name": "job-attach-1", "size": 300, "hidden": true, "system": true, "at": 10000000}],
+        "dirs": [],
+        "culture": {"name": "en-US", "groupSep": ",", "decimalSep": ".", "groupSizes": [3]}
+      },
+      "expect": {"files": [], "summary": ""}
+    },
+    {
+      "name": "a hidden file only",
+      "input": {
+        "id": "job-attach-1",
+        "node": "folder",
+        "files": [{"name": "a.png", "size": 10, "hidden": true, "at": 10000000}],
+        "dirs": [],
+        "culture": {"name": "en-US", "groupSep": ",", "decimalSep": ".", "groupSizes": [3]}
+      },
+      "expect": {"files": [], "summary": ""}
+    },
+    {
+      "name": "a system file only",
+      "input": {
+        "id": "job-attach-1",
+        "node": "folder",
+        "files": [{"name": "a.png", "size": 10, "system": true, "at": 10000000}],
+        "dirs": [],
+        "culture": {"name": "en-US", "groupSep": ",", "decimalSep": ".", "groupSizes": [3]}
+      },
+      "expect": {"files": [{"name": "a.png", "length": 10}], "summary": "1 file (1 KB): a.png"}
+    },
+    {
+      "name": "a hidden and system file only",
+      "input": {
+        "id": "job-attach-1",
+        "node": "folder",
+        "files": [{"name": "a.png", "size": 10, "hidden": true, "system": true, "at": 10000000}],
+        "dirs": [],
+        "culture": {"name": "en-US", "groupSep": ",", "decimalSep": ".", "groupSizes": [3]}
+      },
+      "expect": {"files": [], "summary": ""}
+    },
+    {
+      "name": "a hidden file among others",
+      "input": {
+        "id": "job-attach-1",
+        "node": "folder",
+        "files": [
+          {"name": "a.png", "size": 1000, "at": 10000000},
+          {"name": "b.png", "size": 5000, "hidden": true, "at": 20000000},
+          {"name": "c.png", "size": 2000, "at": 30000000}
+        ],
+        "dirs": [],
+        "culture": {"name": "en-US", "groupSep": ",", "decimalSep": ".", "groupSizes": [3]}
+      },
+      "expect": {
+        "files": [{"name": "a.png", "length": 1000}, {"name": "c.png", "length": 2000}],
+        "summary": "2 files (3 KB): a.png, c.png"
+      }
+    },
+    {
+      "name": "a system file among others",
+      "input": {
+        "id": "job-attach-1",
+        "node": "folder",
+        "files": [
+          {"name": "a.png", "size": 1000, "at": 10000000},
+          {"name": "b.png", "size": 5000, "system": true, "at": 20000000},
+          {"name": "c.png", "size": 2000, "at": 30000000}
+        ],
+        "dirs": [],
+        "culture": {"name": "en-US", "groupSep": ",", "decimalSep": ".", "groupSizes": [3]}
+      },
+      "expect": {
+        "files": [
+          {"name": "a.png", "length": 1000},
+          {"name": "b.png", "length": 5000},
+          {"name": "c.png", "length": 2000}
+        ],
+        "summary": "3 files (8 KB): a.png, b.png, c.png"
+      }
+    },
+    {
+      "name": "one file",
+      "input": {
+        "id": "job-attach-1",
+        "node": "folder",
+        "files": [{"name": "shot.png", "size": 2048, "at": 10000000}],
+        "dirs": [],
+        "culture": {"name": "en-US", "groupSep": ",", "decimalSep": ".", "groupSizes": [3]}
+      },
+      "expect": {"files": [{"name": "shot.png", "length": 2048}], "summary": "1 file (2 KB): shot.png"}
+    },
+    {
+      "name": "one file that is not a picture",
+      "input": {
+        "id": "job-attach-1",
+        "node": "folder",
+        "files": [{"name": "notes.pdf", "size": 2048, "at": 10000000}],
+        "dirs": [],
+        "culture": {"name": "en-US", "groupSep": ",", "decimalSep": ".", "groupSizes": [3]}
+      },
+      "expect": {"files": [{"name": "notes.pdf", "length": 2048}], "summary": "1 file (2 KB): notes.pdf"}
+    },
+    {
+      "name": "two files",
+      "input": {
+        "id": "job-attach-1",
+        "node": "folder",
+        "files": [
+          {"name": "a.png", "size": 2048, "at": 10000000},
+          {"name": "b.pdf", "size": 2048, "at": 20000000}
+        ],
+        "dirs": [],
+        "culture": {"name": "en-US", "groupSep": ",", "decimalSep": ".", "groupSizes": [3]}
+      },
+      "expect": {
+        "files": [{"name": "a.png", "length": 2048}, {"name": "b.pdf", "length": 2048}],
+        "summary": "2 files (4 KB): a.png, b.pdf"
+      }
+    },
+    {
+      "name": "three files",
+      "input": {
+        "id": "job-attach-1",
+        "node": "folder",
+        "files": [
+          {"name": "a.png", "size": 2048, "at": 10000000},
+          {"name": "b.pdf", "size": 2048, "at": 20000000},
+          {"name": "c.txt", "size": 2048, "at": 30000000}
+        ],
+        "dirs": [],
+        "culture": {"name": "en-US", "groupSep": ",", "decimalSep": ".", "groupSizes": [3]}
+      },
+      "expect": {
+        "files": [
+          {"name": "a.png", "length": 2048},
+          {"name": "b.pdf", "length": 2048},
+          {"name": "c.txt", "length": 2048}
+        ],
+        "summary": "3 files (6 KB): a.png, b.pdf, c.txt"
+      }
+    },
+    {
+      "name": "four files, all named",
+      "input": {
+        "id": "job-attach-1",
+        "node": "folder",
+        "files": [
+          {"name": "a.png", "size": 2048, "at": 10000000},
+          {"name": "b.pdf", "size": 2048, "at": 20000000},
+          {"name": "c.txt", "size": 2048, "at": 30000000},
+          {"name": "d.zip", "size": 2048, "at": 40000000}
+        ],
+        "dirs": [],
+        "culture": {"name": "en-US", "groupSep": ",", "decimalSep": ".", "groupSizes": [3]}
+      },
+      "expect": {
+        "files": [
+          {"name": "a.png", "length": 2048},
+          {"name": "b.pdf", "length": 2048},
+          {"name": "c.txt", "length": 2048},
+          {"name": "d.zip", "length": 2048}
+        ],
+        "summary": "4 files (8 KB): a.png, b.pdf, c.txt, d.zip"
+      }
+    },
+    {
+      "name": "five files, one more",
+      "input": {
+        "id": "job-attach-1",
+        "node": "folder",
+        "files": [
+          {"name": "a.png", "size": 2048, "at": 10000000},
+          {"name": "b.pdf", "size": 2048, "at": 20000000},
+          {"name": "c.txt", "size": 2048, "at": 30000000},
+          {"name": "d.zip", "size": 2048, "at": 40000000},
+          {"name": "e.jpg", "size": 2048, "at": 50000000}
+        ],
+        "dirs": [],
+        "culture": {"name": "en-US", "groupSep": ",", "decimalSep": ".", "groupSizes": [3]}
+      },
+      "expect": {
+        "files": [
+          {"name": "a.png", "length": 2048},
+          {"name": "b.pdf", "length": 2048},
+          {"name": "c.txt", "length": 2048},
+          {"name": "d.zip", "length": 2048},
+          {"name": "e.jpg", "length": 2048}
+        ],
+        "summary": "5 files (10 KB): a.png, b.pdf, c.txt, d.zip, +1 more"
+      }
+    },
+    {
+      "name": "six files, two more",
+      "input": {
+        "id": "job-attach-1",
+        "node": "folder",
+        "files": [
+          {"name": "a.png", "size": 2048, "at": 10000000},
+          {"name": "b.pdf", "size": 2048, "at": 20000000},
+          {"name": "c.txt", "size": 2048, "at": 30000000},
+          {"name": "d.zip", "size": 2048, "at": 40000000},
+          {"name": "e.jpg", "size": 2048, "at": 50000000},
+          {"name": "f.gif", "size": 2048, "at": 60000000}
+        ],
+        "dirs": [],
+        "culture": {"name": "en-US", "groupSep": ",", "decimalSep": ".", "groupSizes": [3]}
+      },
+      "expect": {
+        "files": [
+          {"name": "a.png", "length": 2048},
+          {"name": "b.pdf", "length": 2048},
+          {"name": "c.txt", "length": 2048},
+          {"name": "d.zip", "length": 2048},
+          {"name": "e.jpg", "length": 2048},
+          {"name": "f.gif", "length": 2048}
+        ],
+        "summary": "6 files (12 KB): a.png, b.pdf, c.txt, d.zip, +2 more"
+      }
+    },
+    {
+      "name": "twelve files, eight more",
+      "input": {
+        "id": "job-attach-1",
+        "node": "folder",
+        "files": [
+          {"name": "f01.png", "size": 1000, "at": 10000000},
+          {"name": "f02.png", "size": 1000, "at": 20000000},
+          {"name": "f03.png", "size": 1000, "at": 30000000},
+          {"name": "f04.png", "size": 1000, "at": 40000000},
+          {"name": "f05.png", "size": 1000, "at": 50000000},
+          {"name": "f06.png", "size": 1000, "at": 60000000},
+          {"name": "f07.png", "size": 1000, "at": 70000000},
+          {"name": "f08.png", "size": 1000, "at": 80000000},
+          {"name": "f09.png", "size": 1000, "at": 90000000},
+          {"name": "f10.png", "size": 1000, "at": 100000000},
+          {"name": "f11.png", "size": 1000, "at": 110000000},
+          {"name": "f12.png", "size": 1000, "at": 120000000}
+        ],
+        "dirs": [],
+        "culture": {"name": "en-US", "groupSep": ",", "decimalSep": ".", "groupSizes": [3]}
+      },
+      "expect": {
+        "files": [
+          {"name": "f01.png", "length": 1000},
+          {"name": "f02.png", "length": 1000},
+          {"name": "f03.png", "length": 1000},
+          {"name": "f04.png", "length": 1000},
+          {"name": "f05.png", "length": 1000},
+          {"name": "f06.png", "length": 1000},
+          {"name": "f07.png", "length": 1000},
+          {"name": "f08.png", "length": 1000},
+          {"name": "f09.png", "length": 1000},
+          {"name": "f10.png", "length": 1000},
+          {"name": "f11.png", "length": 1000},
+          {"name": "f12.png", "length": 1000}
+        ],
+        "summary": "12 files (12 KB): f01.png, f02.png, f03.png, f04.png, +8 more"
+      }
+    },
+    {
+      "name": "pictures and files mixed",
+      "input": {
+        "id": "job-attach-1",
+        "node": "folder",
+        "files": [
+          {"name": "a.png", "size": 4000, "at": 10000000},
+          {"name": "b.docx", "size": 90000, "at": 20000000},
+          {"name": "c.JPG", "size": 12000, "at": 30000000},
+          {"name": "d.webp", "size": 8000, "at": 40000000},
+          {"name": "e.log", "size": 300, "at": 50000000}
+        ],
+        "dirs": [],
+        "culture": {"name": "en-US", "groupSep": ",", "decimalSep": ".", "groupSizes": [3]}
+      },
+      "expect": {
+        "files": [
+          {"name": "a.png", "length": 4000},
+          {"name": "b.docx", "length": 90000},
+          {"name": "c.JPG", "length": 12000},
+          {"name": "d.webp", "length": 8000},
+          {"name": "e.log", "length": 300}
+        ],
+        "summary": "5 files (112 KB): a.png, b.docx, c.JPG, d.webp, +1 more"
+      }
+    },
+    {
+      "name": "a file of no bytes",
+      "input": {
+        "id": "job-attach-1",
+        "node": "folder",
+        "files": [{"name": "empty.txt", "size": 0, "at": 10000000}],
+        "dirs": [],
+        "culture": {"name": "en-US", "groupSep": ",", "decimalSep": ".", "groupSizes": [3]}
+      },
+      "expect": {"files": [{"name": "empty.txt", "length": 0}], "summary": "1 file (1 KB): empty.txt"}
+    },
+    {
+      "name": "a file of one byte",
+      "input": {
+        "id": "job-attach-1",
+        "node": "folder",
+        "files": [{"name": "a.txt", "size": 1, "at": 10000000}],
+        "dirs": [],
+        "culture": {"name": "en-US", "groupSep": ",", "decimalSep": ".", "groupSizes": [3]}
+      },
+      "expect": {"files": [{"name": "a.txt", "length": 1}], "summary": "1 file (1 KB): a.txt"}
+    },
+    {
+      "name": "a file of 511 bytes",
+      "input": {
+        "id": "job-attach-1",
+        "node": "folder",
+        "files": [{"name": "a.txt", "size": 511, "at": 10000000}],
+        "dirs": [],
+        "culture": {"name": "en-US", "groupSep": ",", "decimalSep": ".", "groupSizes": [3]}
+      },
+      "expect": {"files": [{"name": "a.txt", "length": 511}], "summary": "1 file (1 KB): a.txt"}
+    },
+    {
+      "name": "a file of 512 bytes",
+      "input": {
+        "id": "job-attach-1",
+        "node": "folder",
+        "files": [{"name": "a.txt", "size": 512, "at": 10000000}],
+        "dirs": [],
+        "culture": {"name": "en-US", "groupSep": ",", "decimalSep": ".", "groupSizes": [3]}
+      },
+      "expect": {"files": [{"name": "a.txt", "length": 512}], "summary": "1 file (1 KB): a.txt"}
+    },
+    {
+      "name": "a file of 1023 bytes",
+      "input": {
+        "id": "job-attach-1",
+        "node": "folder",
+        "files": [{"name": "a.txt", "size": 1023, "at": 10000000}],
+        "dirs": [],
+        "culture": {"name": "en-US", "groupSep": ",", "decimalSep": ".", "groupSizes": [3]}
+      },
+      "expect": {"files": [{"name": "a.txt", "length": 1023}], "summary": "1 file (1 KB): a.txt"}
+    },
+    {
+      "name": "a file of 1 KB",
+      "input": {
+        "id": "job-attach-1",
+        "node": "folder",
+        "files": [{"name": "a.txt", "size": 1024, "at": 10000000}],
+        "dirs": [],
+        "culture": {"name": "en-US", "groupSep": ",", "decimalSep": ".", "groupSizes": [3]}
+      },
+      "expect": {"files": [{"name": "a.txt", "length": 1024}], "summary": "1 file (1 KB): a.txt"}
+    },
+    {
+      "name": "a file of 1.5 KB",
+      "input": {
+        "id": "job-attach-1",
+        "node": "folder",
+        "files": [{"name": "a.txt", "size": 1536, "at": 10000000}],
+        "dirs": [],
+        "culture": {"name": "en-US", "groupSep": ",", "decimalSep": ".", "groupSizes": [3]}
+      },
+      "expect": {"files": [{"name": "a.txt", "length": 1536}], "summary": "1 file (2 KB): a.txt"}
+    },
+    {
+      "name": "a file of 2.5 KB",
+      "input": {
+        "id": "job-attach-1",
+        "node": "folder",
+        "files": [{"name": "a.txt", "size": 2560, "at": 10000000}],
+        "dirs": [],
+        "culture": {"name": "en-US", "groupSep": ",", "decimalSep": ".", "groupSizes": [3]}
+      },
+      "expect": {"files": [{"name": "a.txt", "length": 2560}], "summary": "1 file (2 KB): a.txt"}
+    },
+    {
+      "name": "a file of 3.4 KB",
+      "input": {
+        "id": "job-attach-1",
+        "node": "folder",
+        "files": [{"name": "a.txt", "size": 3481, "at": 10000000}],
+        "dirs": [],
+        "culture": {"name": "en-US", "groupSep": ",", "decimalSep": ".", "groupSizes": [3]}
+      },
+      "expect": {"files": [{"name": "a.txt", "length": 3481}], "summary": "1 file (3 KB): a.txt"}
+    },
+    {
+      "name": "a file of 500 KB",
+      "input": {
+        "id": "job-attach-1",
+        "node": "folder",
+        "files": [{"name": "a.txt", "size": 512000, "at": 10000000}],
+        "dirs": [],
+        "culture": {"name": "en-US", "groupSep": ",", "decimalSep": ".", "groupSizes": [3]}
+      },
+      "expect": {"files": [{"name": "a.txt", "length": 512000}], "summary": "1 file (500 KB): a.txt"}
+    },
+    {
+      "name": "a file of 1 MB less a byte",
+      "input": {
+        "id": "job-attach-1",
+        "node": "folder",
+        "files": [{"name": "a.bin", "size": 1048575, "at": 10000000}],
+        "dirs": [],
+        "culture": {"name": "en-US", "groupSep": ",", "decimalSep": ".", "groupSizes": [3]}
+      },
+      "expect": {"files": [{"name": "a.bin", "length": 1048575}], "summary": "1 file (1,024 KB): a.bin"}
+    },
+    {
+      "name": "a file of 1 MB less 513 bytes",
+      "input": {
+        "id": "job-attach-1",
+        "node": "folder",
+        "files": [{"name": "a.bin", "size": 1048063, "at": 10000000}],
+        "dirs": [],
+        "culture": {"name": "en-US", "groupSep": ",", "decimalSep": ".", "groupSizes": [3]}
+      },
+      "expect": {"files": [{"name": "a.bin", "length": 1048063}], "summary": "1 file (1,023 KB): a.bin"}
+    },
+    {
+      "name": "a file of 1 MB less 512 bytes",
+      "input": {
+        "id": "job-attach-1",
+        "node": "folder",
+        "files": [{"name": "a.bin", "size": 1048064, "at": 10000000}],
+        "dirs": [],
+        "culture": {"name": "en-US", "groupSep": ",", "decimalSep": ".", "groupSizes": [3]}
+      },
+      "expect": {"files": [{"name": "a.bin", "length": 1048064}], "summary": "1 file (1,024 KB): a.bin"}
+    },
+    {
+      "name": "a file of 1 MB",
+      "input": {
+        "id": "job-attach-1",
+        "node": "folder",
+        "files": [{"name": "a.bin", "size": 1048576, "at": 10000000}],
+        "dirs": [],
+        "culture": {"name": "en-US", "groupSep": ",", "decimalSep": ".", "groupSizes": [3]}
+      },
+      "expect": {"files": [{"name": "a.bin", "length": 1048576}], "summary": "1 file (1.0 MB): a.bin"}
+    },
+    {
+      "name": "a file of 1 MB and a byte",
+      "input": {
+        "id": "job-attach-1",
+        "node": "folder",
+        "files": [{"name": "a.bin", "size": 1048577, "at": 10000000}],
+        "dirs": [],
+        "culture": {"name": "en-US", "groupSep": ",", "decimalSep": ".", "groupSizes": [3]}
+      },
+      "expect": {"files": [{"name": "a.bin", "length": 1048577}], "summary": "1 file (1.0 MB): a.bin"}
+    },
+    {
+      "name": "a file of 1.25 MB",
+      "input": {
+        "id": "job-attach-1",
+        "node": "folder",
+        "files": [{"name": "a.bin", "size": 1310720, "at": 10000000}],
+        "dirs": [],
+        "culture": {"name": "en-US", "groupSep": ",", "decimalSep": ".", "groupSizes": [3]}
+      },
+      "expectByEdition": {
+        "Desktop": {"files": [{"name": "a.bin", "length": 1310720}], "summary": "1 file (1.3 MB): a.bin"},
+        "Core": {"files": [{"name": "a.bin", "length": 1310720}], "summary": "1 file (1.2 MB): a.bin"}
+      }
+    },
+    {
+      "name": "a file of 1.04 MB",
+      "input": {
+        "id": "job-attach-1",
+        "node": "folder",
+        "files": [{"name": "a.bin", "size": 1090519, "at": 10000000}],
+        "dirs": [],
+        "culture": {"name": "en-US", "groupSep": ",", "decimalSep": ".", "groupSizes": [3]}
+      },
+      "expect": {"files": [{"name": "a.bin", "length": 1090519}], "summary": "1 file (1.0 MB): a.bin"}
+    },
+    {
+      "name": "a file of 1.05 MB and a bit",
+      "input": {
+        "id": "job-attach-1",
+        "node": "folder",
+        "files": [{"name": "a.bin", "size": 1101004, "at": 10000000}],
+        "dirs": [],
+        "culture": {"name": "en-US", "groupSep": ",", "decimalSep": ".", "groupSizes": [3]}
+      },
+      "expect": {"files": [{"name": "a.bin", "length": 1101004}], "summary": "1 file (1.0 MB): a.bin"}
+    },
+    {
+      "name": "a file of 9.96 MB",
+      "input": {
+        "id": "job-attach-1",
+        "node": "folder",
+        "files": [{"name": "a.bin", "size": 10444000, "at": 10000000}],
+        "dirs": [],
+        "culture": {"name": "en-US", "groupSep": ",", "decimalSep": ".", "groupSizes": [3]}
+      },
+      "expect": {"files": [{"name": "a.bin", "length": 10444000}], "summary": "1 file (10.0 MB): a.bin"}
+    },
+    {
+      "name": "a file of 20 MB",
+      "input": {
+        "id": "job-attach-1",
+        "node": "folder",
+        "files": [{"name": "a.bin", "size": 20971520, "at": 10000000}],
+        "dirs": [],
+        "culture": {"name": "en-US", "groupSep": ",", "decimalSep": ".", "groupSizes": [3]}
+      },
+      "expect": {"files": [{"name": "a.bin", "length": 20971520}], "summary": "1 file (20.0 MB): a.bin"}
+    },
+    {
+      "name": "a file of 100 MB and a byte",
+      "input": {
+        "id": "job-attach-1",
+        "node": "folder",
+        "files": [{"name": "a.bin", "size": 104857601, "at": 10000000}],
+        "dirs": [],
+        "culture": {"name": "en-US", "groupSep": ",", "decimalSep": ".", "groupSizes": [3]}
+      },
+      "expect": {"files": [{"name": "a.bin", "length": 104857601}], "summary": "1 file (100.0 MB): a.bin"}
+    },
+    {
+      "name": "two files, 1.2 MB between them",
+      "input": {
+        "id": "job-attach-1",
+        "node": "folder",
+        "files": [
+          {"name": "a.bin", "size": 614400, "at": 10000000},
+          {"name": "b.bin", "size": 614400, "at": 20000000}
+        ],
+        "dirs": [],
+        "culture": {"name": "en-US", "groupSep": ",", "decimalSep": ".", "groupSizes": [3]}
+      },
+      "expect": {
+        "files": [{"name": "a.bin", "length": 614400}, {"name": "b.bin", "length": 614400}],
+        "summary": "2 files (1.2 MB): a.bin, b.bin"
+      }
+    },
+    {
+      "name": "two files, a byte under 1 MB between them",
+      "input": {
+        "id": "job-attach-1",
+        "node": "folder",
+        "files": [
+          {"name": "a.bin", "size": 524288, "at": 10000000},
+          {"name": "b.bin", "size": 524287, "at": 20000000}
+        ],
+        "dirs": [],
+        "culture": {"name": "en-US", "groupSep": ",", "decimalSep": ".", "groupSizes": [3]}
+      },
+      "expect": {
+        "files": [{"name": "a.bin", "length": 524288}, {"name": "b.bin", "length": 524287}],
+        "summary": "2 files (1,024 KB): a.bin, b.bin"
+      }
+    },
+    {
+      "name": "many small files, 1 MB between them",
+      "input": {
+        "id": "job-attach-1",
+        "node": "folder",
+        "files": [
+          {"name": "p1.png", "size": 131072, "at": 10000000},
+          {"name": "p2.png", "size": 131072, "at": 20000000},
+          {"name": "p3.png", "size": 131072, "at": 30000000},
+          {"name": "p4.png", "size": 131072, "at": 40000000},
+          {"name": "p5.png", "size": 131072, "at": 50000000},
+          {"name": "p6.png", "size": 131072, "at": 60000000},
+          {"name": "p7.png", "size": 131072, "at": 70000000},
+          {"name": "p8.png", "size": 131072, "at": 80000000}
+        ],
+        "dirs": [],
+        "culture": {"name": "en-US", "groupSep": ",", "decimalSep": ".", "groupSizes": [3]}
+      },
+      "expect": {
+        "files": [
+          {"name": "p1.png", "length": 131072},
+          {"name": "p2.png", "length": 131072},
+          {"name": "p3.png", "length": 131072},
+          {"name": "p4.png", "length": 131072},
+          {"name": "p5.png", "length": 131072},
+          {"name": "p6.png", "length": 131072},
+          {"name": "p7.png", "length": 131072},
+          {"name": "p8.png", "length": 131072}
+        ],
+        "summary": "8 files (1.0 MB): p1.png, p2.png, p3.png, p4.png, +4 more"
+      }
+    },
+    {
+      "name": "several empty files",
+      "input": {
+        "id": "job-attach-1",
+        "node": "folder",
+        "files": [
+          {"name": "a.txt", "size": 0, "at": 10000000},
+          {"name": "b.txt", "size": 0, "at": 20000000},
+          {"name": "c.txt", "size": 0, "at": 30000000}
+        ],
+        "dirs": [],
+        "culture": {"name": "en-US", "groupSep": ",", "decimalSep": ".", "groupSizes": [3]}
+      },
+      "expect": {
+        "files": [
+          {"name": "a.txt", "length": 0},
+          {"name": "b.txt", "length": 0},
+          {"name": "c.txt", "length": 0}
+        ],
+        "summary": "3 files (1 KB): a.txt, b.txt, c.txt"
+      }
+    },
+    {
+      "name": "a file of 1.1 GB",
+      "input": {
+        "id": "job-attach-1",
+        "node": "folder",
+        "files": [{"name": "big.mov", "size": 1153433600, "at": 10000000}],
+        "dirs": [],
+        "culture": {"name": "en-US", "groupSep": ",", "decimalSep": ".", "groupSizes": [3]}
+      },
+      "expect": {
+        "files": [{"name": "big.mov", "length": 1153433600}],
+        "summary": "1 file (1,100.0 MB): big.mov"
+      }
+    },
+    {
+      "name": "a file of 1000 MB",
+      "input": {
+        "id": "job-attach-1",
+        "node": "folder",
+        "files": [{"name": "big.mov", "size": 1048576000, "at": 10000000}],
+        "dirs": [],
+        "culture": {"name": "en-US", "groupSep": ",", "decimalSep": ".", "groupSizes": [3]}
+      },
+      "expect": {
+        "files": [{"name": "big.mov", "length": 1048576000}],
+        "summary": "1 file (1,000.0 MB): big.mov"
+      }
+    },
+    {
+      "name": "a file of 999.95 MB",
+      "input": {
+        "id": "job-attach-1",
+        "node": "folder",
+        "files": [{"name": "big.mov", "size": 1048523571, "at": 10000000}],
+        "dirs": [],
+        "culture": {"name": "en-US", "groupSep": ",", "decimalSep": ".", "groupSizes": [3]}
+      },
+      "expect": {
+        "files": [{"name": "big.mov", "length": 1048523571}],
+        "summary": "1 file (999.9 MB): big.mov"
+      }
+    },
+    {
+      "name": "de-DE, under 1 MB, a group separator in the KB",
+      "input": {
+        "id": "job-attach-1",
+        "node": "folder",
+        "files": [{"name": "a.bin", "size": 1048575, "at": 10000000}],
+        "dirs": [],
+        "culture": {"name": "de-DE", "groupSep": ".", "decimalSep": ",", "groupSizes": [3]}
+      },
+      "expect": {"files": [{"name": "a.bin", "length": 1048575}], "summary": "1 file (1.024 KB): a.bin"}
+    },
+    {
+      "name": "de-DE, a file of 1.25 MB",
+      "input": {
+        "id": "job-attach-1",
+        "node": "folder",
+        "files": [{"name": "a.bin", "size": 1310720, "at": 10000000}],
+        "dirs": [],
+        "culture": {"name": "de-DE", "groupSep": ".", "decimalSep": ",", "groupSizes": [3]}
+      },
+      "expectByEdition": {
+        "Desktop": {"files": [{"name": "a.bin", "length": 1310720}], "summary": "1 file (1,3 MB): a.bin"},
+        "Core": {"files": [{"name": "a.bin", "length": 1310720}], "summary": "1 file (1,2 MB): a.bin"}
+      }
+    },
+    {
+      "name": "de-DE, a file of 1.1 GB",
+      "input": {
+        "id": "job-attach-1",
+        "node": "folder",
+        "files": [{"name": "big.mov", "size": 1153433600, "at": 10000000}],
+        "dirs": [],
+        "culture": {"name": "de-DE", "groupSep": ".", "decimalSep": ",", "groupSizes": [3]}
+      },
+      "expect": {
+        "files": [{"name": "big.mov", "length": 1153433600}],
+        "summary": "1 file (1.100,0 MB): big.mov"
+      }
+    },
+    {
+      "name": "de-DE, a few small files",
+      "input": {
+        "id": "job-attach-1",
+        "node": "folder",
+        "files": [
+          {"name": "a.txt", "size": 700, "at": 10000000},
+          {"name": "b.txt", "size": 700, "at": 20000000},
+          {"name": "c.txt", "size": 700, "at": 30000000}
+        ],
+        "dirs": [],
+        "culture": {"name": "de-DE", "groupSep": ".", "decimalSep": ",", "groupSizes": [3]}
+      },
+      "expect": {
+        "files": [
+          {"name": "a.txt", "length": 700},
+          {"name": "b.txt", "length": 700},
+          {"name": "c.txt", "length": 700}
+        ],
+        "summary": "3 files (2 KB): a.txt, b.txt, c.txt"
+      }
+    },
+    {
+      "name": "ko-KR, a file of 1.1 GB",
+      "input": {
+        "id": "job-attach-1",
+        "node": "folder",
+        "files": [{"name": "big.mov", "size": 1153433600, "at": 10000000}],
+        "dirs": [],
+        "culture": {"name": "ko-KR", "groupSep": ",", "decimalSep": ".", "groupSizes": [3]}
+      },
+      "expect": {
+        "files": [{"name": "big.mov", "length": 1153433600}],
+        "summary": "1 file (1,100.0 MB): big.mov"
+      }
+    },
+    {
+      "name": "ko-KR, Hangul names",
+      "input": {
+        "id": "job-attach-1",
+        "node": "folder",
+        "files": [
+          {"name": "\ud55c\uae00.txt", "size": 3000, "at": 10000000},
+          {"name": "\uac00.png", "size": 4000, "at": 20000000}
+        ],
+        "dirs": [],
+        "culture": {"name": "ko-KR", "groupSep": ",", "decimalSep": ".", "groupSizes": [3]}
+      },
+      "expect": {
+        "files": [{"name": "\ud55c\uae00.txt", "length": 3000}, {"name": "\uac00.png", "length": 4000}],
+        "summary": "2 files (7 KB): \ud55c\uae00.txt, \uac00.png"
+      }
+    },
+    {
+      "name": "en-IN, a file of 1.1 GB",
+      "input": {
+        "id": "job-attach-1",
+        "node": "folder",
+        "files": [{"name": "big.mov", "size": 1153433600, "at": 10000000}],
+        "dirs": [],
+        "culture": {"name": "en-IN", "groupSep": ",", "decimalSep": ".", "groupSizes": [3, 2]}
+      },
+      "expect": {
+        "files": [{"name": "big.mov", "length": 1153433600}],
+        "summary": "1 file (1,100.0 MB): big.mov"
+      }
+    },
+    {
+      "name": "en-IN, a file of 1 MB less a byte",
+      "input": {
+        "id": "job-attach-1",
+        "node": "folder",
+        "files": [{"name": "a.bin", "size": 1048575, "at": 10000000}],
+        "dirs": [],
+        "culture": {"name": "en-IN", "groupSep": ",", "decimalSep": ".", "groupSizes": [3, 2]}
+      },
+      "expect": {"files": [{"name": "a.bin", "length": 1048575}], "summary": "1 file (1,024 KB): a.bin"}
+    },
+    {
+      "name": "created in the order they are named",
+      "input": {
+        "id": "job-attach-1",
+        "node": "folder",
+        "files": [
+          {"name": "b.png", "size": 10, "at": 100},
+          {"name": "a.png", "size": 10, "at": 200},
+          {"name": "c.png", "size": 10, "at": 300}
+        ],
+        "dirs": [],
+        "culture": {"name": "en-US", "groupSep": ",", "decimalSep": ".", "groupSizes": [3]}
+      },
+      "expect": {
+        "files": [
+          {"name": "b.png", "length": 10},
+          {"name": "a.png", "length": 10},
+          {"name": "c.png", "length": 10}
+        ],
+        "summary": "3 files (1 KB): b.png, a.png, c.png"
+      }
+    },
+    {
+      "name": "created against the order of the names",
+      "input": {
+        "id": "job-attach-1",
+        "node": "folder",
+        "files": [
+          {"name": "a.png", "size": 10, "at": 300},
+          {"name": "b.png", "size": 10, "at": 200},
+          {"name": "c.png", "size": 10, "at": 100}
+        ],
+        "dirs": [],
+        "culture": {"name": "en-US", "groupSep": ",", "decimalSep": ".", "groupSizes": [3]}
+      },
+      "expect": {
+        "files": [
+          {"name": "c.png", "length": 10},
+          {"name": "b.png", "length": 10},
+          {"name": "a.png", "length": 10}
+        ],
+        "summary": "3 files (1 KB): c.png, b.png, a.png"
+      }
+    },
+    {
+      "name": "created a tick apart",
+      "input": {
+        "id": "job-attach-1",
+        "node": "folder",
+        "files": [
+          {"name": "a.png", "size": 10, "at": 5000000},
+          {"name": "b.png", "size": 10, "at": 5000001},
+          {"name": "c.png", "size": 10, "at": 4999999}
+        ],
+        "dirs": [],
+        "culture": {"name": "en-US", "groupSep": ",", "decimalSep": ".", "groupSizes": [3]}
+      },
+      "expect": {
+        "files": [
+          {"name": "c.png", "length": 10},
+          {"name": "a.png", "length": 10},
+          {"name": "b.png", "length": 10}
+        ],
+        "summary": "3 files (1 KB): c.png, a.png, b.png"
+      }
+    },
+    {
+      "name": "created a tick apart, the later name first",
+      "input": {
+        "id": "job-attach-1",
+        "node": "folder",
+        "files": [{"name": "z.png", "size": 10, "at": 5000000}, {"name": "a.png", "size": 10, "at": 5000001}],
+        "dirs": [],
+        "culture": {"name": "en-US", "groupSep": ",", "decimalSep": ".", "groupSizes": [3]}
+      },
+      "expect": {
+        "files": [{"name": "z.png", "length": 10}, {"name": "a.png", "length": 10}],
+        "summary": "2 files (1 KB): z.png, a.png"
+      }
+    },
+    {
+      "name": "created in the same tick, by name",
+      "input": {
+        "id": "job-attach-1",
+        "node": "folder",
+        "files": [
+          {"name": "c.png", "size": 10, "at": 700},
+          {"name": "a.png", "size": 10, "at": 700},
+          {"name": "b.png", "size": 10, "at": 700}
+        ],
+        "dirs": [],
+        "culture": {"name": "en-US", "groupSep": ",", "decimalSep": ".", "groupSizes": [3]}
+      },
+      "expect": {
+        "files": [
+          {"name": "a.png", "length": 10},
+          {"name": "b.png", "length": 10},
+          {"name": "c.png", "length": 10}
+        ],
+        "summary": "3 files (1 KB): a.png, b.png, c.png"
+      }
+    },
+    {
+      "name": "created in the same tick, a name and its extension",
+      "input": {
+        "id": "job-attach-1",
+        "node": "folder",
+        "files": [
+          {"name": "a.txt", "size": 10, "at": 700},
+          {"name": "a.png", "size": 10, "at": 700},
+          {"name": "ab.png", "size": 10, "at": 700},
+          {"name": "a.zip", "size": 10, "at": 700}
+        ],
+        "dirs": [],
+        "culture": {"name": "en-US", "groupSep": ",", "decimalSep": ".", "groupSizes": [3]}
+      },
+      "expect": {
+        "files": [
+          {"name": "a.png", "length": 10},
+          {"name": "a.txt", "length": 10},
+          {"name": "a.zip", "length": 10},
+          {"name": "ab.png", "length": 10}
+        ],
+        "summary": "4 files (1 KB): a.png, a.txt, a.zip, ab.png"
+      }
+    },
+    {
+      "name": "created in the same tick, digits and letters",
+      "input": {
+        "id": "job-attach-1",
+        "node": "folder",
+        "files": [
+          {"name": "a.txt", "size": 10, "at": 700},
+          {"name": "2.txt", "size": 10, "at": 700},
+          {"name": "10.txt", "size": 10, "at": 700},
+          {"name": "1.txt", "size": 10, "at": 700},
+          {"name": "9.txt", "size": 10, "at": 700}
+        ],
+        "dirs": [],
+        "culture": {"name": "en-US", "groupSep": ",", "decimalSep": ".", "groupSizes": [3]}
+      },
+      "expect": {
+        "files": [
+          {"name": "1.txt", "length": 10},
+          {"name": "10.txt", "length": 10},
+          {"name": "2.txt", "length": 10},
+          {"name": "9.txt", "length": 10},
+          {"name": "a.txt", "length": 10}
+        ],
+        "summary": "5 files (1 KB): 1.txt, 10.txt, 2.txt, 9.txt, +1 more"
+      }
+    },
+    {
+      "name": "created in the same tick, a number in a name",
+      "input": {
+        "id": "job-attach-1",
+        "node": "folder",
+        "files": [
+          {"name": "file2.png", "size": 10, "at": 700},
+          {"name": "file10.png", "size": 10, "at": 700},
+          {"name": "file1.png", "size": 10, "at": 700}
+        ],
+        "dirs": [],
+        "culture": {"name": "en-US", "groupSep": ",", "decimalSep": ".", "groupSizes": [3]}
+      },
+      "expect": {
+        "files": [
+          {"name": "file1.png", "length": 10},
+          {"name": "file10.png", "length": 10},
+          {"name": "file2.png", "length": 10}
+        ],
+        "summary": "3 files (1 KB): file1.png, file10.png, file2.png"
+      }
+    },
+    {
+      "name": "created in the same tick, capitals and small letters",
+      "input": {
+        "id": "job-attach-1",
+        "node": "folder",
+        "files": [
+          {"name": "b.png", "size": 10, "at": 700},
+          {"name": "A.png", "size": 10, "at": 700},
+          {"name": "C.png", "size": 10, "at": 700},
+          {"name": "d.png", "size": 10, "at": 700}
+        ],
+        "dirs": [],
+        "culture": {"name": "en-US", "groupSep": ",", "decimalSep": ".", "groupSizes": [3]}
+      },
+      "expect": {
+        "files": [
+          {"name": "A.png", "length": 10},
+          {"name": "b.png", "length": 10},
+          {"name": "C.png", "length": 10},
+          {"name": "d.png", "length": 10}
+        ],
+        "summary": "4 files (1 KB): A.png, b.png, C.png, d.png"
+      }
+    },
+    {
+      "name": "created in the same tick, Hangul names",
+      "input": {
+        "id": "job-attach-1",
+        "node": "folder",
+        "files": [
+          {"name": "\ub2e4.png", "size": 10, "at": 700},
+          {"name": "\uac00.png", "size": 10, "at": 700},
+          {"name": "\ub098.png", "size": 10, "at": 700}
+        ],
+        "dirs": [],
+        "culture": {"name": "en-US", "groupSep": ",", "decimalSep": ".", "groupSizes": [3]}
+      },
+      "expect": {
+        "files": [
+          {"name": "\uac00.png", "length": 10},
+          {"name": "\ub098.png", "length": 10},
+          {"name": "\ub2e4.png", "length": 10}
+        ],
+        "summary": "3 files (1 KB): \uac00.png, \ub098.png, \ub2e4.png"
+      }
+    },
+    {
+      "name": "created in the same tick, a Hangul name among Latin ones",
+      "input": {
+        "id": "job-attach-1",
+        "node": "folder",
+        "files": [
+          {"name": "\uac00.png", "size": 10, "at": 700},
+          {"name": "z.png", "size": 10, "at": 700},
+          {"name": "a.png", "size": 10, "at": 700},
+          {"name": "5.png", "size": 10, "at": 700}
+        ],
+        "dirs": [],
+        "culture": {"name": "en-US", "groupSep": ",", "decimalSep": ".", "groupSizes": [3]}
+      },
+      "expect": {
+        "files": [
+          {"name": "5.png", "length": 10},
+          {"name": "a.png", "length": 10},
+          {"name": "z.png", "length": 10},
+          {"name": "\uac00.png", "length": 10}
+        ],
+        "summary": "4 files (1 KB): 5.png, a.png, z.png, \uac00.png"
+      }
+    },
+    {
+      "name": "two pairs, each pair in one tick",
+      "input": {
+        "id": "job-attach-1",
+        "node": "folder",
+        "files": [
+          {"name": "d.png", "size": 10, "at": 900},
+          {"name": "c.png", "size": 10, "at": 900},
+          {"name": "b.png", "size": 10, "at": 100},
+          {"name": "a.png", "size": 10, "at": 100}
+        ],
+        "dirs": [],
+        "culture": {"name": "en-US", "groupSep": ",", "decimalSep": ".", "groupSizes": [3]}
+      },
+      "expect": {
+        "files": [
+          {"name": "a.png", "length": 10},
+          {"name": "b.png", "length": 10},
+          {"name": "c.png", "length": 10},
+          {"name": "d.png", "length": 10}
+        ],
+        "summary": "4 files (1 KB): a.png, b.png, c.png, d.png"
+      }
+    },
+    {
+      "name": "created long ago and far on",
+      "input": {
+        "id": "job-attach-1",
+        "node": "folder",
+        "files": [
+          {"name": "late.png", "size": 10, "at": 90000000000000},
+          {"name": "early.png", "size": 10, "at": -15000000000000000}
+        ],
+        "dirs": [],
+        "culture": {"name": "en-US", "groupSep": ",", "decimalSep": ".", "groupSizes": [3]}
+      },
+      "expect": {
+        "files": [{"name": "early.png", "length": 10}, {"name": "late.png", "length": 10}],
+        "summary": "2 files (1 KB): early.png, late.png"
+      }
+    },
+    {
+      "name": "created at the base and before it",
+      "input": {
+        "id": "job-attach-1",
+        "node": "folder",
+        "files": [
+          {"name": "a.png", "size": 10, "at": 0},
+          {"name": "b.png", "size": 10, "at": -1},
+          {"name": "c.png", "size": 10, "at": 1}
+        ],
+        "dirs": [],
+        "culture": {"name": "en-US", "groupSep": ",", "decimalSep": ".", "groupSizes": [3]}
+      },
+      "expect": {
+        "files": [
+          {"name": "b.png", "length": 10},
+          {"name": "a.png", "length": 10},
+          {"name": "c.png", "length": 10}
+        ],
+        "summary": "3 files (1 KB): b.png, a.png, c.png"
+      }
+    },
+    {
+      "name": "a name in Hangul",
+      "input": {
+        "id": "job-attach-1",
+        "node": "folder",
+        "files": [{"name": "\ud55c\uae00.png", "size": 1500, "at": 10000000}],
+        "dirs": [],
+        "culture": {"name": "en-US", "groupSep": ",", "decimalSep": ".", "groupSizes": [3]}
+      },
+      "expect": {
+        "files": [{"name": "\ud55c\uae00.png", "length": 1500}],
+        "summary": "1 file (1 KB): \ud55c\uae00.png"
+      }
+    },
+    {
+      "name": "a name with an astral character",
+      "input": {
+        "id": "job-attach-1",
+        "node": "folder",
+        "files": [{"name": "shot-\ud83d\ude00.png", "size": 1500, "at": 10000000}],
+        "dirs": [],
+        "culture": {"name": "en-US", "groupSep": ",", "decimalSep": ".", "groupSizes": [3]}
+      },
+      "expect": {
+        "files": [{"name": "shot-\ud83d\ude00.png", "length": 1500}],
+        "summary": "1 file (1 KB): shot-\ud83d\ude00.png"
+      }
+    },
+    {
+      "name": "Hangul, an astral and Latin names",
+      "input": {
+        "id": "job-attach-1",
+        "node": "folder",
+        "files": [
+          {"name": "\ud55c\uae00.txt", "size": 3000, "at": 10000000},
+          {"name": "\ud83d\ude00.png", "size": 4000, "at": 20000000},
+          {"name": "plain.txt", "size": 100, "at": 30000000},
+          {"name": "another.txt", "size": 100, "at": 40000000},
+          {"name": "fifth.txt", "size": 100, "at": 50000000}
+        ],
+        "dirs": [],
+        "culture": {"name": "en-US", "groupSep": ",", "decimalSep": ".", "groupSizes": [3]}
+      },
+      "expect": {
+        "files": [
+          {"name": "\ud55c\uae00.txt", "length": 3000},
+          {"name": "\ud83d\ude00.png", "length": 4000},
+          {"name": "plain.txt", "length": 100},
+          {"name": "another.txt", "length": 100},
+          {"name": "fifth.txt", "length": 100}
+        ],
+        "summary": "5 files (7 KB): \ud55c\uae00.txt, \ud83d\ude00.png, plain.txt, another.txt, +1 more"
+      }
+    },
+    {
+      "name": "a name with spaces and brackets",
+      "input": {
+        "id": "job-attach-1",
+        "node": "folder",
+        "files": [{"name": "my shot (1) [x].png", "size": 1500, "at": 10000000}],
+        "dirs": [],
+        "culture": {"name": "en-US", "groupSep": ",", "decimalSep": ".", "groupSizes": [3]}
+      },
+      "expect": {
+        "files": [{"name": "my shot (1) [x].png", "length": 1500}],
+        "summary": "1 file (1 KB): my shot (1) [x].png"
+      }
+    },
+    {
+      "name": "a name of dots",
+      "input": {
+        "id": "job-attach-1",
+        "node": "folder",
+        "files": [
+          {"name": "a.b.c.tar.gz", "size": 1500, "at": 10000000},
+          {"name": ".hidden-by-name", "size": 1500, "at": 20000000},
+          {"name": "noext", "size": 1500, "at": 30000000}
+        ],
+        "dirs": [],
+        "culture": {"name": "en-US", "groupSep": ",", "decimalSep": ".", "groupSizes": [3]}
+      },
+      "expect": {
+        "files": [
+          {"name": "a.b.c.tar.gz", "length": 1500},
+          {"name": ".hidden-by-name", "length": 1500},
+          {"name": "noext", "length": 1500}
+        ],
+        "summary": "3 files (4 KB): a.b.c.tar.gz, .hidden-by-name, noext"
+      }
+    },
+    {
+      "name": "a name with a comma and a percent",
+      "input": {
+        "id": "job-attach-1",
+        "node": "folder",
+        "files": [
+          {"name": "a,b 100%.txt", "size": 1500, "at": 10000000},
+          {"name": "x+y=z.txt", "size": 1500, "at": 20000000}
+        ],
+        "dirs": [],
+        "culture": {"name": "en-US", "groupSep": ",", "decimalSep": ".", "groupSizes": [3]}
+      },
+      "expect": {
+        "files": [{"name": "a,b 100%.txt", "length": 1500}, {"name": "x+y=z.txt", "length": 1500}],
+        "summary": "2 files (3 KB): a,b 100%.txt, x+y=z.txt"
+      }
+    },
+    {
+      "name": "a name of 100 characters",
+      "input": {
+        "id": "job-attach-1",
+        "node": "folder",
+        "files": [
+          {
+            "name": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn.png",
+            "size": 1500,
+            "at": 10000000
+          }
+        ],
+        "dirs": [],
+        "culture": {"name": "en-US", "groupSep": ",", "decimalSep": ".", "groupSizes": [3]}
+      },
+      "expect": {
+        "files": [
+          {
+            "name": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn.png",
+            "length": 1500
+          }
+        ],
+        "summary": "1 file (1 KB): nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn.png"
+      }
+    },
+    {
+      "name": "names of 100 characters, five of them",
+      "input": {
+        "id": "job-attach-1",
+        "node": "folder",
+        "files": [
+          {
+            "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.png",
+            "size": 1500,
+            "at": 10000000
+          },
+          {
+            "name": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.png",
+            "size": 1500,
+            "at": 20000000
+          },
+          {
+            "name": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.png",
+            "size": 1500,
+            "at": 30000000
+          },
+          {
+            "name": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd.png",
+            "size": 1500,
+            "at": 40000000
+          },
+          {
+            "name": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.png",
+            "size": 1500,
+            "at": 50000000
+          }
+        ],
+        "dirs": [],
+        "culture": {"name": "en-US", "groupSep": ",", "decimalSep": ".", "groupSizes": [3]}
+      },
+      "expect": {
+        "files": [
+          {
+            "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.png",
+            "length": 1500
+          },
+          {
+            "name": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.png",
+            "length": 1500
+          },
+          {
+            "name": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.png",
+            "length": 1500
+          },
+          {
+            "name": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd.png",
+            "length": 1500
+          },
+          {
+            "name": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.png",
+            "length": 1500
+          }
+        ],
+        "summary": "5 files (7 KB): aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.png, bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.png, cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.png, dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd.png, +1 more"
+      }
+    },
+    {
+      "name": "a name of wide Hangul letters",
+      "input": {
+        "id": "job-attach-1",
+        "node": "folder",
+        "files": [
+          {
+            "name": "\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00.png",
+            "size": 1500,
+            "at": 10000000
+          }
+        ],
+        "dirs": [],
+        "culture": {"name": "en-US", "groupSep": ",", "decimalSep": ".", "groupSizes": [3]}
+      },
+      "expect": {
+        "files": [
+          {
+            "name": "\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00.png",
+            "length": 1500
+          }
+        ],
+        "summary": "1 file (1 KB): \uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00\uac00.png"
+      }
+    },
+    {
+      "name": "a name with an image extension in capitals",
+      "input": {
+        "id": "job-attach-1",
+        "node": "folder",
+        "files": [
+          {"name": "PHOTO.PNG", "size": 1500, "at": 10000000},
+          {"name": "photo2.JPEG", "size": 1500, "at": 20000000}
+        ],
+        "dirs": [],
+        "culture": {"name": "en-US", "groupSep": ",", "decimalSep": ".", "groupSizes": [3]}
+      },
+      "expect": {
+        "files": [{"name": "PHOTO.PNG", "length": 1500}, {"name": "photo2.JPEG", "length": 1500}],
+        "summary": "2 files (3 KB): PHOTO.PNG, photo2.JPEG"
+      }
+    }
+  ]
+}

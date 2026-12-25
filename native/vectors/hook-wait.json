@@ -1,0 +1,1082 @@
+{
+  "about": "The token saver's hook (docs/maintenance-spec.md 8, maint/hook/wait.rs), made by tests/setup/make-hook-vector.py from the frozen guard tests/setup/guard-wait.py. Each case: input (the hook's stdin as a JSON value) or raw (stdin as text, for what is no JSON), and expect: null (nothing printed, exit 0) or {deny, warn}, the reason of the guard's deny and the text the Warn mode adds as additionalContext (spec 8.2). The test runs every case in both modes. A case with by is where the guard raises: the port's expectation is nothing (a hook error passes the call too).",
+  "cases": [
+    {
+      "expect": {
+        "deny": "Blocked: Monitor wakes the model on every event, a full turn each (11.9M tokens once, to watch tests pass). Wait in the background instead: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor.",
+        "warn": "Chat Manager's token saver: Monitor wakes the model on every event, a full turn each (11.9M tokens once, to watch tests pass). This went through. Next time, wait in the background: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor."
+      },
+      "input": {
+        "tool_input": {},
+        "tool_name": "Monitor"
+      },
+      "name": "monitor_denied"
+    },
+    {
+      "expect": {
+        "deny": "Blocked: Monitor wakes the model on every event, a full turn each (11.9M tokens once, to watch tests pass). Wait in the background instead: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor.",
+        "warn": "Chat Manager's token saver: Monitor wakes the model on every event, a full turn each (11.9M tokens once, to watch tests pass). This went through. Next time, wait in the background: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor."
+      },
+      "input": {
+        "tool_input": {
+          "command": "tail -f x.log",
+          "description": "tests"
+        },
+        "tool_name": "Monitor"
+      },
+      "name": "monitor_warned"
+    },
+    {
+      "expect": {
+        "deny": "Blocked: Monitor wakes the model on every event, a full turn each (11.9M tokens once, to watch tests pass). Wait in the background instead: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor.",
+        "warn": "Chat Manager's token saver: Monitor wakes the model on every event, a full turn each (11.9M tokens once, to watch tests pass). This went through. Next time, wait in the background: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor."
+      },
+      "input": {
+        "tool_input": null,
+        "tool_name": "Monitor"
+      },
+      "name": "monitor_tool_input_null_denied"
+    },
+    {
+      "expect": {
+        "deny": "Blocked: Monitor wakes the model on every event, a full turn each (11.9M tokens once, to watch tests pass). Wait in the background instead: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor.",
+        "warn": "Chat Manager's token saver: Monitor wakes the model on every event, a full turn each (11.9M tokens once, to watch tests pass). This went through. Next time, wait in the background: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor."
+      },
+      "input": {
+        "tool_name": "Monitor"
+      },
+      "name": "monitor_tool_input_absent_denied"
+    },
+    {
+      "expect": {
+        "deny": "Blocked: Monitor wakes the model on every event, a full turn each (11.9M tokens once, to watch tests pass). Wait in the background instead: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor.",
+        "warn": "Chat Manager's token saver: Monitor wakes the model on every event, a full turn each (11.9M tokens once, to watch tests pass). This went through. Next time, wait in the background: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor."
+      },
+      "input": {
+        "tool_input": "x",
+        "tool_name": "Monitor"
+      },
+      "name": "monitor_tool_input_a_string_denied"
+    },
+    {
+      "expect": null,
+      "input": {
+        "tool_input": {
+          "command": "tail -f x.log",
+          "run_in_background": true
+        },
+        "tool_name": "Bash"
+      },
+      "name": "background_bash_passes"
+    },
+    {
+      "expect": null,
+      "input": {
+        "tool_input": {
+          "command": "while true; do sleep 5; done",
+          "run_in_background": true
+        },
+        "tool_name": "Bash"
+      },
+      "name": "background_sleep_loop_passes"
+    },
+    {
+      "expect": {
+        "deny": "Blocked: this foreground command waits (tail -f). Wait in the background instead: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor.",
+        "warn": "Chat Manager's token saver: this foreground command waits (tail -f). This went through. Next time, wait in the background: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor."
+      },
+      "input": {
+        "tool_input": {
+          "command": "tail -f x.log",
+          "run_in_background": "true"
+        },
+        "tool_name": "Bash"
+      },
+      "name": "run_in_background_string_true_is_foreground"
+    },
+    {
+      "expect": {
+        "deny": "Blocked: this foreground command waits (tail -f). Wait in the background instead: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor.",
+        "warn": "Chat Manager's token saver: this foreground command waits (tail -f). This went through. Next time, wait in the background: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor."
+      },
+      "input": {
+        "tool_input": {
+          "command": "tail -f x.log",
+          "run_in_background": false
+        },
+        "tool_name": "Bash"
+      },
+      "name": "run_in_background_false_is_foreground"
+    },
+    {
+      "expect": {
+        "deny": "Blocked: this foreground command waits (tail -f). Wait in the background instead: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor.",
+        "warn": "Chat Manager's token saver: this foreground command waits (tail -f). This went through. Next time, wait in the background: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor."
+      },
+      "input": {
+        "tool_input": {
+          "command": "tail -f x.log",
+          "run_in_background": 1
+        },
+        "tool_name": "Bash"
+      },
+      "name": "run_in_background_1_is_foreground"
+    },
+    {
+      "expect": null,
+      "input": {
+        "tool_input": {
+          "command": "git status"
+        },
+        "tool_name": "Bash"
+      },
+      "name": "plain_command_passes"
+    },
+    {
+      "expect": null,
+      "input": {
+        "tool_input": {
+          "command": ""
+        },
+        "tool_name": "Bash"
+      },
+      "name": "empty_command_passes"
+    },
+    {
+      "expect": {
+        "deny": "Blocked: this foreground command waits (a polling loop). Wait in the background instead: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor.",
+        "warn": "Chat Manager's token saver: this foreground command waits (a polling loop). This went through. Next time, wait in the background: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor."
+      },
+      "input": {
+        "tool_input": {
+          "command": "while true; do sleep 5; done"
+        },
+        "tool_name": "Bash"
+      },
+      "name": "while_sleep_loop"
+    },
+    {
+      "expect": {
+        "deny": "Blocked: this foreground command waits (a polling loop). Wait in the background instead: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor.",
+        "warn": "Chat Manager's token saver: this foreground command waits (a polling loop). This went through. Next time, wait in the background: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor."
+      },
+      "input": {
+        "tool_input": {
+          "command": "until [ -f done.txt ]; do sleep 1; done"
+        },
+        "tool_name": "Bash"
+      },
+      "name": "until_loop"
+    },
+    {
+      "expect": {
+        "deny": "Blocked: this foreground command waits (a polling loop). Wait in the background instead: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor.",
+        "warn": "Chat Manager's token saver: this foreground command waits (a polling loop). This went through. Next time, wait in the background: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor."
+      },
+      "input": {
+        "tool_input": {
+          "command": "for i in 1 2 3; do sleep 2; done"
+        },
+        "tool_name": "Bash"
+      },
+      "name": "for_in_loop_with_sleep"
+    },
+    {
+      "expect": {
+        "deny": "Blocked: this foreground command waits (a polling loop). Wait in the background instead: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor.",
+        "warn": "Chat Manager's token saver: this foreground command waits (a polling loop). This went through. Next time, wait in the background: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor."
+      },
+      "input": {
+        "tool_input": {
+          "command": "for ((i=0;i<3;i++)); do sleep 1; done"
+        },
+        "tool_name": "Bash"
+      },
+      "name": "for_c_style_loop_with_sleep"
+    },
+    {
+      "expect": {
+        "deny": "Blocked: this foreground command waits (a polling loop). Wait in the background instead: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor.",
+        "warn": "Chat Manager's token saver: this foreground command waits (a polling loop). This went through. Next time, wait in the background: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor."
+      },
+      "input": {
+        "tool_input": {
+          "command": "foreach ($x in 1..3) { Start-Sleep 1 }"
+        },
+        "tool_name": "Bash"
+      },
+      "name": "foreach_brace_start_sleep"
+    },
+    {
+      "expect": {
+        "deny": "Blocked: this foreground command waits (a polling loop). Wait in the background instead: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor.",
+        "warn": "Chat Manager's token saver: this foreground command waits (a polling loop). This went through. Next time, wait in the background: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor."
+      },
+      "input": {
+        "tool_input": {
+          "command": "do { Start-Sleep -Seconds 1 } while ($true)"
+        },
+        "tool_name": "Bash"
+      },
+      "name": "do_block_sleep"
+    },
+    {
+      "expect": {
+        "deny": "Blocked: this foreground command waits (a polling loop). Wait in the background instead: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor.",
+        "warn": "Chat Manager's token saver: this foreground command waits (a polling loop). This went through. Next time, wait in the background: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor."
+      },
+      "input": {
+        "tool_input": {
+          "command": "echo a\nwhile true\ndo sleep 5\ndone"
+        },
+        "tool_name": "Bash"
+      },
+      "name": "loop_over_lines_with_sleep"
+    },
+    {
+      "expect": null,
+      "input": {
+        "tool_input": {
+          "command": "while read l; do echo $l; done < in.txt"
+        },
+        "tool_name": "Bash"
+      },
+      "name": "loop_without_sleep_passes"
+    },
+    {
+      "expect": {
+        "deny": "Blocked: this foreground command waits (a polling loop). Wait in the background instead: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor.",
+        "warn": "Chat Manager's token saver: this foreground command waits (a polling loop). This went through. Next time, wait in the background: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor."
+      },
+      "input": {
+        "tool_input": {
+          "command": "git commit -m \"fix the while loop, then the sleep\""
+        },
+        "tool_name": "Bash"
+      },
+      "name": "while_and_sleep_as_words_denied"
+    },
+    {
+      "expect": {
+        "deny": "Blocked: this foreground command waits (tail -f). Wait in the background instead: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor.",
+        "warn": "Chat Manager's token saver: this foreground command waits (tail -f). This went through. Next time, wait in the background: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor."
+      },
+      "input": {
+        "tool_input": {
+          "command": "tail -f server.log"
+        },
+        "tool_name": "Bash"
+      },
+      "name": "tail_f"
+    },
+    {
+      "expect": {
+        "deny": "Blocked: this foreground command waits (tail -f). Wait in the background instead: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor.",
+        "warn": "Chat Manager's token saver: this foreground command waits (tail -f). This went through. Next time, wait in the background: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor."
+      },
+      "input": {
+        "tool_input": {
+          "command": "tail -F server.log"
+        },
+        "tool_name": "Bash"
+      },
+      "name": "tail_capital_F"
+    },
+    {
+      "expect": {
+        "deny": "Blocked: this foreground command waits (tail -f). Wait in the background instead: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor.",
+        "warn": "Chat Manager's token saver: this foreground command waits (tail -f). This went through. Next time, wait in the background: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor."
+      },
+      "input": {
+        "tool_input": {
+          "command": "tail --follow server.log"
+        },
+        "tool_name": "Bash"
+      },
+      "name": "tail_follow"
+    },
+    {
+      "expect": {
+        "deny": "Blocked: this foreground command waits (tail -f). Wait in the background instead: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor.",
+        "warn": "Chat Manager's token saver: this foreground command waits (tail -f). This went through. Next time, wait in the background: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor."
+      },
+      "input": {
+        "tool_input": {
+          "command": "tail -nf 20 server.log"
+        },
+        "tool_name": "Bash"
+      },
+      "name": "tail_n_f_cluster"
+    },
+    {
+      "expect": {
+        "deny": "Blocked: this foreground command waits (tail -f). Wait in the background instead: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor.",
+        "warn": "Chat Manager's token saver: this foreground command waits (tail -f). This went through. Next time, wait in the background: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor."
+      },
+      "input": {
+        "tool_input": {
+          "command": "cat a.log | tail -f"
+        },
+        "tool_name": "Bash"
+      },
+      "name": "tail_f_after_pipe_stage"
+    },
+    {
+      "expect": null,
+      "input": {
+        "tool_input": {
+          "command": "tail -n 20 server.log"
+        },
+        "tool_name": "Bash"
+      },
+      "name": "tail_n_without_f_passes"
+    },
+    {
+      "expect": null,
+      "input": {
+        "tool_input": {
+          "command": "tail -c 100 server.log"
+        },
+        "tool_name": "Bash"
+      },
+      "name": "tail_other_flag_passes"
+    },
+    {
+      "expect": {
+        "deny": "Blocked: this foreground command waits (tail -f). Wait in the background instead: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor.",
+        "warn": "Chat Manager's token saver: this foreground command waits (tail -f). This went through. Next time, wait in the background: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor."
+      },
+      "input": {
+        "tool_input": {
+          "command": "TAIL -F x.log"
+        },
+        "tool_name": "Bash"
+      },
+      "name": "tail_f_upper_case_command"
+    },
+    {
+      "expect": {
+        "deny": "Blocked: this foreground command waits (Get-Content -Wait). Wait in the background instead: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor.",
+        "warn": "Chat Manager's token saver: this foreground command waits (Get-Content -Wait). This went through. Next time, wait in the background: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor."
+      },
+      "input": {
+        "tool_input": {
+          "command": "Get-Content x.log -Wait"
+        },
+        "tool_name": "Bash"
+      },
+      "name": "get_content_wait"
+    },
+    {
+      "expect": {
+        "deny": "Blocked: this foreground command waits (Get-Content -Wait). Wait in the background instead: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor.",
+        "warn": "Chat Manager's token saver: this foreground command waits (Get-Content -Wait). This went through. Next time, wait in the background: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor."
+      },
+      "input": {
+        "tool_input": {
+          "command": "Get-Content x.log -Tail 10 -Wait"
+        },
+        "tool_name": "Bash"
+      },
+      "name": "get_content_tail_wait"
+    },
+    {
+      "expect": null,
+      "input": {
+        "tool_input": {
+          "command": "Get-Content x.log -Tail 10"
+        },
+        "tool_name": "Bash"
+      },
+      "name": "get_content_without_wait_passes"
+    },
+    {
+      "expect": {
+        "deny": "Blocked: this foreground command waits (a Wait- cmdlet). Wait in the background instead: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor.",
+        "warn": "Chat Manager's token saver: this foreground command waits (a Wait- cmdlet). This went through. Next time, wait in the background: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor."
+      },
+      "input": {
+        "tool_input": {
+          "command": "Wait-Process -Id 4242"
+        },
+        "tool_name": "Bash"
+      },
+      "name": "wait_process"
+    },
+    {
+      "expect": {
+        "deny": "Blocked: this foreground command waits (a Wait- cmdlet). Wait in the background instead: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor.",
+        "warn": "Chat Manager's token saver: this foreground command waits (a Wait- cmdlet). This went through. Next time, wait in the background: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor."
+      },
+      "input": {
+        "tool_input": {
+          "command": "Wait-Job $j"
+        },
+        "tool_name": "Bash"
+      },
+      "name": "wait_job"
+    },
+    {
+      "expect": {
+        "deny": "Blocked: this foreground command waits (a Wait- cmdlet). Wait in the background instead: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor.",
+        "warn": "Chat Manager's token saver: this foreground command waits (a Wait- cmdlet). This went through. Next time, wait in the background: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor."
+      },
+      "input": {
+        "tool_input": {
+          "command": "Wait-Event -Timeout 5"
+        },
+        "tool_name": "Bash"
+      },
+      "name": "wait_event"
+    },
+    {
+      "expect": null,
+      "input": {
+        "tool_input": {
+          "command": "echo Wait-List"
+        },
+        "tool_name": "Bash"
+      },
+      "name": "wait_like_word_passes"
+    },
+    {
+      "expect": {
+        "deny": "Blocked: this foreground command waits (inotifywait). Wait in the background instead: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor.",
+        "warn": "Chat Manager's token saver: this foreground command waits (inotifywait). This went through. Next time, wait in the background: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor."
+      },
+      "input": {
+        "tool_input": {
+          "command": "inotifywait -m ."
+        },
+        "tool_name": "Bash"
+      },
+      "name": "inotifywait"
+    },
+    {
+      "expect": {
+        "deny": "Blocked: this foreground command waits (watch). Wait in the background instead: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor.",
+        "warn": "Chat Manager's token saver: this foreground command waits (watch). This went through. Next time, wait in the background: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor."
+      },
+      "input": {
+        "tool_input": {
+          "command": "watch -n 5 ls"
+        },
+        "tool_name": "Bash"
+      },
+      "name": "watch_n"
+    },
+    {
+      "expect": {
+        "deny": "Blocked: this foreground command waits (watch). Wait in the background instead: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor.",
+        "warn": "Chat Manager's token saver: this foreground command waits (watch). This went through. Next time, wait in the background: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor."
+      },
+      "input": {
+        "tool_input": {
+          "command": "ls; watch df"
+        },
+        "tool_name": "Bash"
+      },
+      "name": "watch_after_semicolon"
+    },
+    {
+      "expect": null,
+      "input": {
+        "tool_input": {
+          "command": "echo a stopwatch ticks"
+        },
+        "tool_name": "Bash"
+      },
+      "name": "watch_as_a_word_in_text_passes"
+    },
+    {
+      "expect": null,
+      "input": {
+        "tool_input": {
+          "command": "echo watch"
+        },
+        "tool_name": "Bash"
+      },
+      "name": "watch_at_the_end_passes"
+    },
+    {
+      "expect": {
+        "deny": "Blocked: this foreground command waits (watch). Wait in the background instead: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor.",
+        "warn": "Chat Manager's token saver: this foreground command waits (watch). This went through. Next time, wait in the background: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor."
+      },
+      "input": {
+        "tool_input": {
+          "command": "echo watch this"
+        },
+        "tool_name": "Bash"
+      },
+      "name": "watch_before_a_word_denied"
+    },
+    {
+      "expect": {
+        "deny": "Blocked: this foreground command waits (chatqd run wait). Wait in the background instead: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor.",
+        "warn": "Chat Manager's token saver: this foreground command waits (chatqd run wait). This went through. Next time, wait in the background: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor."
+      },
+      "input": {
+        "tool_input": {
+          "command": "chatqd run wait abc123"
+        },
+        "tool_name": "Bash"
+      },
+      "name": "chatqd_run_wait"
+    },
+    {
+      "expect": {
+        "deny": "Blocked: this foreground command waits (chatqd run wait). Wait in the background instead: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor.",
+        "warn": "Chat Manager's token saver: this foreground command waits (chatqd run wait). This went through. Next time, wait in the background: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor."
+      },
+      "input": {
+        "tool_input": {
+          "command": "chatqd.exe run wait abc123"
+        },
+        "tool_name": "Bash"
+      },
+      "name": "chatqd_exe_run_wait"
+    },
+    {
+      "expect": {
+        "deny": "Blocked: this foreground command waits (chatqd run wait). Wait in the background instead: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor.",
+        "warn": "Chat Manager's token saver: this foreground command waits (chatqd run wait). This went through. Next time, wait in the background: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor."
+      },
+      "input": {
+        "tool_input": {
+          "command": "C:/Tools/bin/chatqd.exe run wait abc123"
+        },
+        "tool_name": "Bash"
+      },
+      "name": "chatqd_path_run_wait"
+    },
+    {
+      "expect": null,
+      "input": {
+        "tool_input": {
+          "command": "chatqd run start abc123"
+        },
+        "tool_name": "Bash"
+      },
+      "name": "chatqd_run_start_passes"
+    },
+    {
+      "expect": {
+        "deny": "Blocked: this foreground command waits (chatrun -Wait). Wait in the background instead: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor.",
+        "warn": "Chat Manager's token saver: this foreground command waits (chatrun -Wait). This went through. Next time, wait in the background: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor."
+      },
+      "input": {
+        "tool_input": {
+          "command": "chatrun start job.json -Wait"
+        },
+        "tool_name": "Bash"
+      },
+      "name": "chatrun_wait"
+    },
+    {
+      "expect": null,
+      "input": {
+        "tool_input": {
+          "command": "chatrun start job.json"
+        },
+        "tool_name": "Bash"
+      },
+      "name": "chatrun_without_wait_passes"
+    },
+    {
+      "expect": null,
+      "input": {
+        "tool_input": {
+          "command": "sleep 9"
+        },
+        "tool_name": "Bash"
+      },
+      "name": "sleep_9_passes"
+    },
+    {
+      "expect": {
+        "deny": "Blocked: this foreground command sleeps 10 s. Wait in the background instead: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor.",
+        "warn": "Chat Manager's token saver: this foreground command sleeps 10 s. This went through. Next time, wait in the background: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor."
+      },
+      "input": {
+        "tool_input": {
+          "command": "sleep 10"
+        },
+        "tool_name": "Bash"
+      },
+      "name": "sleep_10_denied"
+    },
+    {
+      "expect": {
+        "deny": "Blocked: this foreground command sleeps 60 s. Wait in the background instead: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor.",
+        "warn": "Chat Manager's token saver: this foreground command sleeps 60 s. This went through. Next time, wait in the background: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor."
+      },
+      "input": {
+        "tool_input": {
+          "command": "sleep 1m"
+        },
+        "tool_name": "Bash"
+      },
+      "name": "sleep_1m"
+    },
+    {
+      "expect": {
+        "deny": "Blocked: this foreground command sleeps 1800 s. Wait in the background instead: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor.",
+        "warn": "Chat Manager's token saver: this foreground command sleeps 1800 s. This went through. Next time, wait in the background: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor."
+      },
+      "input": {
+        "tool_input": {
+          "command": "sleep 0.5h"
+        },
+        "tool_name": "Bash"
+      },
+      "name": "sleep_0_5h"
+    },
+    {
+      "expect": {
+        "deny": "Blocked: this foreground command sleeps 172800 s. Wait in the background instead: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor.",
+        "warn": "Chat Manager's token saver: this foreground command sleeps 172800 s. This went through. Next time, wait in the background: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor."
+      },
+      "input": {
+        "tool_input": {
+          "command": "sleep 2d"
+        },
+        "tool_name": "Bash"
+      },
+      "name": "sleep_2d"
+    },
+    {
+      "expect": {
+        "deny": "Blocked: this foreground command sleeps 90 s. Wait in the background instead: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor.",
+        "warn": "Chat Manager's token saver: this foreground command sleeps 90 s. This went through. Next time, wait in the background: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor."
+      },
+      "input": {
+        "tool_input": {
+          "command": "sleep 1.5m"
+        },
+        "tool_name": "Bash"
+      },
+      "name": "sleep_1_5m_is_90_s"
+    },
+    {
+      "expect": {
+        "deny": "Blocked: this foreground command sleeps 10.5 s. Wait in the background instead: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor.",
+        "warn": "Chat Manager's token saver: this foreground command sleeps 10.5 s. This went through. Next time, wait in the background: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor."
+      },
+      "input": {
+        "tool_input": {
+          "command": "sleep 10.5"
+        },
+        "tool_name": "Bash"
+      },
+      "name": "sleep_10_5"
+    },
+    {
+      "expect": {
+        "deny": "Blocked: this foreground command sleeps 1.23457e+06 s. Wait in the background instead: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor.",
+        "warn": "Chat Manager's token saver: this foreground command sleeps 1.23457e+06 s. This went through. Next time, wait in the background: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor."
+      },
+      "input": {
+        "tool_input": {
+          "command": "sleep 1234567"
+        },
+        "tool_name": "Bash"
+      },
+      "name": "sleep_1234567_is_said_in_g_form"
+    },
+    {
+      "expect": {
+        "deny": "Blocked: this foreground command sleeps 123457 s. Wait in the background instead: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor.",
+        "warn": "Chat Manager's token saver: this foreground command sleeps 123457 s. This went through. Next time, wait in the background: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor."
+      },
+      "input": {
+        "tool_input": {
+          "command": "sleep 123456.789"
+        },
+        "tool_name": "Bash"
+      },
+      "name": "sleep_123456_789"
+    },
+    {
+      "expect": {
+        "deny": "Blocked: this foreground command sleeps 1e+20 s. Wait in the background instead: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor.",
+        "warn": "Chat Manager's token saver: this foreground command sleeps 1e+20 s. This went through. Next time, wait in the background: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor."
+      },
+      "input": {
+        "tool_input": {
+          "command": "sleep 99999999999999999999"
+        },
+        "tool_name": "Bash"
+      },
+      "name": "sleep_huge"
+    },
+    {
+      "expect": {
+        "deny": "Blocked: this foreground command sleeps 20 s. Wait in the background instead: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor.",
+        "warn": "Chat Manager's token saver: this foreground command sleeps 20 s. This went through. Next time, wait in the background: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor."
+      },
+      "input": {
+        "tool_input": {
+          "command": "sleep 5; sleep 20"
+        },
+        "tool_name": "Bash"
+      },
+      "name": "sleep_5_then_sleep_20"
+    },
+    {
+      "expect": {
+        "deny": "Blocked: this foreground command sleeps 20 s. Wait in the background instead: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor.",
+        "warn": "Chat Manager's token saver: this foreground command sleeps 20 s. This went through. Next time, wait in the background: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor."
+      },
+      "input": {
+        "tool_input": {
+          "command": "sleep 20; sleep 5"
+        },
+        "tool_name": "Bash"
+      },
+      "name": "sleep_20_then_sleep_5"
+    },
+    {
+      "expect": null,
+      "input": {
+        "tool_input": {
+          "command": "sleep 5 minutes"
+        },
+        "tool_name": "Bash"
+      },
+      "name": "sleep_unit_word_reads_as_seconds"
+    },
+    {
+      "expect": null,
+      "input": {
+        "tool_input": {
+          "command": "sleep 1.2.3"
+        },
+        "tool_name": "Bash"
+      },
+      "name": "sleep_two_dots_is_no_number"
+    },
+    {
+      "expect": null,
+      "input": {
+        "tool_input": {
+          "command": "sleep ."
+        },
+        "tool_name": "Bash"
+      },
+      "name": "sleep_a_dot_is_no_number"
+    },
+    {
+      "expect": {
+        "deny": "Blocked: this foreground command sleeps 30 s. Wait in the background instead: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor.",
+        "warn": "Chat Manager's token saver: this foreground command sleeps 30 s. This went through. Next time, wait in the background: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor."
+      },
+      "input": {
+        "tool_input": {
+          "command": "SLEEP 30"
+        },
+        "tool_name": "Bash"
+      },
+      "name": "sleep_upper_case"
+    },
+    {
+      "expect": null,
+      "input": {
+        "tool_input": {
+          "command": "echo asleep 30"
+        },
+        "tool_name": "Bash"
+      },
+      "name": "sleep_in_a_word_passes"
+    },
+    {
+      "expect": {
+        "deny": "Blocked: this foreground command sleeps 12 s. Wait in the background instead: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor.",
+        "warn": "Chat Manager's token saver: this foreground command sleeps 12 s. This went through. Next time, wait in the background: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor."
+      },
+      "input": {
+        "tool_input": {
+          "command": "Start-Sleep -Seconds 12"
+        },
+        "tool_name": "Bash"
+      },
+      "name": "start_sleep_seconds_12"
+    },
+    {
+      "expect": {
+        "deny": "Blocked: this foreground command sleeps 30 s. Wait in the background instead: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor.",
+        "warn": "Chat Manager's token saver: this foreground command sleeps 30 s. This went through. Next time, wait in the background: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor."
+      },
+      "input": {
+        "tool_input": {
+          "command": "Start-Sleep -s 30"
+        },
+        "tool_name": "Bash"
+      },
+      "name": "start_sleep_s_30"
+    },
+    {
+      "expect": {
+        "deny": "Blocked: this foreground command sleeps 20 s. Wait in the background instead: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor.",
+        "warn": "Chat Manager's token saver: this foreground command sleeps 20 s. This went through. Next time, wait in the background: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor."
+      },
+      "input": {
+        "tool_input": {
+          "command": "Start-Sleep 20"
+        },
+        "tool_name": "Bash"
+      },
+      "name": "start_sleep_positional"
+    },
+    {
+      "expect": null,
+      "input": {
+        "tool_input": {
+          "command": "Start-Sleep 9"
+        },
+        "tool_name": "Bash"
+      },
+      "name": "start_sleep_9_passes"
+    },
+    {
+      "expect": {
+        "deny": "Blocked: this foreground command sleeps 5000 s. Wait in the background instead: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor.",
+        "warn": "Chat Manager's token saver: this foreground command sleeps 5000 s. This went through. Next time, wait in the background: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor."
+      },
+      "input": {
+        "tool_input": {
+          "command": "Start-Sleep -Milliseconds 5000"
+        },
+        "tool_name": "Bash"
+      },
+      "name": "start_sleep_milliseconds_is_read_as_seconds"
+    },
+    {
+      "expect": {
+        "deny": "Blocked: this foreground command sleeps 15 s. Wait in the background instead: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor.",
+        "warn": "Chat Manager's token saver: this foreground command sleeps 15 s. This went through. Next time, wait in the background: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor."
+      },
+      "input": {
+        "tool_input": {
+          "command": "timeout /t 15"
+        },
+        "tool_name": "Bash"
+      },
+      "name": "timeout_t_15"
+    },
+    {
+      "expect": null,
+      "input": {
+        "tool_input": {
+          "command": "timeout.exe /t 5"
+        },
+        "tool_name": "Bash"
+      },
+      "name": "timeout_exe_t_5_passes"
+    },
+    {
+      "expect": {
+        "deny": "Blocked: this foreground command sleeps 60 s. Wait in the background instead: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor.",
+        "warn": "Chat Manager's token saver: this foreground command sleeps 60 s. This went through. Next time, wait in the background: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor."
+      },
+      "input": {
+        "tool_input": {
+          "command": "timeout.exe /t 60 /nobreak"
+        },
+        "tool_name": "Bash"
+      },
+      "name": "timeout_exe_t_60"
+    },
+    {
+      "expect": {
+        "deny": "Blocked: this foreground command waits (tail -f). Wait in the background instead: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor.",
+        "warn": "Chat Manager's token saver: this foreground command waits (tail -f). This went through. Next time, wait in the background: run the command itself (or `chatqd.exe run wait <id>` for a chatrun, or a script that loops until the condition holds and then exits) as Bash with run_in_background: true. You are notified once, when it exits; meanwhile do other work or end the turn. Never poll, and never use Monitor."
+      },
+      "input": {
+        "tool_input": {
+          "command": "echo héllo — café; tail -f x.log"
+        },
+        "tool_name": "Bash"
+      },
+      "name": "a_unicode_command_still_matches"
+    },
+    {
+      "expect": null,
+      "input": {
+        "tool_input": {
+          "file_path": "x"
+        },
+        "tool_name": "Read"
+      },
+      "name": "other_tool_nothing"
+    },
+    {
+      "expect": null,
+      "input": {
+        "tool_input": {
+          "command": "tail -f x.log"
+        },
+        "tool_name": "Edit"
+      },
+      "name": "other_tool_with_a_wait_command_nothing"
+    },
+    {
+      "expect": null,
+      "input": {
+        "tool_input": {
+          "command": "tail -f x"
+        },
+        "tool_name": "bash"
+      },
+      "name": "tool_name_lower_case_nothing"
+    },
+    {
+      "expect": null,
+      "input": {
+        "tool_input": {
+          "command": "tail -f x"
+        }
+      },
+      "name": "tool_name_missing_nothing"
+    },
+    {
+      "expect": null,
+      "input": {
+        "tool_input": {
+          "command": "tail -f x"
+        },
+        "tool_name": null
+      },
+      "name": "tool_name_null_nothing"
+    },
+    {
+      "expect": null,
+      "input": {
+        "tool_input": {
+          "command": "tail -f x"
+        },
+        "tool_name": 5
+      },
+      "name": "tool_name_a_number_nothing"
+    },
+    {
+      "expect": null,
+      "name": "bad_json_nothing",
+      "raw": "this is not json"
+    },
+    {
+      "expect": null,
+      "name": "empty_stdin_nothing",
+      "raw": ""
+    },
+    {
+      "expect": null,
+      "name": "cut_off_json_nothing",
+      "raw": "{\"tool_name\": \"Monitor\", \"tool_inp"
+    },
+    {
+      "by": "the guard raises; a hook error passes the call too",
+      "expect": null,
+      "name": "json_array_nothing",
+      "raw": "[1, 2]"
+    },
+    {
+      "by": "the guard raises; a hook error passes the call too",
+      "expect": null,
+      "name": "json_string_nothing",
+      "raw": "\"Monitor\""
+    },
+    {
+      "by": "the guard raises; a hook error passes the call too",
+      "expect": null,
+      "name": "json_null_nothing",
+      "raw": "null"
+    },
+    {
+      "expect": null,
+      "input": {
+        "tool_input": {},
+        "tool_name": "Bash"
+      },
+      "name": "command_missing_nothing"
+    },
+    {
+      "expect": null,
+      "input": {
+        "tool_input": {
+          "command": null
+        },
+        "tool_name": "Bash"
+      },
+      "name": "command_null_nothing"
+    },
+    {
+      "by": "the guard raises; a hook error passes the call too",
+      "expect": null,
+      "input": {
+        "tool_input": {
+          "command": 5
+        },
+        "tool_name": "Bash"
+      },
+      "name": "command_not_a_string_nothing"
+    },
+    {
+      "by": "the guard raises; a hook error passes the call too",
+      "expect": null,
+      "input": {
+        "tool_input": {
+          "command": [
+            "tail",
+            "-f",
+            "x"
+          ]
+        },
+        "tool_name": "Bash"
+      },
+      "name": "command_a_list_nothing"
+    },
+    {
+      "expect": null,
+      "input": {
+        "tool_input": {
+          "command": []
+        },
+        "tool_name": "Bash"
+      },
+      "name": "command_empty_list_nothing"
+    },
+    {
+      "expect": null,
+      "input": {
+        "tool_input": null,
+        "tool_name": "Bash"
+      },
+      "name": "tool_input_null_nothing"
+    },
+    {
+      "expect": null,
+      "input": {
+        "tool_name": "Bash"
+      },
+      "name": "tool_input_absent_nothing"
+    },
+    {
+      "by": "the guard raises; a hook error passes the call too",
+      "expect": null,
+      "input": {
+        "tool_input": "tail -f x",
+        "tool_name": "Bash"
+      },
+      "name": "tool_input_a_string_nothing"
+    },
+    {
+      "expect": null,
+      "input": {
+        "tool_input": [],
+        "tool_name": "Bash"
+      },
+      "name": "tool_input_empty_list_nothing"
+    }
+  ]
+}

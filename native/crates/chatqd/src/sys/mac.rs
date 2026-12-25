@@ -1,0 +1,312 @@
+//! macOS: caffeinate, nohup, kill(pid, 0), proc_pidinfo. Other Unixes lack
+//! the last.
+//! Windows can lint it (`cargo clippy --target aarch64-apple-darwin`, with
+//! that target added); only the native-macos CI leg builds and runs it.
+
+use super::{Kind, Piped};
+use chatq_core::time::Flavour;
+use std::fs::{self, File};
+use std::io;
+use std::os::fd::OwnedFd;
+use std::os::unix::process::ExitStatusExt;
+use std::path::Path;
+use std::process::{Child, Command, Stdio};
+use std::thread;
+use std::time::{Duration, Instant};
+
+/// .NET ticks at 1970-01-01.
+const UNIX_TICKS: i64 = 621_355_968_000_000_000;
+
+/// No message queue on Unix.
+pub fn peek_message() {}
+
+/// [Get-ChatqIdleSeconds](src/alerts.ps1) on a Mac: `ioreg -c IOHIDSystem`'s
+/// `HIDIdleTime` ([chatq_core::idle::idle_seconds]). None where `ioreg` is not
+/// there, as on any other Unix.
+pub fn idle_seconds(fl: Flavour) -> Option<f64> {
+    let out = Command::new("ioreg")
+        .args(["-c", "IOHIDSystem"])
+        .stdin(Stdio::null())
+        .stderr(Stdio::null())
+        .output()
+        .ok()?;
+    chatq_core::idle::idle_seconds(&String::from_utf8_lossy(&out.stdout), fl)
+}
+
+/// `caffeinate -i -w <pid>`, which ends by itself however chatqd dies.
+#[derive(Default)]
+pub struct Awake(Option<Child>);
+
+impl Awake {
+    pub fn set(&mut self, on: bool) {
+        if on {
+            let pid = std::process::id().to_string();
+            self.0 = Command::new("caffeinate")
+                .args(["-i", "-w", &pid])
+                .spawn()
+                .ok();
+        } else if let Some(mut c) = self.0.take() {
+            let _ = c.kill();
+            let _ = c.wait();
+        }
+    }
+}
+
+/// Is there a live process at `pid`? One we may not signal is there.
+pub fn alive(pid: u32) -> bool {
+    let Ok(pid) = i32::try_from(pid) else {
+        return false;
+    };
+    // SAFETY: signal 0 checks for the process and delivers nothing.
+    let r = unsafe { libc::kill(pid, 0) };
+    r == 0 || io::Error::last_os_error().raw_os_error() == Some(libc::EPERM)
+}
+
+/// Is the live process at `pid` a chatqd? By `ps`'s command name.
+pub fn is_chatqd(pid: u32) -> bool {
+    Command::new("ps")
+        .args(["-p", &pid.to_string(), "-o", "comm="])
+        .stderr(Stdio::null())
+        .output()
+        .is_ok_and(|o| {
+            String::from_utf8_lossy(&o.stdout)
+                .trim()
+                .ends_with("chatqd")
+        })
+}
+
+/// `nohup <exe> <args…> > D/logs/watcher.out 2> D/logs/watcher.err`, as
+/// [Start-ChatqWatcherProcess](src/watcher.ps1) starts one. Unlike Windows,
+/// the child is already running when its pid is known, so a fast ack can
+/// come before pending.json does.
+pub fn launch(
+    _kind: Kind,
+    exe: &str,
+    args: &[String],
+    cwd: &str,
+    log_dir: &str,
+    _breakaway: bool,
+    before_run: &mut dyn FnMut(u32),
+) -> io::Result<u32> {
+    fs::create_dir_all(log_dir)?;
+    let out = File::create(format!("{log_dir}/watcher.out"))?;
+    let err = File::create(format!("{log_dir}/watcher.err"))?;
+    let child = Command::new("nohup")
+        .arg(exe)
+        .args(args)
+        .current_dir(cwd)
+        .stdin(Stdio::null())
+        .stdout(out)
+        .stderr(err)
+        .spawn()?;
+    before_run(child.id());
+    Ok(child.id())
+}
+
+/// A helper step's process (SPEC 3.6).
+pub struct Waited(Child);
+
+/// Starts a helper step: `exe args` in `cwd`, stdio on null. Not [launch],
+/// which truncates D/logs/watcher.out and .err for watcher launches only.
+pub fn spawn_waited(exe: &str, args: &[String], cwd: &str) -> io::Result<Waited> {
+    Command::new(exe)
+        .args(args)
+        .current_dir(cwd)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .map(Waited)
+}
+
+impl Waited {
+    /// Waits up to `timeout` for the step to end: its exit code as .NET's
+    /// `ExitCode` reads it (128 + the signal for a killed one), or None
+    /// while it still runs.
+    pub fn wait(&mut self, timeout: Duration) -> Option<i32> {
+        wait_child(&mut self.0, timeout)
+    }
+}
+
+/// Runs are Windows only for now ([chatq_core::runs::cli::Refusal::WindowsOnly]):
+/// the stub that keeps `chatqd run` building here. [spawn_logged] never starts
+/// one, so none of its methods is reached.
+pub struct Logged;
+
+impl Logged {
+    pub fn pid(&self) -> u32 {
+        0
+    }
+
+    pub fn resume(&self) -> io::Result<()> {
+        Ok(())
+    }
+
+    pub fn wait(&mut self, _timeout: Duration) -> Option<i32> {
+        None
+    }
+}
+
+// Deferred: DEFERRED.md "Runs off Windows"
+pub fn spawn_logged(_line: &str, _cwd: &str, _env: &[String], _log: &Path) -> io::Result<Logged> {
+    Err(io::Error::new(
+        io::ErrorKind::Unsupported,
+        "runs are Windows only for now",
+    ))
+}
+
+/// There is no job object to leave.
+pub fn in_job() -> bool {
+    false
+}
+
+/// A CLI [spawn_piped] started: std's child, its pipes already taken.
+pub struct PipedChild(Child);
+
+impl PipedChild {
+    pub fn pid(&self) -> u32 {
+        self.0.id()
+    }
+
+    /// Waits up to `timeout` for the process to end: its exit code as .NET's
+    /// `ExitCode` reads it (128 + the signal for a killed one), or None
+    /// while it still runs.
+    pub fn wait(&mut self, timeout: Duration) -> Option<i32> {
+        wait_child(&mut self.0, timeout)
+    }
+}
+
+fn wait_child(child: &mut Child, timeout: Duration) -> Option<i32> {
+    let end = Instant::now() + timeout;
+    loop {
+        match child.try_wait() {
+            Ok(Some(s)) => return s.code().or(s.signal().map(|n| 128 + n)),
+            Ok(None) if Instant::now() < end => thread::sleep(Duration::from_millis(50)),
+            _ => return None,
+        }
+    }
+}
+
+/// SPEC 2.6's Unix spawn: `Command` with the argument list, no shell and no
+/// `.cmd` rules, so `fl` is not read. Three pipes; every descriptor std
+/// opens is close-on-exec, so nothing else reaches the child. `env` is the
+/// block's `name=value` entries, replacing chatqd's own; None keeps it.
+pub fn spawn_piped(
+    exe: &str,
+    args: &[String],
+    cwd: &str,
+    env: Option<&[String]>,
+    _fl: Flavour,
+) -> io::Result<Piped> {
+    let mut cmd = Command::new(exe);
+    cmd.args(args)
+        .current_dir(cwd)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+    if let Some(env) = env {
+        cmd.env_clear();
+        for (name, value) in env.iter().filter_map(|e| e.split_once('=')) {
+            cmd.env(name, value);
+        }
+    }
+    let mut child = cmd.spawn()?;
+    let (Some(stdin), Some(stdout), Some(stderr)) =
+        (child.stdin.take(), child.stdout.take(), child.stderr.take())
+    else {
+        let _ = child.kill();
+        let _ = child.wait();
+        return Err(io::Error::other("a pipe was not made"));
+    };
+    Ok(Piped {
+        child: PipedChild(child),
+        stdin: OwnedFd::from(stdin).into(),
+        stdout: OwnedFd::from(stdout).into(),
+        stderr: OwnedFd::from(stderr).into(),
+    })
+}
+
+/// The same set as .NET's `Kill(true)` then `Kill()` (SPEC 2.6): SIGKILL to
+/// `pid` and every descendant found at the call, which is walked first, as
+/// a killed parent's children would be re-parented out of reach.
+pub fn kill_tree(pid: u32) {
+    let Ok(root) = libc::pid_t::try_from(pid) else {
+        return;
+    };
+    let mut all = vec![root];
+    let mut at = 0;
+    while at < all.len() {
+        for child in children(all[at]) {
+            if !all.contains(&child) {
+                all.push(child);
+            }
+        }
+        at += 1;
+    }
+    for p in all {
+        // SAFETY: a signal to a pid; a gone one is no harm.
+        unsafe { libc::kill(p, libc::SIGKILL) };
+    }
+}
+
+/// The direct children of `pid`, by `proc_listchildpids`. The call's answer
+/// is read as a count by some libproc and as bytes by others, so the buffer
+/// is read to its first 0 instead.
+fn children(pid: libc::pid_t) -> Vec<libc::pid_t> {
+    let mut buf = [0 as libc::pid_t; 1024];
+    // SAFETY: buf is a writable buffer of exactly the size given.
+    unsafe {
+        libc::proc_listchildpids(
+            pid,
+            buf.as_mut_ptr().cast(),
+            size_of_val(&buf) as libc::c_int,
+        )
+    };
+    buf.into_iter().take_while(|&p| p > 0).collect()
+}
+
+/// chatqd's own start time as .NET UTC ticks: `proc_pidinfo`'s start, the
+/// source of .NET's `Process.StartTime` (SPEC 3.6).
+pub fn own_start_ticks() -> io::Result<i64> {
+    // SAFETY: proc_bsdinfo is plain integers and bytes, so all-zero is valid.
+    let mut info: libc::proc_bsdinfo = unsafe { std::mem::zeroed() };
+    let size = size_of::<libc::proc_bsdinfo>() as libc::c_int;
+    // SAFETY: info is a writable buffer of exactly size bytes.
+    let n = unsafe {
+        libc::proc_pidinfo(
+            std::process::id() as libc::c_int,
+            libc::PROC_PIDTBSDINFO,
+            0,
+            (&raw mut info).cast(),
+            size,
+        )
+    };
+    if n != size {
+        return Err(io::Error::last_os_error());
+    }
+    Ok(UNIX_TICKS + info.pbi_start_tvsec as i64 * 10_000_000 + info.pbi_start_tvusec as i64 * 10)
+}
+
+/// The system proxy: not read on macOS yet, so the poll goes direct.
+// Deferred: DEFERRED.md "chatqd's listening on a Mac"
+pub fn system_proxy(_url: &str) -> Option<String> {
+    None
+}
+
+/// chatqd's own peak resident set in bytes, for the tests that bound what a
+/// flood holds in memory; 0 when it cannot be
+/// read.
+#[cfg(test)]
+pub fn peak_working_set() -> u64 {
+    let mut u = std::mem::MaybeUninit::<libc::rusage>::zeroed();
+    // SAFETY: u is a valid out pointer; it is read only when the call says
+    // it was filled in.
+    unsafe {
+        if libc::getrusage(libc::RUSAGE_SELF, u.as_mut_ptr()) != 0 {
+            return 0;
+        }
+        // macOS counts bytes, other Unixes kilobytes
+        let kb = if cfg!(target_os = "macos") { 1 } else { 1024 };
+        u.assume_init().ru_maxrss as u64 * kb
+    }
+}

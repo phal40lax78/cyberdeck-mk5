@@ -1,0 +1,1053 @@
+{
+  "about": "What agy's own files say of an Antigravity chat: Get-ChatqJobInfo and Get-ChatqRowById (src/commands.ps1) over Get-AgySummaries (src/providers.ps1): {id, in, db, wal, last, transcript, step} -> {info: {error, cwd, mode, model}, row: {id, title, titled, group, whenMs} or null}; `step` names the answers Rust leaves to PowerShell",
+  "cases": [
+    {
+      "name": "a folder and a title",
+      "input": {
+        "id": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+        "in": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+        "db": [
+          "CREATE TABLE conversation_summaries (conversation_id text, title text NOT NULL DEFAULT \"\", last_modified_time datetime NOT NULL, workspace_uris text NOT NULL, killed numeric NOT NULL DEFAULT false, PRIMARY KEY (conversation_id));",
+          "INSERT INTO conversation_summaries (conversation_id, title, last_modified_time, workspace_uris, killed) VALUES ('0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001', 'Fix the build', '2026-10-19 09:00:00.1234567+00:00', '[\"file:///c:/work/app\"]', 0);"
+        ],
+        "wal": null,
+        "last": null,
+        "transcript": "",
+        "step": []
+      },
+      "expect": {
+        "info": {"error": null, "cwd": "c:\\work\\app", "mode": "default", "model": null},
+        "row": {
+          "id": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+          "title": "Fix the build",
+          "titled": "auto",
+          "group": "app",
+          "whenMs": 1792400400123
+        }
+      }
+    },
+    {
+      "name": "the id in another case",
+      "input": {
+        "id": "0A0A1234-0A0A-40A0-80A0-0A0A0A0A0001",
+        "in": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+        "db": [
+          "CREATE TABLE conversation_summaries (conversation_id text, title text NOT NULL DEFAULT \"\", last_modified_time datetime NOT NULL, workspace_uris text NOT NULL, killed numeric NOT NULL DEFAULT false, PRIMARY KEY (conversation_id));",
+          "INSERT INTO conversation_summaries (conversation_id, title, last_modified_time, workspace_uris, killed) VALUES ('0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001', 'Fix the build', '2026-10-19 09:00:00.1234567+00:00', '[\"file:///c:/work/app\"]', 0);"
+        ],
+        "wal": null,
+        "last": null,
+        "transcript": "",
+        "step": []
+      },
+      "expect": {
+        "info": {"error": null, "cwd": "c:\\work\\app", "mode": "default", "model": null},
+        "row": {
+          "id": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+          "title": "Fix the build",
+          "titled": "auto",
+          "group": "app",
+          "whenMs": 1792400400123
+        }
+      }
+    },
+    {
+      "name": "only in the -wal",
+      "input": {
+        "id": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+        "in": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+        "db": [
+          "CREATE TABLE conversation_summaries (conversation_id text, title text NOT NULL DEFAULT \"\", last_modified_time datetime NOT NULL, workspace_uris text NOT NULL, killed numeric NOT NULL DEFAULT false, PRIMARY KEY (conversation_id));"
+        ],
+        "wal": [
+          "INSERT INTO conversation_summaries (conversation_id, title, last_modified_time, workspace_uris, killed) VALUES ('0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001', 'Fix the build', '2026-10-19 09:00:00.1234567+00:00', '[\"file:///c:/work/app\"]', 0);"
+        ],
+        "last": null,
+        "transcript": "",
+        "step": []
+      },
+      "expect": {
+        "info": {"error": null, "cwd": "c:\\work\\app", "mode": "default", "model": null},
+        "row": {
+          "id": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+          "title": "Fix the build",
+          "titled": "auto",
+          "group": "app",
+          "whenMs": 1792400400123
+        }
+      }
+    },
+    {
+      "name": "the -wal has a newer title",
+      "input": {
+        "id": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+        "in": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+        "db": [
+          "CREATE TABLE conversation_summaries (conversation_id text, title text NOT NULL DEFAULT \"\", last_modified_time datetime NOT NULL, workspace_uris text NOT NULL, killed numeric NOT NULL DEFAULT false, PRIMARY KEY (conversation_id));",
+          "INSERT INTO conversation_summaries (conversation_id, title, last_modified_time, workspace_uris, killed) VALUES ('0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001', 'Fix the build', '2026-10-19 09:00:00.1234567+00:00', '[\"file:///c:/work/app\"]', 0);"
+        ],
+        "wal": ["UPDATE conversation_summaries SET title = 'A newer one';"],
+        "last": null,
+        "transcript": "",
+        "step": []
+      },
+      "expect": {
+        "info": {"error": null, "cwd": "c:\\work\\app", "mode": "default", "model": null},
+        "row": {
+          "id": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+          "title": "A newer one",
+          "titled": "auto",
+          "group": "app",
+          "whenMs": 1792400400123
+        }
+      }
+    },
+    {
+      "name": "one of two chats",
+      "input": {
+        "id": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+        "in": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+        "db": [
+          "CREATE TABLE conversation_summaries (conversation_id text, title text NOT NULL DEFAULT \"\", last_modified_time datetime NOT NULL, workspace_uris text NOT NULL, killed numeric NOT NULL DEFAULT false, PRIMARY KEY (conversation_id));",
+          "INSERT INTO conversation_summaries (conversation_id, title, last_modified_time, workspace_uris, killed) VALUES ('0b0b1234-0b0b-40b0-80b0-0b0b0b0b0002', 'Other', '2026-10-19 09:00:00.1234567+00:00', '[\"file:///c:/elsewhere\"]', 0);",
+          "INSERT INTO conversation_summaries (conversation_id, title, last_modified_time, workspace_uris, killed) VALUES ('0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001', 'Fix the build', '2026-10-19 09:00:00.1234567+00:00', '[\"file:///c:/work/app\"]', 0);"
+        ],
+        "wal": null,
+        "last": null,
+        "transcript": "",
+        "step": []
+      },
+      "expect": {
+        "info": {"error": null, "cwd": "c:\\work\\app", "mode": "default", "model": null},
+        "row": {
+          "id": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+          "title": "Fix the build",
+          "titled": "auto",
+          "group": "app",
+          "whenMs": 1792400400123
+        }
+      }
+    },
+    {
+      "name": "folder: the first of two",
+      "input": {
+        "id": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+        "in": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+        "db": [
+          "CREATE TABLE conversation_summaries (conversation_id text, title text NOT NULL DEFAULT \"\", last_modified_time datetime NOT NULL, workspace_uris text NOT NULL, killed numeric NOT NULL DEFAULT false, PRIMARY KEY (conversation_id));",
+          "INSERT INTO conversation_summaries (conversation_id, title, last_modified_time, workspace_uris, killed) VALUES ('0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001', 'Fix the build', '2026-10-19 09:00:00.1234567+00:00', '[\"file:///c:/one\",\"file:///c:/two\"]', 0);"
+        ],
+        "wal": null,
+        "last": null,
+        "transcript": "",
+        "step": []
+      },
+      "expect": {
+        "info": {"error": null, "cwd": "c:\\one", "mode": "default", "model": null},
+        "row": {
+          "id": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+          "title": "Fix the build",
+          "titled": "auto",
+          "group": "one",
+          "whenMs": 1792400400123
+        }
+      }
+    },
+    {
+      "name": "folder: a space and a per cent sign",
+      "input": {
+        "id": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+        "in": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+        "db": [
+          "CREATE TABLE conversation_summaries (conversation_id text, title text NOT NULL DEFAULT \"\", last_modified_time datetime NOT NULL, workspace_uris text NOT NULL, killed numeric NOT NULL DEFAULT false, PRIMARY KEY (conversation_id));",
+          "INSERT INTO conversation_summaries (conversation_id, title, last_modified_time, workspace_uris, killed) VALUES ('0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001', 'Fix the build', '2026-10-19 09:00:00.1234567+00:00', '[\"file:///c:/my%20app/100%25\"]', 0);"
+        ],
+        "wal": null,
+        "last": null,
+        "transcript": "",
+        "step": []
+      },
+      "expect": {
+        "info": {"error": null, "cwd": "c:\\my app\\100%", "mode": "default", "model": null},
+        "row": {
+          "id": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+          "title": "Fix the build",
+          "titled": "auto",
+          "group": "100%",
+          "whenMs": 1792400400123
+        }
+      }
+    },
+    {
+      "name": "folder: Korean, escaped",
+      "input": {
+        "id": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+        "in": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+        "db": [
+          "CREATE TABLE conversation_summaries (conversation_id text, title text NOT NULL DEFAULT \"\", last_modified_time datetime NOT NULL, workspace_uris text NOT NULL, killed numeric NOT NULL DEFAULT false, PRIMARY KEY (conversation_id));",
+          "INSERT INTO conversation_summaries (conversation_id, title, last_modified_time, workspace_uris, killed) VALUES ('0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001', 'Fix the build', '2026-10-19 09:00:00.1234567+00:00', '[\"file:///d:/%ED%95%9C%EA%B8%80\"]', 0);"
+        ],
+        "wal": null,
+        "last": null,
+        "transcript": "",
+        "step": []
+      },
+      "expect": {
+        "info": {"error": null, "cwd": "d:\\\ud55c\uae00", "mode": "default", "model": null},
+        "row": {
+          "id": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+          "title": "Fix the build",
+          "titled": "auto",
+          "group": "\ud55c\uae00",
+          "whenMs": 1792400400123
+        }
+      }
+    },
+    {
+      "name": "folder: Korean, as it is",
+      "input": {
+        "id": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+        "in": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+        "db": [
+          "CREATE TABLE conversation_summaries (conversation_id text, title text NOT NULL DEFAULT \"\", last_modified_time datetime NOT NULL, workspace_uris text NOT NULL, killed numeric NOT NULL DEFAULT false, PRIMARY KEY (conversation_id));",
+          "INSERT INTO conversation_summaries (conversation_id, title, last_modified_time, workspace_uris, killed) VALUES ('0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001', 'Fix the build', '2026-10-19 09:00:00.1234567+00:00', '[\"file:///d:/\ud55c\uae00\"]', 0);"
+        ],
+        "wal": null,
+        "last": null,
+        "transcript": "",
+        "step": []
+      },
+      "expect": {
+        "info": {"error": null, "cwd": "d:\\\ud55c\uae00", "mode": "default", "model": null},
+        "row": {
+          "id": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+          "title": "Fix the build",
+          "titled": "auto",
+          "group": "\ud55c\uae00",
+          "whenMs": 1792400400123
+        }
+      }
+    },
+    {
+      "name": "folder: a slash at its end",
+      "input": {
+        "id": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+        "in": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+        "db": [
+          "CREATE TABLE conversation_summaries (conversation_id text, title text NOT NULL DEFAULT \"\", last_modified_time datetime NOT NULL, workspace_uris text NOT NULL, killed numeric NOT NULL DEFAULT false, PRIMARY KEY (conversation_id));",
+          "INSERT INTO conversation_summaries (conversation_id, title, last_modified_time, workspace_uris, killed) VALUES ('0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001', 'Fix the build', '2026-10-19 09:00:00.1234567+00:00', '[\"file:///c:/work/app/\"]', 0);"
+        ],
+        "wal": null,
+        "last": null,
+        "transcript": "",
+        "step": []
+      },
+      "expect": {
+        "info": {"error": null, "cwd": "c:\\work\\app", "mode": "default", "model": null},
+        "row": {
+          "id": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+          "title": "Fix the build",
+          "titled": "auto",
+          "group": "app",
+          "whenMs": 1792400400123
+        }
+      }
+    },
+    {
+      "name": "folder: escaped slashes in the JSON",
+      "input": {
+        "id": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+        "in": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+        "db": [
+          "CREATE TABLE conversation_summaries (conversation_id text, title text NOT NULL DEFAULT \"\", last_modified_time datetime NOT NULL, workspace_uris text NOT NULL, killed numeric NOT NULL DEFAULT false, PRIMARY KEY (conversation_id));",
+          "INSERT INTO conversation_summaries (conversation_id, title, last_modified_time, workspace_uris, killed) VALUES ('0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001', 'Fix the build', '2026-10-19 09:00:00.1234567+00:00', '[\"file:\\/\\/\\/c:\\/work\\/app\"]', 0);"
+        ],
+        "wal": null,
+        "last": null,
+        "transcript": "",
+        "step": []
+      },
+      "expect": {
+        "info": {"error": null, "cwd": "c:\\work\\app", "mode": "default", "model": null},
+        "row": {
+          "id": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+          "title": "Fix the build",
+          "titled": "auto",
+          "group": "app",
+          "whenMs": 1792400400123
+        }
+      }
+    },
+    {
+      "name": "folder: a \\u escape in the JSON",
+      "input": {
+        "id": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+        "in": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+        "db": [
+          "CREATE TABLE conversation_summaries (conversation_id text, title text NOT NULL DEFAULT \"\", last_modified_time datetime NOT NULL, workspace_uris text NOT NULL, killed numeric NOT NULL DEFAULT false, PRIMARY KEY (conversation_id));",
+          "INSERT INTO conversation_summaries (conversation_id, title, last_modified_time, workspace_uris, killed) VALUES ('0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001', 'Fix the build', '2026-10-19 09:00:00.1234567+00:00', '[\"file:///c:/a\\u0026b\"]', 0);"
+        ],
+        "wal": null,
+        "last": null,
+        "transcript": "",
+        "step": []
+      },
+      "expect": {
+        "info": {"error": null, "cwd": "c:\\a&b", "mode": "default", "model": null},
+        "row": {
+          "id": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+          "title": "Fix the build",
+          "titled": "auto",
+          "group": "a&b",
+          "whenMs": 1792400400123
+        }
+      }
+    },
+    {
+      "name": "folder: a share",
+      "input": {
+        "id": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+        "in": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+        "db": [
+          "CREATE TABLE conversation_summaries (conversation_id text, title text NOT NULL DEFAULT \"\", last_modified_time datetime NOT NULL, workspace_uris text NOT NULL, killed numeric NOT NULL DEFAULT false, PRIMARY KEY (conversation_id));",
+          "INSERT INTO conversation_summaries (conversation_id, title, last_modified_time, workspace_uris, killed) VALUES ('0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001', 'Fix the build', '2026-10-19 09:00:00.1234567+00:00', '[\"file://host/share/app\"]', 0);"
+        ],
+        "wal": null,
+        "last": null,
+        "transcript": "",
+        "step": []
+      },
+      "expect": {
+        "info": {"error": null, "cwd": "\\\\host\\share\\app", "mode": "default", "model": null},
+        "row": {
+          "id": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+          "title": "Fix the build",
+          "titled": "auto",
+          "group": "app",
+          "whenMs": 1792400400123
+        }
+      }
+    },
+    {
+      "name": "folder: a drive's root",
+      "input": {
+        "id": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+        "in": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+        "db": [
+          "CREATE TABLE conversation_summaries (conversation_id text, title text NOT NULL DEFAULT \"\", last_modified_time datetime NOT NULL, workspace_uris text NOT NULL, killed numeric NOT NULL DEFAULT false, PRIMARY KEY (conversation_id));",
+          "INSERT INTO conversation_summaries (conversation_id, title, last_modified_time, workspace_uris, killed) VALUES ('0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001', 'Fix the build', '2026-10-19 09:00:00.1234567+00:00', '[\"file:///c:/\"]', 0);"
+        ],
+        "wal": null,
+        "last": null,
+        "transcript": "",
+        "step": ["row"]
+      },
+      "expect": {"info": {"error": null, "cwd": "c:\\", "mode": "default", "model": null}, "row": "step"}
+    },
+    {
+      "name": "folder: an address in capitals",
+      "input": {
+        "id": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+        "in": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+        "db": [
+          "CREATE TABLE conversation_summaries (conversation_id text, title text NOT NULL DEFAULT \"\", last_modified_time datetime NOT NULL, workspace_uris text NOT NULL, killed numeric NOT NULL DEFAULT false, PRIMARY KEY (conversation_id));",
+          "INSERT INTO conversation_summaries (conversation_id, title, last_modified_time, workspace_uris, killed) VALUES ('0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001', 'Fix the build', '2026-10-19 09:00:00.1234567+00:00', '[\"FILE:///C:/Work\"]', 0);"
+        ],
+        "wal": null,
+        "last": null,
+        "transcript": "",
+        "step": []
+      },
+      "expect": {
+        "info": {"error": null, "cwd": "C:\\Work", "mode": "default", "model": null},
+        "row": {
+          "id": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+          "title": "Fix the build",
+          "titled": "auto",
+          "group": "Work",
+          "whenMs": 1792400400123
+        }
+      }
+    },
+    {
+      "name": "folder: a per cent sign that escapes nothing",
+      "input": {
+        "id": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+        "in": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+        "db": [
+          "CREATE TABLE conversation_summaries (conversation_id text, title text NOT NULL DEFAULT \"\", last_modified_time datetime NOT NULL, workspace_uris text NOT NULL, killed numeric NOT NULL DEFAULT false, PRIMARY KEY (conversation_id));",
+          "INSERT INTO conversation_summaries (conversation_id, title, last_modified_time, workspace_uris, killed) VALUES ('0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001', 'Fix the build', '2026-10-19 09:00:00.1234567+00:00', '[\"file:///c:/5%zz\"]', 0);"
+        ],
+        "wal": null,
+        "last": null,
+        "transcript": "",
+        "step": []
+      },
+      "expect": {
+        "info": {"error": null, "cwd": "c:\\5%zz", "mode": "default", "model": null},
+        "row": {
+          "id": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+          "title": "Fix the build",
+          "titled": "auto",
+          "group": "5%zz",
+          "whenMs": 1792400400123
+        }
+      }
+    },
+    {
+      "name": "folder: an address of another kind",
+      "input": {
+        "id": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+        "in": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+        "db": [
+          "CREATE TABLE conversation_summaries (conversation_id text, title text NOT NULL DEFAULT \"\", last_modified_time datetime NOT NULL, workspace_uris text NOT NULL, killed numeric NOT NULL DEFAULT false, PRIMARY KEY (conversation_id));",
+          "INSERT INTO conversation_summaries (conversation_id, title, last_modified_time, workspace_uris, killed) VALUES ('0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001', 'Fix the build', '2026-10-19 09:00:00.1234567+00:00', '[\"vscode-remote://ssh/home/app\"]', 0);"
+        ],
+        "wal": null,
+        "last": null,
+        "transcript": "",
+        "step": []
+      },
+      "expect": {
+        "info": {
+          "error": "can't tell which folder this Antigravity chat ran in",
+          "cwd": null,
+          "mode": "default",
+          "model": null
+        },
+        "row": {
+          "id": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+          "title": "Fix the build",
+          "titled": "auto",
+          "group": "antigravity",
+          "whenMs": 1792400400123
+        }
+      }
+    },
+    {
+      "name": "folder: none",
+      "input": {
+        "id": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+        "in": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+        "db": [
+          "CREATE TABLE conversation_summaries (conversation_id text, title text NOT NULL DEFAULT \"\", last_modified_time datetime NOT NULL, workspace_uris text NOT NULL, killed numeric NOT NULL DEFAULT false, PRIMARY KEY (conversation_id));",
+          "INSERT INTO conversation_summaries (conversation_id, title, last_modified_time, workspace_uris, killed) VALUES ('0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001', 'Fix the build', '2026-10-19 09:00:00.1234567+00:00', '[]', 0);"
+        ],
+        "wal": null,
+        "last": null,
+        "transcript": "",
+        "step": []
+      },
+      "expect": {
+        "info": {
+          "error": "can't tell which folder this Antigravity chat ran in",
+          "cwd": null,
+          "mode": "default",
+          "model": null
+        },
+        "row": {
+          "id": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+          "title": "Fix the build",
+          "titled": "auto",
+          "group": "antigravity",
+          "whenMs": 1792400400123
+        }
+      }
+    },
+    {
+      "name": "folder: null",
+      "input": {
+        "id": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+        "in": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+        "db": [
+          "CREATE TABLE conversation_summaries (conversation_id text, title text NOT NULL DEFAULT \"\", last_modified_time datetime NOT NULL, workspace_uris text NOT NULL, killed numeric NOT NULL DEFAULT false, PRIMARY KEY (conversation_id));",
+          "INSERT INTO conversation_summaries (conversation_id, title, last_modified_time, workspace_uris, killed) VALUES ('0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001', 'Fix the build', '2026-10-19 09:00:00.1234567+00:00', 'null', 0);"
+        ],
+        "wal": null,
+        "last": null,
+        "transcript": "",
+        "step": []
+      },
+      "expect": {
+        "info": {
+          "error": "can't tell which folder this Antigravity chat ran in",
+          "cwd": null,
+          "mode": "default",
+          "model": null
+        },
+        "row": {
+          "id": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+          "title": "Fix the build",
+          "titled": "auto",
+          "group": "antigravity",
+          "whenMs": 1792400400123
+        }
+      }
+    },
+    {
+      "name": "last: the folder the db does not give",
+      "input": {
+        "id": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+        "in": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+        "db": [
+          "CREATE TABLE conversation_summaries (conversation_id text, title text NOT NULL DEFAULT \"\", last_modified_time datetime NOT NULL, workspace_uris text NOT NULL, killed numeric NOT NULL DEFAULT false, PRIMARY KEY (conversation_id));",
+          "INSERT INTO conversation_summaries (conversation_id, title, last_modified_time, workspace_uris, killed) VALUES ('0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001', 'Fix the build', '2026-10-19 09:00:00.1234567+00:00', '[]', 0);"
+        ],
+        "wal": null,
+        "last": "{\"C:\\\\work\\\\last\":\"0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\"}",
+        "transcript": "",
+        "step": []
+      },
+      "expect": {
+        "info": {"error": null, "cwd": "C:\\work\\last", "mode": "default", "model": null},
+        "row": {
+          "id": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+          "title": "Fix the build",
+          "titled": "auto",
+          "group": "last",
+          "whenMs": 1792400400123
+        }
+      }
+    },
+    {
+      "name": "last: the db's own folder comes first",
+      "input": {
+        "id": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+        "in": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+        "db": [
+          "CREATE TABLE conversation_summaries (conversation_id text, title text NOT NULL DEFAULT \"\", last_modified_time datetime NOT NULL, workspace_uris text NOT NULL, killed numeric NOT NULL DEFAULT false, PRIMARY KEY (conversation_id));",
+          "INSERT INTO conversation_summaries (conversation_id, title, last_modified_time, workspace_uris, killed) VALUES ('0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001', 'Fix the build', '2026-10-19 09:00:00.1234567+00:00', '[\"file:///c:/work/app\"]', 0);"
+        ],
+        "wal": null,
+        "last": "{\"C:\\\\work\\\\last\":\"0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\"}",
+        "transcript": "",
+        "step": []
+      },
+      "expect": {
+        "info": {"error": null, "cwd": "c:\\work\\app", "mode": "default", "model": null},
+        "row": {
+          "id": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+          "title": "Fix the build",
+          "titled": "auto",
+          "group": "app",
+          "whenMs": 1792400400123
+        }
+      }
+    },
+    {
+      "name": "last: one folder under two cases",
+      "input": {
+        "id": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+        "in": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+        "db": [
+          "CREATE TABLE conversation_summaries (conversation_id text, title text NOT NULL DEFAULT \"\", last_modified_time datetime NOT NULL, workspace_uris text NOT NULL, killed numeric NOT NULL DEFAULT false, PRIMARY KEY (conversation_id));",
+          "INSERT INTO conversation_summaries (conversation_id, title, last_modified_time, workspace_uris, killed) VALUES ('0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001', 'Fix the build', '2026-10-19 09:00:00.1234567+00:00', '[]', 0);"
+        ],
+        "wal": null,
+        "last": "{\"C:\\\\work\":\"0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\",\"c:\\\\work\":\"0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\"}",
+        "transcript": "",
+        "step": []
+      },
+      "expect": {
+        "info": {"error": null, "cwd": "C:\\work", "mode": "default", "model": null},
+        "row": {
+          "id": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+          "title": "Fix the build",
+          "titled": "auto",
+          "group": "work",
+          "whenMs": 1792400400123
+        }
+      }
+    },
+    {
+      "name": "last: another chat's",
+      "input": {
+        "id": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+        "in": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+        "db": [
+          "CREATE TABLE conversation_summaries (conversation_id text, title text NOT NULL DEFAULT \"\", last_modified_time datetime NOT NULL, workspace_uris text NOT NULL, killed numeric NOT NULL DEFAULT false, PRIMARY KEY (conversation_id));",
+          "INSERT INTO conversation_summaries (conversation_id, title, last_modified_time, workspace_uris, killed) VALUES ('0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001', 'Fix the build', '2026-10-19 09:00:00.1234567+00:00', '[]', 0);"
+        ],
+        "wal": null,
+        "last": "{\"C:\\\\work\\\\last\":\"0b0b1234-0b0b-40b0-80b0-0b0b0b0b0002\"}",
+        "transcript": "",
+        "step": []
+      },
+      "expect": {
+        "info": {
+          "error": "can't tell which folder this Antigravity chat ran in",
+          "cwd": null,
+          "mode": "default",
+          "model": null
+        },
+        "row": {
+          "id": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+          "title": "Fix the build",
+          "titled": "auto",
+          "group": "antigravity",
+          "whenMs": 1792400400123
+        }
+      }
+    },
+    {
+      "name": "last: the id in another case",
+      "input": {
+        "id": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+        "in": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+        "db": [
+          "CREATE TABLE conversation_summaries (conversation_id text, title text NOT NULL DEFAULT \"\", last_modified_time datetime NOT NULL, workspace_uris text NOT NULL, killed numeric NOT NULL DEFAULT false, PRIMARY KEY (conversation_id));",
+          "INSERT INTO conversation_summaries (conversation_id, title, last_modified_time, workspace_uris, killed) VALUES ('0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001', 'Fix the build', '2026-10-19 09:00:00.1234567+00:00', '[]', 0);"
+        ],
+        "wal": null,
+        "last": "{\"C:\\\\work\\\\last\":\"0A0A1234-0A0A-40A0-80A0-0A0A0A0A0001\"}",
+        "transcript": "",
+        "step": []
+      },
+      "expect": {
+        "info": {"error": null, "cwd": "C:\\work\\last", "mode": "default", "model": null},
+        "row": {
+          "id": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+          "title": "Fix the build",
+          "titled": "auto",
+          "group": "last",
+          "whenMs": 1792400400123
+        }
+      }
+    },
+    {
+      "name": "last: no db at all",
+      "input": {
+        "id": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+        "in": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+        "db": null,
+        "wal": null,
+        "last": "{\"C:\\\\work\\\\last\":\"0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\"}",
+        "transcript": "{\"type\":\"USER_INPUT\",\"content\":\"<USER_REQUEST>\\nhello there\\n</USER_REQUEST>\"}",
+        "step": ["row"]
+      },
+      "expect": {
+        "info": {"error": null, "cwd": "C:\\work\\last", "mode": "default", "model": null},
+        "row": "step"
+      }
+    },
+    {
+      "name": "last: a chat the db does not hold",
+      "input": {
+        "id": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+        "in": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+        "db": [
+          "CREATE TABLE conversation_summaries (conversation_id text, title text NOT NULL DEFAULT \"\", last_modified_time datetime NOT NULL, workspace_uris text NOT NULL, killed numeric NOT NULL DEFAULT false, PRIMARY KEY (conversation_id));",
+          "INSERT INTO conversation_summaries (conversation_id, title, last_modified_time, workspace_uris, killed) VALUES ('0b0b1234-0b0b-40b0-80b0-0b0b0b0b0002', 'Other', '2026-10-19 09:00:00.1234567+00:00', '[\"file:///c:/work/app\"]', 0);"
+        ],
+        "wal": null,
+        "last": "{\"C:\\\\work\\\\last\":\"0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\"}",
+        "transcript": "{\"type\":\"USER_INPUT\",\"content\":\"<USER_REQUEST>\\nhello there\\n</USER_REQUEST>\"}",
+        "step": ["row"]
+      },
+      "expect": {
+        "info": {"error": null, "cwd": "C:\\work\\last", "mode": "default", "model": null},
+        "row": "step"
+      }
+    },
+    {
+      "name": "last: no JSON",
+      "input": {
+        "id": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+        "in": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+        "db": [
+          "CREATE TABLE conversation_summaries (conversation_id text, title text NOT NULL DEFAULT \"\", last_modified_time datetime NOT NULL, workspace_uris text NOT NULL, killed numeric NOT NULL DEFAULT false, PRIMARY KEY (conversation_id));",
+          "INSERT INTO conversation_summaries (conversation_id, title, last_modified_time, workspace_uris, killed) VALUES ('0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001', 'Fix the build', '2026-10-19 09:00:00.1234567+00:00', '[]', 0);"
+        ],
+        "wal": null,
+        "last": "not json",
+        "transcript": "",
+        "step": []
+      },
+      "expect": {
+        "info": {
+          "error": "can't tell which folder this Antigravity chat ran in",
+          "cwd": null,
+          "mode": "default",
+          "model": null
+        },
+        "row": {
+          "id": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+          "title": "Fix the build",
+          "titled": "auto",
+          "group": "antigravity",
+          "whenMs": 1792400400123
+        }
+      }
+    },
+    {
+      "name": "title: a plan run's",
+      "input": {
+        "id": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+        "in": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+        "db": [
+          "CREATE TABLE conversation_summaries (conversation_id text, title text NOT NULL DEFAULT \"\", last_modified_time datetime NOT NULL, workspace_uris text NOT NULL, killed numeric NOT NULL DEFAULT false, PRIMARY KEY (conversation_id));",
+          "INSERT INTO conversation_summaries (conversation_id, title, last_modified_time, workspace_uris, killed) VALUES ('0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001', '/plan  Fix it ', '2026-10-19 09:00:00.1234567+00:00', '[\"file:///c:/work/app\"]', 0);"
+        ],
+        "wal": null,
+        "last": null,
+        "transcript": "",
+        "step": []
+      },
+      "expect": {
+        "info": {"error": null, "cwd": "c:\\work\\app", "mode": "default", "model": null},
+        "row": {
+          "id": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+          "title": "Fix it",
+          "titled": "auto",
+          "group": "app",
+          "whenMs": 1792400400123
+        }
+      }
+    },
+    {
+      "name": "title: /plan in capitals",
+      "input": {
+        "id": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+        "in": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+        "db": [
+          "CREATE TABLE conversation_summaries (conversation_id text, title text NOT NULL DEFAULT \"\", last_modified_time datetime NOT NULL, workspace_uris text NOT NULL, killed numeric NOT NULL DEFAULT false, PRIMARY KEY (conversation_id));",
+          "INSERT INTO conversation_summaries (conversation_id, title, last_modified_time, workspace_uris, killed) VALUES ('0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001', '/PLAN Fix it', '2026-10-19 09:00:00.1234567+00:00', '[\"file:///c:/work/app\"]', 0);"
+        ],
+        "wal": null,
+        "last": null,
+        "transcript": "",
+        "step": []
+      },
+      "expect": {
+        "info": {"error": null, "cwd": "c:\\work\\app", "mode": "default", "model": null},
+        "row": {
+          "id": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+          "title": "Fix it",
+          "titled": "auto",
+          "group": "app",
+          "whenMs": 1792400400123
+        }
+      }
+    },
+    {
+      "name": "title: /planning is a word of its own",
+      "input": {
+        "id": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+        "in": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+        "db": [
+          "CREATE TABLE conversation_summaries (conversation_id text, title text NOT NULL DEFAULT \"\", last_modified_time datetime NOT NULL, workspace_uris text NOT NULL, killed numeric NOT NULL DEFAULT false, PRIMARY KEY (conversation_id));",
+          "INSERT INTO conversation_summaries (conversation_id, title, last_modified_time, workspace_uris, killed) VALUES ('0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001', '/planning ahead', '2026-10-19 09:00:00.1234567+00:00', '[\"file:///c:/work/app\"]', 0);"
+        ],
+        "wal": null,
+        "last": null,
+        "transcript": "",
+        "step": []
+      },
+      "expect": {
+        "info": {"error": null, "cwd": "c:\\work\\app", "mode": "default", "model": null},
+        "row": {
+          "id": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+          "title": "/planning ahead",
+          "titled": "auto",
+          "group": "app",
+          "whenMs": 1792400400123
+        }
+      }
+    },
+    {
+      "name": "title: Korean",
+      "input": {
+        "id": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+        "in": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+        "db": [
+          "CREATE TABLE conversation_summaries (conversation_id text, title text NOT NULL DEFAULT \"\", last_modified_time datetime NOT NULL, workspace_uris text NOT NULL, killed numeric NOT NULL DEFAULT false, PRIMARY KEY (conversation_id));",
+          "INSERT INTO conversation_summaries (conversation_id, title, last_modified_time, workspace_uris, killed) VALUES ('0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001', '\ud55c\uae00', '2026-10-19 09:00:00.1234567+00:00', '[\"file:///c:/work/app\"]', 0);"
+        ],
+        "wal": null,
+        "last": null,
+        "transcript": "",
+        "step": []
+      },
+      "expect": {
+        "info": {"error": null, "cwd": "c:\\work\\app", "mode": "default", "model": null},
+        "row": {
+          "id": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+          "title": "\ud55c\uae00",
+          "titled": "auto",
+          "group": "app",
+          "whenMs": 1792400400123
+        }
+      }
+    },
+    {
+      "name": "title: white space inside",
+      "input": {
+        "id": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+        "in": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+        "db": [
+          "CREATE TABLE conversation_summaries (conversation_id text, title text NOT NULL DEFAULT \"\", last_modified_time datetime NOT NULL, workspace_uris text NOT NULL, killed numeric NOT NULL DEFAULT false, PRIMARY KEY (conversation_id));",
+          "INSERT INTO conversation_summaries (conversation_id, title, last_modified_time, workspace_uris, killed) VALUES ('0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001', 'Fix\n the   build', '2026-10-19 09:00:00.1234567+00:00', '[\"file:///c:/work/app\"]', 0);"
+        ],
+        "wal": null,
+        "last": null,
+        "transcript": "",
+        "step": []
+      },
+      "expect": {
+        "info": {"error": null, "cwd": "c:\\work\\app", "mode": "default", "model": null},
+        "row": {
+          "id": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+          "title": "Fix the build",
+          "titled": "auto",
+          "group": "app",
+          "whenMs": 1792400400123
+        }
+      }
+    },
+    {
+      "name": "title: longer than a row's",
+      "input": {
+        "id": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+        "in": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+        "db": [
+          "CREATE TABLE conversation_summaries (conversation_id text, title text NOT NULL DEFAULT \"\", last_modified_time datetime NOT NULL, workspace_uris text NOT NULL, killed numeric NOT NULL DEFAULT false, PRIMARY KEY (conversation_id));",
+          "INSERT INTO conversation_summaries (conversation_id, title, last_modified_time, workspace_uris, killed) VALUES ('0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001', 'long name long name long name long name long name long name long name long name long name ', '2026-10-19 09:00:00.1234567+00:00', '[\"file:///c:/work/app\"]', 0);"
+        ],
+        "wal": null,
+        "last": null,
+        "transcript": "",
+        "step": []
+      },
+      "expect": {
+        "info": {"error": null, "cwd": "c:\\work\\app", "mode": "default", "model": null},
+        "row": {
+          "id": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+          "title": "long name long name long name long name long name long name...",
+          "titled": "auto",
+          "group": "app",
+          "whenMs": 1792400400123
+        }
+      }
+    },
+    {
+      "name": "title: none, so the first prompt",
+      "input": {
+        "id": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+        "in": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+        "db": [
+          "CREATE TABLE conversation_summaries (conversation_id text, title text NOT NULL DEFAULT \"\", last_modified_time datetime NOT NULL, workspace_uris text NOT NULL, killed numeric NOT NULL DEFAULT false, PRIMARY KEY (conversation_id));",
+          "INSERT INTO conversation_summaries (conversation_id, title, last_modified_time, workspace_uris, killed) VALUES ('0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001', '', '2026-10-19 09:00:00.1234567+00:00', '[\"file:///c:/work/app\"]', 0);"
+        ],
+        "wal": null,
+        "last": null,
+        "transcript": "{\"type\":\"USER_INPUT\",\"content\":\"<USER_REQUEST>\\nhello there\\n</USER_REQUEST>\"}",
+        "step": ["row"]
+      },
+      "expect": {
+        "info": {"error": null, "cwd": "c:\\work\\app", "mode": "default", "model": null},
+        "row": "step"
+      }
+    },
+    {
+      "name": "title: /plan alone is none",
+      "input": {
+        "id": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+        "in": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+        "db": [
+          "CREATE TABLE conversation_summaries (conversation_id text, title text NOT NULL DEFAULT \"\", last_modified_time datetime NOT NULL, workspace_uris text NOT NULL, killed numeric NOT NULL DEFAULT false, PRIMARY KEY (conversation_id));",
+          "INSERT INTO conversation_summaries (conversation_id, title, last_modified_time, workspace_uris, killed) VALUES ('0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001', '/plan', '2026-10-19 09:00:00.1234567+00:00', '[\"file:///c:/work/app\"]', 0);"
+        ],
+        "wal": null,
+        "last": null,
+        "transcript": "{\"type\":\"USER_INPUT\",\"content\":\"<USER_REQUEST>\\nhello there\\n</USER_REQUEST>\"}",
+        "step": ["row"]
+      },
+      "expect": {
+        "info": {"error": null, "cwd": "c:\\work\\app", "mode": "default", "model": null},
+        "row": "step"
+      }
+    },
+    {
+      "name": "row: a chat agy killed",
+      "input": {
+        "id": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+        "in": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+        "db": [
+          "CREATE TABLE conversation_summaries (conversation_id text, title text NOT NULL DEFAULT \"\", last_modified_time datetime NOT NULL, workspace_uris text NOT NULL, killed numeric NOT NULL DEFAULT false, PRIMARY KEY (conversation_id));",
+          "INSERT INTO conversation_summaries (conversation_id, title, last_modified_time, workspace_uris, killed) VALUES ('0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001', 'Fix the build', '2026-10-19 09:00:00.1234567+00:00', '[\"file:///c:/work/app\"]', 1);"
+        ],
+        "wal": null,
+        "last": null,
+        "transcript": "",
+        "step": []
+      },
+      "expect": {
+        "info": {"error": null, "cwd": "c:\\work\\app", "mode": "default", "model": null},
+        "row": null
+      }
+    },
+    {
+      "name": "row: a time with an offset",
+      "input": {
+        "id": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+        "in": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+        "db": [
+          "CREATE TABLE conversation_summaries (conversation_id text, title text NOT NULL DEFAULT \"\", last_modified_time datetime NOT NULL, workspace_uris text NOT NULL, killed numeric NOT NULL DEFAULT false, PRIMARY KEY (conversation_id));",
+          "INSERT INTO conversation_summaries (conversation_id, title, last_modified_time, workspace_uris, killed) VALUES ('0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001', 'Fix the build', '2026-10-19 18:00:00+09:00', '[\"file:///c:/work/app\"]', 0);"
+        ],
+        "wal": null,
+        "last": null,
+        "transcript": "",
+        "step": []
+      },
+      "expect": {
+        "info": {"error": null, "cwd": "c:\\work\\app", "mode": "default", "model": null},
+        "row": {
+          "id": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+          "title": "Fix the build",
+          "titled": "auto",
+          "group": "app",
+          "whenMs": 1792400400000
+        }
+      }
+    },
+    {
+      "name": "row: a time with no zone",
+      "input": {
+        "id": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+        "in": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+        "db": [
+          "CREATE TABLE conversation_summaries (conversation_id text, title text NOT NULL DEFAULT \"\", last_modified_time datetime NOT NULL, workspace_uris text NOT NULL, killed numeric NOT NULL DEFAULT false, PRIMARY KEY (conversation_id));",
+          "INSERT INTO conversation_summaries (conversation_id, title, last_modified_time, workspace_uris, killed) VALUES ('0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001', 'Fix the build', '2026-10-19 09:00:00', '[\"file:///c:/work/app\"]', 0);"
+        ],
+        "wal": null,
+        "last": null,
+        "transcript": "",
+        "step": []
+      },
+      "expect": {
+        "info": {"error": null, "cwd": "c:\\work\\app", "mode": "default", "model": null},
+        "row": {
+          "id": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+          "title": "Fix the build",
+          "titled": "auto",
+          "group": "app",
+          "whenMs": 1792400400000
+        }
+      }
+    },
+    {
+      "name": "row: the transcript of another chat",
+      "input": {
+        "id": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+        "in": "0b0b1234-0b0b-40b0-80b0-0b0b0b0b0002",
+        "db": [
+          "CREATE TABLE conversation_summaries (conversation_id text, title text NOT NULL DEFAULT \"\", last_modified_time datetime NOT NULL, workspace_uris text NOT NULL, killed numeric NOT NULL DEFAULT false, PRIMARY KEY (conversation_id));",
+          "INSERT INTO conversation_summaries (conversation_id, title, last_modified_time, workspace_uris, killed) VALUES ('0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001', 'Fix the build', '2026-10-19 09:00:00.1234567+00:00', '[\"file:///c:/work/app\"]', 0);"
+        ],
+        "wal": null,
+        "last": null,
+        "transcript": "",
+        "step": []
+      },
+      "expect": {
+        "info": {"error": null, "cwd": "c:\\work\\app", "mode": "default", "model": null},
+        "row": null
+      }
+    },
+    {
+      "name": "row: no transcript",
+      "input": {
+        "id": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+        "in": null,
+        "db": [
+          "CREATE TABLE conversation_summaries (conversation_id text, title text NOT NULL DEFAULT \"\", last_modified_time datetime NOT NULL, workspace_uris text NOT NULL, killed numeric NOT NULL DEFAULT false, PRIMARY KEY (conversation_id));",
+          "INSERT INTO conversation_summaries (conversation_id, title, last_modified_time, workspace_uris, killed) VALUES ('0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001', 'Fix the build', '2026-10-19 09:00:00.1234567+00:00', '[\"file:///c:/work/app\"]', 0);"
+        ],
+        "wal": null,
+        "last": null,
+        "transcript": "",
+        "step": []
+      },
+      "expect": {
+        "info": {"error": null, "cwd": "c:\\work\\app", "mode": "default", "model": null},
+        "row": null
+      }
+    },
+    {
+      "name": "model: the last one named",
+      "input": {
+        "id": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+        "in": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+        "db": [
+          "CREATE TABLE conversation_summaries (conversation_id text, title text NOT NULL DEFAULT \"\", last_modified_time datetime NOT NULL, workspace_uris text NOT NULL, killed numeric NOT NULL DEFAULT false, PRIMARY KEY (conversation_id));",
+          "INSERT INTO conversation_summaries (conversation_id, title, last_modified_time, workspace_uris, killed) VALUES ('0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001', 'Fix the build', '2026-10-19 09:00:00.1234567+00:00', '[\"file:///c:/work/app\"]', 0);"
+        ],
+        "wal": null,
+        "last": null,
+        "transcript": "{\"type\":\"PLANNER_RESPONSE\",\"model\":\"gemini-3-pro\"}\n{\"type\":\"PLANNER_RESPONSE\",\"model\":\"gemini-3-flash\"}\n{\"type\":\"USER_INPUT\",\"content\":\"<USER_REQUEST>\\nhello there\\n</USER_REQUEST>\"}",
+        "step": []
+      },
+      "expect": {
+        "info": {"error": null, "cwd": "c:\\work\\app", "mode": "default", "model": "gemini-3-flash"},
+        "row": {
+          "id": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+          "title": "Fix the build",
+          "titled": "auto",
+          "group": "app",
+          "whenMs": 1792400400123
+        }
+      }
+    },
+    {
+      "name": "model: spaces round the colon",
+      "input": {
+        "id": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+        "in": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+        "db": [
+          "CREATE TABLE conversation_summaries (conversation_id text, title text NOT NULL DEFAULT \"\", last_modified_time datetime NOT NULL, workspace_uris text NOT NULL, killed numeric NOT NULL DEFAULT false, PRIMARY KEY (conversation_id));",
+          "INSERT INTO conversation_summaries (conversation_id, title, last_modified_time, workspace_uris, killed) VALUES ('0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001', 'Fix the build', '2026-10-19 09:00:00.1234567+00:00', '[\"file:///c:/work/app\"]', 0);"
+        ],
+        "wal": null,
+        "last": null,
+        "transcript": "{\"model\" : \"gemini-3-pro\"}",
+        "step": []
+      },
+      "expect": {
+        "info": {"error": null, "cwd": "c:\\work\\app", "mode": "default", "model": "gemini-3-pro"},
+        "row": {
+          "id": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+          "title": "Fix the build",
+          "titled": "auto",
+          "group": "app",
+          "whenMs": 1792400400123
+        }
+      }
+    },
+    {
+      "name": "model: an empty one is none",
+      "input": {
+        "id": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+        "in": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+        "db": [
+          "CREATE TABLE conversation_summaries (conversation_id text, title text NOT NULL DEFAULT \"\", last_modified_time datetime NOT NULL, workspace_uris text NOT NULL, killed numeric NOT NULL DEFAULT false, PRIMARY KEY (conversation_id));",
+          "INSERT INTO conversation_summaries (conversation_id, title, last_modified_time, workspace_uris, killed) VALUES ('0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001', 'Fix the build', '2026-10-19 09:00:00.1234567+00:00', '[\"file:///c:/work/app\"]', 0);"
+        ],
+        "wal": null,
+        "last": null,
+        "transcript": "{\"type\":\"PLANNER_RESPONSE\",\"model\":\"gemini-3-pro\"}\n{\"type\":\"PLANNER_RESPONSE\",\"model\":\"\"}",
+        "step": []
+      },
+      "expect": {
+        "info": {"error": null, "cwd": "c:\\work\\app", "mode": "default", "model": "gemini-3-pro"},
+        "row": {
+          "id": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+          "title": "Fix the build",
+          "titled": "auto",
+          "group": "app",
+          "whenMs": 1792400400123
+        }
+      }
+    }
+  ]
+}

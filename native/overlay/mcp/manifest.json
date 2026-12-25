@@ -1,0 +1,51 @@
+{
+  "manifest_version": "0.3",
+  "name": "chatq",
+  "display_name": "Cyberdeck Mk.5",
+  "version": "0.0.0",
+  "description": "chatq's tools for Claude Desktop: the live chat board, AI usage, the chat index, the queued prompts and a run's log. Read-only.",
+  "author": { "name": "redaechan" },
+  "license": "MIT",
+  "repository": { "type": "git", "url": "https://github.com/phal40lax78/cyberdeck-mk5" },
+  "icon": "icon.png",
+  "server": {
+    "type": "binary",
+    "entry_point": "server/chatq-mcp.exe",
+    "mcp_config": {
+      "command": "${__dirname}/server/chatq-mcp.exe",
+      "args": ["--root", "${user_config.chatq_dir}"]
+    }
+  },
+  "user_config": {
+    "chatq_dir": {
+      "type": "directory",
+      "title": "chatq folder",
+      "description": "The folder chatq is installed in, which holds its data folder.",
+      "default": "${HOME}/Tools/Chat-Session-Agent-Mk5",
+      "required": false
+    }
+  },
+  "tools": [
+    {
+      "name": "chat_board",
+      "description": "The live chats on the chatq board (Claude Code, Codex, Copilot): each chat's project, title, state and how long it has been in it, with the usage and the queue's counts. Read from the overlay's last snapshot."
+    },
+    {
+      "name": "usage",
+      "description": "How much of each AI usage limit is used and when each resets (Claude's 5-hour and weekly windows, Codex, Copilot), from the overlay's last reading."
+    },
+    {
+      "name": "find_chats",
+      "description": "Find past chats by words in their title or first and last prompts, from chatq's index of Claude Code, Codex, Copilot, Gemini CLI, Antigravity CLI and Copilot CLI chats. Newest first."
+    },
+    {
+      "name": "queue_list",
+      "description": "The prompts chatq has queued to send when a usage limit resets, and the ones that ran: state, chat, when it sends or ran, and how it ended."
+    },
+    {
+      "name": "job_log",
+      "description": "What one queued run did: its reply, the tools it used, errors - the entries of its log."
+    }
+  ],
+  "compatibility": { "platforms": ["win32"] }
+}

@@ -1,0 +1,51 @@
+# chatqd, the native watcher: see SPEC.md. The version is the loader's
+# $script:ChatVersion, and chatqd's build.rs refuses to build when they differ.
+[workspace]
+resolver = "3"
+members = ["crates/chatq-core", "crates/chatq-send", "crates/chatqd", "crates/fake-cli"]
+# fake-cli (test-only) is built by --workspace, as CI's test legs run, and not
+# by a plain build, so no release build or stage.ps1 compiles it
+default-members = ["crates/chatq-core", "crates/chatqd"]
+
+[workspace.package]
+version = "1.6.46"
+edition = "2024"
+publish = false
+
+[workspace.dependencies]
+chatq-core = { path = "crates/chatq-core" }
+serde = { version = "1.0.229", features = ["derive"] }
+# float_roundtrip: the one Windows exe has it (the overlay's collect), so
+# these tests read numbers as the shipped watcher does
+serde_json = { version = "1.0.154", features = ["preserve_order", "float_roundtrip"] }
+chrono = { version = "0.4.45", default-features = false, features = ["clock", "std"] }
+base64 = "0.22"
+regex = "1.13.1"
+hmac = "0.13.0"
+sha2 = "0.11.1"
+subtle = "2.6.1"
+zeroize = "1.9.1"
+windows = "0.62.2"
+libc = "0.2"
+# What chatq-send (native/SPEC.md, M6) needs: the seal's AES-256-CBC and raw
+# Deflate, and the random bytes for IVs, answer ids and claim names
+aes = "0.9.4"
+cbc = "0.2.1"
+miniz_oxide = "0.8.9"
+getrandom = "0.4.3"
+# M3's ntfy poll (chatqd/src/http.rs): no rustls, no gzip (SPEC 3.4).
+# ureq's native-tls pulls webpki-root-certs, unused (http.rs sets platform
+# roots); ureq 3.4.2's native-tls-no-default alone compiles no connector
+ureq = { version = "3.4.2", default-features = false, features = ["native-tls"] }
+# M7b B3 (docs/m7-spec.md 10.2): chatqd's version resource and manifest, built
+# by its build.rs on Windows targets
+embed-resource = "3.0.12"
+
+# SPEC 3.3: small and self-contained. Unwind stays, so a panic still runs the
+# hook and the handoff to the PowerShell watcher.
+[profile.release]
+opt-level = "s"
+lto = "fat"
+codegen-units = 1
+strip = "symbols"
+panic = "unwind"

@@ -1,0 +1,1416 @@
+{
+  "about": "Who holds a chat when the chip opens it: Test-ChatVsCodeOwned and Stop-ChatIdleProcess -JudgeOnly, with Test-ChatPrintLive and Get-ChatBackgroundTasks -SkipPrint under it",
+  "cases": [
+    {
+      "name": "owned claude-vscode under Code",
+      "input": {
+        "kind": "owned",
+        "zone": "Korea Standard Time",
+        "entrypoint": "claude-vscode",
+        "parent": "Code",
+        "parentStart": null,
+        "childStart": null
+      },
+      "expect": true
+    },
+    {
+      "name": "owned no entrypoint passes",
+      "input": {
+        "kind": "owned",
+        "zone": "Korea Standard Time",
+        "entrypoint": "",
+        "parent": "Code",
+        "parentStart": null,
+        "childStart": null
+      },
+      "expect": true
+    },
+    {
+      "name": "owned the entrypoint in another case",
+      "input": {
+        "kind": "owned",
+        "zone": "Korea Standard Time",
+        "entrypoint": "Claude-VSCode",
+        "parent": "Code",
+        "parentStart": null,
+        "childStart": null
+      },
+      "expect": true
+    },
+    {
+      "name": "owned a cli entrypoint is not a window's",
+      "input": {
+        "kind": "owned",
+        "zone": "Korea Standard Time",
+        "entrypoint": "cli",
+        "parent": "Code",
+        "parentStart": null,
+        "childStart": null
+      },
+      "expect": false
+    },
+    {
+      "name": "owned an SDK entrypoint is not a window's",
+      "input": {
+        "kind": "owned",
+        "zone": "Korea Standard Time",
+        "entrypoint": "sdk-cli",
+        "parent": "Code",
+        "parentStart": null,
+        "childStart": null
+      },
+      "expect": false
+    },
+    {
+      "name": "owned a shell for a parent",
+      "input": {
+        "kind": "owned",
+        "zone": "Korea Standard Time",
+        "entrypoint": "claude-vscode",
+        "parent": "pwsh",
+        "parentStart": null,
+        "childStart": null
+      },
+      "expect": false
+    },
+    {
+      "name": "owned Code - Insiders",
+      "input": {
+        "kind": "owned",
+        "zone": "Korea Standard Time",
+        "entrypoint": "claude-vscode",
+        "parent": "Code - Insiders",
+        "parentStart": null,
+        "childStart": null
+      },
+      "expect": true
+    },
+    {
+      "name": "owned code in lower case",
+      "input": {
+        "kind": "owned",
+        "zone": "Korea Standard Time",
+        "entrypoint": "claude-vscode",
+        "parent": "code",
+        "parentStart": null,
+        "childStart": null
+      },
+      "expect": true
+    },
+    {
+      "name": "owned CODE - INSIDERS in upper case",
+      "input": {
+        "kind": "owned",
+        "zone": "Korea Standard Time",
+        "entrypoint": "claude-vscode",
+        "parent": "CODE - INSIDERS",
+        "parentStart": null,
+        "childStart": null
+      },
+      "expect": true
+    },
+    {
+      "name": "owned Code.exe is not the name",
+      "input": {
+        "kind": "owned",
+        "zone": "Korea Standard Time",
+        "entrypoint": "claude-vscode",
+        "parent": "Code.exe",
+        "parentStart": null,
+        "childStart": null
+      },
+      "expect": false
+    },
+    {
+      "name": "owned Code Helper is not Code",
+      "input": {
+        "kind": "owned",
+        "zone": "Korea Standard Time",
+        "entrypoint": "claude-vscode",
+        "parent": "Code Helper",
+        "parentStart": null,
+        "childStart": null
+      },
+      "expect": false
+    },
+    {
+      "name": "owned no parent name",
+      "input": {
+        "kind": "owned",
+        "zone": "Korea Standard Time",
+        "entrypoint": "claude-vscode",
+        "parent": "",
+        "parentStart": null,
+        "childStart": null
+      },
+      "expect": false
+    },
+    {
+      "name": "owned the parent started first",
+      "input": {
+        "kind": "owned",
+        "zone": "Korea Standard Time",
+        "entrypoint": "claude-vscode",
+        "parent": "Code",
+        "parentStart": 134365000000000000,
+        "childStart": 134365000010000000
+      },
+      "expect": true
+    },
+    {
+      "name": "owned the parent started later: its pid was reused",
+      "input": {
+        "kind": "owned",
+        "zone": "Korea Standard Time",
+        "entrypoint": "claude-vscode",
+        "parent": "Code",
+        "parentStart": 134365000010000000,
+        "childStart": 134365000000000000
+      },
+      "expect": false
+    },
+    {
+      "name": "owned both started together",
+      "input": {
+        "kind": "owned",
+        "zone": "Korea Standard Time",
+        "entrypoint": "claude-vscode",
+        "parent": "Code",
+        "parentStart": 134365000000000000,
+        "childStart": 134365000000000000
+      },
+      "expect": true
+    },
+    {
+      "name": "owned only the parent's start is known",
+      "input": {
+        "kind": "owned",
+        "zone": "Korea Standard Time",
+        "entrypoint": "claude-vscode",
+        "parent": "Code",
+        "parentStart": 134365000010000000,
+        "childStart": null
+      },
+      "expect": true
+    },
+    {
+      "name": "owned only the child's start is known",
+      "input": {
+        "kind": "owned",
+        "zone": "Korea Standard Time",
+        "entrypoint": "claude-vscode",
+        "parent": "Code",
+        "parentStart": null,
+        "childStart": 134365000000000000
+      },
+      "expect": true
+    },
+    {
+      "name": "owned a cli entrypoint is not a window's whatever the starts",
+      "input": {
+        "kind": "owned",
+        "zone": "Korea Standard Time",
+        "entrypoint": "cli",
+        "parent": "Code",
+        "parentStart": 134365000000000000,
+        "childStart": 134365000010000000
+      },
+      "expect": false
+    },
+    {
+      "name": "judge no entries at all",
+      "input": {
+        "kind": "judge",
+        "zone": "Korea Standard Time",
+        "sid": "s1",
+        "entries": [],
+        "parents": {},
+        "transcript": "none"
+      },
+      "expect": {"old": "none", "hosts": []}
+    },
+    {
+      "name": "judge no entry of this chat",
+      "input": {
+        "kind": "judge",
+        "zone": "Korea Standard Time",
+        "sid": "s1",
+        "entries": [
+          {
+            "sid": "s2",
+            "pid": 4000005,
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          }
+        ],
+        "parents": {"4000005": {"pid": 4000105, "name": "Code", "start": 134365000000000000}},
+        "transcript": "none"
+      },
+      "expect": {"old": "none", "hosts": []}
+    },
+    {
+      "name": "judge an idle window process",
+      "input": {
+        "kind": "judge",
+        "zone": "Korea Standard Time",
+        "sid": "s1",
+        "entries": [
+          {
+            "sid": "s1",
+            "pid": 4000001,
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          }
+        ],
+        "parents": {"4000001": {"pid": 4000101, "name": "Code", "start": 134365000000000000}},
+        "transcript": "none"
+      },
+      "expect": {"old": "live", "hosts": [4000101]}
+    },
+    {
+      "name": "judge the sid in another case",
+      "input": {
+        "kind": "judge",
+        "zone": "Korea Standard Time",
+        "sid": "S1",
+        "entries": [
+          {
+            "sid": "s1",
+            "pid": 4000001,
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          }
+        ],
+        "parents": {"4000001": {"pid": 4000101, "name": "Code", "start": 134365000000000000}},
+        "transcript": "none"
+      },
+      "expect": {"old": "live", "hosts": [4000101]}
+    },
+    {
+      "name": "judge no kind and no entrypoint is a window's too",
+      "input": {
+        "kind": "judge",
+        "zone": "Korea Standard Time",
+        "sid": "s1",
+        "entries": [
+          {
+            "sid": "s1",
+            "pid": 4000001,
+            "status": "idle",
+            "kind": "",
+            "entrypoint": "",
+            "startedAt": 1792029600000
+          }
+        ],
+        "parents": {"4000001": {"pid": 4000101, "name": "Code", "start": 134365000000000000}},
+        "transcript": "none"
+      },
+      "expect": {"old": "live", "hosts": [4000101]}
+    },
+    {
+      "name": "judge print mode by its SDK entrypoint",
+      "input": {
+        "kind": "judge",
+        "zone": "Korea Standard Time",
+        "sid": "s1",
+        "entries": [
+          {
+            "sid": "s1",
+            "pid": 4000001,
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          },
+          {
+            "sid": "s1",
+            "pid": 4000007,
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "sdk-cli",
+            "startedAt": 1792029600000
+          }
+        ],
+        "parents": {"4000001": {"pid": 4000101, "name": "Code", "start": 134365000000000000}},
+        "transcript": "none"
+      },
+      "expect": {"old": "held", "hosts": []}
+    },
+    {
+      "name": "judge print mode by its kind",
+      "input": {
+        "kind": "judge",
+        "zone": "Korea Standard Time",
+        "sid": "s1",
+        "entries": [
+          {
+            "sid": "s1",
+            "pid": 4000001,
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          },
+          {
+            "sid": "s1",
+            "pid": 4000007,
+            "status": "idle",
+            "kind": "print",
+            "entrypoint": "sdk-cli",
+            "startedAt": 1792029600000
+          }
+        ],
+        "parents": {"4000001": {"pid": 4000101, "name": "Code", "start": 134365000000000000}},
+        "transcript": "none"
+      },
+      "expect": {"old": "held", "hosts": []}
+    },
+    {
+      "name": "judge a kind that is not interactive is print mode too",
+      "input": {
+        "kind": "judge",
+        "zone": "Korea Standard Time",
+        "sid": "s1",
+        "entries": [
+          {
+            "sid": "s1",
+            "pid": 4000007,
+            "status": "idle",
+            "kind": "bg",
+            "entrypoint": "",
+            "startedAt": 1792029600000
+          }
+        ],
+        "parents": {},
+        "transcript": "none"
+      },
+      "expect": {"old": "held", "hosts": []}
+    },
+    {
+      "name": "judge an SDK entrypoint in another case is not print mode",
+      "input": {
+        "kind": "judge",
+        "zone": "Korea Standard Time",
+        "sid": "s1",
+        "entries": [
+          {
+            "sid": "s1",
+            "pid": 4000001,
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "SDK-CLI",
+            "startedAt": 1792029600000
+          }
+        ],
+        "parents": {"4000001": {"pid": 4000101, "name": "Code", "start": 134365000000000000}},
+        "transcript": "none"
+      },
+      "expect": {"old": "other", "hosts": []}
+    },
+    {
+      "name": "judge another chat's print run is nothing to this one",
+      "input": {
+        "kind": "judge",
+        "zone": "Korea Standard Time",
+        "sid": "s1",
+        "entries": [
+          {
+            "sid": "s1",
+            "pid": 4000001,
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          },
+          {
+            "sid": "s2",
+            "pid": 4000007,
+            "status": "idle",
+            "kind": "print",
+            "entrypoint": "sdk-cli",
+            "startedAt": 1792029600000
+          }
+        ],
+        "parents": {"4000001": {"pid": 4000101, "name": "Code", "start": 134365000000000000}},
+        "transcript": "none"
+      },
+      "expect": {"old": "live", "hosts": [4000101]}
+    },
+    {
+      "name": "judge busy",
+      "input": {
+        "kind": "judge",
+        "zone": "Korea Standard Time",
+        "sid": "s1",
+        "entries": [
+          {
+            "sid": "s1",
+            "pid": 4000001,
+            "status": "busy",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          }
+        ],
+        "parents": {"4000001": {"pid": 4000101, "name": "Code", "start": 134365000000000000}},
+        "transcript": "none"
+      },
+      "expect": {"old": "held", "hosts": [4000101]}
+    },
+    {
+      "name": "judge waiting, in another case",
+      "input": {
+        "kind": "judge",
+        "zone": "Korea Standard Time",
+        "sid": "s1",
+        "entries": [
+          {
+            "sid": "s1",
+            "pid": 4000001,
+            "status": "Waiting",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          }
+        ],
+        "parents": {"4000001": {"pid": 4000101, "name": "Code", "start": 134365000000000000}},
+        "transcript": "none"
+      },
+      "expect": {"old": "held", "hosts": [4000101]}
+    },
+    {
+      "name": "judge one of two busy",
+      "input": {
+        "kind": "judge",
+        "zone": "Korea Standard Time",
+        "sid": "s1",
+        "entries": [
+          {
+            "sid": "s1",
+            "pid": 4000001,
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          },
+          {
+            "sid": "s1",
+            "pid": 4000003,
+            "status": "busy",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          }
+        ],
+        "parents": {
+          "4000001": {"pid": 4000101, "name": "Code", "start": 134365000000000000},
+          "4000003": {"pid": 4000101, "name": "Code", "start": 134365000000000000}
+        },
+        "transcript": "none"
+      },
+      "expect": {"old": "held", "hosts": [4000101]}
+    },
+    {
+      "name": "judge two entries under one parent",
+      "input": {
+        "kind": "judge",
+        "zone": "Korea Standard Time",
+        "sid": "s1",
+        "entries": [
+          {
+            "sid": "s1",
+            "pid": 4000001,
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          },
+          {
+            "sid": "s1",
+            "pid": 4000003,
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          }
+        ],
+        "parents": {
+          "4000001": {"pid": 4000101, "name": "Code", "start": 134365000000000000},
+          "4000003": {"pid": 4000101, "name": "Code", "start": 134365000000000000}
+        },
+        "transcript": "none"
+      },
+      "expect": {"old": "live", "hosts": [4000101]}
+    },
+    {
+      "name": "judge two parents, in the entries' order",
+      "input": {
+        "kind": "judge",
+        "zone": "Korea Standard Time",
+        "sid": "s1",
+        "entries": [
+          {
+            "sid": "s1",
+            "pid": 4000001,
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          },
+          {
+            "sid": "s1",
+            "pid": 4000003,
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          }
+        ],
+        "parents": {
+          "4000001": {"pid": 4000101, "name": "Code", "start": 134365000000000000},
+          "4000003": {"pid": 4000103, "name": "Code - Insiders", "start": 134365000000000000}
+        },
+        "transcript": "none"
+      },
+      "expect": {"old": "live", "hosts": [4000101, 4000103]}
+    },
+    {
+      "name": "judge two parents, the other order",
+      "input": {
+        "kind": "judge",
+        "zone": "Korea Standard Time",
+        "sid": "s1",
+        "entries": [
+          {
+            "sid": "s1",
+            "pid": 4000003,
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          },
+          {
+            "sid": "s1",
+            "pid": 4000001,
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          }
+        ],
+        "parents": {
+          "4000001": {"pid": 4000101, "name": "Code", "start": 134365000000000000},
+          "4000003": {"pid": 4000103, "name": "Code - Insiders", "start": 134365000000000000}
+        },
+        "transcript": "none"
+      },
+      "expect": {"old": "live", "hosts": [4000103, 4000101]}
+    },
+    {
+      "name": "judge a parent pid of 0 is no host",
+      "input": {
+        "kind": "judge",
+        "zone": "Korea Standard Time",
+        "sid": "s1",
+        "entries": [
+          {
+            "sid": "s1",
+            "pid": 4000001,
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          }
+        ],
+        "parents": {"4000001": {"pid": 0, "name": "Code", "start": 134365000000000000}},
+        "transcript": "none"
+      },
+      "expect": {"old": "live", "hosts": []}
+    },
+    {
+      "name": "judge a terminal parent",
+      "input": {
+        "kind": "judge",
+        "zone": "Korea Standard Time",
+        "sid": "s1",
+        "entries": [
+          {
+            "sid": "s1",
+            "pid": 4000001,
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          }
+        ],
+        "parents": {"4000001": {"pid": 4000101, "name": "pwsh", "start": 134365000000000000}},
+        "transcript": "none"
+      },
+      "expect": {"old": "other", "hosts": []}
+    },
+    {
+      "name": "judge a null parent",
+      "input": {
+        "kind": "judge",
+        "zone": "Korea Standard Time",
+        "sid": "s1",
+        "entries": [
+          {
+            "sid": "s1",
+            "pid": 4000001,
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          }
+        ],
+        "parents": {"4000001": null},
+        "transcript": "none"
+      },
+      "expect": {"old": "other", "hosts": []}
+    },
+    {
+      "name": "judge a cli entrypoint under Code is a terminal's",
+      "input": {
+        "kind": "judge",
+        "zone": "Korea Standard Time",
+        "sid": "s1",
+        "entries": [
+          {
+            "sid": "s1",
+            "pid": 4000001,
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "cli",
+            "startedAt": 1792029600000
+          }
+        ],
+        "parents": {"4000001": {"pid": 4000101, "name": "Code", "start": 134365000000000000}},
+        "transcript": "none"
+      },
+      "expect": {"old": "other", "hosts": []}
+    },
+    {
+      "name": "judge a window and a terminal: other, the window's host kept",
+      "input": {
+        "kind": "judge",
+        "zone": "Korea Standard Time",
+        "sid": "s1",
+        "entries": [
+          {
+            "sid": "s1",
+            "pid": 4000001,
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          },
+          {
+            "sid": "s1",
+            "pid": 4000003,
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          }
+        ],
+        "parents": {
+          "4000001": {"pid": 4000101, "name": "Code", "start": 134365000000000000},
+          "4000003": {"pid": 4000103, "name": "bash", "start": 134365000000000000}
+        },
+        "transcript": "none"
+      },
+      "expect": {"old": "other", "hosts": [4000101]}
+    },
+    {
+      "name": "judge a terminal first, then a window: other, the host kept",
+      "input": {
+        "kind": "judge",
+        "zone": "Korea Standard Time",
+        "sid": "s1",
+        "entries": [
+          {
+            "sid": "s1",
+            "pid": 4000003,
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          },
+          {
+            "sid": "s1",
+            "pid": 4000001,
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          }
+        ],
+        "parents": {
+          "4000001": {"pid": 4000101, "name": "Code", "start": 134365000000000000},
+          "4000003": {"pid": 4000103, "name": "bash", "start": 134365000000000000}
+        },
+        "transcript": "none"
+      },
+      "expect": {"old": "other", "hosts": [4000101]}
+    },
+    {
+      "name": "judge a terminal's claude mid-turn is other, not held",
+      "input": {
+        "kind": "judge",
+        "zone": "Korea Standard Time",
+        "sid": "s1",
+        "entries": [
+          {
+            "sid": "s1",
+            "pid": 4000001,
+            "status": "busy",
+            "kind": "interactive",
+            "entrypoint": "cli",
+            "startedAt": 1792029600000
+          }
+        ],
+        "parents": {"4000001": {"pid": 4000101, "name": "Code", "start": 134365000000000000}},
+        "transcript": "none"
+      },
+      "expect": {"old": "other", "hosts": []}
+    },
+    {
+      "name": "judge a window busy beside a terminal idle",
+      "input": {
+        "kind": "judge",
+        "zone": "Korea Standard Time",
+        "sid": "s1",
+        "entries": [
+          {
+            "sid": "s1",
+            "pid": 4000001,
+            "status": "busy",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          },
+          {
+            "sid": "s1",
+            "pid": 4000003,
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "cli",
+            "startedAt": 1792029600000
+          }
+        ],
+        "parents": {
+          "4000001": {"pid": 4000101, "name": "Code", "start": 134365000000000000},
+          "4000003": {"pid": 4000101, "name": "Code", "start": 134365000000000000}
+        },
+        "transcript": "none"
+      },
+      "expect": {"old": "other", "hosts": [4000101]}
+    },
+    {
+      "name": "judge a held chat with an unowned parent",
+      "input": {
+        "kind": "judge",
+        "zone": "Korea Standard Time",
+        "sid": "s1",
+        "entries": [
+          {
+            "sid": "s1",
+            "pid": 4000001,
+            "status": "busy",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          }
+        ],
+        "parents": {"4000001": null},
+        "transcript": "none"
+      },
+      "expect": {"old": "other", "hosts": []}
+    },
+    {
+      "name": "judge a workflow out after the start",
+      "input": {
+        "kind": "judge",
+        "zone": "Korea Standard Time",
+        "sid": "s1",
+        "entries": [
+          {
+            "sid": "s1",
+            "pid": 4000001,
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          }
+        ],
+        "parents": {"4000001": {"pid": 4000101, "name": "Code", "start": 134365000000000000}},
+        "transcript": "file",
+        "text": [
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-10-15T02:30:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n"
+        ],
+        "mtime": "2026-10-15T03:00:00.000Z"
+      },
+      "expect": {"old": "held", "hosts": [4000101]}
+    },
+    {
+      "name": "judge the same workflow, ended",
+      "input": {
+        "kind": "judge",
+        "zone": "Korea Standard Time",
+        "sid": "s1",
+        "entries": [
+          {
+            "sid": "s1",
+            "pid": 4000001,
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          }
+        ],
+        "parents": {"4000001": {"pid": 4000101, "name": "Code", "start": 134365000000000000}},
+        "transcript": "file",
+        "text": [
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-10-15T02:30:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"<task-notification>\\n<task-id>w1</task-id>\\n<status>completed</status>\\n</task-notification>\"},\"timestamp\":\"2026-10-15T02:55:00.000Z\"}\n"
+        ],
+        "mtime": "2026-10-15T03:00:00.000Z"
+      },
+      "expect": {"old": "live", "hosts": [4000101]}
+    },
+    {
+      "name": "judge an agent out",
+      "input": {
+        "kind": "judge",
+        "zone": "Korea Standard Time",
+        "sid": "s1",
+        "entries": [
+          {
+            "sid": "s1",
+            "pid": 4000001,
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          }
+        ],
+        "parents": {"4000001": {"pid": 4000101, "name": "Code", "start": 134365000000000000}},
+        "transcript": "file",
+        "text": [
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"isAsync\":true,\"status\":\"async_launched\",\"agentId\":\"a1\",\"description\":\"map it\"},\"timestamp\":\"2026-10-15T02:40:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n"
+        ],
+        "mtime": "2026-10-15T03:00:00.000Z"
+      },
+      "expect": {"old": "held", "hosts": [4000101]}
+    },
+    {
+      "name": "judge a background Bash alone holds nothing",
+      "input": {
+        "kind": "judge",
+        "zone": "Korea Standard Time",
+        "sid": "s1",
+        "entries": [
+          {
+            "sid": "s1",
+            "pid": 4000001,
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          }
+        ],
+        "parents": {"4000001": {"pid": 4000101, "name": "Code", "start": 134365000000000000}},
+        "transcript": "file",
+        "text": [
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"stdout\":\"\",\"stderr\":\"\",\"interrupted\":false,\"isImage\":false,\"backgroundTaskId\":\"b1\"},\"timestamp\":\"2026-10-15T02:50:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n"
+        ],
+        "mtime": "2026-10-15T03:00:00.000Z"
+      },
+      "expect": {"old": "live", "hosts": [4000101]}
+    },
+    {
+      "name": "judge a start before the process started is ignored",
+      "input": {
+        "kind": "judge",
+        "zone": "Korea Standard Time",
+        "sid": "s1",
+        "entries": [
+          {
+            "sid": "s1",
+            "pid": 4000001,
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          }
+        ],
+        "parents": {"4000001": {"pid": 4000101, "name": "Code", "start": 134365000000000000}},
+        "transcript": "file",
+        "text": [
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-10-15T01:30:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n"
+        ],
+        "mtime": "2026-10-15T03:00:00.000Z"
+      },
+      "expect": {"old": "live", "hosts": [4000101]}
+    },
+    {
+      "name": "judge a print-mode run's start is left out",
+      "input": {
+        "kind": "judge",
+        "zone": "Korea Standard Time",
+        "sid": "s1",
+        "entries": [
+          {
+            "sid": "s1",
+            "pid": 4000001,
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          }
+        ],
+        "parents": {"4000001": {"pid": 4000101, "name": "Code", "start": 134365000000000000}},
+        "transcript": "file",
+        "text": [
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-10-15T02:30:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"sdk-cli\"}\n"
+        ],
+        "mtime": "2026-10-15T03:00:00.000Z"
+      },
+      "expect": {"old": "live", "hosts": [4000101]}
+    },
+    {
+      "name": "judge the last line has no newline",
+      "input": {
+        "kind": "judge",
+        "zone": "Korea Standard Time",
+        "sid": "s1",
+        "entries": [
+          {
+            "sid": "s1",
+            "pid": 4000001,
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          }
+        ],
+        "parents": {"4000001": {"pid": 4000101, "name": "Code", "start": 134365000000000000}},
+        "transcript": "file",
+        "text": [
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-10-15T02:30:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}"
+        ],
+        "mtime": "2026-10-15T03:00:00.000Z"
+      },
+      "expect": {"old": "held", "hosts": [4000101]}
+    },
+    {
+      "name": "judge CRLF line ends and a BOM",
+      "input": {
+        "kind": "judge",
+        "zone": "Korea Standard Time",
+        "sid": "s1",
+        "entries": [
+          {
+            "sid": "s1",
+            "pid": 4000001,
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          }
+        ],
+        "parents": {"4000001": {"pid": 4000101, "name": "Code", "start": 134365000000000000}},
+        "transcript": "file",
+        "text": [
+          "\ufeff{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"isAsync\":true,\"status\":\"async_launched\",\"agentId\":\"a1\",\"description\":\"map it\"},\"timestamp\":\"2026-10-15T02:40:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\r\n"
+        ],
+        "mtime": "2026-10-15T03:00:00.000Z"
+      },
+      "expect": {"old": "held", "hosts": [4000101]}
+    },
+    {
+      "name": "judge CR alone ends a line",
+      "input": {
+        "kind": "judge",
+        "zone": "Korea Standard Time",
+        "sid": "s1",
+        "entries": [
+          {
+            "sid": "s1",
+            "pid": 4000001,
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          }
+        ],
+        "parents": {"4000001": {"pid": 4000101, "name": "Code", "start": 134365000000000000}},
+        "transcript": "file",
+        "text": [
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"isAsync\":true,\"status\":\"async_launched\",\"agentId\":\"a1\",\"description\":\"map it\"},\"timestamp\":\"2026-10-15T02:40:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\r{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"<task-notification>\\n<task-id>w1</task-id>\\n<status>completed</status>\\n</task-notification>\"},\"timestamp\":\"2026-10-15T02:55:00.000Z\"}\r"
+        ],
+        "mtime": "2026-10-15T03:00:00.000Z"
+      },
+      "expect": {"old": "held", "hosts": [4000101]}
+    },
+    {
+      "name": "judge a transcript untouched since the process started",
+      "input": {
+        "kind": "judge",
+        "zone": "Korea Standard Time",
+        "sid": "s1",
+        "entries": [
+          {
+            "sid": "s1",
+            "pid": 4000001,
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          }
+        ],
+        "parents": {"4000001": {"pid": 4000101, "name": "Code", "start": 134365000000000000}},
+        "transcript": "file",
+        "text": [
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-10-15T02:30:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n"
+        ],
+        "mtime": "2026-10-15T01:00:00.000Z"
+      },
+      "expect": {"old": "live", "hosts": [4000101]}
+    },
+    {
+      "name": "judge a transcript written at the very start",
+      "input": {
+        "kind": "judge",
+        "zone": "Korea Standard Time",
+        "sid": "s1",
+        "entries": [
+          {
+            "sid": "s1",
+            "pid": 4000001,
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          }
+        ],
+        "parents": {"4000001": {"pid": 4000101, "name": "Code", "start": 134365000000000000}},
+        "transcript": "file",
+        "text": [
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-10-15T02:30:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n"
+        ],
+        "mtime": "2026-10-15T02:00:00.000Z"
+      },
+      "expect": {"old": "held", "hosts": [4000101]}
+    },
+    {
+      "name": "judge each entry counts from its own start",
+      "input": {
+        "kind": "judge",
+        "zone": "Korea Standard Time",
+        "sid": "s1",
+        "entries": [
+          {
+            "sid": "s1",
+            "pid": 4000001,
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          },
+          {
+            "sid": "s1",
+            "pid": 4000003,
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792026000000
+          }
+        ],
+        "parents": {
+          "4000001": {"pid": 4000101, "name": "Code", "start": 134365000000000000},
+          "4000003": {"pid": 4000101, "name": "Code", "start": 134365000000000000}
+        },
+        "transcript": "file",
+        "text": [
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-10-15T01:30:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n"
+        ],
+        "mtime": "2026-10-15T03:00:00.000Z"
+      },
+      "expect": {"old": "held", "hosts": [4000101]}
+    },
+    {
+      "name": "judge a process started after the work began",
+      "input": {
+        "kind": "judge",
+        "zone": "Korea Standard Time",
+        "sid": "s1",
+        "entries": [
+          {
+            "sid": "s1",
+            "pid": 4000001,
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792032300000
+          }
+        ],
+        "parents": {"4000001": {"pid": 4000101, "name": "Code", "start": 134365000000000000}},
+        "transcript": "file",
+        "text": [
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-10-15T02:30:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n"
+        ],
+        "mtime": "2026-10-15T03:00:00.000Z"
+      },
+      "expect": {"old": "live", "hosts": [4000101]}
+    },
+    {
+      "name": "judge no transcript path",
+      "input": {
+        "kind": "judge",
+        "zone": "Korea Standard Time",
+        "sid": "s1",
+        "entries": [
+          {
+            "sid": "s1",
+            "pid": 4000001,
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          }
+        ],
+        "parents": {"4000001": {"pid": 4000101, "name": "Code", "start": 134365000000000000}},
+        "transcript": "none"
+      },
+      "expect": {"old": "live", "hosts": [4000101]}
+    },
+    {
+      "name": "judge a transcript that is not there",
+      "input": {
+        "kind": "judge",
+        "zone": "Korea Standard Time",
+        "sid": "s1",
+        "entries": [
+          {
+            "sid": "s1",
+            "pid": 4000001,
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          }
+        ],
+        "parents": {"4000001": {"pid": 4000101, "name": "Code", "start": 134365000000000000}},
+        "transcript": "missing"
+      },
+      "expect": {"old": "live", "hosts": [4000101]}
+    },
+    {
+      "name": "judge busy is held before the transcript is read",
+      "input": {
+        "kind": "judge",
+        "zone": "Korea Standard Time",
+        "sid": "s1",
+        "entries": [
+          {
+            "sid": "s1",
+            "pid": 4000001,
+            "status": "busy",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          }
+        ],
+        "parents": {"4000001": {"pid": 4000101, "name": "Code", "start": 134365000000000000}},
+        "transcript": "missing"
+      },
+      "expect": {"old": "held", "hosts": [4000101]}
+    },
+    {
+      "name": "judge work out beside a terminal: other",
+      "input": {
+        "kind": "judge",
+        "zone": "Korea Standard Time",
+        "sid": "s1",
+        "entries": [
+          {
+            "sid": "s1",
+            "pid": 4000001,
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "cli",
+            "startedAt": 1792029600000
+          }
+        ],
+        "parents": {"4000001": {"pid": 4000101, "name": "Code", "start": 134365000000000000}},
+        "transcript": "file",
+        "text": [
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-10-15T02:30:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n"
+        ],
+        "mtime": "2026-10-15T03:00:00.000Z"
+      },
+      "expect": {"old": "other", "hosts": []}
+    },
+    {
+      "name": "judge work out, and the host named",
+      "input": {
+        "kind": "judge",
+        "zone": "Korea Standard Time",
+        "sid": "s1",
+        "entries": [
+          {
+            "sid": "s1",
+            "pid": 4000001,
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          },
+          {
+            "sid": "s1",
+            "pid": 4000003,
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          }
+        ],
+        "parents": {
+          "4000001": {"pid": 4000101, "name": "Code", "start": 134365000000000000},
+          "4000003": {"pid": 4000103, "name": "Code - Insiders", "start": 134365000000000000}
+        },
+        "transcript": "file",
+        "text": [
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-10-15T02:30:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n"
+        ],
+        "mtime": "2026-10-15T03:00:00.000Z"
+      },
+      "expect": {"old": "held", "hosts": [4000101, 4000103]}
+    },
+    {
+      "name": "judge a workflow whose run record is newer than its start",
+      "input": {
+        "kind": "judge",
+        "zone": "Korea Standard Time",
+        "sid": "s1",
+        "entries": [
+          {
+            "sid": "s1",
+            "pid": 4000001,
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          }
+        ],
+        "parents": {"4000001": {"pid": 4000101, "name": "Code", "start": 134365000000000000}},
+        "transcript": "file",
+        "text": [
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-10-15T02:30:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n"
+        ],
+        "mtime": "2026-10-15T03:00:00.000Z",
+        "files": {"t/workflows/wf_run-1.json": {"text": ["{}"], "mtime": "2026-10-15T02:45:00.000Z"}}
+      },
+      "expect": {"old": "live", "hosts": [4000101]}
+    },
+    {
+      "name": "judge a run record older than its start does not end it",
+      "input": {
+        "kind": "judge",
+        "zone": "Korea Standard Time",
+        "sid": "s1",
+        "entries": [
+          {
+            "sid": "s1",
+            "pid": 4000001,
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          }
+        ],
+        "parents": {"4000001": {"pid": 4000101, "name": "Code", "start": 134365000000000000}},
+        "transcript": "file",
+        "text": [
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-10-15T02:30:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n"
+        ],
+        "mtime": "2026-10-15T03:00:00.000Z",
+        "files": {"t/workflows/wf_run-1.json": {"text": ["{}"], "mtime": "2026-10-15T02:00:00.000Z"}}
+      },
+      "expect": {"old": "held", "hosts": [4000101]}
+    },
+    {
+      "name": "judge an agent whose own file ends its turn",
+      "input": {
+        "kind": "judge",
+        "zone": "Korea Standard Time",
+        "sid": "s1",
+        "entries": [
+          {
+            "sid": "s1",
+            "pid": 4000001,
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          }
+        ],
+        "parents": {"4000001": {"pid": 4000101, "name": "Code", "start": 134365000000000000}},
+        "transcript": "file",
+        "text": [
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"isAsync\":true,\"status\":\"async_launched\",\"agentId\":\"a1\",\"description\":\"map it\"},\"timestamp\":\"2026-10-15T02:40:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n"
+        ],
+        "mtime": "2026-10-15T03:00:00.000Z",
+        "files": {
+          "t/subagents/agent-a1.jsonl": {
+            "text": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"stop_reason\":null,\"content\":[{\"type\":\"text\",\"text\":\"x\"}]},\"timestamp\":\"2026-10-15T02:58:00.000Z\"}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"x\"}]},\"timestamp\":\"2026-10-15T02:58:00.000Z\"}\n"
+            ],
+            "mtime": "2026-10-15T03:00:00.000Z"
+          }
+        }
+      },
+      "expect": {"old": "live", "hosts": [4000101]}
+    },
+    {
+      "name": "judge an agent whose own file is mid-turn",
+      "input": {
+        "kind": "judge",
+        "zone": "Korea Standard Time",
+        "sid": "s1",
+        "entries": [
+          {
+            "sid": "s1",
+            "pid": 4000001,
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          }
+        ],
+        "parents": {"4000001": {"pid": 4000101, "name": "Code", "start": 134365000000000000}},
+        "transcript": "file",
+        "text": [
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"isAsync\":true,\"status\":\"async_launched\",\"agentId\":\"a1\",\"description\":\"map it\"},\"timestamp\":\"2026-10-15T02:40:00.000Z\",\"sessionId\":\"s1\",\"entrypoint\":\"claude-vscode\"}\n"
+        ],
+        "mtime": "2026-10-15T03:00:00.000Z",
+        "files": {
+          "t/subagents/agent-a1.jsonl": {
+            "text": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"stop_reason\":null,\"content\":[{\"type\":\"text\",\"text\":\"x\"}]},\"timestamp\":\"2026-10-15T02:58:00.000Z\"}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"stop_reason\":\"tool_use\",\"content\":[{\"type\":\"text\",\"text\":\"x\"}]},\"timestamp\":\"2026-10-15T02:58:00.000Z\"}\n"
+            ],
+            "mtime": "2026-10-15T03:00:00.000Z"
+          }
+        }
+      },
+      "expect": {"old": "held", "hosts": [4000101]}
+    }
+  ]
+}

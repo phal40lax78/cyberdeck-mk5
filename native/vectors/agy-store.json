@@ -1,0 +1,123 @@
+{
+  "about": "Get-ChatAgyStore (src/core.ps1): the home and id of an Antigravity chat from its transcript path, and the app data dir its home needs: {path} -> {found, home, id, appDataDir}",
+  "cases": [
+    {
+      "name": "the CLI home",
+      "input": {
+        "path": "C:\\Users\\u\\.gemini\\antigravity-cli\\brain\\0f8fad5b-d9cb-469f-a165-70867728950e\\.system_generated\\logs\\transcript.jsonl"
+      },
+      "expect": {
+        "found": true,
+        "home": "C:\\Users\\u\\.gemini\\antigravity-cli",
+        "id": "0f8fad5b-d9cb-469f-a165-70867728950e",
+        "appDataDir": null
+      }
+    },
+    {
+      "name": "the sidebar home",
+      "input": {
+        "path": "C:\\Users\\u\\.gemini\\antigravity\\brain\\0f8fad5b-d9cb-469f-a165-70867728950e\\.system_generated\\logs\\transcript.jsonl"
+      },
+      "expect": {
+        "found": true,
+        "home": "C:\\Users\\u\\.gemini\\antigravity",
+        "id": "0f8fad5b-d9cb-469f-a165-70867728950e",
+        "appDataDir": "antigravity"
+      }
+    },
+    {
+      "name": "a home named like the CLI home with more",
+      "input": {
+        "path": "C:\\Users\\u\\.gemini\\antigravity-cli2\\brain\\0f8fad5b-d9cb-469f-a165-70867728950e\\.system_generated\\logs\\transcript.jsonl"
+      },
+      "expect": {
+        "found": true,
+        "home": "C:\\Users\\u\\.gemini\\antigravity-cli2",
+        "id": "0f8fad5b-d9cb-469f-a165-70867728950e",
+        "appDataDir": "antigravity-cli2"
+      }
+    },
+    {
+      "name": "a home named like the CLI home with less",
+      "input": {
+        "path": "C:\\Users\\u\\.gemini\\antigravity-cl\\brain\\0f8fad5b-d9cb-469f-a165-70867728950e\\.system_generated\\logs\\transcript.jsonl"
+      },
+      "expect": {
+        "found": true,
+        "home": "C:\\Users\\u\\.gemini\\antigravity-cl",
+        "id": "0f8fad5b-d9cb-469f-a165-70867728950e",
+        "appDataDir": "antigravity-cl"
+      }
+    },
+    {
+      "name": "names in other case",
+      "input": {
+        "path": "C:\\Users\\u\\.gemini\\ANTIGRAVITY-CLI\\BRAIN\\0f8fad5b-d9cb-469f-a165-70867728950e\\.SYSTEM_GENERATED\\LOGS\\Transcript.JSONL"
+      },
+      "expect": {
+        "found": true,
+        "home": "C:\\Users\\u\\.gemini\\ANTIGRAVITY-CLI",
+        "id": "0f8fad5b-d9cb-469f-a165-70867728950e",
+        "appDataDir": null
+      }
+    },
+    {
+      "name": "forward slashes",
+      "input": {
+        "path": "C:/Users/u/.gemini/antigravity/brain/0f8fad5b-d9cb-469f-a165-70867728950e/.system_generated/logs/transcript.jsonl"
+      },
+      "expect": {
+        "found": true,
+        "home": "C:/Users/u/.gemini/antigravity",
+        "id": "0f8fad5b-d9cb-469f-a165-70867728950e",
+        "appDataDir": "antigravity"
+      }
+    },
+    {
+      "name": "an id that is no GUID",
+      "input": {"path": "C:\\h\\antigravity-cli\\brain\\odd-chat\\.system_generated\\logs\\transcript.jsonl"},
+      "expect": {"found": true, "home": "C:\\h\\antigravity-cli", "id": "odd-chat", "appDataDir": null}
+    },
+    {
+      "name": "another file name",
+      "input": {
+        "path": "C:\\h\\antigravity-cli\\brain\\0f8fad5b-d9cb-469f-a165-70867728950e\\.system_generated\\logs\\other.jsonl"
+      },
+      "expect": {"found": false, "home": null, "id": null, "appDataDir": null}
+    },
+    {
+      "name": "not under brain",
+      "input": {
+        "path": "C:\\h\\antigravity-cli\\notbrain\\0f8fad5b-d9cb-469f-a165-70867728950e\\.system_generated\\logs\\transcript.jsonl"
+      },
+      "expect": {"found": false, "home": null, "id": null, "appDataDir": null}
+    },
+    {
+      "name": "a level too deep",
+      "input": {
+        "path": "C:\\h\\antigravity-cli\\brain\\0f8fad5b-d9cb-469f-a165-70867728950e\\.system_generated\\logs\\sub\\transcript.jsonl"
+      },
+      "expect": {"found": false, "home": null, "id": null, "appDataDir": null}
+    },
+    {
+      "name": "a level missing",
+      "input": {"path": "C:\\h\\antigravity-cli\\brain\\.system_generated\\logs\\transcript.jsonl"},
+      "expect": {"found": false, "home": null, "id": null, "appDataDir": null}
+    },
+    {
+      "name": "an empty id",
+      "input": {"path": "C:\\h\\antigravity-cli\\brain\\\\.system_generated\\logs\\transcript.jsonl"},
+      "expect": {"found": false, "home": null, "id": null, "appDataDir": null}
+    },
+    {
+      "name": "the file name alone",
+      "input": {"path": "transcript.jsonl"},
+      "expect": {"found": false, "home": null, "id": null, "appDataDir": null}
+    },
+    {
+      "name": "no path",
+      "input": {"path": ""},
+      "expect": {"found": false, "home": null, "id": null, "appDataDir": null}
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "name": "example",
+  "skin": "../../skins/default",
+  "view": "character",
+  "chats": [
+    {"key": "docs", "title": "Write the docs", "project": "docs", "provider": "claude", "status": "idle", "ago": 900}
+  ],
+  "usage": [
+    {"provider": "claude", "windows": [{"label": "5h", "percent": 40, "resetsIn": 120}]}
+  ],
+  "steps": [
+    {"id": "start", "after": 1,
+     "chat": {"key": "docs", "status": "busy", "prompt": "write the user guide"},
+     "say": {"name": "OVERLAY", "text": "The docs chat started work.", "mood": "ready"},
+     "wait": 3},
+    {"id": "ask",
+     "chat": {"key": "docs", "status": "needs-input", "stateText": "Which format?"},
+     "say": {"name": "OVERLAY", "text": "The docs chat asks which format to use.",
+             "replies": [{"id": "md", "label": "Markdown", "primary": true}, {"id": "html", "label": "HTML"}],
+             "mood": "smug"},
+     "wait": "pick",
+     "branch": {"md": "good", "html": "other"}},
+    {"id": "good",
+     "chat": {"key": "docs", "status": "idle"},
+     "say": {"name": "OVERLAY", "text": "Markdown it is. The docs chat is done.", "mood": "pleased"},
+     "wait": 3, "goto": "usage"},
+    {"id": "other",
+     "chat": {"key": "docs", "status": "idle"},
+     "say": {"name": "OVERLAY", "text": "HTML it is. The docs chat is done.", "mood": "angry"},
+     "wait": 3},
+    {"id": "usage", "after": 1,
+     "usage": {"provider": "claude", "windows": [{"label": "5h", "percent": 92, "resetsIn": 40}]},
+     "say": {"name": "OVERLAY", "text": "Claude is at 92% of its 5 hour window.", "mood": "sad"},
+     "wait": 3},
+    {"id": "fin", "clear": true, "mood": "-", "end": true}
+  ]
+}

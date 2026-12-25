@@ -1,0 +1,586 @@
+{
+  "about": "The desk device's link (docs/desk-device-spec.md 6.2 and 6.3), made by an independent reading of the spec in .NET (HMACSHA256, Aes), since the PC's side is Rust and the device's is C: the handshake's four bodies and clear frames, T, the proofs and the four direction keys from L and the two nonces; sealed frames (AES-256-CBC, PKCS7, HMAC-SHA256 over kind, counter, iv and ciphertext); what a receiver does with a frame in the spec's order (open: the head's limits, the MAC before the decryption, the counter, the padding, the body); the length limits checked on the head alone (head); one changed byte of hello or welcome (tamper: the proofs differ); and the PC's reading of welcome. input.op says which; bytes are lowercase hex, an end is the word of the Rust End (limit, kind, blocks, mac, counter, padding, json, nonce, v, proof).",
+  "cases": [
+    {
+      "name": "handshake: set 1",
+      "input": {
+        "op": "handshake",
+        "L": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "np": "101112131415161718191a1b1c1d1e1f",
+        "nd": "a0a1a2a3a4a5a6a7a8a9aaabacadaeaf"
+      },
+      "expect": {
+        "hello": "{\"t\":\"hello\",\"v\":1,\"np\":\"EBESExQVFhcYGRobHB0eHw\"}",
+        "welcome": "{\"t\":\"welcome\",\"v\":1,\"nd\":\"oKGio6SlpqeoqaqrrK2urw\"}",
+        "proof": "{\"t\":\"proof\",\"p\":\"QRRtMW5EnLI68hOt8u_5DkroLR_8CBAmCqeS7l4P9Vs\"}",
+        "ready": "{\"t\":\"ready\",\"p\":\"1CifEYNc5XwCdU6spgV34a9MXKOvEvh-dpEgnopUJVs\"}",
+        "helloFrame": "32000000007b2274223a2268656c6c6f222c2276223a312c226e70223a2245424553457851564668635947526f62484230654877227d",
+        "welcomeFrame": "34000000007b2274223a2277656c636f6d65222c2276223a312c226e64223a226f4b47696f36536c7071656f71617172724b32757277227d",
+        "proofFrame": "40000000007b2274223a2270726f6f66222c2270223a22515252744d5735456e4c493638684f7438755f35446b726f4c525f384342416d43716553376c3450395673227d",
+        "readyFrame": "40000000007b2274223a227265616479222c2270223a223143696645594e633558774364553673706756333461394d584b4f764576682d647045676e6f70554a5673227d",
+        "t": "310000007b2274223a2268656c6c6f222c2276223a312c226e70223a2245424553457851564668635947526f62484230654877227d330000007b2274223a2277656c636f6d65222c2276223a312c226e64223a226f4b47696f36536c7071656f71617172724b32757277227d",
+        "ka": "f5f0909a7fd0f3fee885565222b713627bd443931b8a4436f309e9c1d13af289",
+        "devProof": "41146d316e449cb23af213adf2eff90e4ae82d1ffc0810260aa792ee5e0ff55b",
+        "pcProof": "d4289f11835ce57c02754eaca60577e1af4c5ca3af12f87e7691209e8a54255b",
+        "ks": "29362ef5dea69d782c3eb2eb5bb08afffa422c6310d9b74acf104a967916dcaa",
+        "encPc": "998c03f370731ac22370ebdbd54d70ae16cd6a4aa0ce4ff367f4a6d16472910b",
+        "macPc": "a68d304f8e7d72796c176551aed2fb3bb792e8e0b182822262f0807468a6a3df",
+        "encDev": "c7758becc83c5a8405730a13eb0020b239e840b3a2ca28cbd941521cc7e705fc",
+        "macDev": "d77a21da00dbcc5821f112f182583bcd3049b7f0d5789b91b47025f6318ea8bd"
+      }
+    },
+    {
+      "name": "handshake: set 2",
+      "input": {
+        "op": "handshake",
+        "L": "e0e7eef5fc030a11181f262d343b424950575e656c737a81888f969da4abb2b9",
+        "np": "3336393c3f4245484b4e5154575a5d60",
+        "nd": "80858a8f94999ea3a8adb2b7bcc1c6cb"
+      },
+      "expect": {
+        "hello": "{\"t\":\"hello\",\"v\":1,\"np\":\"MzY5PD9CRUhLTlFUV1pdYA\"}",
+        "welcome": "{\"t\":\"welcome\",\"v\":1,\"nd\":\"gIWKj5SZnqOorbK3vMHGyw\"}",
+        "proof": "{\"t\":\"proof\",\"p\":\"rcxjYJjyTGhkDglPNjUjICPZJxixnYaseoTrqoFSHuM\"}",
+        "ready": "{\"t\":\"ready\",\"p\":\"k-99SLT5J3kVuEthDY-NHoLa0evLfv7Hs9NpDfy99h8\"}",
+        "helloFrame": "32000000007b2274223a2268656c6c6f222c2276223a312c226e70223a224d7a5935504439435255684c546c4655563170645941227d",
+        "welcomeFrame": "34000000007b2274223a2277656c636f6d65222c2276223a312c226e64223a226749574b6a35535a6e714f6f72624b33764d48477977227d",
+        "proofFrame": "40000000007b2274223a2270726f6f66222c2270223a227263786a594a6a795447686b44676c504e6a556a4943505a4a7869786e596173656f5472716f465348754d227d",
+        "readyFrame": "40000000007b2274223a227265616479222c2270223a226b2d3939534c54354a336b567545746844592d4e486f4c613065764c6676374873394e7044667939396838227d",
+        "t": "310000007b2274223a2268656c6c6f222c2276223a312c226e70223a224d7a5935504439435255684c546c4655563170645941227d330000007b2274223a2277656c636f6d65222c2276223a312c226e64223a226749574b6a35535a6e714f6f72624b33764d48477977227d",
+        "ka": "9ab0637ec5e6f0638c7350a4e96110f4e33c336d178f17621d91953a8bd25a3e",
+        "devProof": "adcc636098f24c68640e094f3635232023d92718b19d86ac7a84ebaa81521ee3",
+        "pcProof": "93ef7d48b4f9277915b84b610d8f8d1e82dad1ebcb7efec7b3d3690dfcbdf61f",
+        "ks": "ae7f3caef0a4f5947fa65ad24b7449eb7db7c62019a607616d6471f71c9f534d",
+        "encPc": "7dfa44fa8095d81a1028ce81c5210623386528b71f1cbe433ffd1f5644316830",
+        "macPc": "844bbd93e85039d3fa8e6268f69836a8d5b2bfc86c64d9372a95714d5eaa4ffe",
+        "encDev": "b9c1d0f240972b2f9d39712d99539f7026ac367b1963f69ecdc6f7cdbcf86da0",
+        "macDev": "8e5cae337ce624492d95bf0ae06916c63ef48959f0bdc7accd39f1c3926ad8b5"
+      }
+    },
+    {
+      "name": "seal, PC keys: a ping, counter 0",
+      "input": {
+        "op": "seal",
+        "enc": "998c03f370731ac22370ebdbd54d70ae16cd6a4aa0ce4ff367f4a6d16472910b",
+        "mac": "a68d304f8e7d72796c176551aed2fb3bb792e8e0b182822262f0807468a6a3df",
+        "counter": 0,
+        "iv": "404142434445464748494a4b4c4d4e4f",
+        "kind": 1,
+        "body": "{\"t\":\"ping\"}"
+      },
+      "expect": {
+        "frame": "49000000010000000000000000404142434445464748494a4b4c4d4e4fdf47b47906707ba3fefa0a4b4a6fb72b9255c9448741ee05209304191ec47af6017bffa4e0b05cd3d40008664130d338"
+      }
+    },
+    {
+      "name": "seal, PC keys: a body of 15 bytes, one pad byte",
+      "input": {
+        "op": "seal",
+        "enc": "998c03f370731ac22370ebdbd54d70ae16cd6a4aa0ce4ff367f4a6d16472910b",
+        "mac": "a68d304f8e7d72796c176551aed2fb3bb792e8e0b182822262f0807468a6a3df",
+        "counter": 1,
+        "iv": "c0c3c6c9cccfd2d5d8dbdee1e4e7eaed",
+        "kind": 1,
+        "body": "abcdefghijklmno"
+      },
+      "expect": {
+        "frame": "49000000010100000000000000c0c3c6c9cccfd2d5d8dbdee1e4e7eaed470abf854a20f5796dfc80a0a0ea11a36fcecef8ef6f3c06641b6a6a38d62b16dfdbd94b4a80f4c2fee3cb78c0b933e4"
+      }
+    },
+    {
+      "name": "seal, PC keys: a body of 16 bytes, a whole pad block",
+      "input": {
+        "op": "seal",
+        "enc": "998c03f370731ac22370ebdbd54d70ae16cd6a4aa0ce4ff367f4a6d16472910b",
+        "mac": "a68d304f8e7d72796c176551aed2fb3bb792e8e0b182822262f0807468a6a3df",
+        "counter": 2,
+        "iv": "404142434445464748494a4b4c4d4e4f",
+        "kind": 1,
+        "body": "abcdefghijklmnop"
+      },
+      "expect": {
+        "frame": "59000000010200000000000000404142434445464748494a4b4c4d4e4f76c30fbdee8f19f5fe9f1dd46b6a9c76e8c01f4f5edc6094a0850f0223413455ce6ebe9c5b25896000d3cfdd9d8246cd7deba423dbbdfe3a93ed2793b4f83624"
+      }
+    },
+    {
+      "name": "seal, PC keys: a body of 17 bytes",
+      "input": {
+        "op": "seal",
+        "enc": "998c03f370731ac22370ebdbd54d70ae16cd6a4aa0ce4ff367f4a6d16472910b",
+        "mac": "a68d304f8e7d72796c176551aed2fb3bb792e8e0b182822262f0807468a6a3df",
+        "counter": 3,
+        "iv": "c0c3c6c9cccfd2d5d8dbdee1e4e7eaed",
+        "kind": 1,
+        "body": "abcdefghijklmnopq"
+      },
+      "expect": {
+        "frame": "59000000010300000000000000c0c3c6c9cccfd2d5d8dbdee1e4e7eaed37ddfb1d63b8d65164f5125717a24cc42116710a01d764697b1e26fb2b25b572d7b19c231305b5714e31d7098d3c5ae8aba4e95e970b9df6212b795277dde19b"
+      }
+    },
+    {
+      "name": "seal, PC keys: a time message, counter 2^32 + 1",
+      "input": {
+        "op": "seal",
+        "enc": "998c03f370731ac22370ebdbd54d70ae16cd6a4aa0ce4ff367f4a6d16472910b",
+        "mac": "a68d304f8e7d72796c176551aed2fb3bb792e8e0b182822262f0807468a6a3df",
+        "counter": 4294967297,
+        "iv": "404142434445464748494a4b4c4d4e4f",
+        "kind": 1,
+        "body": "{\"t\":\"time\",\"utc\":1765843200000,\"tz\":540}"
+      },
+      "expect": {
+        "frame": "69000000010100000001000000404142434445464748494a4b4c4d4e4fe25b1bb9150e3271adeb6a848b33f09f83381f317ed72e1a1b1bdf84bed680886c46ef8e2c288f4623ad8d2fd7ca5f7ed2991342a1b113a59f6bbb92d100a175d297fd417e3cc0f66872caf64cae6b12"
+      }
+    },
+    {
+      "name": "seal, PC keys: file bytes, kind 2",
+      "input": {
+        "op": "seal",
+        "enc": "998c03f370731ac22370ebdbd54d70ae16cd6a4aa0ce4ff367f4a6d16472910b",
+        "mac": "a68d304f8e7d72796c176551aed2fb3bb792e8e0b182822262f0807468a6a3df",
+        "counter": 5,
+        "iv": "c0c3c6c9cccfd2d5d8dbdee1e4e7eaed",
+        "kind": 2,
+        "body": "file bytes: 0123456789"
+      },
+      "expect": {
+        "frame": "59000000020500000000000000c0c3c6c9cccfd2d5d8dbdee1e4e7eaed81202f65d329a43bac4c7e3da16ffb3cb7c4ec03208cb0901197da1763e2408e71737f6f2fb9fea7bc895bbfd6c09f92baebb4f3bcc486fa49cb74020eea4f53"
+      }
+    },
+    {
+      "name": "seal, device keys: a stat",
+      "input": {
+        "op": "seal",
+        "enc": "c7758becc83c5a8405730a13eb0020b239e840b3a2ca28cbd941521cc7e705fc",
+        "mac": "d77a21da00dbcc5821f112f182583bcd3049b7f0d5789b91b47025f6318ea8bd",
+        "counter": 0,
+        "iv": "c0c3c6c9cccfd2d5d8dbdee1e4e7eaed",
+        "kind": 1,
+        "body": "{\"t\":\"stat\",\"id\":\"abcdefghij\",\"fw\":\"0.1.0\",\"proto\":1,\"ip\":\"192.168.0.31\",\"free\":17301504,\"packs\":[]}"
+      },
+      "expect": {
+        "frame": "a9000000010000000000000000c0c3c6c9cccfd2d5d8dbdee1e4e7eaedcd795293449bc0230d6c3f68ebcba734d903a39e97fd3861b1b0bd6a9168d18b93f07a727aee67d2967f2bb785e87bacb5856c1d85f40be99a1d66a4d79b4eb1e4ef8de8275b1f8ab30cff199945c6ad5c5f28d3e9da2a402704707dd23e027e3b32068ee8158efd8b42edf137a41cefc810072d169bd48339e8ba3ca522cbf6a5b6442998cdaee85a469b78180d0d15"
+      }
+    },
+    {
+      "name": "seal, device keys: a pong, counter 7",
+      "input": {
+        "op": "seal",
+        "enc": "c7758becc83c5a8405730a13eb0020b239e840b3a2ca28cbd941521cc7e705fc",
+        "mac": "d77a21da00dbcc5821f112f182583bcd3049b7f0d5789b91b47025f6318ea8bd",
+        "counter": 7,
+        "iv": "404142434445464748494a4b4c4d4e4f",
+        "kind": 1,
+        "body": "{\"t\":\"pong\"}"
+      },
+      "expect": {
+        "frame": "49000000010700000000000000404142434445464748494a4b4c4d4e4fb00c973bd810c1b1c2702c263e131b8ec815037a2f1d60bd5aa6b304fd20a014a711a5ec9ed7c44f7b1a5efaa0c7a513"
+      }
+    },
+    {
+      "name": "open: a good frame from the PC",
+      "input": {
+        "op": "open",
+        "enc": "998c03f370731ac22370ebdbd54d70ae16cd6a4aa0ce4ff367f4a6d16472910b",
+        "mac": "a68d304f8e7d72796c176551aed2fb3bb792e8e0b182822262f0807468a6a3df",
+        "from": "pc",
+        "ready": true,
+        "counter": 0,
+        "frame": "49000000010000000000000000404142434445464748494a4b4c4d4e4fdf47b47906707ba3fefa0a4b4a6fb72b9255c9448741ee05209304191ec47af6017bffa4e0b05cd3d40008664130d338"
+      },
+      "expect": {"ok": true, "body": "{\"t\":\"ping\"}"}
+    },
+    {
+      "name": "open: a good frame, the fifth",
+      "input": {
+        "op": "open",
+        "enc": "998c03f370731ac22370ebdbd54d70ae16cd6a4aa0ce4ff367f4a6d16472910b",
+        "mac": "a68d304f8e7d72796c176551aed2fb3bb792e8e0b182822262f0807468a6a3df",
+        "from": "pc",
+        "ready": true,
+        "counter": 4,
+        "frame": "49000000010400000000000000404142434445464748494a4b4c4d4e4fdf47b47906707ba3fefa0a4b4a6fb72b891dd283951a832a35995ce50181211dd5c63050af86cb7222eed892f1292eca"
+      },
+      "expect": {"ok": true, "body": "{\"t\":\"ping\"}"}
+    },
+    {
+      "name": "open: a good file frame from the PC",
+      "input": {
+        "op": "open",
+        "enc": "998c03f370731ac22370ebdbd54d70ae16cd6a4aa0ce4ff367f4a6d16472910b",
+        "mac": "a68d304f8e7d72796c176551aed2fb3bb792e8e0b182822262f0807468a6a3df",
+        "from": "pc",
+        "ready": true,
+        "counter": 0,
+        "frame": "49000000020000000000000000404142434445464748494a4b4c4d4e4f90b0c76398ce1671966886a48cb3571dcd80c21092a543045d799da9a5efb04caaa5cb834fa677606a5d1bc78aec9067"
+      },
+      "expect": {"ok": true, "body": "file bytes"}
+    },
+    {
+      "name": "open: a good frame from the device",
+      "input": {
+        "op": "open",
+        "enc": "c7758becc83c5a8405730a13eb0020b239e840b3a2ca28cbd941521cc7e705fc",
+        "mac": "d77a21da00dbcc5821f112f182583bcd3049b7f0d5789b91b47025f6318ea8bd",
+        "from": "device",
+        "ready": true,
+        "counter": 0,
+        "frame": "49000000010000000000000000404142434445464748494a4b4c4d4e4fb00c973bd810c1b1c2702c263e131b8efb881b0ac292838071ecf136a0b2afb70eacd018625e3e47f1915c8a4c16b742"
+      },
+      "expect": {"ok": true, "body": "{\"t\":\"pong\"}"}
+    },
+    {
+      "name": "open: a file frame from the device",
+      "input": {
+        "op": "open",
+        "enc": "c7758becc83c5a8405730a13eb0020b239e840b3a2ca28cbd941521cc7e705fc",
+        "mac": "d77a21da00dbcc5821f112f182583bcd3049b7f0d5789b91b47025f6318ea8bd",
+        "from": "device",
+        "ready": true,
+        "counter": 0,
+        "frame": "49000000020000000000000000404142434445464748494a4b4c4d4e4f80561a5772207b4922598b1c313756c45606cc77f3a53498f2ec8e5b6c00dee52b5f3aa372fe62469f7820a45deec009"
+      },
+      "expect": {"ok": false, "end": "kind"}
+    },
+    {
+      "name": "open: one ciphertext byte flipped: a bad MAC",
+      "input": {
+        "op": "open",
+        "enc": "998c03f370731ac22370ebdbd54d70ae16cd6a4aa0ce4ff367f4a6d16472910b",
+        "mac": "a68d304f8e7d72796c176551aed2fb3bb792e8e0b182822262f0807468a6a3df",
+        "from": "pc",
+        "ready": true,
+        "counter": 0,
+        "frame": "49000000010000000000000000404142434445464748494a4b4c4d4e4fde47b47906707ba3fefa0a4b4a6fb72b9255c9448741ee05209304191ec47af6017bffa4e0b05cd3d40008664130d338"
+      },
+      "expect": {"ok": false, "end": "mac"}
+    },
+    {
+      "name": "open: one tag byte flipped: a bad MAC",
+      "input": {
+        "op": "open",
+        "enc": "998c03f370731ac22370ebdbd54d70ae16cd6a4aa0ce4ff367f4a6d16472910b",
+        "mac": "a68d304f8e7d72796c176551aed2fb3bb792e8e0b182822262f0807468a6a3df",
+        "from": "pc",
+        "ready": true,
+        "counter": 0,
+        "frame": "49000000010000000000000000404142434445464748494a4b4c4d4e4fdf47b47906707ba3fefa0a4b4a6fb72b9255c9448741ee05209304191ec47af6017bffa4e0b05cd3d40008664130d3b8"
+      },
+      "expect": {"ok": false, "end": "mac"}
+    },
+    {
+      "name": "open: a skipped counter, validly MACed",
+      "input": {
+        "op": "open",
+        "enc": "998c03f370731ac22370ebdbd54d70ae16cd6a4aa0ce4ff367f4a6d16472910b",
+        "mac": "a68d304f8e7d72796c176551aed2fb3bb792e8e0b182822262f0807468a6a3df",
+        "from": "pc",
+        "ready": true,
+        "counter": 0,
+        "frame": "49000000010100000000000000404142434445464748494a4b4c4d4e4fdf47b47906707ba3fefa0a4b4a6fb72b69b90708e6a0780026b4111547495f7513cbc90045f835db29ef26c383ce8c09"
+      },
+      "expect": {"ok": false, "end": "counter"}
+    },
+    {
+      "name": "open: a replayed counter, validly MACed",
+      "input": {
+        "op": "open",
+        "enc": "998c03f370731ac22370ebdbd54d70ae16cd6a4aa0ce4ff367f4a6d16472910b",
+        "mac": "a68d304f8e7d72796c176551aed2fb3bb792e8e0b182822262f0807468a6a3df",
+        "from": "pc",
+        "ready": true,
+        "counter": 1,
+        "frame": "49000000010000000000000000404142434445464748494a4b4c4d4e4fdf47b47906707ba3fefa0a4b4a6fb72b9255c9448741ee05209304191ec47af6017bffa4e0b05cd3d40008664130d338"
+      },
+      "expect": {"ok": false, "end": "counter"}
+    },
+    {
+      "name": "open: bad padding under a good MAC",
+      "input": {
+        "op": "open",
+        "enc": "998c03f370731ac22370ebdbd54d70ae16cd6a4aa0ce4ff367f4a6d16472910b",
+        "mac": "a68d304f8e7d72796c176551aed2fb3bb792e8e0b182822262f0807468a6a3df",
+        "from": "pc",
+        "ready": true,
+        "counter": 0,
+        "frame": "49000000010000000000000000404142434445464748494a4b4c4d4e4f2ebf81c5b8f8ff0dfedb480bd0a407222184e35aed5a4b48b184bda9b5d4048e7b7ea285be827226cc595722ff40bc04"
+      },
+      "expect": {"ok": false, "end": "padding"}
+    },
+    {
+      "name": "open: a ciphertext of 15 bytes",
+      "input": {
+        "op": "open",
+        "enc": "998c03f370731ac22370ebdbd54d70ae16cd6a4aa0ce4ff367f4a6d16472910b",
+        "mac": "a68d304f8e7d72796c176551aed2fb3bb792e8e0b182822262f0807468a6a3df",
+        "from": "pc",
+        "ready": true,
+        "counter": 0,
+        "frame": "48000000010000000000000000404142434445464748494a4b4c4d4e4f090a0b0c0d0e0f10111213141516170708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20212223242526"
+      },
+      "expect": {"ok": false, "end": "blocks"}
+    },
+    {
+      "name": "open: a body that is an array",
+      "input": {
+        "op": "open",
+        "enc": "998c03f370731ac22370ebdbd54d70ae16cd6a4aa0ce4ff367f4a6d16472910b",
+        "mac": "a68d304f8e7d72796c176551aed2fb3bb792e8e0b182822262f0807468a6a3df",
+        "from": "pc",
+        "ready": true,
+        "counter": 0,
+        "frame": "49000000010000000000000000404142434445464748494a4b4c4d4e4f4fcbee90433d298af1abde787b7ec5f65e8ebccffbc2313416c1d3d4a7109ad384b674326a974d99a964377a2c609a68"
+      },
+      "expect": {"ok": false, "end": "json"}
+    },
+    {
+      "name": "open: a body with no t",
+      "input": {
+        "op": "open",
+        "enc": "998c03f370731ac22370ebdbd54d70ae16cd6a4aa0ce4ff367f4a6d16472910b",
+        "mac": "a68d304f8e7d72796c176551aed2fb3bb792e8e0b182822262f0807468a6a3df",
+        "from": "pc",
+        "ready": true,
+        "counter": 0,
+        "frame": "49000000010000000000000000404142434445464748494a4b4c4d4e4fe9b38fa48c0fe45c774ddb7248a9656bb21b937f1f2988a65d87555cfef5be79fa0c791df12eddf68753f425789c9da8"
+      },
+      "expect": {"ok": false, "end": "json"}
+    },
+    {
+      "name": "open: a body whose t is not a text",
+      "input": {
+        "op": "open",
+        "enc": "998c03f370731ac22370ebdbd54d70ae16cd6a4aa0ce4ff367f4a6d16472910b",
+        "mac": "a68d304f8e7d72796c176551aed2fb3bb792e8e0b182822262f0807468a6a3df",
+        "from": "pc",
+        "ready": true,
+        "counter": 0,
+        "frame": "49000000010000000000000000404142434445464748494a4b4c4d4e4f3f33d6388887e80558236c4e17a2e58dc597b918370a1dd84739e9d0cef7062e047f58eac28d291faec85de4ec9604ad"
+      },
+      "expect": {"ok": false, "end": "json"}
+    },
+    {
+      "name": "open: a clear frame after ready",
+      "input": {
+        "op": "open",
+        "enc": "998c03f370731ac22370ebdbd54d70ae16cd6a4aa0ce4ff367f4a6d16472910b",
+        "mac": "a68d304f8e7d72796c176551aed2fb3bb792e8e0b182822262f0807468a6a3df",
+        "from": "pc",
+        "ready": true,
+        "counter": 0,
+        "frame": "32000000007b2274223a2268656c6c6f222c2276223a312c226e70223a2245424553457851564668635947526f62484230654877227d"
+      },
+      "expect": {"ok": false, "end": "kind"}
+    },
+    {
+      "name": "open: a sealed frame before ready",
+      "input": {
+        "op": "open",
+        "enc": "998c03f370731ac22370ebdbd54d70ae16cd6a4aa0ce4ff367f4a6d16472910b",
+        "mac": "a68d304f8e7d72796c176551aed2fb3bb792e8e0b182822262f0807468a6a3df",
+        "from": "pc",
+        "ready": false,
+        "counter": 0,
+        "frame": "49000000010000000000000000404142434445464748494a4b4c4d4e4fdf47b47906707ba3fefa0a4b4a6fb72b9255c9448741ee05209304191ec47af6017bffa4e0b05cd3d40008664130d338"
+      },
+      "expect": {"ok": false, "end": "kind"}
+    },
+    {
+      "name": "head: pc to device, before ready, length 512, the length alone",
+      "input": {"op": "head", "from": "pc", "ready": false, "head": "00020000"},
+      "expect": {"ok": true}
+    },
+    {
+      "name": "head: pc to device, before ready, length 513, the length alone",
+      "input": {"op": "head", "from": "pc", "ready": false, "head": "01020000"},
+      "expect": {"ok": false, "end": "limit"}
+    },
+    {
+      "name": "head: device to PC, before ready, length 4294967295, the length alone",
+      "input": {"op": "head", "from": "device", "ready": false, "head": "ffffffff"},
+      "expect": {"ok": false, "end": "limit"}
+    },
+    {
+      "name": "head: pc to device, before ready, length 512, kind 0",
+      "input": {"op": "head", "from": "pc", "ready": false, "head": "0002000000"},
+      "expect": {"ok": true}
+    },
+    {
+      "name": "head: pc to device, after ready, length 65609, kind 1",
+      "input": {"op": "head", "from": "pc", "ready": true, "head": "4900010001"},
+      "expect": {"ok": true}
+    },
+    {
+      "name": "head: pc to device, after ready, length 65610, kind 1",
+      "input": {"op": "head", "from": "pc", "ready": true, "head": "4a00010001"},
+      "expect": {"ok": false, "end": "limit"}
+    },
+    {
+      "name": "head: device to PC, after ready, length 8265, kind 1",
+      "input": {"op": "head", "from": "device", "ready": true, "head": "4920000001"},
+      "expect": {"ok": true}
+    },
+    {
+      "name": "head: device to PC, after ready, length 8266, kind 1",
+      "input": {"op": "head", "from": "device", "ready": true, "head": "4a20000001"},
+      "expect": {"ok": false, "end": "limit"}
+    },
+    {
+      "name": "head: pc to device, after ready, length 4169, kind 2",
+      "input": {"op": "head", "from": "pc", "ready": true, "head": "4910000002"},
+      "expect": {"ok": true}
+    },
+    {
+      "name": "head: pc to device, after ready, length 4170, kind 2",
+      "input": {"op": "head", "from": "pc", "ready": true, "head": "4a10000002"},
+      "expect": {"ok": false, "end": "limit"}
+    },
+    {
+      "name": "head: device to PC, after ready, length 73, kind 2",
+      "input": {"op": "head", "from": "device", "ready": true, "head": "4900000002"},
+      "expect": {"ok": false, "end": "kind"}
+    },
+    {
+      "name": "head: pc to device, after ready, length 100, kind 0",
+      "input": {"op": "head", "from": "pc", "ready": true, "head": "6400000000"},
+      "expect": {"ok": false, "end": "kind"}
+    },
+    {
+      "name": "head: device to PC, after ready, length 100, kind 0",
+      "input": {"op": "head", "from": "device", "ready": true, "head": "6400000000"},
+      "expect": {"ok": false, "end": "kind"}
+    },
+    {
+      "name": "head: pc to device, before ready, length 73, kind 1",
+      "input": {"op": "head", "from": "pc", "ready": false, "head": "4900000001"},
+      "expect": {"ok": false, "end": "kind"}
+    },
+    {
+      "name": "head: pc to device, after ready, length 73, kind 3",
+      "input": {"op": "head", "from": "pc", "ready": true, "head": "4900000003"},
+      "expect": {"ok": false, "end": "kind"}
+    },
+    {
+      "name": "head: pc to device, after ready, length 72, kind 1",
+      "input": {"op": "head", "from": "pc", "ready": true, "head": "4800000001"},
+      "expect": {"ok": false, "end": "blocks"}
+    },
+    {
+      "name": "head: pc to device, after ready, length 57, kind 1",
+      "input": {"op": "head", "from": "pc", "ready": true, "head": "3900000001"},
+      "expect": {"ok": false, "end": "blocks"}
+    },
+    {
+      "name": "head: pc to device, after ready, length 73, kind 1",
+      "input": {"op": "head", "from": "pc", "ready": true, "head": "4900000001"},
+      "expect": {"ok": true}
+    },
+    {
+      "name": "head: device to PC, after ready, length 89, kind 1",
+      "input": {"op": "head", "from": "device", "ready": true, "head": "5900000001"},
+      "expect": {"ok": true}
+    },
+    {
+      "name": "tamper: hello's nonce, set 1",
+      "input": {
+        "op": "tamper",
+        "L": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "np": "101112131415161718191a1b1c1d1e1f",
+        "nd": "a0a1a2a3a4a5a6a7a8a9aaabacadaeaf",
+        "part": "hello",
+        "at": 30,
+        "xor": 1
+      },
+      "expect": {"end": "proof"}
+    },
+    {
+      "name": "tamper: welcome's nonce, set 1",
+      "input": {
+        "op": "tamper",
+        "L": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "np": "101112131415161718191a1b1c1d1e1f",
+        "nd": "a0a1a2a3a4a5a6a7a8a9aaabacadaeaf",
+        "part": "welcome",
+        "at": 34,
+        "xor": 32
+      },
+      "expect": {"end": "proof"}
+    },
+    {
+      "name": "tamper: hello's nonce, set 2",
+      "input": {
+        "op": "tamper",
+        "L": "e0e7eef5fc030a11181f262d343b424950575e656c737a81888f969da4abb2b9",
+        "np": "3336393c3f4245484b4e5154575a5d60",
+        "nd": "80858a8f94999ea3a8adb2b7bcc1c6cb",
+        "part": "hello",
+        "at": 30,
+        "xor": 1
+      },
+      "expect": {"end": "proof"}
+    },
+    {
+      "name": "tamper: welcome's nonce, set 2",
+      "input": {
+        "op": "tamper",
+        "L": "e0e7eef5fc030a11181f262d343b424950575e656c737a81888f969da4abb2b9",
+        "np": "3336393c3f4245484b4e5154575a5d60",
+        "nd": "80858a8f94999ea3a8adb2b7bcc1c6cb",
+        "part": "welcome",
+        "at": 34,
+        "xor": 32
+      },
+      "expect": {"end": "proof"}
+    },
+    {
+      "name": "welcome: a good one",
+      "input": {"op": "welcome", "text": "{\"t\":\"welcome\",\"v\":1,\"nd\":\"oKGio6SlpqeoqaqrrK2urw\"}"},
+      "expect": {"ok": true, "nd": "a0a1a2a3a4a5a6a7a8a9aaabacadaeaf"}
+    },
+    {
+      "name": "welcome: v 2",
+      "input": {"op": "welcome", "text": "{\"t\":\"welcome\",\"v\":2,\"nd\":\"oKGio6SlpqeoqaqrrK2urw\"}"},
+      "expect": {"ok": false, "end": "v"}
+    },
+    {
+      "name": "welcome: no v",
+      "input": {"op": "welcome", "text": "{\"t\":\"welcome\",\"nd\":\"oKGio6SlpqeoqaqrrK2urw\"}"},
+      "expect": {"ok": false, "end": "v"}
+    },
+    {
+      "name": "welcome: a nonce of 15 bytes",
+      "input": {"op": "welcome", "text": "{\"t\":\"welcome\",\"v\":1,\"nd\":\"AAAAAAAAAAAAAAAAAAAA\"}"},
+      "expect": {"ok": false, "end": "nonce"}
+    },
+    {
+      "name": "welcome: a nonce of 17 bytes",
+      "input": {"op": "welcome", "text": "{\"t\":\"welcome\",\"v\":1,\"nd\":\"AAAAAAAAAAAAAAAAAAAAAAAA\"}"},
+      "expect": {"ok": false, "end": "nonce"}
+    },
+    {
+      "name": "welcome: a nonce of 16 bytes with padding",
+      "input": {"op": "welcome", "text": "{\"t\":\"welcome\",\"v\":1,\"nd\":\"AAAAAAAAAAAAAAAAAAAAAA==\"}"},
+      "expect": {"ok": false, "end": "nonce"}
+    },
+    {
+      "name": "welcome: a nonce with a character outside the alphabet",
+      "input": {"op": "welcome", "text": "{\"t\":\"welcome\",\"v\":1,\"nd\":\"AAAAAAAAAAAAAAAAAA+/AA\"}"},
+      "expect": {"ok": false, "end": "nonce"}
+    },
+    {
+      "name": "welcome: no nonce",
+      "input": {"op": "welcome", "text": "{\"t\":\"welcome\",\"v\":1}"},
+      "expect": {"ok": false, "end": "nonce"}
+    },
+    {
+      "name": "welcome: not JSON",
+      "input": {"op": "welcome", "text": "welcome"},
+      "expect": {"ok": false, "end": "json"}
+    },
+    {
+      "name": "welcome: a hello in its place",
+      "input": {"op": "welcome", "text": "{\"t\":\"hello\",\"v\":1,\"np\":\"oKGio6SlpqeoqaqrrK2urw\"}"},
+      "expect": {"ok": false, "end": "json"}
+    }
+  ]
+}

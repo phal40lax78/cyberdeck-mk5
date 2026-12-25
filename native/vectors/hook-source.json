@@ -1,0 +1,186 @@
+{
+  "about": "HAND-MADE, not generated: a deliberate difference from src/queue.ps1 Find-ChatqHookDenials. Rust runread::hook_denials also counts a user record whose permissionDecision.source is hook (a hook's JSON deny, whose result text is the bare reason) and reads the chat's own transcript; PowerShell keeps the 'PreToolUse:<tool> hook error' text only. Same input shape as run-outcome.json kind hook; read by tests/run_outcome_vectors.rs (hook_json_denials_are_read_by_their_source).",
+  "cases": [
+    {
+      "name": "hook source: a JSON deny in the chat's transcript",
+      "input": {
+        "kind": "hook",
+        "zone": "Korea Standard Time",
+        "utcOffsetMinutes": 540,
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "runAt": "2026-10-15T02:30:00.0000000Z",
+        "path": "chats/s1.jsonl",
+        "log": "logs/run1.jsonl",
+        "files": [
+          {
+            "rel": "chats/s1.jsonl",
+            "text": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_a\",\"content\":\"Blocked: whole-file Read\",\"is_error\":true}]},\"toolDenialKind\":\"permission-rule\",\"permissionDecision\":{\"decision\":\"reject\",\"source\":\"hook\",\"reasonType\":\"hook\",\"reasonCode\":\"hook:PreToolUse\"}}\n",
+            "at": "2026-10-15T02:50:00.0000000Z"
+          }
+        ],
+        "provider": "claude",
+        "stream": {
+          "lines": [
+            "{\"type\":\"system\",\"subtype\":\"init\",\"session_id\":\"s1\",\"model\":\"claude-fake-1\",\"permissionMode\":\"default\"}",
+            "{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":false,\"num_turns\":2,\"result\":\"All done.\",\"session_id\":\"s1\",\"permission_denials\":[{\"tool_name\":\"Bash\",\"tool_use_id\":\"toolu_a\",\"tool_input\":{\"command\":\"rm x\"}}],\"duration_ms\":1200,\"total_cost_usd\":0.0123}"
+          ]
+        },
+        "proc": {
+          "exitCode": 0,
+          "stderr": ""
+        },
+        "permit": null
+      },
+      "expect": {
+        "threw": false,
+        "result": [
+          "toolu_a"
+        ]
+      }
+    },
+    {
+      "name": "hook source: the same record from a permission rule",
+      "input": {
+        "kind": "hook",
+        "zone": "Korea Standard Time",
+        "utcOffsetMinutes": 540,
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "runAt": "2026-10-15T02:30:00.0000000Z",
+        "path": "chats/s1.jsonl",
+        "log": "logs/run1.jsonl",
+        "files": [
+          {
+            "rel": "chats/s1.jsonl",
+            "text": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_a\",\"content\":\"Blocked: whole-file Read\",\"is_error\":true}]},\"toolDenialKind\":\"permission-rule\",\"permissionDecision\":{\"decision\":\"reject\",\"source\":\"user\",\"reasonType\":\"user\",\"reasonCode\":\"hook:PreToolUse\"}}\n",
+            "at": "2026-10-15T02:50:00.0000000Z"
+          }
+        ],
+        "provider": "claude",
+        "stream": {
+          "lines": [
+            "{\"type\":\"system\",\"subtype\":\"init\",\"session_id\":\"s1\",\"model\":\"claude-fake-1\",\"permissionMode\":\"default\"}",
+            "{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":false,\"num_turns\":2,\"result\":\"All done.\",\"session_id\":\"s1\",\"permission_denials\":[{\"tool_name\":\"Bash\",\"tool_use_id\":\"toolu_a\",\"tool_input\":{\"command\":\"rm x\"}}],\"duration_ms\":1200,\"total_cost_usd\":0.0123}"
+          ]
+        },
+        "proc": {
+          "exitCode": 0,
+          "stderr": ""
+        },
+        "permit": null
+      },
+      "expect": {
+        "threw": false,
+        "result": []
+      }
+    },
+    {
+      "name": "hook source: a record with no decision",
+      "input": {
+        "kind": "hook",
+        "zone": "Korea Standard Time",
+        "utcOffsetMinutes": 540,
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "runAt": "2026-10-15T02:30:00.0000000Z",
+        "path": "chats/s1.jsonl",
+        "log": "logs/run1.jsonl",
+        "files": [
+          {
+            "rel": "chats/s1.jsonl",
+            "text": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_a\",\"content\":\"Blocked: whole-file Read\",\"is_error\":true}]},\"toolDenialKind\":\"permission-rule\"}\n",
+            "at": "2026-10-15T02:50:00.0000000Z"
+          }
+        ],
+        "provider": "claude",
+        "stream": {
+          "lines": [
+            "{\"type\":\"system\",\"subtype\":\"init\",\"session_id\":\"s1\",\"model\":\"claude-fake-1\",\"permissionMode\":\"default\"}",
+            "{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":false,\"num_turns\":2,\"result\":\"All done.\",\"session_id\":\"s1\",\"permission_denials\":[{\"tool_name\":\"Bash\",\"tool_use_id\":\"toolu_a\",\"tool_input\":{\"command\":\"rm x\"}}],\"duration_ms\":1200,\"total_cost_usd\":0.0123}"
+          ]
+        },
+        "proc": {
+          "exitCode": 0,
+          "stderr": ""
+        },
+        "permit": null
+      },
+      "expect": {
+        "threw": false,
+        "result": []
+      }
+    },
+    {
+      "name": "hook source: a JSON deny in a subagent file",
+      "input": {
+        "kind": "hook",
+        "zone": "Korea Standard Time",
+        "utcOffsetMinutes": 540,
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "runAt": "2026-10-15T02:30:00.0000000Z",
+        "path": "chats/s1.jsonl",
+        "log": "logs/run1.jsonl",
+        "files": [
+          {
+            "rel": "chats/s1/subagents/agent-a1.jsonl",
+            "text": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_a\",\"content\":\"Blocked: whole-file Read\",\"is_error\":true}]},\"toolDenialKind\":\"permission-rule\",\"permissionDecision\":{\"decision\":\"reject\",\"source\":\"hook\",\"reasonType\":\"hook\",\"reasonCode\":\"hook:PreToolUse\"}}\n",
+            "at": "2026-10-15T02:50:00.0000000Z"
+          }
+        ],
+        "provider": "claude",
+        "stream": {
+          "lines": [
+            "{\"type\":\"system\",\"subtype\":\"init\",\"session_id\":\"s1\",\"model\":\"claude-fake-1\",\"permissionMode\":\"default\"}",
+            "{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":false,\"num_turns\":2,\"result\":\"All done.\",\"session_id\":\"s1\",\"permission_denials\":[{\"tool_name\":\"Bash\",\"tool_use_id\":\"toolu_a\",\"tool_input\":{\"command\":\"rm x\"}}],\"duration_ms\":1200,\"total_cost_usd\":0.0123}"
+          ]
+        },
+        "proc": {
+          "exitCode": 0,
+          "stderr": ""
+        },
+        "permit": null
+      },
+      "expect": {
+        "threw": false,
+        "result": [
+          "toolu_a"
+        ]
+      }
+    },
+    {
+      "name": "hook source: a JSON deny in the run's log",
+      "input": {
+        "kind": "hook",
+        "zone": "Korea Standard Time",
+        "utcOffsetMinutes": 540,
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "runAt": "2026-10-15T02:30:00.0000000Z",
+        "path": "chats/s1.jsonl",
+        "log": "logs/run1.jsonl",
+        "files": [
+          {
+            "rel": "logs/run1.jsonl",
+            "text": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_a\",\"content\":\"Blocked: whole-file Read\",\"is_error\":true}]},\"toolDenialKind\":\"permission-rule\",\"permissionDecision\":{\"decision\":\"reject\",\"source\":\"hook\",\"reasonType\":\"hook\",\"reasonCode\":\"hook:PreToolUse\"}}\n",
+            "at": "2026-10-15T02:50:00.0000000Z"
+          }
+        ],
+        "provider": "claude",
+        "stream": {
+          "lines": [
+            "{\"type\":\"system\",\"subtype\":\"init\",\"session_id\":\"s1\",\"model\":\"claude-fake-1\",\"permissionMode\":\"default\"}",
+            "{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":false,\"num_turns\":2,\"result\":\"All done.\",\"session_id\":\"s1\",\"permission_denials\":[{\"tool_name\":\"Bash\",\"tool_use_id\":\"toolu_a\",\"tool_input\":{\"command\":\"rm x\"}}],\"duration_ms\":1200,\"total_cost_usd\":0.0123}"
+          ]
+        },
+        "proc": {
+          "exitCode": 0,
+          "stderr": ""
+        },
+        "permit": null
+      },
+      "expect": {
+        "threw": false,
+        "result": [
+          "toolu_a"
+        ]
+      }
+    }
+  ]
+}

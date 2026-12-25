@@ -1,0 +1,29 @@
+# cargo deny check (SPEC 3.4), run in native/ by the native-windows CI leg:
+# any advisory against any crate fails it (but one, below), and so does a crate under a
+# licence not listed here or from anywhere but crates.io.
+[graph]
+targets = ["x86_64-pc-windows-msvc", "aarch64-apple-darwin", "x86_64-apple-darwin"]
+
+[advisories]
+# the defaults: every advisory is an error, unmaintained ones included, but
+# the one named here. Deferred: DEFERRED.md "chrono, marked unmaintained"
+ignore = [{ id = "RUSTSEC-2026-0543", reason = "chrono is unmaintained, with no security hole known" }]
+
+[licenses]
+# Zlib is foldhash's, under hashbrown
+allow = ["MIT", "Apache-2.0", "BSD-3-Clause", "Unicode-3.0", "Zlib"]
+# chatq-core and chatqd themselves (publish = false) carry none
+private = { ignore = true }
+# Mozilla's root list as data, pulled in by ureq's native-tls feature and
+# never read: http.rs sets the platform roots (SChannel's own store). An
+# exception for this one crate, so no other crate gets the licence.
+exceptions = [{ crate = "webpki-root-certs", allow = ["CDLA-Permissive-2.0"] }]
+
+[bans]
+wildcards = "deny"
+# the workspace's own path dependencies
+allow-wildcard-paths = true
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"

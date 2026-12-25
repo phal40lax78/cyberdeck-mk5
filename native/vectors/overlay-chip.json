@@ -1,0 +1,3131 @@
+{
+  "about": "The chip's open as the Rust overlay runs it itself: Show-ChatFresh -Via chip (src/live-chats.ps1) over a chat's registry, transcript, jobs and run state - its exit code, the open or watch request it writes, the show (chip) line it logs and the folder it hands to code -n",
+  "cases": [
+    {
+      "name": "show a bad id",
+      "input": {
+        "kind": "show",
+        "sid": "not-a-sid",
+        "cwd": "{D}\\proj",
+        "make": true,
+        "title": "a chat",
+        "registry": [],
+        "parents": {},
+        "transcript": {
+          "file": "aaaaaaaa-0000-4000-8000-000000000001",
+          "text": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-10-15T01:00:00.000Z\",\"sessionId\":\"aaaaaaaa-0000-4000-8000-000000000001\"}\n",
+          "mtime": "2026-10-15T03:00:00.000Z"
+        },
+        "jobs": [],
+        "runState": null,
+        "exact": true,
+        "code": "ok"
+      },
+      "expect": {"exit": 50, "request": null, "log": [], "code": null}
+    },
+    {
+      "name": "show an id that is one hex digit short",
+      "input": {
+        "kind": "show",
+        "sid": "aaaaaaaa-0000-4000-8000-00000000001",
+        "cwd": "{D}\\proj",
+        "make": true,
+        "title": "a chat",
+        "registry": [],
+        "parents": {},
+        "transcript": {
+          "file": "aaaaaaaa-0000-4000-8000-000000000001",
+          "text": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-10-15T01:00:00.000Z\",\"sessionId\":\"aaaaaaaa-0000-4000-8000-000000000001\"}\n",
+          "mtime": "2026-10-15T03:00:00.000Z"
+        },
+        "jobs": [],
+        "runState": null,
+        "exact": true,
+        "code": "ok"
+      },
+      "expect": {"exit": 50, "request": null, "log": [], "code": null}
+    },
+    {
+      "name": "show a folder that is not there",
+      "input": {
+        "kind": "show",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "{D}\\nope",
+        "make": false,
+        "title": "a chat",
+        "registry": [],
+        "parents": {},
+        "transcript": {
+          "file": "aaaaaaaa-0000-4000-8000-000000000001",
+          "text": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-10-15T01:00:00.000Z\",\"sessionId\":\"aaaaaaaa-0000-4000-8000-000000000001\"}\n",
+          "mtime": "2026-10-15T03:00:00.000Z"
+        },
+        "jobs": [],
+        "runState": null,
+        "exact": true,
+        "code": "ok"
+      },
+      "expect": {"exit": 50, "request": null, "log": [], "code": null}
+    },
+    {
+      "name": "show no folder",
+      "input": {
+        "kind": "show",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "",
+        "make": false,
+        "title": "a chat",
+        "registry": [],
+        "parents": {},
+        "transcript": {
+          "file": "aaaaaaaa-0000-4000-8000-000000000001",
+          "text": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-10-15T01:00:00.000Z\",\"sessionId\":\"aaaaaaaa-0000-4000-8000-000000000001\"}\n",
+          "mtime": "2026-10-15T03:00:00.000Z"
+        },
+        "jobs": [],
+        "runState": null,
+        "exact": true,
+        "code": "ok"
+      },
+      "expect": {"exit": 50, "request": null, "log": [], "code": null}
+    },
+    {
+      "name": "show no transcript",
+      "input": {
+        "kind": "show",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "{D}\\proj",
+        "make": true,
+        "title": "a chat",
+        "registry": [],
+        "parents": {},
+        "transcript": null,
+        "jobs": [],
+        "runState": null,
+        "exact": true,
+        "code": "ok"
+      },
+      "expect": {
+        "exit": 30,
+        "request": null,
+        "log": ["show (chip) aaaaaaaa: kept, busy unjudged, hosts none -> missing"],
+        "code": null
+      }
+    },
+    {
+      "name": "show no transcript, a window holding it",
+      "input": {
+        "kind": "show",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "{D}\\proj",
+        "make": true,
+        "title": "a chat",
+        "registry": [
+          {
+            "pid": 4000001,
+            "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          }
+        ],
+        "parents": {"4000001": {"pid": 4000101, "name": "Code", "start": null}},
+        "transcript": null,
+        "jobs": [],
+        "runState": null,
+        "exact": true,
+        "code": "ok"
+      },
+      "expect": {
+        "exit": 30,
+        "request": null,
+        "log": ["show (chip) aaaaaaaa: kept, busy unjudged, hosts none -> missing"],
+        "code": null
+      }
+    },
+    {
+      "name": "show no live entry",
+      "input": {
+        "kind": "show",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "{D}\\proj",
+        "make": true,
+        "title": "a chat",
+        "registry": [],
+        "parents": {},
+        "transcript": {
+          "file": "aaaaaaaa-0000-4000-8000-000000000001",
+          "text": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-10-15T01:00:00.000Z\",\"sessionId\":\"aaaaaaaa-0000-4000-8000-000000000001\"}\n",
+          "mtime": "2026-10-15T03:00:00.000Z"
+        },
+        "jobs": [],
+        "runState": null,
+        "exact": true,
+        "code": "ok"
+      },
+      "expect": {
+        "exit": 0,
+        "request": {
+          "id": "<id>",
+          "kind": "open",
+          "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+          "cwd": "<D>/proj",
+          "title": "a chat",
+          "home": "<D>/home",
+          "busy": null,
+          "oldProcess": "none",
+          "hostPids": [],
+          "file": "<D>/home/projects/p/aaaaaaaa-0000-4000-8000-000000000001.jsonl",
+          "at": "<at>",
+          "<order>": [
+            "id",
+            "kind",
+            "sessionId",
+            "cwd",
+            "title",
+            "home",
+            "busy",
+            "oldProcess",
+            "hostPids",
+            "file",
+            "at"
+          ]
+        },
+        "log": ["show (chip) aaaaaaaa: none, busy unjudged, hosts none -> ok"],
+        "code": "<D>/proj"
+      }
+    },
+    {
+      "name": "show an entry of another chat",
+      "input": {
+        "kind": "show",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "{D}\\proj",
+        "make": true,
+        "title": "a chat",
+        "registry": [
+          {
+            "pid": 4000005,
+            "sid": "bbbbbbbb-0000-4000-8000-000000000002",
+            "status": "busy",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          }
+        ],
+        "parents": {},
+        "transcript": {
+          "file": "aaaaaaaa-0000-4000-8000-000000000001",
+          "text": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-10-15T01:00:00.000Z\",\"sessionId\":\"aaaaaaaa-0000-4000-8000-000000000001\"}\n",
+          "mtime": "2026-10-15T03:00:00.000Z"
+        },
+        "jobs": [],
+        "runState": null,
+        "exact": true,
+        "code": "ok"
+      },
+      "expect": {
+        "exit": 0,
+        "request": {
+          "id": "<id>",
+          "kind": "open",
+          "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+          "cwd": "<D>/proj",
+          "title": "a chat",
+          "home": "<D>/home",
+          "busy": null,
+          "oldProcess": "none",
+          "hostPids": [],
+          "file": "<D>/home/projects/p/aaaaaaaa-0000-4000-8000-000000000001.jsonl",
+          "at": "<at>",
+          "<order>": [
+            "id",
+            "kind",
+            "sessionId",
+            "cwd",
+            "title",
+            "home",
+            "busy",
+            "oldProcess",
+            "hostPids",
+            "file",
+            "at"
+          ]
+        },
+        "log": ["show (chip) aaaaaaaa: none, busy unjudged, hosts none -> ok"],
+        "code": "<D>/proj"
+      }
+    },
+    {
+      "name": "show idle in a window, exact",
+      "input": {
+        "kind": "show",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "{D}\\proj",
+        "make": true,
+        "title": "a chat",
+        "registry": [
+          {
+            "pid": 4000001,
+            "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          }
+        ],
+        "parents": {"4000001": {"pid": 4000101, "name": "Code", "start": null}},
+        "transcript": {
+          "file": "aaaaaaaa-0000-4000-8000-000000000001",
+          "text": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-10-15T01:00:00.000Z\",\"sessionId\":\"aaaaaaaa-0000-4000-8000-000000000001\"}\n",
+          "mtime": "2026-10-15T03:00:00.000Z"
+        },
+        "jobs": [],
+        "runState": null,
+        "exact": true,
+        "code": "ok"
+      },
+      "expect": {
+        "exit": 0,
+        "request": {
+          "id": "<id>",
+          "kind": "open",
+          "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+          "cwd": "<D>/proj",
+          "title": "a chat",
+          "home": "<D>/home",
+          "busy": null,
+          "oldProcess": "live",
+          "hostPids": [4000101],
+          "file": "<D>/home/projects/p/aaaaaaaa-0000-4000-8000-000000000001.jsonl",
+          "at": "<at>",
+          "<order>": [
+            "id",
+            "kind",
+            "sessionId",
+            "cwd",
+            "title",
+            "home",
+            "busy",
+            "oldProcess",
+            "hostPids",
+            "file",
+            "at"
+          ]
+        },
+        "log": ["show (chip) aaaaaaaa: live, busy unjudged, hosts 4000101 -> ok"],
+        "code": "<D>/proj"
+      }
+    },
+    {
+      "name": "show idle in a window, not exact",
+      "input": {
+        "kind": "show",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "{D}\\proj",
+        "make": true,
+        "title": "a chat",
+        "registry": [
+          {
+            "pid": 4000001,
+            "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          }
+        ],
+        "parents": {"4000001": {"pid": 4000101, "name": "Code", "start": null}},
+        "transcript": {
+          "file": "aaaaaaaa-0000-4000-8000-000000000001",
+          "text": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-10-15T01:00:00.000Z\",\"sessionId\":\"aaaaaaaa-0000-4000-8000-000000000001\"}\n",
+          "mtime": "2026-10-15T03:00:00.000Z"
+        },
+        "jobs": [],
+        "runState": null,
+        "exact": false,
+        "code": "ok"
+      },
+      "expect": {
+        "exit": 25,
+        "request": {
+          "id": "<id>",
+          "kind": "open",
+          "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+          "cwd": "<D>/proj",
+          "title": "a chat",
+          "home": "<D>/home",
+          "busy": null,
+          "oldProcess": "live",
+          "hostPids": [4000101],
+          "file": "<D>/home/projects/p/aaaaaaaa-0000-4000-8000-000000000001.jsonl",
+          "at": "<at>",
+          "<order>": [
+            "id",
+            "kind",
+            "sessionId",
+            "cwd",
+            "title",
+            "home",
+            "busy",
+            "oldProcess",
+            "hostPids",
+            "file",
+            "at"
+          ]
+        },
+        "log": ["show (chip) aaaaaaaa: live, busy unjudged, hosts 4000101 -> not-raised"],
+        "code": null
+      }
+    },
+    {
+      "name": "show idle in two windows, exact",
+      "input": {
+        "kind": "show",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "{D}\\proj",
+        "make": true,
+        "title": "a chat",
+        "registry": [
+          {
+            "pid": 4000001,
+            "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          },
+          {
+            "pid": 4000003,
+            "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          }
+        ],
+        "parents": {
+          "4000001": {"pid": 4000101, "name": "Code", "start": null},
+          "4000003": {"pid": 4000103, "name": "Code - Insiders", "start": null}
+        },
+        "transcript": {
+          "file": "aaaaaaaa-0000-4000-8000-000000000001",
+          "text": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-10-15T01:00:00.000Z\",\"sessionId\":\"aaaaaaaa-0000-4000-8000-000000000001\"}\n",
+          "mtime": "2026-10-15T03:00:00.000Z"
+        },
+        "jobs": [],
+        "runState": null,
+        "exact": true,
+        "code": "ok"
+      },
+      "expect": {
+        "exit": 0,
+        "request": {
+          "id": "<id>",
+          "kind": "open",
+          "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+          "cwd": "<D>/proj",
+          "title": "a chat",
+          "home": "<D>/home",
+          "busy": null,
+          "oldProcess": "live",
+          "hostPids": [4000101, 4000103],
+          "file": "<D>/home/projects/p/aaaaaaaa-0000-4000-8000-000000000001.jsonl",
+          "at": "<at>",
+          "<order>": [
+            "id",
+            "kind",
+            "sessionId",
+            "cwd",
+            "title",
+            "home",
+            "busy",
+            "oldProcess",
+            "hostPids",
+            "file",
+            "at"
+          ]
+        },
+        "log": ["show (chip) aaaaaaaa: live, busy unjudged, hosts 4000101,4000103 -> ok"],
+        "code": "<D>/proj"
+      }
+    },
+    {
+      "name": "show idle in a window, the id in capitals",
+      "input": {
+        "kind": "show",
+        "sid": "AAAAAAAA-0000-4000-8000-000000000001",
+        "cwd": "{D}\\proj",
+        "make": true,
+        "title": "a chat",
+        "registry": [
+          {
+            "pid": 4000001,
+            "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          }
+        ],
+        "parents": {"4000001": {"pid": 4000101, "name": "Code", "start": null}},
+        "transcript": {
+          "file": "aaaaaaaa-0000-4000-8000-000000000001",
+          "text": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-10-15T01:00:00.000Z\",\"sessionId\":\"aaaaaaaa-0000-4000-8000-000000000001\"}\n",
+          "mtime": "2026-10-15T03:00:00.000Z"
+        },
+        "jobs": [],
+        "runState": null,
+        "exact": true,
+        "code": "ok"
+      },
+      "expect": {
+        "exit": 0,
+        "request": {
+          "id": "<id>",
+          "kind": "open",
+          "sessionId": "AAAAAAAA-0000-4000-8000-000000000001",
+          "cwd": "<D>/proj",
+          "title": "a chat",
+          "home": "<D>/home",
+          "busy": null,
+          "oldProcess": "live",
+          "hostPids": [4000101],
+          "file": "<D>/home/projects/p/AAAAAAAA-0000-4000-8000-000000000001.jsonl",
+          "at": "<at>",
+          "<order>": [
+            "id",
+            "kind",
+            "sessionId",
+            "cwd",
+            "title",
+            "home",
+            "busy",
+            "oldProcess",
+            "hostPids",
+            "file",
+            "at"
+          ]
+        },
+        "log": ["show (chip) AAAAAAAA: live, busy unjudged, hosts 4000101 -> ok"],
+        "code": "<D>/proj"
+      }
+    },
+    {
+      "name": "show idle in a window, a title in Korean with quotes",
+      "input": {
+        "kind": "show",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "{D}\\proj",
+        "make": true,
+        "title": "it's \ud55c\uae00 \"q\" \\",
+        "registry": [
+          {
+            "pid": 4000001,
+            "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          }
+        ],
+        "parents": {"4000001": {"pid": 4000101, "name": "Code", "start": null}},
+        "transcript": {
+          "file": "aaaaaaaa-0000-4000-8000-000000000001",
+          "text": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-10-15T01:00:00.000Z\",\"sessionId\":\"aaaaaaaa-0000-4000-8000-000000000001\"}\n",
+          "mtime": "2026-10-15T03:00:00.000Z"
+        },
+        "jobs": [],
+        "runState": null,
+        "exact": true,
+        "code": "ok"
+      },
+      "expect": {
+        "exit": 0,
+        "request": {
+          "id": "<id>",
+          "kind": "open",
+          "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+          "cwd": "<D>/proj",
+          "title": "it's \ud55c\uae00 \"q\" /",
+          "home": "<D>/home",
+          "busy": null,
+          "oldProcess": "live",
+          "hostPids": [4000101],
+          "file": "<D>/home/projects/p/aaaaaaaa-0000-4000-8000-000000000001.jsonl",
+          "at": "<at>",
+          "<order>": [
+            "id",
+            "kind",
+            "sessionId",
+            "cwd",
+            "title",
+            "home",
+            "busy",
+            "oldProcess",
+            "hostPids",
+            "file",
+            "at"
+          ]
+        },
+        "log": ["show (chip) aaaaaaaa: live, busy unjudged, hosts 4000101 -> ok"],
+        "code": "<D>/proj"
+      }
+    },
+    {
+      "name": "show idle in a window, no title",
+      "input": {
+        "kind": "show",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "{D}\\proj",
+        "make": true,
+        "title": "",
+        "registry": [
+          {
+            "pid": 4000001,
+            "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          }
+        ],
+        "parents": {"4000001": {"pid": 4000101, "name": "Code", "start": null}},
+        "transcript": {
+          "file": "aaaaaaaa-0000-4000-8000-000000000001",
+          "text": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-10-15T01:00:00.000Z\",\"sessionId\":\"aaaaaaaa-0000-4000-8000-000000000001\"}\n",
+          "mtime": "2026-10-15T03:00:00.000Z"
+        },
+        "jobs": [],
+        "runState": null,
+        "exact": true,
+        "code": "ok"
+      },
+      "expect": {
+        "exit": 0,
+        "request": {
+          "id": "<id>",
+          "kind": "open",
+          "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+          "cwd": "<D>/proj",
+          "title": "",
+          "home": "<D>/home",
+          "busy": null,
+          "oldProcess": "live",
+          "hostPids": [4000101],
+          "file": "<D>/home/projects/p/aaaaaaaa-0000-4000-8000-000000000001.jsonl",
+          "at": "<at>",
+          "<order>": [
+            "id",
+            "kind",
+            "sessionId",
+            "cwd",
+            "title",
+            "home",
+            "busy",
+            "oldProcess",
+            "hostPids",
+            "file",
+            "at"
+          ]
+        },
+        "log": ["show (chip) aaaaaaaa: live, busy unjudged, hosts 4000101 -> ok"],
+        "code": "<D>/proj"
+      }
+    },
+    {
+      "name": "show a folder with spaces",
+      "input": {
+        "kind": "show",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "{D}\\my proj",
+        "make": true,
+        "title": "a chat",
+        "registry": [
+          {
+            "pid": 4000001,
+            "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          }
+        ],
+        "parents": {"4000001": {"pid": 4000101, "name": "Code", "start": null}},
+        "transcript": {
+          "file": "aaaaaaaa-0000-4000-8000-000000000001",
+          "text": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-10-15T01:00:00.000Z\",\"sessionId\":\"aaaaaaaa-0000-4000-8000-000000000001\"}\n",
+          "mtime": "2026-10-15T03:00:00.000Z"
+        },
+        "jobs": [],
+        "runState": null,
+        "exact": true,
+        "code": "ok"
+      },
+      "expect": {
+        "exit": 0,
+        "request": {
+          "id": "<id>",
+          "kind": "open",
+          "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+          "cwd": "<D>/my proj",
+          "title": "a chat",
+          "home": "<D>/home",
+          "busy": null,
+          "oldProcess": "live",
+          "hostPids": [4000101],
+          "file": "<D>/home/projects/p/aaaaaaaa-0000-4000-8000-000000000001.jsonl",
+          "at": "<at>",
+          "<order>": [
+            "id",
+            "kind",
+            "sessionId",
+            "cwd",
+            "title",
+            "home",
+            "busy",
+            "oldProcess",
+            "hostPids",
+            "file",
+            "at"
+          ]
+        },
+        "log": ["show (chip) aaaaaaaa: live, busy unjudged, hosts 4000101 -> ok"],
+        "code": "<D>/my proj"
+      }
+    },
+    {
+      "name": "show a folder with a slash at its end",
+      "input": {
+        "kind": "show",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "{D}\\proj\\",
+        "make": true,
+        "title": "a chat",
+        "registry": [
+          {
+            "pid": 4000001,
+            "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          }
+        ],
+        "parents": {"4000001": {"pid": 4000101, "name": "Code", "start": null}},
+        "transcript": {
+          "file": "aaaaaaaa-0000-4000-8000-000000000001",
+          "text": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-10-15T01:00:00.000Z\",\"sessionId\":\"aaaaaaaa-0000-4000-8000-000000000001\"}\n",
+          "mtime": "2026-10-15T03:00:00.000Z"
+        },
+        "jobs": [],
+        "runState": null,
+        "exact": true,
+        "code": "ok"
+      },
+      "expect": {
+        "exit": 0,
+        "request": {
+          "id": "<id>",
+          "kind": "open",
+          "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+          "cwd": "<D>/proj/",
+          "title": "a chat",
+          "home": "<D>/home",
+          "busy": null,
+          "oldProcess": "live",
+          "hostPids": [4000101],
+          "file": "<D>/home/projects/p/aaaaaaaa-0000-4000-8000-000000000001.jsonl",
+          "at": "<at>",
+          "<order>": [
+            "id",
+            "kind",
+            "sessionId",
+            "cwd",
+            "title",
+            "home",
+            "busy",
+            "oldProcess",
+            "hostPids",
+            "file",
+            "at"
+          ]
+        },
+        "log": ["show (chip) aaaaaaaa: live, busy unjudged, hosts 4000101 -> ok"],
+        "code": "<D>/proj/"
+      }
+    },
+    {
+      "name": "show a window whose parent is no one's",
+      "input": {
+        "kind": "show",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "{D}\\proj",
+        "make": true,
+        "title": "a chat",
+        "registry": [
+          {
+            "pid": 4000001,
+            "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          }
+        ],
+        "parents": {"4000001": null},
+        "transcript": {
+          "file": "aaaaaaaa-0000-4000-8000-000000000001",
+          "text": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-10-15T01:00:00.000Z\",\"sessionId\":\"aaaaaaaa-0000-4000-8000-000000000001\"}\n",
+          "mtime": "2026-10-15T03:00:00.000Z"
+        },
+        "jobs": [],
+        "runState": null,
+        "exact": true,
+        "code": "ok"
+      },
+      "expect": {
+        "exit": 20,
+        "request": null,
+        "log": ["show (chip) aaaaaaaa: other, busy unjudged, hosts none -> other"],
+        "code": null
+      }
+    },
+    {
+      "name": "show held busy",
+      "input": {
+        "kind": "show",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "{D}\\proj",
+        "make": true,
+        "title": "a chat",
+        "registry": [
+          {
+            "pid": 4000001,
+            "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+            "status": "busy",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          }
+        ],
+        "parents": {"4000001": {"pid": 4000101, "name": "Code", "start": null}},
+        "transcript": {
+          "file": "aaaaaaaa-0000-4000-8000-000000000001",
+          "text": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-10-15T01:00:00.000Z\",\"sessionId\":\"aaaaaaaa-0000-4000-8000-000000000001\"}\n",
+          "mtime": "2026-10-15T03:00:00.000Z"
+        },
+        "jobs": [],
+        "runState": null,
+        "exact": true,
+        "code": "ok"
+      },
+      "expect": {
+        "exit": 10,
+        "request": {
+          "id": "<id>",
+          "kind": "open",
+          "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+          "cwd": "<D>/proj",
+          "title": "a chat",
+          "home": "<D>/home",
+          "busy": null,
+          "oldProcess": "held",
+          "hostPids": [4000101],
+          "file": "<D>/home/projects/p/aaaaaaaa-0000-4000-8000-000000000001.jsonl",
+          "at": "<at>",
+          "<order>": [
+            "id",
+            "kind",
+            "sessionId",
+            "cwd",
+            "title",
+            "home",
+            "busy",
+            "oldProcess",
+            "hostPids",
+            "file",
+            "at"
+          ]
+        },
+        "log": ["show (chip) aaaaaaaa: held, busy unjudged, hosts 4000101 -> held"],
+        "code": "<D>/proj"
+      }
+    },
+    {
+      "name": "show held waiting, in capitals",
+      "input": {
+        "kind": "show",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "{D}\\proj",
+        "make": true,
+        "title": "a chat",
+        "registry": [
+          {
+            "pid": 4000001,
+            "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+            "status": "Waiting",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          }
+        ],
+        "parents": {"4000001": {"pid": 4000101, "name": "Code", "start": null}},
+        "transcript": {
+          "file": "aaaaaaaa-0000-4000-8000-000000000001",
+          "text": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-10-15T01:00:00.000Z\",\"sessionId\":\"aaaaaaaa-0000-4000-8000-000000000001\"}\n",
+          "mtime": "2026-10-15T03:00:00.000Z"
+        },
+        "jobs": [],
+        "runState": null,
+        "exact": true,
+        "code": "ok"
+      },
+      "expect": {
+        "exit": 10,
+        "request": {
+          "id": "<id>",
+          "kind": "open",
+          "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+          "cwd": "<D>/proj",
+          "title": "a chat",
+          "home": "<D>/home",
+          "busy": null,
+          "oldProcess": "held",
+          "hostPids": [4000101],
+          "file": "<D>/home/projects/p/aaaaaaaa-0000-4000-8000-000000000001.jsonl",
+          "at": "<at>",
+          "<order>": [
+            "id",
+            "kind",
+            "sessionId",
+            "cwd",
+            "title",
+            "home",
+            "busy",
+            "oldProcess",
+            "hostPids",
+            "file",
+            "at"
+          ]
+        },
+        "log": ["show (chip) aaaaaaaa: held, busy unjudged, hosts 4000101 -> held"],
+        "code": "<D>/proj"
+      }
+    },
+    {
+      "name": "show held busy, not exact",
+      "input": {
+        "kind": "show",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "{D}\\proj",
+        "make": true,
+        "title": "a chat",
+        "registry": [
+          {
+            "pid": 4000001,
+            "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+            "status": "busy",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          }
+        ],
+        "parents": {"4000001": {"pid": 4000101, "name": "Code", "start": null}},
+        "transcript": {
+          "file": "aaaaaaaa-0000-4000-8000-000000000001",
+          "text": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-10-15T01:00:00.000Z\",\"sessionId\":\"aaaaaaaa-0000-4000-8000-000000000001\"}\n",
+          "mtime": "2026-10-15T03:00:00.000Z"
+        },
+        "jobs": [],
+        "runState": null,
+        "exact": false,
+        "code": "ok"
+      },
+      "expect": {
+        "exit": 25,
+        "request": {
+          "id": "<id>",
+          "kind": "open",
+          "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+          "cwd": "<D>/proj",
+          "title": "a chat",
+          "home": "<D>/home",
+          "busy": null,
+          "oldProcess": "held",
+          "hostPids": [4000101],
+          "file": "<D>/home/projects/p/aaaaaaaa-0000-4000-8000-000000000001.jsonl",
+          "at": "<at>",
+          "<order>": [
+            "id",
+            "kind",
+            "sessionId",
+            "cwd",
+            "title",
+            "home",
+            "busy",
+            "oldProcess",
+            "hostPids",
+            "file",
+            "at"
+          ]
+        },
+        "log": ["show (chip) aaaaaaaa: held, busy unjudged, hosts 4000101 -> not-raised"],
+        "code": null
+      }
+    },
+    {
+      "name": "show held busy, no code",
+      "input": {
+        "kind": "show",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "{D}\\proj",
+        "make": true,
+        "title": "a chat",
+        "registry": [
+          {
+            "pid": 4000001,
+            "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+            "status": "busy",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          }
+        ],
+        "parents": {"4000001": {"pid": 4000101, "name": "Code", "start": null}},
+        "transcript": {
+          "file": "aaaaaaaa-0000-4000-8000-000000000001",
+          "text": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-10-15T01:00:00.000Z\",\"sessionId\":\"aaaaaaaa-0000-4000-8000-000000000001\"}\n",
+          "mtime": "2026-10-15T03:00:00.000Z"
+        },
+        "jobs": [],
+        "runState": null,
+        "exact": true,
+        "code": "no-code"
+      },
+      "expect": {
+        "exit": 40,
+        "request": {
+          "id": "<id>",
+          "kind": "open",
+          "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+          "cwd": "<D>/proj",
+          "title": "a chat",
+          "home": "<D>/home",
+          "busy": null,
+          "oldProcess": "held",
+          "hostPids": [4000101],
+          "file": "<D>/home/projects/p/aaaaaaaa-0000-4000-8000-000000000001.jsonl",
+          "at": "<at>",
+          "<order>": [
+            "id",
+            "kind",
+            "sessionId",
+            "cwd",
+            "title",
+            "home",
+            "busy",
+            "oldProcess",
+            "hostPids",
+            "file",
+            "at"
+          ]
+        },
+        "log": ["show (chip) aaaaaaaa: held, busy unjudged, hosts 4000101 -> no-code"],
+        "code": "<D>/proj"
+      }
+    },
+    {
+      "name": "show held busy, code failed",
+      "input": {
+        "kind": "show",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "{D}\\proj",
+        "make": true,
+        "title": "a chat",
+        "registry": [
+          {
+            "pid": 4000001,
+            "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+            "status": "busy",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          }
+        ],
+        "parents": {"4000001": {"pid": 4000101, "name": "Code", "start": null}},
+        "transcript": {
+          "file": "aaaaaaaa-0000-4000-8000-000000000001",
+          "text": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-10-15T01:00:00.000Z\",\"sessionId\":\"aaaaaaaa-0000-4000-8000-000000000001\"}\n",
+          "mtime": "2026-10-15T03:00:00.000Z"
+        },
+        "jobs": [],
+        "runState": null,
+        "exact": true,
+        "code": "code-failed"
+      },
+      "expect": {
+        "exit": 41,
+        "request": {
+          "id": "<id>",
+          "kind": "open",
+          "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+          "cwd": "<D>/proj",
+          "title": "a chat",
+          "home": "<D>/home",
+          "busy": null,
+          "oldProcess": "held",
+          "hostPids": [4000101],
+          "file": "<D>/home/projects/p/aaaaaaaa-0000-4000-8000-000000000001.jsonl",
+          "at": "<at>",
+          "<order>": [
+            "id",
+            "kind",
+            "sessionId",
+            "cwd",
+            "title",
+            "home",
+            "busy",
+            "oldProcess",
+            "hostPids",
+            "file",
+            "at"
+          ]
+        },
+        "log": ["show (chip) aaaaaaaa: held, busy unjudged, hosts 4000101 -> code-failed"],
+        "code": "<D>/proj"
+      }
+    },
+    {
+      "name": "show held by a background workflow",
+      "input": {
+        "kind": "show",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "{D}\\proj",
+        "make": true,
+        "title": "a chat",
+        "registry": [
+          {
+            "pid": 4000001,
+            "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          }
+        ],
+        "parents": {"4000001": {"pid": 4000101, "name": "Code", "start": null}},
+        "transcript": {
+          "file": "aaaaaaaa-0000-4000-8000-000000000001",
+          "text": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-10-15T01:00:00.000Z\",\"sessionId\":\"aaaaaaaa-0000-4000-8000-000000000001\"}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-10-15T02:30:00.000Z\",\"sessionId\":\"aaaaaaaa-0000-4000-8000-000000000001\",\"entrypoint\":\"claude-vscode\"}\n",
+          "mtime": "2026-10-15T03:00:00.000Z"
+        },
+        "jobs": [],
+        "runState": null,
+        "exact": true,
+        "code": "ok"
+      },
+      "expect": {
+        "exit": 10,
+        "request": {
+          "id": "<id>",
+          "kind": "open",
+          "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+          "cwd": "<D>/proj",
+          "title": "a chat",
+          "home": "<D>/home",
+          "busy": null,
+          "oldProcess": "held",
+          "hostPids": [4000101],
+          "file": "<D>/home/projects/p/aaaaaaaa-0000-4000-8000-000000000001.jsonl",
+          "at": "<at>",
+          "<order>": [
+            "id",
+            "kind",
+            "sessionId",
+            "cwd",
+            "title",
+            "home",
+            "busy",
+            "oldProcess",
+            "hostPids",
+            "file",
+            "at"
+          ]
+        },
+        "log": ["show (chip) aaaaaaaa: held, busy unjudged, hosts 4000101 -> held"],
+        "code": "<D>/proj"
+      }
+    },
+    {
+      "name": "show a background workflow that ended",
+      "input": {
+        "kind": "show",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "{D}\\proj",
+        "make": true,
+        "title": "a chat",
+        "registry": [
+          {
+            "pid": 4000001,
+            "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          }
+        ],
+        "parents": {"4000001": {"pid": 4000101, "name": "Code", "start": null}},
+        "transcript": {
+          "file": "aaaaaaaa-0000-4000-8000-000000000001",
+          "text": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-10-15T01:00:00.000Z\",\"sessionId\":\"aaaaaaaa-0000-4000-8000-000000000001\"}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"tool_use_id\":\"toolu_bg\",\"type\":\"tool_result\",\"content\":\"launched\"}]},\"toolUseResult\":{\"status\":\"async_launched\",\"taskId\":\"w1\",\"taskType\":\"local_workflow\",\"workflowName\":\"review\",\"runId\":\"wf_run-1\"},\"timestamp\":\"2026-10-15T02:30:00.000Z\",\"sessionId\":\"aaaaaaaa-0000-4000-8000-000000000001\",\"entrypoint\":\"claude-vscode\"}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"<task-notification>\\n<task-id>w1</task-id>\\n<status>completed</status>\\n</task-notification>\"},\"timestamp\":\"2026-10-15T02:55:00.000Z\"}\n",
+          "mtime": "2026-10-15T03:00:00.000Z"
+        },
+        "jobs": [],
+        "runState": null,
+        "exact": true,
+        "code": "ok"
+      },
+      "expect": {
+        "exit": 0,
+        "request": {
+          "id": "<id>",
+          "kind": "open",
+          "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+          "cwd": "<D>/proj",
+          "title": "a chat",
+          "home": "<D>/home",
+          "busy": null,
+          "oldProcess": "live",
+          "hostPids": [4000101],
+          "file": "<D>/home/projects/p/aaaaaaaa-0000-4000-8000-000000000001.jsonl",
+          "at": "<at>",
+          "<order>": [
+            "id",
+            "kind",
+            "sessionId",
+            "cwd",
+            "title",
+            "home",
+            "busy",
+            "oldProcess",
+            "hostPids",
+            "file",
+            "at"
+          ]
+        },
+        "log": ["show (chip) aaaaaaaa: live, busy unjudged, hosts 4000101 -> ok"],
+        "code": "<D>/proj"
+      }
+    },
+    {
+      "name": "show a terminal",
+      "input": {
+        "kind": "show",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "{D}\\proj",
+        "make": true,
+        "title": "a chat",
+        "registry": [
+          {
+            "pid": 4000001,
+            "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "cli",
+            "startedAt": 1792029600000
+          }
+        ],
+        "parents": {"4000001": {"pid": 4000101, "name": "Code", "start": null}},
+        "transcript": {
+          "file": "aaaaaaaa-0000-4000-8000-000000000001",
+          "text": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-10-15T01:00:00.000Z\",\"sessionId\":\"aaaaaaaa-0000-4000-8000-000000000001\"}\n",
+          "mtime": "2026-10-15T03:00:00.000Z"
+        },
+        "jobs": [],
+        "runState": null,
+        "exact": true,
+        "code": "ok"
+      },
+      "expect": {
+        "exit": 20,
+        "request": null,
+        "log": ["show (chip) aaaaaaaa: other, busy unjudged, hosts none -> other"],
+        "code": null
+      }
+    },
+    {
+      "name": "show a terminal under a shell",
+      "input": {
+        "kind": "show",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "{D}\\proj",
+        "make": true,
+        "title": "a chat",
+        "registry": [
+          {
+            "pid": 4000001,
+            "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          }
+        ],
+        "parents": {"4000001": {"pid": 4000101, "name": "pwsh", "start": null}},
+        "transcript": {
+          "file": "aaaaaaaa-0000-4000-8000-000000000001",
+          "text": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-10-15T01:00:00.000Z\",\"sessionId\":\"aaaaaaaa-0000-4000-8000-000000000001\"}\n",
+          "mtime": "2026-10-15T03:00:00.000Z"
+        },
+        "jobs": [],
+        "runState": null,
+        "exact": true,
+        "code": "ok"
+      },
+      "expect": {
+        "exit": 20,
+        "request": null,
+        "log": ["show (chip) aaaaaaaa: other, busy unjudged, hosts none -> other"],
+        "code": null
+      }
+    },
+    {
+      "name": "show a terminal and a window",
+      "input": {
+        "kind": "show",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "{D}\\proj",
+        "make": true,
+        "title": "a chat",
+        "registry": [
+          {
+            "pid": 4000001,
+            "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          },
+          {
+            "pid": 4000003,
+            "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          }
+        ],
+        "parents": {
+          "4000001": {"pid": 4000101, "name": "Code", "start": null},
+          "4000003": {"pid": 4000103, "name": "bash", "start": null}
+        },
+        "transcript": {
+          "file": "aaaaaaaa-0000-4000-8000-000000000001",
+          "text": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-10-15T01:00:00.000Z\",\"sessionId\":\"aaaaaaaa-0000-4000-8000-000000000001\"}\n",
+          "mtime": "2026-10-15T03:00:00.000Z"
+        },
+        "jobs": [],
+        "runState": null,
+        "exact": true,
+        "code": "ok"
+      },
+      "expect": {
+        "exit": 20,
+        "request": null,
+        "log": ["show (chip) aaaaaaaa: other, busy unjudged, hosts 4000101 -> other"],
+        "code": null
+      }
+    },
+    {
+      "name": "show print mode by its entrypoint",
+      "input": {
+        "kind": "show",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "{D}\\proj",
+        "make": true,
+        "title": "a chat",
+        "registry": [
+          {
+            "pid": 4000001,
+            "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "sdk-cli",
+            "startedAt": 1792029600000
+          }
+        ],
+        "parents": {"4000001": {"pid": 4000101, "name": "Code", "start": null}},
+        "transcript": {
+          "file": "aaaaaaaa-0000-4000-8000-000000000001",
+          "text": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-10-15T01:00:00.000Z\",\"sessionId\":\"aaaaaaaa-0000-4000-8000-000000000001\"}\n",
+          "mtime": "2026-10-15T03:00:00.000Z"
+        },
+        "jobs": [],
+        "runState": null,
+        "exact": true,
+        "code": "ok"
+      },
+      "expect": {
+        "exit": 15,
+        "request": null,
+        "log": ["show (chip) aaaaaaaa: held, busy true, hosts none -> running"],
+        "code": null
+      }
+    },
+    {
+      "name": "show print mode by its kind",
+      "input": {
+        "kind": "show",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "{D}\\proj",
+        "make": true,
+        "title": "a chat",
+        "registry": [
+          {
+            "pid": 4000001,
+            "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+            "status": "idle",
+            "kind": "print",
+            "entrypoint": "sdk-cli",
+            "startedAt": 1792029600000
+          }
+        ],
+        "parents": {"4000001": {"pid": 4000101, "name": "Code", "start": null}},
+        "transcript": {
+          "file": "aaaaaaaa-0000-4000-8000-000000000001",
+          "text": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-10-15T01:00:00.000Z\",\"sessionId\":\"aaaaaaaa-0000-4000-8000-000000000001\"}\n",
+          "mtime": "2026-10-15T03:00:00.000Z"
+        },
+        "jobs": [],
+        "runState": null,
+        "exact": true,
+        "code": "ok"
+      },
+      "expect": {
+        "exit": 15,
+        "request": null,
+        "log": ["show (chip) aaaaaaaa: held, busy true, hosts none -> running"],
+        "code": null
+      }
+    },
+    {
+      "name": "show a kind that is not interactive",
+      "input": {
+        "kind": "show",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "{D}\\proj",
+        "make": true,
+        "title": "a chat",
+        "registry": [
+          {
+            "pid": 4000001,
+            "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+            "status": "idle",
+            "kind": "bg",
+            "entrypoint": "",
+            "startedAt": 1792029600000
+          }
+        ],
+        "parents": {"4000001": {"pid": 4000101, "name": "Code", "start": null}},
+        "transcript": {
+          "file": "aaaaaaaa-0000-4000-8000-000000000001",
+          "text": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-10-15T01:00:00.000Z\",\"sessionId\":\"aaaaaaaa-0000-4000-8000-000000000001\"}\n",
+          "mtime": "2026-10-15T03:00:00.000Z"
+        },
+        "jobs": [],
+        "runState": null,
+        "exact": true,
+        "code": "ok"
+      },
+      "expect": {
+        "exit": 15,
+        "request": null,
+        "log": ["show (chip) aaaaaaaa: held, busy true, hosts none -> running"],
+        "code": null
+      }
+    },
+    {
+      "name": "show a watch with the run's windows",
+      "input": {
+        "kind": "show",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "{D}\\proj",
+        "make": true,
+        "title": "a chat",
+        "registry": [
+          {
+            "pid": 4000001,
+            "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          }
+        ],
+        "parents": {"4000001": {"pid": 4000101, "name": "Code", "start": null}},
+        "transcript": {
+          "file": "aaaaaaaa-0000-4000-8000-000000000001",
+          "text": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-10-15T01:00:00.000Z\",\"sessionId\":\"aaaaaaaa-0000-4000-8000-000000000001\"}\n",
+          "mtime": "2026-10-15T03:00:00.000Z"
+        },
+        "jobs": [
+          {
+            "id": "j1",
+            "seq": 3,
+            "state": "running",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001"
+          }
+        ],
+        "runState": "{\"jobId\":\"j1\",\"phase\":\"running\",\"hostPids\":[4000101]}",
+        "exact": true,
+        "code": "ok"
+      },
+      "expect": {
+        "exit": 16,
+        "request": {
+          "id": "<id>",
+          "kind": "watch",
+          "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+          "jobId": "j1",
+          "seq": 3,
+          "cwd": "<D>/proj",
+          "title": "a chat",
+          "home": "<D>/home",
+          "hostPids": [4000101],
+          "at": "<at>",
+          "<order>": ["id", "kind", "sessionId", "jobId", "seq", "cwd", "title", "home", "hostPids", "at"]
+        },
+        "log": ["show (chip) aaaaaaaa: held, busy unjudged, hosts 4000101 -> watch"],
+        "code": "<D>/proj"
+      }
+    },
+    {
+      "name": "show a watch while another job holds the slot: the run's own file",
+      "input": {
+        "kind": "show",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "{D}\\proj",
+        "make": true,
+        "title": "a chat",
+        "registry": [
+          {
+            "pid": 4000001,
+            "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          }
+        ],
+        "parents": {"4000001": {"pid": 4000101, "name": "Code", "start": null}},
+        "transcript": {
+          "file": "aaaaaaaa-0000-4000-8000-000000000001",
+          "text": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-10-15T01:00:00.000Z\",\"sessionId\":\"aaaaaaaa-0000-4000-8000-000000000001\"}\n",
+          "mtime": "2026-10-15T03:00:00.000Z"
+        },
+        "jobs": [
+          {
+            "id": "j1",
+            "seq": 3,
+            "state": "running",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001"
+          }
+        ],
+        "runState": "{\"jobId\":\"j9\",\"phase\":\"running\",\"hostPids\":[4000999]}",
+        "exact": true,
+        "code": "ok",
+        "runStates": {"j1.json": "{\"jobId\":\"j1\",\"phase\":\"running\",\"hostPids\":[4000101]}"}
+      },
+      "expect": {
+        "exit": 16,
+        "request": {
+          "id": "<id>",
+          "kind": "watch",
+          "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+          "jobId": "j1",
+          "seq": 3,
+          "cwd": "<D>/proj",
+          "title": "a chat",
+          "home": "<D>/home",
+          "hostPids": [4000101],
+          "at": "<at>",
+          "<order>": ["id", "kind", "sessionId", "jobId", "seq", "cwd", "title", "home", "hostPids", "at"]
+        },
+        "log": ["show (chip) aaaaaaaa: held, busy unjudged, hosts 4000101 -> watch"],
+        "code": "<D>/proj"
+      }
+    },
+    {
+      "name": "show a watch whose own file is no object: the slot that names the run",
+      "input": {
+        "kind": "show",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "{D}\\proj",
+        "make": true,
+        "title": "a chat",
+        "registry": [
+          {
+            "pid": 4000001,
+            "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          }
+        ],
+        "parents": {"4000001": {"pid": 4000101, "name": "Code", "start": null}},
+        "transcript": {
+          "file": "aaaaaaaa-0000-4000-8000-000000000001",
+          "text": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-10-15T01:00:00.000Z\",\"sessionId\":\"aaaaaaaa-0000-4000-8000-000000000001\"}\n",
+          "mtime": "2026-10-15T03:00:00.000Z"
+        },
+        "jobs": [
+          {
+            "id": "j1",
+            "seq": 3,
+            "state": "running",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001"
+          }
+        ],
+        "runState": "{\"jobId\":\"j1\",\"phase\":\"running\",\"hostPids\":[4000101]}",
+        "exact": true,
+        "code": "ok",
+        "runStates": {"j1.json": "[1]"}
+      },
+      "expect": {
+        "exit": 16,
+        "request": {
+          "id": "<id>",
+          "kind": "watch",
+          "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+          "jobId": "j1",
+          "seq": 3,
+          "cwd": "<D>/proj",
+          "title": "a chat",
+          "home": "<D>/home",
+          "hostPids": [4000101],
+          "at": "<at>",
+          "<order>": ["id", "kind", "sessionId", "jobId", "seq", "cwd", "title", "home", "hostPids", "at"]
+        },
+        "log": ["show (chip) aaaaaaaa: held, busy unjudged, hosts 4000101 -> watch"],
+        "code": "<D>/proj"
+      }
+    },
+    {
+      "name": "show a watch with a stale run state",
+      "input": {
+        "kind": "show",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "{D}\\proj",
+        "make": true,
+        "title": "a chat",
+        "registry": [
+          {
+            "pid": 4000001,
+            "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          }
+        ],
+        "parents": {"4000001": {"pid": 4000101, "name": "Code", "start": null}},
+        "transcript": {
+          "file": "aaaaaaaa-0000-4000-8000-000000000001",
+          "text": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-10-15T01:00:00.000Z\",\"sessionId\":\"aaaaaaaa-0000-4000-8000-000000000001\"}\n",
+          "mtime": "2026-10-15T03:00:00.000Z"
+        },
+        "jobs": [
+          {
+            "id": "j1",
+            "seq": 3,
+            "state": "running",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001"
+          }
+        ],
+        "runState": "{\"jobId\":\"j0\",\"phase\":\"running\",\"hostPids\":[4000101]}",
+        "exact": true,
+        "code": "ok"
+      },
+      "expect": {
+        "exit": 16,
+        "request": {
+          "id": "<id>",
+          "kind": "watch",
+          "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+          "jobId": "j1",
+          "seq": 3,
+          "cwd": "<D>/proj",
+          "title": "a chat",
+          "home": "<D>/home",
+          "hostPids": [],
+          "at": "<at>",
+          "<order>": ["id", "kind", "sessionId", "jobId", "seq", "cwd", "title", "home", "hostPids", "at"]
+        },
+        "log": ["show (chip) aaaaaaaa: held, busy unjudged, hosts none -> watch"],
+        "code": "<D>/proj"
+      }
+    },
+    {
+      "name": "show a watch with a run state that is done",
+      "input": {
+        "kind": "show",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "{D}\\proj",
+        "make": true,
+        "title": "a chat",
+        "registry": [],
+        "parents": {},
+        "transcript": {
+          "file": "aaaaaaaa-0000-4000-8000-000000000001",
+          "text": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-10-15T01:00:00.000Z\",\"sessionId\":\"aaaaaaaa-0000-4000-8000-000000000001\"}\n",
+          "mtime": "2026-10-15T03:00:00.000Z"
+        },
+        "jobs": [
+          {
+            "id": "j1",
+            "seq": 3,
+            "state": "running",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001"
+          }
+        ],
+        "runState": "{\"jobId\":\"j1\",\"phase\":\"done\",\"hostPids\":[4000101]}",
+        "exact": true,
+        "code": "ok"
+      },
+      "expect": {
+        "exit": 16,
+        "request": {
+          "id": "<id>",
+          "kind": "watch",
+          "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+          "jobId": "j1",
+          "seq": 3,
+          "cwd": "<D>/proj",
+          "title": "a chat",
+          "home": "<D>/home",
+          "hostPids": [],
+          "at": "<at>",
+          "<order>": ["id", "kind", "sessionId", "jobId", "seq", "cwd", "title", "home", "hostPids", "at"]
+        },
+        "log": ["show (chip) aaaaaaaa: held, busy unjudged, hosts none -> watch"],
+        "code": "<D>/proj"
+      }
+    },
+    {
+      "name": "show a watch with no run state",
+      "input": {
+        "kind": "show",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "{D}\\proj",
+        "make": true,
+        "title": "a chat",
+        "registry": [],
+        "parents": {},
+        "transcript": {
+          "file": "aaaaaaaa-0000-4000-8000-000000000001",
+          "text": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-10-15T01:00:00.000Z\",\"sessionId\":\"aaaaaaaa-0000-4000-8000-000000000001\"}\n",
+          "mtime": "2026-10-15T03:00:00.000Z"
+        },
+        "jobs": [
+          {
+            "id": "j1",
+            "seq": 3,
+            "state": "running",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001"
+          }
+        ],
+        "runState": null,
+        "exact": true,
+        "code": "ok"
+      },
+      "expect": {
+        "exit": 16,
+        "request": {
+          "id": "<id>",
+          "kind": "watch",
+          "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+          "jobId": "j1",
+          "seq": 3,
+          "cwd": "<D>/proj",
+          "title": "a chat",
+          "home": "<D>/home",
+          "hostPids": [],
+          "at": "<at>",
+          "<order>": ["id", "kind", "sessionId", "jobId", "seq", "cwd", "title", "home", "hostPids", "at"]
+        },
+        "log": ["show (chip) aaaaaaaa: held, busy unjudged, hosts none -> watch"],
+        "code": "<D>/proj"
+      }
+    },
+    {
+      "name": "show a watch with a run state that is broken",
+      "input": {
+        "kind": "show",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "{D}\\proj",
+        "make": true,
+        "title": "a chat",
+        "registry": [],
+        "parents": {},
+        "transcript": {
+          "file": "aaaaaaaa-0000-4000-8000-000000000001",
+          "text": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-10-15T01:00:00.000Z\",\"sessionId\":\"aaaaaaaa-0000-4000-8000-000000000001\"}\n",
+          "mtime": "2026-10-15T03:00:00.000Z"
+        },
+        "jobs": [
+          {
+            "id": "j1",
+            "seq": 3,
+            "state": "running",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001"
+          }
+        ],
+        "runState": "{\"jobId\":",
+        "exact": true,
+        "code": "ok"
+      },
+      "expect": {
+        "exit": 16,
+        "request": {
+          "id": "<id>",
+          "kind": "watch",
+          "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+          "jobId": "j1",
+          "seq": 3,
+          "cwd": "<D>/proj",
+          "title": "a chat",
+          "home": "<D>/home",
+          "hostPids": [],
+          "at": "<at>",
+          "<order>": ["id", "kind", "sessionId", "jobId", "seq", "cwd", "title", "home", "hostPids", "at"]
+        },
+        "log": ["show (chip) aaaaaaaa: held, busy unjudged, hosts none -> watch"],
+        "code": "<D>/proj"
+      }
+    },
+    {
+      "name": "show a watch, not exact",
+      "input": {
+        "kind": "show",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "{D}\\proj",
+        "make": true,
+        "title": "a chat",
+        "registry": [],
+        "parents": {},
+        "transcript": {
+          "file": "aaaaaaaa-0000-4000-8000-000000000001",
+          "text": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-10-15T01:00:00.000Z\",\"sessionId\":\"aaaaaaaa-0000-4000-8000-000000000001\"}\n",
+          "mtime": "2026-10-15T03:00:00.000Z"
+        },
+        "jobs": [
+          {
+            "id": "j1",
+            "seq": 3,
+            "state": "running",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001"
+          }
+        ],
+        "runState": "{\"jobId\":\"j1\",\"phase\":\"running\",\"hostPids\":[4000101]}",
+        "exact": false,
+        "code": "ok"
+      },
+      "expect": {
+        "exit": 25,
+        "request": {
+          "id": "<id>",
+          "kind": "watch",
+          "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+          "jobId": "j1",
+          "seq": 3,
+          "cwd": "<D>/proj",
+          "title": "a chat",
+          "home": "<D>/home",
+          "hostPids": [4000101],
+          "at": "<at>",
+          "<order>": ["id", "kind", "sessionId", "jobId", "seq", "cwd", "title", "home", "hostPids", "at"]
+        },
+        "log": ["show (chip) aaaaaaaa: held, busy unjudged, hosts 4000101 -> not-raised"],
+        "code": null
+      }
+    },
+    {
+      "name": "show a watch, no code",
+      "input": {
+        "kind": "show",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "{D}\\proj",
+        "make": true,
+        "title": "a chat",
+        "registry": [],
+        "parents": {},
+        "transcript": {
+          "file": "aaaaaaaa-0000-4000-8000-000000000001",
+          "text": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-10-15T01:00:00.000Z\",\"sessionId\":\"aaaaaaaa-0000-4000-8000-000000000001\"}\n",
+          "mtime": "2026-10-15T03:00:00.000Z"
+        },
+        "jobs": [
+          {
+            "id": "j1",
+            "seq": 3,
+            "state": "running",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001"
+          }
+        ],
+        "runState": "{\"jobId\":\"j1\",\"phase\":\"running\",\"hostPids\":[4000101]}",
+        "exact": true,
+        "code": "no-code"
+      },
+      "expect": {
+        "exit": 40,
+        "request": {
+          "id": "<id>",
+          "kind": "watch",
+          "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+          "jobId": "j1",
+          "seq": 3,
+          "cwd": "<D>/proj",
+          "title": "a chat",
+          "home": "<D>/home",
+          "hostPids": [4000101],
+          "at": "<at>",
+          "<order>": ["id", "kind", "sessionId", "jobId", "seq", "cwd", "title", "home", "hostPids", "at"]
+        },
+        "log": ["show (chip) aaaaaaaa: held, busy unjudged, hosts 4000101 -> no-code"],
+        "code": "<D>/proj"
+      }
+    },
+    {
+      "name": "show a watch, code failed",
+      "input": {
+        "kind": "show",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "{D}\\proj",
+        "make": true,
+        "title": "a chat",
+        "registry": [],
+        "parents": {},
+        "transcript": {
+          "file": "aaaaaaaa-0000-4000-8000-000000000001",
+          "text": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-10-15T01:00:00.000Z\",\"sessionId\":\"aaaaaaaa-0000-4000-8000-000000000001\"}\n",
+          "mtime": "2026-10-15T03:00:00.000Z"
+        },
+        "jobs": [
+          {
+            "id": "j1",
+            "seq": 3,
+            "state": "running",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001"
+          }
+        ],
+        "runState": "{\"jobId\":\"j1\",\"phase\":\"running\",\"hostPids\":[4000101]}",
+        "exact": true,
+        "code": "code-failed"
+      },
+      "expect": {
+        "exit": 41,
+        "request": {
+          "id": "<id>",
+          "kind": "watch",
+          "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+          "jobId": "j1",
+          "seq": 3,
+          "cwd": "<D>/proj",
+          "title": "a chat",
+          "home": "<D>/home",
+          "hostPids": [4000101],
+          "at": "<at>",
+          "<order>": ["id", "kind", "sessionId", "jobId", "seq", "cwd", "title", "home", "hostPids", "at"]
+        },
+        "log": ["show (chip) aaaaaaaa: held, busy unjudged, hosts 4000101 -> code-failed"],
+        "code": "<D>/proj"
+      }
+    },
+    {
+      "name": "show a watch, the job's title when there is none",
+      "input": {
+        "kind": "show",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "{D}\\proj",
+        "make": true,
+        "title": "",
+        "registry": [],
+        "parents": {},
+        "transcript": {
+          "file": "aaaaaaaa-0000-4000-8000-000000000001",
+          "text": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-10-15T01:00:00.000Z\",\"sessionId\":\"aaaaaaaa-0000-4000-8000-000000000001\"}\n",
+          "mtime": "2026-10-15T03:00:00.000Z"
+        },
+        "jobs": [
+          {
+            "id": "j1",
+            "seq": 3,
+            "state": "running",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+            "title": "the job's title",
+            "home": "C:\\home"
+          }
+        ],
+        "runState": "{\"jobId\":\"j1\",\"phase\":\"running\",\"hostPids\":[4000101]}",
+        "exact": true,
+        "code": "ok"
+      },
+      "expect": {
+        "exit": 16,
+        "request": {
+          "id": "<id>",
+          "kind": "watch",
+          "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+          "jobId": "j1",
+          "seq": 3,
+          "cwd": "<D>/proj",
+          "title": "the job's title",
+          "home": "<D>/home",
+          "hostPids": [4000101],
+          "at": "<at>",
+          "<order>": ["id", "kind", "sessionId", "jobId", "seq", "cwd", "title", "home", "hostPids", "at"]
+        },
+        "log": ["show (chip) aaaaaaaa: held, busy unjudged, hosts 4000101 -> watch"],
+        "code": "<D>/proj"
+      }
+    },
+    {
+      "name": "show a watch, the title given wins",
+      "input": {
+        "kind": "show",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "{D}\\proj",
+        "make": true,
+        "title": "a chat",
+        "registry": [],
+        "parents": {},
+        "transcript": {
+          "file": "aaaaaaaa-0000-4000-8000-000000000001",
+          "text": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-10-15T01:00:00.000Z\",\"sessionId\":\"aaaaaaaa-0000-4000-8000-000000000001\"}\n",
+          "mtime": "2026-10-15T03:00:00.000Z"
+        },
+        "jobs": [
+          {
+            "id": "j1",
+            "seq": 3,
+            "state": "running",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+            "title": "the job's title"
+          }
+        ],
+        "runState": "{\"jobId\":\"j1\",\"phase\":\"running\",\"hostPids\":[4000101]}",
+        "exact": true,
+        "code": "ok"
+      },
+      "expect": {
+        "exit": 16,
+        "request": {
+          "id": "<id>",
+          "kind": "watch",
+          "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+          "jobId": "j1",
+          "seq": 3,
+          "cwd": "<D>/proj",
+          "title": "a chat",
+          "home": "<D>/home",
+          "hostPids": [4000101],
+          "at": "<at>",
+          "<order>": ["id", "kind", "sessionId", "jobId", "seq", "cwd", "title", "home", "hostPids", "at"]
+        },
+        "log": ["show (chip) aaaaaaaa: held, busy unjudged, hosts 4000101 -> watch"],
+        "code": "<D>/proj"
+      }
+    },
+    {
+      "name": "show a job that is only queued is no watch",
+      "input": {
+        "kind": "show",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "{D}\\proj",
+        "make": true,
+        "title": "a chat",
+        "registry": [
+          {
+            "pid": 4000001,
+            "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          }
+        ],
+        "parents": {"4000001": {"pid": 4000101, "name": "Code", "start": null}},
+        "transcript": {
+          "file": "aaaaaaaa-0000-4000-8000-000000000001",
+          "text": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-10-15T01:00:00.000Z\",\"sessionId\":\"aaaaaaaa-0000-4000-8000-000000000001\"}\n",
+          "mtime": "2026-10-15T03:00:00.000Z"
+        },
+        "jobs": [
+          {
+            "id": "j1",
+            "seq": 3,
+            "state": "queued",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001"
+          }
+        ],
+        "runState": null,
+        "exact": true,
+        "code": "ok"
+      },
+      "expect": {
+        "exit": 0,
+        "request": {
+          "id": "<id>",
+          "kind": "open",
+          "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+          "cwd": "<D>/proj",
+          "title": "a chat",
+          "home": "<D>/home",
+          "busy": null,
+          "oldProcess": "live",
+          "hostPids": [4000101],
+          "file": "<D>/home/projects/p/aaaaaaaa-0000-4000-8000-000000000001.jsonl",
+          "at": "<at>",
+          "<order>": [
+            "id",
+            "kind",
+            "sessionId",
+            "cwd",
+            "title",
+            "home",
+            "busy",
+            "oldProcess",
+            "hostPids",
+            "file",
+            "at"
+          ]
+        },
+        "log": ["show (chip) aaaaaaaa: live, busy unjudged, hosts 4000101 -> ok"],
+        "code": "<D>/proj"
+      }
+    },
+    {
+      "name": "show a job in capitals, running",
+      "input": {
+        "kind": "show",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "{D}\\proj",
+        "make": true,
+        "title": "a chat",
+        "registry": [],
+        "parents": {},
+        "transcript": {
+          "file": "aaaaaaaa-0000-4000-8000-000000000001",
+          "text": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-10-15T01:00:00.000Z\",\"sessionId\":\"aaaaaaaa-0000-4000-8000-000000000001\"}\n",
+          "mtime": "2026-10-15T03:00:00.000Z"
+        },
+        "jobs": [
+          {
+            "id": "j1",
+            "seq": 3,
+            "state": "Running",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001"
+          }
+        ],
+        "runState": "{\"jobId\":\"j1\",\"phase\":\"running\",\"hostPids\":[4000101]}",
+        "exact": true,
+        "code": "ok"
+      },
+      "expect": {
+        "exit": 16,
+        "request": {
+          "id": "<id>",
+          "kind": "watch",
+          "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+          "jobId": "j1",
+          "seq": 3,
+          "cwd": "<D>/proj",
+          "title": "a chat",
+          "home": "<D>/home",
+          "hostPids": [4000101],
+          "at": "<at>",
+          "<order>": ["id", "kind", "sessionId", "jobId", "seq", "cwd", "title", "home", "hostPids", "at"]
+        },
+        "log": ["show (chip) aaaaaaaa: held, busy unjudged, hosts 4000101 -> watch"],
+        "code": "<D>/proj"
+      }
+    },
+    {
+      "name": "show a watch on a chat in print mode",
+      "input": {
+        "kind": "show",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "{D}\\proj",
+        "make": true,
+        "title": "a chat",
+        "registry": [
+          {
+            "pid": 4000001,
+            "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "sdk-cli",
+            "startedAt": 1792029600000
+          }
+        ],
+        "parents": {"4000001": {"pid": 4000101, "name": "Code", "start": null}},
+        "transcript": {
+          "file": "aaaaaaaa-0000-4000-8000-000000000001",
+          "text": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-10-15T01:00:00.000Z\",\"sessionId\":\"aaaaaaaa-0000-4000-8000-000000000001\"}\n",
+          "mtime": "2026-10-15T03:00:00.000Z"
+        },
+        "jobs": [
+          {
+            "id": "j1",
+            "seq": 3,
+            "state": "running",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001"
+          }
+        ],
+        "runState": "{\"jobId\":\"j1\",\"phase\":\"running\",\"hostPids\":[4000101]}",
+        "exact": true,
+        "code": "ok"
+      },
+      "expect": {
+        "exit": 16,
+        "request": {
+          "id": "<id>",
+          "kind": "watch",
+          "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+          "jobId": "j1",
+          "seq": 3,
+          "cwd": "<D>/proj",
+          "title": "a chat",
+          "home": "<D>/home",
+          "hostPids": [4000101],
+          "at": "<at>",
+          "<order>": ["id", "kind", "sessionId", "jobId", "seq", "cwd", "title", "home", "hostPids", "at"]
+        },
+        "log": ["show (chip) aaaaaaaa: held, busy unjudged, hosts 4000101 -> watch"],
+        "code": "<D>/proj"
+      }
+    },
+    {
+      "name": "show a watch on an unlisted head is no unlisted",
+      "input": {
+        "kind": "show",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "{D}\\proj",
+        "make": true,
+        "title": "a chat",
+        "registry": [],
+        "parents": {},
+        "transcript": {
+          "file": "aaaaaaaa-0000-4000-8000-000000000001",
+          "text": "{\"type\":\"user\",\"entrypoint\":\"sdk-cli\",\"sessionId\":\"aaaaaaaa-0000-4000-8000-000000000001\"}\n",
+          "mtime": "2026-10-15T03:00:00.000Z"
+        },
+        "jobs": [
+          {
+            "id": "j1",
+            "seq": 3,
+            "state": "running",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001"
+          }
+        ],
+        "runState": "{\"jobId\":\"j1\",\"phase\":\"running\",\"hostPids\":[4000101]}",
+        "exact": true,
+        "code": "ok"
+      },
+      "expect": {
+        "exit": 16,
+        "request": {
+          "id": "<id>",
+          "kind": "watch",
+          "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+          "jobId": "j1",
+          "seq": 3,
+          "cwd": "<D>/proj",
+          "title": "a chat",
+          "home": "<D>/home",
+          "hostPids": [4000101],
+          "at": "<at>",
+          "<order>": ["id", "kind", "sessionId", "jobId", "seq", "cwd", "title", "home", "hostPids", "at"]
+        },
+        "log": ["show (chip) aaaaaaaa: held, busy unjudged, hosts 4000101 -> watch"],
+        "code": "<D>/proj"
+      }
+    },
+    {
+      "name": "show a watch, the id in capitals and a seq",
+      "input": {
+        "kind": "show",
+        "sid": "AAAAAAAA-0000-4000-8000-000000000001",
+        "cwd": "{D}\\proj",
+        "make": true,
+        "title": "a chat",
+        "registry": [],
+        "parents": {},
+        "transcript": {
+          "file": "aaaaaaaa-0000-4000-8000-000000000001",
+          "text": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-10-15T01:00:00.000Z\",\"sessionId\":\"aaaaaaaa-0000-4000-8000-000000000001\"}\n",
+          "mtime": "2026-10-15T03:00:00.000Z"
+        },
+        "jobs": [
+          {
+            "id": "j1",
+            "seq": 3,
+            "state": "running",
+            "sessionId": "aaaaaaaa-0000-4000-8000-000000000001"
+          }
+        ],
+        "runState": "{\"jobId\":\"j1\",\"phase\":\"running\",\"hostPids\":[4000101]}",
+        "exact": true,
+        "code": "ok"
+      },
+      "expect": {
+        "exit": 16,
+        "request": {
+          "id": "<id>",
+          "kind": "watch",
+          "sessionId": "AAAAAAAA-0000-4000-8000-000000000001",
+          "jobId": "j1",
+          "seq": 3,
+          "cwd": "<D>/proj",
+          "title": "a chat",
+          "home": "<D>/home",
+          "hostPids": [4000101],
+          "at": "<at>",
+          "<order>": ["id", "kind", "sessionId", "jobId", "seq", "cwd", "title", "home", "hostPids", "at"]
+        },
+        "log": ["show (chip) AAAAAAAA: held, busy unjudged, hosts 4000101 -> watch"],
+        "code": "<D>/proj"
+      }
+    },
+    {
+      "name": "show an unlisted head",
+      "input": {
+        "kind": "show",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "{D}\\proj",
+        "make": true,
+        "title": "a chat",
+        "registry": [],
+        "parents": {},
+        "transcript": {
+          "file": "aaaaaaaa-0000-4000-8000-000000000001",
+          "text": "{\"type\":\"user\",\"entrypoint\":\"sdk-cli\",\"sessionId\":\"aaaaaaaa-0000-4000-8000-000000000001\"}\n",
+          "mtime": "2026-10-15T03:00:00.000Z"
+        },
+        "jobs": [],
+        "runState": null,
+        "exact": true,
+        "code": "ok"
+      },
+      "expect": {
+        "exit": 21,
+        "request": {
+          "id": "<id>",
+          "kind": "open",
+          "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+          "cwd": "<D>/proj",
+          "title": "a chat",
+          "home": "<D>/home",
+          "busy": null,
+          "oldProcess": "none",
+          "hostPids": [],
+          "file": "<D>/home/projects/p/aaaaaaaa-0000-4000-8000-000000000001.jsonl",
+          "at": "<at>",
+          "<order>": [
+            "id",
+            "kind",
+            "sessionId",
+            "cwd",
+            "title",
+            "home",
+            "busy",
+            "oldProcess",
+            "hostPids",
+            "file",
+            "at"
+          ]
+        },
+        "log": ["show (chip) aaaaaaaa: none, busy unjudged, hosts none -> unlisted"],
+        "code": "<D>/proj"
+      }
+    },
+    {
+      "name": "show an unlisted head in a window, exact",
+      "input": {
+        "kind": "show",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "{D}\\proj",
+        "make": true,
+        "title": "a chat",
+        "registry": [
+          {
+            "pid": 4000001,
+            "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          }
+        ],
+        "parents": {"4000001": {"pid": 4000101, "name": "Code", "start": null}},
+        "transcript": {
+          "file": "aaaaaaaa-0000-4000-8000-000000000001",
+          "text": "{\"type\":\"user\",\"entrypoint\":\"sdk-cli\",\"sessionId\":\"aaaaaaaa-0000-4000-8000-000000000001\"}\n",
+          "mtime": "2026-10-15T03:00:00.000Z"
+        },
+        "jobs": [],
+        "runState": null,
+        "exact": true,
+        "code": "ok"
+      },
+      "expect": {
+        "exit": 21,
+        "request": {
+          "id": "<id>",
+          "kind": "open",
+          "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+          "cwd": "<D>/proj",
+          "title": "a chat",
+          "home": "<D>/home",
+          "busy": null,
+          "oldProcess": "live",
+          "hostPids": [4000101],
+          "file": "<D>/home/projects/p/aaaaaaaa-0000-4000-8000-000000000001.jsonl",
+          "at": "<at>",
+          "<order>": [
+            "id",
+            "kind",
+            "sessionId",
+            "cwd",
+            "title",
+            "home",
+            "busy",
+            "oldProcess",
+            "hostPids",
+            "file",
+            "at"
+          ]
+        },
+        "log": ["show (chip) aaaaaaaa: live, busy unjudged, hosts 4000101 -> unlisted"],
+        "code": "<D>/proj"
+      }
+    },
+    {
+      "name": "show an unlisted head, not raised",
+      "input": {
+        "kind": "show",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "{D}\\proj",
+        "make": true,
+        "title": "a chat",
+        "registry": [
+          {
+            "pid": 4000001,
+            "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          }
+        ],
+        "parents": {"4000001": {"pid": 4000101, "name": "Code", "start": null}},
+        "transcript": {
+          "file": "aaaaaaaa-0000-4000-8000-000000000001",
+          "text": "{\"type\":\"user\",\"entrypoint\":\"sdk-cli\",\"sessionId\":\"aaaaaaaa-0000-4000-8000-000000000001\"}\n",
+          "mtime": "2026-10-15T03:00:00.000Z"
+        },
+        "jobs": [],
+        "runState": null,
+        "exact": false,
+        "code": "ok"
+      },
+      "expect": {
+        "exit": 26,
+        "request": {
+          "id": "<id>",
+          "kind": "open",
+          "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+          "cwd": "<D>/proj",
+          "title": "a chat",
+          "home": "<D>/home",
+          "busy": null,
+          "oldProcess": "live",
+          "hostPids": [4000101],
+          "file": "<D>/home/projects/p/aaaaaaaa-0000-4000-8000-000000000001.jsonl",
+          "at": "<at>",
+          "<order>": [
+            "id",
+            "kind",
+            "sessionId",
+            "cwd",
+            "title",
+            "home",
+            "busy",
+            "oldProcess",
+            "hostPids",
+            "file",
+            "at"
+          ]
+        },
+        "log": ["show (chip) aaaaaaaa: live, busy unjudged, hosts 4000101 -> unlisted-not-raised"],
+        "code": null
+      }
+    },
+    {
+      "name": "show an unlisted head, no code",
+      "input": {
+        "kind": "show",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "{D}\\proj",
+        "make": true,
+        "title": "a chat",
+        "registry": [],
+        "parents": {},
+        "transcript": {
+          "file": "aaaaaaaa-0000-4000-8000-000000000001",
+          "text": "{\"type\":\"user\",\"entrypoint\":\"sdk-cli\",\"sessionId\":\"aaaaaaaa-0000-4000-8000-000000000001\"}\n",
+          "mtime": "2026-10-15T03:00:00.000Z"
+        },
+        "jobs": [],
+        "runState": null,
+        "exact": true,
+        "code": "no-code"
+      },
+      "expect": {
+        "exit": 42,
+        "request": {
+          "id": "<id>",
+          "kind": "open",
+          "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+          "cwd": "<D>/proj",
+          "title": "a chat",
+          "home": "<D>/home",
+          "busy": null,
+          "oldProcess": "none",
+          "hostPids": [],
+          "file": "<D>/home/projects/p/aaaaaaaa-0000-4000-8000-000000000001.jsonl",
+          "at": "<at>",
+          "<order>": [
+            "id",
+            "kind",
+            "sessionId",
+            "cwd",
+            "title",
+            "home",
+            "busy",
+            "oldProcess",
+            "hostPids",
+            "file",
+            "at"
+          ]
+        },
+        "log": ["show (chip) aaaaaaaa: none, busy unjudged, hosts none -> unlisted-no-code"],
+        "code": "<D>/proj"
+      }
+    },
+    {
+      "name": "show an unlisted head, code failed",
+      "input": {
+        "kind": "show",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "{D}\\proj",
+        "make": true,
+        "title": "a chat",
+        "registry": [],
+        "parents": {},
+        "transcript": {
+          "file": "aaaaaaaa-0000-4000-8000-000000000001",
+          "text": "{\"type\":\"user\",\"entrypoint\":\"sdk-cli\",\"sessionId\":\"aaaaaaaa-0000-4000-8000-000000000001\"}\n",
+          "mtime": "2026-10-15T03:00:00.000Z"
+        },
+        "jobs": [],
+        "runState": null,
+        "exact": true,
+        "code": "code-failed"
+      },
+      "expect": {
+        "exit": 43,
+        "request": {
+          "id": "<id>",
+          "kind": "open",
+          "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+          "cwd": "<D>/proj",
+          "title": "a chat",
+          "home": "<D>/home",
+          "busy": null,
+          "oldProcess": "none",
+          "hostPids": [],
+          "file": "<D>/home/projects/p/aaaaaaaa-0000-4000-8000-000000000001.jsonl",
+          "at": "<at>",
+          "<order>": [
+            "id",
+            "kind",
+            "sessionId",
+            "cwd",
+            "title",
+            "home",
+            "busy",
+            "oldProcess",
+            "hostPids",
+            "file",
+            "at"
+          ]
+        },
+        "log": ["show (chip) aaaaaaaa: none, busy unjudged, hosts none -> unlisted-code-failed"],
+        "code": "<D>/proj"
+      }
+    },
+    {
+      "name": "show an unlisted head, held",
+      "input": {
+        "kind": "show",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "{D}\\proj",
+        "make": true,
+        "title": "a chat",
+        "registry": [
+          {
+            "pid": 4000001,
+            "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+            "status": "busy",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          }
+        ],
+        "parents": {"4000001": {"pid": 4000101, "name": "Code", "start": null}},
+        "transcript": {
+          "file": "aaaaaaaa-0000-4000-8000-000000000001",
+          "text": "{\"type\":\"user\",\"entrypoint\":\"sdk-cli\",\"sessionId\":\"aaaaaaaa-0000-4000-8000-000000000001\"}\n",
+          "mtime": "2026-10-15T03:00:00.000Z"
+        },
+        "jobs": [],
+        "runState": null,
+        "exact": true,
+        "code": "ok"
+      },
+      "expect": {
+        "exit": 10,
+        "request": {
+          "id": "<id>",
+          "kind": "open",
+          "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+          "cwd": "<D>/proj",
+          "title": "a chat",
+          "home": "<D>/home",
+          "busy": null,
+          "oldProcess": "held",
+          "hostPids": [4000101],
+          "file": "<D>/home/projects/p/aaaaaaaa-0000-4000-8000-000000000001.jsonl",
+          "at": "<at>",
+          "<order>": [
+            "id",
+            "kind",
+            "sessionId",
+            "cwd",
+            "title",
+            "home",
+            "busy",
+            "oldProcess",
+            "hostPids",
+            "file",
+            "at"
+          ]
+        },
+        "log": ["show (chip) aaaaaaaa: held, busy unjudged, hosts 4000101 -> held"],
+        "code": "<D>/proj"
+      }
+    },
+    {
+      "name": "show an unlisted head, held, code failed",
+      "input": {
+        "kind": "show",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "{D}\\proj",
+        "make": true,
+        "title": "a chat",
+        "registry": [
+          {
+            "pid": 4000001,
+            "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+            "status": "busy",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          }
+        ],
+        "parents": {"4000001": {"pid": 4000101, "name": "Code", "start": null}},
+        "transcript": {
+          "file": "aaaaaaaa-0000-4000-8000-000000000001",
+          "text": "{\"type\":\"user\",\"entrypoint\":\"sdk-cli\",\"sessionId\":\"aaaaaaaa-0000-4000-8000-000000000001\"}\n",
+          "mtime": "2026-10-15T03:00:00.000Z"
+        },
+        "jobs": [],
+        "runState": null,
+        "exact": true,
+        "code": "code-failed"
+      },
+      "expect": {
+        "exit": 43,
+        "request": {
+          "id": "<id>",
+          "kind": "open",
+          "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+          "cwd": "<D>/proj",
+          "title": "a chat",
+          "home": "<D>/home",
+          "busy": null,
+          "oldProcess": "held",
+          "hostPids": [4000101],
+          "file": "<D>/home/projects/p/aaaaaaaa-0000-4000-8000-000000000001.jsonl",
+          "at": "<at>",
+          "<order>": [
+            "id",
+            "kind",
+            "sessionId",
+            "cwd",
+            "title",
+            "home",
+            "busy",
+            "oldProcess",
+            "hostPids",
+            "file",
+            "at"
+          ]
+        },
+        "log": ["show (chip) aaaaaaaa: held, busy unjudged, hosts 4000101 -> unlisted-code-failed"],
+        "code": "<D>/proj"
+      }
+    },
+    {
+      "name": "show an unlisted head, held, not raised",
+      "input": {
+        "kind": "show",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "{D}\\proj",
+        "make": true,
+        "title": "a chat",
+        "registry": [
+          {
+            "pid": 4000001,
+            "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+            "status": "busy",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          }
+        ],
+        "parents": {"4000001": {"pid": 4000101, "name": "Code", "start": null}},
+        "transcript": {
+          "file": "aaaaaaaa-0000-4000-8000-000000000001",
+          "text": "{\"type\":\"user\",\"entrypoint\":\"sdk-cli\",\"sessionId\":\"aaaaaaaa-0000-4000-8000-000000000001\"}\n",
+          "mtime": "2026-10-15T03:00:00.000Z"
+        },
+        "jobs": [],
+        "runState": null,
+        "exact": false,
+        "code": "ok"
+      },
+      "expect": {
+        "exit": 26,
+        "request": {
+          "id": "<id>",
+          "kind": "open",
+          "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+          "cwd": "<D>/proj",
+          "title": "a chat",
+          "home": "<D>/home",
+          "busy": null,
+          "oldProcess": "held",
+          "hostPids": [4000101],
+          "file": "<D>/home/projects/p/aaaaaaaa-0000-4000-8000-000000000001.jsonl",
+          "at": "<at>",
+          "<order>": [
+            "id",
+            "kind",
+            "sessionId",
+            "cwd",
+            "title",
+            "home",
+            "busy",
+            "oldProcess",
+            "hostPids",
+            "file",
+            "at"
+          ]
+        },
+        "log": ["show (chip) aaaaaaaa: held, busy unjudged, hosts 4000101 -> unlisted-not-raised"],
+        "code": null
+      }
+    },
+    {
+      "name": "show an unlisted head, a terminal's",
+      "input": {
+        "kind": "show",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "{D}\\proj",
+        "make": true,
+        "title": "a chat",
+        "registry": [
+          {
+            "pid": 4000001,
+            "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "cli",
+            "startedAt": 1792029600000
+          }
+        ],
+        "parents": {"4000001": {"pid": 4000101, "name": "Code", "start": null}},
+        "transcript": {
+          "file": "aaaaaaaa-0000-4000-8000-000000000001",
+          "text": "{\"type\":\"user\",\"entrypoint\":\"sdk-cli\",\"sessionId\":\"aaaaaaaa-0000-4000-8000-000000000001\"}\n",
+          "mtime": "2026-10-15T03:00:00.000Z"
+        },
+        "jobs": [],
+        "runState": null,
+        "exact": true,
+        "code": "ok"
+      },
+      "expect": {
+        "exit": 20,
+        "request": null,
+        "log": ["show (chip) aaaaaaaa: other, busy unjudged, hosts none -> other"],
+        "code": null
+      }
+    },
+    {
+      "name": "show a head that names a window",
+      "input": {
+        "kind": "show",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "{D}\\proj",
+        "make": true,
+        "title": "a chat",
+        "registry": [],
+        "parents": {},
+        "transcript": {
+          "file": "aaaaaaaa-0000-4000-8000-000000000001",
+          "text": "{\"type\":\"user\",\"entrypoint\":\"claude-vscode\",\"sessionId\":\"aaaaaaaa-0000-4000-8000-000000000001\"}\n",
+          "mtime": "2026-10-15T03:00:00.000Z"
+        },
+        "jobs": [],
+        "runState": null,
+        "exact": true,
+        "code": "ok"
+      },
+      "expect": {
+        "exit": 0,
+        "request": {
+          "id": "<id>",
+          "kind": "open",
+          "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+          "cwd": "<D>/proj",
+          "title": "a chat",
+          "home": "<D>/home",
+          "busy": null,
+          "oldProcess": "none",
+          "hostPids": [],
+          "file": "<D>/home/projects/p/aaaaaaaa-0000-4000-8000-000000000001.jsonl",
+          "at": "<at>",
+          "<order>": [
+            "id",
+            "kind",
+            "sessionId",
+            "cwd",
+            "title",
+            "home",
+            "busy",
+            "oldProcess",
+            "hostPids",
+            "file",
+            "at"
+          ]
+        },
+        "log": ["show (chip) aaaaaaaa: none, busy unjudged, hosts none -> ok"],
+        "code": "<D>/proj"
+      }
+    },
+    {
+      "name": "show an empty transcript",
+      "input": {
+        "kind": "show",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "{D}\\proj",
+        "make": true,
+        "title": "a chat",
+        "registry": [],
+        "parents": {},
+        "transcript": {
+          "file": "aaaaaaaa-0000-4000-8000-000000000001",
+          "text": "",
+          "mtime": "2026-10-15T03:00:00.000Z"
+        },
+        "jobs": [],
+        "runState": null,
+        "exact": true,
+        "code": "ok"
+      },
+      "expect": {
+        "exit": 0,
+        "request": {
+          "id": "<id>",
+          "kind": "open",
+          "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+          "cwd": "<D>/proj",
+          "title": "a chat",
+          "home": "<D>/home",
+          "busy": null,
+          "oldProcess": "none",
+          "hostPids": [],
+          "file": "<D>/home/projects/p/aaaaaaaa-0000-4000-8000-000000000001.jsonl",
+          "at": "<at>",
+          "<order>": [
+            "id",
+            "kind",
+            "sessionId",
+            "cwd",
+            "title",
+            "home",
+            "busy",
+            "oldProcess",
+            "hostPids",
+            "file",
+            "at"
+          ]
+        },
+        "log": ["show (chip) aaaaaaaa: none, busy unjudged, hosts none -> ok"],
+        "code": "<D>/proj"
+      }
+    },
+    {
+      "name": "show no code command",
+      "input": {
+        "kind": "show",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "{D}\\proj",
+        "make": true,
+        "title": "a chat",
+        "registry": [],
+        "parents": {},
+        "transcript": {
+          "file": "aaaaaaaa-0000-4000-8000-000000000001",
+          "text": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-10-15T01:00:00.000Z\",\"sessionId\":\"aaaaaaaa-0000-4000-8000-000000000001\"}\n",
+          "mtime": "2026-10-15T03:00:00.000Z"
+        },
+        "jobs": [],
+        "runState": null,
+        "exact": true,
+        "code": "no-code"
+      },
+      "expect": {
+        "exit": 40,
+        "request": {
+          "id": "<id>",
+          "kind": "open",
+          "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+          "cwd": "<D>/proj",
+          "title": "a chat",
+          "home": "<D>/home",
+          "busy": null,
+          "oldProcess": "none",
+          "hostPids": [],
+          "file": "<D>/home/projects/p/aaaaaaaa-0000-4000-8000-000000000001.jsonl",
+          "at": "<at>",
+          "<order>": [
+            "id",
+            "kind",
+            "sessionId",
+            "cwd",
+            "title",
+            "home",
+            "busy",
+            "oldProcess",
+            "hostPids",
+            "file",
+            "at"
+          ]
+        },
+        "log": ["show (chip) aaaaaaaa: none, busy unjudged, hosts none -> no-code"],
+        "code": "<D>/proj"
+      }
+    },
+    {
+      "name": "show code failed",
+      "input": {
+        "kind": "show",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "{D}\\proj",
+        "make": true,
+        "title": "a chat",
+        "registry": [],
+        "parents": {},
+        "transcript": {
+          "file": "aaaaaaaa-0000-4000-8000-000000000001",
+          "text": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-10-15T01:00:00.000Z\",\"sessionId\":\"aaaaaaaa-0000-4000-8000-000000000001\"}\n",
+          "mtime": "2026-10-15T03:00:00.000Z"
+        },
+        "jobs": [],
+        "runState": null,
+        "exact": true,
+        "code": "code-failed"
+      },
+      "expect": {
+        "exit": 41,
+        "request": {
+          "id": "<id>",
+          "kind": "open",
+          "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+          "cwd": "<D>/proj",
+          "title": "a chat",
+          "home": "<D>/home",
+          "busy": null,
+          "oldProcess": "none",
+          "hostPids": [],
+          "file": "<D>/home/projects/p/aaaaaaaa-0000-4000-8000-000000000001.jsonl",
+          "at": "<at>",
+          "<order>": [
+            "id",
+            "kind",
+            "sessionId",
+            "cwd",
+            "title",
+            "home",
+            "busy",
+            "oldProcess",
+            "hostPids",
+            "file",
+            "at"
+          ]
+        },
+        "log": ["show (chip) aaaaaaaa: none, busy unjudged, hosts none -> code-failed"],
+        "code": "<D>/proj"
+      }
+    },
+    {
+      "name": "show no code, in a window",
+      "input": {
+        "kind": "show",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "{D}\\proj",
+        "make": true,
+        "title": "a chat",
+        "registry": [
+          {
+            "pid": 4000001,
+            "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          }
+        ],
+        "parents": {"4000001": {"pid": 4000101, "name": "Code", "start": null}},
+        "transcript": {
+          "file": "aaaaaaaa-0000-4000-8000-000000000001",
+          "text": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-10-15T01:00:00.000Z\",\"sessionId\":\"aaaaaaaa-0000-4000-8000-000000000001\"}\n",
+          "mtime": "2026-10-15T03:00:00.000Z"
+        },
+        "jobs": [],
+        "runState": null,
+        "exact": true,
+        "code": "no-code"
+      },
+      "expect": {
+        "exit": 40,
+        "request": {
+          "id": "<id>",
+          "kind": "open",
+          "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+          "cwd": "<D>/proj",
+          "title": "a chat",
+          "home": "<D>/home",
+          "busy": null,
+          "oldProcess": "live",
+          "hostPids": [4000101],
+          "file": "<D>/home/projects/p/aaaaaaaa-0000-4000-8000-000000000001.jsonl",
+          "at": "<at>",
+          "<order>": [
+            "id",
+            "kind",
+            "sessionId",
+            "cwd",
+            "title",
+            "home",
+            "busy",
+            "oldProcess",
+            "hostPids",
+            "file",
+            "at"
+          ]
+        },
+        "log": ["show (chip) aaaaaaaa: live, busy unjudged, hosts 4000101 -> no-code"],
+        "code": "<D>/proj"
+      }
+    },
+    {
+      "name": "show code failed, in a window",
+      "input": {
+        "kind": "show",
+        "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+        "cwd": "{D}\\proj",
+        "make": true,
+        "title": "a chat",
+        "registry": [
+          {
+            "pid": 4000001,
+            "sid": "aaaaaaaa-0000-4000-8000-000000000001",
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode",
+            "startedAt": 1792029600000
+          }
+        ],
+        "parents": {"4000001": {"pid": 4000101, "name": "Code", "start": null}},
+        "transcript": {
+          "file": "aaaaaaaa-0000-4000-8000-000000000001",
+          "text": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-10-15T01:00:00.000Z\",\"sessionId\":\"aaaaaaaa-0000-4000-8000-000000000001\"}\n",
+          "mtime": "2026-10-15T03:00:00.000Z"
+        },
+        "jobs": [],
+        "runState": null,
+        "exact": true,
+        "code": "code-failed"
+      },
+      "expect": {
+        "exit": 41,
+        "request": {
+          "id": "<id>",
+          "kind": "open",
+          "sessionId": "aaaaaaaa-0000-4000-8000-000000000001",
+          "cwd": "<D>/proj",
+          "title": "a chat",
+          "home": "<D>/home",
+          "busy": null,
+          "oldProcess": "live",
+          "hostPids": [4000101],
+          "file": "<D>/home/projects/p/aaaaaaaa-0000-4000-8000-000000000001.jsonl",
+          "at": "<at>",
+          "<order>": [
+            "id",
+            "kind",
+            "sessionId",
+            "cwd",
+            "title",
+            "home",
+            "busy",
+            "oldProcess",
+            "hostPids",
+            "file",
+            "at"
+          ]
+        },
+        "log": ["show (chip) aaaaaaaa: live, busy unjudged, hosts 4000101 -> code-failed"],
+        "code": "<D>/proj"
+      }
+    }
+  ]
+}
