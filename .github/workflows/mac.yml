@@ -1,0 +1,133 @@
+name: mac
+
+# The native source on a Mac: chatqd's and the overlay's workspaces built,
+# linted and tested, then the overlay linked, signed ad hoc and started on
+# an empty data folder, with a picture of the screen. It releases nothing
+# and reads no secret. A push to the branch mac-test runs it.
+
+on:
+  push:
+    branches: [mac-test]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mac-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  core:
+    if: github.repository == 'phal40lax78/cyberdeck-mk5'
+    runs-on: macos-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: native
+    steps:
+      - uses: actions/checkout@v7
+      - name: Toolchain
+        run: rustup toolchain install && rustc -vV && sw_vers
+      - name: Lint
+        if: always()
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Test (arm64)
+        if: always()
+        timeout-minutes: 30
+        run: cargo test --workspace --locked --no-fail-fast
+      - name: Release build, signed ad hoc, run
+        if: always()
+        run: |
+          cargo build --release --locked
+          codesign --force --sign - target/release/chatqd
+          codesign --verify --strict --verbose=2 target/release/chatqd
+          target/release/chatqd version --root ..
+
+  core-intel:
+    if: github.repository == 'phal40lax78/cyberdeck-mk5'
+    runs-on: macos-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: native
+    steps:
+      - uses: actions/checkout@v7
+      - name: Toolchain
+        run: |
+          rustup toolchain install
+          rustup target add x86_64-apple-darwin
+          if ! arch -x86_64 /usr/bin/true 2>/dev/null; then sudo softwareupdate --install-rosetta --agree-to-license; fi
+      - name: Test (x86_64, under Rosetta)
+        timeout-minutes: 45
+        run: cargo test --workspace --locked --no-fail-fast --target x86_64-apple-darwin
+
+  overlay:
+    if: github.repository == 'phal40lax78/cyberdeck-mk5'
+    runs-on: macos-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: native
+    steps:
+      - uses: actions/checkout@v7
+      - name: Toolchain
+        run: rustup toolchain install && rustc -vV
+      - name: Lint
+        if: always()
+        run: cargo clippy --workspace --all-targets --locked --manifest-path overlay/Cargo.toml --target-dir target -- -D warnings
+      - name: Test
+        if: always()
+        timeout-minutes: 45
+        run: cargo test --workspace --locked --no-fail-fast --manifest-path overlay/Cargo.toml --target-dir target
+      - name: Release build, signed ad hoc
+        id: build
+        if: always()
+        run: |
+          cargo build --release --locked --manifest-path overlay/Cargo.toml --target-dir target
+          codesign --force --sign - target/release/chatq-overlay
+          codesign --verify --strict --verbose=2 target/release/chatq-overlay
+          target/release/chatq-overlay --version
+          ls -l target/release/chatq-overlay
+      # each on a data folder of its own: the panel alone, then the host,
+      # which starts its own panel
+      - name: Start it, take pictures
+        if: always() && steps.build.outcome == 'success'
+        timeout-minutes: 5
+        run: |
+          set +e
+          exe="$PWD/target/release/chatq-overlay"
+          out="$RUNNER_TEMP/shots"
+          mkdir -p "$out"
+          screencapture -x "$out/before.png"
+          for how in panel host; do
+            data="$RUNNER_TEMP/$how/data"
+            mkdir -p "$data/logs"
+            if [ $how = host ]; then set -- --host "$data"; else set -- "$data"; fi
+            "$exe" "$@" > "$out/$how.out.txt" 2> "$out/$how.err.txt" < /dev/null &
+            pid=$!
+            sleep 15
+            screencapture -x "$out/$how.png"
+            echo "== $how"
+            if kill -0 $pid 2>/dev/null; then
+              echo "still running after 15 s"
+              ps -axo pid,ppid,rss,command | grep '[c]hatq-overlay'
+              footprint $pid | head -5
+              pkill -f "$exe"
+              wait $pid
+            else
+              wait $pid
+              echo "ended by itself, exit $?"
+            fi
+            tail -n 40 "$out/$how.out.txt" "$out/$how.err.txt"
+            cp -R "$data" "$out/$how-data"
+            find "$data" -type f -name '*.log' -exec tail -n 40 {} +
+          done
+          cp "$HOME"/Library/Logs/DiagnosticReports/chatq-overlay* "$out" 2>/dev/null
+          true
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.build.outcome == 'success'
+        with:
+          name: overlay-on-mac
+          path: ${{ runner.temp }}/shots
+          retention-days: 7
