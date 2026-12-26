@@ -5,10 +5,10 @@
 <!-- resizes-content: the on-screen keyboard shrinks the page instead of
      sliding over it, so Send stays just above the keys, under the thumb -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-<!-- Nothing loads from anywhere: the only request the page makes is the POST
-     to the ntfy server this phone was paired with. -->
-<!-- Deferred: DEFERRED.md "A home-screen app for the phone board" -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https:; img-src data:; base-uri 'none'; form-action 'none'">
+<!-- Nothing loads from anyone else: the page's requests are to the ntfy
+     server this phone was paired with; its own origin gives it only the app
+     manifest, the icons and, once notifications are turned on, sw.js. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https:; img-src data: 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
 <meta name="color-scheme" content="light dark">
@@ -16,6 +16,8 @@
 <meta name="theme-color" content="#0a0c10" media="(prefers-color-scheme: dark)">
 <!-- an empty icon, so the browser does not ask the host for /favicon.ico -->
 <link rel="icon" href="data:,">
+<link rel="manifest" href="app.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
 <title>chatq reply</title>
 <style>
 :root {
@@ -67,6 +69,9 @@ button.chosen { outline: 3px solid var(--accent); outline-offset: 2px; }
 /* a class of their own, not .about or .fine: those go when the keyboard is
    up, and the deadline and "not all shown" must be there to the last tap */
 .permit .pline { font-size: 15px; line-height: 1.45; color: var(--muted); }
+/* why the call is risky, outlined over it */
+.permit .risks { display: flex; flex-wrap: wrap; gap: 6px; }
+.permit .risks span { padding: 2px 8px; border: 1px solid var(--bad); border-radius: 4px; color: var(--bad); font-size: 12px; font-weight: 700; }
 .permit #permitFine { font-size: 13px; }
 .permit[data-state="open"] #permitBody { padding: 8px 10px; border: 1px solid var(--warn); border-left-width: 4px; background: var(--warn-bg); color: var(--fg); }
 .permit[data-state="open"] #permitLeft { color: var(--fg); font-weight: 650; }
@@ -103,7 +108,7 @@ textarea.sent { color: var(--muted); }
 }
 .status[data-kind="ok"] { background: var(--ok-bg); border-left-color: var(--ok); }
 .status[data-kind="bad"] { background: var(--bad-bg); border-left-color: var(--bad); }
-.status span { flex: 1 1 auto; }
+.status > span { flex: 1 1 auto; }
 .status button {
     flex: 0 0 auto; min-height: 40px; padding: 6px 14px; border-radius: 10px; font: inherit; font-weight: 600;
     border: 1px solid var(--bad); background: transparent; color: var(--bad);
@@ -111,33 +116,73 @@ textarea.sent { color: var(--muted); }
 .log { list-style: none; margin: 0; padding: 0; font-size: 13px; color: var(--muted); }
 .log li { padding: 2px 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .actions { margin-top: auto; display: flex; flex-direction: column; gap: 10px; }
-/* what to send, two to a line (#more, #cActs): a radio dot, the whole button
-   the thing to tap - it only picks; the one Send below sends it. data-wide
-   (drawChoices): one on a line of its own */
-.more { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-.more button[data-wide] { grid-column: 1 / -1; }
-/* Allow and Deny: side by side, and the biggest things here but Send */
-#permit:not([hidden]) ~ .actions .more button { min-height: 56px; font-size: 17px; }
-/* why Send is off, right above it */
+/* what else can be sent (#more, #cActs), at the foot of the talk: a bubble
+   each, yours and not sent yet. A tap only picks one; Send, in the column
+   kept for it, stands beside the lit one and sends it */
+.more { display: grid; grid-template-columns: minmax(0, 1fr) 46px; gap: 6px 10px; align-items: center; }
+.more > .opt { grid-column: 1; justify-self: end; }
+/* (-1px: the 46px disc in a 44px bubble's row must not make the row taller) */
+.more > .key { grid-column: 2; margin: -1px 0; }
+.more > .key.lone { grid-column: 1 / -1; justify-self: end; margin: 0; }
+/* why Send is off, or what its disc will do */
 .why { margin: 0; font-size: 13px; color: var(--muted); }
-.more button {
-    display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 8px 12px; text-align: left;
-    font: inherit; font-size: 15px; border-radius: 12px;
-    border: 1px solid var(--line); background: var(--card); color: var(--fg);
+.why[data-kind="bad"] { color: var(--bad); }
+/* the box is your own bubble too, the disc at its right */
+.mrow { display: flex; align-items: center; gap: 10px; }
+.mine { flex: 1 1 auto; min-width: 0; padding: 1px 1px calc(1px + var(--t)); }
+/* the sent bubble's shape (.msg.sent), dim until it is what Send would send */
+.mine, .more .opt, .key.lone > .kl {
+    --t: 4px; --b-fill: var(--rest-fill); --b-edge: var(--rest-edge); --b-ink: var(--rest-ink);
+    --poly: polygon(2px 0, calc(100% - 2px) 0, 100% 2px, 100% 100%, calc(100% - 5px) calc(100% - var(--t)), 6px calc(100% - var(--t)), 0 calc(100% - var(--t) - 6px), 0 2px);
+    --fpoly: polygon(2px 0, calc(100% - 2px) 0, 100% 2px, 100% calc(100% - 1.1px), calc(100% - 3.6px) calc(100% - var(--t)), 6px calc(100% - var(--t)), 0 calc(100% - var(--t) - 6px), 0 2px);
+    position: relative; isolation: isolate; border: 0; border-radius: 0; background: var(--b-edge); color: var(--b-ink); clip-path: var(--poly);
 }
-.more button::before {
-    content: ""; flex: 0 0 auto; width: 18px; height: 18px; border-radius: 50%;
-    border: 2px solid var(--muted); background: transparent;
+.mine::before, .more .opt::before, .key.lone > .kl::before {
+    content: ""; position: absolute; z-index: -1; top: 1px; right: 1px; bottom: 1px; left: 1px; background: var(--b-fill); clip-path: var(--fpoly);
 }
-.more button[aria-checked="true"] {
-    border-color: var(--accent); background: var(--wait-bg); font-weight: 600; box-shadow: inset 4px 0 0 var(--accent);
+.mrow.lit .mine, .more .opt[aria-checked="true"], .key.lone:not(:disabled) > .kl, .key.lone > .kl[data-t] {
+    --b-fill: var(--mine-fill); --b-edge: var(--mine-edge); --b-ink: var(--mine-ink);
 }
-.more button[aria-checked="true"]::before { border-color: var(--accent); background: var(--accent); box-shadow: inset 0 0 0 3px var(--card); }
-.primary {
-    width: 100%; min-height: 56px; padding: 10px 16px; border: 0; border-radius: 0;
-    font: inherit; font-size: 18px; font-weight: 650;
-    background: var(--accent); color: var(--accent-fg);
-    clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+.more .opt {
+    min-height: 44px; max-width: 100%; margin: 0; padding: 9px 14px calc(9px + var(--t));
+    font: 16px/1.35 var(--hud); font-stretch: condensed; text-align: right; overflow-wrap: anywhere;
+}
+/* the rings, the notification's mark and keyboard focus: drawn on the fill,
+   where the clip keeps them. An outline lost its bottom side in the tail's
+   strip, and the lower inset shadow stands in for it. The clear outline is for
+   a contrast theme, which paints it and drops the shadows */
+.more .opt.chosen, .more .opt:focus-visible { outline: 2px solid transparent; outline-offset: -4px; }
+.more .opt.chosen::before { box-shadow: inset 0 0 0 3px var(--send), inset 0 calc(-3px - var(--t)) 0 var(--send); }
+.more .opt:focus-visible::before { box-shadow: inset 0 0 0 2px var(--send), inset 0 calc(-2px - var(--t)) 0 var(--send); }
+.more .opt:disabled { opacity: .6; }
+/* Send: a disc beside the one thing it would send. Its words are its name,
+   seen only where it is all there is to send (lone), as that bubble */
+.key {
+    position: relative; flex: 0 0 auto; display: flex; align-items: center; justify-content: flex-end; gap: 10px;
+    min-width: 46px; min-height: 46px; margin: 0; padding: 0; border: 0; border-radius: 23px;
+    background: transparent; color: var(--send-ink); font: 16px/1.35 var(--hud); font-stretch: condensed;
+}
+.key:disabled { opacity: 1; }
+/* nothing picked: no disc, its place kept */
+.key.none { visibility: hidden; }
+.key.lone > .kl { display: flex; align-items: center; min-height: 44px; padding: 9px 14px calc(9px + var(--t)); text-align: right; }
+.kl[data-t]::after { content: attr(data-t); }
+.disc, .key > .marks { display: flex; flex: 0 0 auto; align-items: center; justify-content: center; width: 46px; height: 46px; border-radius: 50%; }
+.disc { background: var(--send); }
+.disc .ic, .key > .marks .ic { font-size: 24px; vertical-align: 0; }
+/* off and sending: the disc's outline alone */
+.key:disabled > .disc, .key > .marks { background: transparent; box-shadow: inset 0 0 0 1.5px var(--send); color: var(--send); opacity: .4; }
+.key > .marks { opacity: .6; }
+.key[data-armed="1"] > .disc { background: var(--bad); color: var(--armed-ink); }
+.key:focus-visible { outline: 2px solid var(--send); outline-offset: 2px; }
+/* Allow and Deny: the biggest bubbles here */
+#permit:not([hidden]) ~ .talk .opt, #permit:not([hidden]) ~ .talk .key.lone > .kl { min-height: 52px; font-size: 17px; }
+/* a contrast theme paints the fills as the ground: edges it draws itself */
+@media (forced-colors: active) {
+    .mine, .more .opt, .key.lone > .kl { border: 1px solid ButtonText; clip-path: none; }
+    .mrow.lit .mine, .more .opt[aria-checked="true"] { border: 2px solid Highlight; }
+    .disc, .key > .marks { border: 1px solid ButtonText; }
+    .key:disabled > .disc { border-color: GrayText; }
 }
 button { cursor: pointer; touch-action: manipulation; }
 button:active:not(:disabled) { transform: scale(.98); }
@@ -147,11 +192,12 @@ button:disabled { opacity: .45; cursor: default; }
 .fine { margin: 0; text-align: center; font-size: 12px; color: var(--muted); }
 .about { margin: 0; color: var(--muted); font-size: 15px; line-height: 1.5; }
 /* the cards: pairing, not paired, a link that cannot be used. What to read
-   sits high, the one button low, where the thumb is */
+   sits high, the one button low, where the thumb is: Send where it is all
+   there is to send (.key.lone), a bubble with its name and the disc */
 .card { max-width: 32rem; }
 .card-body { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; gap: 12px; padding: 6vh 4px 12px; }
 .mark {
-    width: 56px; height: 56px; border-radius: 18px; display: flex; align-items: center; justify-content: center;
+    width: 56px; height: 56px; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%); display: flex; align-items: center; justify-content: center;
     background: var(--wait-bg); color: var(--accent); margin-bottom: 4px;
 }
 .mark[data-mark="ok"] { background: var(--ok-bg); color: var(--ok); }
@@ -170,13 +216,12 @@ button:disabled { opacity: .45; cursor: default; }
 }
 /* the pairing code, read off the phone and matched on the PC */
 .big {
-    margin: 4px 0 2px; padding: 14px 12px; border-radius: 16px; text-align: center;
+    margin: 4px 0 2px; padding: 14px 12px; text-align: center;
     background: var(--card); border: 1px solid var(--line); color: var(--fg);
     font: 700 46px/1.1 ui-monospace, "Cascadia Mono", "SF Mono", Consolas, Menlo, monospace;
     letter-spacing: .08em; font-variant-numeric: tabular-nums; white-space: pre;
     -webkit-user-select: all; user-select: all;
 }
-.primary[data-armed="1"] { background: var(--bad); color: var(--armed-ink); }
 /* the chooser: one row per pairing - tap the row to open it, Forget beside it */
 .plist { display: flex; flex-direction: column; gap: 8px; }
 .prow { display: flex; align-items: stretch; gap: 8px; }
@@ -187,10 +232,11 @@ button:disabled { opacity: .45; cursor: default; }
 .prow .pick .pn { font-weight: 650; overflow-wrap: anywhere; }
 .prow .pick .pf { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
 .prow .forget[data-armed="1"] { background: var(--bad); color: #fff; }
-.warn { padding: 10px 12px; border-radius: 12px; background: var(--warn-bg); border-left: 4px solid var(--warn); font-size: 15px; }
+.warn { padding: 10px 12px; background: var(--warn-bg); border: 1px solid var(--warn); border-left-width: 4px; font-size: 15px; }
 .card-foot { display: flex; flex-direction: column; gap: 10px; }
-/* the keyboard is up (or the screen is small): only what sending needs, the
-   choices as chips in one row, so Send stays on screen above the keys */
+.card-foot .key, .bcard .key { align-self: flex-end; }
+.card-foot .key.lone > .kl { min-height: 52px; font-size: 17px; }
+/* the keyboard is up (or the screen is small): only what sending needs */
 @media (max-height: 520px) {
     .app { gap: 8px; padding-top: max(8px, env(safe-area-inset-top)); }
     .log, .app .fine, .about { display: none; }
@@ -198,26 +244,73 @@ button:disabled { opacity: .45; cursor: default; }
     .compose { min-height: 0; }
     textarea { min-height: 4.5rem; }
     .actions { gap: 8px; }
-    .more { display: flex; flex-wrap: wrap; gap: 6px; }
-    .more button {
-        flex: 1 1 auto; width: auto; justify-content: center; min-height: 40px; padding: 4px 10px; font-size: 14px; line-height: 1.2; text-align: center;
-    }
-    #permit:not([hidden]) ~ .actions .more button { min-height: 48px; }
+    .more { row-gap: 4px; }
+    #permit:not([hidden]) ~ .talk .opt, #permit:not([hidden]) ~ .talk .key.lone > .kl { min-height: 48px; }
     .permit .code { max-height: 22vh; }
     #permitDetail { display: none; }
-    .more button::before { display: none; }
-    .more button[aria-checked="true"] { box-shadow: inset 0 -3px 0 var(--accent); }
-    .primary { min-height: 50px; }
     .card-body { padding-top: 8px; }
-    /* whatever does not fit scrolls behind Send, and the box being typed in
-       stops short of it */
-    html { scroll-padding-bottom: 60px; }
-    #send, #cSend { position: sticky; bottom: 4px; z-index: 1; }
 }
+/* notifications and installing, under the board's foot; a pasted pairing link */
+.bpush { flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; font-size: 13px; color: var(--muted); }
+.bpush .fine { flex: 1 0 100%; text-align: left; }
+.paste { display: flex; flex-direction: column; gap: 8px; }
+.paste[hidden], .bpush [hidden] { display: none; }
 .broken { max-width: 30rem; margin: 0 auto; padding: 18vh 24px 24px; text-align: center; }
 .broken h1 { font-size: 21px; margin: 0 0 10px; }
 .broken p { margin: 0 auto; color: var(--muted); line-height: 1.5; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* the icons that stand for words: each a mask of its own, painted in the
+   ink of where it stands. These are the game's solid marks; the Panel look
+   draws line marks (below). The words stay as the accessible name */
+.ic {
+    display: inline-block; flex: 0 0 auto; width: 1em; height: 1em; vertical-align: -.125em; background-color: currentColor;
+    -webkit-mask: var(--m) center / contain no-repeat; mask: var(--m) center / contain no-repeat;
+}
+/* a contrast theme would paint the fill as the ground: its own text ink */
+@media (forced-colors: active) { .ic { forced-color-adjust: none; background-color: CanvasText; } button .ic { background-color: ButtonText; } }
+.ic-waiting { --m: url(data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2010%2010%27%3E%3Cpath%20fill-rule%3D%27evenodd%27%20d%3D%27M2.2%20.8H9.4V5.9L7.9%207.4H3.6L.8%209.8V2.2Z%20M4.6%201.9V4.6H5.9V1.9Z%20M4.6%205.2V6.4H5.9V5.2Z%27%2F%3E%3C%2Fsvg%3E); }
+.ic-queued { --m: url(data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2010%2010%27%3E%3Cpath%20fill-rule%3D%27evenodd%27%20d%3D%27M5%20.4L9%202.7V7.3L5%209.6L1%207.3V2.7Z%20M4.4%202.3V5.8H7.2V4.7H5.6V2.3Z%27%2F%3E%3C%2Fsvg%3E); }
+.ic-cut { --m: url(data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2010%2010%27%3E%3Cpath%20fill-rule%3D%27evenodd%27%20d%3D%27M3%20.5H7L9.5%203V7L7%209.5H3L.5%207V3Z%20M7.1%201.9L1.9%207.1L2.9%208.1L8.1%202.9Z%27%2F%3E%3C%2Fsvg%3E); }
+.ic-run { --m: url(data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2010%2010%27%3E%3Cpath%20fill-rule%3D%27evenodd%27%20d%3D%27M1.8%20.8H3L9.2%205L3%209.2H1.8Z%27%2F%3E%3C%2Fsvg%3E); }
+.ic-again { --m: url(data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2010%2010%27%3E%3Cpath%20fill-rule%3D%27evenodd%27%20d%3D%27M9.6%20.6V4.4H5.8Z%27%2F%3E%3Cpath%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.2%27%20d%3D%27M8%206.6L6.6%208.4H3.4L1.5%206.5V3.5L3.4%201.6H6.4L7.6%202.8%27%2F%3E%3C%2Fsvg%3E); }
+.ic-wifi { --m: url(data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2010%2010%27%3E%3Cpath%20fill-rule%3D%27evenodd%27%20d%3D%27M4.3%207.8H5.7V9.2H4.3Z%27%2F%3E%3Cpath%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.2%27%20d%3D%27M.6%204L3.4%201.6H6.6L9.4%204%20M2.5%206.4L4%205H6L7.5%206.4%27%2F%3E%3C%2Fsvg%3E); }
+.ic-bell { --m: url(data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2010%2010%27%3E%3Cpath%20fill-rule%3D%27evenodd%27%20d%3D%27M5%20.4L5.9%201.4L7.6%202.8V5.8L9%207.4H1L2.4%205.8V2.8L4.1%201.4Z%20M3.8%208.2H6.2L5.4%209.4H4.6Z%27%2F%3E%3C%2Fsvg%3E); }
+.ic-done { --m: url(data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2010%2010%27%3E%3Cpath%20fill-rule%3D%27evenodd%27%20d%3D%27M.8%205L2.3%203.5L4%205.2L7.7%201.5L9.2%203L4%208.2Z%27%2F%3E%3C%2Fsvg%3E); }
+.ic-unread { --m: url(data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2010%2010%27%3E%3Cpath%20fill-rule%3D%27evenodd%27%20d%3D%27M.5%201.6H9.5V8.4H.5Z%20M.5%202.5V3.8L5%207.1L9.5%203.8V2.5L5%205.8Z%27%2F%3E%3C%2Fsvg%3E); }
+.ic-monitor { --m: url(data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2010%2010%27%3E%3Cpath%20fill-rule%3D%27evenodd%27%20d%3D%27M.6%201.2H9.4V5.8L8.2%207H.6Z%20M1.8%202.4V5.8H7.7L8.2%205.3V2.4Z%20M3%208H7V9.1H3Z%27%2F%3E%3C%2Fsvg%3E); }
+.ic-box { --m: url(data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2010%2010%27%3E%3Cpath%20fill-rule%3D%27evenodd%27%20d%3D%27M.6%20.9H9.4V3.3H.6Z%20M1.2%204H8.8V8L7.7%209.1H1.2Z%20M3.6%205V6.1H6.4V5Z%27%2F%3E%3C%2Fsvg%3E); }
+.ic-bin { --m: url(data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2010%2010%27%3E%3Cpath%20fill-rule%3D%27evenodd%27%20d%3D%27M3.8%20.4H6.2V1.4H9V2.6H1V1.4H3.8Z%20M1.7%203.4H8.3V8.3L7.2%209.5H2.8L1.7%208.3Z%20M3.6%204.6V8.2H4.4V4.6Z%20M5.6%204.6V8.2H6.4V4.6Z%27%2F%3E%3C%2Fsvg%3E); }
+.ic-hold { --m: url(data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2010%2010%27%3E%3Cpath%20fill-rule%3D%27evenodd%27%20d%3D%27M1.8%20.6H8.2V2.2L5.9%205L8.2%207.8V9.4H1.8V7.8L4.1%205L1.8%202.2Z%27%2F%3E%3C%2Fsvg%3E); }
+.ic-send { --m: url(data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2010%2010%27%3E%3Cpath%20fill-rule%3D%27evenodd%27%20d%3D%27M1%201.2L9.4%205L1%208.8L2.4%205.7L6.2%205L2.4%204.3Z%27%2F%3E%3C%2Fsvg%3E); }
+html[data-look="panel"] .ic-waiting { --m: url(data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2010%2010%27%3E%3Cpath%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.2%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%20d%3D%27M1%201.5L9%201.5L9%207L4.8%207L2.4%209.2L2.4%207L1%207Z%27%2F%3E%3C%2Fsvg%3E); }
+html[data-look="panel"] .ic-queued { --m: url(data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2010%2010%27%3E%3Cpath%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.2%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%20d%3D%27M8.9%205A3.9%203.9%200%201%201%201.1%205A3.9%203.9%200%201%201%208.9%205Z%20M5%202.8L5%205L6.8%206.1%27%2F%3E%3C%2Fsvg%3E); }
+html[data-look="panel"] .ic-cut { --m: url(data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2010%2010%27%3E%3Cpath%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.2%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%20d%3D%27M8.9%205A3.9%203.9%200%201%201%201.1%205A3.9%203.9%200%201%201%208.9%205Z%20M2.25%207.75L7.75%202.25%27%2F%3E%3C%2Fsvg%3E); }
+html[data-look="panel"] .ic-run { --m: url(data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2010%2010%27%3E%3Cpath%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.2%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%20d%3D%27M2.5%201.4L8.6%205L2.5%208.6Z%27%2F%3E%3C%2Fsvg%3E); }
+html[data-look="panel"] .ic-again { --m: url(data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2010%2010%27%3E%3Cpath%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.2%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%20d%3D%27M8.7%205.6A3.8%203.8%200%201%201%208%202.7M8.4%20.9L8.4%203.2L6.1%203.2%27%2F%3E%3C%2Fsvg%3E); }
+html[data-look="panel"] .ic-wifi { --m: url(data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2010%2010%27%3E%3Cpath%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.2%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%20d%3D%27M.9%203.8Q5%20.2%209.1%203.8M2.8%206Q5%204%207.2%206M5%208.3L5.1%208.3%27%2F%3E%3C%2Fsvg%3E); }
+html[data-look="panel"] .ic-bell { --m: url(data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2010%2010%27%3E%3Cpath%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.2%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%20d%3D%27M1.3%207.2Q2.5%206.3%202.5%204.2A2.5%202.5%200%200%201%207.5%204.2Q7.5%206.3%208.7%207.2ZM5%20.7L5%201.7M4.1%209L5.9%209%27%2F%3E%3C%2Fsvg%3E); }
+html[data-look="panel"] .ic-done { --m: url(data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2010%2010%27%3E%3Cpath%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.2%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%20d%3D%27M1.4%205.4L3.9%207.9L8.6%202.4%27%2F%3E%3C%2Fsvg%3E); }
+html[data-look="panel"] .ic-unread { --m: url(data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2010%2010%27%3E%3Cpath%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.2%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%20d%3D%27M.9%202L9.1%202L9.1%208L.9%208ZM.9%202.4L5%205.8L9.1%202.4%27%2F%3E%3C%2Fsvg%3E); }
+html[data-look="panel"] .ic-monitor { --m: url(data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2010%2010%27%3E%3Cpath%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.2%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%20d%3D%27M.8%201.4L9.2%201.4L9.2%206.8L.8%206.8ZM5%206.8L5%208.8M2.8%208.9L7.2%208.9%27%2F%3E%3C%2Fsvg%3E); }
+html[data-look="panel"] .ic-box { --m: url(data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2010%2010%27%3E%3Cpath%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.2%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%20d%3D%27M.9%201.4L9.1%201.4L9.1%203.6L.9%203.6ZM1.7%203.6L1.7%208.8L8.3%208.8L8.3%203.6M3.8%205.6L6.2%205.6%27%2F%3E%3C%2Fsvg%3E); }
+html[data-look="panel"] .ic-bin { --m: url(data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2010%2010%27%3E%3Cpath%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.2%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%20d%3D%27M1.2%202.4L8.8%202.4M3.6%202.4L3.6%201L6.4%201L6.4%202.4M2.2%202.4L2.7%209L7.3%209L7.8%202.4%27%2F%3E%3C%2Fsvg%3E); }
+html[data-look="panel"] .ic-hold { --m: url(data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2010%2010%27%3E%3Cpath%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.2%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%20d%3D%27M2.2%201H7.8M2.2%209H7.8M2.8%201V2.6L7.2%207.4V9M7.2%201V2.6L2.8%207.4V9%27%2F%3E%3C%2Fsvg%3E); }
+html[data-look="panel"] .ic-send { --m: url(data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2010%2010%27%3E%3Cpath%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.4%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%20d%3D%27M5%208.8V1.4M1.6%204.8L5%201.4L8.4%204.8%27%2F%3E%3C%2Fsvg%3E); }
+/* a short state drawn as marks (drawSaid): its words stay in an .sr beside
+   them. The words a mark keeps in sight are generated content, so that the
+   box's text is the whole old sentence and nothing else */
+.marks { display: inline-flex; align-items: center; gap: 8px; vertical-align: middle; }
+.marks .ic { font-size: 1.15em; }
+.marks [data-t]::before { content: attr(data-t); }
+.marks .ic-done { color: var(--ok); }
+.marks .ic-again { color: var(--hud-cyan, var(--accent)); }
+/* on Send's disc the disc's own ink */
+.key .marks .ic-again { color: inherit; }
+#permitLeft .ic { color: var(--warn); }
+#permitLeft[data-soon] .ic { color: var(--bad); }
+.ic.turn { animation: turning 1s linear infinite; }
+@keyframes turning { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .ic.turn { animation: none; } }
 /* The board: the overlay's quest tracker on the phone. A row is a quest: a
    badge for its state (--q-*), the folder as the yellow header line, the
    title the objective, the age at the right; its corners are cut, not
@@ -236,8 +329,11 @@ button:disabled { opacity: .45; cursor: default; }
     --s-fill: #e4ecfb; --s-edge: var(--accent); --s-ink: var(--fg);
     /* a state's colour as small text on --soft */
     --amber-ink: var(--amber); --green-ink: var(--green); --purple-ink: var(--purple);
-    /* the plate that sends, asking for its second tap, and "your turn" */
+    /* Send's disc, its second tap, and "your turn" */
     --send: var(--accent); --send-ink: var(--accent-fg); --armed-ink: #ffffff; --need: var(--bad);
+    /* a bubble of yours not sent yet: lit, what Send would send; else at rest */
+    --mine-fill: #cfe0fb; --mine-edge: var(--accent); --mine-ink: var(--fg);
+    --rest-fill: var(--card); --rest-edge: var(--line); --rest-ink: var(--muted);
     --head-line: var(--line);
     /* the HUD's titles: condensed, the system's own - none loaded */
     --hud: "Bahnschrift SemiCondensed", Bahnschrift, "Roboto Condensed", sans-serif-condensed, "Arial Narrow", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
@@ -254,8 +350,10 @@ button:disabled { opacity: .45; cursor: default; }
         /* the chat's own, read by the dark blocks below; every one of them is
            a variable, so that the Panel look (B.pageLook) can set them all */
         --hud-cyan: #5ef6ff; --hud-red: #ff5d54; --title-ink: #fff850; --box: #0b0b0d;
-        --in: #0b0b0d; --in-edge: rgba(255, 93, 84, .6);
-        --opt: transparent; --opt-ink: #5ef6ff; --opt-edge: rgba(94, 246, 255, .5); --pick-bg: rgba(255, 248, 80, .1);
+        --opt: transparent; --opt-ink: #5ef6ff; --opt-edge: rgba(94, 246, 255, .5);
+        --send: var(--hud-cyan);
+        --mine-fill: #1f6a4c; --mine-edge: #3fd99a; --mine-ink: #a6ffd9;
+        --rest-fill: #0c1f1b; --rest-edge: #2b7f5f; --rest-ink: #4fbf92;
     }
 }
 .board, .chat {
@@ -266,7 +364,7 @@ button:disabled { opacity: .45; cursor: default; }
 .bhead { display: flex; flex-direction: column; gap: 8px; position: sticky; top: 0; z-index: 2; background: var(--bg); padding: 4px 0 6px; border-bottom: 1px solid var(--head-line); }
 /* what the PC says is said here, in view wherever the list is scrolled to;
    a long one (Status) scrolls in its own box */
-.bhead .status span { max-height: 38vh; overflow-y: auto; }
+.bhead .status > span { max-height: 38vh; overflow-y: auto; }
 #bClose { border-color: var(--line); color: var(--fg); }
 .brow { display: flex; align-items: center; gap: 8px; min-height: 36px; }
 .bhost { flex: 1 1 auto; min-width: 0; font-size: 17px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -279,6 +377,8 @@ button:disabled { opacity: .45; cursor: default; }
 .linkish { border-color: transparent; background: transparent; color: var(--accent); padding: 4px 6px; }
 a.linkish { display: inline-flex; align-items: center; text-decoration: none; white-space: nowrap; }
 a.linkish[hidden] { display: none; }
+/* a button that is an icon alone: a thumb's size all the same */
+.ibtn { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: 0; font-size: 18px; }
 #bUsage { display: grid; grid-template-columns: max-content max-content minmax(3rem, 1fr) auto; gap: 3px 8px; align-items: center; font-size: 13px; }
 .usage .un { font-weight: 650; }
 .usage .uw { color: var(--muted); }
@@ -302,7 +402,11 @@ a.linkish[hidden] { display: none; }
 .bfilter button {
     flex: 1 1 auto; min-height: 44px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 0;
     background: transparent; color: var(--fg); font: inherit; font-size: 14px; font-weight: 600;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
 }
+.bfilter .ic { font-size: 15px; }
+.bfilter [data-filter="need"] .ic { color: var(--need); }
+.bfilter [data-filter="queue"] .ic { color: var(--purple-ink); }
 .bfilter button[aria-pressed="true"] { border-color: var(--accent); background: var(--wait-bg); box-shadow: inset 0 -3px 0 var(--accent); }
 .blist { display: flex; flex-direction: column; gap: 6px; flex: 1 1 auto; }
 /* a HUD header: capitals, spaced out, a small diamond before it and a rule
@@ -371,6 +475,11 @@ a.linkish[hidden] { display: none; }
 }
 .rt .nd { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--accent); vertical-align: middle; }
 .rs { font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* the cut mark before the reset's time, in the row's own colour */
+.rs .ic { font-size: 14px; margin-right: 4px; color: var(--c, var(--muted)); }
+/* in the HUD the time it comes back takes its mark's colour; Panel tints the
+   row itself, on which that colour does not read, and the time stays as it was */
+html:not([data-look="panel"]) .rs .ic + span { color: var(--c, var(--muted)); }
 .rp { font-size: 13px; color: var(--muted); font-style: italic; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rr { flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; max-width: 45%; }
 .ra { font-size: 12px; color: var(--q-age); font-variant-numeric: tabular-nums; }
@@ -384,6 +493,8 @@ a.linkish[hidden] { display: none; }
 .tag[data-tone="working"] { --tc: var(--green-ink); }
 .tag[data-tone="queue"] { --tc: var(--purple-ink); }
 .tag[data-tone="bad"] { --tc: var(--bad); }
+.tag .ic { font-size: 12px; }
+.tag span + .ic { margin-left: 4px; }
 .skel { height: 58px; border-radius: 0; background: var(--soft); clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 7px 100%, 0 calc(100% - 7px)); }
 .bmore, .bempty, .bopen { margin: 6px 2px; font-size: 13px; color: var(--muted); }
 .bopen .linkish { min-height: 44px; font-size: 13px; }
@@ -400,23 +511,33 @@ a.linkish[hidden] { display: none; }
     clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
 }
 .blisten { flex: 1 1 auto; font-size: 12px; color: var(--muted); text-align: right; }
+.blisten .ic { font-size: 19px; vertical-align: middle; }
+.blisten .ic + span { margin-left: 5px; }
+.bpush .ic { font-size: 18px; vertical-align: middle; }
 .chead { display: flex; align-items: center; gap: 8px; min-height: 36px; }
 .chead .back { padding-left: 0; }
 .chead .rj { flex: 1 1 auto; min-width: 0; }
 .chead a.linkish { margin-left: auto; padding-right: 0; }
-/* the chat in one sentence: whose, where, what a message does, the mode */
+/* the chat in two lines: where it runs and the mode, then what a message
+   does */
 .cline { margin: 0; font-size: 14px; line-height: 1.4; color: var(--muted); }
-.cline span:not(:empty) ~ span:not(:empty)::before { content: " \B7  "; }
+.cline #cMeta:not(:empty) + #cMode:not(:empty)::before { content: " \B7  "; }
+.cline #cState { display: block; }
+/* the chat's state as its mark, before what a message does */
+.cline .ic { margin-right: 6px; }
+.cline .ic-run { color: var(--green-ink); }
+.cline .ic-cut { color: var(--bad); }
 .mchip { padding: 2px 9px; border-radius: 0; background: var(--soft); color: var(--fg); font-size: 12px; font-weight: 650; }
 /* the chat itself at the PC: open, read, archive, delete (drawTools). Archive
    and Delete fill up while held, as the game's hold-to-confirm; the finger
    must not pick text or bring up the browser's own menu meanwhile */
 .tools { display: flex; flex-wrap: wrap; gap: 6px; }
 .tools button {
-    position: relative; isolation: isolate; overflow: hidden; flex: 1 1 auto; min-height: 44px; padding: 4px 8px; border: 1px solid var(--opt-edge, var(--line)); border-radius: 0;
+    position: relative; isolation: isolate; overflow: hidden; flex: 1 1 0; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 4px 8px; border: 1px solid var(--opt-edge, var(--line)); border-radius: 0;
     background: var(--opt, var(--card)); color: var(--opt-ink, var(--fg)); font: 600 14px/1.2 var(--hud); font-stretch: condensed; white-space: nowrap;
     -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
 }
+.tools .ic { font-size: 22px; }
 .tools button[data-act="delete"] { border-color: var(--bad); color: var(--bad); }
 .tools button::before { content: ""; position: absolute; z-index: -1; inset: 0; background: currentColor; opacity: .3; transform: scaleX(0); transform-origin: 0 50%; }
 /* the time is HOLD_MS, which is what does it: this only shows it */
@@ -558,7 +679,7 @@ a.linkish[hidden] { display: none; }
    bottom-right corner cut, a red outline and a red scroll thumb. Shapes in
    both looks; the game's colours only in the dark one. */
 .chat { --cut: polygon(0 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%); }
-.chat .answer, .chat .ask, .chat textarea, .chat .status, .chat .more button, .chat .ahead button, .chat .astate button { border-radius: 0; clip-path: var(--cut); }
+.chat .answer, .chat .ask, .chat .status, .chat .ahead button, .chat .astate button { border-radius: 0; clip-path: var(--cut); }
 .chat .ahead .al { font-family: var(--hud); letter-spacing: .1em; text-transform: uppercase; }
 .chat .cline, .chat .under { font-family: var(--hud); letter-spacing: .01em; }
 /* no "Claude's answer" line: the box says whose turn it is, as the PC card */
@@ -600,16 +721,27 @@ a.linkish[hidden] { display: none; }
 }
 /* a short box: two lines, growing no further */
 .chat .compose { flex: 0 0 auto; min-height: 0; }
-.chat textarea { flex: 0 0 auto; min-height: 0; height: 4.2rem; }
-/* Send: the one plate on the page, right under the box, as wide as the
-   thumb's reach - and plainly dim while it is off (.why says why) */
-.chat .primary {
-    min-height: 50px; background: var(--send); color: var(--send-ink); font: 650 18px/1.15 var(--hud); letter-spacing: .04em;
-}
-.chat .primary[data-armed="1"] { background: var(--bad); color: var(--armed-ink); }
-.chat .primary:disabled { opacity: 1; background: var(--soft); color: var(--muted); box-shadow: inset 0 0 0 1px var(--line); }
+.chat textarea { display: block; flex: 0 0 auto; min-height: 0; height: 3.9rem; border: 0; border-radius: 0; background: transparent; color: var(--b-ink); }
+.chat textarea::placeholder { color: var(--rest-ink); opacity: 1; }
+.chat textarea:focus { outline: 2px solid var(--send); outline-offset: -3px; }
+/* in as far as the talk's own content, so the two discs are one column */
+.chat .mrow { padding-right: 11px; }
+/* why sits under the box, in the hint's place (a question hides the box by
+   data-asking, not by hidden: nothing to tuck under then) */
+.chat .compose:has(.key):has(~ .why:not([hidden])) :is(#hint:not([data-keep]), #cHint) { display: none; }
+.chat:not([data-asking]) .compose:not([hidden]) + .why { margin-top: -10px; }
+/* with nothing to say and no hint the line is kept: a pick must not move the
+   bubbles under the finger */
+.chat:not([data-asking]) .compose:not([hidden]):has(#hint:empty, #cHint:empty) + .why[hidden] { display: block !important; visibility: hidden; }
+.chat:not([data-asking]) .compose:not([hidden]) + .why[hidden]::after { content: "\00a0"; }
+/* Deny alone is typed for with its disc up in the frame: its line (the second
+   tap's question) is over the box - under it, the keys cover it - and kept
+   while empty, so asking moves nothing from under the thumb */
+#app:has(#send[data-act="refuse"]) #why { order: -1; margin-top: 0; }
+#app:has(#send[data-act="refuse"]) #why[hidden] { display: block !important; visibility: hidden; }
+#app:has(#send[data-act="refuse"]) #why[hidden]::after { content: "\00a0"; }
 /* the game's one face throughout (tracker-spec.md section 7) */
-.chat .talk, .chat textarea, .chat .more button, .chat .primary, .chat .meta { font-family: var(--hud); font-stretch: condensed; }
+.chat .talk, .chat textarea, .chat .meta { font-family: var(--hud); font-stretch: condensed; }
 .chat .abody { padding-top: 4px; }
 /* the meta line's own 14px margins doubled the 10px gap round it */
 .chat .meta { margin: 0; }
@@ -621,6 +753,10 @@ a.linkish[hidden] { display: none; }
 .chat .talk:not(:has(> :not([hidden]))) { display: none; }
 .chat .talk > .answer, .chat .talk > .ask { border: 0; background: transparent; clip-path: none; margin: 0 -10px; }
 .chat .talk > .ask { margin: 0 0 10px; padding: 0; }
+/* the acts end the talk: at its foot when it is short, in sight when it
+   scrolls, on the frame's own ground and its cut corner */
+.chat .talk > .more { position: sticky; bottom: 0; z-index: 1; margin: auto -10px 0; padding: 4px 10px 8px; background-color: inherit; clip-path: var(--cut); }
+.chat .talk:has(> .more:not([hidden])) { padding-bottom: 0; }
 /* The chat view is the screen's height, so the page itself does not scroll,
    and its talk is the one box that does: the head and the compose area at
    their own sizes, .talk the rest. With the keyboard up the same layout holds
@@ -631,7 +767,7 @@ a.linkish[hidden] { display: none; }
    it, the page scrolls past the head. #chat, not .chat - the alert's page is
    .chat too. overflow-anchor is off so that the script keeps the place itself
    when an earlier page is drawn above, with no browser moving it a second time. */
-#chat:has(.talk > :not([hidden])) { height: 100vh; height: 100dvh; }
+#chat:has(.talk > :not(.more):not([hidden])) { height: 100vh; height: 100dvh; }
 #chat > :not(.talk) { flex-shrink: 0; }
 #chat .talk { flex: 1 1 auto; min-height: 9rem; overflow-y: auto; overflow-anchor: none; overscroll-behavior-y: contain; scrollbar-width: thin; padding-bottom: 8px; }
 #chat .talk > * { flex-shrink: 0; }
@@ -639,10 +775,23 @@ a.linkish[hidden] { display: none; }
    #chat's stay as they are: its talk is the one scroller where a talk shows,
    and an alert with none (started, usage, permission, no chat) keeps the
    page's own scroll. */
-#app:has(.talk > :not([hidden])) { height: 100vh; height: 100dvh; }
+#app:has(.talk > :not(.more):not([hidden])) { height: 100vh; height: 100dvh; }
 #app > :not(.talk) { flex-shrink: 0; }
 #app .talk { flex: 1 1 auto; min-height: 9rem; overflow-y: auto; overflow-anchor: none; overscroll-behavior-y: contain; scrollbar-width: thin; padding-bottom: 8px; }
 #app .talk > * { flex-shrink: 0; }
+/* --acts is the acts' height (set by script; 0 with the keys up, when they do not
+   stay). A focused box is not left under them, and the talk keeps 6rem more
+   than they take, so that what they answer can be read - on a short phone the
+   page then scrolls past the head. No room of their own below them */
+#app .talk:has(> .more:not([hidden])), #chat .talk:has(> .more:not([hidden])) {
+    padding-bottom: 0; scroll-padding-bottom: var(--acts, 64px); min-height: max(9rem, calc(var(--acts, 0px) + 6rem));
+}
+/* a frame that holds the acts alone is as tall as they are: the page scrolls */
+#app .talk:not(:has(> :not(.more):not([hidden]))), #chat .talk:not(:has(> :not(.more):not([hidden]))) { flex: 0 0 auto; min-height: 0; overflow: visible; }
+/* and what a tap says (why, sending, the failure, Deny's note) follows it,
+   not at the page's foot: only the fine print and the links stay there */
+#app:has(.talk > .more:not([hidden])):not(:has(.talk > :not(.more):not([hidden]))) > .actions { flex: 1 0 auto; margin-top: 0; }
+#app:has(.talk > .more:not([hidden])):not(:has(.talk > :not(.more):not([hidden]))) #fine { margin-top: auto; }
 /* Earlier messages: pages above the last answer, oldest first, inside the
    talk's scroller, with the line that asks for the next page on top. The
    drag that asks must not reload the page (iOS before 16 ignores this; the
@@ -675,9 +824,15 @@ html:has(#app:not([hidden]) #aEarlier:not([hidden])) { overscroll-behavior-y: co
     .tools, #cTip { display: none; }
     .chat .cline:not([data-keep]), #app .top .meta, #hint:not([data-keep]), #cHint { display: none; }
     .chat .cline[data-keep="state"] #cMeta, .chat .cline[data-keep="state"] #cMode { display: none; }
-    .chat .cline[data-keep="state"] #cState::before { content: none; }
-    .chat textarea { height: 3.2rem; }
-    .chat .primary { min-height: 46px; }
+    .chat textarea { height: 2.9rem; }
+    /* not sticky in the little room left: they end the talk and scroll with it */
+    .chat .talk > .more { position: static; }
+    /* a permission's frame draws in: Deny's line is kept over the box, and the
+       warning and the deadline must still be on the screen over it */
+    #permit:not([hidden]) ~ .talk { padding-top: 6px; }
+    #permit:not([hidden]) ~ .talk::before { margin-bottom: 2px; }
+    #permit:not([hidden]) ~ .talk > .more { padding-top: 2px; padding-bottom: 4px; }
+    #permit:not([hidden]) ~ #why { line-height: 1.2; }
 }
 @media (prefers-color-scheme: dark) {
     .chat .title { color: var(--title-ink); }
@@ -687,24 +842,19 @@ html:has(#app:not([hidden]) #aEarlier:not([hidden])) { overscroll-behavior-y: co
     .chat .answer, .chat .ask, .chat .talk { border-color: var(--hud-red); background: var(--box); }
     .chat .talk > .answer, .chat .talk > .ask { background: transparent; }
     .chat .talk::before { color: var(--hud-cyan); }
-    .chat .ahead button, .chat .more button { border-color: var(--opt-edge); background: var(--opt); color: var(--opt-ink); }
-    /* background-color, not the shorthand: it would reset the corner tile's image below */
-    .chat .more button[aria-checked="true"] { border-color: var(--accent); background-color: var(--pick-bg); }
-    .chat .more button::before { border-color: var(--opt-ink); }
-    .chat .more button[aria-checked="true"]::before { border-color: var(--accent); }
+    .chat .ahead button { border-color: var(--opt-edge); background: var(--opt); color: var(--opt-ink); }
     .chat .abody, #chat .talk, #app .talk { scrollbar-color: var(--hud-red) transparent; }
-    .chat textarea { border-color: var(--in-edge); background: var(--in); }
 }
 /* the cut corner's own edge: the clip takes the corner off with its
    border, so the right and bottom edges stopped short of each other. A 9px
    tile in the corner draws the cut's line in the edge's colour (--edge,
    set as the border's colour is, selector for selector). */
-.chat .answer, .chat .ask, .chat .talk, .chat textarea, .chat .more button, .chat .ahead button, .chat .astate button, .chat .status, .chat .status button {
+.chat .answer, .chat .ask, .chat .talk, .chat .ahead button, .chat .astate button, .chat .status, .chat .status button {
     --edge: var(--line);
     background-image: linear-gradient(to bottom right, transparent calc(50% - 1.25px), var(--edge) calc(50% - 1.25px), var(--edge) 50%, transparent 50%);
     background-origin: border-box; background-position: 100% 100%; background-size: 9px 9px; background-repeat: no-repeat;
 }
-.chat textarea:focus, .chat .astate button { --edge: var(--accent); }
+.chat .astate button { --edge: var(--accent); }
 /* the status box (the red one too) and its Try again: both were cut at the
    corner with no stroke on it - the box had only its left border, the
    button a round corner of its own - so the corner read as broken off. Now
@@ -713,30 +863,34 @@ html:has(#app:not([hidden]) #aEarlier:not([hidden])) { overscroll-behavior-y: co
 .chat .status[data-kind="ok"] { --edge: var(--ok); }
 .chat .status[data-kind="bad"], .chat .status button { --edge: var(--bad); }
 .chat .status button { border-radius: 0; clip-path: var(--cut); }
-.chat .more button[aria-checked="true"] { --edge: var(--accent); }
+/* a state said in marks (showStatus) is a bare line: a box around one or two
+   marks is mostly an empty box */
+.status[data-marks] { padding: 2px 0; background: none; border: 0; clip-path: none; }
+/* Send's disc turns while its message goes: the same arrow on the status line
+   is only for a screen reader (as .sr) */
+#app:has(#send .ic.turn) #status:has(.ic.turn), #chat:has(#cSend .ic.turn) #cStatus:has(.ic.turn) {
+    position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0);
+}
 /* the board's and the cards' small boxes, cut and edged the same way */
-.ghost, .search, .name, .bcard, .prow .pick, .code {
+.ghost, .search, .name, .bcard, .prow .pick, .code, .big, .warn {
     --edge: var(--line); border-radius: 0; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%);
     background-image: linear-gradient(to bottom right, transparent calc(50% - 1.25px), var(--edge) calc(50% - 1.25px), var(--edge) 50%, transparent 50%);
     background-origin: border-box; background-position: 100% 100%; background-size: 9px 9px; background-repeat: no-repeat;
 }
-/* the cut corner clips an outline outside the box: the notification's mark
-   sits inside it */
-.chat .more button.chosen { outline-offset: -4px; }
+.warn { --edge: var(--warn); }
+/* one act alone: the notification's mark is round Send and its bubble */
+.key.chosen { outline-color: var(--send); }
 @media (prefers-color-scheme: dark) {
     .chat .answer, .chat .ask, .chat .talk { --edge: var(--hud-red); }
-    .chat .ahead button, .chat .more button { --edge: var(--opt-edge); }
-    .chat .more button[aria-checked="true"] { --edge: var(--accent); }
-    .chat textarea { --edge: var(--in-edge); }
-    .chat textarea:focus { --edge: var(--accent); }
+    .chat .ahead button { --edge: var(--opt-edge); }
 }
 /* --- the Panel look (B.pageLook, applyLook) -----------------------------
    The PC's Panel view: its colours come as variables on <html>, dark, light
    or VS Code's own; here are its shapes alone - round corners, nothing cut,
    a row an outline in its state's colour over a wash of it, the state a round
    dot, plain heads, the system's face (--hud is set to it). */
-html[data-look="panel"] :is(.ghost, .search, .name, .bcard, .prow .pick, .primary, .bfoot .newchat, .bfilter button, .bnote, .code, .tools button, .aopt, .atext, .skel,
-    .chat .answer, .chat .ask, .chat .talk, .chat textarea, .chat .status, .chat .status button, .chat .more button, .chat .astate button) {
+html[data-look="panel"] :is(.ghost, .search, .name, .bcard, .prow .pick, .big, .warn, .bfoot .newchat, .bfilter button, .bnote, .code, .tools button, .aopt, .atext, .skel,
+    .chat .answer, .chat .ask, .chat .talk, .chat .status, .chat .status button, .chat .astate button) {
     clip-path: none; border-radius: 8px; background-image: none;
 }
 html[data-look="panel"] :is(.tag, .mchip, .ra.turn) { border-radius: 5px; }
@@ -761,12 +915,17 @@ html[data-look="panel"] .row[data-merged] .qb { margin-top: 0; }
 html[data-look="panel"] :is(.qb[data-sign], .chat .qb)::before, html[data-look="panel"] :is(.qb[data-sign], .chat .qb)::after { display: none; }
 html[data-look="panel"] .row .nd { position: absolute; top: -5px; right: -5px; width: 10px; height: 10px; margin: 0; }
 html[data-look="panel"] .usage progress { height: 4px; }
-html[data-look="panel"] .chat textarea { border-color: var(--in-edge); background-color: var(--in); }
-html[data-look="panel"] .chat .more button[aria-checked="true"] { box-shadow: none; background-color: var(--pick-bg); }
+/* bubbles round, no tail; the acts' ground follows the frame's corners */
+html[data-look="panel"] :is(.mine, .more .opt, .key.lone > .kl), html[data-look="panel"] :is(.mine, .more .opt, .key.lone > .kl)::before { --t: 0px; clip-path: none; border-radius: 10px; }
+html[data-look="panel"] :is(.mine, .more .opt, .key.lone > .kl)::before { border-radius: 9px; }
+html[data-look="panel"] .chat textarea { border-radius: 9px; }
+html[data-look="panel"] .chat .talk > .more { clip-path: none; border-radius: 0 0 7px 7px; }
+/* a PC theme's accent can be a pale one: at .4 its off disc is barely there */
+html[data-look="panel"] .key:disabled > .disc { opacity: .65; }
+html[data-look="panel"] .mark { clip-path: none; border-radius: 10px; }
 html[data-look="panel"] .aopt input[type="checkbox"] { border-radius: 4px; }
 html[data-look="panel"] .chat .talk::before { padding-bottom: 6px; border-bottom-width: 1px; letter-spacing: 0; text-transform: none; }
 html[data-look="panel"] .akick { letter-spacing: 0; text-transform: none; font-size: 13px; color: var(--amber-ink); }
-html[data-look="panel"] .chat .primary { letter-spacing: 0; }
 html[data-look="panel"] :is(.msg, .msg.sent), html[data-look="panel"] :is(.msg, .msg.sent)::before { clip-path: none; border-radius: 10px; }
 html[data-look="panel"] .msg { padding-bottom: 7px; }
 </style>
@@ -784,6 +943,7 @@ html[data-look="panel"] .msg { padding-bottom: 7px; }
     <section id="permit" class="permit" hidden>
         <p id="permitWhere" class="meta"></p>
         <p id="permitDetail" class="meta"></p>
+        <p id="permitRisk" class="risks" hidden></p>
         <p id="permitWhat" class="code"></p>
         <p id="permitBody" class="pline"></p>
         <p id="permitLeft" class="pline"></p>
@@ -794,21 +954,23 @@ html[data-look="panel"] .msg { padding-bottom: 7px; }
         <div id="ask" class="ask" hidden></div>
         <div id="answer" class="answer" hidden></div>
         <div id="aSent" class="sentbox" hidden></div>
+        <div id="more" class="more" hidden></div>
     </div>
     <p id="about" class="about" hidden></p>
-    <!-- the same order as in the chat view: what to send, the box, Send -->
+    <!-- as in the chat view: the acts end the talk, the box with Send beside it -->
     <footer class="actions">
         <p id="chosen" class="prefill" data-kind="note" hidden></p>
         <p id="prefill" class="prefill" data-kind="note" hidden></p>
-        <div id="more" class="more"></div>
         <div id="compose" class="compose">
             <label for="text" class="sr">Message to the chat</label>
-            <textarea id="text" autofocus rows="5" autocapitalize="sentences" autocomplete="off"></textarea>
+            <div id="mrow" class="mrow">
+                <div class="mine"><textarea id="text" autofocus rows="5" autocapitalize="sentences" autocomplete="off"></textarea></div>
+                <button id="send" class="key" type="button"></button>
+            </div>
             <div class="under"><span id="hint"></span><span id="count" class="count"></span></div>
         </div>
-        <div id="status" class="status" role="status" aria-live="polite" hidden><span id="statusText"></span><button id="again" type="button" hidden>Try again</button></div>
         <p id="why" class="why" hidden></p>
-        <button id="send" class="primary" type="button"></button>
+        <div id="status" class="status" role="status" aria-live="polite" hidden><span id="statusText"></span><button id="again" type="button" hidden>Try again</button></div>
         <ol id="log" class="log"></ol>
         <p id="fine" class="fine"></p>
         <div class="alinks">
@@ -833,17 +995,24 @@ html[data-look="panel"] .msg { padding-bottom: 7px; }
         <p id="cardAfter" class="say" hidden></p>
         <div id="cardList" class="plist" hidden></div>
         <p id="cardWarn" class="warn" hidden></p>
+        <!-- the installed app has no address bar, and an iPhone keeps its
+             storage apart from Safari's: a pairing link is pasted here -->
+        <div id="paste" class="paste" hidden>
+            <label for="pasteLink" class="sr">Pairing link</label>
+            <input id="pasteLink" class="name" type="text" placeholder="Paste the pairing link here" autocomplete="off">
+            <button id="pasteGo" class="ghost" type="button">Open the link</button>
+        </div>
     </div>
     <footer class="card-foot">
         <div id="cardStatus" class="status" role="status" aria-live="polite" hidden><span id="cardStatusText"></span></div>
-        <button id="pair" class="primary" type="button" hidden>Pair</button>
+        <button id="pair" class="key lone" type="button" hidden>Pair</button>
         <p id="cardFine" class="fine" hidden></p>
     </footer>
 </section>
 <!-- the board: the overlay on the phone, the page's home once paired -->
 <section id="board" class="board" hidden>
     <header class="bhead">
-        <div class="brow"><span id="bHost" class="bhost"></span><span id="bTime" class="btime"></span><button id="bOther" class="ghost" type="button" hidden>Other PC</button><button id="bRefresh" class="ghost" type="button">Refresh</button></div>
+        <div class="brow"><span id="bHost" class="bhost"></span><span id="bTime" class="btime"></span><button id="bOther" class="ghost" type="button" hidden>Other PC</button><button id="bRefresh" class="ghost ibtn" type="button" aria-label="Refresh" title="Refresh"><span class="ic ic-again" aria-hidden="true"></span></button></div>
         <div id="bStatus" class="status" role="status" aria-live="polite" hidden><span id="bStatusText"></span><button id="bAgain" type="button" hidden>Try again</button><button id="bClose" type="button" hidden>Close</button></div>
     </header>
     <div id="bUsage" class="usage" hidden></div>
@@ -859,6 +1028,12 @@ html[data-look="panel"] .msg { padding-bottom: 7px; }
         <span id="bListen" class="blisten"></span>
         <a id="bTunnel" class="linkish" target="_blank" rel="noopener noreferrer" hidden>Open in VS Code</a>
         <button id="bStat" class="linkish" type="button">Status</button>
+        <div id="bPush" class="bpush">
+            <span id="bPushText" role="status" aria-live="polite"></span>
+            <button id="bPushBtn" class="linkish" type="button" hidden></button>
+            <button id="bInstall" class="linkish" type="button" hidden>Install this page as an app</button>
+            <p id="bPushNote" class="fine" hidden></p>
+        </div>
     </footer>
 </section>
 <!-- one chat from the board, a new chat in a folder, or the folders -->
@@ -866,7 +1041,7 @@ html[data-look="panel"] .msg { padding-bottom: 7px; }
     <div class="chead"><button id="cBack" class="linkish back" type="button">&larr; Board</button><span id="cProj" class="rj" hidden></span><a id="cTunnel" class="linkish" target="_blank" rel="noopener noreferrer" hidden>Open in VS Code</a></div>
     <p id="cKicker" class="kicker" hidden></p>
     <div id="cHead" class="row qhead"><span class="rm"><span class="qline"><span id="cBadge" class="qb" hidden></span><h1 id="cTitle" class="title"></h1></span></span></div>
-    <p id="cLine" class="cline"><span id="cMeta"></span><span id="cState"></span><span id="cMode" class="mchip"></span></p>
+    <p id="cLine" class="cline"><span id="cMeta"></span><span id="cMode" class="mchip"></span><span id="cState"></span></p>
     <div id="cTools" class="tools" role="group" aria-label="This chat at the PC" hidden></div>
     <p id="cTip" class="why" role="status" hidden></p>
     <div id="cTalk" class="talk" data-who="Claude">
@@ -876,21 +1051,23 @@ html[data-look="panel"] .msg { padding-bottom: 7px; }
         <div id="cAsk" class="ask" hidden></div>
         <div id="cAnswer" class="answer" hidden></div>
         <div id="cSent" class="sentbox" hidden></div>
+        <div id="cActs" class="more" hidden></div>
     </div>
     <label for="cSearch" class="sr">Search folders</label>
     <input id="cSearch" class="search" type="search" placeholder="Search folders" autocomplete="off" hidden>
     <div id="cList" class="blist" hidden></div>
-    <div id="cActs" class="more" hidden></div>
     <div id="cCompose" class="compose">
         <label for="cName" class="sr">Name</label>
         <input id="cName" class="name" type="text" maxlength="60" placeholder="Named from the first line if left empty" autocomplete="off" hidden>
         <label for="cText" class="sr">Message to the chat</label>
-        <textarea id="cText" rows="4" autocapitalize="sentences" autocomplete="off" placeholder="Next prompt for this chat"></textarea>
+        <div id="cmrow" class="mrow">
+            <div class="mine"><textarea id="cText" rows="4" autocapitalize="sentences" autocomplete="off" placeholder="Next prompt for this chat"></textarea></div>
+            <button id="cSend" class="key" type="button">Send</button>
+        </div>
         <div class="under"><span id="cHint"></span><span id="cCount" class="count"></span></div>
     </div>
-    <div id="cStatus" class="status" role="status" aria-live="polite" hidden><span id="cStatusText"></span></div>
     <p id="cWhy" class="why" hidden></p>
-    <button id="cSend" class="primary" type="button">Send</button>
+    <div id="cStatus" class="status" role="status" aria-live="polite" hidden><span id="cStatusText"></span></div>
 </section>
 <noscript><section class="broken"><h1>This page needs JavaScript</h1><p>It encrypts the reply on the phone before sending it.</p></section></noscript>
 <script>
@@ -1278,10 +1455,10 @@ var ChatqPage = (function () {
         for (var i = 0; i < all.length; i++) {
             if (all[i] && all[i].act === chosen) {
                 var many = choices(spec).list.length > 1;
-                return { button: all[i], note: 'Chosen on the notification - ' + (many ? 'pick ' + all[i].label + ', then tap the button below.' : 'tap ' + all[i].label + ' to send it.') };
+                return { button: all[i], note: 'Chosen on the notification - ' + (many ? 'pick ' + all[i].label + ', then tap Send.' : 'tap ' + all[i].label + ' to send it.') };
             }
         }
-        return { button: null, note: 'The notification\'s answer is not offered here now - pick one below.' };
+        return { button: null, note: 'The notification\'s answer is not offered here now - pick one above.' };
     }
     // What the phone keeps, in IndexedDB (db 'chatq', store 'phone'): where
     // replies go and the phone's key as a CryptoKey that will not export.
@@ -1382,6 +1559,13 @@ var ChatqPage = (function () {
         else if ((m = /Version\/(\d+).*Safari/.exec(ua))) br = 'Safari ' + m[1];
         return (br ? os + ' - ' + br : os).replace(/[^\x20-\x7e]|["\\]/g, '').slice(0, LABEL_MAX);
     }
+    // who a permission request is of, by the link's p= (ChatqBoard's WHO
+    // names). '' for none or one not known here: the words then name nobody
+    var ASKERS = { claude: 'Claude', codex: 'Codex', antigravity: 'Antigravity', copilotcli: 'Copilot CLI' };
+    function askerOf(p) {
+        var k = String(p || '').trim().toLowerCase();
+        return ASKERS.hasOwnProperty(k) ? ASKERS[k] : '';
+    }
     // { text: shows the box, send: the first choice, more: the others (see
     //   choices), placeholder, hint }. Every act here must be one the watcher
     //   knows. None asks for a second tap: a choice is picked, then Send.
@@ -1392,7 +1576,8 @@ var ChatqPage = (function () {
     // only with a card that opened, and only before its deadline (optional:
     // the box may be left empty)
     // Deferred: DEFERRED.md "Answering the reset ask from the phone"
-    function buttonsFor(event, provider, jobless, job, wake, permit, now) {
+    // settled: a request the PC says is over (SETTLED): Status alone
+    function buttonsFor(event, provider, jobless, job, wake, permit, now, settled) {
         var e = normEvent(event);
         var status = { act: 'status', label: 'Status' };
         var ping = { act: 'ping', label: 'Send a test reply' };
@@ -1404,7 +1589,9 @@ var ChatqPage = (function () {
         }
         if (e === 'permission') {
             var deny = { act: 'refuse', label: 'Deny' };
-            var note = { text: true, optional: true, placeholder: 'A note for Claude, with Deny (optional)', hint: 'the note goes only with Deny', about: '' };
+            var asker = askerOf(provider);
+            var note = { text: true, optional: true, placeholder: 'A note ' + (asker ? 'for ' + asker + ', ' : '') + 'with Deny (optional)', hint: 'the note goes only with Deny', about: '' };
+            if (settled) return { text: false, send: status, more: [], placeholder: '', hint: '', about: '' };
             if (permit && !(now >= permit.u)) {
                 return Object.assign(note, { send: { act: 'permit', label: 'Allow once' }, more: [deny, status] });
             }
@@ -1480,15 +1667,18 @@ var ChatqPage = (function () {
     }
     function heading(f) {
         var t = f.title || (f.event === 'test' ? 'chatq test' : 'chatq');
-        return f.seq ? '#' + f.seq + ' ' + t : t;
+        // a chat you run has no job number, so no #0
+        return f.seq && f.job !== 'live' ? '#' + f.seq + ' ' + t : t;
     }
     function hostOf(server) {
         return String(server).replace(/^[a-z]+:\/\//, '').replace(/\/.*$/, '');
     }
     function postUrl(to) { return to.server + '/' + to.topic; }
-    function sentText(b) {
+    // job 'live': a permission request of a chat you run, which its hook
+    // looks for every second (the PC's poll of the topic is the wait)
+    function sentText(b, job) {
         if (b.act === 'prompt') return 'Sent. The PC queues it and answers with a push.';
-        if (b.act === 'permit' || b.act === 'refuse') return 'Sent - the PC reads it within about 5 s.';
+        if (b.act === 'permit' || b.act === 'refuse') return 'Sent - the PC reads it within about ' + (job === 'live' ? 15 : 5) + ' s.';
         // the watcher's poll while an alert is out is 15 s
         if (b.act === 'answer') return 'Sent - the PC reads it within about 20 s.';
         if (b.act === 'ping') return 'Test reply sent. The PC answers with a push.';
@@ -1527,12 +1717,42 @@ var ChatqPage = (function () {
         var d = new Date(ms);
         return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
     }
+    // how the PC says a request ended, here or elsewhere (its 'settled'
+    // message's state): the head of the card then
+    var SETTLED = {
+        allowed: 'Allowed', refused: 'Denied',
+        pc: 'Answered at the PC', timeout: 'Too late - the prompt on the PC is still open',
+        gone: 'That chat has ended', off: 'Approvals were switched off',
+        back: 'You are back - the prompt is on the PC'
+    };
+    // the same of a queued run's request, which has no prompt on the PC
+    var SETTLED_RUN = { timeout: 'Too late', gone: 'That run is over' };
+    // A call as it reads on the PC: a control, an invisible or a direction
+    // character would hide or reorder what runs, so each is shown as its code
+    function plain(s) {
+        return String(s || '').replace(/[\x00-\x08\x0b-\x1f\x7f-\x9f\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180b-\u180e\u200b-\u200f\u2028-\u202e\u2060-\u206f\u3164\ufe00-\ufe0f\ufeff\uffa0\ufff9-\ufffb]/g,
+            function (ch) { return '\\u' + ('000' + ch.charCodeAt(0).toString(16)).slice(-4); });
+    }
+    // the card's r: why the call is risky, a letter each. The words and their
+    // order are chatq-core's risk::LABELS; a letter not known is left out,
+    // and none says nothing about the call
+    var RISK = [['d', 'DELETES FILES'], ['f', 'FORCE PUSH'], ['i', 'INSTALLS'], ['o', 'OUTSIDE PROJECT']];
+    function riskWords(r) {
+        r = typeof r === 'string' ? r : '';
+        return RISK.filter(function (l) { return r.indexOf(l[0]) >= 0; }).map(function (l) { return l[1]; });
+    }
     // What a permission alert shows, from its opened card: { state: open |
-    // late | none, kicker, head, what, where, detail, left, soon, body, fine }.
+    // late | none | settled, kicker, head, what, where, detail, left, soon, body, fine }.
     // The command itself only ever comes from the card - the push that
     // brought the link names none.
     function permitView(permit, f, now) {
         f = f || {};
+        // job 'live': the call of a chat you run, its prompt still on the PC
+        var live = f.job === 'live';
+        if (f.settled && SETTLED.hasOwnProperty(f.settled)) {
+            var about = permit ? String(permit.c || f.title || '').replace(/[\x00-\x1f\x7f]+/g, ' ') : heading(f);
+            return { state: 'settled', kicker: about, head: (!live && SETTLED_RUN[f.settled]) || SETTLED[f.settled], body: '' };
+        }
         if (!permit) {
             return {
                 state: 'none', kicker: heading(f), head: 'Nothing to approve here',
@@ -1540,22 +1760,25 @@ var ChatqPage = (function () {
             };
         }
         var c = String(permit.c || f.title || '').replace(/[\x00-\x1f\x7f]+/g, ' ');
-        var n = typeof permit.n === 'number' && permit.n > 0 ? permit.n : (f.seq || '');
+        var n = live ? '' : typeof permit.n === 'number' && permit.n > 0 ? permit.n : (f.seq || '');
         var kicker = (n ? '#' + n + ' ' : '') + c;
-        if (now >= permit.u) return { state: 'late', kicker: kicker, head: 'Too late', body: 'At ' + hhmm(permit.u) + ' the run went on without it.' };
+        if (now >= permit.u) return { state: 'late', kicker: kicker, head: 'Too late', body: live ? 'At ' + hhmm(permit.u) + ' the time to answer from here ran out. The prompt on the PC is still open.' :
+            'At ' + hhmm(permit.u) + ' the run went on without it.' };
         // the last two minutes are counted in seconds
         var ms = permit.u - now, soon = ms < 120000;
         var span = soon ? Math.ceil(ms / 1000) + ' s' : Math.ceil(ms / 60000) + ' min';
         var t = String(permit.t || '');
         return {
-            state: 'open', kicker: kicker, head: 'Allow this once?', what: String(permit.w || ''),
-            where: t + (permit.f ? ' \u00b7 in ' + String(permit.f) : ''),
-            detail: permit.d ? 'Claude: ' + String(permit.d) : '',
+            state: 'open', kicker: kicker, head: 'Allow this once?', what: plain(permit.w),
+            where: plain(t) + (permit.f ? ' \u00b7 in ' + plain(permit.f) : ''),
+            risk: riskWords(permit.r),
+            detail: permit.d ? (askerOf(f.provider) || 'It says') + ': ' + plain(permit.d) : '',
             left: 'answer by ' + hhmm(permit.u) + ' - ' + span + ' left', soon: soon,
             // x: the PC hid what looked like a secret, or cut the call short
             // to fit - the phone is not seeing all of what it would allow
             body: permit.x ? 'Not all of this call is shown - parts are hidden (***) or cut. If you cannot tell what it does, Deny.' : '',
-            fine: 'Allow runs this one call. It changes nothing else the run may do.'
+            fine: live ? 'Allow runs this one call. It changes nothing else this chat may do. The prompt on the PC works too - the first answer wins.' :
+                'Allow runs this one call. It changes nothing else the run may do.'
         };
     }
     var PAIR_CMD = 'chatnotify -Pair';
@@ -1687,7 +1910,7 @@ var ChatqPage = (function () {
         parsePhone: parsePhone, phoneRecord: phoneRecord, deviceLabel: deviceLabel, buttonsFor: buttonsFor,
         payloadBytes: payloadBytes, counter: counter, heading: heading, hostOf: hostOf, postUrl: postUrl,
         sentText: sentText, errorText: errorText, cardText: cardText,
-        permitView: permitView, limitWaitText: limitWaitText, LIMIT_WAIT_MS: LIMIT_WAIT_MS, LIMIT_TRIES: LIMIT_TRIES
+        permitView: permitView, SETTLED: SETTLED, limitWaitText: limitWaitText, LIMIT_WAIT_MS: LIMIT_WAIT_MS, LIMIT_TRIES: LIMIT_TRIES
     };
 })();
 /* chatq-logic-end */
@@ -1716,14 +1939,15 @@ var ChatqBoard = (function () {
     var MAX_INFLATE = 4194304, MAX_ATTACH = 2097152;
     // what the phone sends about no alert, and read - the one alert act
     // this block adds (the watcher's list is the judge of both)
-    var ACTS = ['board', 'list', 'status', 'read', 'earlier', 'send', 'new', 'continue', 'now', 'skip', 'stop', 'retry', 'allow', 'answer', 'open', 'seen', 'unseen', 'archive', 'delete'];
+    var ACTS = ['board', 'list', 'status', 'read', 'earlier', 'send', 'new', 'continue', 'now', 'skip', 'stop', 'retry', 'allow', 'answer', 'open', 'seen', 'unseen', 'archive', 'delete', 'push'];
     var ALERT_ACTS = ['read'];
-    // the acts on a chat itself, and what each says. sure: it asks first, tip
-    // says what for (Delete's words are the one place that says it is for good)
+    // the acts on a chat itself: the icon its button shows, and the words
+    // that are the button's name. sure: it asks first, tip says what for
+    // (Delete's words are the one place that says it is for good)
     var TOOLS = {
-        open: { label: 'Open on PC' }, seen: { label: 'Mark read' }, unseen: { label: 'Mark unread' },
-        archive: { label: 'Archive', sure: 'Sure?', tip: 'archive this chat - chatrestore at the PC brings it back' },
-        'delete': { label: 'Delete', sure: 'Sure?', tip: 'delete this chat for good' }
+        open: { label: 'Open on PC', icon: 'monitor' }, seen: { label: 'Mark read', icon: 'done' }, unseen: { label: 'Mark unread', icon: 'unread' },
+        archive: { label: 'Archive', icon: 'box', sure: 'Sure?', tip: 'archive this chat - chatrestore at the PC brings it back' },
+        'delete': { label: 'Delete', icon: 'bin', sure: 'Sure?', tip: 'delete this chat for good' }
     };
     // the whole answer comes with these, about a chat
     var FULL_EVENTS = ['done', 'needs input', 'failed', 'limited'];
@@ -1757,13 +1981,19 @@ var ChatqBoard = (function () {
         if (act === 'earlier') return [['h', x.h], ['from', x.from]];
         if (TOOLS[act]) return [['h', x.h], ['id', x.id]];
         if (act === 'answer') return [['h', x.h], ['id', x.id], ['rid', x.rid], ['qh', x.qh], ['a', x.a], ['o', x.o]];
+        // notifications: op 'key', 'sub' or 'off'
+        if (act === 'push') {
+            if (x.op === 'sub') return [['op', x.op], ['sub', x.sub], ['name', x.name]];
+            if (x.op === 'off') return [['op', x.op], ['endpoint', x.endpoint]];
+            return [['op', x.op]];
+        }
         return [];
     }
     // rl: how many of the phone's sends ntfy.sh refused with 429 since the
     // last report (the page's limitedCount), after ts and only when there
     // were some, so every payload without it is what it was
     function buildComposePayload(act, fields, nonce, ts, rl) {
-        var o = { v: 3, act: act };
+        var o = { v: act === 'push' ? 1 : 3, act: act };
         (fields || []).forEach(function (f) { o[f[0]] = f[1]; });
         o.nonce = nonce;
         o.ts = ts;
@@ -1840,7 +2070,9 @@ var ChatqBoard = (function () {
         if (!z) return { ok: false, why: 'inflate' };
         var o;
         try { o = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(z)); } catch (e) { return { ok: false, why: 'json' }; }
-        if (!o || typeof o !== 'object' || o.v !== 3 || o.ref !== p[1]) return { ok: false, why: 'json' };
+        // the permit hook's 'settled' message is v 1 and names its alert as aid
+        var settled = !!o && o.kind === 'settled' && o.v === 1 && o.aid === p[1];
+        if (!o || typeof o !== 'object' || (!settled && (o.v !== 3 || o.ref !== p[1]))) return { ok: false, why: 'json' };
         return { ok: true, payload: o };
     }
     // ntfy's poll for one answer: the down topic, since a unix time, and
@@ -2053,11 +2285,15 @@ var ChatqBoard = (function () {
     }
     // a job's state as its tag's tone
     function toneOf(s) { return s === 'needs-input' ? 'waiting' : s === 'running' ? 'working' : s === 'failed' ? 'bad' : 'queue'; }
+    // a job that needs you is its number and the waiting icon; one queued
+    // behind another is "after #13"
     function jobChip(j) {
-        var what = j.s === 'queued' ? sendsText(j.k, j.e) :
-            j.s === 'needs-input' ? 'needs you' : j.s === 'running' ? 'running' : j.s;
+        if (j.s === 'needs-input') return needsChip('#' + j.n);
+        var what = j.s === 'queued' ? sendsText(j.k, j.e).replace(/^sends (?=after )/, '') : j.s === 'running' ? 'running' : j.s;
         return { text: '#' + j.n + ' ' + what, tone: toneOf(j.s) };
     }
+    // icon: drawn after the text, label its accessible name
+    function needsChip(text) { return { text: text, tone: 'waiting', icon: 'waiting', label: 'needs you' }; }
     // The quest badge a section's rows wear, as the overlay's tracker has
     // it: working a yellow square with a '!', waiting on you and cut off a
     // red empty box, recent a green box with a tick, the rest a dim empty box
@@ -2082,29 +2318,39 @@ var ChatqBoard = (function () {
         (b.queue || []).forEach(function (r) { if (turnOf('queue', r) && !chatOfJob(b, r)) n++; });
         return n;
     }
-    // one row, as words: { title, proj, sub, prompt, age, chips, dot } - proj
-    // the folder, the quest's header line above the title
+    // one row, as words: { title, proj, sub, prompt, age, chips, dot, cut } -
+    // proj the folder, the quest's header line above the title; cut a cut off
+    // row's reset time, which rowEl draws after the cut icon
     function rowView(type, r, nowMs) {
-        var sub = [], chips = [], proj = r.f || '';
+        var sub = [], chips = [], proj = r.f || '', cut = '';
+        // gone quiet, on an open chat's row and on a run's in the queue
+        if ((type === 'open' || type === 'queue') && r.quiet) chips.push({ text: 'quiet ' + ageText(r.quiet, nowMs), tone: 'waiting' });
         if (type === 'queue') {
             if (r.p) sub.push(r.p);
             if (r.k === 'continue') sub.push('continue');
-            return { title: '#' + r.n + ' ' + (r.t || ''), proj: proj, sub: sub.join(DOT), prompt: '', age: '', chips: [{ text: r.e || r.s, tone: toneOf(r.s) }], dot: '' };
+            // its number is in the title
+            chips.push(r.s === 'needs-input' ? needsChip('') : { text: r.e || r.s, tone: toneOf(r.s) });
+            return { title: '#' + r.n + ' ' + (r.t || ''), proj: proj, sub: sub.join(DOT), prompt: '', age: '', chips: chips, dot: '' };
         }
         if (type === 'older') {
             if (r.p && r.p !== 'claude') sub.push(r.p);
             if (r.live) sub.push(r.live === 'waiting' ? 'waiting on you' : r.live === 'busy' ? 'working' : 'open');
-            if (r.ni) chips.push({ text: '#' + r.ni + ' needs you', tone: 'waiting' });
+            if (r.ni) chips.push(needsChip('#' + r.ni));
             if (r.q) chips.push({ text: r.q + ' queued', tone: 'queue' });
             return { title: r.t || '', proj: proj, sub: sub.join(DOT), prompt: '', age: ageText(r.age, nowMs), chips: chips, dot: '' };
         }
         if (whereText(r.where)) sub.push(whereText(r.where));
         if (type === 'open' && r.state === 'waiting' && r.what) sub.push(r.what);
-        if (type === 'cut' && r.d) sub.push(r.d);
+        // a reset with its time is the icon and the time; what else the PC
+        // says of a cut off chat stays in words
+        if (type === 'cut' && r.d) {
+            var at = /^(?:cut off - )?resets (.+)$/.exec(r.d);
+            if (at) cut = at[1]; else sub.push(r.d);
+        }
         (r.jobs || []).forEach(function (j) { chips.push(jobChip(j)); });
         return {
             title: r.t || '', proj: proj, sub: sub.join(DOT), prompt: type === 'open' && r.prompt ? r.prompt : '',
-            age: type === 'cut' ? '' : ageText(r.age, nowMs), chips: chips, dot: r['new'] ? 'new' : ''
+            age: type === 'cut' ? '' : ageText(r.age, nowMs), chips: chips, dot: r['new'] ? 'new' : '', cut: cut
         };
     }
     // Search: both sides NFC and lower case, and every word typed must
@@ -2168,13 +2414,14 @@ var ChatqBoard = (function () {
         if (!b || !b.compose || !chat || !chat.h || !Array.isArray(chat.acts)) return [];
         return chat.acts.filter(function (a) { return Object.prototype.hasOwnProperty.call(TOOLS, a); }).map(function (a) { return Object.assign({ act: a }, TOOLS[a]); });
     }
-    // The line under the chat view's title: where a message goes, and when
+    // The second line under the chat view's title: what a message does, and
+    // when. Where the chat runs is the first line's to say
     function stateLine(type, row) {
         if (type === 'older') {
             if (row.ni) return '#' + row.ni + ' needs input - a message does not answer it; its row in the queue does';
             if (row.live === 'waiting') return 'waits on you at the PC - a message goes once that is answered there';
             if (row.live === 'busy') return 'working now - a message goes when this turn ends';
-            if (row.live) return 'open - goes in now, closes its tab';
+            if (row.live) return 'goes in now, closes its tab';
             return row.q ? 'a message goes after the ' + row.q + ' queued for it' : 'a message goes next';
         }
         var jobs = type === 'queue' ? [{ n: row.n, s: row.s, e: row.e, k: row.k }] : (row.jobs || []);
@@ -2192,8 +2439,19 @@ var ChatqBoard = (function () {
         if (q) return queued;
         // what auto-continue does with it, in full, when the PC says (al)
         if (type === 'cut') return (row.al || row.d || 'cut off') + ' - a message goes after the reset';
-        if (type === 'open') return 'open in ' + (whereText(row.where) || 'a window') + ' - goes in now, closes its tab';
+        if (type === 'open') return 'goes in now, closes its tab';
         return 'a message goes next';
+    }
+    // That line as it is drawn: { mark, words, text } - for a chat that works
+    // or was cut off, its mark in place of the words that say so (the mark's
+    // name), and the rest of the line. Any other state has no mark. A cut off
+    // row's reset or reason stays after the mark, and so does what the PC
+    // says auto-continue does with it (al: "cut off - resets 13:00" and more)
+    function stateMark(type, row) {
+        var line = stateLine(type, row);
+        var m = /^(working now - a message |cut off - a message |cut off - )/.exec(line);
+        if (!m) return { mark: '', words: '', text: line };
+        return { mark: m[1].charAt(0) === 'w' ? 'run' : 'cut', words: m[1].replace(/[ -]+$/, ''), text: line.slice(m[1].length) };
     }
     // The mode chip: the PC gives the phone's cap, and a mode above it is
     // brought down to it. A chat whose own mode the PC read (known) - the
@@ -2220,6 +2478,13 @@ var ChatqBoard = (function () {
         if (b.listen === 'always') return 'Listens all the time';
         if (b.until) return 'Listens until ' + hhmm(b.until) + ' (an alert is out)';
         return 'Listens while an alert is out';
+    }
+    // what stands beside the foot's wifi icon; null where there is no icon and
+    // listenText's words stay
+    function listenShort(b) {
+        if (!b) return null;
+        if (b.listen === 'always') return '';
+        return b.until ? 'until ' + hhmm(b.until) : null;
     }
     // The board's Open in VS Code link: this PC's VS Code Remote Tunnel,
     // as the address the PC put on the sealed board (reply.tunnel) - the
@@ -2361,15 +2626,21 @@ var ChatqBoard = (function () {
     // the line in place of the footer
     function whyText(ask) {
         var w = ask.why, cli = word(ask.cli), m = word(ask.mode), cap = word(ask.cap);
-        if (w === 'off') return 'Answer it at the PC. To answer from the phone: chatnotify -Ask on.';
         if (w === 'hook') return 'Answer it at the PC - no chatq hook holds this question (it was asked before the hook was loaded in that chat, or the hook did not start).';
         if (w === 'term') return 'Answer it in the terminal.';
         if (w === 'cli') return 'Answer it at the PC - Claude Code ' + (cli ? cli + ' ' : '') + 'is too old for answers from the phone.';
         if (w === 'mode') return 'Answer it at the PC - that chat runs in ' + (m || 'a mode') + ', above the phone\'s limit' + (cap ? ' (' + cap + ')' : '') + '.';
         if (w === 'busy') return 'Answer it at the PC - too many questions wait on the phone right now.';
         if (w === 'late') return lateText(ask.until);
+        if (ASK_SETTLED.hasOwnProperty(w)) return ASK_SETTLED[w];
         return 'Answer it at the PC.';
     }
+    // how a question ended other than by this page's answer ('settled'); 'off'
+    // is also why one asked while the switch is off cannot be answered
+    var ASK_SETTLED = {
+        answered: 'Answered on the desk device.', pc: 'Answered at the PC.', gone: 'That chat has ended.',
+        off: 'Answer it at the PC. To answer from the phone: chatnotify -Ask on.'
+    };
     function lateText(until) { return hhmm(until) ? 'Answer it at the PC - the phone could answer until ' + hhmm(until) + '.' : 'Answer it at the PC.'; }
     // A question the chat waits on, as the PC sent
     // it on a board row or with an alert's whole answer: a card for each
@@ -2501,7 +2772,7 @@ var ChatqBoard = (function () {
     // --- the page's look -----------------------------------------------------
     // HUD (the page's own CSS), Panel, or Match the PC. The Panel view's
     // colours, dark and light (native/overlay/src/look.rs and kit), as
-    // [r, g, b]; line and inEdge are its see-through ones seen on their ground.
+    // [r, g, b]; line is its see-through one seen on its ground.
     function hex(v) {
         var h = typeof v === 'string' && /^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(v) ? v.slice(1) : '';
         if (!h) return null;
@@ -2528,10 +2799,10 @@ var ChatqBoard = (function () {
     }
     function panelLook(dark) {
         var o = dark ? {
-            bg: '#08080D', card: '#0E0E17', row: '#120F19', text: '#E2DCCF', dim: '#9A95A3', line: '#285B64', accent: '#5EF6FF', on: '#0E0E17', input: '#050508', inEdge: '#2C6F75',
+            bg: '#08080D', card: '#0E0E17', row: '#120F19', text: '#E2DCCF', dim: '#9A95A3', line: '#285B64', accent: '#5EF6FF', on: '#0E0E17',
             waiting: '#F0B537', working: '#1DED83', queued: '#B48CFF', cut: '#F75049', idle: '#6E7283'
         } : {
-            bg: '#F6F8FA', card: '#FAFAFB', row: '#FFFFFF', text: '#1F2328', dim: '#57606A', line: '#D5D5D5', accent: '#0969DA', on: '#FFFFFF', input: '#FFFFFF', inEdge: '#BFBFBF',
+            bg: '#F6F8FA', card: '#FAFAFB', row: '#FFFFFF', text: '#1F2328', dim: '#57606A', line: '#D5D5D5', accent: '#0969DA', on: '#FFFFFF',
             waiting: '#C98A00', working: '#1A8F4C', queued: '#8250DF', cut: '#CF222E', idle: '#8C959F'
         };
         var p = { dark: dark };
@@ -2557,7 +2828,6 @@ var ChatqBoard = (function () {
         return {
             dark: dark, bg: bg, card: surface, row: surface, text: text, dim: dim, line: outline ? accent : up(solid('border') || bg, 1.7),
             accent: accent, on: contrast(WHITE, accent) >= contrast(BLACK, accent) ? WHITE : BLACK,
-            input: stepTo(solid('input') || bg, bg, function (m) { return contrast(text, m) >= 4.5; }), inEdge: mix(bg, accent, 0.44),
             waiting: state('waiting'), working: state('working'), queued: state('queued'), cut: state('cut'), idle: up(mix(text, bg, 0.5), 3.5)
         };
     }
@@ -2590,8 +2860,10 @@ var ChatqBoard = (function () {
             'q-fill': p.waiting, 'q-on': p.on, 'q-red': p.cut, 'q-grn': p.working, 'q-dim': dim, 'q-proj': dim, 'q-age': dim,
             'm-fill': p.row, 'm-edge': p.line, 'm-ink': p.text, 's-fill': wash(p.accent, w2), 's-edge': p.accent, 's-ink': p.text,
             send: p.accent, 'send-ink': p.on, need: warn, 'armed-ink': contrast(WHITE, bad) >= contrast(BLACK, bad) ? WHITE : BLACK, 'head-line': p.line,
-            'hud-cyan': dim, 'hud-red': p.line, 'title-ink': p.text, box: p.card, 'in': p.input, 'in-edge': p.inEdge,
-            opt: p.card, 'opt-ink': p.text, 'opt-edge': p.line, 'pick-bg': wash(p.accent, w2),
+            'hud-cyan': dim, 'hud-red': p.line, 'title-ink': p.text, box: p.card,
+            opt: p.card, 'opt-ink': p.text, 'opt-edge': p.line,
+            // a bubble not sent yet: lit as a sent one, at rest a card
+            'mine-fill': wash(p.accent, w2), 'mine-edge': p.accent, 'mine-ink': p.text, 'rest-fill': p.card, 'rest-edge': p.line, 'rest-ink': dim,
             't-waiting': tints[0], 't-cut': tints[1], 't-working': tints[2], 't-queued': tints[3]
         };
         var vars = { '--hud': 'system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif' };
@@ -2605,8 +2877,8 @@ var ChatqBoard = (function () {
         sameBytes: sameBytes, inflateRaw: inflateRaw, canInflate: canInflate, openDown: openDown, pollUrl: pollUrl, parseFeed: parseFeed,
         attachmentCheck: attachmentCheck, inlineSpans: inlineSpans, mdBlocks: mdBlocks, answerModel: answerModel, bubbleModel: bubbleModel, answerText: answerText,
         hhmm: hhmm, ageText: ageText, sections: sections, projects: projects, olderRows: olderRows, rowSign: rowSign, turnOf: turnOf, needCount: needCount, rowView: rowView, whereText: whereText, norm: norm, filterRows: filterRows,
-        chatOfJob: chatOfJob, chatActions: chatActions, chatTools: chatTools, stateLine: stateLine, modeText: modeText, listenText: listenText, tunnelUrl: tunnelUrl, tunnelFolderUrl: tunnelFolderUrl, rowDir: rowDir,
-        usageLines: usageLines, notices: notices, cardText: cardText, answerHead: answerHead, whoOf: whoOf, hasTalk: hasTalk, cutText: cutText, askView: askView,
+        chatOfJob: chatOfJob, chatActions: chatActions, chatTools: chatTools, stateLine: stateLine, stateMark: stateMark, modeText: modeText, listenText: listenText, listenShort: listenShort, tunnelUrl: tunnelUrl, tunnelFolderUrl: tunnelFolderUrl, rowDir: rowDir,
+        usageLines: usageLines, notices: notices, cardText: cardText, answerHead: answerHead, whoOf: whoOf, hasTalk: hasTalk, cutText: cutText, askView: askView, ASK_SETTLED: ASK_SETTLED,
         EARLIER: EARLIER, earlierModel: earlierModel, pullWanted: pullWanted, PULL_PX: PULL_PX,
         whyText: whyText, answerState: answerState, answerDraft: answerDraft, pickOption: pickOption, pickOther: pickOther, typeOther: typeOther,
         unanswered: unanswered, answerWire: answerWire, answerForm: answerForm, cleanOther: cleanOther, pageLook: pageLook
@@ -2885,6 +3157,7 @@ var ChatqBoard = (function () {
     async function init() {
         var my = ++gen;
         stopBoard();
+        stopSettled();
         mode = f = pf = spec = pending = sentText = pairing = plan = null;
         busy = false; reinit = false;
         // used by this init only
@@ -2982,6 +3255,7 @@ var ChatqBoard = (function () {
         spec = P.buttonsFor(f.event, f.provider, f.jobless, f.job, f.wake, f.permit, Date.now());
         render();
         answerInit();
+        watchSettled();
     }
 
     // the pairing the chooser (or Other PC) picked for this init, or null
@@ -3038,6 +3312,9 @@ var ChatqBoard = (function () {
     async function forgetPhone(e, btn) {
         if (!armed({ confirm: 'Tap again to forget', label: 'Forget' }, btn)) return;
         await forget(e.slot);
+        // its notifications go with it
+        var mark = pushMark();
+        if (mark && mark.p === pushId(e.phone) && pushCan()) await pushDrop();
         // an alert that did not say which PC sent it: the one pairing left
         // is not thereby the one that did - it is asked again, not assumed
         if (f && f.aid && !f.pick) want = { ask: true };
@@ -3050,6 +3327,7 @@ var ChatqBoard = (function () {
     var permitTimer = null;
     function drawLeft(pv) {
         put('permitLeft', pv.left);
+        if (pv.left) drawSaid($('permitLeft'), pv.left);
         if (pv.soon) $('permitLeft').setAttribute('data-soon', ''); else $('permitLeft').removeAttribute('data-soon');
         permitTimer = setTimeout(permitTick, pv.state === 'open' && !pv.soon ? Math.min(60000, f.permit.u - Date.now() - 119000) : 1000);
     }
@@ -3063,6 +3341,60 @@ var ChatqBoard = (function () {
             return;
         }
         drawLeft(pv);
+    }
+
+    // A permission request or a question can end with no answer from this
+    // phone: the PC then
+    // leaves a 'settled' message on the down topic, titled with the alert's
+    // id. Looked for as the link opens, then every SETTLED_MS while the card
+    // is shown, in view and still open. A look that fails says nothing.
+    var SETTLED_MS = 10000;
+    var settledWatch = null;
+    function stopSettled() {
+        if (settledWatch) clearTimeout(settledWatch.timer);
+        settledWatch = null;
+    }
+    function watchSettled() {
+        stopSettled();
+        if (f.event !== 'permission' && !openAsk()) return;
+        settledWatch = { aid: f.aid, timer: null, waitVisible: false };
+        lookSettled(settledWatch);
+    }
+    // the alert's question, while it can still be answered from here
+    function openAsk() {
+        var st = f && f.event === 'needs input' ? asks.ask : null;
+        return st && !st.sent && Date.now() < st.v.until ? st : null;
+    }
+    async function lookSettled(w) {
+        var live = function () { return settledWatch === w && mode === 'alert' && !!f && f.aid === w.aid && (f.event === 'permission' || !!openAsk()); };
+        if (!live()) return;
+        // out of view: looked again as the page is seen (visibilitychange)
+        if (hiddenPage()) { w.waitVisible = true; return; }
+        var since = f.at ? f.at - 120 : Math.floor(Date.now() / 1000) - 43200;
+        var r = await lookDown(w.aid, since, ['settled'], null, true);
+        if (!live()) return;
+        var p = r.payload, st = openAsk();
+        if (st) {
+            // one from before this question was asked is about another
+            var ended = p && p.kind === 'settled' && !(Date.parse(p.at) < Date.parse(st.ask.at));
+            if (ended && !busy && (p.state === 'timeout' || B.ASK_SETTLED.hasOwnProperty(p.state))) {
+                drawAsk('ask', Object.assign({}, st.ask, { can: false, why: p.state === 'timeout' ? 'late' : p.state }));
+                return;
+            }
+            w.timer = setTimeout(function () { lookSettled(w); }, SETTLED_MS);
+            return;
+        }
+        // a send that is out keeps the card until it is back: the next look
+        if (p && p.kind === 'settled' && P.SETTLED.hasOwnProperty(p.state) && !busy) {
+            f.settled = p.state;
+            // a send that failed has nothing left to answer
+            pending = null;
+            spec = P.buttonsFor(f.event, f.provider, f.jobless, f.job, f.wake, f.permit, Date.now(), f.settled);
+            render();
+            return;
+        }
+        if (f.permit && Date.now() >= f.permit.u) return;
+        w.timer = setTimeout(function () { lookSettled(w); }, SETTLED_MS);
     }
 
     function when(ph) {
@@ -3093,10 +3425,11 @@ var ChatqBoard = (function () {
         $('cardList').textContent = '';
         $('cardList').hidden = true;
         $('cardStatus').hidden = true;
+        $('paste').hidden = !(kind === 'unpaired' && standalone());
         var btn = $('pair');
         btn.hidden = !t.button;
         btn.disabled = false;
-        btn.textContent = t.button || '';
+        drawKey(btn, t.button || '');
         btn.setAttribute('data-label', t.button || '');
         btn.setAttribute('data-confirm', t.confirm || '');
         btn.removeAttribute('data-armed');
@@ -3109,7 +3442,8 @@ var ChatqBoard = (function () {
     // (refresh, cShow's callers), so the one send has the one button.
     function showStatus(boxId, textId, againId, kind, text, again) {
         $(boxId).setAttribute('data-kind', kind);
-        $(textId).textContent = text;
+        if (drawSaid($(textId), text)) $(boxId).setAttribute('data-marks', '');
+        else $(boxId).removeAttribute('data-marks');
         if (againId) $(againId).hidden = !again;
         $(boxId).hidden = false;
     }
@@ -3138,11 +3472,11 @@ var ChatqBoard = (function () {
         }
         btn.setAttribute('data-armed', '1');
         armedAt = Date.now();
-        btn.textContent = ask;
+        drawKey(btn, ask);
         setTimeout(function () {
             if (btn.getAttribute('data-armed') !== '1' || busy) return;
             btn.removeAttribute('data-armed');
-            btn.textContent = btn.getAttribute('data-label');
+            drawKey(btn, btn.getAttribute('data-label'));
         }, 5000);
         return false;
     }
@@ -3160,7 +3494,7 @@ var ChatqBoard = (function () {
         if (!pairing && !pairArmed(btn)) return;
         busy = true;
         btn.disabled = true;
-        btn.textContent = 'Pairing\u2026';
+        drawKey(btn, 'Pairing\u2026');
         cardStatus('wait', 'Sending\u2026');
         if (!pairing) {
             // nowhere to keep the key: said before anything is sent
@@ -3174,7 +3508,7 @@ var ChatqBoard = (function () {
             } catch (e) {
                 busy = false;
                 btn.disabled = false;
-                btn.textContent = btn.getAttribute('data-label');
+                drawKey(btn, btn.getAttribute('data-label'));
                 cardStatus('bad', 'This browser could not seal the key.');
                 return settle();
             }
@@ -3183,7 +3517,7 @@ var ChatqBoard = (function () {
         if (!r.ok) {
             busy = false;
             btn.disabled = false;
-            btn.textContent = 'Try again';
+            drawKey(btn, 'Try again');
             cardStatus('bad', P.errorText(r, P.hostOf(pf.server)));
             return settle();
         }
@@ -3265,6 +3599,14 @@ var ChatqBoard = (function () {
             put('permitWhat', pv.what);
             put('permitWhere', pv.where);
             put('permitDetail', pv.detail);
+            var tags = $('permitRisk');
+            tags.textContent = '';
+            (pv.risk || []).forEach(function (w) {
+                var tag = document.createElement('span');
+                tag.textContent = w;
+                tags.appendChild(tag);
+            });
+            tags.hidden = !(pv.risk && pv.risk.length);
             $('permit').setAttribute('data-state', pv.state);
             put('permitLeft', '');
             put('permitBody', pv.body);
@@ -3353,56 +3695,105 @@ var ChatqBoard = (function () {
         if (list.length === 1) return list[0];
         return picked && list.indexOf(picked) >= 0 ? picked : null;
     }
-    // The choices, two to a line, for the alert (#more) and the chat view (#cActs):
-    // a radio each, fewer than two acts none at all (that one act is Send's).
-    // A tap only picks - pick(act) - and is ignored while anything is out;
-    // nothing here sends. marked: the act the notification chose, outlined.
-    function drawChoices(box, list, on, marked, pick, isBusy) {
-        box.textContent = '';
+    // a message is typed, so it has no bubble of its own: the box is it
+    function isMessage(a) { return a.act === 'prompt' || a.act === 'message'; }
+    // The acts, for the alert (#more) and the chat view (#cActs): a radio
+    // bubble each but the message's, none where there is one act alone (that
+    // act is Send's). A tap only picks - pick(act) - and is ignored while
+    // anything is out; nothing here sends. marked: the act the notification
+    // chose, outlined. send stays where it is: placeKey moves it
+    function drawChoices(box, list, on, marked, pick, isBusy, send) {
+        Array.prototype.slice.call(box.children).forEach(function (k) { if (k !== send) box.removeChild(k); });
+        var acts = list.length < 2 ? [] : list.filter(function (a) { return !isMessage(a); });
+        if (!acts.length) { box.removeAttribute('role'); box.removeAttribute('aria-label'); return; }
         box.setAttribute('role', 'radiogroup');
         box.setAttribute('aria-label', 'What to send');
-        box.hidden = list.length < 2;
-        if (list.length < 2) return;
-        var rows = [];
-        // Allow edits & continue is too long for half a line; of an odd
-        // number of others the first (My message) has a line of its own
-        var half = list.filter(function (a) { return a.act !== 'allow'; }), lone = half.length % 2 ? half[0] : null;
-        list.forEach(function (a) {
-            var btn = el('button', '', a.act === 'prompt' || a.act === 'message' ? 'My message' : a.act === 'answer' ? 'My answer' : a.label);
+        acts.forEach(function (a) {
+            var btn = el('button', 'opt', a.act === 'answer' ? 'My answer' : a.label);
             btn.type = 'button';
             btn.setAttribute('role', 'radio');
             btn.setAttribute('aria-checked', a === on ? 'true' : 'false');
             btn.setAttribute('data-act', a.act);
             btn.setAttribute('data-label', a.label);
-            if (a.act === 'allow' || a === lone) btn.setAttribute('data-wide', '');
             btn.classList.toggle('chosen', a === marked);
             btn.disabled = isBusy();
             btn.addEventListener('click', function () {
-                if (isBusy()) return;
-                rows.forEach(function (r) { r.btn.setAttribute('aria-checked', r.act === a ? 'true' : 'false'); });
-                pick(a);
+                if (!isBusy()) pick(a);
             });
-            rows.push({ act: a, btn: btn });
             box.appendChild(btn);
         });
     }
+    // Send stands beside the one thing it would send (b): the lit bubble in
+    // box, else the message in home. The only act there is, not a message, it
+    // is that bubble itself (lone). Nothing picked: no disc
+    function placeKey(key, box, home, list, b) {
+        var msg = !b || isMessage(b), lone = !msg && list.length === 1;
+        var rows = Array.prototype.slice.call(box.children).filter(function (k) { return k !== key; });
+        var beside = null, after = null;
+        rows.forEach(function (r, i) {
+            var on = !msg && r.getAttribute('data-act') === b.act;
+            r.setAttribute('aria-checked', on ? 'true' : 'false');
+            if (on) { beside = r; after = rows[i + 1] || null; }
+        });
+        var had = document.activeElement === key;
+        key.classList.toggle('lone', lone);
+        key.classList.toggle('none', !b);
+        box.hidden = !lone && !rows.length;
+        if (lone || beside) {
+            var kids = Array.prototype.slice.call(box.children), at = kids.indexOf(key);
+            if (at < 0 || (beside && kids[at - 1] !== beside)) box.insertBefore(key, after);
+        } else if (key.parentNode !== home) home.appendChild(key);
+        // a move takes the focus with it
+        if (had && document.activeElement !== key) key.focus();
+    }
+    // Send's face: the disc, its words its name - read, not seen, except where
+    // it is lone, when they are the lit bubble beside the disc. under: what
+    // that bubble says while the words are not its name (sending, Deny's
+    // second tap)
+    function drawKey(key, words, under) {
+        var lone = key.classList.contains('lone');
+        if (words === 'Sending\u2026') drawSaid(key, words);
+        else {
+            key.textContent = '';
+            key.appendChild(el('span', lone && !under ? 'kl' : 'sr', words));
+            var disc = el('span', 'disc');
+            disc.setAttribute('aria-hidden', 'true');
+            disc.appendChild(icon(words === 'Try again' ? 'again' : 'send'));
+            key.appendChild(disc);
+        }
+        if (lone && under) {
+            var name = el('span', 'kl');
+            name.setAttribute('aria-hidden', 'true');
+            name.setAttribute('data-t', under);
+            key.insertBefore(name, key.firstChild);
+        }
+    }
+    // a tap on an act's bubble, or back to the box: nothing is sent
+    function pickAct(a) {
+        picked = a;
+        // another pick ends any asking for a second tap (Deny's)
+        clearTimeout($('send')._disarm);
+        $('send').removeAttribute('data-armed');
+        refresh();
+        // the note goes with Deny alone: its box comes with the pick
+        if (a.act === 'refuse') $('text').focus();
+    }
+    // a tap or typing in the box picks the message again, where there is one
+    // (Deny's note is no message: there is none to pick beside Deny)
+    function backToMessage() {
+        if (!spec || busy) return;
+        var m = actOf(choiceList(), 'prompt');
+        if (m && picked !== m) pickAct(m);
+    }
     // The alert's choices, again: the default pick is the answer if there is
     // one, else the prompt, else the one picked before if it is still
-    // offered. A one-act list has no rows; the notification's mark then goes
-    // on Send itself. Status's link shows when buttonsFor has one apart.
+    // offered. A one-act list has no bubbles; the notification's mark then
+    // goes on Send itself. Status's link shows when buttonsFor has one apart.
     function drawPicks() {
         if (!spec) return;
         var list = choiceList(), mark = P.chosenButton(spec, f && f.chosen).button;
         picked = actOf(list, 'answer') || actOf(list, 'prompt') || (picked && actOf(list, picked.act)) || null;
-        drawChoices($('more'), list, picked, mark, function (a) {
-            picked = a;
-            // another pick ends any asking for a second tap (Deny's)
-            clearTimeout($('send')._disarm);
-            $('send').removeAttribute('data-armed');
-            refresh();
-            // the note goes with Deny alone: its box comes with the pick
-            if (a.act === 'refuse') $('text').focus();
-        }, function () { return busy; });
+        drawChoices($('more'), list, picked, mark, pickAct, function () { return busy; }, $('send'));
         $('send').classList.toggle('chosen', list.length === 1 && list[0] === mark);
         var sa = P.choices(spec).status, stat = $('stat');
         stat.hidden = !sa;
@@ -3416,7 +3807,7 @@ var ChatqBoard = (function () {
     // Send's label and state, and the counter, from the choice and the text now
     function refresh() {
         if (!spec) return;
-        var send = $('send'), b = current();
+        var send = $('send'), list = choiceList(), b = current();
         // a second tap asked for was for the act Send had then (its data-act):
         // if the choice moved on without a tap on a row - a question opened,
         // a send reset the pick - the asking ends with it
@@ -3468,9 +3859,18 @@ var ChatqBoard = (function () {
             send.setAttribute('data-label', b.label);
         }
         if (!b) send.removeAttribute('data-act');
-        put('why', off && !busy ? why : '');
+        placeKey(send, $('more'), $('mrow'), list, b);
+        // the box is lit while the message is what goes, or is on its way
+        $('mrow').classList.toggle('lit', !!b && b.act === 'prompt' && (!off || busy));
+        // the disc says no words: the line under the box says what a still
+        // arrow will do, and asks for Deny's second tap
+        var asking = !busy && send.getAttribute('data-armed') === '1';
+        if (label === 'Try again' && !off && !send.classList.contains('lone')) why = 'Tap the arrow to try again';
+        if (asking) why = send.textContent;
+        put('why', !busy && (off || asking || label === 'Try again') ? why : '');
+        if (asking) $('why').setAttribute('data-kind', 'bad'); else $('why').removeAttribute('data-kind');
         // a button asking for its second tap keeps asking
-        if (!busy && send.getAttribute('data-armed') !== '1') send.textContent = label;
+        if (!busy && !asking) drawKey(send, label);
         send.disabled = off;
         $('stat').disabled = busy;
     }
@@ -3484,14 +3884,20 @@ var ChatqBoard = (function () {
     }
 
     function buttons() {
-        return Array.prototype.slice.call($('more').querySelectorAll('button')).concat([$('send'), $('stat')]);
+        var send = $('send');
+        var acts = Array.prototype.slice.call($('more').querySelectorAll('button')).filter(function (b) { return b !== send; });
+        return acts.concat([send, $('stat')]);
     }
 
     function setBusy(on, which) {
         busy = on;
         buttons().forEach(function (b) {
             b.disabled = on;
-            if (on && b === which) b.textContent = 'Sending\u2026';
+            // Status is a link among words, not Send's disc: it keeps them
+            if (on && b === which) {
+                if (b.id === 'stat') b.textContent = 'Sending\u2026';
+                else drawKey(b, 'Sending\u2026', b.getAttribute('data-label'));
+            }
             if (!on && b.id === 'stat') b.textContent = b.getAttribute('data-label');
         });
         $('app').setAttribute('aria-busy', on ? 'true' : 'false');
@@ -3504,6 +3910,7 @@ var ChatqBoard = (function () {
     // Deny with no note - asks first: the first tap asks, the second acts,
     // but only a deliberate second tap, not one within CONFIRM_MS
     function armed(b, btn) {
+        var named;
         if (!b.confirm) return true;
         if (btn.getAttribute('data-armed') === '1') {
             if (Date.now() - (btn._armedAt || 0) < CONFIRM_MS) return false;
@@ -3513,10 +3920,14 @@ var ChatqBoard = (function () {
         }
         btn.setAttribute('data-armed', '1');
         btn._armedAt = Date.now();
-        btn.textContent = b.confirm;
+        // Send keeps its disc, red, and the line under the box asks in words
+        if (btn.id === 'send') { drawKey(btn, b.confirm, b.label); refresh(); } else btn.textContent = b.confirm;
+        // an icon button's name is not its text: said with the question
+        if (b.icon) { named = btn.getAttribute('aria-label'); btn.setAttribute('aria-label', b.label + ', ' + b.confirm); }
         btn._disarm = setTimeout(function () {
             btn.removeAttribute('data-armed');
-            if (!busy) btn.textContent = b.label;
+            if (b.icon) { btn.textContent = ''; btn.appendChild(icon(b.icon)); btn.setAttribute('aria-label', named); }
+            else if (!busy) btn.textContent = b.label;
             // Send's label is refresh's to say
             if (btn.id === 'send') refresh();
         }, 3000);
@@ -3577,14 +3988,15 @@ var ChatqBoard = (function () {
     // What was just sent, at the foot of the talk as the message it is; done
     // says it went, or takes it away (the words are still in the box then)
     function sentBubble(s, text) {
-        var box = $(s.sent), b = el('p', 'cprompt msg sent'), st = el('span', 'sstate', 'sending\u2026'), t = $(s.talk);
+        var box = $(s.sent), b = el('p', 'cprompt msg sent'), st = el('span', 'sstate'), t = $(s.talk);
+        drawSaid(st, 'sending\u2026');
         b.appendChild(el('span', '', text));
         b.appendChild(st);
         box.appendChild(b);
         box.hidden = false;
         t.scrollTop = t.scrollHeight;
         return function (ok) {
-            if (ok) { st.textContent = 'sent'; return; }
+            if (ok) { drawSaid(st, 'sent'); return; }
             if (Array.prototype.indexOf.call(box.children, b) >= 0) box.removeChild(b);
             box.hidden = !box.children.length;
         };
@@ -3622,7 +4034,7 @@ var ChatqBoard = (function () {
             drawPicks();
         }
         log(p);
-        show('ok', P.sentText(p.b), false);
+        show('ok', P.sentText(p.b, f.job), false);
         refresh();
         // the keyboard down, so the confirmation is what shows
         if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
@@ -3764,22 +4176,26 @@ var ChatqBoard = (function () {
     // unix time: the newest one that opens, of a kind in prefer when there
     // is one. An attachment is fetched only from this server's /file/, and
     // one past its 3 hours is gone. { payload, gone, nodecomp, err }.
-    async function lookDown(did, since, prefer) {
-        var topic = await topicOf();
-        var r = await getText(B.pollUrl(phone.server, topic, since, did), 262144);
+    // to: the pairing asked, when it may not be the screen's own any more
+    // small: what is looked for never goes as an attachment, so none is read
+    async function lookDown(did, since, prefer, to, small) {
+        var topic = to ? await B.downTopic(to.key) : await topicOf();
+        var ph = to || phone;
+        var r = await getText(B.pollUrl(ph.server, topic, since, did), 262144);
         if (!r.ok) return { err: r };
         var msgs = B.parseFeed(r.text).reverse(), got = null, gone = false;
         for (var i = 0; i < msgs.length; i++) {
             var m = msgs[i], body = m.message;
             if (m.attachment) {
-                var chk = B.attachmentCheck(phone.server, m.attachment, Date.now());
+                if (small) continue;
+                var chk = B.attachmentCheck(ph.server, m.attachment, Date.now());
                 if (chk === 'gone') { gone = true; continue; }
                 if (chk !== 'ok') continue;
                 var a = await getText(m.attachment.url, B.MAX_ATTACH);
                 if (!a.ok) { if (a.status === 404) gone = true; continue; }
                 body = a.text;
             }
-            var o = await B.openDown(phone.key, body, did);
+            var o = await B.openDown(ph.key, body, did);
             if (o.why === 'nodecomp') return { nodecomp: true };
             if (!o.ok) continue;
             if (!prefer || prefer.indexOf(o.payload.kind) >= 0) return { payload: o.payload };
@@ -3790,11 +4206,11 @@ var ChatqBoard = (function () {
 
     // Looks every 4 s until an answer or ms are up, as long as live() says
     // the screen asking is still up; done(result) either way
-    function waitDown(did, since, ms, prefer, first, live, done) {
+    function waitDown(did, since, ms, prefer, first, live, done, to) {
         var until = Date.now() + ms;
         var tick = async function () {
             if (!live()) return;
-            var r = await lookDown(did, since, prefer);
+            var r = await lookDown(did, since, prefer, to);
             if (!live()) return;
             if (r.payload || r.nodecomp || Date.now() >= until) return done(r);
             setTimeout(tick, POLL_MS);
@@ -3807,10 +4223,10 @@ var ChatqBoard = (function () {
     // act, whose very message goes again - its nonce spent if it did
     // arrive, so the PC drops the copy. show(kind, text, canRetry) says how
     // it goes; done(result, sealed) gets the answer, or none.
-    async function sendAct(act, x, show, live, done, keep, prefer) {
+    async function sendAct(act, x, show, live, done, keep, prefer, to) {
         // the pairing this is sealed with is the one it goes to, though the
         // phone may be switched to another PC while it is being sealed
-        var ph = phone;
+        var ph = to || phone;
         var sealed = keep || null, host = P.hostOf(ph.server);
         if (!sealed) {
             // the 429s so far ride along, when the payload has room for them
@@ -3827,8 +4243,182 @@ var ChatqBoard = (function () {
         if (!live()) return sealed;
         if (!r.ok) { show('bad', P.errorText(r, host), true); done(null, sealed, true); return sealed; }
         show('wait', 'Sent - waiting for the PC\u2026', false);
-        waitDown(sealed.cid, Math.floor(sent / 1000) - 60, WAIT_MS, prefer || ['ack'], POLL_MS, live, function (res) { done(res, sealed, false); });
+        waitDown(sealed.cid, Math.floor(sent / 1000) - 60, WAIT_MS, prefer || ['ack'], POLL_MS, live, function (res) { done(res, sealed, false); }, to);
         return sealed;
+    }
+
+    // --- notifications from this page --------------------------------------------
+    // Web Push, sent by the PC straight to this browser's push service: sw.js
+    // shows it. Off until turned on here, and permission is asked from that
+    // tap alone. A browser holds one push address with one key, so of several
+    // PCs the last turned on has it.
+    var PUSH = 'chatq-push', SW_WAIT_MS = 15000;
+    // pushJob: the turn on or off under way; pushKey: a PC's key already
+    // asked for, for a second tap; pushSaid: why the last one did not go
+    var pushJob = null, pushKey = null, pushSaid = null, installAsk = null;
+    function pushId(ph) { return ph.at + ':' + ph.code; }
+    // { p: the pairing it is on for, h: that PC's name }, or null
+    function pushMark() {
+        try { var m = JSON.parse(lget(PUSH) || 'null'); return m && typeof m.p === 'string' ? m : null; } catch (e) { return null; }
+    }
+    function setPushMark(ph) {
+        if (!ph) return ldel(PUSH);
+        try { localStorage.setItem(PUSH, JSON.stringify({ p: pushId(ph), h: ph.host || '' })); } catch (e) { }
+    }
+    function pushCan() {
+        return !!(navigator.serviceWorker && window.PushManager && window.Notification && window.isSecureContext !== false);
+    }
+    function isIos() {
+        var ua = String(navigator.userAgent || '');
+        return /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    }
+    function standalone() {
+        return navigator.standalone === true || (typeof window.matchMedia === 'function' && !!window.matchMedia('(display-mode: standalone)').matches);
+    }
+    function drawPush() {
+        if (!phone) return;
+        var state, button = '', note = '', mark = pushMark(), here = !!mark && mark.p === pushId(phone);
+        var said = pushSaid && pushSaid.p === pushId(phone) ? pushSaid.text : '';
+        if (!pushCan()) {
+            state = 'not supported here';
+            if (isIos() && !standalone()) note = 'On an iPhone or iPad, add this page to the Home Screen first (Share, then Add to Home Screen), then pair and turn it on there.';
+        } else if (pushJob) {
+            state = 'waiting for the PC';
+        } else if (window.Notification.permission === 'denied') {
+            state = 'blocked in the browser';
+            note = 'Allow notifications for this site in the browser\'s settings.';
+        } else if (here && window.Notification.permission === 'granted') {
+            state = 'on';
+            button = 'Turn off';
+            note = 'Join or ntfy alerts for this phone can be turned off on the PC, or both ring.' +
+                (phones.length > 1 ? ' Only this PC\'s come here: the last PC turned on wins.' : '') + (said ? ' ' + said : '');
+        } else {
+            state = 'off';
+            button = 'Turn on';
+            // a mark of a pairing this phone no longer has names no PC
+            var other = !!mark && !here && phones.some(function (e) { return pushId(e.phone) === mark.p; });
+            note = said || (other ?'On for ' + P.onPc(mark.h) + '. Turning it on here moves it: one browser has one push address.' : '');
+        }
+        // on and off are the bell, its button beside it; every other state
+        // keeps its words
+        var words = 'Notifications from this page: ' + state, line = $('bPushText');
+        // the words are there for a screen reader too, as text: a changed name
+        // alone is not always read out
+        if (state === 'on' || state === 'off') { line.textContent = ''; line.appendChild(icon('bell')); line.title = words; line.appendChild(el('span', 'sr', words)); }
+        else { line.textContent = words; line.title = ''; }
+        $('bPushBtn').textContent = button;
+        $('bPushBtn').hidden = !button;
+        put('bPushNote', note);
+        $('bInstall').hidden = !installAsk;
+    }
+    // the mark against what the browser holds: cleared storage or a revoked
+    // permission takes the subscription with it
+    async function checkPush() {
+        drawPush();
+        if (!pushCan() || !pushMark()) return;
+        try {
+            var reg = await navigator.serviceWorker.getRegistration();
+            var sub = reg ? await reg.pushManager.getSubscription() : null;
+            if (!sub && !pushJob) { setPushMark(null); drawPush(); }
+        } catch (e) { }
+    }
+    // one push act to one PC: { p: its payload } or { why }
+    function pushAsk(ph, x, job) {
+        return new Promise(function (resolve) {
+            var bad = '';
+            var say = function (kind, text) { if (kind === 'bad') bad = text; };
+            var live = function () { return pushJob === job; };
+            sendAct('push', x, say, live, function (res, sealed, failed) {
+                var p = res && res.payload;
+                if (failed) return resolve({ why: bad });
+                if (p && p.kind === 'push') return resolve({ p: p });
+                if (p && p.kind === 'ack') return resolve({ why: p.say || 'The PC refused.' });
+                resolve({ why: 'No answer from the PC - is it listening? (chatnotify -Listen always)' });
+            }, null, ['push'], ph).then(function (sealed) { if (!sealed) resolve({ why: bad }); }, function () { resolve({ why: bad || 'Could not send.' }); });
+        });
+    }
+    async function swReady() {
+        await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
+        var timer;
+        var reg = await Promise.race([navigator.serviceWorker.ready, new Promise(function (res, rej) { timer = setTimeout(rej, SW_WAIT_MS); })]);
+        clearTimeout(timer);
+        return reg;
+    }
+    async function pushOn() {
+        if (pushJob || !phone || !pushCan()) return;
+        var ph = phone, job = pushJob = {}, sub = null, why = '';
+        pushSaid = null;
+        try {
+            // first, while the tap still counts
+            var perm = window.Notification.permission;
+            if (perm !== 'granted') perm = await window.Notification.requestPermission();
+            drawPush();
+            if (perm !== 'granted') throw new Error('');
+            why = 'This browser would not start the page\'s worker.';
+            var reg = await swReady();
+            if (!pushKey || pushKey.p !== pushId(ph)) {
+                var a = await pushAsk(ph, { op: 'key' }, job);
+                var bytes = a.p ? C.unb64url(a.p.key) : null;
+                if (!bytes || bytes.length !== 65 || bytes[0] !== 4) {
+                    why = a.why || (a.p && a.p.why) || 'The PC sent no usable key.';
+                    throw new Error('');
+                }
+                pushKey = { p: pushId(ph), bytes: bytes };
+            }
+            why = 'This browser would not subscribe.';
+            // another PC's key, or a stale one: a subscription keeps the key
+            // it was made with
+            var old = await reg.pushManager.getSubscription();
+            if (old) { await old.unsubscribe(); setPushMark(null); }
+            try {
+                sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: pushKey.bytes });
+            } catch (e) {
+                // Safari wants the tap to be fresh, and the PC's answer took longer
+                if (e && e.name === 'NotAllowedError') why = 'Tap Turn on once more.';
+                throw e;
+            }
+            var r = await pushAsk(ph, {
+                op: 'sub',
+                sub: { endpoint: sub.endpoint, p256dh: C.b64url(new Uint8Array(sub.getKey('p256dh'))), auth: C.b64url(new Uint8Array(sub.getKey('auth'))) },
+                name: P.deviceLabel(navigator.userAgent)
+            }, job);
+            if (!r.p || r.p.on !== true) {
+                why = r.why || (r.p && r.p.why) || 'The PC said no.';
+                throw new Error('');
+            }
+            setPushMark(ph);
+            why = '';
+        } catch (e) {
+            if (sub) { try { await sub.unsubscribe(); } catch (x) { } }
+        }
+        if (why) pushSaid = { p: pushId(ph), text: why };
+        pushJob = null;
+        drawPush();
+    }
+    // the browser's side first: whatever the PC hears, this address is dead
+    // and the PC drops it at its next push
+    async function pushDrop() {
+        var endpoint = '';
+        try {
+            var reg = await navigator.serviceWorker.getRegistration();
+            var sub = reg ? await reg.pushManager.getSubscription() : null;
+            if (sub) { endpoint = sub.endpoint; await sub.unsubscribe(); }
+        } catch (e) { }
+        setPushMark(null);
+        return endpoint;
+    }
+    async function pushOff() {
+        if (pushJob || !phone || !pushCan()) return;
+        var ph = phone, job = pushJob = {};
+        pushSaid = null;
+        drawPush();
+        var endpoint = await pushDrop();
+        if (endpoint) {
+            var r = await pushAsk(ph, { op: 'off', endpoint: endpoint }, job);
+            if (!r.p) pushSaid = { p: pushId(ph), text: 'Off here. The PC did not answer; it drops the address at its next push.' };
+        }
+        pushJob = null;
+        drawPush();
     }
 
     // --- the board: the overlay on the phone -------------------------------------
@@ -3870,6 +4460,55 @@ var ChatqBoard = (function () {
         if (text !== undefined && text !== null && text !== '') e.textContent = text;
         return e;
     }
+    // an icon in place of words: those words its name and its title. With none
+    // given, the button or box around it says them
+    function icon(name, words) {
+        var s = el('span', 'ic ic-' + name);
+        if (words) { s.setAttribute('role', 'img'); s.setAttribute('aria-label', words); s.title = words; }
+        else s.setAttribute('aria-hidden', 'true');
+        return s;
+    }
+    // The few short states shown as marks in place of their words
+    var MARKS = {
+        'Sending\u2026': { icons: ['again'] },
+        'sending\u2026': { icons: ['hold'] },
+        'sent': { icons: ['done'] },
+        'Sent - waiting for the PC\u2026': { icons: ['done', 'hold'] },
+        'Sent. The PC queues it and answers with a push.': { icons: ['done'], shown: 'the PC answers with a push' },
+        'Getting earlier messages\u2026': { icons: ['again'] },
+        'Copied.': { icons: ['done'] }
+    };
+    // What words are drawn as, or null: only these exact ones, so that a
+    // refusal, a miss or any other sentence is never cut down to a mark
+    function marksOf(words) {
+        var left = /^answer by (\d\d:\d\d) - (\d+ (?:min|s)) left$/.exec(words);
+        if (left) return { icons: ['queued'], shown: left[1] + ' \u00b7 ' + left[2] };
+        return Object.prototype.hasOwnProperty.call(MARKS, words) ? MARKS[words] : null;
+    }
+    // words put into box: as marks where marksOf knows them - the words then
+    // its tooltip and what a screen reader reads - else as they are. True for
+    // marks
+    function drawSaid(box, words) {
+        var k = marksOf(words);
+        box.textContent = k ? '' : words;
+        if (!k) return false;
+        var marks = el('span', 'marks');
+        marks.setAttribute('aria-hidden', 'true');
+        marks.title = words;
+        k.icons.forEach(function (name) {
+            var i = icon(name);
+            if (name === 'again') i.className += ' turn';
+            marks.appendChild(i);
+        });
+        if (k.shown) {
+            var t = el('span');
+            t.setAttribute('data-t', k.shown);
+            marks.appendChild(t);
+        }
+        box.appendChild(marks);
+        box.appendChild(el('span', 'sr', words));
+        return true;
+    }
     function hiddenPage() { return typeof document.visibilityState === 'string' && document.visibilityState === 'hidden'; }
     // what any screen of the board or a chat was waiting for is dropped
     function stopBoard() {
@@ -3895,7 +4534,7 @@ var ChatqBoard = (function () {
         bd.filter = 'all';
         views('board');
         document.title = 'chatq board';
-        $('bHost').textContent = 'chatq on ' + (phone.host || 'your PC');
+        $('bHost').textContent = phone.host || 'Your PC';
         $('bBack').hidden = !bd.fromAlert;
         // Other PC goes back through init() to the chooser, which an alert's
         // board has no way to reach (it would show the alert again): that
@@ -3904,6 +4543,7 @@ var ChatqBoard = (function () {
         bHide();
         if (bd.b) drawBoard(); else drawWaiting();
         askBoard();
+        checkPush();
     }
     // back from a chat: the board as it was, asked again when it is old or
     // something was done meanwhile
@@ -3915,6 +4555,7 @@ var ChatqBoard = (function () {
         views('board');
         document.title = 'chatq board';
         if (bd.b) drawBoard(); else drawWaiting();
+        drawPush();
         if (bd.stale || Date.now() - bd.at > REFRESH_MS) { bd.stale = false; askBoard(); }
         else scheduleRefresh();
     }
@@ -3982,7 +4623,7 @@ var ChatqBoard = (function () {
         $('bSearch').hidden = true;
         $('bFilter').hidden = true;
         $('bNew').hidden = true;
-        $('bListen').textContent = '';
+        drawListen(null);
         // another PC's board may be the one on its way
         $('bTunnel').hidden = true;
         drawNotes();
@@ -3998,7 +4639,8 @@ var ChatqBoard = (function () {
         c.appendChild(el('p', 'fine', t.fine));
         // a pairing not confirmed yet on the PC reads as no answer too
         if (phone && phone.code) c.appendChild(el('p', 'fine', 'Not confirmed on the PC yet? This phone\'s code is ' + P.codeText(phone.code) + '.'));
-        var again = el('button', 'primary', t.button);
+        var again = el('button', 'key lone');
+        drawKey(again, t.button);
         again.type = 'button';
         again.addEventListener('click', function () { bd.started = Date.now(); drawWaiting(); askBoard(); });
         c.appendChild(again);
@@ -4007,7 +4649,7 @@ var ChatqBoard = (function () {
     function drawNotes() {
         var n = bd.b ? B.notices(bd.b) : [];
         if (bd.said) n.unshift(bd.said + '.');
-        if (bd.paused) n.push('Paused - tap Refresh.');
+        if (bd.paused) n.push('Paused - tap the refresh button.');
         if (phone && phone.readable) n.push(P.READABLE);
         $('bNote').textContent = n.join(' ');
         $('bNote').hidden = !n.length;
@@ -4034,14 +4676,32 @@ var ChatqBoard = (function () {
             u.appendChild(el('span', 'ur' + st, l.pct + '%' + (l.right ? '  ' + l.right : '')));
         });
     }
+    // the foot: the wifi icon, with the time it listens until where there is
+    // one. The whole box is named, so the time is not read twice
+    function drawListen(b) {
+        var box = $('bListen'), words = B.listenText(b), short = B.listenShort(b);
+        box.textContent = '';
+        if (short === null) {
+            box.removeAttribute('role');
+            box.removeAttribute('aria-label');
+            box.title = '';
+            box.textContent = words;
+            return;
+        }
+        box.setAttribute('role', 'img');
+        box.setAttribute('aria-label', words);
+        box.title = words;
+        box.appendChild(icon('wifi'));
+        if (short) box.appendChild(el('span', '', short));
+    }
     function drawBoard() {
         var b = bd.b;
-        $('bHost').textContent = 'chatq on ' + (b.host || phone.host || 'your PC');
+        $('bHost').textContent = b.host || phone.host || 'Your PC';
         drawUsage(b.usage);
         drawNotes();
         $('bSearch').hidden = false;
         $('bNew').hidden = !(b.compose && (b.folders || []).length);
-        $('bListen').textContent = B.listenText(b);
+        drawListen(b);
         var tu = B.tunnelUrl(b);
         $('bTunnel').hidden = !tu;
         if (tu) $('bTunnel').href = tu; else $('bTunnel').removeAttribute('href');
@@ -4058,10 +4718,17 @@ var ChatqBoard = (function () {
         var at = document.activeElement, had = at && at.getAttribute ? at.getAttribute('data-filter') : null;
         box.textContent = '';
         box.hidden = !need && !queue;
-        [['all', 'All', 1], ['need', 'Needs you ' + need, need], ['queue', 'Queue ' + queue, queue]].forEach(function (c) {
+        // All in words; the others their icon and count, the words their name
+        [['all', 'All', 1], ['need', 'Needs you ' + need, need, 'waiting'], ['queue', 'Queue ' + queue, queue, 'queued']].forEach(function (c) {
             if (!c[2]) return;
-            var btn = el('button', '', c[1]);
+            var btn = el('button', '', c[3] ? '' : c[1]);
             btn.type = 'button';
+            if (c[3]) {
+                btn.setAttribute('aria-label', c[1]);
+                btn.title = c[1];
+                btn.appendChild(icon(c[3]));
+                btn.appendChild(el('span', '', String(c[2])));
+            }
             btn.setAttribute('data-filter', c[0]);
             btn.setAttribute('aria-pressed', bd.filter === c[0] ? 'true' : 'false');
             btn.addEventListener('click', function () { bd.filter = c[0]; drawRows(); });
@@ -4176,7 +4843,12 @@ var ChatqBoard = (function () {
         if (v.dot && !isSeen(r)) t.appendChild(el('span', 'nd'));
         t.appendChild(el('span', '', v.title));
         m.appendChild(t);
-        if (v.sub && !merged) m.appendChild(el('span', 'rs', v.sub));
+        if ((v.sub || v.cut) && !merged) {
+            var rs = el('span', 'rs');
+            if (v.sub) rs.appendChild(el('span', '', v.cut ? v.sub + ' \u00b7 ' : v.sub));
+            if (v.cut) { rs.appendChild(icon('cut', 'cut off, resets')); rs.appendChild(el('span', '', v.cut)); }
+            m.appendChild(rs);
+        }
         if (v.prompt) m.appendChild(el('span', 'rp', '"' + v.prompt + '"'));
         row.appendChild(m);
         var side = el('span', 'rr');
@@ -4184,8 +4856,12 @@ var ChatqBoard = (function () {
         if (turn) side.appendChild(el('span', 'ra turn', turn));
         else if (v.age) side.appendChild(el('span', 'ra', v.age));
         v.chips.forEach(function (c) {
-            var s = el('span', 'tag', c.text);
+            var s = el('span', 'tag', c.icon ? '' : c.text);
             s.setAttribute('data-tone', c.tone);
+            if (c.icon) {
+                if (c.text) s.appendChild(el('span', '', c.text));
+                s.appendChild(icon(c.icon, c.label));
+            }
             side.appendChild(s);
         });
         row.appendChild(side);
@@ -4215,6 +4891,9 @@ var ChatqBoard = (function () {
         // a chat opens at the foot of its talk, where the newest message is
         cv.foot = true;
         openCode = {};
+        // Send goes home before the acts are cleared away
+        $('cmrow').appendChild($('cSend'));
+        $('cSend').classList.toggle('lone', false);
         $('cSent').textContent = '';
         $('cSent').hidden = true;
         mode = 'chat';
@@ -4252,9 +4931,11 @@ var ChatqBoard = (function () {
     }
     // what a message would do; the keyboard up hides the line, but not where
     // the chat waits for something a message does not answer
-    function stateC(text) {
-        $('cState').textContent = text;
-        if (/does not answer|waits on you/.test(text)) $('cLine').setAttribute('data-keep', 'state'); else $('cLine').removeAttribute('data-keep');
+    function stateC(said) {
+        var box = $('cState');
+        box.textContent = said.mark ? '' : said.text;
+        if (said.mark) { box.appendChild(icon(said.mark, said.words)); box.appendChild(el('span', '', said.text)); }
+        if (/does not answer|waits on you/.test(said.text)) $('cLine').setAttribute('data-keep', 'state'); else $('cLine').removeAttribute('data-keep');
     }
     function openChat(type, row, sec) {
         var b = bd.b;
@@ -4271,15 +4952,13 @@ var ChatqBoard = (function () {
             badge.hidden = false;
         }
         put('cProj', B.rowView(type, row, Date.now()).proj);
+        // where it runs; the provider only where it is not Claude
         var meta = [];
-        if (type === 'queue') { if (row.p) meta.push(row.p); }
-        else {
-            meta.push(row.p || 'claude');
-            if (B.whereText(row.where)) meta.push(B.whereText(row.where));
-        }
+        if (row.p && row.p !== 'claude') meta.push(row.p);
+        if (type !== 'queue' && B.whereText(row.where)) meta.push(B.whereText(row.where));
         $('cMeta').textContent = meta.join(' \u00b7 ');
         $('cMode').textContent = B.modeText(b, false, chat, type === 'queue' ? row : null);
-        stateC(B.stateLine(type, row));
+        stateC(B.stateMark(type, row));
         // the chat's folder in VS Code, where the PC named a tunnel and
         // the board says the folder
         var tu = B.tunnelFolderUrl(b, B.rowDir(b, chat));
@@ -4390,7 +5069,7 @@ var ChatqBoard = (function () {
         drawChoices($('cActs'), list, cv.picked, null, function (a) {
             cv.picked = a;
             refreshC();
-        }, function () { return !!(cv && cv.busy); });
+        }, function () { return !!(cv && cv.busy); }, $('cSend'));
         $('cSend').hidden = !list.length;
         refreshC();
         if (!list.length) put('cWhy', '');
@@ -4422,9 +5101,12 @@ var ChatqBoard = (function () {
         } else if (a) {
             label = a.label;
         }
-        put('cWhy', off && !cv.busy ? why : '');
-        send.textContent = cv.busy ? 'Sending\u2026' : label;
         send.disabled = off;
+        placeKey(send, $('cActs'), $('cmrow'), choiceListC(), a);
+        $('cmrow').classList.toggle('lit', !!a && a.act === 'message' && (!off || cv.busy));
+        if (label === 'Try again' && !off && !send.classList.contains('lone')) why = 'Tap the arrow to try again';
+        put('cWhy', !cv.busy && (off || label === 'Try again') ? why : '');
+        drawKey(send, cv.busy ? 'Sending\u2026' : label, cv.busy ? label : '');
     }
     function setBusyC(on) {
         cv.busy = on;
@@ -4525,9 +5207,13 @@ var ChatqBoard = (function () {
         tip('');
         var hold = document.documentElement ? document.documentElement.getAttribute('data-look') !== 'panel' : true;
         list.forEach(function (t) {
-            var btn = el('button', '', t.label);
+            // the icon alone; "Sure?" takes its place once armed
+            var btn = el('button');
             btn.type = 'button';
             btn.setAttribute('data-act', t.act);
+            btn.setAttribute('aria-label', t.label);
+            btn.title = t.label;
+            btn.appendChild(icon(t.icon));
             btn.disabled = !!cv.busy;
             if (t.sure && hold) holdToDo(btn, t);
             else btn.addEventListener('click', function () { if (!t.sure || sureTap(btn, t)) toolAct(t); });
@@ -4541,7 +5227,7 @@ var ChatqBoard = (function () {
     }
     // the first tap asks, the second does it (armed)
     function sureTap(btn, t) {
-        if (armed({ label: t.label, confirm: t.sure }, btn)) return true;
+        if (armed({ label: t.label, confirm: t.sure, icon: t.icon }, btn)) return true;
         tip('Tap again to ' + t.tip + '.');
         return false;
     }
@@ -4618,8 +5304,9 @@ var ChatqBoard = (function () {
             if (p && /out of date/.test(p.say || '')) return outOfDate(p.say);
             drawTools();
         });
-        // nothing sealed (this browser's crypto): said already, and not busy
-        if (!went && here()) setBusyC(false);
+        // nothing sealed (this browser's crypto): said already, and not busy;
+        // an armed button is its icon again
+        if (!went && here()) { setBusyC(false); drawTools(); }
     }
     // archived or deleted: off the lists here too, since the board drawn first
     // is the one kept. here: its view is still up
@@ -4699,7 +5386,7 @@ var ChatqBoard = (function () {
         var t = $(s.talk), h0 = t.scrollHeight, t0 = t.scrollTop, who = markWho(s);
         $(s.box).hidden = false;
         var more = $(s.more);
-        more.textContent = e.state === 'refused' ? EARLIER_TEXT.refused(e.say) : EARLIER_TEXT[e.state] || EARLIER_TEXT.idle;
+        drawSaid(more, e.state === 'refused' ? EARLIER_TEXT.refused(e.say) : EARLIER_TEXT[e.state] || EARLIER_TEXT.idle);
         more.disabled = e.top || e.loading;
         var box = $(s.pages);
         box.textContent = '';
@@ -4815,7 +5502,11 @@ var ChatqBoard = (function () {
             copy.addEventListener('click', function () { copyAnswer(id); });
             tail.appendChild(copy);
             box.appendChild(tail);
-            if (p.note) box.appendChild(el('div', 'astate', p.note));
+            if (p.note) {
+                var note = el('div', 'astate');
+                drawSaid(note, p.note);
+                box.appendChild(note);
+            }
             keepFoot(id, extra.stay);
             return;
         }
@@ -4859,7 +5550,7 @@ var ChatqBoard = (function () {
             var pre = el('pre', ''), copy = el('button', 'linkish', 'Copy code');
             pre.appendChild(el('code', '', code));
             copy.type = 'button';
-            copy.addEventListener('click', function () { copyText(code, function (ok) { copy.textContent = ok ? 'Copied.' : 'Copy is blocked here'; }); });
+            copy.addEventListener('click', function () { copyText(code, function (ok) { drawSaid(copy, ok ? 'Copied.' : 'Copy is blocked here'); }); });
             box.appendChild(pre);
             box.appendChild(copy);
         };
@@ -4980,6 +5671,7 @@ var ChatqBoard = (function () {
             asks[id] = st;
             askSync(st);
             askTick(id, st);
+            if (id === 'ask') watchSettled();
         }
         box.appendChild(el('p', 'afoot', v.foot));
         askMode(id);
@@ -4994,7 +5686,7 @@ var ChatqBoard = (function () {
         else { host.removeAttribute('data-asking'); $(id).removeAttribute('data-open'); }
         // "waits on you at the PC" is not so while it can be answered here
         // - and is again once it is sent, or its time is up
-        if (id === 'cAsk' && cv && cv.row) stateC(st && !st.sent ? 'Asks you - answer below' : B.stateLine(cv.type, cv.row));
+        if (id === 'cAsk' && cv && cv.row) stateC(st && !st.sent ? { text: 'Asks you - answer below' } : B.stateMark(cv.type, cv.row));
         if (id === 'cAsk') { if (cv) drawPicksC(); }
         else if (spec) drawPicks();
     }
@@ -5251,7 +5943,10 @@ var ChatqBoard = (function () {
     $('pair').addEventListener('click', function () { pairNow(); });
     // back to the chooser: no one-shot pick, so init asks again
     $('bOther').addEventListener('click', function () { init(); });
+    // not focus, which a tab coming back fires too
+    $('text').addEventListener('click', backToMessage);
     $('text').addEventListener('input', function () {
+        backToMessage();
         // an edited text is a new message: Try again would send the old one
         if (pending && pending.b.act === 'prompt' && pending.text !== $('text').value.trim()) {
             pending = null;
@@ -5295,6 +5990,33 @@ var ChatqBoard = (function () {
     });
     $('bSearch').addEventListener('input', function () { if (bd.b) drawRows(); });
     $('bNew').addEventListener('click', function () { if (bd.b) openFolders(); });
+    $('bPushBtn').addEventListener('click', function () {
+        var mark = pushMark();
+        if (mark && phone && mark.p === pushId(phone) && window.Notification.permission === 'granted') pushOff();
+        else pushOn();
+    });
+    // the browser's own offer to install, held for a tap on our line
+    window.addEventListener('beforeinstallprompt', function (e) {
+        e.preventDefault();
+        installAsk = e;
+        $('bInstall').hidden = false;
+    });
+    window.addEventListener('appinstalled', function () { installAsk = null; $('bInstall').hidden = true; });
+    $('bInstall').addEventListener('click', function () {
+        if (!installAsk) return;
+        installAsk.prompt();
+        installAsk = null;
+        $('bInstall').hidden = true;
+    });
+    // only a pairing link's fragment is taken from what is pasted, and it
+    // opens as a tapped link does: the card, then Pair
+    $('pasteGo').addEventListener('click', function () {
+        var v = String($('pasteLink').value || ''), at = v.indexOf('#');
+        var frag = at < 0 ? '' : v.slice(at + 1).trim(), r = frag ? P.parseFragment(frag) : null;
+        if (!r || !r.ok || r.mode !== 'pair') return cardStatus('bad', 'That is not a pairing link.');
+        $('pasteLink').value = '';
+        location.hash = '#' + frag;
+    });
     $('bStat').addEventListener('click', function () {
         var my = bd.gen;
         sendAct('status', {}, function (k, t) { bShow(k, t, false); }, function () { return my === bd.gen; }, function (res, sealed, failed) {
@@ -5346,8 +6068,22 @@ var ChatqBoard = (function () {
     }
     listenEarlier(SURF.chat);
     listenEarlier(SURF.alert);
+    // the acts' height for their talk's CSS, again on any change of size: a
+    // pick, another list of acts, the screen, the keys
+    if (typeof window.ResizeObserver === 'function') [['aTalk', 'more'], ['cTalk', 'cActs']].forEach(function (ids) {
+        var talk = $(ids[0]), acts = $(ids[1]);
+        var seen = new window.ResizeObserver(function () { talk.style.setProperty('--acts', (keyboardUp() ? 0 : acts.offsetHeight) + 'px'); });
+        seen.observe(talk);
+        seen.observe(acts);
+    });
     $('cSearch').addEventListener('input', function () { if (cv && cv.type === 'folders') drawFolders(); });
+    function backToMessageC() {
+        var m = cv && !cv.busy && actOf(choiceListC(), 'message');
+        if (m && cv.picked !== m) { cv.picked = m; refreshC(); }
+    }
+    $('cText').addEventListener('click', backToMessageC);
     $('cText').addEventListener('input', function () {
+        backToMessageC();
         if (cv && cv.pending && cv.pending.text !== $('cText').value.trim()) { cv.pending = null; }
         saveDraftC();
         refreshC();
@@ -5365,6 +6101,7 @@ var ChatqBoard = (function () {
         // a board waiting for the page to be seen again asks once it is
         document.addEventListener('visibilitychange', function () {
             if (!hiddenPage() && mode === 'board' && bd.waitVisible) { bd.waitVisible = false; askBoard(); }
+            if (!hiddenPage() && settledWatch && settledWatch.waitVisible) { settledWatch.waitVisible = false; lookSettled(settledWatch); }
         });
     }
     applyLook();
