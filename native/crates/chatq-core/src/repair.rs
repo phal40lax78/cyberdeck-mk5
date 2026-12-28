@@ -77,7 +77,7 @@ mod tests {
                 "permit": {"rid": "r", "run": run, "state": state, "until": expires}})
         };
         let replies = json!({"alerts": {"aaaaaaaaaa": alert("run-a", "open"),
-            "bbbbbbbbbb": alert("run-b", "open"), "cccccccccc": alert("run-b", "allowed")}});
+            "bbbbbbbbbb": alert("run-b", "open"), "cccccccccc": alert("run-b", "allowed"), "dddddddddd": alert("live", "open")}});
         fs::create_dir_all(p.queue_dir()).unwrap();
         fs::write(p.replies(), replies.to_string()).unwrap();
         // no data/permit: nothing is looked at
@@ -107,5 +107,10 @@ mod tests {
         assert_eq!(state("aaaaaaaaaa"), "open");
         assert_eq!(state("bbbbbbbbbb"), "gone");
         assert_eq!(state("cccccccccc"), "allowed");
+        assert_eq!(
+            state("dddddddddd"),
+            "open",
+            "a chat's own, its hook's to end"
+        );
     }
 }

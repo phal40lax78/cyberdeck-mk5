@@ -11,8 +11,7 @@
 //! Every case must end in `Done(exit)` with the same masked request and log
 //! line (cut at ` in `), and a `Judged` before it exactly when `code -n` was
 //! run. An exit of 30 (no transcript) is answered here, with its log line.
-
-#![cfg(windows)]
+//! Off Windows a case's folder has this system's separators.
 
 mod common;
 
@@ -270,7 +269,7 @@ fn run(case: &Case, i: usize, rep: &mut Report) {
     let inp = &case.input;
     let dir = fresh(i);
     let dir_s = dir.to_string_lossy().into_owned();
-    let cwd = s(&inp["cwd"]).replace("{D}", &dir_s);
+    let cwd = common::native_template(s(&inp["cwd"]), false).replace("{D}", &dir_s);
     make(inp, &dir, &cwd);
     let calls = Arc::new(Mutex::new(Vec::new()));
     let i_n = ChipIn {

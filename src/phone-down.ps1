@@ -254,7 +254,7 @@ function Unprotect-ChatqComposeMessage {
     Open a phone -> PC message about no alert with the phone's key as it is
     now. The stages and the constant-time MAC of Unprotect-ChatqReplyMessage:
     nothing is decrypted before the MAC checks out. The payload's v must be
-    3. Returns @{ Ok; Stage; Error; Cid; Payload }.
+    3, or 1 for a push act (native/SPEC.md 2.13). Returns @{ Ok; Stage; Error; Cid; Payload }.
     #>
     param([string]$Message, [byte[]]$Master)
     $r = [pscustomobject]@{ Ok = $false; Stage = 'format'; Error = $null; Cid = $null; Payload = $null }
@@ -266,7 +266,7 @@ function Unprotect-ChatqComposeMessage {
         $o = (New-Object System.Text.UTF8Encoding $false, $true).GetString($pt) | ConvertFrom-Json
     }
     catch { $r.Error = "could not be read: $($_.Exception.Message)"; return $r }
-    if (-not $o -or [string]$o.v -ne '3' -or -not $o.act) { $r.Error = 'not a version 3 payload'; return $r }
+    if (-not $o -or -not $o.act -or -not ([string]$o.v -eq '3' -or ([string]$o.v -eq '1' -and [string]$o.act -eq 'push'))) { $r.Error = 'not a version 3 payload'; return $r }
     $r.Payload = $o
     $r.Ok = $true
     $r.Stage = 'ok'

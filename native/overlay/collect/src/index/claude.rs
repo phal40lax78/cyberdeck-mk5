@@ -3,11 +3,9 @@
 
 use super::Rec;
 use super::scan::{self, Found};
-use crate::cutoff::get_json_string;
-use crate::recent::{sidecar_raw, unescape_json};
-use crate::tail::{lf_fwd, like_has, read_claude_prompt_in};
+use crate::tail::like_has;
 use crate::types::Env;
-use crate::words::format_title;
+use chatq_core::describe as shared;
 use chatq_core::time::Flavour;
 use std::path::Path;
 
@@ -40,56 +38,20 @@ pub(super) fn discover(home: &Path) -> Vec<Found> {
     out
 }
 
-/// `Describe`: None where the file will not read.
+/// `Describe`: chatq-core's ([chatq_core::describe::claude]), which the row
+/// a job is made from reads too. None where the file will not read.
 pub(super) fn describe(f: &Found, env: &Env) -> Option<Rec> {
-    let (fl, zone) = (env.fl, env.zone);
-    let p = scan::head_tail_prompts(
-        &f.path,
-        &["\"type\":\"user\""],
-        &|l| read_claude_prompt_in(l, fl, zone),
-        fl,
-    )?;
-    // subagent transcripts are flagged on line 1; the GUI hides them too
-    let line1 = match lf_fwd(&p.head, 0) {
-        Some(i) => &p.head[..i],
-        None => &p.head,
-    };
-    let hidden = like_has(line1, "\"isSidechain\":true", fl);
-    let mut title = String::new();
-    let mut source = "first message";
-    for (key, how) in [("customTitle", "renamed"), ("aiTitle", "auto")] {
-        for t in [&p.tail, &p.head] {
-            if title.is_empty() {
-                title = get_json_string(t, key).unwrap_or_default();
-                if !title.is_empty() {
-                    source = how;
-                }
-            }
-        }
-    }
-    // the raw JSON text: a title holding a quote came through as \"
-    if !title.is_empty() {
-        title = unescape_json(&title, fl);
-    }
-    if title.is_empty()
-        && let Some((s, true)) = sidecar_raw(&f.path, &f.base, env)
-    {
-        title = s;
-        source = "renamed";
-    }
-    if title.is_empty() {
-        title = p.first.first().cloned().unwrap_or_default();
-    }
+    let d = shared::claude(&f.path, &f.base, f.mtime, &env.auto())?;
     Some(Rec {
-        id: f.base.clone(),
-        title: format_title(&title, 60),
-        titled: source,
-        group: f.path.parent()?.file_name()?.to_string_lossy().into_owned(),
+        id: d.id,
+        title: d.title,
+        titled: d.titled,
+        group: d.group,
         cwd: None,
-        hidden,
-        when: scan::when_of(&p, f.mtime, fl, zone),
-        first: p.first,
-        last: p.last,
+        hidden: d.hidden,
+        when: d.when,
+        first: d.first,
+        last: d.last,
     })
 }
 

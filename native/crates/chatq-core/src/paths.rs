@@ -71,6 +71,21 @@ impl Paths {
         PathBuf::from(join(&self.data, name))
     }
 
+    /// `$script:ChatTombPath`, the chats archived or deleted
+    pub fn tombstones(&self) -> PathBuf {
+        self.d("rewritten.txt")
+    }
+
+    /// `$script:ChatConsoleStatePath`
+    pub fn console_state(&self) -> PathBuf {
+        self.d("console-state.json")
+    }
+
+    /// VS Code's theme as extension/theme.js last wrote it
+    pub fn vscode_theme(&self) -> PathBuf {
+        self.d("vscode-theme.json")
+    }
+
     /// `$script:ChatqLockPath`
     pub fn lock(&self) -> PathBuf {
         self.d("watcher.lock")
@@ -108,6 +123,15 @@ impl Paths {
     pub fn overlay(&self) -> PathBuf {
         self.d("overlay.json")
     }
+    /// overlay-cmd, the verbs the running overlay takes
+    pub fn overlay_cmd(&self) -> PathBuf {
+        self.d("overlay-cmd")
+    }
+    /// `$script:ChatOverlayUiPath` ([src/overlay-host.ps1](src/overlay-host.ps1)):
+    /// what the panel last drew
+    pub fn overlay_ui(&self) -> PathBuf {
+        self.d("overlay-ui.json")
+    }
     /// `$script:ChatqReplyPath` ([src/phone.ps1](src/phone.ps1))
     pub fn replies(&self) -> PathBuf {
         self.d("replies.json")
@@ -120,6 +144,19 @@ impl Paths {
     pub fn held(&self) -> PathBuf {
         self.d("held.jsonl")
     }
+    /// `$script:ChatqHeldLockPath` ([src/phone-extras.ps1](src/phone-extras.ps1))
+    pub fn held_lock(&self) -> PathBuf {
+        self.d("held.lock")
+    }
+    /// `$script:ChatqUsageAlertPath` ([src/phone-extras.ps1](src/phone-extras.ps1)):
+    /// the usage heads-ups already sent
+    pub fn usage_alerts(&self) -> PathBuf {
+        self.d("usage-alerts.json")
+    }
+    /// `$script:ChatqUsageAlertLockPath` ([src/phone-extras.ps1](src/phone-extras.ps1))
+    pub fn usage_alerts_lock(&self) -> PathBuf {
+        self.d("usage-alerts.lock")
+    }
     /// `$script:ChatqAutoPath` ([src/auto-continue.ps1](src/auto-continue.ps1))
     pub fn auto_state(&self) -> PathBuf {
         self.d("auto-continue.json")
@@ -129,9 +166,26 @@ impl Paths {
     pub fn auto_lock(&self) -> PathBuf {
         self.d("auto-continue.lock")
     }
+    /// `$script:ChatqOutboxDir` ([src/phone.ps1](src/phone.ps1))
+    pub fn outbox_dir(&self) -> PathBuf {
+        self.d("outbox")
+    }
+    /// `$script:ChatqOutboxLockPath` ([src/phone.ps1](src/phone.ps1)): held
+    /// by the outbox's sender while it works
+    pub fn outbox_lock(&self) -> PathBuf {
+        self.d("outbox.lock")
+    }
+    /// `$script:ChatqTaskAlertDir` ([src/phone-extras.ps1](src/phone-extras.ps1))
+    pub fn task_alerts(&self) -> PathBuf {
+        self.d("task-alerts")
+    }
     /// `$script:ChatqPermitDir` ([src/permit.ps1](src/permit.ps1))
     pub fn permit_dir(&self) -> PathBuf {
         self.d("permit")
+    }
+    /// The requests of the user's own chats ([crate::permitlive])
+    pub fn permit_live_dir(&self) -> PathBuf {
+        self.d("permit-live")
     }
     /// `$script:ChatqAskDir` ([src/ask.ps1](src/ask.ps1))
     pub fn ask_dir(&self) -> PathBuf {
@@ -299,6 +353,16 @@ mod tests {
             p.codex_sidebar_run(),
             PathBuf::from(r"C:\Users\me\chatq\src\codex-sidebar-run.ps1")
         );
+    }
+
+    #[test]
+    fn the_senders_and_the_panels_files_are_under_data() {
+        let p = Paths::new(r"C:\Users\me\chatq");
+        let at = |name: &str| PathBuf::from(format!(r"C:\Users\me\chatq\data\{name}"));
+        assert_eq!(p.held_lock(), at("held.lock"));
+        assert_eq!(p.usage_alerts(), at("usage-alerts.json"));
+        assert_eq!(p.usage_alerts_lock(), at("usage-alerts.lock"));
+        assert_eq!(p.overlay_ui(), at("overlay-ui.json"));
     }
 
     #[test]

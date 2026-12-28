@@ -6,8 +6,9 @@ run headless on the real chatq-overlay.exe.
 Stands in for (in docs/testing-by-hand.md, "Character view and skins"
 and "Overlay panel"):
   - The mascot animating and what it costs: the timer runs while
-    the HUD shows and stops folded, hidden or out of a full screen's
-    way (App::sync_mascot, App::mascot_step), and its cost.
+    the HUD shows, its quest list folded or not, and stops hidden or out
+    of a full screen's way (App::sync_mascot, App::mascot_step), and its
+    cost.
   - The mood on a live panel: the face follows a real snapshot, frame 0
     on a switch, the timer follows the face's fps, no leak over a
     dozen switches (App::sync_mood, anim::Anim::set_mood).
@@ -44,9 +45,8 @@ by a pack of 1 fps solid frames: the frame on show before a fold, a hide or
 a full screen is the one on show after it (a timer that kept running would
 have moved on by the seconds spent away). The processor reading is the
 exe's own cycle count (QueryProcessCycleTime) against a calibrated busy
-loop; folded costs nearly what open does here, because the panel's other
-work, not the mascot, dominates at this size, so the reading is a budget
-check, not a proof of the stop.
+loop; the panel's other work, not the mascot, dominates at this size, so
+the reading is a budget check, not a proof of the stop.
 
 Stays by hand (Hand lines say which): the real tray icon and its menu (a real
 right click, foreground rights, 150 % scaling, the shard's look at 16 px,
@@ -337,7 +337,7 @@ $sc = [ordered]@{}
 
 # ---- mascot ------------------------------------------------
 
-$sc['mascot.1'] = @{ What = 'the mascot animates on the live panel, its timer stops folded, hidden and out of a full screen and resumes on the frame it left; its processor and private bytes'; Run = {
+$sc['mascot.1'] = @{ What = 'the mascot animates on the live panel, its timer runs with the quest list folded, stops hidden and out of a full screen and resumes on the frame it left; its processor and private bytes'; Run = {
         $id = 'mascot.1'
         # (a) the default skin at 15 fps: stage captures a few frames apart differ, inside the character's box only
         $sb = New-LiveSandbox 'mascot1a'
@@ -379,7 +379,6 @@ $sc['mascot.1'] = @{ What = 'the mascot animates on the live panel, its timer st
         for ($i = 0; $i -lt 12; $i++) { $f = Read-SkFace $ov $pal; if ($f) { $seen[$f] = 1 }; Wait-LiveMs $ov 400 }
         Check $id ($seen.Count -ge 3) "the 1 fps pack steps its frames while shown (saw $(@($seen.Keys | Sort-Object) -join ' ') in 4.8 s)"
         $trips = @(
-            @{ Name = 'folded'; Away = { $null = Send-LiveDrive $ov 'click fold' -SettleMs 800 }; Back = { $null = Send-LiveDrive $ov 'click fold' -SettleMs 300 } },
             @{ Name = 'hidden'; Away = { $null = Send-LiveDrive $ov 'hotkey' -SettleMs 800 }; Back = { $null = Send-LiveDrive $ov 'tray-left' -SettleMs 300 } },
             @{ Name = 'full screen'; Away = { $null = Send-LiveDrive $ov 'full-screen on' -SettleMs 1500 }; Back = { $null = Send-LiveDrive $ov 'full-screen off' -SettleMs 300 } })
         foreach ($t in $trips) {
@@ -408,8 +407,13 @@ $sc['mascot.1'] = @{ What = 'the mascot animates on the live panel, its timer st
         # it goes on after all of that
         $f0 = Read-SkFace $ov $pal; Wait-LiveMs $ov 2300; $f1 = Read-SkFace $ov $pal
         Check $id ($f0 -and $f1 -and $f0 -ne $f1) "the timer is running again after the trips ($f0 then $f1 2.3 s later)"
+        # folded, only the quest list folds: the character goes on
+        $null = Send-LiveDrive $ov 'click fold' -SettleMs 800
+        $f0 = Read-SkFace $ov $pal; Wait-LiveMs $ov 2300; $f1 = Read-SkFace $ov $pal
+        Check $id ($f0 -and $f1 -and $f0 -ne $f1) "with the quest list folded the timer runs on ($f0 then $f1 2.3 s later)"
+        $null = Send-LiveDrive $ov 'click fold' -SettleMs 300
         $null = Stop-LiveOverlay $ov
-        Hand $id 'by eye: the mascot looks right while it animates; the processor over a full minute and the private bytes against 6.8 MB plus one decoded atlas (7,864,320 B) on this PC. Folded costs about what open does here (the panel itself, not the mascot, is the load), so the cycles are a budget, not the proof of the stop; the frame test above is the proof' } }
+        Hand $id 'by eye: the mascot looks right while it animates; the processor over a full minute and the private bytes against 6.8 MB plus one decoded atlas (7,864,320 B) on this PC. The panel itself, not the mascot, is the load at this size, so the cycles are a budget, not the proof of the stop; the frame test above is the proof' } }
 
 # ---- mascot ------------------------------------------------
 
@@ -1064,7 +1068,7 @@ $sc['panel-lifecycle-tray.1'] = @{ What = 'S23.7: hiding (the hotkey; the X does
         Check $id $ok 'the host says closing (ui.closing): panel and bar are gone'
         Write-LiveSnap $sb -Ui @{ closing = $false }
         $ok = Wait-SkFor $ov { (Get-SkSeen $ov) -ge 2 } 6000
-        Check $id $ok 'the host asked for again (chatoverlay) takes it back: ui.closing false, the panel is up'
+        Check $id $ok 'the host asked for again (cyberdeck) takes it back: ui.closing false, the panel is up'
         # a balloon is shown once: the same event id in every later snapshot says nothing more
         $ev = [ordered]@{ id = 'life-1'; at = (Get-SkNowMs); kind = 'balloon'; title = 'Mk.5'; text = 'Hidden. The tray icon brings it back.'; ms = 3000; icon = 'Info' }
         Write-LiveSnap $sb -Events @($ev)
@@ -1073,7 +1077,7 @@ $sc['panel-lifecycle-tray.1'] = @{ What = 'S23.7: hiding (the hotkey; the X does
         $n = @(Get-SkLogLines $ov '^ui: balloon').Count
         Check $id ($ok -and $n -eq 1) "a balloon event is shown once ($n 'ui: balloon' lines over 4 s of snapshots carrying it)"
         $null = Stop-LiveOverlay $ov
-        Hand $id 'the balloon''s once-only rule is the host''s (the host decides when to send the event); a new shell or VS Code window not starting a closed overlay, and chatoverlay starting it, are the PowerShell side: Tier 0 overlay-closed.json (tests/vectors/overlay-closed.ps1, collect/tests/closed.rs) and tests/sections/overlay.ps1. The real Explorer tray icon and its real balloon are by hand' } }
+        Hand $id 'the balloon''s once-only rule is the host''s (the host decides when to send the event); a new shell or VS Code window not starting a closed overlay, and cyberdeck starting it, are the PowerShell side: Tier 0 overlay-closed.json (tests/vectors/overlay-closed.ps1, collect/tests/closed.rs) and tests/sections/overlay.ps1. The real Explorer tray icon and its real balloon are by hand' } }
 
 $sc['panel-lifecycle-tray.2'] = @{ What = 'S23.18: a close by hand held in the panel - closing from the first snapshot keeps the panel away, the tray icon and hotkey only ask the host to show it, a snapshot without closing brings it back; the host''s part is Tier 0'; Run = {
         $id = 'panel-lifecycle-tray.2'
@@ -1092,7 +1096,7 @@ $sc['panel-lifecycle-tray.2'] = @{ What = 'S23.18: a close by hand held in the p
         Check $id ((Get-SkSeen $ov) -eq 0 -and (Get-SkCmd $ov) -notmatch '(?m) (hide|collapse)$') 'nothing else takes the panel out of the closing state (a verb of the bar is dropped)'
         Write-LiveSnap $sb -Ui @{ closing = $false }
         $ok = Wait-SkFor $ov { (Get-SkSeen $ov) -ge 1 } 8000
-        Check $id $ok 'the host starting it again (ui.closing false: chatoverlay inside the balloon''s 4 s, chatinstall) brings the panel up'
+        Check $id $ok 'the host starting it again (ui.closing false: cyberdeck inside the balloon''s 4 s, chatinstall) brings the panel up'
         $null = Stop-LiveOverlay $ov
         Hand $id 'the host''s half, by Tier 0 not by this file: close -> balloon "Closed until you next sign in", 4 s hold, host end, closedSignIn in overlay-state.json against the sign-in, lifted at every start (collect/src/host/close.rs and host/mod.rs tests; native/vectors/overlay-closed.json via collect/tests/closed.rs and tests/vectors/overlay-closed.ps1: Test-ChatOverlayClosedByHand, Set-ChatOverlayClosed). chatuninstall then chatinstall and a new shell are PowerShell commands that need a real profile (tests/sections/overlay.ps1, lazy-shell.ps1). Real sign-out and sign-in is by hand' } }
 
@@ -1317,19 +1321,19 @@ $sc['tray-icon-private-pack.1'] = @{ What = 'S23.21: a pack with its own stills/
         Check $id ($sz -eq '256x256') "extension/icon.png, the Join alerts' icon, is the repo's file ($sz), no pack touches it"
         Hand $id 'not run here: the tray icon itself. The exe makes none under the harness (CHATQ_NOTRAY), so trayicon::still_of and its "skin <id>: stills/tray.png: <rule>; the tray''s still is its crop" line cannot be seen live. Tier 0 covers it: trayicon.rs tests a_packs_tray_png_wins_over_its_crop and a_bad_tray_png_gives_the_crop_in_one_note (square, 1024 a side, not a PNG, cut short). By hand: the pack''s still in the real taskbar tray and in Alt+Tab, and VS Code''s Marketplace listing keeping the shard' } }
 
-$sc['shard-icon.1'] = @{ What = 'S23.19: the shard icon - skins/default/stills/tray.png and extension/icon.png are the red shard with a cyan core on clear, square, and keep the cyan and the clear corners when shrunk to 48, 32 and 16 px'; Run = {
+$sc['shard-icon.1'] = @{ What = 'S23.19: the shard icon - skins/default/stills/tray.png and extension/icon.png are the cyan shard with a yellow plate on clear, square, and keep both colours and the clear corners when shrunk to 48, 32 and 16 px'; Run = {
         $id = 'shard-icon.1'
         $classify = {
             param([System.Drawing.Bitmap]$b)
-            $cy = 0; $red = 0; $clear = 0; $other = 0
+            $cy = 0; $yel = 0; $clear = 0; $other = 0
             for ($y = 0; $y -lt $b.Height; $y++) { for ($x = 0; $x -lt $b.Width; $x++) {
                     $c = $b.GetPixel($x, $y)
                     if ($c.A -lt 40) { $clear++ }
                     elseif ($c.B -gt 180 -and $c.G -gt 180 -and $c.R -lt 120) { $cy++ }
-                    elseif ($c.R -gt 100 -and $c.G -lt 60 -and $c.B -lt 90) { $red++ }
+                    elseif ($c.R -gt 180 -and $c.G -gt 170 -and $c.B -lt 110) { $yel++ }
                     else { $other++ }
                 } }
-            [pscustomobject]@{ Clear = $clear; Cyan = $cy; Red = $red; Other = $other }
+            [pscustomobject]@{ Clear = $clear; Cyan = $cy; Yellow = $yel; Other = $other }
         }
         $files = @(
             @{ Rel = 'skins\default\stills\tray.png'; Side = 128; Sizes = @(48, 32, 16); Tag = 'the built-in tray still' },
@@ -1340,8 +1344,8 @@ $sc['shard-icon.1'] = @{ What = 'S23.19: the shard icon - skins/default/stills/t
             $corners = @($b.GetPixel(0, 0), $b.GetPixel($b.Width - 1, 0), $b.GetPixel(0, $b.Height - 1), $b.GetPixel($b.Width - 1, $b.Height - 1))
             Check $id ($b.Width -eq $f.Side -and $b.Height -eq $f.Side) "$($f.Tag) ($($f.Rel)) is $($b.Width)x$($b.Height), a square of $($f.Side)"
             Check $id (@($corners | Where-Object { $_.A -ne 0 }).Count -eq 0) "$($f.Tag): all four corners are clear"
-            Check $id ($k.Red -gt 0 -and $k.Cyan -gt 0 -and $k.Red -gt $k.Cyan) "$($f.Tag): the red shard ($($k.Red) px) with a cyan core ($($k.Cyan) px), clear around ($($k.Clear) px)"
-            # shrunk as the shell does: the cyan stays and the corners stay clear
+            Check $id ($k.Cyan -gt 0 -and $k.Yellow -gt 0 -and $k.Cyan -gt $k.Yellow) "$($f.Tag): the cyan shard ($($k.Cyan) px) with a yellow plate ($($k.Yellow) px), clear around ($($k.Clear) px)"
+            # shrunk as the shell does: both colours stay and the corners stay clear
             foreach ($n in $f.Sizes) {
                 $s = New-Object System.Drawing.Bitmap $n, $n
                 $g = [System.Drawing.Graphics]::FromImage($s)
@@ -1352,7 +1356,7 @@ $sc['shard-icon.1'] = @{ What = 'S23.19: the shard icon - skins/default/stills/t
                 $ks = & $classify $s
                 $sc4 = @($s.GetPixel(0, 0), $s.GetPixel($n - 1, 0), $s.GetPixel(0, $n - 1), $s.GetPixel($n - 1, $n - 1))
                 $s.Dispose()
-                Check $id ($ks.Cyan -ge 1 -and $ks.Red -ge 1 -and @($sc4 | Where-Object { $_.A -gt 40 }).Count -eq 0) "$($f.Tag) at $n px: cyan $($ks.Cyan) px, red $($ks.Red) px, corners clear"
+                Check $id ($ks.Cyan -ge 1 -and $ks.Yellow -ge 1 -and @($sc4 | Where-Object { $_.A -gt 40 }).Count -eq 0) "$($f.Tag) at $n px: cyan $($ks.Cyan) px, yellow $($ks.Yellow) px, corners clear"
             }
             $b.Dispose()
         }

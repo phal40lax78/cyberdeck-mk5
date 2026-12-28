@@ -140,6 +140,22 @@ pub fn summary(files: &[Attachment], culture: &Culture, decimal: &str, fl: Flavo
     if n == 0 {
         return String::new();
     }
+    let (names, size) = names_and_size(files, culture, decimal, fl);
+    format!(
+        "{n} file{} ({size}): {names}",
+        if n == 1 { "" } else { "s" }
+    )
+}
+
+/// [summary]'s two parts, for a view that draws them apart: the names, four
+/// at most and how many more, and the size of them all.
+pub fn names_and_size(
+    files: &[Attachment],
+    culture: &Culture,
+    decimal: &str,
+    fl: Flavour,
+) -> (String, String) {
+    let n = files.len();
     let bytes: u128 = files.iter().map(|f| u128::from(f.length)).sum();
     const MB: u128 = 1 << 20;
     let size = if bytes >= MB {
@@ -165,11 +181,7 @@ pub fn summary(files: &[Attachment], culture: &Culture, decimal: &str, fl: Flavo
     if n > 4 {
         names.push(&more);
     }
-    format!(
-        "{n} file{} ({size}): {}",
-        if n == 1 { "" } else { "s" },
-        names.join(", ")
-    )
+    (names.join(", "), size)
 }
 
 #[cfg(test)]

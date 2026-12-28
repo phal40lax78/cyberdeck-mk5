@@ -71,7 +71,7 @@ if (& $stepHas 'handoverWait') {
     if ($stepWait -and $stepWait.PSObject.Properties['ackSeconds']) { $script:ChatHandoverAckSeconds = [double]$stepWait.ackSeconds }
     if ($stepWait -and $stepWait.PSObject.Properties['pollMs']) { $script:ChatHandoverPollMs = [int]$stepWait.pollMs }
 }
-# runTimeout (M5): a run's deadline in seconds in place of ChatqRunTimeoutSec's 14400,
+# runTimeout (M5): a deadline in seconds for a run, in place of ChatqRunTimeoutSec's 0 (none),
 # which Invoke-ChatqJobProcess reads when the run starts; chatqd's `run_timeout`
 if (& $stepHas 'runTimeout') { $script:ChatqRunTimeoutSec = [int]$stepSeams.runTimeout }
 # permitWait and permitExe (M5): the permit bridge's deadline in seconds and the exe

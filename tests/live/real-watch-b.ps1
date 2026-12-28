@@ -28,7 +28,7 @@ Scenario (the by-hand step it stands in for)
                            killed alone (a closed terminal), then the shell's tree and then
                            a KILL_ON_JOB_CLOSE job are measured.
   overlay-survival.1       S23 item 12: the real exe staged in a sandbox copy,
-                           started by chatoverlay from a stand-in terminal; the shell and
+                           started by cyberdeck from a stand-in terminal; the shell and
                            its launcher end; a KILL_ON_JOB_CLOSE job and the
                            Invoke-CimMethod Win32_Process Create route are measured.
   overlay-launch-survival.1  S33 item 12: the Win32_Process Create launch from a
@@ -266,7 +266,7 @@ Write-Output ('AUTO1 ' + (`$one -join '|'))
 Write-Output ('AUTO2 ' + (`$two -join '|'))
 `$proc = @(Start-ChatOverlayProcess *>&1)
 Write-Output ('PROC ' + ((`$proc | ForEach-Object { if (`$_ -is [System.Management.Automation.InformationRecord]) { 'said:' + ([string]`$_.MessageData).Trim() } else { [string]`$_ } }) -join '|'))
-`$by = @(chatoverlay *>&1 | ForEach-Object { "`$_" })
+`$by = @(cyberdeck *>&1 | ForEach-Object { "`$_" })
 Write-Output ('BYNAME ' + (`$by -join '|'))
 Write-Output ('MISSFIX ' + (Get-ChatOverlayPanelMissing (Get-ChatOverlayPanelVersion)).Fix)
 "@
@@ -282,7 +282,7 @@ Write-Output ('MISSFIX ' + (Get-ChatOverlayPanelMissing (Get-ChatOverlayPanelVer
         $pm = Join-Path $sb.Data 'native\panel-missing.json'
         $pj = if (Test-Path -LiteralPath $pm) { Get-Content -LiteralPath $pm -Raw | ConvertFrom-Json } else { $null }
         $null = Assert-RealCheck 'overlay-missing-exe.1' ($pj -and [string]$pj.version -ceq [string]$ver) "data/native/panel-missing.json keeps the version said ($(if ($pj) { $pj.version } else { 'no file' }))"
-        $null = Assert-RealCheck 'overlay-missing-exe.1' ($proc -match 'said:cannot start the overlay: no chatq-overlay.exe for' -and $proc -match '\|False$' -and $by -match 'cannot start the overlay: no chatq-overlay.exe for' -and $by -match 'native\\stage\.ps1') "at the shell: Start-ChatOverlayProcess returns false and says what to do; chatoverlay by name says it again: $proc"
+        $null = Assert-RealCheck 'overlay-missing-exe.1' ($proc -match 'said:cannot start the overlay: no chatq-overlay.exe for' -and $proc -match '\|False$' -and $by -match 'cannot start the overlay: no chatq-overlay.exe for' -and $by -match 'native\\stage\.ps1') "at the shell: Start-ChatOverlayProcess returns false and says what to do; cyberdeck by name says it again: $proc"
         $alive = @(Get-Process -Name 'chatq-overlay' -EA SilentlyContinue | Where-Object { try { $_.Path -and $_.Path.StartsWith($sb.Root, [StringComparison]::OrdinalIgnoreCase) } catch { $false } })
         $null = Assert-RealCheck 'overlay-missing-exe.1' ($alive.Count -eq 0 -and $fix -match 'native\\stage\.ps1') "the checkout's own cargo build was not started ($($alive.Count) process from the sandbox); the fix is '$fix'"
         Write-RealHand 'overlay-missing-exe.1' 'S64 items 1 and 3 (staged: the real tray, Ctrl+Alt+Shift+D) stay by hand; this was the not-staged half on a sandbox copy'
@@ -532,13 +532,13 @@ function Wait-WbOverlayUp($Sb, [int]$Ms = 60000) {
 
 # --- overlay-survival.1 : S23 item 12 -------------------------------------------------------------------
 
-$S['overlay-survival.1'] = @{ What = 'S23.12: the overlay exe started by chatoverlay from a stand-in terminal outlives the shell; inside a KILL_ON_JOB_CLOSE job the Win32_Process Create route does'; Run = {
+$S['overlay-survival.1'] = @{ What = 'S23.12: the overlay exe started by cyberdeck from a stand-in terminal outlives the shell; inside a KILL_ON_JOB_CLOSE job the Win32_Process Create route does'; Run = {
         $exe = Get-WbOverlayExe
         if (-not $exe) { Write-RealHand 'overlay-survival.1' 'no built chatq-overlay.exe in this checkout (native\overlay\target\live\release, bin\<version>): build it with native\stage.ps1, then run this'; return }
         $sb = New-WbOverlayRig 'osurv' $exe
         $shells = @()
         try {
-            # A: started the way chatoverlay does, by Start-ChatOverlayProcess, from a terminal that then closes
+            # A: started the way cyberdeck does, by Start-ChatOverlayProcess, from a terminal that then closes
             $act = "`$ok = Start-ChatOverlayProcess`r`n[System.IO.File]::WriteAllText('$($sb.Out.Replace("'", "''"))\@@TAG@@.ready', ('' + `$PID + ' ' + `$ok))"
             $a = Start-WbShell $sb 'termA' $act.Replace('@@TAG@@', 'termA')
             $shells += $a

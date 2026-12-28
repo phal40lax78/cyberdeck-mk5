@@ -181,14 +181,14 @@ pub fn ended(why: &Why) -> Option<Page> {
         Why::GaveUp => Some(Page::new(
             "host-gave-up",
             "Overlay host gave up",
-            "The overlay host ended unasked 3 times in 10 minutes and was not started again. Run chatoverlay, or wait for the next version.",
+            "The overlay host ended unasked 3 times in 10 minutes and was not started again. Run cyberdeck, or wait for the next version.",
             URGENT,
         )),
         Why::Panel(pw) => Some(Page::new(
             "host-panel",
             "Overlay stopped: its panel will not stay up",
             &format!(
-                "The overlay's panel will not stay up ({pw}); the overlay stopped and nothing started in its place. Run chatoverlay to start it again."
+                "The overlay's panel will not stay up ({pw}); the overlay stopped and nothing started in its place. Run cyberdeck to start it again."
             ),
             URGENT,
         )),

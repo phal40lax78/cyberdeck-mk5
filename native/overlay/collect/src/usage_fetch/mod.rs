@@ -65,7 +65,8 @@ pub struct Limits {
 
 impl Limits {
     /// The step's: 15 s for Claude's endpoint, 20 for gh, codex app-server
-    /// and agy.
+    /// and agy. A Mac's Keychain read is on top of Claude's
+    /// ([Fetch::keychain_wait]).
     pub const REAL: Limits = Limits {
         claude: Duration::from_secs(15),
         copilot: Duration::from_secs(20),
@@ -101,6 +102,12 @@ pub trait Fetch: Send + Sync + 'static {
     fn copilot(&self, ctx: &Ctx) -> Value;
     fn codex(&self, home: &str, ctx: &Ctx) -> Value;
     fn antigravity(&self, ctx: &Ctx) -> Value;
+
+    /// How long past [Limits::claude] Claude's fetch may take: the Keychain
+    /// read's own limit, on a Mac ([claude::KEYCHAIN_LIMIT]).
+    fn keychain_wait(&self) -> Duration {
+        Duration::ZERO
+    }
 }
 
 pub fn fail_claude(why: &str) -> Value {
@@ -174,7 +181,7 @@ pub fn ask(
             });
         Some((spawned.map(|_| rx), began + limit + limits.grace, fail))
     };
-    let waits = [
+    let mut waits = [
         launch(want.claude, limits.claude, fail_claude, |f, h, c| {
             f.claude(&h.claude, c)
         }),
@@ -197,6 +204,9 @@ pub fn ask(
             |f, _, c| f.antigravity(c),
         ),
     ];
+    if let Some(claude) = waits[0].as_mut() {
+        claude.1 += f.keychain_wait();
+    }
     let words = [
         "no answer in 15 s",
         "gh gave no answer in 20 s",
@@ -244,6 +254,14 @@ impl Fetch for Real {
 
     fn antigravity(&self, ctx: &Ctx) -> Value {
         antigravity::fetch(&self.env, ctx)
+    }
+
+    fn keychain_wait(&self) -> Duration {
+        if cfg!(target_os = "macos") {
+            claude::KEYCHAIN_LIMIT
+        } else {
+            Duration::ZERO
+        }
     }
 }
 
@@ -306,6 +324,51 @@ mod tests {
         assert_eq!(got["copilot"]["why"], "gh gave no answer in 20 s");
         assert_eq!(got["codex"], Value::Null);
         assert_eq!(got["antigravity"]["why"], "the fetch panicked");
+    }
+
+    /// Claude answers past its limit, as after a slow Keychain dialog.
+    struct Slow(Duration);
+
+    impl Fetch for Slow {
+        fn claude(&self, _: &str, _: &Ctx) -> Value {
+            std::thread::sleep(Duration::from_millis(300));
+            json!({ "ok": true })
+        }
+
+        fn copilot(&self, _: &Ctx) -> Value {
+            Value::Null
+        }
+
+        fn codex(&self, _: &str, _: &Ctx) -> Value {
+            Value::Null
+        }
+
+        fn antigravity(&self, _: &Ctx) -> Value {
+            Value::Null
+        }
+
+        fn keychain_wait(&self) -> Duration {
+            self.0
+        }
+    }
+
+    #[test]
+    fn the_wait_for_claude_grows_by_the_keychains() {
+        let limits = Limits {
+            claude: Duration::from_millis(1),
+            grace: Duration::from_millis(1),
+            ..Limits::REAL
+        };
+        let want = Want {
+            claude: true,
+            ..Want::default()
+        };
+        let got = |wait| {
+            let f: Arc<dyn Fetch> = Arc::new(Slow(wait));
+            ask(&f, want, &Homes::default(), limits, &Arc::default())
+        };
+        assert_eq!(got(Duration::from_secs(30))["claude"]["ok"], true);
+        assert_eq!(got(Duration::ZERO)["claude"]["why"], "no answer in 15 s");
     }
 
     #[test]

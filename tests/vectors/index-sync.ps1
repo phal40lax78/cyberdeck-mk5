@@ -1,13 +1,20 @@
 # tests/vectors/index-sync.ps1: native/vectors/index-sync.json, what
-# Sync-ChatIndex leaves in data/chat-index.csv for the claude and codex
-# providers (native/overlay/collect/src/index/, the Slint console's writer):
+# Sync-ChatIndexPs leaves in data/chat-index.csv for the claude, codex,
+# copilotcli and gemini providers (native/overlay/collect/src/index/; the
+# Slint console's sync asks for the first two):
 # Discover, reuse by Size and Mtime, Describe, the other providers' rows left
 # where they lie, Clear-ChatTombstones and Save-ChatIndex's bytes. Two kinds:
 #
-# - sync: input.steps, run in turn over one data/ and one Claude and Codex
-#   home of the case's own, Sync-ChatIndex -Provider claude, codex after each.
-#   A step is {files, remove, names, index, tomb}, in the order it is applied:
-#   remove (keys of files to delete), files (transcripts to write), names
+# - sync: input.steps, run in turn over one data/ and Claude, Codex, Gemini
+#   and Copilot CLI homes of the case's own, Sync-ChatIndexPs after each, by
+#   default -Provider claude, codex.
+#   A step is {files, remove, dirs, names, index, tomb, providers, force}:
+#   providers (the names in the order to sync them; claude and codex where
+#   absent) and force are Sync-ChatIndex's -Provider and -Force, and the
+#   rest, in the order it is applied:
+#   remove (keys of files to delete), dirs (folders to make under data/, with /
+#   between them: claude and codex homes are always there, gemini and copilot
+#   only once a file or a dir makes them), files (transcripts to write), names
 #   ({text, bom}: the Codex home's session_index.jsonl), index ({text, bom}:
 #   data/chat-index.csv, as a seed), tomb (data/rewritten.txt, written as
 #   ASCII). A case is a Describe case when it has one step and one file.
@@ -29,8 +36,9 @@
 #   shapes it - {rows}.
 #
 # A file is {k, p, dir, name, mtime, lines, [ext, eol, bom, enc, sidecar]}: k
-# its key, p claude or codex, dir the folder under projects (claude) or
-# sessions (codex), with / between folders, name its base name, ext '.jsonl'
+# its key, p claude, codex, gemini or copilot, dir the folder under projects
+# (claude), sessions (codex) or the home itself (gemini: .gemini; copilot:
+# .copilot), with / between folders, name its base name, ext '.jsonl'
 # unless given, lines joined by eol (LF unless given) with a final one, after
 # a UTF-8 mark when bom, or as UTF-16 (enc: utf16le, with its mark), mtime a
 # UTC stamp, sidecar the text of <name>/custom-title.json beside it. A line is
@@ -44,8 +52,9 @@
 # The tombstone cases keep to ASCII: Windows PowerShell 5.1's Set-Content
 # writes the file in the ANSI code page, and the Rust writer keeps the bytes
 # it read (native/overlay/collect/src/index/tomb.rs). No case has an existing
-# file under no root a provider owns, which PowerShell drops and Rust keeps.
-# The two writers differ in two more ways no case shows: Rust keeps the tomb
+# file under a root other than claude's, codex's, gemini's and copilotcli's:
+# Rust keeps its line, where PowerShell drops it or (VS Code Copilot's) looks
+# into the file. The two writers differ in two more ways no case shows: Rust keeps the tomb
 # file's byte-order mark, and tries a save 5 times over 1 s where
 # Save-ChatIndex tries 5 times over 0.4 s. The same on both sides, and lossy:
 # an index holding a Size that is no number reads as none, so the next save
@@ -83,9 +92,31 @@ function New-NvIdxFile([string]$K, [string]$P, [string]$Dir, [string]$Name, $Lin
     return $f
 }
 
+# --- Gemini CLI's and Copilot CLI's files --------------------------------------
+function Get-NvIdxGemMeta([int]$N) { '{"sessionId":"' + (Get-NvIdxId $N) + '","startTime":"2026-11-01T00:59:00.000Z","kind":"main"}' }
+function Get-NvIdxGemUser([string]$Text) { '{"id":"m","timestamp":"2026-11-01T01:00:00.000Z","type":"user","content":[{"text":"' + $Text + '"}]}' }
+function Get-NvIdxGemSet([string]$Summary) { '{"$set":{"summary":"' + $Summary + '"}}' }
+function Get-NvIdxSay([string]$Text) { '{"type":"user.message","data":{"content":"' + $Text + '"},"timestamp":"2026-11-01T01:00:00.000Z"}' }
+
+function New-NvIdxGem([string]$K, [string]$Slug, [int]$N, $Lines, [string]$Mtime = '2026-11-02T00:00:00Z') {
+    New-NvIdxFile $K 'gemini' "tmp/$Slug/chats" ('session-2026-11-01T01-00-0a1b2c{0:x2}' -f $N) (@((Get-NvIdxGemMeta $N)) + @($Lines)) $Mtime
+}
+
+function New-NvIdxProjects([string]$Json, [string]$Mtime = '2026-11-01T00:00:00Z') {
+    New-NvIdxFile 'pj' 'gemini' '' 'projects' @($Json) $Mtime @{ ext = '.json' }
+}
+
+function New-NvIdxCop([string]$K, [int]$N, [string]$Say, [string]$Mtime = '2026-11-02T00:00:00Z') {
+    New-NvIdxFile $K 'copilot' ('session-state/' + (Get-NvIdxId $N)) 'events' @((Get-NvIdxSay $Say)) $Mtime
+}
+
+function New-NvIdxYaml([string]$K, [int]$N, $Lines, [string]$Mtime = '2026-11-02T00:00:00Z') {
+    New-NvIdxFile $K 'copilot' ('session-state/' + (Get-NvIdxId $N)) 'workspace' $Lines $Mtime @{ ext = '.yaml' }
+}
+
 function New-NvIdxStep($Files, $O = @{}) {
     $s = [ordered]@{}
-    foreach ($key in 'remove', 'files', 'names', 'index', 'tomb') {
+    foreach ($key in 'remove', 'dirs', 'files', 'names', 'index', 'tomb', 'providers', 'force') {
         if ($key -eq 'files' -and $Files) { $s['files'] = @($Files) }
         elseif ($key -ne 'files' -and $O.Contains($key)) { $s[$key] = $O[$key] }
     }
@@ -167,7 +198,12 @@ function Get-NvIdxLine($L, [string]$Data) {
 }
 
 function Get-NvIdxFilePath([string]$Data, $F) {
-    $dir = if ([string]$F.p -eq 'claude') { Join-Path (Join-Path $Data 'claude') 'projects' } else { Join-Path (Join-Path $Data 'codex') 'sessions' }
+    $dir = switch ([string]$F.p) {
+        'claude' { Join-Path (Join-Path $Data 'claude') 'projects' }
+        'codex' { Join-Path (Join-Path $Data 'codex') 'sessions' }
+        # gemini and copilot: under the home itself
+        default { Join-Path $Data ([string]$F.p) }
+    }
     if ([string]$F.dir) { foreach ($seg in ([string]$F.dir -split '/')) { $dir = Join-Path $dir $seg } }
     $ext = if (Get-NvHas $F 'ext') { [string]$F.ext } else { '.jsonl' }
     return (Join-Path $dir (([string]$F.name) + $ext))
@@ -228,6 +264,9 @@ function Invoke-NvIdxStep($Step, [string]$Data, [string]$Now) {
     if (Get-NvHas $Step 'remove') {
         foreach ($k in @($Step.remove)) { Remove-Item -LiteralPath $script:NvIdxFiles[[string]$k] -Force }
     }
+    if (Get-NvHas $Step 'dirs') {
+        foreach ($d in @($Step.dirs)) { $null = New-Item -ItemType Directory -Path (Join-Path $Data ([string]$d)) -Force }
+    }
     if (Get-NvHas $Step 'files') { foreach ($f in @($Step.files)) { Write-NvIdxFile $Data $f } }
     if (Get-NvHas $Step 'names') { Write-NvIdxText (Join-Path (Join-Path $Data 'codex') 'session_index.jsonl') $Step.names $Data }
     if (Get-NvHas $Step 'index') { Write-NvIdxText $index $Step.index $Data }
@@ -246,11 +285,16 @@ function Invoke-NvIdxStep($Step, [string]$Data, [string]$Now) {
     $script:ChatIndexCache = $null
     $script:ChatCodexNames = $null
     $script:ChatCodexNamesAt = $null
+    # an empty map with its stamp 0 would be kept from the step before
+    $script:ChatGeminiRoots = $null
+    $script:ChatGeminiRootsAt = 0
     $before = @(Get-ChatIndex)
     $script:NvIdxSaves = 0
     $realSave = ${function:Save-ChatIndex}
     function Save-ChatIndex { param([object[]]$Rows) $script:NvIdxSaves++; & $realSave $Rows }
-    $got = @(Use-NvClock $Now { Sync-ChatIndex -Provider 'claude', 'codex' })
+    $providers = if (Get-NvHas $Step 'providers') { [string[]]@($Step.providers) } else { [string[]]('claude', 'codex') }
+    $force = (Get-NvHas $Step 'force') -and [bool]$Step.force
+    $got = @(Use-NvClock $Now { Sync-ChatIndexPs -Provider $providers -Force:$force })
     $fresh = @($got | Where-Object { $r = $_; -not @($before | Where-Object { [object]::ReferenceEquals($_, $r) }) }).Count
     $took = @($tombed | Where-Object { -not (Test-Path -LiteralPath $_) }).Count
     $script:ChatIndexStamp = $null
@@ -266,7 +310,7 @@ function Invoke-NvIdxStep($Step, [string]$Data, [string]$Now) {
 }
 
 # --- the vector ---------------------------------------------------------------
-Register-NvVector 'index-sync' 'Sync-ChatIndex for claude and codex (Describe, reuse, other providers kept, tombstones, Save-ChatIndex bytes) and Get-ChatIndex over what Rust writes: native/overlay/collect/src/index/ (tests/vectors/index-sync.ps1)' -Cases {
+Register-NvVector 'index-sync' 'Sync-ChatIndex for claude, codex, copilotcli and gemini (Describe, reuse, other providers kept, tombstones, Save-ChatIndex bytes) and Get-ChatIndex over what Rust writes: native/overlay/collect/src/index/ (tests/vectors/index-sync.ps1)' -Cases {
     $hangul = U '\uD55C\uAE00 \uC81C\uBAA9'
     $emoji = [string][char]0xD83D + [char]0xDE00
     $e = [string]$emoji
@@ -462,6 +506,94 @@ Register-NvVector 'index-sync' 'Sync-ChatIndex for claude and codex (Describe, r
     New-NvIdxCase 'sync: the same chats in two homes whose paths differ in case' @((New-NvIdxStep @($c1) @{ index = (New-NvIdxIndex @((New-NvIdxRow 'claude' ('{D}\Claude\Projects\proj-a\' + (& $id 1).ToUpperInvariant() + '.JSONL') @{ Size = '{size:c1}'; Mtime = '{ticks:c1}'; Title = 'upper path' }))) }))
     New-NvIdxCase 'sync: a hidden chat is kept in the index, hidden' @((New-NvIdxStep @((New-NvIdxFile 'h' 'claude' 'proj-a' (& $id 1) @((& $user 'a subagent' '2026-11-01T01:00:00.000Z' ',"isSidechain":true'))), $c2)))
 
+    # --- the providers asked, and -Force --------------------------------------
+    New-NvIdxCase 'ask: -Force reads unchanged chats again, another provider''s row kept' @(
+        (New-NvIdxStep @($c1, $x1) @{ index = (New-NvIdxIndex @(
+                    (New-NvIdxRow 'claude' ($dp + (& $id 1) + '.jsonl') @{ Size = '{size:c1}'; Mtime = '{ticks:c1}'; Title = 'stale title' }),
+                    (New-NvIdxRow 'gemini' 'C:\g\a.jsonl'))) }),
+        (New-NvIdxStep @() @{ force = $true }),
+        (New-NvIdxStep @()))
+    New-NvIdxCase 'ask: codex alone, a changed claude chat''s row kept as it was' @(
+        (New-NvIdxStep @($c1, $x1)),
+        (New-NvIdxStep @($c1Again, $x1Again) @{ providers = @('codex') }),
+        (New-NvIdxStep @() @{ providers = @('codex'); force = $true }),
+        (New-NvIdxStep @()))
+    New-NvIdxCase 'ask: -Force over claude alone, the codex row not read' @(
+        (New-NvIdxStep @($c1, $c2, $x1)),
+        (New-NvIdxStep @() @{ providers = @('claude'); force = $true }))
+    New-NvIdxCase 'ask: the names in reverse order, their rows in that order' @(
+        (New-NvIdxStep @($c1, $x1) @{ providers = @('codex', 'claude') }),
+        (New-NvIdxStep @($c2) @{ providers = @('codex', 'claude') }),
+        (New-NvIdxStep @()))
+
+    # --- gemini and copilotcli ---------------------------------------------------
+    $gemini = @{ providers = @('gemini') }
+    $copilot = @{ providers = @('copilotcli') }
+    $both = @{ providers = @('gemini', 'copilotcli') }
+    $four = @{ providers = @('gemini', 'codex', 'copilotcli', 'claude') }
+    $projects = New-NvIdxProjects '{"projects":{"D:\\work\\app":"proj"}}'
+    $g1 = New-NvIdxGem 'g1' 'proj' 1 @((Get-NvIdxGemUser 'first gemini')) '2026-11-02T01:00:00Z'
+    $g2 = New-NvIdxGem 'g2' 'other' 2 @((Get-NvIdxGemUser 'a gemini chat with no folder')) '2026-11-02T02:00:00Z'
+    $p1 = New-NvIdxCop 'p1' 1 'first copilot' '2026-11-02T03:00:00Z'
+    $y1 = New-NvIdxYaml 'y1' 1 @('cwd: D:\work\app', 'name: Named by the CLI', 'user_named: false')
+    $p2 = New-NvIdxCop 'p2' 2 'a copilot chat with no yaml' '2026-11-02T04:00:00Z'
+    $p3 = New-NvIdxCop 'p3' 3 'a copilot chat with an empty cwd' '2026-11-02T05:00:00Z'
+    $y3 = New-NvIdxYaml 'y3' 3 @('cwd:')
+    New-NvIdxCase 'ask: gemini alone, then nothing moved, then a chat more' @(
+        (New-NvIdxStep @($projects, $g1, $g2, $c1, $x1) $gemini),
+        (New-NvIdxStep @() $gemini),
+        (New-NvIdxStep @((New-NvIdxGem 'g3' 'other' 3 @((Get-NvIdxGemUser 'one more')) '2026-11-02T06:00:00Z')) $gemini))
+    New-NvIdxCase 'ask: copilotcli alone, then nothing moved, then a chat more' @(
+        (New-NvIdxStep @($p1, $y1, $p2, $p3, $y3, $c1, $x1) $copilot),
+        (New-NvIdxStep @() $copilot),
+        (New-NvIdxStep @((New-NvIdxCop 'p4' 4 'one more' '2026-11-02T06:00:00Z')) $copilot))
+    New-NvIdxCase 'ask: all four in a given order, the others kept, then nothing moved, then the default two' @(
+        (New-NvIdxStep @($projects, $g1, $g2, $p1, $y1, $p2, $c1, $x1) @{
+                providers = @('gemini', 'codex', 'copilotcli', 'claude')
+                index = (New-NvIdxIndex @((New-NvIdxRow 'antigravity' 'C:\a\transcript.jsonl' @{ Title = 'An agy row' }), (New-NvIdxRow 'copilot' 'C:\c\b.json' @{ Title = 'A VS Code row' })))
+            }),
+        (New-NvIdxStep @() $four),
+        (New-NvIdxStep @()))
+    New-NvIdxCase 'ask: -Force over all four reads unchanged chats again' @(
+        (New-NvIdxStep @($projects, $g1, $g2, $p1, $y1, $p2, $c1, $x1) $four),
+        (New-NvIdxStep @() @{ providers = @('gemini', 'codex', 'copilotcli', 'claude'); force = $true }))
+    New-NvIdxCase 'ask: -Force over gemini and copilotcli, the other two not read' @(
+        (New-NvIdxStep @($projects, $g1, $g2, $p1, $y1, $p2, $c1, $x1) $four),
+        (New-NvIdxStep @() @{ providers = @('copilotcli', 'gemini'); force = $true }))
+    New-NvIdxCase 'copilotcli: a rename that moves only workspace.yaml is read again' @(
+        (New-NvIdxStep @($p1, $y1) $copilot),
+        (New-NvIdxStep @((New-NvIdxYaml 'y1' 1 @('cwd: D:\work\app', 'name: Renamed by hand', 'user_named: true') '2026-11-03T00:00:00Z')) $copilot),
+        (New-NvIdxStep @() $copilot))
+    New-NvIdxCase 'copilotcli: a rename of case only, and a name taken away, keep the row' @(
+        (New-NvIdxStep @($p1, $y1) $copilot),
+        (New-NvIdxStep @((New-NvIdxYaml 'y1' 1 @('cwd: D:\work\app', 'name: NAMED BY THE CLI', 'user_named: true') '2026-11-03T00:00:00Z')) $copilot),
+        (New-NvIdxStep @((New-NvIdxYaml 'y1' 1 @('cwd: D:\work\moved') '2026-11-04T00:00:00Z')) $copilot))
+    New-NvIdxCase 'gemini: a summary added to a chat, then changed, is its title' @(
+        (New-NvIdxStep @($projects, $g1) $gemini),
+        (New-NvIdxStep @((New-NvIdxGem 'g1' 'proj' 1 @((Get-NvIdxGemUser 'first gemini'), (Get-NvIdxGemSet 'A summary')) '2026-11-02T06:00:00Z')) $gemini),
+        (New-NvIdxStep @((New-NvIdxGem 'g1' 'proj' 1 @((Get-NvIdxGemUser 'first gemini'), (Get-NvIdxGemSet 'A summary'), (Get-NvIdxGemSet 'Another summary')) '2026-11-02T07:00:00Z')) $gemini),
+        (New-NvIdxStep @() $gemini))
+    New-NvIdxCase 'gemini: a row with no folder is read again while projects.json is newer than it' @(
+        (New-NvIdxStep @($g1, $g2) $gemini),
+        (New-NvIdxStep @() $gemini),
+        (New-NvIdxStep @((New-NvIdxProjects '{"projects":{"D:\\work\\app":"proj"}}' '2026-11-03T00:00:00Z')) $gemini),
+        (New-NvIdxStep @() $gemini))
+    $oldRows = New-NvIdxIndex @(
+        (New-NvIdxRow 'gemini' '{D}\gemini\tmp\proj\chats\session-gone.jsonl' @{ Title = 'A gemini chat gone' }),
+        (New-NvIdxRow 'copilotcli' '{D}\copilot\session-state\gone\events.jsonl' @{ Title = 'A copilot chat gone' }))
+    $otherRow = New-NvIdxIndex @(
+        (New-NvIdxRow 'gemini' '{D}\gemini\tmp\proj\chats\session-gone.jsonl' @{ Title = 'A gemini chat gone' }),
+        (New-NvIdxRow 'claude' 'C:\h\gone.jsonl' @{ Title = 'A claude row not synced' }),
+        (New-NvIdxRow 'copilotcli' '{D}\copilot\session-state\gone\events.jsonl' @{ Title = 'A copilot chat gone' }))
+    New-NvIdxCase 'gemini, copilotcli: empty homes, their rows leave and another provider''s stays' @(
+        (New-NvIdxStep @() @{ providers = @('gemini', 'copilotcli'); dirs = @('gemini', 'copilot'); index = $otherRow }),
+        (New-NvIdxStep @() $both),
+        (New-NvIdxStep @() @{ providers = @('gemini', 'copilotcli'); dirs = @('gemini/tmp/proj/chats', 'copilot/session-state/gone'); force = $true }))
+    New-NvIdxCase 'gemini, copilotcli: missing homes, no index made, and rows of chats there were leave' @(
+        (New-NvIdxStep @() $both),
+        (New-NvIdxStep @() @{ providers = @('gemini', 'copilotcli'); index = $oldRows }),
+        (New-NvIdxStep @() $both))
+
     # --- the bytes: a non-empty index as Save-ChatIndex writes it --------------
     New-NvIdxCase 'bytes: a non-empty index as Save-ChatIndex writes it' @((New-NvIdxStep @(
                 (New-NvIdxFile 'c1' 'claude' 'proj-a' (& $id 1) @((& $user 'Say \"hi\", then go'), (& $user 'second, with a ''quote''' '2026-11-01T01:01:00.000Z'), (Get-NvIdxAi ('Titled ' + $hangul + ' ' + $e))) '2026-11-02T00:00:00.1234567Z'),
@@ -498,6 +630,14 @@ Register-NvVector 'index-sync' 'Sync-ChatIndex for claude and codex (Describe, r
     New-NvIdxCase 'tomb: LF line ends are read, and written back with CRLF' @((New-NvIdxStep @($stub, $real) @{ tomb = (Get-NvIdxTomb @((& $t $recent $stubPath), (& $t $recent $realPath), (& $t $recent '{D}\elsewhere\kept.jsonl')) "`n") }))
     New-NvIdxCase 'tomb: a taken stub is not indexed, a second pass finds nothing more' @((New-NvIdxStep @($stub, $real) @{ tomb = (Get-NvIdxTomb @((& $t $recent $stubPath))) }), (New-NvIdxStep @()))
     New-NvIdxCase 'tomb: the stub taken before the index is read' @((New-NvIdxStep @($real) @{ tomb = (Get-NvIdxTomb @((& $t $recent $stubPath))) }), (New-NvIdxStep @($stub)))
+    # no IsEmpty of theirs: the line goes, whatever the sync was asked for
+    $gPath = '{D}\gemini\tmp\proj\chats\session-2026-11-01T01-00-0a1b2c01.jsonl'
+    $pPath = '{D}\copilot\session-state\' + (& $id 1) + '\events.jsonl'
+    $gone = '{D}\gemini\tmp\proj\chats\session-gone.jsonl'
+    $noStub = Get-NvIdxTomb @((& $t $recent $gPath), (& $t $recent $pPath), (& $t $recent $gone))
+    New-NvIdxCase 'tomb: a gemini or copilotcli chat that is there ends its line, whichever providers are asked' @(
+        (New-NvIdxStep @($g1, $p1) @{ providers = @('gemini', 'copilotcli'); tomb = $noStub }),
+        (New-NvIdxStep @() @{ tomb = $noStub }))
 
     # --- Get-ChatIndex over what Rust writes -----------------------------------
     $rustRows = @(
@@ -517,7 +657,10 @@ Register-NvVector 'index-sync' 'Sync-ChatIndex for claude and codex (Describe, r
     }
     $wasClaude = $script:ChatClaudeHome
     $wasCodex = $script:ChatCodexHome
-    $wasRoots = @{ claude = $script:ChatProviders['claude'].Root; codex = $script:ChatProviders['codex'].Root }
+    $wasGemini = $script:ChatGeminiHome
+    $wasCopilot = $script:ChatCopilotCliHome
+    $wasRoots = @{}
+    foreach ($n in 'claude', 'codex', 'gemini', 'copilotcli') { $wasRoots[$n] = $script:ChatProviders[$n].Root }
     $script:NvIdxFiles = [ordered]@{}
     $passes = New-Object System.Collections.Generic.List[object]
     Use-NvCulture 'en-US' {
@@ -526,6 +669,11 @@ Register-NvVector 'index-sync' 'Sync-ChatIndex for claude and codex (Describe, r
             $script:ChatCodexHome = Join-Path $data 'codex'
             $script:ChatProviders['claude'].Root = Join-Path $script:ChatClaudeHome 'projects'
             $script:ChatProviders['codex'].Root = Join-Path $script:ChatCodexHome 'sessions'
+            # not made here: a case's missing home stays missing
+            $script:ChatGeminiHome = Join-Path $data 'gemini'
+            $script:ChatCopilotCliHome = Join-Path $data 'copilot'
+            $script:ChatProviders['gemini'].Root = Join-Path $script:ChatGeminiHome 'tmp'
+            $script:ChatProviders['copilotcli'].Root = Join-Path $script:ChatCopilotCliHome 'session-state'
             $null = New-Item -ItemType Directory -Path $script:ChatClaudeHome, $script:ChatCodexHome -Force
             try {
                 foreach ($step in @($In.steps)) { $passes.Add((Invoke-NvIdxStep $step $data ([string]$In.now))) }
@@ -533,8 +681,11 @@ Register-NvVector 'index-sync' 'Sync-ChatIndex for claude and codex (Describe, r
             finally {
                 $script:ChatClaudeHome = $wasClaude
                 $script:ChatCodexHome = $wasCodex
-                $script:ChatProviders['claude'].Root = $wasRoots.claude
-                $script:ChatProviders['codex'].Root = $wasRoots.codex
+                $script:ChatGeminiHome = $wasGemini
+                $script:ChatCopilotCliHome = $wasCopilot
+                foreach ($n in @($wasRoots.Keys)) { $script:ChatProviders[$n].Root = $wasRoots[$n] }
+                $script:ChatGeminiRoots = $null
+                $script:ChatGeminiRootsAt = 0
                 $script:ChatCodexNames = $null
                 $script:ChatCodexNamesAt = $null
             }

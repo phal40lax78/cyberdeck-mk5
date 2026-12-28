@@ -476,7 +476,7 @@ try {
     # an agy that reads its stdin first still answers at once: its stdin is
     # its own and closed, never the shell's console - inherited, it waited on
     # the console for good and held the caller's output pipe open (a shell's
-    # chatoverlay -Print, the StrictMode probe in find-delete)
+    # cyberdeck -Print, the StrictMode probe in find-delete)
     $env:CHATQ_ANTIGRAVITY = & $agMake $agReply '' 0
     $agCmd = [System.IO.File]::ReadAllText($env:CHATQ_ANTIGRAVITY).Replace("@echo off`r`n", "@echo off`r`nset /p agIn=`r`n")
     [System.IO.File]::WriteAllText($env:CHATQ_ANTIGRAVITY, $agCmd, [System.Text.Encoding]::ASCII)
@@ -633,6 +633,9 @@ $script:ChatqAskCliSeam = {
     [pscustomobject]@{ Code = 0; Out = '' }
 }
 $script:ChatqGitBashSeam = $true
+# the hooks' engine named, so the command does not depend on whether this run has a chatqd
+$ckEngWas = $env:CHATQ_ENGINE_HOOKS
+$env:CHATQ_ENGINE_HOOKS = 'ps'
 try {
     $ckCfg = Get-ChatqConfig
     Set-ChatqProp $ckCfg 'usage' ([pscustomobject]@{ soonMinutes = 7 })
@@ -680,6 +683,7 @@ try {
     $ckFailGate = Test-Path -LiteralPath $ckGate
 }
 finally {
+    [Environment]::SetEnvironmentVariable('CHATQ_ENGINE_HOOKS', $ckEngWas)
     $script:ChatqAskCliSeam = $ckSeamWas
     $script:ChatqGitBashSeam = $ckBashWas
     $script:ChatqIsWindows = $ckWinWas
@@ -690,7 +694,7 @@ finally {
 Check 'chatq -Checkpoint 90 says what it does and where its hook is, and saves usage.checkpoint, the rest of usage as it was' (
     $ckOn[0].Trim() -eq 'checkpoint: at 90% of the 5h or weekly window, chats at work are asked for a handoff note, and the continue after the reset quotes it' -and
     $ckOn[1].Trim() -eq 'its hook is in the Claude Code plugin chatq-ask - new chats have it; reload a VS Code window for the chats open in it' -and
-    $ckOn[2].Trim() -eq 'it reads the overlay''s usage figure - start chatoverlay, or no chat is asked' -and
+    $ckOn[2].Trim() -eq 'it reads the overlay''s usage figure - start cyberdeck, or no chat is asked' -and
     $ckAfter.usage.checkpoint -eq 90 -and $ckAfter.usage.soonMinutes -eq 7) ($ckOn -join ' | ')
 Check 'the plugin goes in before the setting is saved, and the gate starts "0 -" with an LF' (
     $ckAtInstall -eq '[]' -and $ckCliOn -like '*plugin install chatq-ask@chatq-local --scope user' -and $ckGateText -ceq "0 -`n") "$ckAtInstall / $ckCliOn / $ckGateText"
@@ -700,8 +704,8 @@ Check 'its hook: PostToolUse on every tool, 60 s, no status message, the bash ga
     ([string]$ckPost.hooks[0].command).StartsWith("g='") -and ([string]$ckPost.hooks[0].command).Contains("/checkpoint'; [ -f ""`$g/gate"" ] || exit 0;") -and
     ([string]$ckPost.hooks[0].command).Contains('powershell.exe" ') -and ([string]$ckPost.hooks[0].command).EndsWith('ask-hook.ps1" -Checkpoint -Session $s -Sub $a') -and
     $ckHooks.hooks.PermissionRequest[0].matcher -eq 'AskUserQuestion') ($ckHooks | ConvertTo-Json -Depth 6 -Compress)
-# the same hook with the hooks' decision native (native/SPEC.md 5.5.3): the checkpoint command stays PowerShell, as written
-# above; the question hook beside it is the wrapper
+# the same hook with the hooks' decision native (native/SPEC.md 5.5.3): chatqd checkpoint-hook goes before the
+# launcher, the rest is the command as written above; the question hook beside it is the wrapper
 $ckNvOld = @{ E = $env:CHATQ_ENGINE_HOOKS; C = $env:CHATQ_CHATQD }
 $ckNvExe = Join-Path $sb 'ck-chatqd.exe'
 [System.IO.File]::WriteAllText($ckNvExe, 'not a real binary')
@@ -713,8 +717,11 @@ try {
     }
 }
 finally { [Environment]::SetEnvironmentVariable('CHATQ_ENGINE_HOOKS', $ckNvOld.E); [Environment]::SetEnvironmentVariable('CHATQ_CHATQD', $ckNvOld.C) }
-Check 'its hook with the decision native: the checkpoint command is the same PowerShell one, the question hook the wrapper' (
-    $ckNv.PostToolUse[0].hooks[0].command -ceq [string]$ckPost.hooks[0].command -and $ckNv.PermissionRequest[0].hooks[0].command.StartsWith("[ -x '") -and
+$ckNvCmd = [string]$ckNv.PostToolUse[0].hooks[0].command
+$ckNvX = "'" + $ckNvExe.Replace('\', '/').Replace("'", "'\''") + "'"
+$ckNvPart = "[ -x $ckNvX ] && /usr/bin/timeout 5 $ckNvX checkpoint-hook --root '$(([string]$script:ChatRoot).Replace('\', '/'))' --session `$s --sub `$a 2>/dev/null && exit 0; "
+Check 'its hook with the decision native: chatqd checkpoint-hook before the same PowerShell launcher, the question hook the wrapper' (
+    $ckNvCmd.Contains($ckNvPart + 'exec "') -and $ckNvCmd.Replace($ckNvPart, '') -ceq [string]$ckPost.hooks[0].command -and $ckNv.PermissionRequest[0].hooks[0].command.StartsWith("[ -x '") -and
     $ckNv.PermissionRequest[0].hooks[0].command.Contains(' ask-hook --root ')) ($ckNv | ConvertTo-Json -Depth 6 -Compress)
 Check 'a bad value, one beside another parameter, no Git Bash and not Windows: said, nothing changed, no claude run' (
     $ckBad[0] -eq '-Checkpoint takes 50 to 99 (the percent of a usage window) or off - nothing changed' -and $ckBad[1] -like '*50 to 99*nothing changed' -and $ckBad[2] -like '*50 to 99*nothing changed' -and

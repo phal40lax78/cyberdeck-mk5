@@ -297,7 +297,7 @@ function New-CcBmp([string]$Path, [int]$W = 40, [int]$H = 30) {
 
 # --- scenarios ---------------------------------------------------------------
 
-Add-ConsoleScenario 'console-send.1' 'Send (Next in line) with a staged file starts a new chat through the real step, a watcher runs it on the stand-in agent, the reply is there' {
+Add-ConsoleScenario 'console-send.1' 'Send (Next in line) with a staged file starts a new chat the console writes itself, a watcher runs it on the stand-in agent, the reply is there' {
     $id = 'console-send.1'
     $null = New-CcBox 'send248'
     $chat = New-CcChat -Title 'idle chat'
@@ -312,11 +312,11 @@ Add-ConsoleScenario 'console-send.1' 'Send (Next in line) with a staged file sta
     Send-ConsoleDrive "drop $f"
     $copied = Wait-CcCopied 1
     Send-ConsoleDrive 'send {"prompt":"read the file and tell me what it says","when":"next","staged":true}'
-    $null = Wait-ConsoleFor { (Get-ConsoleText 'send') -like 'step*' } 30000
+    $null = Wait-ConsoleFor { (Get-ConsoleText 'send') -like 'native*' } 30000
     $null = Wait-ConsoleFor { $w = Get-ConsoleUi; $w -and $w.underWay -eq $false } 20000
     $jobs = @(Get-CcJobs)
     $j = $jobs | Select-Object -First 1
-    Assert-Console $id ($copied -and $jobs.Count -eq 1 -and (Get-ConsoleText 'send') -eq "step`tqueued`t$($j.id)" -and $j.state -eq 'queued' -and $j.kind -eq 'new' -and $j.sendNow -eq $true) "the step queued it: send [$(Get-ConsoleText 'send')] state $($j.state) sendNow $($j.sendNow) status [$(Get-ConsoleText 'status')]"
+    Assert-Console $id ($copied -and $jobs.Count -eq 1 -and (Get-ConsoleText 'send') -eq "native`tqueued`t$($j.id)" -and $j.state -eq 'queued' -and $j.kind -eq 'new' -and $j.sendNow -eq $true) "the console queued it: send [$(Get-ConsoleText 'send')] state $($j.state) sendNow $($j.sendNow) status [$(Get-ConsoleText 'status')]"
     $att = Join-Path $script:CS.Data "queue\$($j.id)\notes248.txt"
     Assert-Console $id ([IO.File]::Exists($att) -and -not (Get-ConsoleText 'staged')) "the file went into the job's folder and the chips are emptied: $att staged [$(Get-ConsoleText 'staged')]"
     Assert-Console $id (@(Get-CcSeam).Count -ge 1) "the watcher was asked: $(@(Get-CcSeam) -join ' | ')"
@@ -1025,7 +1025,7 @@ Add-ConsoleScenario 'console-attach.1' 'a file, 20 files and a folder dropped (e
     Send-ConsoleDrive 'set prompt which fruit does the file name, and what does the picture show?'
     $null = Move-CcTo 'prompt'
     Send-ConsoleDrive 'key ctrl+enter'
-    $null = Wait-ConsoleFor { (Get-ConsoleText 'send') -like 'step*' } 40000
+    $null = Wait-ConsoleFor { (Get-ConsoleText 'send') -like 'native*' } 40000
     $null = Wait-CcStep
     $j = Get-CcJobs | Select-Object -First 1
     $att = if ($j) { Join-Path $script:CS.Data "queue\$($j.id)" } else { '' }

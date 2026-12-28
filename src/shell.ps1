@@ -11,9 +11,9 @@
 # this part with the rest, so what both need is written once, here.
 
 # the commands a person types, each given a stand-in by a lazy shell; the
-# self-test holds this list to every chat* function in src/
+# self-test holds this list to every chat* function in src/, and cyberdeck
 $script:ChatShellCommands = 'chat', 'chatfind', 'chatdigest', 'chatchanges', 'chatusage', 'chatcache', 'chatrm', 'chatarchive', 'chatrestore', 'chatclean', 'chatproviders', 'chatindex',
-'chatq', 'chatprompts', 'chatqlist', 'chatqrm', 'chatqrun', 'chatrun', 'chatruns', 'chatqlog', 'chatnotify', 'chatoverlay', 'chatconsole', 'chatinstall', 'chatuninstall', 'chatdoctor'
+'chatq', 'chatprompts', 'chatqlist', 'chatqrm', 'chatqrun', 'chatrun', 'chatruns', 'chatqlog', 'chatnotify', 'cyberdeck', 'chatconsole', 'chatinstall', 'chatuninstall', 'chatdoctor'
 
 function Test-ChatqLockHeld {
     # The watcher and the overlay each hold a lock file open with no sharing
@@ -125,15 +125,10 @@ function Set-ChatShellAliases {
     # chatnotify's old name, from when it only served chatq's queue; a profile
     # or a habit that still types it keeps working. Global like the ones above.
     Set-Alias -Name chatqnotify -Value chatnotify -Scope Global -Force
-    # chatoverlay's name from 0.10.11 to 0.11.10; a profile, a habit or a
+    # cyberdeck's name from 0.10.11 to 0.11.10; a profile, a habit or a
     # script that still types it keeps working. Global like the ones above.
     # Deferred: DEFERRED.md "The old name's alias and loader"
-    # A shell that loaded 0.11.10 holds the reverse alias, set Global: an
-    # alias outranks a function, so it would hide chatoverlay and the two
-    # would point at each other. Gone first.
-    $old = Get-Alias -Name chatoverlay -Scope Global -EA SilentlyContinue
-    if ($old -and $old.Definition -eq 'charlie') { Remove-Item -LiteralPath Alias:\chatoverlay -Force -EA SilentlyContinue }
-    Set-Alias -Name charlie -Value chatoverlay -Scope Global -Force
+    Set-Alias -Name charlie -Value cyberdeck -Scope Global -Force
 }
 
 #endregion
@@ -288,12 +283,12 @@ function Start-ChatShellDuties {
     }
     catch {}
     # The overlay, the same way back after a reboot: on by default on
-    # Windows, since a chat clicked in it opens as a tab; chatoverlay
+    # Windows, since a chat clicked in it opens as a tab; cyberdeck
     # -AutoStart off keeps it to when it is asked for, and -AutoStart vscode
     # to a VS Code window's start (Test-ChatOverlayVsCodeOnly). One file read
     # and a lock check when it is running already.
     try {
-        if (-not (Test-ChatOverlayVsCodeOnly) -and (Start-ChatOverlayAuto) -eq 'started') { Write-Host '  chatoverlay started' -ForegroundColor DarkGray }
+        if (-not (Test-ChatOverlayVsCodeOnly) -and (Start-ChatOverlayAuto) -eq 'started') { Write-Host '  cyberdeck started' -ForegroundColor DarkGray }
     }
     catch {}
 }

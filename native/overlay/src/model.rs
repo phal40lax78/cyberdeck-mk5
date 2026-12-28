@@ -536,7 +536,7 @@ pub fn chip_actions(row: &Value) -> Vec<Action> {
             out.push(action(
                 "delete",
                 "delete",
-                "Delete this chat for good, as chatrm does - click once more to be sure.".into(),
+                "Delete this chat, as chatrm does - click once more to be sure.".into(),
             ));
         } else {
             let why = if eq(&s(row, "provider"), "claude") {
@@ -868,16 +868,12 @@ pub struct CardAt {
     pub x: i32,
     pub y: i32,
     pub left: bool,
-    pub below: bool,
-    pub above: bool,
-    pub tip_x: i32,
 }
 
 /// Get-ChatOverlayCardPlacement: the card beside the panel, level with its
-/// row - on its right where it fits, else its left (card_left) - or,
-/// `below`, under a usage gauge, over it where the screen's foot leaves no
-/// room. `push` is how far the chip's words reach past the panel's left and
-/// right: the card goes past them, on their side only.
+/// row or its usage gauge - on its right where it fits, else its left
+/// (card_left). `push` is how far the chip's words reach past the panel's
+/// left and right: the card goes past them, on their side only.
 pub fn card_placement(
     panel: Rect,
     row: Rect,
@@ -885,29 +881,7 @@ pub fn card_placement(
     screen: Rect,
     gap: i32,
     push: (i32, i32),
-    below: bool,
 ) -> CardAt {
-    if below {
-        let mid = f64::from(row.x) + f64::from(row.w) / 2.0;
-        let x = screen
-            .x
-            .max((round(mid - f64::from(size.0) / 2.0) as i32).min(screen.right() - size.0));
-        let y = row.bottom() + gap;
-        let above = y + size.1 > screen.bottom() && row.y - gap - size.1 >= screen.y;
-        let y = if above {
-            row.y - gap - size.1
-        } else {
-            screen.y.max(y.min(screen.bottom() - size.1))
-        };
-        return CardAt {
-            x,
-            y,
-            left: false,
-            below: true,
-            above,
-            tip_x: round(mid - f64::from(x)) as i32,
-        };
-    }
     let left = card_left(panel, screen, size.0, gap, push);
     let x = if left {
         panel.x - gap - push.0 - size.0
@@ -916,14 +890,7 @@ pub fn card_placement(
     };
     let x = screen.x.max(x.min(screen.right() - size.0));
     let y = screen.y.max(row.y.min(screen.bottom() - size.1));
-    CardAt {
-        x,
-        y,
-        left,
-        below: false,
-        above: false,
-        tip_x: 0,
-    }
+    CardAt { x, y, left }
 }
 
 /// card_placement for a card that may reach `pull` pixels, left and right,
@@ -931,11 +898,9 @@ pub fn card_placement(
 /// marks (Character view's stage: the margin right of its marks, and the
 /// room left of the character's art). Whether it fits on a side is asked
 /// with that side's pull taken, so a card that needs it is not sent to the
-/// other: the right is asked first, as in card_placement. A gauge's card
-/// (`below`) is placed as card_placement has it, and a side where the
+/// other: the right is asked first, as in card_placement. A side where the
 /// chip's words are (`push`), which a pulled card would run over, goes
 /// unpulled.
-#[allow(clippy::too_many_arguments)]
 pub fn card_placement_pulled(
     panel: Rect,
     row: Rect,
@@ -943,19 +908,15 @@ pub fn card_placement_pulled(
     screen: Rect,
     gap: i32,
     push: (i32, i32),
-    below: bool,
     pull: (i32, i32),
 ) -> CardAt {
-    let plain = || card_placement(panel, row, size, screen, gap, push, below);
-    if below {
-        return plain();
-    }
+    let plain = || card_placement(panel, row, size, screen, gap, push);
     let (left, right) = pull;
     // what the right gives when it is asked with its pull taken: it fits
     // there, or (the left not being asked yet) it overhangs there
     let mut right_at = None;
     if push.1 == 0 && right > 0 {
-        let at = card_placement(panel, row, size, screen, gap - right, push, false);
+        let at = card_placement(panel, row, size, screen, gap - right, push);
         if !at.left {
             if panel.right() + gap - right + size.0 <= screen.right() {
                 return at;
@@ -977,9 +938,6 @@ pub fn card_placement_pulled(
         x: screen.x.max(x.min(screen.right() - size.0)),
         y: screen.y.max(row.y.min(screen.bottom() - size.1)),
         left: true,
-        below: false,
-        above: false,
-        tip_x: 0,
     }
 }
 
@@ -1003,13 +961,7 @@ fn num(v: f64) -> String {
 /// one path: WPF drew the union of the two, whose outline this traces, the
 /// tail's two sides from where they cross the body's edge. Returns the
 /// path and the tip as drawn; None for no height.
-pub fn card_shape(
-    left: bool,
-    tip: f64,
-    height: f64,
-    below: bool,
-    above: bool,
-) -> Option<(String, f64)> {
+pub fn card_shape(left: bool, tip: f64, height: f64) -> Option<(String, f64)> {
     if height <= 0.0 {
         return None;
     }
@@ -1018,61 +970,6 @@ pub fn card_shape(
     // body's edge 2/9 of the way to the tip
     let hw = half * tl / (tl + 2.0);
     let arc = |x: f64, y: f64| format!("A {r} {r} 0 0 1 {} {}", num(x), num(y), r = num(rad));
-    if below {
-        let x = (rad + half).max(tip.min(w - rad - half)).round_ties_even();
-        let top = if above { 0.0 } else { tl };
-        let (l, r, t) = (0.5, w - 0.5, top + 0.5);
-        let b = t + (height - tl - 1.0).max(1.0);
-        let mut p = format!("M {} {} ", num(l + rad), num(t));
-        if above {
-            p += &format!(
-                "H {} {} V {} {} ",
-                num(r - rad),
-                arc(r, t + rad),
-                num(b - rad),
-                arc(r - rad, b)
-            );
-            p += &format!(
-                "H {} L {} {} L {} {} H {} ",
-                num(x + hw),
-                num(x),
-                num(height - 0.5),
-                num(x - hw),
-                num(b),
-                num(l + rad)
-            );
-            p += &format!(
-                "{} V {} {} Z",
-                arc(l, b - rad),
-                num(t + rad),
-                arc(l + rad, t)
-            );
-        } else {
-            p += &format!(
-                "H {} L {} {} L {} {} H {} ",
-                num(x - hw),
-                num(x),
-                num(0.5),
-                num(x + hw),
-                num(t),
-                num(r - rad)
-            );
-            p += &format!(
-                "{} V {} {} H {} ",
-                arc(r, t + rad),
-                num(b - rad),
-                arc(r - rad, b),
-                num(l + rad)
-            );
-            p += &format!(
-                "{} V {} {} Z",
-                arc(l, b - rad),
-                num(t + rad),
-                arc(l + rad, t)
-            );
-        }
-        return Some((p, x));
-    }
     let y = if height < 2.0 * (rad + half) {
         height / 2.0
     } else {
@@ -1589,6 +1486,34 @@ pub struct ClockSpec {
     pub live: bool,
 }
 
+/// A chat at work that has gone quiet, the row's `quiet` key
+/// ([chatq_overlay_collect::quiet]).
+pub struct Quiet {
+    /// the last thing that happened, epoch ms
+    pub since: i64,
+    /// the call it has open, as the card's foot says it; "" with none
+    pub call: String,
+    /// when that call began
+    pub at: Option<i64>,
+}
+
+pub fn quiet(row: &Value) -> Option<Quiet> {
+    let q = get(row, "quiet").filter(|q| q.is_object())?;
+    Some(Quiet {
+        since: get(q, "since").and_then(Value::as_i64)?,
+        call: s(q, "call"),
+        at: get(q, "at").and_then(Value::as_i64),
+    })
+}
+
+/// `QUIET 14m`, the panel's own age words, moving by the minute.
+pub fn quiet_words(q: &Quiet, now_ms: i64) -> String {
+    format!(
+        "QUIET {}",
+        chatq_overlay_collect::words::chat_age(now_ms - q.since)
+    )
+}
+
 pub fn row_clock(row: &Value) -> ClockSpec {
     let st = s(row, "status");
     let ms = |k: &str| {
@@ -1697,6 +1622,48 @@ pub fn context_left(row: &Value) -> Option<(i64, Option<&'static str>)> {
     Some((left, tone))
 }
 
+/// row["branch"] apart: the branch's name, or the commit's 7 hex digits with
+/// true for a detached HEAD; None with no branch. The collector writes the
+/// words (context.rs branch_words), which -Print and the phone's board keep.
+pub fn branch_parts(row: &Value) -> Option<(String, bool)> {
+    let words = s(row, "branch");
+    if words.is_empty() {
+        return None;
+    }
+    Some(match words.strip_prefix("detached at ") {
+        Some(hex) => (hex.to_string(), true),
+        None => (
+            words.strip_prefix("branch ").unwrap_or(&words).to_string(),
+            false,
+        ),
+    })
+}
+
+/// A chat's context as its card's marks say it (context_words says it in
+/// words, for the tooltip).
+pub struct ContextFigures {
+    /// the share of the ceiling used, 1 at most; None with no ceiling
+    pub used: Option<f64>,
+    /// that ceiling is where the chat compacts
+    pub compacts: bool,
+    /// `190k / 250k`, or `155k` with no ceiling
+    pub figures: String,
+}
+
+pub fn context_figures(row: &Value) -> Option<ContextFigures> {
+    let c = get(row, "ctx")?;
+    let used = get(c, "used")?.as_i64()?;
+    let ceiling = get(c, "ceiling").and_then(Value::as_i64).filter(|&n| n > 0);
+    Some(ContextFigures {
+        used: ceiling.map(|of| (used.max(0) as f64 / of as f64).min(1.0)),
+        compacts: ceiling.is_some() && t(c, "compacts"),
+        figures: match ceiling {
+            Some(of) => format!("{} / {}", count_words(used), count_words(of)),
+            None => count_words(used),
+        },
+    })
+}
+
 /// What a chat's card says of its context; empty with no figure.
 pub fn context_words(row: &Value) -> String {
     let Some(c) = get(row, "ctx") else {
@@ -1746,6 +1713,8 @@ pub fn note_notice(note: &Value, i: i64) -> Value {
         ("memory".to_string(), "MEMORY")
     } else if eq(&kind, "leak") {
         (format!("leak:{i}"), "LEAK")
+    } else if eq(&kind, "state") {
+        ("state".into(), "STATE")
     } else if like(&text, "usage:*") {
         ("usage".into(), "USAGE")
     } else if like(&text, "*watcher stopped*") {
@@ -1830,17 +1799,35 @@ pub fn permits(snap: &Value) -> Vec<&Value> {
     get(snap, "header").map_or_else(Vec::new, |h| list(h, "permit"))
 }
 
-/// A permission request's marker row: a queued run waits for an allow or a
-/// deny, given in the Queue window or on the phone.
+/// A permission request's marker row: a queued run, or a chat of the user's
+/// own, waits for an allow or a deny, given in the Queue window or on the
+/// phone. `job` is what See it opens the window at: the job, or a chat's
+/// request's own line (`live:<rid>`).
 pub fn permit_notice(p: &Value, wall: Wall) -> Value {
     let (job, rid, title) = (s(p, "job"), s(p, "rid"), s(p, "title"));
-    let text = format!(
-        "#{} asks: {}\n{title}\nAnswer in the Queue window by {}",
-        n(p, "seq"),
-        s(p, "tool"),
-        wall(n(p, "until")).format("%H:%M")
-    );
-    json!({ "key": format!("permit:{job}:{rid}"), "kind": "permit", "provider": "", "sessionId": "", "cwd": "",
+    let (tool, until) = (s(p, "tool"), wall(n(p, "until")).format("%H:%M"));
+    let key = format!("permit:{job}:{rid}");
+    let live = job == chatq_core::permitlive::LIVE;
+    // first of all, as the strip cuts the end: why the call is risky, where
+    // anything is said of it
+    let mut why = chatq_core::risk::words(&s(p, "risk"));
+    if !why.is_empty() {
+        why.push_str(" - ");
+    }
+    let (job, text) = if live {
+        // no job, so no number: the chat's title says who
+        let text = format!(
+            "{why}{title} asks: {tool}\nAnswer in the Queue window or in the chat by {until}"
+        );
+        (format!("{job}:{rid}"), text)
+    } else {
+        let text = format!(
+            "{why}#{} asks: {tool}\n{title}\nAnswer in the Queue window by {until}",
+            n(p, "seq")
+        );
+        (job, text)
+    };
+    json!({ "key": key, "kind": "permit", "provider": "", "sessionId": "", "cwd": "",
         "job": job, "rid": rid, "title": title, "tone": "waiting", "word": "ALLOW?", "text": text })
 }
 
@@ -1898,54 +1885,137 @@ pub fn said_notice(kind: &str, tone: &str, text: &str, about: &str) -> Value {
         "tone": tone, "word": say_word(kind, tone), "text": text, "about": about })
 }
 
-/// Add-ChatOverlayCompact's dot and words.
-pub fn compact(snap: &Value) -> (&'static str, String) {
+/// Why a chat needs the user, the most urgent first: what the next-chat walk
+/// takes (app/next.rs), what gives a project's title its click, and what a
+/// folded title's mark says (card::quest_folded).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Need {
+    Waiting,
+    Cut,
+    Unread,
+}
+
+impl Need {
+    /// The mark that stands for it (art::mark).
+    pub fn mark(self) -> &'static str {
+        match self {
+            Need::Waiting => "waiting",
+            Need::Cut => "cut",
+            Need::Unread => "unread",
+        }
+    }
+
+    /// The look's colour of it, a state's.
+    pub fn color(self) -> &'static str {
+        match self {
+            Need::Waiting => "waiting",
+            Need::Cut => "cutoff",
+            Need::Unread => "busy",
+        }
+    }
+}
+
+/// Why `row` needs the user; None for one that does not, and for a VS Code
+/// task, a Recent line or a demo's row, which the walk skips.
+pub fn need(row: &Value) -> Option<Need> {
+    if row_task(row) || eq(&s(row, "kind"), "recent") || s(row, "key").starts_with("demo:") {
+        return None;
+    }
+    let status = s(row, "status");
+    if is_in(&status, &["waiting", "needs-input"]) {
+        Some(Need::Waiting)
+    } else if eq(&status, "cutoff") {
+        (!continues(row)).then_some(Need::Cut)
+    } else {
+        t(row, "unread").then_some(Need::Unread)
+    }
+}
+
+/// A cut-off chat that goes on by itself: nothing is asked of the user.
+fn continues(row: &Value) -> bool {
+    get(row, "auto").is_some_and(|a| is_in(&s(a, "state"), &["armed", "due"]))
+        || get(row, "job").is_some_and(|j| eq(&s(j, "state"), "queued"))
+}
+
+/// The most urgent need among `rows`, and how many have it, those that
+/// cannot be opened among them.
+pub fn most_urgent(rows: &[&Value]) -> Option<(Need, usize)> {
+    [Need::Waiting, Need::Cut, Need::Unread]
+        .into_iter()
+        .find_map(|kind| {
+            let n = rows.iter().filter(|r| need(r) == Some(kind)).count();
+            (n > 0).then_some((kind, n))
+        })
+}
+
+/// What the folded panel counts, in words (compact) and in marks
+/// (compact_marks) alike.
+struct Counts {
+    asks: i64,
+    need: i64,
+    reloads: i64,
+    new: i64,
+    /// cut off and offered to continue
+    can: i64,
+    /// cut off without that offer, `auto` of them going on by themselves
+    cut: i64,
+    auto: i64,
+    busy: i64,
+    running: i64,
+    idle: i64,
+    queued: i64,
+}
+
+fn counts(snap: &Value) -> Counts {
     let none = Value::Null;
     let c = get(snap, "counts").unwrap_or(&none);
     let header = get(snap, "header").unwrap_or(&none);
-    let need = n(c, "waiting") + n(c, "needsInput");
-    let mut bits: Vec<String> = Vec::new();
-    let mut cut = if get(c, "cutOff").is_some() {
-        n(c, "cutOff")
-    } else {
-        0
-    };
+    let may = |k: &str| if get(c, k).is_some() { n(c, k) } else { 0 };
     let can = get(header, "ask").map_or(0, |a| n(a, "count"));
+    Counts {
+        asks: permits(snap).len() as i64,
+        need: n(c, "waiting") + n(c, "needsInput"),
+        reloads: reloads(snap).len() as i64,
+        new: may("unread"),
+        can,
+        cut: (may("cutOff") - can).max(0),
+        auto: may("auto"),
+        busy: n(c, "busy"),
+        running: n(c, "running"),
+        idle: n(c, "idle"),
+        queued: n(c, "queued"),
+    }
+}
+
+/// Add-ChatOverlayCompact's dot and words.
+pub fn compact(snap: &Value) -> (&'static str, String) {
+    let c = counts(snap);
+    let mut bits: Vec<String> = Vec::new();
     // first, as in the strip: a run is stopped until it is answered
-    let asks = permits(snap).len();
+    let asks = c.asks;
     if asks != 0 {
         bits.push(format!(
             "{asks} permission{} asked",
             if asks != 1 { "s" } else { "" }
         ));
     }
-    if need != 0 {
-        bits.push(format!("{need} waiting"));
+    if c.need != 0 {
+        bits.push(format!("{} waiting", c.need));
     }
-    let rl = reloads(snap).len();
+    let rl = c.reloads;
     if rl != 0 {
         bits.push(format!(
             "{rl} reload{} asked",
             if rl != 1 { "s" } else { "" }
         ));
     }
-    let new = if get(c, "unread").is_some() {
-        n(c, "unread")
-    } else {
-        0
-    };
-    if new != 0 {
-        bits.push(format!("{new} new"));
+    if c.new != 0 {
+        bits.push(format!("{} new", c.new));
     }
-    if can != 0 {
-        bits.push(format!("{can} can continue"));
+    if c.can != 0 {
+        bits.push(format!("{} can continue", c.can));
     }
-    cut = (cut - can).max(0);
-    let auto = if get(c, "auto").is_some() {
-        n(c, "auto")
-    } else {
-        0
-    };
+    let (cut, auto) = (c.cut, c.auto);
     if cut != 0 {
         bits.push(if auto != 0 {
             format!("{cut} cut off ({auto} auto)")
@@ -1954,22 +2024,22 @@ pub fn compact(snap: &Value) -> (&'static str, String) {
         });
     }
     for (k, says) in [
-        ("busy", "working"),
-        ("running", "running"),
-        ("idle", "idle"),
-        ("queued", "queued"),
+        (c.busy, "working"),
+        (c.running, "running"),
+        (c.idle, "idle"),
+        (c.queued, "queued"),
     ] {
-        if n(c, k) != 0 {
-            bits.push(format!("{} {says}", n(c, k)));
+        if k != 0 {
+            bits.push(format!("{k} {says}"));
         }
     }
-    let state = if need != 0 || asks != 0 {
+    let state = if c.need != 0 || asks != 0 {
         "waiting"
-    } else if cut != 0 || can != 0 {
+    } else if cut != 0 || c.can != 0 {
         "cutoff"
-    } else if n(c, "busy") != 0 {
+    } else if c.busy != 0 {
         "busy"
-    } else if n(c, "running") != 0 {
+    } else if c.running != 0 {
         "running"
     } else {
         "idle"
@@ -1980,6 +2050,27 @@ pub fn compact(snap: &Value) -> (&'static str, String) {
         bits.join(&format!(" {DOT} "))
     };
     (state, text)
+}
+
+/// compact's counts as the folded panel draws them: a mark (art::mark), the
+/// look's colour and the figure, in compact's order but idle last, the
+/// quietest. None that is zero; none at all for compact's `no chats open`.
+pub fn compact_marks(snap: &Value) -> Vec<(&'static str, &'static str, i64)> {
+    let c = counts(snap);
+    [
+        ("shield", "waiting", c.asks),
+        ("waiting", "waiting", c.need),
+        ("again", "waiting", c.reloads),
+        ("unread", Need::Unread.color(), c.new),
+        ("cut", "cutoff", c.can + c.cut),
+        ("run", "running", c.busy + c.running),
+        ("queued", "queued", c.queued),
+        // at rest, not the tick: that says something has finished
+        ("moon", "dim", c.idle),
+    ]
+    .into_iter()
+    .filter(|m| m.2 != 0)
+    .collect()
 }
 
 /// The "+N more" line under the rows (Update-ChatOverlayView).
@@ -2037,6 +2128,26 @@ pub fn active_usage(snap: &Value) -> Vec<&Value> {
             })
             .collect()
     })
+}
+
+/// active_usage with the provider nearest its limit first, as the desk
+/// device orders it (usageOrder in device/src/ui/hud_main.cpp): by the
+/// greater share used of its 5h and its week, or of all its windows where
+/// it has neither (Copilot). Equals keep the snapshot's order.
+pub fn usage_order(snap: &Value) -> Vec<&Value> {
+    let most = |u: &Value| {
+        let of = |main: bool| {
+            list(u, "windows")
+                .into_iter()
+                .filter(|w| !main || ["5h", "week"].iter().any(|l| eq(s(w, "label").trim(), l)))
+                .map(|w| f(w, "percent").clamp(0.0, 100.0))
+                .reduce(f64::max)
+        };
+        of(true).or_else(|| of(false)).unwrap_or(0.0)
+    };
+    let mut all = active_usage(snap);
+    all.sort_by(|a, b| most(b).total_cmp(&most(a)));
+    all
 }
 
 /// A gauge's letters (Add-ChatOverlayGauge -Letter).
@@ -2137,6 +2248,98 @@ mod tests {
     use chrono::{DateTime, NaiveDateTime, Utc};
 
     #[test]
+    fn the_branch_and_context_come_apart_for_the_cards_marks() {
+        let branch = |w: &str| branch_parts(&json!({ "branch": w }));
+        assert_eq!(branch("branch main"), Some(("main".to_string(), false)));
+        assert_eq!(
+            branch("detached at 1a2b3c4"),
+            Some(("1a2b3c4".to_string(), true))
+        );
+        // words it does not know are kept whole
+        assert_eq!(branch("main"), Some(("main".to_string(), false)));
+        assert_eq!(branch_parts(&json!({})), None);
+        let ctx = |used: i64, ceiling: Option<i64>, compacts: bool| {
+            let row = json!({ "ctx": { "used": used, "ceiling": ceiling, "compacts": compacts } });
+            let x = context_figures(&row).unwrap();
+            (x.used, x.compacts, x.figures)
+        };
+        let want = |used, compacts, figures: &str| (used, compacts, figures.to_string());
+        assert_eq!(
+            ctx(190_000, Some(250_000), true),
+            want(Some(0.76), true, "190k / 250k")
+        );
+        assert_eq!(
+            ctx(271_000, Some(250_000), false),
+            want(Some(1.0), false, "271k / 250k")
+        );
+        // no ceiling: no share and nothing to compact at
+        assert_eq!(ctx(155_000, None, true), want(None, false, "155k"));
+        assert!(context_figures(&json!({})).is_none());
+    }
+
+    /// A project's need is the most urgent kind among its chats, with that
+    /// kind's count; a chat that cannot be opened counts all the same.
+    #[test]
+    fn a_titles_need_is_the_most_urgent_kind_of_its_chats() {
+        let row =
+            |status: &str, unread: bool| json!({ "key": "k", "status": status, "unread": unread });
+        let most = |rows: &[Value]| most_urgent(&rows.iter().collect::<Vec<_>>());
+        let blocked = json!({ "key": "j:1", "kind": "job", "status": "needs-input" });
+        let mut armed = row("cutoff", false);
+        armed["auto"] = json!({ "state": "armed" });
+        let done = row("idle", true);
+        assert_eq!(
+            most(&[
+                done.clone(),
+                row("cutoff", false),
+                row("waiting", false),
+                blocked
+            ]),
+            Some((Need::Waiting, 2))
+        );
+        assert_eq!(
+            most(&[done.clone(), row("cutoff", false), row("cutoff", false)]),
+            Some((Need::Cut, 2))
+        );
+        // one that goes on by itself asks nothing
+        assert_eq!(most(&[armed.clone(), done]), Some((Need::Unread, 1)));
+        assert_eq!(most(&[armed, row("busy", false), row("idle", false)]), None);
+    }
+
+    /// The folded panel's marks count what compact's words count, in its
+    /// order but idle last, zeros left out.
+    #[test]
+    fn the_folded_marks_are_compacts_counts() {
+        let snap = json!({
+            "header": { "permit": [{}], "reload": [{}, {}], "ask": { "count": 1 } },
+            "counts": { "waiting": 1, "needsInput": 1, "unread": 3, "cutOff": 2,
+                        "busy": 2, "running": 1, "idle": 4, "queued": 5 },
+        });
+        assert_eq!(
+            compact_marks(&snap),
+            [
+                ("shield", "waiting", 1),
+                ("waiting", "waiting", 2),
+                ("again", "waiting", 2),
+                ("unread", "busy", 3),
+                ("cut", "cutoff", 2),
+                ("run", "running", 3),
+                ("queued", "queued", 5),
+                ("moon", "dim", 4),
+            ]
+        );
+        for (mark, ..) in compact_marks(&snap) {
+            assert_ne!(crate::art::mark(mark), Default::default(), "{mark}");
+        }
+        assert_eq!(
+            compact_marks(&json!({ "counts": { "idle": 1 } })),
+            [("moon", "dim", 1)]
+        );
+        assert!(compact_marks(&json!({ "counts": {} })).is_empty());
+        assert_eq!(compact(&json!({ "counts": {} })).1, "no chats open");
+    }
+
+    #[test]
     fn context_words_and_tones_follow_the_share_left() {
         let row = |used: i64, ceiling: Option<i64>, compacts: bool| json!({ "ctx": { "used": used, "ceiling": ceiling, "compacts": compacts } });
         for (used, left, tone) in [
@@ -2170,6 +2373,47 @@ mod tests {
         DateTime::<Utc>::from_timestamp_millis(ms)
             .unwrap()
             .naive_utc()
+    }
+
+    #[test]
+    fn a_chats_own_request_is_named_by_its_title() {
+        let p = json!({ "job": "live", "rid": "r1", "seq": 0, "title": "Tidy the notes",
+            "tool": "Bash", "until": 36_000_000 + 17 * 60_000 });
+        let n = permit_notice(&p, &utc);
+        assert_eq!(
+            (n["key"].as_str(), n["job"].as_str()),
+            (Some("permit:live:r1"), Some("live:r1"))
+        );
+        assert_eq!(
+            n["text"],
+            "Tidy the notes asks: Bash\nAnswer in the Queue window or in the chat by 10:17"
+        );
+    }
+
+    /// Why the call is risky stands first; a letter not known here,
+    /// or none, says nothing.
+    #[test]
+    fn a_risky_request_says_why_after_the_tool() {
+        let said = |risk: &str| {
+            let p = json!({ "job": "live", "rid": "r1", "title": "Webshop", "tool": "Bash",
+                "risk": risk, "until": 36_000_000 });
+            let text = permit_notice(&p, &utc)["text"]
+                .as_str()
+                .unwrap()
+                .to_string();
+            text.lines().next().unwrap().to_string()
+        };
+        assert_eq!(said("d"), "DELETES FILES - Webshop asks: Bash");
+        assert_eq!(said("fi"), "FORCE PUSH, INSTALLS - Webshop asks: Bash");
+        assert_eq!(said("z"), "Webshop asks: Bash");
+        assert_eq!(said(""), "Webshop asks: Bash");
+        // a queued run's, the same
+        let p = json!({ "job": "j1", "rid": "r1", "seq": 12, "title": "Fix the login",
+            "tool": "Bash", "risk": "d", "until": 36_000_000 });
+        assert_eq!(
+            permit_notice(&p, &utc)["text"],
+            "DELETES FILES - #12 asks: Bash\nFix the login\nAnswer in the Queue window by 10:00"
+        );
     }
 
     /// A permission request's notice: three lines, one reply that only opens
@@ -2533,9 +2777,8 @@ mod tests {
                     screen(&i["screen"]),
                     n(i, "gap") as i32,
                     (n(i, "push") as i32, n(i, "push") as i32),
-                    t(i, "below"),
                 );
-                json!({ "X": c.x, "Y": c.y, "Left": c.left, "Below": c.below, "Above": c.above, "TipX": c.tip_x })
+                json!({ "X": c.x, "Y": c.y, "Left": c.left })
             }
             "controlsPlace" => {
                 let c = controls_placement(
@@ -2760,16 +3003,13 @@ mod tests {
 
     #[test]
     fn a_card_shape_traces_the_body_and_its_tail() {
-        let (p, y) = card_shape(false, 40.0, 100.0, false, false).unwrap();
+        let (p, y) = card_shape(false, 40.0, 100.0).unwrap();
         assert_eq!(y, 40.0);
         assert!(p.starts_with("M 15.5 0.5 "), "{p}");
         assert!(p.contains("L 0.5 40 "), "the tip on the left: {p}");
-        let (p, _) = card_shape(true, 2.0, 100.0, false, false).unwrap();
+        let (p, _) = card_shape(true, 2.0, 100.0).unwrap();
         assert!(p.contains("L 286.5 14 "), "held clear of the corner: {p}");
-        let (p, x) = card_shape(false, 320.0, 60.0, true, true).unwrap();
-        assert_eq!(x, 266.0, "held 14 in from the right corner");
-        assert!(p.contains("L 266 59.5 "), "{p}");
-        assert!(card_shape(false, 0.0, 0.0, false, false).is_none());
+        assert!(card_shape(false, 0.0, 0.0).is_none());
     }
 
     const SCREEN: Rect = Rect::new(0, 0, 1920, 1040);
@@ -2781,7 +3021,7 @@ mod tests {
         let panel = Rect::new(1000, 50, 300, 600);
         let row = Rect::new(1000, 200, 300, 36);
         assert!(room_left(panel, SCREEN));
-        let at = card_placement(panel, row, (287, 150), SCREEN, 5, (0, 0), false);
+        let at = card_placement(panel, row, (287, 150), SCREEN, 5, (0, 0));
         assert!(!at.left);
         assert_eq!((at.x, at.y), (1305, 200));
         // to the pixel: 1300 + 5 + 287 = 1592 of 1920; it fits up to 1920
@@ -2808,7 +3048,7 @@ mod tests {
     fn the_card_goes_left_where_the_right_has_no_room() {
         let panel = Rect::new(1500, 50, 300, 600);
         let row = Rect::new(1500, 200, 300, 36);
-        let at = card_placement(panel, row, (287, 150), SCREEN, 5, (0, 0), false);
+        let at = card_placement(panel, row, (287, 150), SCREEN, 5, (0, 0));
         assert!(at.left);
         assert_eq!(at.x, 1500 - 5 - 287);
     }
@@ -2936,14 +3176,14 @@ mod tests {
         let panel = Rect::new(1000, 50, 300, 600);
         let row = Rect::new(1000, 200, 300, 36);
         // words on the right, 84 out: the card is past them
-        let at = card_placement(panel, row, (287, 150), SCREEN, 5, (0, 84), false);
+        let at = card_placement(panel, row, (287, 150), SCREEN, 5, (0, 84));
         assert_eq!((at.left, at.x), (false, 1300 + 5 + 84));
         // words on the left: the card on the right keeps its 5
-        let at = card_placement(panel, row, (287, 150), SCREEN, 5, (84, 0), false);
+        let at = card_placement(panel, row, (287, 150), SCREEN, 5, (84, 0));
         assert_eq!((at.left, at.x), (false, 1305));
         // words that push it off the right put it on the left, past them
         let near = Rect::new(1500, 50, 300, 600);
-        let at = card_placement(near, row, (287, 150), SCREEN, 5, (84, 84), false);
+        let at = card_placement(near, row, (287, 150), SCREEN, 5, (84, 84));
         assert_eq!((at.left, at.x), (true, 1500 - 5 - 84 - 287));
     }
 
@@ -2951,33 +3191,27 @@ mod tests {
     fn a_card_on_the_right_is_pulled_back_over_the_panels_margin() {
         let panel = Rect::new(1000, 50, 244, 244);
         let row = Rect::new(1000, 100, 244, 36);
-        let at = card_placement(panel, row, (280, 100), SCREEN, 5, (0, 0), false);
+        let at = card_placement(panel, row, (280, 100), SCREEN, 5, (0, 0));
         assert_eq!((at.left, at.x), (false, 1249));
         // 16 clear margin: the window starts 16 sooner, same row
-        let pulled =
-            card_placement_pulled(panel, row, (280, 100), SCREEN, 5, (0, 0), false, (0, 16));
+        let pulled = card_placement_pulled(panel, row, (280, 100), SCREEN, 5, (0, 0), (0, 16));
         assert_eq!((pulled.x, pulled.y), (1233, at.y));
-        assert!(!pulled.left && !pulled.below);
+        assert!(!pulled.left);
         // no pull is the plain placement
-        let none = card_placement_pulled(panel, row, (280, 100), SCREEN, 5, (0, 0), false, (0, 0));
+        let none = card_placement_pulled(panel, row, (280, 100), SCREEN, 5, (0, 0), (0, 0));
         assert_eq!(none, at);
         // a card on the left is not pulled
         let near = Rect::new(1500, 50, 300, 600);
-        let l = card_placement(near, row, (287, 150), SCREEN, 5, (0, 0), false);
+        let l = card_placement(near, row, (287, 150), SCREEN, 5, (0, 0));
         assert!(l.left);
         assert_eq!(
-            card_placement_pulled(near, row, (287, 150), SCREEN, 5, (0, 0), false, (0, 16)),
+            card_placement_pulled(near, row, (287, 150), SCREEN, 5, (0, 0), (0, 16)),
             l
         );
-        // nor a gauge's, nor one past the chip's words
-        let g = card_placement(panel, row, (280, 100), SCREEN, 5, (0, 0), true);
+        // nor one past the chip's words
         assert_eq!(
-            card_placement_pulled(panel, row, (280, 100), SCREEN, 5, (0, 0), true, (0, 16)),
-            g
-        );
-        assert_eq!(
-            card_placement_pulled(panel, row, (280, 100), SCREEN, 5, (0, 84), false, (0, 16)),
-            card_placement(panel, row, (280, 100), SCREEN, 5, (0, 84), false)
+            card_placement_pulled(panel, row, (280, 100), SCREEN, 5, (0, 84), (0, 16)),
+            card_placement(panel, row, (280, 100), SCREEN, 5, (0, 84))
         );
     }
 
@@ -2987,12 +3221,12 @@ mod tests {
         // 16 it may take back, it fits on the right
         let panel = Rect::new(1396, 50, 244, 244);
         let row = Rect::new(1396, 100, 244, 36);
-        let plain = card_placement(panel, row, (280, 100), SCREEN, 5, (0, 0), false);
+        let plain = card_placement(panel, row, (280, 100), SCREEN, 5, (0, 0));
         assert!(plain.left);
-        let at = card_placement_pulled(panel, row, (280, 100), SCREEN, 5, (0, 0), false, (0, 16));
+        let at = card_placement_pulled(panel, row, (280, 100), SCREEN, 5, (0, 0), (0, 16));
         assert_eq!((at.left, at.x), (false, 1640 + 5 - 16));
         // too little pull still goes left, as plain
-        let short = card_placement_pulled(panel, row, (280, 100), SCREEN, 5, (0, 0), false, (0, 2));
+        let short = card_placement_pulled(panel, row, (280, 100), SCREEN, 5, (0, 0), (0, 2));
         assert_eq!(short, plain);
     }
 
@@ -3000,34 +3234,28 @@ mod tests {
     fn a_card_on_the_left_is_pulled_over_the_room_left_of_the_art() {
         let panel = Rect::new(1500, 50, 244, 244);
         let row = Rect::new(1500, 100, 244, 36);
-        let plain = card_placement(panel, row, (280, 100), SCREEN, 5, (0, 0), false);
+        let plain = card_placement(panel, row, (280, 100), SCREEN, 5, (0, 0));
         assert_eq!((plain.left, plain.x), (true, 1500 - 5 - 280));
         // 100 of room to take back: the window's right edge ends 95 into the
         // panel, not 5 short of it; same row, and the right's pull (16) does
         // not bring it back to the right, which it still has no room on
-        let at = card_placement_pulled(panel, row, (280, 100), SCREEN, 5, (0, 0), false, (100, 16));
+        let at = card_placement_pulled(panel, row, (280, 100), SCREEN, 5, (0, 0), (100, 16));
         assert_eq!((at.left, at.x, at.y), (true, 1500 - 5 + 100 - 280, plain.y));
-        assert!(!at.below);
         // no pull is the plain placement; so is a card that fits on the
         // right, whatever the left's pull
-        let none = card_placement_pulled(panel, row, (280, 100), SCREEN, 5, (0, 0), false, (0, 0));
+        let none = card_placement_pulled(panel, row, (280, 100), SCREEN, 5, (0, 0), (0, 0));
         assert_eq!(none, plain);
         let wide = Rect::new(1000, 50, 244, 244);
-        let r = card_placement(wide, row, (280, 100), SCREEN, 5, (0, 0), false);
+        let r = card_placement(wide, row, (280, 100), SCREEN, 5, (0, 0));
         assert!(!r.left);
         assert_eq!(
-            card_placement_pulled(wide, row, (280, 100), SCREEN, 5, (0, 0), false, (100, 0)),
+            card_placement_pulled(wide, row, (280, 100), SCREEN, 5, (0, 0), (100, 0)),
             r
         );
-        // nor a gauge's, nor one by the chip's words on the left
-        let g = card_placement(panel, row, (280, 100), SCREEN, 5, (0, 0), true);
+        // nor one by the chip's words on the left
         assert_eq!(
-            card_placement_pulled(panel, row, (280, 100), SCREEN, 5, (0, 0), true, (100, 0)),
-            g
-        );
-        assert_eq!(
-            card_placement_pulled(panel, row, (280, 100), SCREEN, 5, (84, 0), false, (100, 0)),
-            card_placement(panel, row, (280, 100), SCREEN, 5, (84, 0), false)
+            card_placement_pulled(panel, row, (280, 100), SCREEN, 5, (84, 0), (100, 0)),
+            card_placement(panel, row, (280, 100), SCREEN, 5, (84, 0))
         );
     }
 
@@ -3039,12 +3267,12 @@ mod tests {
         let panel = Rect::new(600, 50, 244, 244);
         let row = Rect::new(600, 100, 244, 36);
         let size = (1100, 100);
-        let plain = card_placement(panel, row, size, SCREEN, 5, (0, 0), false);
+        let plain = card_placement(panel, row, size, SCREEN, 5, (0, 0));
         assert!(!plain.left && !room_left(panel, SCREEN));
-        let at = card_placement_pulled(panel, row, size, SCREEN, 5, (0, 0), false, (600, 0));
+        let at = card_placement_pulled(panel, row, size, SCREEN, 5, (0, 0), (600, 0));
         assert_eq!((at.left, at.x), (true, 600 - 5 + 600 - 1100));
         // too little pull is as plain
-        let short = card_placement_pulled(panel, row, size, SCREEN, 5, (0, 0), false, (100, 0));
+        let short = card_placement_pulled(panel, row, size, SCREEN, 5, (0, 0), (100, 0));
         assert_eq!(short, plain);
     }
 
@@ -3055,7 +3283,7 @@ mod tests {
         assert!(!card_left(panel, SCREEN, 337, 5, (0, 0)));
         let wide = Rect::new(250, 50, 1650, 600);
         assert!(card_left(wide, SCREEN, 337, 5, (0, 0)));
-        let at = card_placement(wide, row, (337, 150), SCREEN, 5, (0, 0), false);
+        let at = card_placement(wide, row, (337, 150), SCREEN, 5, (0, 0));
         assert_eq!((at.left, at.x), (true, 0));
     }
 

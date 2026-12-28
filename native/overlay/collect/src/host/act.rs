@@ -150,16 +150,25 @@ pub enum NativeOp {
     Answered,
     /// `ask-answer` leave ([crate::actions::ask_leave])
     AskAnswer,
+    /// `ask-answer` continue, the panel's or the timer's
+    /// ([crate::lookstep::ask_go])
+    AskGo,
     /// `ask-watch` ([crate::actions::ask_watch])
     AskWatch,
     /// `startup` ([crate::actions::startup])
     Startup,
+    /// `ask-phone` ([crate::phonesteps::ask_phone])
+    AskPhone,
+    /// `live-alert` ([crate::phonesteps::live_alert])
+    LiveAlert,
     /// `look-queue` ([crate::lookstep::look_queue])
     LookQueue,
     /// `auto-chip` ([crate::autochip::chip])
     Chip,
     /// the console's `continue` ([crate::lookstep::ask_continue])
     Continue,
+    /// `phone-extras` ([crate::phonesteps::extras])
+    Extras,
 }
 
 /// One verb for a step: its op, what the step is given and its follow-up.
@@ -303,7 +312,7 @@ pub fn answered_job(ids: Vec<String>) -> Job {
 }
 
 /// A live alert the pass found due ([crate::alerts::update]), for the
-/// `live-alert` step: its chat's entries, its text as the pass read it
+/// `live-alert` job: its chat's entries, its text as the pass read it
 /// (`$Ctx.Text`) and its auto-continue state as the last look found it
 /// (`$Ctx.AutoStates`, `{state, at, tag}`, [crate::types::AutoState]).
 pub fn alert_job(c: &crate::alerts::Candidate, ctx: &Ctx, auto: Option<&Value>, env: &Env) -> Job {
@@ -321,18 +330,18 @@ pub fn alert_job(c: &crate::alerts::Candidate, ctx: &Ctx, auto: Option<&Value>, 
             "entries": c.entries, "text": tx, "auto": auto,
             "claudeHome": env.claude_home.to_string_lossy(),
         }),
-        run: Run::Step,
+        run: Run::Native(NativeOp::LiveAlert),
         follow: Follow::Alert(c.sid.clone(), c.event.to_string()),
     }
 }
 
-/// The phone extras' step ([super::extras]): the snapshot's usage, and
-/// the heads-ups' keys it weighs.
+/// The phone extras ([super::extras]): the snapshot's usage, and the
+/// heads-ups' keys it weighs.
 pub fn extras_job(usage: Value, keys: Vec<String>, env: &Env) -> Job {
     Job {
         op: "phone-extras".into(),
         args: json!({ "usage": usage, "claudeHome": env.claude_home.to_string_lossy() }),
-        run: Run::Step,
+        run: Run::Native(NativeOp::Extras),
         follow: Follow::Extras(keys),
     }
 }
@@ -356,6 +365,9 @@ pub fn look_queue_job(args: Value) -> Job {
 /// Your answer to the reset ask, `go` continue else leave, on `keys`;
 /// `source` the log's word for who gave it (`mac`, `timer`); `ask` the ask
 /// as the pass has it ([crate::ask::Ask::to_step_json], null with none).
+/// The host's own either way ([crate::actions::ask_leave],
+/// [crate::lookstep::ask_go]); a continue is the `ask-answer` step where
+/// [needs_step] says.
 pub fn ask_job(go: bool, keys: &[String], source: &str, ask: &Value, env: &Env) -> Job {
     Job {
         op: "ask-answer".into(),
@@ -363,13 +375,11 @@ pub fn ask_job(go: bool, keys: &[String], source: &str, ask: &Value, env: &Env) 
             "answer": if go { "continue" } else { "leave" }, "keys": keys, "source": source,
             "ask": ask, "claudeHome": env.claude_home.to_string_lossy(),
         }),
-        // a leave is the host's own; a continue queues jobs and a timer's
-        // answer logs its config's seconds: the step's
-        run: if !go && source != "timer" {
-            Run::Native(NativeOp::AskAnswer)
+        run: Run::Native(if go {
+            NativeOp::AskGo
         } else {
-            Run::Step
-        },
+            NativeOp::AskAnswer
+        }),
         follow: Follow::AskAnswer,
     }
 }
@@ -409,7 +419,7 @@ pub fn phone_job(keys: Vec<String>, ask: &Value, env: &Env) -> Job {
             "keys": keys, "phone": true, "ask": ask,
             "claudeHome": env.claude_home.to_string_lossy(),
         }),
-        run: Run::Step,
+        run: Run::Native(NativeOp::AskPhone),
         follow: Follow::AskPhone(keys),
     }
 }
@@ -795,9 +805,20 @@ pub struct Kit {
     pub limit: Duration,
 }
 
+/// Where Homebrew (Intel, then Apple silicon) and the pkg leave pwsh, else
+/// the bare name: a host started with a short PATH finds neither by it.
+#[cfg(any(not(windows), test))]
+fn unix_pwsh(is_file: &dyn Fn(&str) -> bool) -> String {
+    ["/usr/local/bin/pwsh", "/opt/homebrew/bin/pwsh"]
+        .into_iter()
+        .find(|p| is_file(p))
+        .unwrap_or("pwsh")
+        .into()
+}
+
 /// The PowerShell the host's steps run in: config.json
 /// overlay.stepPowerShell, a full path to a file that is there; pwsh on
-/// the PATH; the standard install; else Windows PowerShell 5.1.
+/// the PATH; the standard install; else, on Windows, Windows PowerShell 5.1.
 pub fn step_ps(config: &Path, fl: Flavour) -> String {
     let cfg = fsx::read_json(config, fl);
     let set = text(get(get(cfg.as_ref(), "overlay"), "stepPowerShell"));
@@ -813,6 +834,15 @@ pub fn step_ps(config: &Path, fl: Flavour) -> String {
     if let Some(p) = on_path {
         return p.to_string_lossy().into_owned();
     }
+    #[cfg(not(windows))]
+    return unix_pwsh(&|p| Path::new(p).is_file());
+    #[cfg(windows)]
+    installed_ps()
+}
+
+/// pwsh 7's standard install, else Windows PowerShell 5.1.
+#[cfg(windows)]
+fn installed_ps() -> String {
     if let Some(pf) = std::env::var_os("ProgramFiles") {
         let std7 = Path::new(&pf).join("PowerShell").join("7").join("pwsh.exe");
         if std7.is_file() {
@@ -889,19 +919,50 @@ pub fn remove_native(
     crate::remove::answer(&text(job.args.get("verb")), row, &env, seams, log)
 }
 
-/// A native job whose case is the step's after all, decided as it starts: a
-/// reply standing to keep, or a look-queue's inputs that will not read (a
-/// config.json left as it is, a jobs folder that cannot be listed), or a
-/// chip's (the jobs folder: what a job it queues there is refused for is the
-/// operating system's word, which is PowerShell's to give), where nothing
-/// has been written yet.
+/// A native job whose case is the step's after all, decided as it starts,
+/// where nothing has been written yet:
+/// - the start's, where config.json, replies.json or `reply.hours` reads in
+///   PowerShell alone ([crate::actions::startup_needs_step]);
+/// - a look-queue's, where its inputs will not read (a config.json left as it
+///   is, a jobs folder that cannot be listed);
+/// - a chip's or a continue's, over the jobs folder: what a job it queues
+///   there is refused for is the operating system's word, which is
+///   PowerShell's to give;
+/// - the reset ask's phone alert, over a config.json that will not read;
+/// - a live alert, over that or a jobs folder that cannot be listed (the
+///   title a job holds is never passed over for the first prompt);
+/// - the phone extras', over a config.json that will not read, a jobs folder
+///   that cannot be listed or a task's file that reads only repaired or
+///   lossy.
 pub fn needs_step(op: NativeOp, _job: &Job, env: &crate::actions::ActEnv) -> bool {
     match op {
         NativeOp::Startup => crate::actions::startup_needs_step(env),
-        NativeOp::LookQueue => crate::actions::read_cfg(env).is_err() || queue_unlistable(env),
-        NativeOp::Chip | NativeOp::Continue => queue_unlistable(env),
+        NativeOp::AskPhone => crate::actions::read_cfg(env).is_err(),
+        NativeOp::LookQueue | NativeOp::LiveAlert => {
+            crate::actions::read_cfg(env).is_err() || queue_unlistable(env)
+        }
+        // a continue over a folder that reads as no jobs would queue a chat
+        // that has one a second time
+        NativeOp::Chip | NativeOp::Continue | NativeOp::AskGo => queue_unlistable(env),
+        // the queued count of a heads-up is read from the jobs folder
+        NativeOp::Extras => {
+            crate::actions::read_cfg(env).is_err()
+                || queue_unlistable(env)
+                || task_file_as_written_is_not(env)
+        }
         _ => false,
     }
+}
+
+/// A VS Code task's file that reads only repaired or lossy: what it holds is
+/// PowerShell's to say.
+fn task_file_as_written_is_not(env: &crate::actions::ActEnv) -> bool {
+    crate::phonesteps::task_files(env).iter().any(|(_, path)| {
+        std::fs::read(path).is_ok_and(|b| {
+            let t = chatq_core::json::parse_tolerant_in(&b, env.fl);
+            t.value.is_some() && (t.repaired || t.lossy)
+        })
+    })
 }
 
 /// A jobs folder that cannot be listed (one that is not there is no jobs):
@@ -992,6 +1053,40 @@ pub fn continue_native(
     ))
 }
 
+/// [NativeOp::AskGo]: [crate::lookstep::ask_go] over the job's args (`keys`,
+/// `source`, `ask`), `env` the host's own with the Claude home the args give
+/// where they give one, the watcher asked as the step asks it
+/// ([crate::jobrow::request_watcher]).
+pub fn ask_go_native(
+    job: &Job,
+    act: &crate::actions::ActEnv,
+    env: &crate::types::Env,
+    out: &mut crate::actions::Out,
+) -> Result<Acted, String> {
+    let mut env = env.clone();
+    let home = text(job.args.get("claudeHome"));
+    if !home.is_empty() {
+        env.claude_home = home.into();
+    }
+    Ok(crate::lookstep::ask_go(
+        act,
+        &env,
+        &keys_of(job),
+        &text(job.args.get("source")),
+        job.args.get("ask").unwrap_or(&Value::Null),
+        &|wake| crate::jobrow::request_watcher(act, wake),
+        out,
+    ))
+}
+
+/// An `ask-answer` job's `keys`.
+fn keys_of(job: &Job) -> Vec<String> {
+    job.args
+        .get("keys")
+        .and_then(Value::as_array)
+        .map_or_else(Vec::new, |a| a.iter().map(|k| text(Some(k))).collect())
+}
+
 /// The native ops but [NativeOp::Remove]: the verb the job's args name
 /// ([crate::actions]), done over `env`.
 pub fn act_native(
@@ -1017,21 +1112,21 @@ pub fn act_native(
             crate::actions::auto_verb(env, &verb, closing, out)
         }
         NativeOp::Notice => crate::actions::auto_notice(env, out),
+        NativeOp::AskGo => Err("a continue of the ask is ask_go_native's".into()),
         NativeOp::AskAnswer => {
-            let keys: Vec<String> = job
-                .args
-                .get("keys")
-                .and_then(Value::as_array)
-                .map_or_else(Vec::new, |a| a.iter().map(|k| text(Some(k))).collect());
             let ask = job.args.get("ask").unwrap_or(&Value::Null);
             if text(job.args.get("answer")) == "leave" {
-                crate::actions::ask_leave(env, &keys, &text(job.args.get("source")), ask, out)
+                let source = text(job.args.get("source"));
+                crate::actions::ask_leave(env, &keys_of(job), &source, ask, out)
             } else {
-                Err("a continue is the step's".into())
+                Err("a continue is ask_go_native's".into())
             }
         }
         NativeOp::AskWatch => crate::actions::ask_watch(env, truthy(job.args.get("alive"))),
         NativeOp::Startup => crate::actions::startup(env, out),
+        NativeOp::AskPhone => crate::phonesteps::ask_phone(env, &job.args, out),
+        NativeOp::LiveAlert => crate::phonesteps::live_alert(env, &job.args, out),
+        NativeOp::Extras => crate::phonesteps::extras(env, &job.args, out),
         NativeOp::Answered => {
             let ids: Vec<String> = job
                 .args
@@ -2907,6 +3002,46 @@ mod tests {
         std::fs::remove_dir_all(p.core.queue_dir()).unwrap();
         std::fs::write(p.core.queue_dir(), "").unwrap();
         assert!(needs());
+    }
+
+    /// Every answer of the reset ask is the host's own, the timer's too; a
+    /// continue is the step's only where the jobs folder cannot be listed.
+    #[test]
+    fn an_asks_continue_is_the_steps_only_where_the_jobs_folder_will_not_list() {
+        let p = data("ask-go-needs");
+        let home = crate::types::Env {
+            fl: Flavour::Desktop,
+            zone: chatq_core::time::Zone::Local,
+            culture: chatq_core::culture::Culture::invariant(),
+            claude_home: p.core.root.clone().into(),
+            codex_home: p.core.root.clone().into(),
+            copilot_home: p.core.root.clone().into(),
+            user_home: p.core.root.clone().into(),
+        };
+        for source in ["mac", "timer"] {
+            let leave = ask_job(false, &[], source, &Value::Null, &home);
+            assert_eq!(leave.run, Run::Native(NativeOp::AskAnswer), "{source}");
+        }
+        let job = ask_job(true, &[], "timer", &Value::Null, &home);
+        assert_eq!(job.run, Run::Native(NativeOp::AskGo));
+        assert_eq!(job.op, "ask-answer");
+        let zone = chatq_core::time::Zone::Local;
+        let env = crate::actions::ActEnv::new(p.core.clone(), Flavour::Desktop, zone);
+        let needs = || needs_step(NativeOp::AskGo, &job, &env);
+        assert!(!needs());
+        std::fs::create_dir_all(p.core.queue_dir()).unwrap();
+        assert!(!needs());
+        std::fs::remove_dir_all(p.core.queue_dir()).unwrap();
+        std::fs::write(p.core.queue_dir(), "").unwrap();
+        assert!(needs());
+    }
+
+    #[test]
+    fn a_macs_pwsh_is_looked_for_where_it_installs() {
+        let brew = "/opt/homebrew/bin/pwsh";
+        assert_eq!(unix_pwsh(&|p| p == brew), brew);
+        assert_eq!(unix_pwsh(&|_| true), "/usr/local/bin/pwsh");
+        assert_eq!(unix_pwsh(&|_| false), "pwsh");
     }
 
     #[test]

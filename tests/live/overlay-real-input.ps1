@@ -928,19 +928,23 @@ function Test-RealOpened {
     [pscustomobject]@{ Cmds = $cmds; Open = (@($cmds -match '^open').Count -ge 1); Log = @([regex]::Matches("$log", 'open: \S+ native')).Count }
 }
 
-$sc['panel-tiles.real'] = @{ What = 'panel-tiles.7 (a pointer parked where the chip comes up opens nothing with its next click; moved onto the chip first, the click opens; a click on a bare part of the panel goes to the window under it), .8 (a sweep with the button held over the bar''s place shows no bar; a rest without the button does), .6 (the panel dragged to the screen foot by a real row drag; the usage card there flips above the gauge)'; Run = {
+$sc['panel-tiles.real'] = @{ What = 'panel-tiles.7 (a pointer parked where the chip comes up opens nothing with its next click; moved onto the chip first, the click opens; a click on a bare part of the panel goes to the window under it), .8 (a sweep with the button held over the bar''s place shows no bar; a rest without the button does), .6 (the panel dragged to the screen foot by a real row drag; the usage card stands beside the panel at the top and there)'; Run = {
         $id = 'panel-tiles.real'
         if (Test-RealSkip $id) { return }
         try {
-            $rows = @((New-LiveRow -Title 'rest one' -Status idle -Project 'rs1'), (New-LiveRow -Title 'rest two' -Status idle -Project 'rs2'))
+            $rows = @((New-LiveRow -Title 'rest one' -Status idle -Project 'rs1'), (New-LiveRow -Title 'rest two' -Status idle -Project 'rs1'))
             $hdr = @{ usage = @((New-CardUsage -Percent 42)) }
             $cfg = @{ chipDelayMs = 400 }
             # one row first: the second comes under a parked pointer later
             $ov = New-RealRig 'panel-tiles' @($rows[0]) -Panel -X 600 -Y 250 -Header $hdr -Config $cfg
             $pw = $ov.Base | Sort-Object { $_.W * $_.H } -Descending | Select-Object -First 1
             $isChip = { param($w) @(Get-RealNew $ov $w | Where-Object { $_.H -lt 60 -and $_.W -lt 200 }) }
+            # the tiles by the panel's foot, 10 under the last (panel.rs PAD_BOTTOM and EDGE) and 36 tall: a folder's
+            # header stands over the first, where Get-RealPanelRowH still points. One folder, so 42 to the next
+            $tile = { param($i) @([int]($pw.X + 68 * $ov.Px), [int]($pw.Y + $pw.H + (42 * $i - 28) * $ov.Px)) }
+            $row0 = & $tile 0; $row1 = & $tile 1
             # .7 negative: a rest on the row brings the chip, and a click then opens the chat
-            $p = Get-RealPanelRowH $ov 0
+            $p = $row0
             Move-RealPointer $p[0] $p[1] -Overlay $ov
             $chipUp = Wait-RealCard $ov 6000 -Until { param($w) @(& $isChip $w).Count -ge 1 }
             Check 'panel-tiles.7' ([bool]$chipUp) 'negative: a rest on the row brings the chip'
@@ -954,7 +958,7 @@ $sc['panel-tiles.real'] = @{ What = 'panel-tiles.7 (a pointer parked where the c
             # for now, the panel being one row short of it); the host's next snapshot adds the row
             Move-RealPointer 300 700 -Overlay $ov
             Wait-RealMs 2000 $ov
-            $p1 = Get-RealPanelRowH $ov 1
+            $p1 = $row1
             $f = New-RealForm @(($pw.X - 20), $pw.Y, ($pw.W + 40), 260) 'under the parked pointer'
             Wait-RealMs 300 $ov
             Move-RealPointer $p1[0] $p1[1] -Overlay $ov
@@ -1022,17 +1026,18 @@ $sc['panel-tiles.real'] = @{ What = 'panel-tiles.7 (a pointer parked where the c
             foreach ($x in $b0, $b1, $b2) { if ($x) { $x.Dispose() } }
             # .6 the panel dragged down by a real row drag (mostly vertical: the panel's move) to the screen foot
             $wa = [RealIn]::Virtual()
-            $p = Get-RealPanelRowH $ov 0
+            $p = $row0
             $g0 = Get-RealPanelGauge $ov
             Move-RealPointer 300 700 -Overlay $ov
             Wait-RealMs 1500 $ov
-            # the usage card at the top first (the negative: no flip)
+            # the usage card beside the panel, never over its tiles: at the top first
+            $beside = { param($w, $p) $w -and ($w.X -ge $p.X + $p.W - 10 -or $w.X + $w.W -le $p.X + 10) }
             Move-RealPointer $g0[0] $g0[1] -Overlay $ov
             $usageWin = { param($w) @(Get-RealNew $ov $w | Where-Object { $_.W -ge 300 }) | Select-Object -First 1 }
             $null = Wait-RealCard $ov 6000 -Until { param($w) $null -ne (& $usageWin $w) }
             Wait-RealMs 800 $ov
             $ct = & $usageWin $null
-            Check 'panel-tiles.6' ($ct -and $ct.Y -ge $g0[1] - 10) "negative: the usage card near the screen top stands below the gauge (card $($ct.X),$($ct.Y) $($ct.W)x$($ct.H); gauge at y $($g0[1]))"
+            Check 'panel-tiles.6' ((& $beside $ct $pw) -and [math]::Abs($ct.Y - $g0[1]) -le 60) "near the screen top the usage card stands beside the panel, level with the gauge (card $($ct.X),$($ct.Y) $($ct.W)x$($ct.H); panel $($pw.X),$($pw.Y) $($pw.W)x$($pw.H); gauge at y $($g0[1]))"
             $null = Save-RealScreen @(450, 150, 900, 500) 'usage-top'
             Move-RealPointer 300 700 -Overlay $ov
             $null = Wait-RealCard $ov 6000 -Until { param($w) $null -eq (& $usageWin $w) }
@@ -1050,13 +1055,11 @@ $sc['panel-tiles.real'] = @{ What = 'panel-tiles.7 (a pointer parked where the c
                 $null = Wait-RealCard $ov 6000 -Until { param($w) $null -ne (& $usageWin $w) }
                 Wait-RealMs 800 $ov
                 $cb = & $usageWin $null
-                $room = $ct -and ($g1[1] + ($ct.Y + $ct.H - $g0[1]) -le $wa[1] + $wa[3])
-                if ($room) { Check 'panel-tiles.6' ($cb -and $cb.Y -ge $g1[1] - 10) "at the screen foot there is room below the gauge, and the usage card stays below it (card $($cb.X),$($cb.Y) $($cb.W)x$($cb.H); gauge at y $($g1[1])); the flip needs less room than a two-row panel leaves: by hand" }
-                else { Check 'panel-tiles.6' ($cb -and $cb.Y + $cb.H -le $g1[1] + 10) "at the screen foot the usage card flips above the gauge (card $($cb.X),$($cb.Y) $($cb.W)x$($cb.H); gauge at y $($g1[1]))" }
+                Check 'panel-tiles.6' ((& $beside $cb $pw1) -and $cb.Y + $cb.H -le $wa[1] + $wa[3]) "at the screen foot the usage card stands beside the panel and on the screen (card $($cb.X),$($cb.Y) $($cb.W)x$($cb.H); panel $($pw1.X),$($pw1.Y) $($pw1.W)x$($pw1.H))"
                 $null = Save-RealScreen @(450, ($pw1.Y - 300), 900, [math]::Min(500, 1080 - ($pw1.Y - 300))) 'usage-foot'
                 Move-RealPointer ($g1[0] - 200) $g1[1] -Overlay $ov
             }
-            Hand $id 'by eye: panel-tiles shots bar-none/bar-rest/bar-held.png, usage-top.png and usage-foot.png (the tail flipped), panel-bare.png'
+            Hand $id 'by eye: panel-tiles shots bar-none/bar-rest/bar-held.png, usage-top.png and usage-foot.png (the tail at the gauge), panel-bare.png'
         } finally { Finish-Real }
     } }
 

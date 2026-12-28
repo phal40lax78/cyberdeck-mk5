@@ -5,7 +5,7 @@ TESTING.md, S23 items 1, 4, 8, 10, 20,
 chip's rest, the buttons' rest), S33 items 16, 20 and 21 (Recent, the running
 place icons, the left edge), S38 item 6 (a parked job answered in its chat),
 S42 item 7 (the settings box at the screen's top and foot), "The tile panel's
-swipe to delete" (0.11.48), "Lines in Panel view and folded" and "The row
+swipe to delete" (0.11.48), "Lines in Panel view" and "The row
 menu and snooze" (0.12.6). No eyes, mouse or keyboard: the panel
 (chatq-overlay.exe) runs cloaked on a sandbox and is driven by its own
 CHATQ_PANEL_DRIVE seam (App::drive_line in native/overlay/src/app/pointer.rs)
@@ -35,7 +35,7 @@ panel-lines-plate    Lines in Panel view / dark look: the card beside the panel
 row-menu             0.12.6          swipe open, dots menu, unread, snooze, archive
 panel-tiles          S23.20-25, S30.6, S30.19, S33.20
 panel-move-placement S33.21          the left edge, the place kept over a restart
-recent-list          S33.16          a closed tab heads Recent, Off, 10, chatoverlay -Recent
+recent-list          S33.16          a closed tab heads Recent, Off, 10, cyberdeck -Recent
 parked-job-row       S38.6           a job answered in its chat is skipped
 settings-box-placement S42.7         the menu at the screen's top and foot
 
@@ -577,7 +577,7 @@ $sc['panel-swipe-delete.1'] = @{ What = 'swipe to delete: both ways, short sprin
         Hand $id 'swipe by hand: with Windows'' Animation effects off the same ends happen without the slide (App.motion; the drive runs with them as this PC has them), the real VS Code tab closing on a delete (extension-check.js closeTabs and tests/live/overlay-panel-a.ps1 delete-chip.1 cover the host and the file), the faint bin on a working chat (golden panel-swipe-refused), Esc springing an open row back (a real key), and the feel of the drag'
         $null = Stop-LiveOverlay $ov } }
 
-# Lines in Panel view and folded: the card beside the panel
+# Lines in Panel view: the card beside the panel
 $sc['panel-lines-plate.1'] = @{ What = 'Lines in Panel view: off by default (no card), on gives the card beside the panel, the menu item toggles it, the tiles never leave, folded too'; Run = {
         $id = 'panel-lines-plate.1'
         $rows = @((New-LiveRow -Title 'plate one' -Status busy -Project 'pl1' -Prompt 'working'), (New-LiveRow -Title 'plate two' -Status idle -Project 'pl2'))
@@ -1025,9 +1025,9 @@ $sc['panel-tiles.4'] = @{ What = 'S23.23: the Dark and Light looks differ and bo
         Check $id ($u.drawn.look -match 'light' -and (Test-LiveDiffers $d $l) -and $bl -gt $bd) ("Light: look $($u.drawn.look), the capture differs and is brighter ({0:N0} against {1:N0})" -f $bl, $bd)
         $d.Dispose(); $l.Dispose()
         $rig = New-PbRig 'alias'
-        $r = Invoke-PbPs $rig 'alias' '(Get-Command charlie, chatoverlay).Name -join ","; (Get-Help charlie).Synopsis'
-        Check $id ($r.Exit -eq 0 -and $r.Out -match 'charlie' -and $r.Out -match 'chatoverlay') "the charlie alias and chatoverlay exist in the tool: $($r.Out.Trim() -replace '\s+', ' ') $($r.Err.Trim())"
-        Hand $id 'S23.23 by hand: Bahnschrift in the titles, a Korean title''s glyphs reading right (drawn here, not read), lines staying crisp at the fold, at 50% opacity and at 150%, the tray ring''s colour, the chatnotify -Setup heading, and a new shell printing "chatoverlay started"'
+        $r = Invoke-PbPs $rig 'alias' '(Get-Command charlie, cyberdeck).Name -join ","; (Get-Help charlie).Synopsis'
+        Check $id ($r.Exit -eq 0 -and $r.Out -match 'charlie' -and $r.Out -match 'cyberdeck') "the charlie alias and cyberdeck exist in the tool: $($r.Out.Trim() -replace '\s+', ' ') $($r.Err.Trim())"
+        Hand $id 'S23.23 by hand: Bahnschrift in the titles, a Korean title''s glyphs reading right (drawn here, not read), lines staying crisp at the fold, at 50% opacity and at 150%, the tray ring''s colour, the chatnotify -Setup heading, and a new shell printing "cyberdeck started"'
         $null = Stop-LiveOverlay $ov } }
 
 # S23.24: the chip on a row
@@ -1177,15 +1177,15 @@ $sc['panel-tiles.9'] = @{ What = 'S33.20: the icon at a tile''s left differs by 
         [IO.File]::WriteAllText((Join-Path (Join-Path $rig.Claude 'sessions') "$($p.Id).json"), (ConvertTo-Json $o -Compress))
         $fake = Start-PbFakeProc $rig 'nodehost'
         $null = Write-PbTabs $rig $fake @($vsc)
-        $r = Invoke-PbPs $rig 'printrun' 'chatoverlay -Print' -TimeoutSec 120
+        $r = Invoke-PbPs $rig 'printrun' 'cyberdeck -Print' -TimeoutSec 120
         $out = $r.Out
-        Check $id ($out -match '>_ \S*\s+in the terminal' -and $out -match 'in vs code' -and $out -notmatch '>_ \S*\s+in vs code') "chatoverlay -Print marks the terminal chat with >_ and the VS Code one not: $(($out -split "`n" | Where-Object { $_ -match 'terminal|vs code' } | ForEach-Object { $_.Trim() }) -join ' | ') $($r.Err.Trim())"
+        Check $id ($out -match '>_ \S*\s+in the terminal' -and $out -match 'in vs code' -and $out -notmatch '>_ \S*\s+in vs code') "cyberdeck -Print marks the terminal chat with >_ and the VS Code one not: $(($out -split "`n" | Where-Object { $_ -match 'terminal|vs code' } | ForEach-Object { $_.Trim() }) -join ' | ') $($r.Err.Trim())"
         Hand $id 'S33.20: the "|>" of a chat a queued prompt runs in is -Print''s too (tests/sections/overlay.ps1 checks it with a run fixture); the icons as an eye reads them (title bar, >_, play triangle, ring, filled triangle) are the goldens panel-*.png'
         $null = Stop-LiveOverlay $ov
         Remove-PbRig $rig } }
 
-# item 16: a closed tab heads Recent, the chip opens it, Recent off and ten, chatoverlay -Recent 0
-$sc['recent-list.1'] = @{ What = 'item 16: a chat whose tab closed heads Recent within seconds, a rest on it and a click on open asks the editor for its folder, Recent off empties the list, 10 lists ten, chatoverlay -Recent 0 turns it off in config.json'; Run = {
+# item 16: a closed tab heads Recent, the chip opens it, Recent off and ten, cyberdeck -Recent 0
+$sc['recent-list.1'] = @{ What = 'item 16: a chat whose tab closed heads Recent within seconds, a rest on it and a click on open asks the editor for its folder, Recent off empties the list, 10 lists ten, cyberdeck -Recent 0 turns it off in config.json'; Run = {
         $id = 'recent-list.1'
         $rig = New-PbRig 'recentlist' @{ recent = 5 }
         $tab = New-PbChat $rig 'closing tab chat' 'rlTab' 4
@@ -1223,10 +1223,10 @@ $sc['recent-list.1'] = @{ What = 'item 16: a chat whose tab closed heads Recent 
         $null = Wait-PbFor $ov { [int](Get-LiveUi $ov).drawn.recent -eq 10 } 25000 -NoSnap
         Check $id ($ok -and [int](Get-LiveUi $ov).drawn.recent -eq 10) "Recent 10: config.json recent $((Get-PbConfig $rig).overlay.recent), $((Get-LiveUi $ov).drawn.recent) lines drawn"
         # the command line does the same as the menu
-        $r = Invoke-PbPs $rig 'recentzero' 'chatoverlay -Recent 0' -TimeoutSec 120
+        $r = Invoke-PbPs $rig 'recentzero' 'cyberdeck -Recent 0' -TimeoutSec 120
         $ok = Wait-PbFor $ov { [int](Get-PbConfig $rig).overlay.recent -eq 0 } 10000 -NoSnap
         $null = Wait-PbFor $ov { [int](Get-LiveUi $ov).drawn.recent -eq 0 } 25000 -NoSnap
-        Check $id ($ok -and [int](Get-LiveUi $ov).drawn.recent -eq 0) "chatoverlay -Recent 0: config.json recent $((Get-PbConfig $rig).overlay.recent), $((Get-LiveUi $ov).drawn.recent) lines drawn (exit $($r.Exit) $($r.Err.Trim()))"
+        Check $id ($ok -and [int](Get-LiveUi $ov).drawn.recent -eq 0) "cyberdeck -Recent 0: config.json recent $((Get-PbConfig $rig).overlay.recent), $((Get-LiveUi $ov).drawn.recent) lines drawn (exit $($r.Exit) $($r.Err.Trim()))"
         Hand $id 'item 16 by hand: the timing of a real tab close in VS Code (the extension rewrites open-tabs/<pid>.json, extension.js; the fixture file stands in), and the order and filters of the Recent scan are collect/tests/recent.rs'
         Remove-PbRig $rig } }
 

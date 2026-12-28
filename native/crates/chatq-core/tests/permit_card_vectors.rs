@@ -6,6 +6,7 @@ mod common;
 
 use chatq_core::culture::Culture;
 use chatq_core::permitcard::{Excerpt, card_json, push_text};
+use chatq_core::risk::Risk;
 use chatq_core::time::{Zone, parse_stamp};
 use chrono::FixedOffset;
 use common::{Report, load};
@@ -28,7 +29,8 @@ fn the_card_and_the_push_are_powershells() {
             let until = parse_stamp(&text("until"), fl).unwrap();
             let digest = "0123456789abcdefghijkl";
             let got = json!({
-                "card": card_json(&text("tool"), &shown, &job, digest, until, fl),
+                // PowerShell sends no labels, so the vector has none
+                "card": card_json(&text("tool"), &shown, Risk::default(), &job, digest, until, fl),
                 "push": push_text(&text("tool"), &job, until, zone, &Culture::invariant()),
             });
             r.check(&case, fl, &got);

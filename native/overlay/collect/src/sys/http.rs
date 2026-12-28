@@ -102,16 +102,27 @@ pub fn post(
     run(&config_text(url, headers, Some(body)), limit)
 }
 
-/// curl.exe over `cfg`, which goes in on stdin.
-fn run(cfg: &str, limit: Duration) -> Result<Reply, String> {
-    let exe = std::env::var_os("SystemRoot")
+/// The system's own curl, by its full path, so no other one on PATH is
+/// given the headers.
+fn curl() -> std::path::PathBuf {
+    #[cfg(windows)]
+    return std::env::var_os("SystemRoot")
         .map(std::path::PathBuf::from)
         .unwrap_or_else(|| "C:\\Windows".into())
         .join("System32")
         .join("curl.exe");
+    #[cfg(not(windows))]
+    return "/usr/bin/curl".into();
+}
+
+/// [curl], its request's bound `limit`, its config on stdin. `-q` comes
+/// first, the one place curl takes it, so a user's own `.curlrc` is not
+/// read: a `verbose` or `trace-ascii` there would put the request's headers,
+/// the token with them, into the error's words or a file.
+fn command(limit: Duration) -> Command {
     let secs = limit.as_secs().max(1).to_string();
-    let mut c = Command::new(&exe);
-    c.args(["-s", "-S", "-i", "--max-time", &secs, "-K", "-"])
+    let mut c = Command::new(curl());
+    c.args(["-q", "-s", "-S", "-i", "--max-time", &secs, "-K", "-"])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
@@ -120,6 +131,15 @@ fn run(cfg: &str, limit: Duration) -> Result<Reply, String> {
         use std::os::windows::process::CommandExt;
         c.creation_flags(0x0800_0000);
     }
+    c
+}
+
+/// [command] over `cfg`.
+fn run(cfg: &str, limit: Duration) -> Result<Reply, String> {
+    send(command(limit), cfg, limit)
+}
+
+fn send(mut c: Command, cfg: &str, limit: Duration) -> Result<Reply, String> {
     let mut child = c.spawn().map_err(|e| format!("curl did not start: {e}"))?;
     if let Some(mut i) = child.stdin.take() {
         let _ = i.write_all(cfg.as_bytes());
@@ -199,6 +219,41 @@ mod tests {
             config_text("http://h/p", &[], None),
             "url = \"http://h/p\"\n"
         );
+    }
+
+    #[test]
+    fn a_users_curlrc_is_not_read() {
+        let dir = std::env::current_exe()
+            .expect("the test binary")
+            .with_file_name(format!("curlrc-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("a folder");
+        let trace = dir.join("trace.txt");
+        let rc = format!("trace-ascii = {}\n", quoted(&trace.to_string_lossy()));
+        std::fs::write(dir.join(".curlrc"), rc).expect("a curlrc");
+        let server = std::net::TcpListener::bind("127.0.0.1:0").expect("a port");
+        let url = format!("http://{}/", server.local_addr().expect("its address"));
+        let answer = std::thread::spawn(move || {
+            let (mut s, _) = server.accept().expect("curl");
+            let mut head = Vec::new();
+            let mut b = [0; 512];
+            while !head.windows(4).any(|w| w == b"\r\n\r\n") {
+                match s.read(&mut b) {
+                    Ok(n) if n > 0 => head.extend_from_slice(&b[..n]),
+                    _ => break,
+                }
+            }
+            let _ = s.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n");
+        });
+        let limit = Duration::from_secs(10);
+        let mut c = command(limit);
+        c.env("CURL_HOME", &dir).env("NO_PROXY", "127.0.0.1");
+        let cfg = config_text(&url, &[("Authorization", "Bearer made-up")], None);
+        let got = send(c, &cfg, limit);
+        answer.join().expect("answered");
+        let traced = trace.exists();
+        let _ = std::fs::remove_dir_all(&dir);
+        assert_eq!(got.expect("a reply").status, 200);
+        assert!(!traced, "curl read the .curlrc");
     }
 
     #[test]

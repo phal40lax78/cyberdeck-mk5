@@ -18,6 +18,7 @@
 //! chatq-core, re-exported below under their own names.
 
 use crate::types::{CiMap, CiSet, Env, Pass, RecentRow, Seams};
+use chatq_core::fsx::list_dir;
 use chatq_core::json::{self, ieq, to_ps_string, truthy};
 use chatq_core::time::{Flavour, Instant, Zone};
 use chatq_core::title::format_title;
@@ -47,7 +48,7 @@ pub struct RecentCfg {
     /// `$Ctx.RecentPool`: build [POOL] whatever `count` is, the rest past it
     /// in `more` (every Windows host's)
     pub pool: bool,
-    /// `$Ctx.RecentWhole`: no slice (chatoverlay -Print's; the shadow's)
+    /// `$Ctx.RecentWhole`: no slice (cyberdeck -Print's; the shadow's)
     pub whole: bool,
 }
 
@@ -134,19 +135,19 @@ pub struct RecentState {
 pub fn list_transcripts(claude_home: &Path, fl: Flavour) -> Vec<Listed> {
     let root = claude_home.join("projects");
     let mut all = Vec::new();
-    let Ok(dirs) = std::fs::read_dir(&root) else {
+    let Ok(dirs) = list_dir(&root) else {
         return all;
     };
-    for d in dirs.flatten() {
+    for d in dirs {
         // EnumerateDirectories: junctions and directory links too
         let Ok(ft) = d.file_type() else { continue };
         if !(ft.is_dir() || (ft.is_symlink() && d.path().is_dir())) {
             continue;
         }
-        let Ok(files) = std::fs::read_dir(d.path()) else {
+        let Ok(files) = list_dir(&d.path()) else {
             continue;
         };
-        for f in files.flatten() {
+        for f in files {
             let Ok(ft) = f.file_type() else { continue };
             if ft.is_dir() || (ft.is_symlink() && is_dir_link(&ft)) {
                 continue;

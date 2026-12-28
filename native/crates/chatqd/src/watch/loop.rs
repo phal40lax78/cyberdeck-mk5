@@ -22,6 +22,7 @@ use crate::cli::run::{CHECK, Ev, Events, Line, RunKey};
 use crate::cli::version::Versions;
 use crate::http::Fail;
 use crate::send::{ChatqdEnv, ChatqdTransport};
+use crate::settled::Tell;
 use chatq_core::asklanded;
 use chatq_core::autooutage;
 use chatq_core::autoscan::{self, AutoEnv, CutEntry, Env, Said};
@@ -36,10 +37,11 @@ use chatq_core::json::{self, ieq, parse_tolerant_in, to_ps_string};
 use chatq_core::lane::{self, Alert, Gate, Verdict};
 use chatq_core::live::types::CiMap;
 use chatq_core::log::add_log_line;
-use chatq_core::paths;
+use chatq_core::paths::Paths;
 use chatq_core::permittick::{self, Held, TickEnv};
 use chatq_core::repeat;
 use chatq_core::reping;
+use chatq_core::replystate;
 use chatq_core::reserve::{self, Hold};
 use chatq_core::runlaunch::ExeFound;
 use chatq_core::runpre::PreAlert;
@@ -239,7 +241,7 @@ pub trait Host {
     /// `data/stop` is there: the run is to be cancelled
     fn run_by_stop(&mut self, key: RunKey);
     /// The look's cancel and deadline of the run: it is over, but for its
-    /// finish, when one holds
+    /// finish, when one holds. And the alert of one that goes on, quiet
     fn run_check(&mut self, key: RunKey, now: Instant);
     /// The end of the run: the exit waits, the post-run, W saved and the
     /// board written
@@ -262,6 +264,10 @@ pub trait Host {
     /// [permittick::tick] of a run whose gate opened: whether a request of
     /// it is open. Without the job's file nothing is looked at.
     fn permit_tick(&mut self, w: &mut WatchState, ask: PermitAsk) -> bool;
+    /// The phone told that a run's permission request ended as `state`: its
+    /// alert's page, and the browser's notification where one went. Never
+    /// fails: it logs.
+    fn permit_ended(&mut self, _rid: &str, _state: &str) {}
     /// [Send-ChatqAlert](src/phone-extras.ps1) for each of `alerts`, in
     /// order, as chatq-send ports it: `job` is
     /// the job as the caller read it from disk, `tag` its `#<seq>` (the
@@ -337,8 +343,21 @@ pub struct Live<'a> {
     /// `$script:ChatqPermitAsked`: the permission pushes of the last hour,
     /// every run's
     permits_asked: Vec<Instant>,
+    /// the requests whose alert went by Web Push, till they end
+    pub(super) permits_pushed: HashSet<String>,
     /// `$script:ChatqWakeAsked`: the last wake the phone asked for
     pub(super) wake_asked: Option<Instant>,
+    /// chatqd queued something from the phone since the last `reply` step:
+    /// the board that step kept for a resend is out of date
+    pub(super) board_stale: bool,
+    /// the `board` answer last sent and when it was built, sent again within
+    /// 10 s ([super::boardlist])
+    pub(super) board_cache: Option<(Instant, Value)>,
+    /// `data/ask/` last tidied for a board
+    pub(super) ask_tidied_at: Option<Instant>,
+    /// `$script:ChatqPhoneLimitedAt`: the last toast of the phone's rate
+    /// limit report, chatqd's or a `reply` step's
+    pub(super) limited_toasted: Option<Instant>,
 }
 
 /// N, 1 to [board::NO_CAP], and whether `config.json`'s `parallel` was there
@@ -388,7 +407,12 @@ impl<'a> Live<'a> {
             cut_cache: CiMap::new(),
             auto_said: Said::default(),
             permits_asked: Vec::new(),
+            permits_pushed: HashSet::new(),
             wake_asked: None,
+            board_stale: false,
+            board_cache: None,
+            ask_tidied_at: None,
+            limited_toasted: None,
         }
     }
 
@@ -642,11 +666,33 @@ fn block_scan_of(ctx: &Ctx, job: &Value, w: &mut WatchState, now: Instant) -> Re
     Ok(())
 }
 
-/// [Get-ChatqBlocks](src/alerts.ps1) for the board: the saved state's lanes,
+/// The queued jobs' reserve waits and spare-quota waits, each by job id.
+pub(super) type Holds = (Vec<(String, reserve::Hold)>, Vec<(String, spare::Spare)>);
+
+/// What holds each queued job of `jobs` from going, for the board's `sends`
+/// and the phone's Status: each lane's usage reserve, and each spare job's
+/// wait.
+pub(super) fn holds_of(p: &Paths, jobs: &[Value], now: Instant, fl: Flavour) -> Holds {
+    let queued: Vec<Value> = jobs
+        .iter()
+        .filter(|j| state_in(j, &["queued"]))
+        .cloned()
+        .collect();
+    (
+        reserve::holds(p, &queued, now, fl),
+        spare::holds(p, &queued, now, fl),
+    )
+}
+
+/// [Get-ChatqBlocks](src/alerts.ps1) for the board and the phone's Status: the saved state's lanes,
 /// or a scan while that state is only listening, which learns nothing about
 /// limits. None where the scan fails, which PowerShell's board answers by
 /// writing none.
-fn lanes_of(ctx: &Ctx, jobs: &[Value], now: Instant) -> Option<Vec<(String, board::Block)>> {
+pub(super) fn lanes_of(
+    ctx: &Ctx,
+    jobs: &[Value],
+    now: Instant,
+) -> Option<Vec<(String, board::Block)>> {
     let (fl, zone) = (ctx.fl, Zone::Local);
     let state = read_json(&ctx.p.state(), fl);
     if !json::truthy(json::get(state.as_ref(), "listening")) {
@@ -842,8 +888,7 @@ impl Host for Live<'_> {
     }
     fn usage_alerts(&mut self) -> Option<Value> {
         // Get-ChatqUsageAlertState reads it once: no retry, as fsx's has
-        let path = paths::join(&self.ctx.p.data, "usage-alerts.json");
-        let bytes = fs::read(path).ok()?;
+        let bytes = fs::read(self.ctx.p.usage_alerts()).ok()?;
         parse_tolerant_in(&bytes, self.ctx.fl).value
     }
     fn clear_defer(&mut self, id: &str) -> io::Result<Written> {
@@ -937,8 +982,9 @@ impl Host for Live<'_> {
         self.with_cell(key, |_, cell| cell.by_stop());
     }
     fn run_check(&mut self, key: RunKey, now: Instant) {
-        self.with_cell(key, |_, cell| {
-            cell.check(now);
+        let ctx = self.ctx;
+        self.with_cell(key, |h, cell| {
+            cell.check(&mut RunWorld::new(h, ctx), now);
         });
     }
     fn run_finish(&mut self, key: RunKey, w: &mut WatchState) {
@@ -996,6 +1042,35 @@ impl Host for Live<'_> {
         );
         self.permits_asked = asked;
         asking
+    }
+    fn permit_ended(&mut self, rid: &str, state: &str) {
+        let pushed = self.permits_pushed.remove(rid);
+        let ctx = self.ctx;
+        let st = match replystate::read(&ctx.p.replies(), ctx.fl, Zone::Local) {
+            Ok(st) => st,
+            Err(e) => return ctx.dlog(&format!("permit {rid}: the page was not told: {e}")),
+        };
+        let Some(aid) = st.permit_alert(rid) else {
+            return;
+        };
+        let log = |t: &str| ctx.dlog(&format!("permit {rid}: {t}"));
+        let tell = Tell {
+            paths: &ctx.p,
+            fl: ctx.fl,
+            zone: Zone::Local,
+            seams: &ctx.seams,
+            log: &log,
+        };
+        tell.page(&read_config(&ctx.p.config(), ctx.fl), aid, state);
+        if pushed {
+            let text = match state {
+                "allowed" => "Allowed",
+                "refused" => "Denied",
+                "timeout" => "Too late - the run went on without it",
+                _ => "That run is over",
+            };
+            tell.browser(&format!("chatq-p-{rid}"), text);
+        }
     }
     fn send_alerts(&mut self, alerts: &[PreAlert], job: Option<&Value>, tag: &str) -> bool {
         let ctx = self.ctx;
@@ -1068,13 +1143,7 @@ impl Host for Live<'_> {
         let Some(blocks) = lanes_of(self.ctx, &jobs, now) else {
             return;
         };
-        let queued: Vec<Value> = jobs
-            .iter()
-            .filter(|j| state_in(j, &["queued"]))
-            .cloned()
-            .collect();
-        let reserve = reserve::holds(p, &queued, now, fl);
-        let spare = spare::holds(p, &queued, now, fl);
+        let (reserve, spare) = holds_of(p, &jobs, now, fl);
         let text = board::text(
             &p.queue,
             &jobs,

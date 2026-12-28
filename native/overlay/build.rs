@@ -23,16 +23,23 @@ fn loader_version(text: &str) -> Option<String> {
     })
 }
 
-/// The version resource and `asInvoker` manifest of chatq-overlay.exe, as
+/// The version resource, icon and `asInvoker` manifest of chatq-overlay.exe, as
 /// chatqd's (native/crates/chatqd/build.rs `embed_version_resource`,
 /// docs/m7-spec.md 10.2). The manifest says nothing of DPI: the panel sets
 /// its awareness at run time (picker.rs, winit), which a manifest's own
 /// setting would turn into a refused call. Windows targets only.
-fn embed_version_resource(version: &str, description: &str, file: &str, manifest: &Path) {
+fn embed_version_resource(
+    version: &str,
+    description: &str,
+    file: &str,
+    manifest: &Path,
+    icon: &Path,
+) {
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows") {
         return;
     }
     println!("cargo:rerun-if-changed={}", manifest.display());
+    println!("cargo:rerun-if-changed={}", icon.display());
     let nums: Vec<&str> = version.split('.').collect();
     assert!(
         nums.len() == 3,
@@ -41,6 +48,7 @@ fn embed_version_resource(version: &str, description: &str, file: &str, manifest
     let company = "Cyberdeck Mk.5";
     let rc = format!(
         r#"1 24 "{manifest}"
+1 ICON "{icon}"
 1 VERSIONINFO
 FILEVERSION {a},{b},{c},0
 PRODUCTVERSION {a},{b},{c},0
@@ -66,6 +74,7 @@ BEGIN
 END
 "#,
         manifest = manifest.display().to_string().replace('\\', "/"),
+        icon = icon.display().to_string().replace('\\', "/"),
         a = nums[0],
         b = nums[1],
         c = nums[2],
@@ -112,5 +121,7 @@ fn main() {
         "chatq",
         "chatq-overlay.exe",
         &Path::new(&dir).join("chatq-overlay.manifest"),
+        // skins/tools/make_icon.py's; the Start menu's shortcut shows it
+        &Path::new(&dir).join("icon.ico"),
     );
 }

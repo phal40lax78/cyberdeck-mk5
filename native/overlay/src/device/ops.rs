@@ -25,7 +25,7 @@ use serde_json::{Map, Value, json};
 use zeroize::Zeroizing;
 
 use super::usb::{Cable, Ports, Usb};
-use super::{act, addr, config, link, req, update};
+use super::{act, addr, config, link, relay, req, update};
 
 /// The cable's protocol number this PC speaks.
 pub(crate) const PROTO: i64 = 1;
@@ -544,7 +544,7 @@ fn setting(key: &str, v: &Value) -> Result<Option<Value>, Fail> {
         "addr" => return other_address(v),
         _ => {
             return Err(Fail::Usage(
-                "set takes carrier, skin, chatter, rest and addr.",
+                "set takes carrier, skin, chatter, rest, addr and login.",
             ));
         }
     };
@@ -557,27 +557,44 @@ fn setting(key: &str, v: &Value) -> Result<Option<Value>, Fail> {
 
 /// `addr` of `set`: kept in its normal form; null or empty removes it.
 fn other_address(v: &Value) -> Result<Option<Value>, Fail> {
-    if v.is_null() || v.as_str().is_some_and(|s| s.trim().is_empty()) {
+    if v.is_null() {
         return Ok(None);
     }
-    match v.as_str().and_then(addr::OtherAddr::parse) {
-        Some(other) => Ok(Some(json!(other.to_string()))),
+    match v.as_str().and_then(addr::OtherAddr::list) {
+        Some(all) if all.is_empty() => Ok(None),
+        Some(all) => Ok(Some(json!(addr::OtherAddr::text(&all)))),
         None => Err(Fail::Usage(
-            "That is not an address of a home or office network, nor a Tailscale name or address.",
+            "Each has to be an address of a home or office network, or a Tailscale name or address: four at most, with commas between.",
         )),
+    }
+}
+
+/// `login` of `set`, `{"at", "name"}`: the computer in the form `addr` keeps it
+/// in, and the user's name there, empty to forget it.
+fn login(v: &Value) -> Result<(String, String), Fail> {
+    let at = v["at"].as_str().and_then(addr::OtherAddr::parse);
+    let name = v["name"].as_str().map(str::trim);
+    match (at, name) {
+        (Some(at), Some(name)) if name.is_empty() || relay::valid_login(name) => {
+            Ok((at.to_string(), name.to_string()))
+        }
+        _ => Err(Fail::Usage("That is not a name SSH can sign in with.")),
     }
 }
 
 fn set(env: &Env, ask: &Value) -> Result<Done, Fail> {
     let mut changes = Vec::new();
+    let mut signs_in = None;
     for (k, v) in ask.as_object().into_iter().flatten() {
-        if k != "op" {
-            changes.push((k.clone(), setting(k, v)?));
+        match k.as_str() {
+            "op" => {}
+            "login" => signs_in = Some(login(v)?),
+            _ => changes.push((k.clone(), setting(k, v)?)),
         }
     }
-    if changes.is_empty() {
+    if changes.is_empty() && signs_in.is_none() {
         return Err(Fail::Usage(
-            "set takes carrier, skin, chatter, rest and addr.",
+            "set takes carrier, skin, chatter, rest, addr and login.",
         ));
     }
     edit_block(env, |d| {
@@ -586,6 +603,19 @@ fn set(env: &Env, ask: &Value) -> Result<Done, Fail> {
                 Some(v) => d.insert(k, v),
                 None => d.remove(&k),
             };
+        }
+        if let Some((at, name)) = signs_in {
+            let mut all = match d.remove("logins") {
+                Some(Value::Object(m)) => m,
+                _ => Map::new(),
+            };
+            all.remove(&at);
+            if !name.is_empty() {
+                all.insert(at, json!(name));
+            }
+            if !all.is_empty() {
+                d.insert("logins".into(), Value::Object(all));
+            }
         }
     })?;
     let told = linked(env) && req::put(&env.paths, "set").is_ok();
@@ -670,7 +700,15 @@ fn forget(env: &Env) -> Result<Done, Fail> {
     let told = linked(env) && tell_forget(env);
     edit_block(env, |d| {
         // carrier, skin, chatter and rest stay; addr is this device's own
-        for k in ["id", "key", "answerKey", "name", "pairedAt", "addr"] {
+        for k in [
+            "id",
+            "key",
+            "answerKey",
+            "name",
+            "pairedAt",
+            "addr",
+            "logins",
+        ] {
             d.remove(k);
         }
         d.insert("on".into(), json!(false));
@@ -963,6 +1001,10 @@ mod tests {
             json!({"op": "set", "addr": "8.8.8.8"}),
             json!({"op": "set", "addr": "chatq-abcde.local"}),
             json!({"op": "set", "addr": 5}),
+            json!({"op": "set", "addr": "other-pc, 8.8.8.8"}),
+            json!({"op": "set", "login": "me"}),
+            json!({"op": "set", "login": {"at": "other-pc", "name": "-oX=y"}}),
+            json!({"op": "set", "login": {"at": "8.8.8.8", "name": "me"}}),
         ] {
             let (a, exit, _) = run(&p, &cable, ask.clone());
             assert_eq!(
@@ -1072,18 +1114,35 @@ mod tests {
         for (typed, kept) in [
             ("100.64.0.7", "100.64.0.7"),
             (" Other-PC.example.ts.net. ", "other-pc.example.ts.net"),
+            ("Other-PC,100.64.0.7", "other-pc, 100.64.0.7"),
         ] {
             assert_eq!(set(json!(typed)).1, 0, "{typed}");
             assert_eq!(block(&p)["addr"], kept);
         }
         set(json!("10.1.2.3"));
-        let (a, exit, _) = set(json!("8.8.8.8"));
+        let (a, exit, _) = set(json!("other-pc, 8.8.8.8"));
         assert_eq!(exit, 64);
         assert_eq!(
             a["say"],
-            "That is not an address of a home or office network, nor a Tailscale name or address."
+            "Each has to be an address of a home or office network, or a Tailscale name or address: four at most, with commas between."
         );
         assert_eq!(block(&p)["addr"], "10.1.2.3");
+    }
+
+    #[test]
+    fn a_sign_in_name_is_kept_by_computer_until_it_is_emptied() {
+        let (p, cable) = (paths("op-login"), FakeCable::default());
+        write_config(&p, json!({"device": {"id": "abcdefghij"}}));
+        let set = |at: &str, name: &str| {
+            let ask = json!({"op": "set", "login": {"at": at, "name": name}});
+            assert_eq!(run(&p, &cable, ask).1, 0);
+            block(&p)["logins"].clone()
+        };
+        assert_eq!(set("Other-PC", " me "), json!({"other-pc": "me"}));
+        let both = json!({"other-pc": "me", "third-pc": "you"});
+        assert_eq!(set("third-pc", "you"), both);
+        assert_eq!(set("other-pc", ""), json!({"third-pc": "you"}));
+        assert_eq!(set("third-pc", ""), Value::Null);
     }
 
     fn paired_config() -> Value {

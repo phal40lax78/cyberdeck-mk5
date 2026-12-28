@@ -794,10 +794,10 @@ exit 0
         $acts = @{}
         foreach ($l in @((Get-Text 'row-acts') -split "`n" | Where-Object { $_ })) { $f = @($l -split "`t"); $acts[$f[0]] = $f }
         $head = @((Get-Text 'head-acts') -split "`n" | Where-Object { $_ } | ForEach-Object { , @($_ -split "`t") })
-        Check 'the buttons of each line: Continue or Don''t continue, Open, Delete as the chat allows, and the header''s tips' (
-            $acts["cutoff:$($g[0])"][1] -eq 'Continue' -and $acts["cutoff:$($g[0])"][2] -eq 'Open' -and $acts["cutoff:$($g[0])"][3] -eq 'Delete' -and $acts["cutoff:$($g[0])"][4] -ne '' -and
-            $acts["cutoff:$($g[1])"][1] -eq 'Don''t continue' -and $acts["session:$($g[2])"][1] -eq '' -and $acts["session:$($g[2])"][3] -eq 'Delete' -and
-            $acts["session:$($g[4])"][2] -eq 'Open' -and $acts["session:$($g[4])"][3] -eq '' -and
+        Check 'the buttons of each line: Continue or Don''t continue, Open, no Delete on any, and the header''s tips' (
+            $acts["cutoff:$($g[0])"][1] -eq 'Continue' -and $acts["cutoff:$($g[0])"][2] -eq 'Open' -and $acts["cutoff:$($g[0])"][3] -ne '' -and (Get-Text 'row-acts') -notlike '*Delete*' -and
+            $acts["cutoff:$($g[1])"][1] -eq 'Don''t continue' -and $acts["session:$($g[2])"][1] -eq '' -and
+            $acts["session:$($g[4])"][2] -eq 'Open' -and
             $head.Count -eq 1 -and $head[0][1] -ne '' -and $head[0][2] -ne '') "acts $(Get-Text 'row-acts') / head $(Get-Text 'head-acts')"
 
         # --- K20: Continue, Continue all
@@ -855,41 +855,17 @@ exit 0
         Check 'open starts the child: its command line reaches the seam with the chat, its folder and the claude home, and the host is told how it ended' (
             $seam -like "*Show-ChatFresh -Via chip -SessionId '$($g[2])' -Cwd '$Data'*" -and $seam -like "*-ConfigDir '$(Join-Path $Data 'claude')'*" -and (Get-Verbs "opened s:$($g[2]) 0") -eq 1 -and (Get-Text 'status') -eq 'now tracking ''delete me''') "seam $seam status $(Get-Text 'status') cmd $(Get-Cmd)"
 
-        # --- K26: Delete asks first, a double-click is no answer, an ask runs out, the second click deletes
+        # --- K26: nothing here deletes a chat: not one open, one a queued prompt holds or one of the index
         Write-Snap
-        Send-Drive "click delete:session:$($g[2])`nclick delete:session:$($g[2])"
-        Check 'delete asks first: the first click asks sure?, the double-click''s second half is no answer, nothing is deleted' (
-            (Get-Text 'delete-arm') -eq "session:$($g[2])" -and (Test-Path -LiteralPath $t2) -and ((Get-Text 'row-acts') -match "session:$($g[2])`t`t[^`t]*`tsure\?`t")) "arm $(Get-Text 'delete-arm') acts $(Get-Text 'row-acts')"
-        $ran4 = Wait-For { (Get-Text 'delete-arm') -eq '' } 9000
-        Check 'delete''s ask runs out by itself and the line has Delete again' ($ran4 -and (Test-Path -LiteralPath $t2) -and ((Get-Text 'row-acts') -match "session:$($g[2])`t`t[^`t]*`tDelete`t")) "arm $(Get-Text 'delete-arm')"
-        Send-Drive "click delete:session:$($g[4])"
-        Check 'a chat that works is not deleted: it says why and asks nothing' ((Get-Text 'delete-arm') -eq '' -and (Get-Text 'status-tone') -eq 'warn' -and (Get-Text 'status') -like 'not while this chat works*') "status $(Get-Text 'status')"
-        Write-Snap
-        Send-Drive "click delete:session:$($g[2])"
-        Start-Sleep -Milliseconds 700
-        Send-Drive "click delete:session:$($g[2])"
-        $null = Wait-For { -not (Test-Path -LiteralPath $t2) } 8000
-        Check 'delete deletes on the second click: the transcript goes, the status says Deleted, the ask is gone' (
-            -not (Test-Path -LiteralPath $t2) -and (Get-Text 'delete-arm') -eq '' -and (Get-Text 'status') -like 'Deleted "*"*') "status $(Get-Text 'status') file $(Test-Path -LiteralPath $t2)"
-        # a queued prompt holds the chat: the step `delete` does it, not this process
-        Write-Snap
-        Send-Drive "click delete:session:$($g[3])"
-        Start-Sleep -Milliseconds 700
-        Send-Drive "click delete:session:$($g[3])"
-        $null = Wait-For { (Test-Path -LiteralPath $ran) -and (Get-Text 'status') -eq 'Deleted.' } 20000
-        $stepRuns = @(Get-Content -LiteralPath $ran -ErrorAction SilentlyContinue)
-        Check 'a chat a queued prompt holds is deleted by the step delete, in Windows PowerShell, and its words are said' (
-            $stepRuns.Count -eq 1 -and $stepRuns[0] -eq 'delete' -and (Test-Path -LiteralPath $t3) -and (Get-Text 'status') -eq 'Deleted.') "runs $($stepRuns -join ',') status $(Get-Text 'status')"
-        # a chat of the index with no row of the snapshot
         $poolKey = "recent:$($g[5])"
-        Write-Snap
         $null = Wait-For { (Get-Text 'list') -match [regex]::Escape($poolKey) } 6000
-        Send-Drive "click delete:$poolKey"
-        Check 'a pool chat asks first too' ((Get-Text 'delete-arm') -eq $poolKey -and (Test-Path -LiteralPath $t5)) "arm $(Get-Text 'delete-arm')"
-        Start-Sleep -Milliseconds 700
-        Send-Drive "click delete:$poolKey"
-        $null = Wait-For { -not (Test-Path -LiteralPath $t5) } 8000
-        Check 'a pool chat deletes: the index''s chat, found on disk by its id' (-not (Test-Path -LiteralPath $t5) -and (Get-Text 'status') -like 'Deleted "*"*') "status $(Get-Text 'status')"
+        $was = Get-Text 'status'
+        foreach ($round in 1, 2) {
+            Send-Drive "click delete:session:$($g[2])`nclick delete:session:$($g[3])`nclick delete:$poolKey"
+            Start-Sleep -Milliseconds 700
+        }
+        Check 'a delete sent twice to a chat open, held by a prompt or of the index does nothing: each transcript stays, no step runs' (
+            (Test-Path -LiteralPath $t2) -and (Test-Path -LiteralPath $t3) -and (Test-Path -LiteralPath $t5) -and -not (Test-Path -LiteralPath $ran) -and (Get-Text 'status') -eq $was) "status $(Get-Text 'status')"
         Stop-Console $p
 
         # --- K25: no seam and no script to run: the open says it did not start, and the host is told. On the PowerShell
@@ -1172,13 +1148,11 @@ exit 0
         # the stops with the form open and no search: the chat list's is there only while a search is typed
         $ring = @('prompt', 'folder', 'when', 'send', 'search', 'queue')
 
-        # the chats cut off are the queue's first rows, with their buttons' label
+        # the chats cut off are the queue's first rows, with no bin
         $rows = Get-Jobs
-        $cutActs = @{}
-        foreach ($l in ((Get-Text 'row-acts') -split "`n" | Where-Object { $_ })) { $f = @($l -split "`t"); $cutActs[$f[0]] = $f }
-        Check 'queue list: the chats cut off are its first rows, marked cut, with no first line, their state words, tone and Delete' (
+        Check 'queue list: the chats cut off are its first rows, marked cut, with no first line and no bin, their state words and tone' (
             $rows.Count -eq 43 -and $rows[0][0] -eq "cutoff:$($g[0])" -and $rows[1][0] -eq "cutoff:$($g[1])" -and $rows[0][1] -eq 'cut' -and $rows[1][1] -eq 'cut' -and $rows[2][1] -like '#*' -and
-            $rows[0][2] -eq 'finish the queue pane' -and $rows[0][3] -eq '' -and $rows[0][4] -ne '' -and $rows[0][5] -eq 'cutoff' -and $rows[0][7] -eq 'Delete' -and $rows[0][7] -eq $cutActs["cutoff:$($g[0])"][3]) "rows $($rows.Count): $($rows[0] -join '|') / $($rows[1] -join '|')"
+            $rows[0][2] -eq 'finish the queue pane' -and $rows[0][3] -eq '' -and $rows[0][4] -ne '' -and $rows[0][5] -eq 'cutoff' -and $rows[0][7] -eq '') "rows $($rows.Count): $($rows[0] -join '|') / $($rows[1] -join '|')"
         function Move-To([string]$Stop) {
             for ($i = 0; $i -lt 9 -and (Get-Text 'focus') -ne $Stop; $i++) { Send-Drive 'key tab' }
             (Get-Text 'focus') -eq $Stop
@@ -1192,9 +1166,9 @@ exit 0
         Send-Drive 'set search t'
         $rt = @{}
         foreach ($l in ((Get-Text 'row-tips') -split "`n" | Where-Object { $_ })) { $f = @($l -split "`t"); $rt[$f[0]] = $f }
-        Check 'tooltips: a chat line''s Continue, Open and Delete have the panel''s words, Don''t continue says why, the header has Continue all and Leave them' (
-            $rt["cutoff:$($g[0])"][1] -like 'Queue "Continue from where you left off."*' -and $rt["cutoff:$($g[0])"][2] -like 'Open this chat as a tab in its VS Code window*' -and $rt["cutoff:$($g[0])"][3] -like 'Delete this chat for good*' -and
-            $rt["cutoff:$($g[1])"][1] -like '*Don''t send "continue" to this chat*' -and $rt["session:$($g[4])"][3] -eq '' -and $rt['head:cutoff'][4] -like 'Queue "Continue from where you left off."*' -and $rt['head:cutoff'][5] -ne '') "tips $(Get-Text 'row-tips')"
+        Check 'tooltips: a chat line''s Continue and Open have the panel''s words and none has a Delete, Don''t continue says why, the header has Continue all and Leave them' (
+            $rt["cutoff:$($g[0])"][1] -like 'Queue "Continue from where you left off."*' -and $rt["cutoff:$($g[0])"][2] -like 'Open this chat as a tab in its VS Code window*' -and (Get-Text 'row-tips') -notlike '*Delete*' -and
+            $rt["cutoff:$($g[1])"][1] -like '*Don''t send "continue" to this chat*' -and $rt['head:cutoff'][3] -like 'Queue "Continue from where you left off."*' -and $rt['head:cutoff'][4] -ne '') "tips $(Get-Text 'row-tips')"
 
         Send-Drive 'set search'
 
@@ -1319,9 +1293,10 @@ exit 0
 
         Get-ChildItem -LiteralPath $queueDir -Force | Remove-Item -Recurse -Force
         $script:snapCustom = $null
-        # --- the data side (K29, K39, K42 to K48): Send and the job buttons. Send makes a new Claude chat, written in the
-        # console's process; what the step is for (a new chat with a file or a link) and each job button it leaves go to
-        # a stand-in step that logs what it was asked and answers as the real ops do
+        # --- the data side (K29, K39, K42 to K48): Send and the job buttons. Send makes a new Claude chat, its files and
+        # links with it, written in the console's process; what the step is for (a link to a name Windows keeps for a
+        # device) and each job button it leaves go to a stand-in step that logs what it was asked and answers as the real
+        # ops do
         Set-Content -LiteralPath $stub -Encoding Ascii -Value @'
 param([string]$In, [string]$Out, [int]$Watcher, [int64]$WatcherStart)
 $dir = Split-Path $Out -Parent
@@ -1420,11 +1395,6 @@ exit 0
         }
         function Get-Steps { @(Read-Lines $c3Steps | ForEach-Object { $_ | ConvertFrom-Json }) }
         # the asks of the watcher: the seam also holds the launch each ask would have made
-        # a step and its words are done: the console says it is under way no longer
-        function Wait-Step([int]$N) {
-            $null = Wait-For { @(Get-Steps).Count -eq $N } 15000
-            $null = Wait-For { $w = Get-Word; $w -and $w.underWay -eq $false } 15000
-        }
         function Get-Seam { , @(Read-Lines $c3Seam | Where-Object { $_ -match '^(poke|now) alive=' }) }
         function Get-QueueJobs { @(Get-ChildItem -LiteralPath $queueDir -Filter '*.json' -ErrorAction SilentlyContinue | ForEach-Object { [IO.File]::ReadAllText($_.FullName) | ConvertFrom-Json }) }
         $script:snapRows = 0
@@ -1463,34 +1433,35 @@ exit 0
         $due = if ($nb -is [datetime]) { $nb.ToUniversalTime() } elseif ($nb) { [datetime]::Parse([string]$nb, [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]::RoundtripKind).ToUniversalTime() } else { $null }
         Check 'send In 2h with a mode and a model: not before in two hours, no first, the choices on the record' (
             $later -and $due -and [math]::Abs(($due - [datetime]::UtcNow).TotalMinutes - 120) -lt 3 -and $null -eq $later.first -and $later.sendNow -eq $false -and $later.mode -eq 'plan' -and $later.runModel -eq 'opus' -and $later.seq -gt $made[0].seq) "later $($later | ConvertTo-Json -Compress)"
-        # what native does not write goes to the step, with its fields: a new chat with a file, and one with a link
+        # a new chat with a file, and one with a link, are written here too: the file goes into the job's folder
         $sendStage = Join-Path $Data 'native\send-stage'
         New-Item -ItemType Directory -Force $sendStage | Out-Null
         $sfile = Join-Path $sendStage 'a.txt'
         Write-Utf8 $sfile 'one file'
         Send-Drive ('send ' + (@{ cwd = $Data; title = 'a new one with a file'; prompt = 'start here'; files = @($sfile) } | ConvertTo-Json -Compress))
-        Wait-Step 1
-        $null = Wait-For { (Get-Text 'send') -like 'step*' } 6000
-        $s1 = @(Get-Steps)
-        Check 'a new chat with a file is still the step console-send: its folder, name and the staged path as the step reads them, its words said, the watcher asked' (
-            $s1.Count -eq 1 -and $s1[0].op -eq 'console-send' -and $s1[0].args.kind -eq 'new' -and $s1[0].args.cwd -eq $Data -and $s1[0].args.title -eq 'a new one with a file' -and $s1[0].args.prompt -eq 'start here' -and @($s1[0].args.files).Count -eq 1 -and $s1[0].args.files -eq $sfile -and
-            (Get-Text 'status') -eq 'stub queued new' -and (Get-Text 'send') -eq "step`tqueued`tstub-new" -and (Get-Seam).Count -eq 3 -and @(Get-QueueJobs).Count -eq 2 -and [IO.File]::Exists($sfile)) "steps $($s1.Count) status $(Get-Text 'status') send $(Get-Text 'send') seam $(Get-Seam)"
+        $null = Wait-For { @(Get-QueueJobs).Count -eq 3 -and (Get-Text 'status') -like "*'a new one with a file' with *" -and (Get-Seam).Count -eq 3 } 6000
+        $wf = @(Get-QueueJobs | Where-Object { $_.title -eq 'a new one with a file' })[0]
+        $wfFile = Join-Path $queueDir "$($wf.id)\a.txt"
+        Check 'a new chat with a file is written here: the staged file moved into the job''s folder, the words name it, the watcher asked, no step ran' (
+            $wf -and $wf.kind -eq 'new' -and [IO.File]::Exists($wfFile) -and [IO.File]::ReadAllText($wfFile) -eq 'one file' -and -not [IO.File]::Exists($sfile) -and
+            (Get-Text 'status') -eq "queued #$($wf.seq) for 'a new one with a file' with 1 file (1 KB): a.txt" -and (Get-Text 'send') -eq "native`tqueued`t$($wf.id)" -and (Get-Seam).Count -eq 3 -and @(Get-Steps).Count -eq 0) "job $($wf | ConvertTo-Json -Compress) status $(Get-Text 'status') send $(Get-Text 'send') seam $(Get-Seam) steps $(@(Get-Steps).Count)"
+        # a file the prompt links from the queue folder's own root is moved in, and the link pointed at it
         Write-Utf8 (Join-Path $queueDir 'shot.png') 'pic'
         Send-Drive ('send ' + (@{ cwd = $Data; title = 'a new one with a link'; prompt = 'see [the shot](shot.png) now' } | ConvertTo-Json -Compress))
-        Wait-Step 2
-        $null = Wait-For { (Get-Seam).Count -eq 4 } 6000
-        $s2 = @(Get-Steps)
-        Check 'a new chat with a link in its prompt is the step''s too: the prompt as typed and no files, no job written here, the linked file left where it is' (
-            $s2.Count -eq 2 -and $s2[1].args.kind -eq 'new' -and $s2[1].args.prompt -eq 'see [the shot](shot.png) now' -and @($s2[1].args.files).Count -eq 0 -and (Get-Text 'send') -eq "step`tqueued`tstub-new" -and (Get-Seam).Count -eq 4 -and @(Get-QueueJobs).Count -eq 2 -and [IO.File]::Exists((Join-Path $queueDir 'shot.png'))) "steps $($s2.Count) send $(Get-Text 'send') seam $(Get-Seam)"
-        Remove-Item -LiteralPath (Join-Path $queueDir 'shot.png') -Force
+        $null = Wait-For { @(Get-QueueJobs).Count -eq 4 -and (Get-Text 'status') -like "*'a new one with a link' with *" -and (Get-Seam).Count -eq 4 } 6000
+        $wl = @(Get-QueueJobs | Where-Object { $_.title -eq 'a new one with a link' })[0]
+        Check 'a new chat with a link in its prompt is written here too: the linked file moved into the job''s folder, the link pointed at it, no step ran' (
+            $wl -and $wl.kind -eq 'new' -and [IO.File]::Exists((Join-Path $queueDir "$($wl.id)\shot.png")) -and -not [IO.File]::Exists((Join-Path $queueDir 'shot.png')) -and
+            (Get-Content -LiteralPath (Join-Path $queueDir $wl.promptFile) -Raw).Contains("see [the shot]($($wl.id)/shot.png) now") -and
+            (Get-Text 'status') -eq "queued #$($wl.seq) for 'a new one with a link' with 1 file (1 KB): shot.png" -and (Get-Text 'send') -eq "native`tqueued`t$($wl.id)" -and (Get-Seam).Count -eq 4 -and @(Get-Steps).Count -eq 0) "job $($wl | ConvertTo-Json -Compress) status $(Get-Text 'status') send $(Get-Text 'send') seam $(Get-Seam) steps $(@(Get-Steps).Count)"
         # + New chat written here: the folder trimmed, a session of its own, the path New-ChatqJob makes
         Send-Drive ('send ' + (@{ cwd = "$Data\"; title = 'a new one'; prompt = 'start here'; when = 'turn' } | ConvertTo-Json -Compress))
-        $null = Wait-For { @(Get-QueueJobs).Count -eq 3 -and (Get-Text 'status') -like "*'a new one'" } 6000
+        $null = Wait-For { @(Get-QueueJobs).Count -eq 5 -and (Get-Text 'status') -like "*'a new one'" } 6000
         $wn = @(Get-QueueJobs | Where-Object { $_.title -eq 'a new one' })[0]
         Check '+ New chat is written here: kind new, the folder with its trailing separator cut, a session and a transcript path of its own under the claude home, the name, no first, no step ran' (
             $wn -and $wn.kind -eq 'new' -and $wn.rule -eq 'new' -and $wn.cwd -eq $Data -and $wn.provider -eq 'claude' -and "$($wn.sessionId)".Length -eq 36 -and $wn.modeAtQueue -eq 'default' -and $wn.sendNow -eq $false -and $null -eq $wn.first -and
             $wn.path -like (Join-Path $Data 'claude\projects\*') -and $wn.path -like "*\$($wn.sessionId).jsonl" -and (Get-Content -LiteralPath (Join-Path $queueDir $wn.promptFile) -Raw) -like '*start here' -and
-            (Get-Text 'status') -eq "queued #$($wn.seq) for 'a new one'" -and (Get-Text 'status-tone') -eq 'dim' -and (Get-Text 'send') -eq "native`tqueued`t$($wn.id)" -and (Get-Seam).Count -eq 5 -and @(Get-Steps).Count -eq 2) "job $($wn | ConvertTo-Json -Compress) status $(Get-Text 'status') seam $(Get-Seam) steps $(@(Get-Steps).Count)"
+            (Get-Text 'status') -eq "queued #$($wn.seq) for 'a new one'" -and (Get-Text 'status-tone') -eq 'dim' -and (Get-Text 'send') -eq "native`tqueued`t$($wn.id)" -and (Get-Seam).Count -eq 5 -and @(Get-Steps).Count -eq 0) "job $($wn | ConvertTo-Json -Compress) status $(Get-Text 'status') seam $(Get-Seam) steps $(@(Get-Steps).Count)"
         # K42 to K47: the job buttons, each answered in the console's process: the act writes the job's file itself, says
         # PowerShell's words, asks the watcher where the step would have, and runs no step (the step stays for a job the
         # console leaves to it: a file that is a list, one that was repaired - the jobs section proves that below)
@@ -1503,7 +1474,7 @@ exit 0
         # The watcher is asked after the words are said, so wait for both.
         $null = Wait-For { (Get-Text 'status') -eq "#$seq1 is next in line" -and (Get-Seam).Count -eq $before + 1 } 4000
         Check 'Next in line is written here with its act and the job, its words said, the watcher poked, no step' (
-            (Get-Text 'status') -eq "#$seq1 is next in line" -and (Get-Text 'status-tone') -eq 'dim' -and [bool](Get-Job1).first -and (Get-Seam).Count -eq $before + 1 -and (Get-Seam)[-1] -match '^poke alive=' -and @(Get-Steps).Count -eq 2) "status $(Get-Text 'status') seam $(Get-Seam) steps $(@(Get-Steps).Count)"
+            (Get-Text 'status') -eq "#$seq1 is next in line" -and (Get-Text 'status-tone') -eq 'dim' -and [bool](Get-Job1).first -and (Get-Seam).Count -eq $before + 1 -and (Get-Seam)[-1] -match '^poke alive=' -and @(Get-Steps).Count -eq 0) "status $(Get-Text 'status') seam $(Get-Seam) steps $(@(Get-Steps).Count)"
         $said = @()
         foreach ($c in @(
                 @("click jobact:mode=plan:$jid", "#$seq1 runs in plan"),
@@ -1519,16 +1490,20 @@ exit 0
         Check 'a run-as chip carries its choice, an empty one the chat''s own, Save the text (colon and equals sign kept), Cancel and Requeue only the act: each written here, its words said, no step' (
             $said[0] -eq "#$seq1 runs in plan" -and $j1.mode -eq 'plan' -and $said[1] -eq "#$seq1 runs on the model its chat has" -and $null -eq $j1.runModel -and
             $said[2] -eq "#$seq1 prompt saved" -and (Get-Content -LiteralPath $promptFile -Raw) -like '*a: b = c' -and $said[3] -eq "#$seq1 had already ended - queued" -and
-            $said[4] -eq "#$seq1 is queued - nothing to requeue" -and $j1.state -eq 'queued' -and (Get-Seam).Count -eq $before + 1 -and @(Get-Steps).Count -eq 2) "said $($said -join ' / ') mode $($j1.mode) steps $(@(Get-Steps).Count) seam $((Get-Seam).Count)"
+            $said[4] -eq "#$seq1 is queued - nothing to requeue" -and $j1.state -eq 'queued' -and (Get-Seam).Count -eq $before + 1 -and @(Get-Steps).Count -eq 0) "said $($said -join ' / ') mode $($j1.mode) steps $(@(Get-Steps).Count) seam $((Get-Seam).Count)"
         Send-Drive "click jobact:frob:$jid"
         $frob = Get-Text 'status'
         Send-Drive 'click jobact:now'
         $bare = Get-Text 'status'
-        Check 'a button not known and one with no job run no step and say so' ($frob -eq 'no job button frob' -and $bare -eq 'no job button now' -and @(Get-Steps).Count -eq 2) "status $frob / $bare steps $(@(Get-Steps).Count)"
+        Check 'a button not known and one with no job run no step and say so' ($frob -eq 'no job button frob' -and $bare -eq 'no job button now' -and @(Get-Steps).Count -eq 0) "status $frob / $bare steps $(@(Get-Steps).Count)"
         # 4.3 one at a time, 4.5 underWay: a step that takes its time (a send with a link to a name Windows keeps for a
         # device, which native leaves to the step) holds a job button's click and the host's restart
         Set-Content -LiteralPath $c3Slow -Value '1'
-        Send-Drive ('send ' + (@{ cwd = $Data; title = 'slow'; prompt = 'a slow one [x](nul)' } | ConvertTo-Json -Compress))
+        $slowFiles = @((Join-Path $sendStage 'b.txt'), (Join-Path $sendStage 'c.txt'))
+        foreach ($f in $slowFiles) { Write-Utf8 $f 'left for the step' }
+        $slowJobs = @(Get-QueueJobs).Count
+        $slowSeam = (Get-Seam).Count
+        Send-Drive ('send ' + (@{ cwd = $Data; title = 'slow'; prompt = 'a slow one [x](nul)'; files = $slowFiles; mode = 'plan'; model = 'opus' } | ConvertTo-Json -Compress))
         $up = Wait-For { $w = Get-Word; $w -and $w.underWay -eq $true } 4000
         Send-Drive "click jobact:first:$jid"
         $moment = Get-Text 'status'
@@ -1536,7 +1511,12 @@ exit 0
         $null = Wait-For { (Get-Text 'status') -eq 'stub queued new' } 4000
         Remove-Item -LiteralPath $c3Slow -Force
         Check 'while a step runs underWay is true and a second click says a moment and starts nothing; when it ends underWay is false and its words are said' (
-            $up -and $moment -eq 'a moment' -and (Get-Word).underWay -eq $false -and @(Get-Steps).Count -eq 3 -and @(Get-Steps)[2].op -eq 'console-send' -and @(Get-Steps)[2].args.prompt -eq 'a slow one [x](nul)' -and (Get-Text 'status') -eq 'stub queued new') "moment $moment word $(ConvertTo-Json (Get-Word) -Compress) steps $(@(Get-Steps).Count) status $(Get-Text 'status')"
+            $up -and $moment -eq 'a moment' -and (Get-Word).underWay -eq $false -and @(Get-Steps).Count -eq 1 -and @(Get-Steps)[0].op -eq 'console-send' -and @(Get-Steps)[0].args.prompt -eq 'a slow one [x](nul)' -and (Get-Text 'status') -eq 'stub queued new') "moment $moment word $(ConvertTo-Json (Get-Word) -Compress) steps $(@(Get-Steps).Count) status $(Get-Text 'status')"
+        $null = Wait-For { (Get-Seam).Count -eq $slowSeam + 1 } 4000
+        $ss = @(Get-Steps)[0]
+        Check 'a send left to the step hands it the new chat as it came: the folder, the name, the staged paths in order, the mode and model; the files stay where they are, no job is written here, the watcher is asked' (
+            $ss.args.kind -eq 'new' -and $ss.args.cwd -eq $Data -and $ss.args.title -eq 'slow' -and (@($ss.args.files) -join '|') -eq ($slowFiles -join '|') -and $ss.args.mode -eq 'plan' -and $ss.args.model -eq 'opus' -and
+            @($slowFiles | Where-Object { [IO.File]::Exists($_) }).Count -eq 2 -and @(Get-QueueJobs).Count -eq $slowJobs -and (Get-Text 'send') -eq "step`tqueued`tstub-new" -and (Get-Seam).Count -eq $slowSeam + 1) "step $($ss | ConvertTo-Json -Compress -Depth 5) send $(Get-Text 'send') jobs $(@(Get-QueueJobs).Count) / $slowJobs seam $((Get-Seam).Count) / $slowSeam"
         # the plane over a waiting job, its words unchanged, sends it now
         Select-Job $jid
         $null = Wait-For { (Get-Text 'edit-shown') -eq 'true' -and (Get-Text 'edit') -like '*a: b = c*' } 6000
@@ -1544,7 +1524,7 @@ exit 0
         Send-Drive 'click boxsend'
         $null = Wait-For { (Get-Text 'status') -like "#$seq1 tried now*" -and (Get-Seam).Count -eq $before + 1 } 6000
         Check 'the plane over a waiting job sends it now: written here, the watcher asked to try now, no step' (
-            (Get-Text 'status') -eq "#$seq1 tried now - it sends if nothing holds it" -and (Get-Seam).Count -eq $before + 1 -and (Get-Seam)[-1] -match '^now alive=' -and @(Get-Steps).Count -eq 3) "status $(Get-Text 'status') edit [$(Get-Text 'edit')] seam $(Get-Seam) steps $(@(Get-Steps).Count)"
+            (Get-Text 'status') -eq "#$seq1 tried now - it sends if nothing holds it" -and (Get-Seam).Count -eq $before + 1 -and (Get-Seam)[-1] -match '^now alive=' -and @(Get-Steps).Count -eq 1) "status $(Get-Text 'status') edit [$(Get-Text 'edit')] seam $(Get-Seam) steps $(@(Get-Steps).Count)"
         Stop-Console $p
         Get-ChildItem -LiteralPath $queueDir -Force | Remove-Item -Recurse -Force
         $script:snapCustom = $null
@@ -1934,12 +1914,13 @@ exit 0
         $sendPaths = @($sg | ForEach-Object { $_[2] })
         Send-Drive "set folder $Data"
         Send-Drive 'send {"prompt":"with the staged files","staged":true}'
-        Wait-Step ($stepsN + 1)
-        $null = Wait-For { (Get-Text 'send') -like 'step*' } 6000
-        $ss = @(Get-Steps)[$stepsN]
-        Check 'Send takes the staged files with it: a new chat with files is the step''s, which gets their paths in order; its words said, no job written here' (
-            $sg.Count -eq 2 -and $ss.op -eq 'console-send' -and $ss.args.kind -eq 'new' -and $ss.args.cwd -eq $Data -and $ss.args.prompt -eq 'with the staged files' -and (@($ss.args.files) -join '|') -eq ($sendPaths -join '|') -and
-            @(Get-QueueJobs).Count -eq $jobsN -and (Get-Text 'status') -eq 'stub queued new' -and (Get-Text 'send') -eq "step`tqueued`tstub-new") "step $($ss | ConvertTo-Json -Compress -Depth 5) status $(Get-Text 'status') send $(Get-Text 'send') steps $(@(Get-Steps).Count)"
+        $null = Wait-For { @(Get-QueueJobs).Count -eq $jobsN + 1 -and (Get-Text 'status') -like 'queued #*' } 6000
+        $sj = @(Get-QueueJobs | Sort-Object { [int]$_.seq })[-1]
+        $sentNames = @($sendPaths | ForEach-Object { Split-Path $_ -Leaf } | Sort-Object) -join '|'
+        $jobNames = @(Get-ChildItem -LiteralPath (Join-Path $queueDir "$($sj.id)") -File -ErrorAction SilentlyContinue | ForEach-Object Name | Sort-Object) -join '|'
+        Check 'Send takes the staged files with it: a new chat with files is written here, both in the job''s folder; its words said, no step run' (
+            $sg.Count -eq 2 -and $sj.kind -eq 'new' -and $sj.cwd -eq $Data -and (Get-Content -LiteralPath (Join-Path $queueDir $sj.promptFile) -Raw) -like '*with the staged files*' -and $jobNames -eq $sentNames -and
+            @(Get-QueueJobs).Count -eq $jobsN + 1 -and @(Get-Steps).Count -eq $stepsN -and (Get-Text 'status') -like "queued #$($sj.seq) for '*' with 2 files (*): *" -and (Get-Text 'send') -eq "native`tqueued`t$($sj.id)") "job $($sj | ConvertTo-Json -Compress) files $jobNames status $(Get-Text 'status') send $(Get-Text 'send') steps $(@(Get-Steps).Count)"
         $null = Wait-For { @((Get-Kept).files).Count -eq 0 } 4000
         Check 'what was staged went in with the Send: the chips and their folders are gone, and the draft names none' (
             (Get-Staged).Count -eq 0 -and @($sendDirs | Where-Object { [IO.Directory]::Exists($_) }).Count -eq 0 -and @((Get-Kept).files).Count -eq 0) "staged $(Get-Text 'staged') kept $(ConvertTo-Json (Get-Kept) -Compress)"
@@ -1988,8 +1969,9 @@ exit 0
         Get-ChildItem -LiteralPath $draftRoot -Force -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force
         Get-ChildItem -LiteralPath $queueDir -Force | Remove-Item -Recurse -Force
 
-        # --- the send (K29, K39, K58): Send itself - the button, Ctrl+Enter, what a send leaves of the window. A new chat
-        # with nothing the step is for is written to the sandbox queue here; the rest is the stand-in step's
+        # --- the send (K29, K39, K58): Send itself - the button, Ctrl+Enter, what a send leaves of the window. A new chat,
+        # its staged files with it, is written to the sandbox queue here; one the console leaves to PowerShell is the
+        # stand-in step's
         Remove-Item -LiteralPath $c3Slow -Force -ErrorAction SilentlyContinue
         $oldFolders = @(0..9 | ForEach-Object { Join-Path $Data "old-folder-$_" })
         $st = Read-ChatConsoleState
@@ -2075,13 +2057,13 @@ exit 0
             (Get-Text 'status') -eq "'banana' is not a time - 90m, 2h or 1d" -and (Get-Text 'status-tone') -eq 'warn' -and @(Get-Steps).Count -eq $s0 -and (Get-Staged).Count -eq 1 -and @(Get-QueueJobs).Count -eq 3 -and (Get-Text 'prompt') -eq 'with a file') "status $(Get-Text 'status') staged $(Get-Text 'staged')"
         Send-Drive 'click when:next'
         Send-Drive 'click send'
-        Wait-Step ($s0 + 1)
-        $null = Wait-For { (Get-Text 'send') -like 'step*' } 6000
-        $ss = @(Get-Steps)[$s0]
+        $null = Wait-For { @(Get-QueueJobs).Count -eq 4 -and (Get-Text 'status') -like 'queued #*' } 6000
+        $fj = @(Get-QueueJobs | Sort-Object { [int]$_.seq })[-1]
         $null = Wait-For { @((Get-Kept).files).Count -eq 0 } 4000
-        Check 'staged then sent: the step gets the new chat with the staged file, the prompt and the choices; its words are said' (
-            $ss.op -eq 'console-send' -and $ss.args.kind -eq 'new' -and $ss.args.cwd -eq $Data -and $ss.args.prompt -eq 'with a file' -and (@($ss.args.files) -join '|') -eq $stgPath -and $ss.args.mode -eq 'plan' -and $ss.args.model -eq 'opus' -and [bool]$ss.args.first -and $ss.args.sendNow -eq $true -and
-            (Get-Text 'status') -eq 'stub queued new' -and (Get-Text 'send') -eq "step`tqueued`tstub-new" -and @(Get-QueueJobs).Count -eq 3) "step $($ss | ConvertTo-Json -Compress -Depth 5) status $(Get-Text 'status') send $(Get-Text 'send')"
+        Check 'staged then sent: the new chat is written here with the staged file in its folder, the prompt and the choices; its words name the file, no step run' (
+            @(Get-QueueJobs).Count -eq 4 -and $fj.kind -eq 'new' -and $fj.cwd -eq $Data -and (Get-Content -LiteralPath (Join-Path $queueDir $fj.promptFile) -Raw) -like '*with a file*' -and [IO.File]::Exists((Join-Path $queueDir "$($fj.id)\a.txt")) -and -not [IO.File]::Exists($stgPath) -and
+            $fj.mode -eq 'plan' -and $fj.runModel -eq 'opus' -and [bool]$fj.first -and $fj.sendNow -eq $true -and @(Get-Steps).Count -eq $s0 -and
+            (Get-Text 'status') -like "queued #$($fj.seq) for '*' with 1 file (1 KB): a.txt" -and (Get-Text 'send') -eq "native`tqueued`t$($fj.id)") "job $($fj | ConvertTo-Json -Compress) status $(Get-Text 'status') send $(Get-Text 'send') steps $(@(Get-Steps).Count)"
         Check 'what the send took is gone from the window: the form shut, the chip, its folder, the words in the box, and the draft names no file' (
             (Get-Text 'compose') -eq 'none' -and (Get-Staged).Count -eq 0 -and $stgDir -and -not [IO.Directory]::Exists($stgDir) -and (Get-Text 'prompt') -eq '' -and @((Get-Kept).files).Count -eq 0 -and [IO.File]::Exists($attA)) "staged $(Get-Text 'staged') dir $stgDir prompt [$(Get-Text 'prompt')]"
 
@@ -2097,6 +2079,7 @@ exit 0
         Send-Drive 'click send'
         $moment = Wait-For { (Get-Text 'status') -eq 'a moment' } 3000
         # a file dropped while the step runs is not in that Send: its chip and folder stay, the sent file's chip does not x out
+        $sentPath = (Get-Staged)[0][2]
         $sentKey = Get-StageKey (Get-Staged)[0]
         Send-Drive "drop $attB"
         $null = Wait-Copied
@@ -2106,7 +2089,7 @@ exit 0
         $null = Wait-For { (Get-Text 'status') -eq 'stub queued new' } 4000
         $late = Get-Staged
         Check 'a second Send while a step runs says a moment and starts nothing; the first''s end leaves what was typed meanwhile in the box, the form open' (
-            $up -and $moment -and @(Get-Steps).Count -eq $s0 + 2 -and (Get-Text 'prompt') -eq 'typed meanwhile' -and (Get-Text 'compose') -like "new`t*" -and (Get-Text 'status') -eq 'stub queued new') "up $up moment $moment steps $(@(Get-Steps).Count) prompt [$(Get-Text 'prompt')] staged $(Get-Text 'staged')"
+            $up -and $moment -and @(Get-Steps).Count -eq $s0 + 1 -and (@(@(Get-Steps)[$s0].args.files) -join '|') -eq $sentPath -and (Get-Text 'prompt') -eq 'typed meanwhile' -and (Get-Text 'compose') -like "new`t*" -and (Get-Text 'status') -eq 'stub queued new') "up $up moment $moment steps $(@(Get-Steps).Count) prompt [$(Get-Text 'prompt')] staged $(Get-Text 'staged')"
         Check 'a file dropped while the step ran stays staged, its folder kept, when the Send ends queued; the sent one is gone' (
             $late.Count -eq 1 -and $late[0][0] -like '*b b.txt*' -and [IO.File]::Exists($late[0][2])) "staged $(Get-Text 'staged')"
         Send-Drive "click unstage:$(Get-StageKey $late[0])"

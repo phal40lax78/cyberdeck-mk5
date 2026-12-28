@@ -11,7 +11,7 @@ apart from HUD size (1.0.1)". No eyes, mouse or keyboard: the real
 in <sandbox>\tool, its data in tool\data, CLAUDE_CONFIG_DIR a sandbox, claude,
 codex, gh and code stubs) and is driven by what a person's actions come to: the
 panel's CHATQ_PANEL_DRIVE seam (App::drive_line in
-native/overlay/src/app/pointer.rs), `overlay-cmd` verbs, `chatoverlay` run as a
+native/overlay/src/app/pointer.rs), `overlay-cmd` verbs, `cyberdeck` run as a
 shell would, transcripts, registry, open-tabs and reload-pending files written as
 Claude Code and the extension write them. What happened is read back from
 overlay.json, overlay-ui.json, config.json, data\logs (overlay.log,
@@ -357,7 +357,7 @@ function Send-HbHoverChip {
 
 # ---- usage stand-ins ---------------------------------------------------------
 
-# config.json's overlay.<key> set (the file a person edits, or chatoverlay writes)
+# config.json's overlay.<key> set (the file a person edits, or cyberdeck writes)
 function Set-HbOverlayConfig {
     param($Rig, [hashtable]$Set)
     $f = Join-Path $Rig.Data 'config.json'
@@ -541,23 +541,6 @@ function Get-HbAuto($Rig) {
     @(Get-ChildItem -LiteralPath $d -Filter *.json -File -ErrorAction SilentlyContinue | ForEach-Object { try { $o = (Read-LiveFile $_.FullName) | ConvertFrom-Json; $o | Add-Member -NotePropertyName File -NotePropertyValue $_.Name -PassThru } catch { $null } } | Where-Object { $_ })
 }
 
-# Continue is a PowerShell step of the host, killed at 30 s ("reset ask: helper step ran past 30000 ms"): on a PC short of memory it can be, and it leaves half its work. The answer is then given again on a fresh rig, not on the half-answered one. $Act takes the rig object ($A, or the fresh one).
-function Invoke-HbContinue {
-    param([string]$Name, $A, [scriptblock]$Act, [int]$Tries = 3)
-    $cur = $A
-    for ($i = 1; $i -le $Tries; $i++) {
-        & $Act $cur
-        if (Wait-HbFor { (Get-HbLogCount $cur.Rig 'ask: continued 2') -ge 1 } 100000) { return [pscustomobject]@{ A = $cur; Done = $true; Tries = $i } }
-        if ($i -eq $Tries) { break }
-        Write-Host "  (the host's step ran past its 30 s on this slow PC; answering again on a fresh rig, try $($i + 1))"
-        Stop-HbHost $cur.Rig
-        Stop-HbWatcher $cur.Rig
-        $cur = Start-HbAskRig "$Name$($i + 1)"
-        if (-not $cur.Asked) { break }
-    }
-    [pscustomobject]@{ A = $cur; Done = $false; Tries = $i }
-}
-
 # a host with two chats the 5 h limit cut off six and seven minutes ago, autoContinue ask, up to its ask
 function Start-HbAskRig {
     param([string]$Name, [switch]$NoHost)
@@ -640,7 +623,7 @@ $sc['open-wait-logs.1'] = @{ What = 'five opens from the tiles (idle with tab, i
         Stop-HbHost $rig } }
 
 # S23 item 6: the gauge's ASK outside a wait, twice within 20 s, with live usage off, Codex's last run, -Print and -UsageView
-$sc['panel-usage-refresh.1'] = @{ What = 'the gauge click: live usage off says so, an ask spins and says asking, a second click within 20 s says just asked; Codex says last run; chatoverlay -Print shows Copilot from gh and its time moves; -UsageView bars'; Run = {
+$sc['panel-usage-refresh.1'] = @{ What = 'the gauge click: live usage off says so, an ask spins and says asking, a second click within 20 s says just asked; Codex says last run; cyberdeck -Print shows Copilot from gh and its time moves; -UsageView bars'; Run = {
         $id = 'panel-usage-refresh.1'
         $rig = New-HbRig 'usage40' @{ liveUsage = $false; codexUsage = $false; antigravityUsage = $false; copilotUsage = $false }
         Set-HbClaudeCache $rig 33 12
@@ -688,24 +671,24 @@ $sc['panel-usage-refresh.1'] = @{ What = 'the gauge click: live usage off says s
         Stop-HbHost $rig
         Write-Host "TIER0 $id : the words 'checked HH:mm:ss' (10 s after an answer) and 'not asked - wait' (inside a named wait): native/vectors/overlay-usage-live.json (cases checked and not asked - wait) through tests/vectors/overlay-usage-live.ps1 and the usage.rs note tests (cargo test -p chatq-overlay-collect usage)"
         Hand $id 'by hand: "checked HH:mm:ss" after a real answer and "not asked - wait" in a real 429 Retry-After wait: this PC''s expired login never answers and the endpoint is never asked here; Codex''s last run is read from a fake rollout file, Copilot with a real gh login'
-        # chatoverlay -Print with gh logged in: Copilot's line, its time moves
+        # cyberdeck -Print with gh logged in: Copilot's line, its time moves
         $rig2 = New-HbRig 'usage40-print' @{ liveUsage = $false; copilotUsage = $true; codexUsage = $false; antigravityUsage = $false }
         $null = Set-HbFakeGh $rig2 0 30
-        $a = Invoke-HbPs $rig2 'print1' 'chatoverlay -Print'
+        $a = Invoke-HbPs $rig2 'print1' 'cyberdeck -Print'
         $m1 = (Get-Date).ToString('HH:mm')
         while ((Get-Date).ToString('HH:mm') -eq $m1) { Start-Sleep -Milliseconds 500 }
-        $b = Invoke-HbPs $rig2 'print2' 'chatoverlay -Print'
+        $b = Invoke-HbPs $rig2 'print2' 'cyberdeck -Print'
         $l1 = @($a.Out -split "`r?`n" | Where-Object { $_ -match '^\s*Copilot' })[0]
         $l2 = @($b.Out -split "`r?`n" | Where-Object { $_ -match '^\s*Copilot' })[0]
         $t1 = [regex]::Match([string]$l1, '(\d\d:\d\d)\s*$').Groups[1].Value
         $t2 = [regex]::Match([string]$l2, '(\d\d:\d\d)\s*$').Groups[1].Value
-        Check $id ($a.Exit -eq 0 -and $l1 -match 'premium 30%') "chatoverlay -Print with a logged-in gh shows Copilot: '$($l1 -replace '\s+', ' ')'"
+        Check $id ($a.Exit -eq 0 -and $l1 -match 'premium 30%') "cyberdeck -Print with a logged-in gh shows Copilot: '$($l1 -replace '\s+', ' ')'"
         Check $id ($l2 -match 'premium 30%' -and $t1 -and $t2 -and $t1 -ne $t2) "a minute later its time has moved: '$t1' then '$t2'"
         $c1 = if (Test-Path -LiteralPath (Join-Path $rig2.Bin 'gh-calls.txt')) { @(Get-Content (Join-Path $rig2.Bin 'gh-calls.txt')).Count } else { 0 }
         Check $id ($c1 -ge 1) "gh was asked $c1 time(s) as 'gh api copilot_internal/user' (the fake, never a real gh)"
-        $r = Invoke-HbPs $rig2 'bars' 'chatoverlay -UsageView bars'
-        Check $id ($r.Exit -eq 0 -and $r.Out -match 'usage as bars') "chatoverlay -UsageView bars said: $(($r.Out -replace '\s+', ' ').Trim())"
-        $d = Invoke-HbPs $rig2 'print3' 'chatoverlay -Print'
+        $r = Invoke-HbPs $rig2 'bars' 'cyberdeck -UsageView bars'
+        Check $id ($r.Exit -eq 0 -and $r.Out -match 'usage as bars') "cyberdeck -UsageView bars said: $(($r.Out -replace '\s+', ' ').Trim())"
+        $d = Invoke-HbPs $rig2 'print3' 'cyberdeck -Print'
         Check $id ($d.Out -match '\[#+-*\]' -and $d.Out -match 'premium') "-Print now draws a bar per window: $((@($d.Out -split "`r?`n" | Where-Object { $_ -match 'premium' })[0]) -replace '\s+', ' ')"
         Hand $id 'by hand: Copilot with a real gh login, its figure moving against the real endpoint'
         Stop-HbHost $rig2 } }
@@ -829,8 +812,9 @@ $sc['reset-ask.2'] = @{ What = 'the chips on the ask marker: a parked pointer an
         Check $id ((Get-HbLogCount $rig 'ask: (continued|left)') -eq 0 -and @(Get-HbAuto $rig).Count -eq 0 -and @(Get-HbJobs $rig).Count -eq 0) 'the pointer parked on the chip for 4 s answers nothing: no log line, no data\auto file, no job'
         Check $id ((Get-HbLogCount $rig 'ui: sent ask-(go|leave)' 'overlay-panel.log') -eq 0) 'and the panel sent no ask-go or ask-leave'
         # Continue: the chip's Continue
-        $r = Invoke-HbContinue 'ask2' $a { param($x) $null = Send-HbHoverChip $x.Ov 'ask'; $null = Send-HbDrive $x.Ov 'click ask-go' -SettleMs 400 }
-        $a = $r.A; $rig = $a.Rig; $ov = $a.Ov; $done = $r.Done
+        $null = Send-HbHoverChip $ov 'ask'
+        $null = Send-HbDrive $ov 'click ask-go' -SettleMs 400
+        $done = Wait-HbFor { (Get-HbLogCount $rig 'ask: continued 2') -ge 1 } 100000
         Check $id ((Get-HbLogCount $rig 'ui: sent ask-go' 'overlay-panel.log') -ge 1) "Continue: overlay-panel.log 'ui: sent ask-go' x$(Get-HbLogCount $rig 'ui: sent ask-go' 'overlay-panel.log')"
         Check $id $done "overlay.log says: $(((Get-HbLog $rig) -split "`r?`n" | Where-Object { $_ -match 'ask: continued' } | Select-Object -First 1))"
         $jobs = @(Get-HbJobs $rig)
@@ -841,10 +825,8 @@ $sc['reset-ask.2'] = @{ What = 'the chips on the ask marker: a parked pointer an
         Check $id (Wait-HbFor { -not ((Get-HbSnap $rig).header.ask) } 20000) 'the ask is gone from the snapshot, so the marker and the banner are'
         $null = Wait-HbFor { -not ((Get-LiveUi $ov).drawn.items -contains 'ask') } 10000
         Check $id (-not ((Get-LiveUi $ov).drawn.items -contains 'ask')) 'the marker is no longer drawn'
-        # a step that ran past the host's 30 s on a slow PC is logged as such and says nothing more: the balloon is only asked of one that finished in time
         $said = Wait-HbFor { (Get-HbLogCount $rig 'ui: balloon' 'overlay-panel.log') -ge 2 } 20000
-        $long = (Get-HbLogCount $rig 'reset ask: helper step ran past') -ge 1
-        Check $id ($said -or $long) "a balloon said so: overlay-panel.log 'ui: balloon' x$(Get-HbLogCount $rig 'ui: balloon' 'overlay-panel.log')$(if (-not $said -and $long) { ' (the step ran past 30 s on this slow PC, which says nothing more)' })"
+        Check $id $said "a balloon said so: overlay-panel.log 'ui: balloon' x$(Get-HbLogCount $rig 'ui: balloon' 'overlay-panel.log')"
         Stop-HbHost $rig
         Stop-HbWatcher $rig
         Hand $id 'by hand: the replies in the ask''s card on the real panel (the golden card-ask-replies.png pins them) and the real toast'
@@ -880,8 +862,8 @@ $sc['reset-ask.3'] = @{ What = 'the tray''s Continue N cut-off chats and Leave t
         $b = Start-HbAskRig 'ask3b'
         $rig2 = $b.Rig; $ov2 = $b.Ov
         Check $id $b.Asked 'tray: a second ask is up'
-        $r2 = Invoke-HbContinue 'ask3b' $b { param($x) $null = Send-HbDrive $x.Ov 'menu ask-go' -SettleMs 500 }
-        $b = $r2.A; $rig2 = $b.Rig; $ov2 = $b.Ov; $done2 = $r2.Done
+        $null = Send-HbDrive $ov2 'menu ask-go' -SettleMs 500
+        $done2 = Wait-HbFor { (Get-HbLogCount $rig2 'ask: continued 2') -ge 1 } 100000
         Check $id $done2 "tray Continue N cut-off chats: overlay.log says '$(((Get-HbLog $rig2) -split "`r?`n" | Where-Object { $_ -match 'ask: continued' } | Select-Object -First 1))'"
         Check $id (@(Get-HbJobs $rig2).Count -eq 2 -and @(Get-HbAuto $rig2).Count -eq 2) "tray Continue: two jobs queued, two answered files: jobs $(@(Get-HbJobs $rig2).Count), auto $(@(Get-HbAuto $rig2).Count)"
         Stop-HbHost $rig2

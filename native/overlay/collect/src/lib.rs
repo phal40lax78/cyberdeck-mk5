@@ -49,6 +49,8 @@ pub mod restart;
 pub mod sysinfo;
 
 pub mod notes;
+pub mod outbox;
+pub mod quiet;
 pub mod rows;
 pub mod words;
 
@@ -88,6 +90,7 @@ pub mod tokens;
 pub mod alerts;
 pub mod hostwork;
 pub mod phone;
+pub mod phonesteps;
 pub mod watch;
 
 pub mod chip;

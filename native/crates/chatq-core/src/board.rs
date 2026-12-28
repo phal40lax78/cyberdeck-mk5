@@ -10,6 +10,7 @@
 //! `until` their time separator, and the counts their grouping; every other
 //! clock time on the board is invariant.
 
+use crate::autoscan::scan::auto_title_max;
 use crate::culture::Culture;
 use crate::jobs::{is_continue, lane, state_in};
 use crate::json::{self, ieq};
@@ -357,6 +358,54 @@ pub fn status_line(
     }
     parts.push("watcher running".to_string());
     format!("chatq{DOT}{}", parts.join(DOT))
+}
+
+/// [Get-ChatqPhoneStatusReport](src/phone.ps1) once its jobs and lanes are
+/// read: the [status_line], a line for each job open, `usage` (the footer's
+/// windows of every provider) where there is one, cut to the 700 UTF-16 units
+/// a notification takes, never between the halves of an emoji.
+#[allow(clippy::too_many_arguments)]
+pub fn phone_status(
+    jobs: &[Value],
+    blocks: &[(String, Block)],
+    reserve: &[(String, Hold)],
+    spare: &[(String, Spare)],
+    slots: u32,
+    usage: Option<&str>,
+    now: Instant,
+    fl: Flavour,
+    zone: Zone,
+    culture: &Culture,
+) -> String {
+    let eta = eta(jobs, blocks, reserve, spare, slots, now, fl, zone, culture);
+    let mut lines = vec![status_line(jobs, blocks, now, fl, zone, culture, slots)];
+    let open = ["queued", "running", "needs-input", "failed"];
+    for j in jobs.iter().filter(|j| state_in(j, &open)) {
+        let title = auto_title_max(&str_of(j, "title"), 30);
+        let mut s = if is(j, "queued") {
+            let id = str_of(j, "id");
+            find(&eta, &id).cloned().unwrap_or_default()
+        } else if is(j, "needs-input") {
+            "needs you".to_string()
+        } else {
+            str_of(j, "state")
+        };
+        if is(j, "running") {
+            s += &permit_wait_text(j, now, fl, zone, culture);
+        }
+        lines.push(format!("#{} {title}{DOT}{s}", str_of(j, "seq")));
+    }
+    lines.extend(usage.filter(|u| !u.is_empty()).map(String::from));
+    let text = lines.join("\n");
+    let u: Vec<u16> = text.encode_utf16().collect();
+    if u.len() <= 700 {
+        return text;
+    }
+    let mut n = 699;
+    if (0xD800..0xDC00).contains(&u[n - 1]) {
+        n -= 1;
+    }
+    format!("{}{ELLIPSIS}", String::from_utf16_lossy(&u[..n]))
 }
 
 /// [Get-ChatqPermitWaitText](src/permit.ps1): ` · asks the phone: Bash,

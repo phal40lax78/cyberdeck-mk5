@@ -129,7 +129,13 @@ impl Cards {
         if older(&model).is_some_and(|(_, _, failed)| failed) {
             open.more = 0;
         }
-        let body = body(&open.key, &model, opts.fl);
+        // gone quiet is the row's to say, at the file's own time
+        let quiet = model::list(file, "rows")
+            .into_iter()
+            .find(|r| model::s(r, "key") == open.key)
+            .and_then(model::quiet)
+            .map(|q| (model::quiet_words(&q, model::n(file, "at")), q.call));
+        let body = body(&open.key, &model, opts.fl, quiet);
         if body == open.sent {
             return None;
         }
@@ -198,8 +204,10 @@ fn older(m: &Value) -> Option<(usize, bool, bool)> {
     Some((asked, o["Start"] == true, o["Failed"] == true))
 }
 
-/// The `card` body of a card's model.
-fn body(key: &str, m: &Value, fl: Flavour) -> String {
+/// The `card` body of a card's model. `quiet`: for a chat at work gone
+/// quiet, the panel's words, in the label's place with no clock under way,
+/// and the call the row's quiet block names ("" for none), as `tool what`.
+fn body(key: &str, m: &Value, fl: Flavour, quiet: Option<(String, String)>) -> String {
     let word = |v: &Value, k: &str, max: usize| cut(&model::s(v, k), max);
     let mut todos = model::list(m, "Todos");
     // of a list too long, what is done and first says least
@@ -281,6 +289,15 @@ fn body(key: &str, m: &Value, fl: Flavour) -> String {
             "from": snap::ms(m, "From"),
         },
     });
+    if let Some((words, call)) = quiet.filter(|_| tone == "busy") {
+        card["now"]["label"] = json!(cut(&words, LABEL));
+        card["now"]["tone"] = json!("wait");
+        // not the model's: between calls it says "working"
+        let (tool, what) = call.split_once(' ').unwrap_or((&call, ""));
+        card["now"]["tool"] = json!(cut(tool, TOOL));
+        card["now"]["what"] = json!(cut(what, WHAT));
+        card["now"]["from"] = Value::Null;
+    }
     if let Some(old) = old {
         card["old"] = old;
     }
@@ -333,7 +350,7 @@ mod tests {
     use super::*;
 
     fn made(m: Value) -> Value {
-        serde_json::from_str(&body("s:1", &m, Flavour::Desktop)).unwrap()
+        serde_json::from_str(&body("s:1", &m, Flavour::Desktop, None)).unwrap()
     }
 
     #[test]
@@ -368,6 +385,28 @@ mod tests {
         assert_eq!(now["tone"], "busy");
         assert_eq!(now["what"].as_str().unwrap().chars().count(), WHAT);
         assert_eq!(now["from"], 5);
+    }
+
+    #[test]
+    fn a_quiet_chats_foot_says_so_in_the_waiting_tone() {
+        let now = |tone: &str, call: Option<&str>| {
+            let m = json!({"Tone": tone, "Label": "NOW", "Tool": "", "What": "working", "From": 5});
+            let quiet = call.map(|c| ("QUIET 14m".to_string(), c.to_string()));
+            let body = body("s:1", &m, Flavour::Desktop, quiet);
+            serde_json::from_str::<Value>(&body).unwrap()["now"].clone()
+        };
+        assert_eq!(
+            now("busy", Some("Bash cargo test")),
+            json!({"label": "QUIET 14m", "tone": "wait", "tool": "Bash", "what": "cargo test", "from": null})
+        );
+        // no call open: nothing said of one, and no "working" beside QUIET
+        assert_eq!(
+            now("busy", Some("")),
+            json!({"label": "QUIET 14m", "tone": "wait", "tool": "", "what": "", "from": null})
+        );
+        assert_eq!(now("busy", None)["label"], "NOW");
+        // a card already past work says its own
+        assert_eq!(now("waiting", Some("Bash cargo test"))["label"], "NOW");
     }
 
     #[test]
@@ -482,7 +521,7 @@ mod tests {
         let turn = json!({"Who": "YOU", "At": wide, "Text": wide});
         let m = json!({"What": wide, "Todos": vec![todo; 20], "Turns": vec![turn; 80],
             "Older": {"Asked": PAGES - 1, "Start": true}});
-        let card = body(&"k".repeat(400), &m, Flavour::Desktop);
+        let card = body(&"k".repeat(400), &m, Flavour::Desktop, None);
         assert!(
             card.len() < super::super::frame::BODY_PC_MAX,
             "{}",

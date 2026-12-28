@@ -4,14 +4,23 @@
 //! ([Stop-ChatqTree](src/queue.ps1)).
 
 use super::Ctx;
+use chatq_core::live::procs::{KILL_BOUND, kill_tree_bounded};
 use chatq_core::runenv::ENV_DROP;
 use regex::Regex;
 use std::collections::HashMap;
-use std::io::Read;
+use std::io::{ErrorKind, Read};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
-use std::sync::{LazyLock, Mutex};
-use std::time::Duration;
+use std::sync::{Arc, LazyLock, Mutex};
+use std::thread::JoinHandle;
+use std::time::{Duration, Instant};
+
+/// How long past a child's own end its pipes are waited for: a process it
+/// started may hold them for as long as it lives.
+const DRAIN_GRACE: Duration = Duration::from_secs(1);
+
+/// How often a running child, then its pipes, are looked at.
+const POLL: Duration = Duration::from_millis(20);
 
 /// A command for `exe` and `args`, in no window, with the dropped
 /// variables removed, its three pipes ours.
@@ -29,24 +38,22 @@ pub fn command(exe: &Path, args: &[&str]) -> Command {
         use std::os::windows::process::CommandExt;
         c.creation_flags(0x0800_0000);
     }
+    #[cfg(unix)]
+    {
+        use std::os::unix::process::CommandExt;
+        c.process_group(0);
+    }
     c
 }
 
-/// The child and all it started, ended.
+/// The child and all it started, ended: taskkill by its full path, waited
+/// for [KILL_BOUND] at most ([kill_tree_bounded]); on a Unix, where that
+/// ends nothing, the group [command] has the child lead. Only for a child
+/// not yet waited for. The child's own kill stays behind both.
 pub fn kill_tree(child: &mut Child) {
-    #[cfg(windows)]
-    {
-        let mut k = Command::new("taskkill.exe");
-        k.args(["/PID", &child.id().to_string(), "/T", "/F"])
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null());
-        {
-            use std::os::windows::process::CommandExt;
-            k.creation_flags(0x0800_0000);
-        }
-        let _ = k.status();
-    }
+    kill_tree_bounded(child.id(), KILL_BOUND);
+    #[cfg(unix)]
+    crate::sys::spawn::kill_group(child.id());
     let _ = child.kill();
     let _ = child.wait();
 }
@@ -65,17 +72,40 @@ pub enum Cut {
     Stopped,
 }
 
-fn drain(r: impl Read + Send + 'static) -> std::thread::JoinHandle<String> {
-    std::thread::spawn(move || {
-        let mut b = Vec::new();
-        let mut r = r;
-        let _ = r.read_to_end(&mut b);
-        String::from_utf8_lossy(&b).into_owned()
-    })
+/// A pipe read on a thread of its own: what has come so far, and the
+/// thread, finished once the pipe has ended.
+struct Drain {
+    got: Arc<Mutex<Vec<u8>>>,
+    reader: JoinHandle<()>,
 }
 
-/// Runs `c` to its end, its stdin closed at once, its output read whole;
-/// ended with its tree at `ctx`'s deadline or its stop.
+fn drain(mut r: impl Read + Send + 'static) -> Drain {
+    let got: Arc<Mutex<Vec<u8>>> = Arc::default();
+    // weak: a reader that [run] leaves behind stores no more of what it reads
+    let to = Arc::downgrade(&got);
+    let reader = std::thread::spawn(move || {
+        let mut b = [0; 8192];
+        loop {
+            match r.read(&mut b) {
+                Ok(0) => return,
+                Ok(n) => {
+                    if let Some(to) = to.upgrade()
+                        && let Ok(mut to) = to.lock()
+                    {
+                        to.extend_from_slice(&b[..n]);
+                    }
+                }
+                Err(e) if e.kind() == ErrorKind::Interrupted => {}
+                Err(_) => return,
+            }
+        }
+    });
+    Drain { got, reader }
+}
+
+/// Runs `c` to its end, its stdin closed at once, its output read until its
+/// pipes end or [DRAIN_GRACE] after it; ended with its tree at `ctx`'s
+/// deadline or its stop.
 pub fn run(mut c: Command, ctx: &Ctx) -> Result<Ran, Cut> {
     let mut child = c.spawn().map_err(|e| Cut::Start(e.to_string()))?;
     drop(child.stdin.take());
@@ -84,8 +114,31 @@ pub fn run(mut c: Command, ctx: &Ctx) -> Result<Ran, Cut> {
     loop {
         match child.try_wait() {
             Ok(Some(st)) => {
-                let text = |h: Option<std::thread::JoinHandle<String>>| {
-                    h.and_then(|h| h.join().ok()).unwrap_or_default()
+                // A process the child started may hold a pipe on. What has
+                // come is then the answer, never a timeout, and no tree is
+                // killed: the child's pid is free. The reader left behind
+                // keeps its thread until that process ends.
+                let now = Instant::now();
+                // not past the deadline, but for one look when the child
+                // ended right at it
+                let until = (now + DRAIN_GRACE).min(ctx.deadline.max(now + POLL));
+                while [&out, &err]
+                    .into_iter()
+                    .flatten()
+                    .any(|d| !d.reader.is_finished())
+                    && Instant::now() < until
+                {
+                    if ctx.stopped() {
+                        return Err(Cut::Stopped);
+                    }
+                    std::thread::sleep(POLL);
+                }
+                let text = |d: Option<Drain>| {
+                    d.and_then(|d| {
+                        let b = d.got.lock().ok()?;
+                        Some(String::from_utf8_lossy(&b).into_owned())
+                    })
+                    .unwrap_or_default()
                 };
                 return Ok(Ran {
                     code: st.code(),
@@ -107,7 +160,7 @@ pub fn run(mut c: Command, ctx: &Ctx) -> Result<Ran, Cut> {
             kill_tree(&mut child);
             return Err(Cut::Timeout);
         }
-        std::thread::sleep(Duration::from_millis(20));
+        std::thread::sleep(POLL);
     }
 }
 

@@ -7,7 +7,9 @@
 //! The decision and the commands are chatq-core's ([chatq_core::launch], the
 //! same code chatqd's respawn runs); the launch is detached as the step
 //! detaches it, in the home folder, a PowerShell watcher with a hidden
-//! console of its own ([crate::sys::spawn::launch]). Pinned by the respawn
+//! console of its own ([crate::sys::spawn::launch]). The outbox's sender is
+//! the other launch the host makes, over the same [SpawnFn]
+//! ([crate::outbox::kick]). Pinned by the respawn
 //! cases of native/vectors/overlay-actions.json: the engine, the exe, the
 //! arguments and the PowerShell watcher's command, as the step's own seam
 //! (`$script:ChatqSpawn`) sees them.
@@ -19,7 +21,9 @@
 //!   step");
 //! - a native launch's pending.json is written before the child runs, as
 //!   chatqd's respawn writes it, not after, with the launch id the child is
-//!   given as `--launch-id` and acks by (docs/m7-spec.md 6.1);
+//!   given as `--launch-id` and acks by (docs/m7-spec.md 6.1). Off Windows
+//!   nothing holds the child back, so the record goes in before the spawn,
+//!   with no pid, and the pid is added after ([launch_recorded]);
 //! - the fuse alert a blown fuse sends ([Send-ChatqNativeFuseAlert](src/watcher.ps1))
 //!   is left to the next launch from PowerShell, as it is after chatqd's own
 //!   respawn.
@@ -29,12 +33,13 @@ use crate::sys::spawn::Kind;
 use chatq_core::culture::Culture;
 use chatq_core::jobstore::new_guid;
 use chatq_core::launch::{
-    self, Ask, Probes, ack_pending_id, binary_path, native_args, preflight, ps_watcher_args,
-    ps_watcher_command, read_loader_version, record_strike, runnable, stable_path,
+    self, Ask, Probes, ack_pending_id, add_pending_pid, binary_path, native_args, preflight,
+    ps_watcher_args, ps_watcher_command, read_loader_version, record_strike, runnable, stable_path,
     write_pending_id,
 };
 use chatq_core::log::add_log_line;
-use chatq_core::paths::{LOADER, join};
+use chatq_core::paths::{LOADER, Paths, join};
+use chatq_core::time::Instant;
 use std::path::Path;
 use std::sync::Arc;
 
@@ -104,7 +109,7 @@ impl Respawn {
     }
 
     /// `$HOME`, never the caller's folder: the watcher runs on for hours.
-    fn home(&self, root: &str) -> String {
+    pub(crate) fn home(&self, root: &str) -> String {
         let var = if cfg!(windows) { "USERPROFILE" } else { "HOME" };
         self.var(var).unwrap_or_else(|| root.to_string())
     }
@@ -149,6 +154,41 @@ fn decide(env: &ActEnv, script: &str) -> Result<(String, String), String> {
     d.native.map(|bin| (version, bin))
 }
 
+/// A native watcher's launch with its pending.json, which the child acks by
+/// `id`. `held`: the spawn keeps the child from running until the function it
+/// calls has returned (Windows), so the record is written whole in there.
+/// Else the child may ack at once: the record is there, with no pid, before
+/// the spawn, and the pid is added only if the child has not acked yet. A
+/// child that never ran takes its record back, or this one failure would be a
+/// second strike later.
+fn launch_recorded(
+    p: &Paths,
+    spawn: &SpawnFn,
+    l: &Launch,
+    id: &str,
+    version: &str,
+    now: &dyn Fn() -> Instant,
+    held: bool,
+) -> Result<(), String> {
+    if !held {
+        let _ = write_pending_id(p, id, None, version, now());
+    }
+    let mut ran = None;
+    let out = spawn(l, &mut |pid| {
+        ran = Some(pid);
+        let _ = if held {
+            write_pending_id(p, id, Some(pid), version, now())
+        } else {
+            add_pending_pid(p, id, pid).map(drop)
+        };
+    });
+    // by id: the pid matters only for a record that has none
+    if out.is_err() && (ran.is_some() || !held) {
+        ack_pending_id(p, id, ran.unwrap_or(0));
+    }
+    out
+}
+
 /// Start-ChatqWatcherProcess: the watcher this launch's decision picks,
 /// started. Whether one was started, not whether it came up.
 pub fn start_process(env: &ActEnv) -> bool {
@@ -174,19 +214,10 @@ pub fn start_process(env: &ActEnv) -> bool {
             command: None,
             cwd: cwd.clone(),
         };
-        let mut wrote = None;
-        let mut pending = |pid: u32| {
-            wrote = Some(pid);
-            let _ = write_pending_id(p, &id, Some(pid), version, (env.now)());
-        };
-        match (r.spawn)(&l, &mut pending) {
+        let now = || (env.now)();
+        match launch_recorded(p, &*r.spawn, &l, &id, version, &now, cfg!(windows)) {
             Ok(()) => return true,
             Err(e) => {
-                // a child ended before it ran never acks: its pending record
-                // goes, or this one failure would be a second strike later
-                if let Some(pid) = wrote {
-                    ack_pending_id(p, &id, pid);
-                }
                 let _ = record_strike(p, version, "start failed", None, (env.now)());
                 dlog(env, &format!("fuse strike: chatqd did not start: {e}"));
             }
@@ -208,4 +239,72 @@ pub fn start_process(env: &ActEnv) -> bool {
         cwd,
     };
     (r.spawn)(&l, &mut |_| {}).is_ok()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::Value;
+
+    /// The record as the spawn finds it, as its child has it, and as it is
+    /// left: a child that acks as soon as it runs, and one that never runs.
+    #[test]
+    fn a_launch_leaves_its_record_where_its_child_can_ack_it() {
+        for (held, runs, acks) in [
+            (true, true, false),
+            (false, true, false),
+            (false, true, true),
+            (true, false, false),
+            (false, false, false),
+        ] {
+            let root = Path::new(env!("CARGO_MANIFEST_DIR")).join(format!(
+                "../../target/test-data/collect-launch-record-{held}{runs}{acks}"
+            ));
+            let _ = std::fs::remove_dir_all(&root);
+            std::fs::create_dir_all(&root).unwrap();
+            let p = Paths::new(&root.to_string_lossy());
+            let read = |p: &Paths| -> Option<Value> {
+                serde_json::from_str(&std::fs::read_to_string(p.pending()).ok()?).ok()
+            };
+            let seen = std::sync::Mutex::new((None, None));
+            let at = p.clone();
+            let (s2, p2) = (std::sync::Arc::new(seen), at.clone());
+            let s3 = s2.clone();
+            let spawn: Box<SpawnFn> = Box::new(move |_, before| {
+                let found = read(&p2);
+                if acks {
+                    ack_pending_id(&p2, "the-id", 77);
+                }
+                if runs {
+                    before(77);
+                }
+                *s3.lock().unwrap() = (found, read(&p2));
+                if runs { Ok(()) } else { Err("denied".into()) }
+            });
+            let l = Launch {
+                native: true,
+                exe: String::new(),
+                args: Vec::new(),
+                command: None,
+                cwd: String::new(),
+            };
+            let now = || chrono::Utc::now();
+            let out = launch_recorded(&p, &*spawn, &l, "the-id", "9.9.9", &now, held);
+            assert_eq!(out.is_ok(), runs);
+            let (found, after) = s2.lock().unwrap().clone();
+            let case = format!("held {held}, runs {runs}, acks {acks}");
+            // held back, nothing is written until the pid is known
+            assert_eq!(found.is_some(), !held, "{case}");
+            if let Some(v) = &found {
+                assert_eq!(v["id"], "the-id", "{case}");
+                assert!(v.get("pid").is_none(), "{case}");
+            }
+            if acks {
+                assert!(after.is_none(), "{case}: an acked record came back");
+            } else if runs {
+                assert_eq!(after.unwrap()["pid"], 77, "{case}");
+            }
+            assert_eq!(p.pending().exists(), runs && !acks, "{case}");
+        }
+    }
 }

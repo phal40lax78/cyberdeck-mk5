@@ -1138,12 +1138,6 @@ fn width(m: &dyn Measure, s: &str, f: Font) -> f64 {
     m.size(s, f, None, 0).0
 }
 
-/// How far a text's box stands above its capitals' top, units, in `f`: the
-/// face's own ascent less its capitals, as Bahnschrift sets them.
-fn cap_drop(f: Font) -> f64 {
-    0.27 * f.size
-}
-
 /// A text of the banner's: a haze of faint copies behind in `tint`, a dark
 /// ring under the ink, then the ink.
 #[allow(clippy::too_many_arguments)]
@@ -1244,7 +1238,7 @@ pub fn draw(d: &mut Draw, m: &dyn Measure, face: &'static str, bg: &Banner, scal
         for (i, n) in col.iter().take(f.nums).enumerate() {
             d.add(scene::text(
                 NUMS_X,
-                dev(NUMS_Y + i as f64 * NUMS_PITCH - cap_drop(nf)),
+                dev(NUMS_Y + i as f64 * NUMS_PITCH - m.cap_drop(nf)),
                 40.0,
                 nh,
                 n,
@@ -1265,7 +1259,7 @@ pub fn draw(d: &mut Draw, m: &dyn Measure, face: &'static str, bg: &Banner, scal
         for (i, g) in ["ØOO", "ØOO", "TNNNN"].iter().enumerate() {
             d.add(scene::text(
                 x + 4.0,
-                dev(y + 4.0 + 4.6 * i as f64 - cap_drop(gf)),
+                dev(y + 4.0 + 4.6 * i as f64 - m.cap_drop(gf)),
                 w - 6.0,
                 gh,
                 g,
@@ -1280,7 +1274,7 @@ pub fn draw(d: &mut Draw, m: &dyn Measure, face: &'static str, bg: &Banner, scal
     let head = format!("CONNECTION {addr}");
     let hf = font_head(face);
     let hh = m.size("AG", hf, None, 0).1;
-    let hy = dev(HEAD_Y - cap_drop(hf));
+    let hy = dev(HEAD_Y - m.cap_drop(hf));
     if f.typed > 0.0 {
         let shown = first(&head, f.typed);
         d.add(scene::text(
@@ -1383,7 +1377,7 @@ pub fn draw(d: &mut Draw, m: &dyn Measure, face: &'static str, bg: &Banner, scal
         text(
             d,
             lk.label_x,
-            dev(lk.label_y - cap_drop(lf)),
+            dev(lk.label_y - m.cap_drop(lf)),
             TITLE_W,
             lh,
             &shown,
@@ -1415,7 +1409,7 @@ pub fn draw(d: &mut Draw, m: &dyn Measure, face: &'static str, bg: &Banner, scal
             text(
                 d,
                 lk.title_x,
-                dev(lk.title_y + i as f64 * lk.line - cap_drop(tf)),
+                dev(lk.title_y + i as f64 * lk.line - m.cap_drop(tf)),
                 TITLE_W,
                 th,
                 l,

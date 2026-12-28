@@ -93,3 +93,39 @@ if (decrypt(message) !== payload) throw new Error('the message does not open');
 fs.writeFileSync(out, JSON.stringify(vector, null, 2) + '\n');
 console.log((old && old.private ? 'kept the key; ' : 'a new key; ') + (old && message === old.message ? 'kept the message; ' : '') +
     message.length + ' chars: ' + message.slice(0, 40) + '...; code ' + code);
+
+// pair-open.json: more answers sealed to the same key, for what opening one
+// takes and refuses (tests/vectors/pair-crypto.ps1). A case already there is
+// kept, so the file only changes when a case is added; --new-key makes them
+// all again, the old ones being sealed to the old key.
+const openFile = path.join(__dirname, 'pair-open.json');
+const kept = new Map();
+if (old && old.private && fs.existsSync(openFile)) {
+    for (const c of JSON.parse(fs.readFileSync(openFile, 'utf8')).cases) kept.set(c.name, c.message);
+}
+const oaep = (to, hash) => (plain) => crypto.publicEncrypt({ key: to, padding: crypto.constants.RSA_PKCS1_OAEP_PADDING, oaepHash: hash }, Buffer.from(plain));
+const seal = oaep(key, 'sha256');
+const msg = (ct) => 'chatq2p.' + pid + '.' + b64url(ct);
+const body = (o) => JSON.stringify(Object.assign({ v: 2, d: b64url(D), label: 'Android - Chrome 128', ts: 1790000000000 }, o));
+// 190 bytes: the most OAEP with SHA-256 fits in a 2048-bit key
+const most = body({ label: '' });
+const full = body({ label: 'a'.repeat(190 - most.length) });
+if (Buffer.byteLength(full) !== 190) throw new Error('not 190 bytes');
+const good = () => unb64url(message.split('.')[2]);
+const cases = [
+    ['a good answer', () => message],
+    ['v as text', () => msg(seal(body({ v: '2' })))],
+    ['v 1', () => msg(seal(body({ v: 1 })))],
+    ['no v', () => msg(seal(body({ v: undefined })))],
+    ['not JSON', () => msg(seal('not JSON at all'))],
+    ['not UTF-8', () => msg(seal([0x7b, 0x22, 0xff, 0xfe, 0x22, 0x7d]))],
+    ['190 bytes, the most that fits', () => msg(seal(full))],
+    ['one byte flipped', () => { const c = Buffer.from(good()); c[100] ^= 1; return msg(c); }],
+    ['sealed with OAEP SHA-1', () => msg(oaep(key, 'sha1')(body({})))],
+    ['sealed to another key', () => msg(oaep(crypto.generateKeyPairSync('rsa', { modulusLength: 2048 }).publicKey, 'sha256')(body({})))],
+    ['255 bytes', () => msg(good().subarray(0, 255))],
+    ['257 bytes, a zero in front', () => msg(Buffer.concat([Buffer.alloc(1), good()]))],
+    ['an empty text', () => msg(seal(''))]
+].map(([name, make]) => ({ name, message: kept.get(name) || make() }));
+fs.writeFileSync(openFile, JSON.stringify({ pid, cases }, null, 2) + '\n');
+console.log('pair-open.json: ' + cases.length + ' cases, ' + kept.size + ' kept');

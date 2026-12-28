@@ -6,15 +6,13 @@
 //! goes, so a restart or the other watcher never sends one twice.
 //! Vector: native/vectors/reping.json.
 
+use crate::answered::typed_since;
 use crate::jobs::{Updated, find_exact, get_jobs, set_prop, state_in, update_job};
 use crate::json::{get, ieq, to_ps_string};
 use crate::paths::Paths;
-use crate::tailscan::{find_tail_records, typed_at};
 use crate::time::{Flavour, Instant, Zone, date_of_in, stamp_utc};
 use chrono::Duration;
 use serde_json::{Value, json};
-use std::fs;
-use std::path::Path;
 
 /// `$script:ChatqDot`
 const DOT: char = '\u{00B7}';
@@ -25,8 +23,6 @@ const MOST: usize = 2;
 /// left for days, or the setting just turned on: not worth a ping, and never
 /// a burst.
 const STALE: Duration = Duration::hours(3);
-/// `$script:ChatOverlayScanBudget`: how much of a transcript's end is read.
-const SCAN_BUDGET: u64 = 16 * 1024 * 1024;
 
 /// A reminder recorded, for the caller to send.
 #[derive(Clone, Debug, PartialEq)]
@@ -93,7 +89,8 @@ pub fn run(
         }
         // typed into at the PC since it stopped: answered, whatever the job
         // says. Test-ChatqJobAnswered compares whole milliseconds.
-        if typed_since(j, end, fl, zone).is_some_and(|t| t > end.timestamp_millis()) {
+        let typed = typed_since(j, end, fl, zone).ok().flatten();
+        if typed.is_some_and(|t| t > end.timestamp_millis()) {
             continue;
         }
         let mut stamps: Vec<String> = sent.iter().map(|t| stamp_utc(*t)).collect();
@@ -159,20 +156,4 @@ fn sent_since(job: &Value, end: Instant, fl: Flavour, zone: Zone) -> Vec<Instant
         .collect();
     sent.sort();
     sent
-}
-
-/// When the newest thing typed into a Claude chat was sent, epoch ms, read
-/// only from a transcript written since `end`. None where it does not read.
-fn typed_since(job: &Value, end: Instant, fl: Flavour, zone: Zone) -> Option<i64> {
-    let path = to_ps_string(get(Some(job), "path"));
-    if path.is_empty() || !ieq(&to_ps_string(get(Some(job), "provider")), "claude") {
-        return None;
-    }
-    let path = Path::new(&path);
-    let written = fs::metadata(path).ok()?.modified().ok()?;
-    if Instant::from(written) <= end {
-        return None;
-    }
-    let read = find_tail_records(path, 0, SCAN_BUDGET, false, fl, zone).ok()?;
-    typed_at(&read)
 }

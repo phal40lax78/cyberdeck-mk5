@@ -140,6 +140,13 @@ fn start(w: Option<&World>, root: Option<&Path>, stdin: &str, wait_secs: u32) ->
     }
     if let Some(w) = w {
         c.env("CLAUDE_CONFIG_DIR", w.dir.join("claude"));
+        // the phone is told into a folder, never over the network
+        let capture = w.dir.join("capture");
+        fs::create_dir_all(&capture).unwrap();
+        let seams = w.dir.join("seams.json");
+        let v = json!({"capture": capture, "ntfyBase": "http://127.0.0.1:9"});
+        fs::write(&seams, v.to_string()).unwrap();
+        c.env("CHATQ_NATIVE_SEAMS", &seams);
     }
     let mut child = c
         .env("CHATQ_ASK_WAIT_SECONDS", wait_secs.to_string())
@@ -217,6 +224,30 @@ fn wait_open(paths: &Paths) -> (String, PathBuf) {
     panic!("no held request");
 }
 
+/// The registry with alert `aid` out about the chat's question, `mins` from
+/// now, and with one of another chat.
+fn alerted(w: &World, aid: &str, mins: i64) {
+    let at = chrono::Utc::now() + chrono::Duration::minutes(mins);
+    let end = at + chrono::Duration::hours(12);
+    let one = |sid: &str| {
+        json!({"at": at.to_rfc3339(), "expires": end.to_rfc3339(),
+            "event": "needs input", "sessionId": sid, "provider": "claude", "title": "T",
+            "uses": 0, "live": true})
+    };
+    let v = json!({"alerts": {aid: one(SID), "otherchata": one("sessionbbbb")}});
+    fs::write(w.paths.replies(), v.to_string()).unwrap();
+}
+
+/// What went to the phone's down topic, as text.
+fn told(w: &World) -> Vec<String> {
+    fs::read_dir(w.dir.join("capture"))
+        .unwrap()
+        .flatten()
+        .filter(|e| e.file_name().to_string_lossy().starts_with("down-"))
+        .map(|e| fs::read_to_string(e.path()).unwrap())
+        .collect()
+}
+
 fn request(paths: &Paths, rid: &str) -> Value {
     let t = fs::read_to_string(paths.ask_dir().join(format!("{rid}.req.json"))).unwrap();
     serde_json::from_str(t.trim_start_matches('\u{feff}')).unwrap()
@@ -291,6 +322,7 @@ fn a_device_answer_is_taken_and_the_request_says_it_could_be() {
         payload.to_string().as_bytes(),
         &[9; 16],
     );
+    alerted(&w, "askalertaa", 1);
     let ans = json!({"v": 1, "rid": rid, "via": "device", "raw": raw});
     fs::write(
         w.paths.ask_dir().join(format!("{rid}.ans.json")),
@@ -301,6 +333,32 @@ fn a_device_answer_is_taken_and_the_request_says_it_could_be() {
     assert_eq!((code, err.as_str()), (0, ""));
     assert!(out.contains("\"Q?\":\"B\""), "{out}");
     assert_eq!(request(&w.paths, &rid)["state"], "answered");
+    let down = told(&w);
+    assert_eq!(down.len(), 1, "{down:?} {}", ask_log(&w.paths));
+    assert!(down[0].contains("askalertaa"), "its own alert: {down:?}");
+}
+
+#[test]
+fn an_answer_at_the_pc_is_told_to_the_page_of_this_questions_alert() {
+    for (name, mins, want) in [("told", 1, 1), ("told-older", -10, 0)] {
+        let w = world(name);
+        let hook = start(Some(&w), Some(&w.dir), &w.stdin, 60);
+        let (rid, _) = wait_open(&w.paths);
+        // an alert from before the question is about another
+        alerted(&w, "askalertbb", mins);
+        let mut t = fs::OpenOptions::new()
+            .append(true)
+            .open(&w.transcript)
+            .unwrap();
+        let result = json!({"type": "user", "message": {"role": "user", "content": [
+            {"type": "tool_result", "tool_use_id": "toolu_it", "content": "A"}]}});
+        writeln!(t, "{result}").unwrap();
+        drop(t);
+        let (code, out, _) = finish(hook);
+        assert_eq!((code, out.as_str()), (0, ""));
+        assert_eq!(request(&w.paths, &rid)["state"], "pc");
+        assert_eq!(told(&w).len(), want, "{name}: {}", ask_log(&w.paths));
+    }
 }
 
 #[test]

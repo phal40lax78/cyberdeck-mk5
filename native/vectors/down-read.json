@@ -1,0 +1,1910 @@
+{
+  "about": "What the phone board reads of a chat (src/phone-down.ps1), of a file of lines each ending in \\n. op turn: Get-ChatqTurnText -From with max, skipSummary and end. op earlier: Get-ChatqEarlierText from before, with max, window and cap. op act: the read or earlier of Invoke-ChatqCompose (src/phone-board.ps1) over a claude or copilotcli chat named by a pick (len: the alert's; alert: an alert's id named it; pickPath: another file): what it says, the body sent less ref and ts, and the len the pick keeps. An offset \"L3+1\" is one byte past line 3's end. long is a line of that many letters put before the others. Zone is KST. Rust: chatq_send::down",
+  "cases": [
+    {
+      "name": "turn claude",
+      "input": {
+        "op": "turn",
+        "provider": "claude",
+        "lines": [
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"first \ud55c\uae00\"}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T10:00:00Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"one\"}]}}",
+          "{\"type\":\"system\",\"subtype\":\"compact_boundary\",\"content\":\"Conversation compacted\",\"timestamp\":\"2026-10-15T10:01:00Z\"}",
+          "{\"type\":\"user\",\"isCompactSummary\":true,\"message\":{\"role\":\"user\",\"content\":\"the summary\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"<command-name>/model</command-name> <command-args>opus  4</command-args>\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"<local-command-stdout>ok</local-command-stdout>\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:00:00Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"ls -l\\nsecond\"}},{\"type\":\"text\",\"text\":\"looking\"}]}}",
+          "{\"type\":\"user\",\"isCompactSummary\":true,\"message\":{\"role\":\"user\",\"content\":\"after a mid-turn summary\"}}",
+          "{\"type\":\"user\",\"toolUseResult\":{\"questions\":[{\"question\":\"which?\"}],\"answers\":{\"which?\":\"the first\"}},\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t\"}]}}",
+          "{\"type\":\"assistant\",\"isSidechain\":true,\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"API Error: 529\"}]}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:30:00Z\",\"message\":{\"model\":\"<synthetic>\",\"content\":[{\"type\":\"text\",\"text\":\"a limit\"}]}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:59:30Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"done \ud55c\uae00\"}]}}"
+        ],
+        "max": 30000,
+        "skipSummary": false,
+        "end": 0
+      },
+      "expect": {
+        "parts": [
+          {"t": "you", "s": "the first"},
+          {"t": "note", "s": "a limit"},
+          {"t": "text", "s": "done \ud55c\uae00"}
+        ],
+        "cut": 0,
+        "from": 879,
+        "at": "2026-10-15T11:59:30.0000000Z"
+      }
+    },
+    {
+      "name": "turn claude cut",
+      "input": {
+        "op": "turn",
+        "provider": "claude",
+        "lines": [
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"first \ud55c\uae00\"}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T10:00:00Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"one\"}]}}",
+          "{\"type\":\"system\",\"subtype\":\"compact_boundary\",\"content\":\"Conversation compacted\",\"timestamp\":\"2026-10-15T10:01:00Z\"}",
+          "{\"type\":\"user\",\"isCompactSummary\":true,\"message\":{\"role\":\"user\",\"content\":\"the summary\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"<command-name>/model</command-name> <command-args>opus  4</command-args>\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"<local-command-stdout>ok</local-command-stdout>\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:00:00Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"ls -l\\nsecond\"}},{\"type\":\"text\",\"text\":\"looking\"}]}}",
+          "{\"type\":\"user\",\"isCompactSummary\":true,\"message\":{\"role\":\"user\",\"content\":\"after a mid-turn summary\"}}",
+          "{\"type\":\"user\",\"toolUseResult\":{\"questions\":[{\"question\":\"which?\"}],\"answers\":{\"which?\":\"the first\"}},\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t\"}]}}",
+          "{\"type\":\"assistant\",\"isSidechain\":true,\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"API Error: 529\"}]}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:30:00Z\",\"message\":{\"model\":\"<synthetic>\",\"content\":[{\"type\":\"text\",\"text\":\"a limit\"}]}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:59:30Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"done \ud55c\uae00\"}]}}"
+        ],
+        "max": 6,
+        "skipSummary": false,
+        "end": 0
+      },
+      "expect": {
+        "parts": [{"t": "text", "s": "one \ud55c\uae00"}],
+        "cut": 17,
+        "from": 1415,
+        "at": "2026-10-15T11:59:30.0000000Z"
+      }
+    },
+    {
+      "name": "turn claude skipping summaries",
+      "input": {
+        "op": "turn",
+        "provider": "claude",
+        "lines": [
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"first \ud55c\uae00\"}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T10:00:00Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"one\"}]}}",
+          "{\"type\":\"system\",\"subtype\":\"compact_boundary\",\"content\":\"Conversation compacted\",\"timestamp\":\"2026-10-15T10:01:00Z\"}",
+          "{\"type\":\"user\",\"isCompactSummary\":true,\"message\":{\"role\":\"user\",\"content\":\"the summary\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"<command-name>/model</command-name> <command-args>opus  4</command-args>\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"<local-command-stdout>ok</local-command-stdout>\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:00:00Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"ls -l\\nsecond\"}},{\"type\":\"text\",\"text\":\"looking\"}]}}",
+          "{\"type\":\"user\",\"isCompactSummary\":true,\"message\":{\"role\":\"user\",\"content\":\"after a mid-turn summary\"}}",
+          "{\"type\":\"user\",\"toolUseResult\":{\"questions\":[{\"question\":\"which?\"}],\"answers\":{\"which?\":\"the first\"}},\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t\"}]}}",
+          "{\"type\":\"assistant\",\"isSidechain\":true,\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"API Error: 529\"}]}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:30:00Z\",\"message\":{\"model\":\"<synthetic>\",\"content\":[{\"type\":\"text\",\"text\":\"a limit\"}]}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:59:30Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"done \ud55c\uae00\"}]}}"
+        ],
+        "max": 30000,
+        "skipSummary": true,
+        "end": 0
+      },
+      "expect": {
+        "parts": [
+          {"t": "tool", "s": "Bash ls -l"},
+          {"t": "text", "s": "looking"},
+          {"t": "you", "s": "the first"},
+          {"t": "note", "s": "a limit"},
+          {"t": "text", "s": "done \ud55c\uae00"}
+        ],
+        "cut": 0,
+        "from": 624,
+        "at": "2026-10-15T11:59:30.0000000Z"
+      }
+    },
+    {
+      "name": "turn claude as of a line",
+      "input": {
+        "op": "turn",
+        "provider": "claude",
+        "lines": [
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"first \ud55c\uae00\"}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T10:00:00Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"one\"}]}}",
+          "{\"type\":\"system\",\"subtype\":\"compact_boundary\",\"content\":\"Conversation compacted\",\"timestamp\":\"2026-10-15T10:01:00Z\"}",
+          "{\"type\":\"user\",\"isCompactSummary\":true,\"message\":{\"role\":\"user\",\"content\":\"the summary\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"<command-name>/model</command-name> <command-args>opus  4</command-args>\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"<local-command-stdout>ok</local-command-stdout>\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:00:00Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"ls -l\\nsecond\"}},{\"type\":\"text\",\"text\":\"looking\"}]}}",
+          "{\"type\":\"user\",\"isCompactSummary\":true,\"message\":{\"role\":\"user\",\"content\":\"after a mid-turn summary\"}}",
+          "{\"type\":\"user\",\"toolUseResult\":{\"questions\":[{\"question\":\"which?\"}],\"answers\":{\"which?\":\"the first\"}},\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t\"}]}}",
+          "{\"type\":\"assistant\",\"isSidechain\":true,\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"API Error: 529\"}]}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:30:00Z\",\"message\":{\"model\":\"<synthetic>\",\"content\":[{\"type\":\"text\",\"text\":\"a limit\"}]}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:59:30Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"done \ud55c\uae00\"}]}}"
+        ],
+        "max": 30000,
+        "skipSummary": false,
+        "end": "L2"
+      },
+      "expect": {
+        "parts": [{"t": "text", "s": "one"}],
+        "cut": 0,
+        "from": 0,
+        "at": "2026-10-15T10:00:00.0000000Z"
+      }
+    },
+    {
+      "name": "turn claude as of past the file",
+      "input": {
+        "op": "turn",
+        "provider": "claude",
+        "lines": [
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"first \ud55c\uae00\"}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T10:00:00Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"one\"}]}}",
+          "{\"type\":\"system\",\"subtype\":\"compact_boundary\",\"content\":\"Conversation compacted\",\"timestamp\":\"2026-10-15T10:01:00Z\"}",
+          "{\"type\":\"user\",\"isCompactSummary\":true,\"message\":{\"role\":\"user\",\"content\":\"the summary\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"<command-name>/model</command-name> <command-args>opus  4</command-args>\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"<local-command-stdout>ok</local-command-stdout>\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:00:00Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"ls -l\\nsecond\"}},{\"type\":\"text\",\"text\":\"looking\"}]}}",
+          "{\"type\":\"user\",\"isCompactSummary\":true,\"message\":{\"role\":\"user\",\"content\":\"after a mid-turn summary\"}}",
+          "{\"type\":\"user\",\"toolUseResult\":{\"questions\":[{\"question\":\"which?\"}],\"answers\":{\"which?\":\"the first\"}},\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t\"}]}}",
+          "{\"type\":\"assistant\",\"isSidechain\":true,\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"API Error: 529\"}]}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:30:00Z\",\"message\":{\"model\":\"<synthetic>\",\"content\":[{\"type\":\"text\",\"text\":\"a limit\"}]}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:59:30Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"done \ud55c\uae00\"}]}}"
+        ],
+        "max": 30000,
+        "skipSummary": false,
+        "end": "L4+999999"
+      },
+      "expect": null
+    },
+    {
+      "name": "earlier claude all of it",
+      "input": {
+        "op": "earlier",
+        "provider": "claude",
+        "lines": [
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"first \ud55c\uae00\"}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T10:00:00Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"one\"}]}}",
+          "{\"type\":\"system\",\"subtype\":\"compact_boundary\",\"content\":\"Conversation compacted\",\"timestamp\":\"2026-10-15T10:01:00Z\"}",
+          "{\"type\":\"user\",\"isCompactSummary\":true,\"message\":{\"role\":\"user\",\"content\":\"the summary\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"<command-name>/model</command-name> <command-args>opus  4</command-args>\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"<local-command-stdout>ok</local-command-stdout>\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:00:00Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"ls -l\\nsecond\"}},{\"type\":\"text\",\"text\":\"looking\"}]}}",
+          "{\"type\":\"user\",\"isCompactSummary\":true,\"message\":{\"role\":\"user\",\"content\":\"after a mid-turn summary\"}}",
+          "{\"type\":\"user\",\"toolUseResult\":{\"questions\":[{\"question\":\"which?\"}],\"answers\":{\"which?\":\"the first\"}},\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t\"}]}}",
+          "{\"type\":\"assistant\",\"isSidechain\":true,\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"API Error: 529\"}]}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:30:00Z\",\"message\":{\"model\":\"<synthetic>\",\"content\":[{\"type\":\"text\",\"text\":\"a limit\"}]}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:59:30Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"done \ud55c\uae00\"}]}}"
+        ],
+        "before": "L13",
+        "max": 30000,
+        "window": 8388608,
+        "cap": 16777216
+      },
+      "expect": {
+        "parts": [
+          {"t": "you", "s": "first \ud55c\uae00"},
+          {"t": "text", "s": "one"},
+          {"t": "cmp", "s": "Conversation compacted \u00b7 19:01"},
+          {"t": "you", "s": "/model opus 4"},
+          {"t": "you", "s": "do it"},
+          {"t": "tool", "s": "Bash ls -l"},
+          {"t": "text", "s": "looking"},
+          {"t": "you", "s": "the first"},
+          {"t": "note", "s": "a limit"},
+          {"t": "text", "s": "done \ud55c\uae00"}
+        ],
+        "cut": 0,
+        "from": 0,
+        "top": true
+      }
+    },
+    {
+      "name": "earlier claude from a line",
+      "input": {
+        "op": "earlier",
+        "provider": "claude",
+        "lines": [
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"first \ud55c\uae00\"}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T10:00:00Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"one\"}]}}",
+          "{\"type\":\"system\",\"subtype\":\"compact_boundary\",\"content\":\"Conversation compacted\",\"timestamp\":\"2026-10-15T10:01:00Z\"}",
+          "{\"type\":\"user\",\"isCompactSummary\":true,\"message\":{\"role\":\"user\",\"content\":\"the summary\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"<command-name>/model</command-name> <command-args>opus  4</command-args>\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"<local-command-stdout>ok</local-command-stdout>\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:00:00Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"ls -l\\nsecond\"}},{\"type\":\"text\",\"text\":\"looking\"}]}}",
+          "{\"type\":\"user\",\"isCompactSummary\":true,\"message\":{\"role\":\"user\",\"content\":\"after a mid-turn summary\"}}",
+          "{\"type\":\"user\",\"toolUseResult\":{\"questions\":[{\"question\":\"which?\"}],\"answers\":{\"which?\":\"the first\"}},\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t\"}]}}",
+          "{\"type\":\"assistant\",\"isSidechain\":true,\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"API Error: 529\"}]}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:30:00Z\",\"message\":{\"model\":\"<synthetic>\",\"content\":[{\"type\":\"text\",\"text\":\"a limit\"}]}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:59:30Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"done \ud55c\uae00\"}]}}"
+        ],
+        "before": "L3",
+        "max": 30000,
+        "window": 8388608,
+        "cap": 16777216
+      },
+      "expect": {
+        "parts": [
+          {"t": "you", "s": "first \ud55c\uae00"},
+          {"t": "text", "s": "one"},
+          {"t": "cmp", "s": "Conversation compacted \u00b7 19:01"}
+        ],
+        "cut": 0,
+        "from": 0,
+        "top": true
+      }
+    },
+    {
+      "name": "earlier claude to max",
+      "input": {
+        "op": "earlier",
+        "provider": "claude",
+        "lines": [
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"first \ud55c\uae00\"}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T10:00:00Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"one\"}]}}",
+          "{\"type\":\"system\",\"subtype\":\"compact_boundary\",\"content\":\"Conversation compacted\",\"timestamp\":\"2026-10-15T10:01:00Z\"}",
+          "{\"type\":\"user\",\"isCompactSummary\":true,\"message\":{\"role\":\"user\",\"content\":\"the summary\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"<command-name>/model</command-name> <command-args>opus  4</command-args>\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"<local-command-stdout>ok</local-command-stdout>\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:00:00Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"ls -l\\nsecond\"}},{\"type\":\"text\",\"text\":\"looking\"}]}}",
+          "{\"type\":\"user\",\"isCompactSummary\":true,\"message\":{\"role\":\"user\",\"content\":\"after a mid-turn summary\"}}",
+          "{\"type\":\"user\",\"toolUseResult\":{\"questions\":[{\"question\":\"which?\"}],\"answers\":{\"which?\":\"the first\"}},\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t\"}]}}",
+          "{\"type\":\"assistant\",\"isSidechain\":true,\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"API Error: 529\"}]}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:30:00Z\",\"message\":{\"model\":\"<synthetic>\",\"content\":[{\"type\":\"text\",\"text\":\"a limit\"}]}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:59:30Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"done \ud55c\uae00\"}]}}"
+        ],
+        "before": "L13",
+        "max": 5,
+        "window": 8388608,
+        "cap": 16777216
+      },
+      "expect": {"parts": [{"t": "text", "s": "ne \ud55c\uae00"}], "cut": 2, "from": 1415, "top": false}
+    },
+    {
+      "name": "earlier claude not a line start",
+      "input": {
+        "op": "earlier",
+        "provider": "claude",
+        "lines": [
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"first \ud55c\uae00\"}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T10:00:00Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"one\"}]}}",
+          "{\"type\":\"system\",\"subtype\":\"compact_boundary\",\"content\":\"Conversation compacted\",\"timestamp\":\"2026-10-15T10:01:00Z\"}",
+          "{\"type\":\"user\",\"isCompactSummary\":true,\"message\":{\"role\":\"user\",\"content\":\"the summary\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"<command-name>/model</command-name> <command-args>opus  4</command-args>\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"<local-command-stdout>ok</local-command-stdout>\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:00:00Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"ls -l\\nsecond\"}},{\"type\":\"text\",\"text\":\"looking\"}]}}",
+          "{\"type\":\"user\",\"isCompactSummary\":true,\"message\":{\"role\":\"user\",\"content\":\"after a mid-turn summary\"}}",
+          "{\"type\":\"user\",\"toolUseResult\":{\"questions\":[{\"question\":\"which?\"}],\"answers\":{\"which?\":\"the first\"}},\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t\"}]}}",
+          "{\"type\":\"assistant\",\"isSidechain\":true,\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"API Error: 529\"}]}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:30:00Z\",\"message\":{\"model\":\"<synthetic>\",\"content\":[{\"type\":\"text\",\"text\":\"a limit\"}]}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:59:30Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"done \ud55c\uae00\"}]}}"
+        ],
+        "before": "L3+1",
+        "max": 30000,
+        "window": 8388608,
+        "cap": 16777216
+      },
+      "expect": null
+    },
+    {
+      "name": "earlier claude before the start",
+      "input": {
+        "op": "earlier",
+        "provider": "claude",
+        "lines": [
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"first \ud55c\uae00\"}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T10:00:00Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"one\"}]}}",
+          "{\"type\":\"system\",\"subtype\":\"compact_boundary\",\"content\":\"Conversation compacted\",\"timestamp\":\"2026-10-15T10:01:00Z\"}",
+          "{\"type\":\"user\",\"isCompactSummary\":true,\"message\":{\"role\":\"user\",\"content\":\"the summary\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"<command-name>/model</command-name> <command-args>opus  4</command-args>\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"<local-command-stdout>ok</local-command-stdout>\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:00:00Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"ls -l\\nsecond\"}},{\"type\":\"text\",\"text\":\"looking\"}]}}",
+          "{\"type\":\"user\",\"isCompactSummary\":true,\"message\":{\"role\":\"user\",\"content\":\"after a mid-turn summary\"}}",
+          "{\"type\":\"user\",\"toolUseResult\":{\"questions\":[{\"question\":\"which?\"}],\"answers\":{\"which?\":\"the first\"}},\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t\"}]}}",
+          "{\"type\":\"assistant\",\"isSidechain\":true,\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"API Error: 529\"}]}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:30:00Z\",\"message\":{\"model\":\"<synthetic>\",\"content\":[{\"type\":\"text\",\"text\":\"a limit\"}]}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:59:30Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"done \ud55c\uae00\"}]}}"
+        ],
+        "before": "-1",
+        "max": 30000,
+        "window": 8388608,
+        "cap": 16777216
+      },
+      "expect": null
+    },
+    {
+      "name": "earlier claude past the end",
+      "input": {
+        "op": "earlier",
+        "provider": "claude",
+        "lines": [
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"first \ud55c\uae00\"}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T10:00:00Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"one\"}]}}",
+          "{\"type\":\"system\",\"subtype\":\"compact_boundary\",\"content\":\"Conversation compacted\",\"timestamp\":\"2026-10-15T10:01:00Z\"}",
+          "{\"type\":\"user\",\"isCompactSummary\":true,\"message\":{\"role\":\"user\",\"content\":\"the summary\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"<command-name>/model</command-name> <command-args>opus  4</command-args>\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"<local-command-stdout>ok</local-command-stdout>\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:00:00Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"ls -l\\nsecond\"}},{\"type\":\"text\",\"text\":\"looking\"}]}}",
+          "{\"type\":\"user\",\"isCompactSummary\":true,\"message\":{\"role\":\"user\",\"content\":\"after a mid-turn summary\"}}",
+          "{\"type\":\"user\",\"toolUseResult\":{\"questions\":[{\"question\":\"which?\"}],\"answers\":{\"which?\":\"the first\"}},\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t\"}]}}",
+          "{\"type\":\"assistant\",\"isSidechain\":true,\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"API Error: 529\"}]}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:30:00Z\",\"message\":{\"model\":\"<synthetic>\",\"content\":[{\"type\":\"text\",\"text\":\"a limit\"}]}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:59:30Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"done \ud55c\uae00\"}]}}"
+        ],
+        "before": "L13+5",
+        "max": 30000,
+        "window": 8388608,
+        "cap": 16777216
+      },
+      "expect": null
+    },
+    {
+      "name": "earlier claude a small window",
+      "input": {
+        "op": "earlier",
+        "provider": "claude",
+        "lines": [
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"first \ud55c\uae00\"}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T10:00:00Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"one\"}]}}",
+          "{\"type\":\"system\",\"subtype\":\"compact_boundary\",\"content\":\"Conversation compacted\",\"timestamp\":\"2026-10-15T10:01:00Z\"}",
+          "{\"type\":\"user\",\"isCompactSummary\":true,\"message\":{\"role\":\"user\",\"content\":\"the summary\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"<command-name>/model</command-name> <command-args>opus  4</command-args>\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"<local-command-stdout>ok</local-command-stdout>\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:00:00Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"ls -l\\nsecond\"}},{\"type\":\"text\",\"text\":\"looking\"}]}}",
+          "{\"type\":\"user\",\"isCompactSummary\":true,\"message\":{\"role\":\"user\",\"content\":\"after a mid-turn summary\"}}",
+          "{\"type\":\"user\",\"toolUseResult\":{\"questions\":[{\"question\":\"which?\"}],\"answers\":{\"which?\":\"the first\"}},\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t\"}]}}",
+          "{\"type\":\"assistant\",\"isSidechain\":true,\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"API Error: 529\"}]}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:30:00Z\",\"message\":{\"model\":\"<synthetic>\",\"content\":[{\"type\":\"text\",\"text\":\"a limit\"}]}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:59:30Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"done \ud55c\uae00\"}]}}"
+        ],
+        "before": "L13",
+        "max": 30000,
+        "window": 64,
+        "cap": 4096
+      },
+      "expect": {"parts": [{"t": "text", "s": "done \ud55c\uae00"}], "cut": 0, "from": 1415, "top": false}
+    },
+    {
+      "name": "turn codex",
+      "input": {
+        "op": "turn",
+        "provider": "codex",
+        "lines": [
+          "{\"timestamp\":\"2026-10-15T09:00:00Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"first\"}]}}",
+          "{\"timestamp\":\"2026-10-15T09:01:00Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"one\"}]}}",
+          "{\"timestamp\":\"2026-10-15T10:00:00Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"go on\"}]}}",
+          "{\"timestamp\":\"2026-10-15T10:01:00Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"function_call\",\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":[\\\"rg\\\",\\\"x\\\"]}\"}}",
+          "{\"timestamp\":\"2026-10-15T10:02:00Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"two\"}]}}"
+        ],
+        "max": 30000,
+        "skipSummary": false,
+        "end": 0
+      },
+      "expect": {
+        "parts": [{"t": "tool", "s": "shell rg x"}, {"t": "text", "s": "two"}],
+        "cut": 0,
+        "from": 308,
+        "at": "2026-10-15T10:02:00.0000000Z"
+      }
+    },
+    {
+      "name": "turn codex cut",
+      "input": {
+        "op": "turn",
+        "provider": "codex",
+        "lines": [
+          "{\"timestamp\":\"2026-10-15T09:00:00Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"first\"}]}}",
+          "{\"timestamp\":\"2026-10-15T09:01:00Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"one\"}]}}",
+          "{\"timestamp\":\"2026-10-15T10:00:00Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"go on\"}]}}",
+          "{\"timestamp\":\"2026-10-15T10:01:00Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"function_call\",\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":[\\\"rg\\\",\\\"x\\\"]}\"}}",
+          "{\"timestamp\":\"2026-10-15T10:02:00Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"two\"}]}}"
+        ],
+        "max": 6,
+        "skipSummary": false,
+        "end": 0
+      },
+      "expect": {
+        "parts": [{"t": "tool", "s": "g x"}, {"t": "text", "s": "two"}],
+        "cut": 7,
+        "from": 460,
+        "at": "2026-10-15T10:02:00.0000000Z"
+      }
+    },
+    {
+      "name": "turn codex skipping summaries",
+      "input": {
+        "op": "turn",
+        "provider": "codex",
+        "lines": [
+          "{\"timestamp\":\"2026-10-15T09:00:00Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"first\"}]}}",
+          "{\"timestamp\":\"2026-10-15T09:01:00Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"one\"}]}}",
+          "{\"timestamp\":\"2026-10-15T10:00:00Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"go on\"}]}}",
+          "{\"timestamp\":\"2026-10-15T10:01:00Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"function_call\",\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":[\\\"rg\\\",\\\"x\\\"]}\"}}",
+          "{\"timestamp\":\"2026-10-15T10:02:00Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"two\"}]}}"
+        ],
+        "max": 30000,
+        "skipSummary": true,
+        "end": 0
+      },
+      "expect": {
+        "parts": [{"t": "tool", "s": "shell rg x"}, {"t": "text", "s": "two"}],
+        "cut": 0,
+        "from": 308,
+        "at": "2026-10-15T10:02:00.0000000Z"
+      }
+    },
+    {
+      "name": "turn codex as of a line",
+      "input": {
+        "op": "turn",
+        "provider": "codex",
+        "lines": [
+          "{\"timestamp\":\"2026-10-15T09:00:00Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"first\"}]}}",
+          "{\"timestamp\":\"2026-10-15T09:01:00Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"one\"}]}}",
+          "{\"timestamp\":\"2026-10-15T10:00:00Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"go on\"}]}}",
+          "{\"timestamp\":\"2026-10-15T10:01:00Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"function_call\",\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":[\\\"rg\\\",\\\"x\\\"]}\"}}",
+          "{\"timestamp\":\"2026-10-15T10:02:00Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"two\"}]}}"
+        ],
+        "max": 30000,
+        "skipSummary": false,
+        "end": "L2"
+      },
+      "expect": {
+        "parts": [{"t": "text", "s": "one"}],
+        "cut": 0,
+        "from": 0,
+        "at": "2026-10-15T09:01:00.0000000Z"
+      }
+    },
+    {
+      "name": "turn codex as of past the file",
+      "input": {
+        "op": "turn",
+        "provider": "codex",
+        "lines": [
+          "{\"timestamp\":\"2026-10-15T09:00:00Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"first\"}]}}",
+          "{\"timestamp\":\"2026-10-15T09:01:00Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"one\"}]}}",
+          "{\"timestamp\":\"2026-10-15T10:00:00Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"go on\"}]}}",
+          "{\"timestamp\":\"2026-10-15T10:01:00Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"function_call\",\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":[\\\"rg\\\",\\\"x\\\"]}\"}}",
+          "{\"timestamp\":\"2026-10-15T10:02:00Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"two\"}]}}"
+        ],
+        "max": 30000,
+        "skipSummary": false,
+        "end": "L4+999999"
+      },
+      "expect": null
+    },
+    {
+      "name": "earlier codex all of it",
+      "input": {
+        "op": "earlier",
+        "provider": "codex",
+        "lines": [
+          "{\"timestamp\":\"2026-10-15T09:00:00Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"first\"}]}}",
+          "{\"timestamp\":\"2026-10-15T09:01:00Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"one\"}]}}",
+          "{\"timestamp\":\"2026-10-15T10:00:00Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"go on\"}]}}",
+          "{\"timestamp\":\"2026-10-15T10:01:00Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"function_call\",\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":[\\\"rg\\\",\\\"x\\\"]}\"}}",
+          "{\"timestamp\":\"2026-10-15T10:02:00Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"two\"}]}}"
+        ],
+        "before": "L5",
+        "max": 30000,
+        "window": 8388608,
+        "cap": 16777216
+      },
+      "expect": {
+        "parts": [
+          {"t": "you", "s": "first"},
+          {"t": "text", "s": "one"},
+          {"t": "you", "s": "go on"},
+          {"t": "tool", "s": "shell rg x"},
+          {"t": "text", "s": "two"}
+        ],
+        "cut": 0,
+        "from": 0,
+        "top": true
+      }
+    },
+    {
+      "name": "earlier codex from a line",
+      "input": {
+        "op": "earlier",
+        "provider": "codex",
+        "lines": [
+          "{\"timestamp\":\"2026-10-15T09:00:00Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"first\"}]}}",
+          "{\"timestamp\":\"2026-10-15T09:01:00Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"one\"}]}}",
+          "{\"timestamp\":\"2026-10-15T10:00:00Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"go on\"}]}}",
+          "{\"timestamp\":\"2026-10-15T10:01:00Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"function_call\",\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":[\\\"rg\\\",\\\"x\\\"]}\"}}",
+          "{\"timestamp\":\"2026-10-15T10:02:00Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"two\"}]}}"
+        ],
+        "before": "L3",
+        "max": 30000,
+        "window": 8388608,
+        "cap": 16777216
+      },
+      "expect": {
+        "parts": [{"t": "you", "s": "first"}, {"t": "text", "s": "one"}, {"t": "you", "s": "go on"}],
+        "cut": 0,
+        "from": 0,
+        "top": true
+      }
+    },
+    {
+      "name": "earlier codex to max",
+      "input": {
+        "op": "earlier",
+        "provider": "codex",
+        "lines": [
+          "{\"timestamp\":\"2026-10-15T09:00:00Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"first\"}]}}",
+          "{\"timestamp\":\"2026-10-15T09:01:00Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"one\"}]}}",
+          "{\"timestamp\":\"2026-10-15T10:00:00Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"go on\"}]}}",
+          "{\"timestamp\":\"2026-10-15T10:01:00Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"function_call\",\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":[\\\"rg\\\",\\\"x\\\"]}\"}}",
+          "{\"timestamp\":\"2026-10-15T10:02:00Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"two\"}]}}"
+        ],
+        "before": "L5",
+        "max": 5,
+        "window": 8388608,
+        "cap": 16777216
+      },
+      "expect": {
+        "parts": [{"t": "tool", "s": " x"}, {"t": "text", "s": "two"}],
+        "cut": 8,
+        "from": 460,
+        "top": false
+      }
+    },
+    {
+      "name": "earlier codex not a line start",
+      "input": {
+        "op": "earlier",
+        "provider": "codex",
+        "lines": [
+          "{\"timestamp\":\"2026-10-15T09:00:00Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"first\"}]}}",
+          "{\"timestamp\":\"2026-10-15T09:01:00Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"one\"}]}}",
+          "{\"timestamp\":\"2026-10-15T10:00:00Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"go on\"}]}}",
+          "{\"timestamp\":\"2026-10-15T10:01:00Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"function_call\",\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":[\\\"rg\\\",\\\"x\\\"]}\"}}",
+          "{\"timestamp\":\"2026-10-15T10:02:00Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"two\"}]}}"
+        ],
+        "before": "L3+1",
+        "max": 30000,
+        "window": 8388608,
+        "cap": 16777216
+      },
+      "expect": null
+    },
+    {
+      "name": "earlier codex before the start",
+      "input": {
+        "op": "earlier",
+        "provider": "codex",
+        "lines": [
+          "{\"timestamp\":\"2026-10-15T09:00:00Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"first\"}]}}",
+          "{\"timestamp\":\"2026-10-15T09:01:00Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"one\"}]}}",
+          "{\"timestamp\":\"2026-10-15T10:00:00Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"go on\"}]}}",
+          "{\"timestamp\":\"2026-10-15T10:01:00Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"function_call\",\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":[\\\"rg\\\",\\\"x\\\"]}\"}}",
+          "{\"timestamp\":\"2026-10-15T10:02:00Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"two\"}]}}"
+        ],
+        "before": "-1",
+        "max": 30000,
+        "window": 8388608,
+        "cap": 16777216
+      },
+      "expect": null
+    },
+    {
+      "name": "earlier codex past the end",
+      "input": {
+        "op": "earlier",
+        "provider": "codex",
+        "lines": [
+          "{\"timestamp\":\"2026-10-15T09:00:00Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"first\"}]}}",
+          "{\"timestamp\":\"2026-10-15T09:01:00Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"one\"}]}}",
+          "{\"timestamp\":\"2026-10-15T10:00:00Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"go on\"}]}}",
+          "{\"timestamp\":\"2026-10-15T10:01:00Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"function_call\",\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":[\\\"rg\\\",\\\"x\\\"]}\"}}",
+          "{\"timestamp\":\"2026-10-15T10:02:00Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"two\"}]}}"
+        ],
+        "before": "L5+5",
+        "max": 30000,
+        "window": 8388608,
+        "cap": 16777216
+      },
+      "expect": null
+    },
+    {
+      "name": "earlier codex a small window",
+      "input": {
+        "op": "earlier",
+        "provider": "codex",
+        "lines": [
+          "{\"timestamp\":\"2026-10-15T09:00:00Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"first\"}]}}",
+          "{\"timestamp\":\"2026-10-15T09:01:00Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"one\"}]}}",
+          "{\"timestamp\":\"2026-10-15T10:00:00Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"go on\"}]}}",
+          "{\"timestamp\":\"2026-10-15T10:01:00Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"function_call\",\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":[\\\"rg\\\",\\\"x\\\"]}\"}}",
+          "{\"timestamp\":\"2026-10-15T10:02:00Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"two\"}]}}"
+        ],
+        "before": "L5",
+        "max": 30000,
+        "window": 64,
+        "cap": 4096
+      },
+      "expect": {"parts": [{"t": "text", "s": "two"}], "cut": 0, "from": 613, "top": false}
+    },
+    {
+      "name": "turn antigravity",
+      "input": {
+        "op": "turn",
+        "provider": "antigravity",
+        "lines": [
+          "{\"type\":\"USER_INPUT\",\"content\":\"<USER_REQUEST>\\nfirst\\n</USER_REQUEST>\"}",
+          "{\"type\":\"PLANNER_RESPONSE\",\"content\":\"one\",\"created_at\":\"2026-10-15T09:00:00Z\"}",
+          "{\"type\":\"USER_INPUT\",\"content\":\"<USER_REQUEST>\\ngo on\\n</USER_REQUEST>\"}",
+          "{\"type\":\"PLANNER_RESPONSE\",\"content\":\"two\",\"tool_calls\":[{\"name\":\"run\",\"args\":{\"CommandLine\":\"\\\"ls\\\"\"}}],\"created_at\":\"2026-10-15T10:00:00Z\"}"
+        ],
+        "max": 30000,
+        "skipSummary": false,
+        "end": 0
+      },
+      "expect": {
+        "parts": [{"t": "text", "s": "two"}, {"t": "tool", "s": "run ls"}],
+        "cut": 0,
+        "from": 153,
+        "at": "2026-10-15T10:00:00.0000000Z"
+      }
+    },
+    {
+      "name": "turn antigravity cut",
+      "input": {
+        "op": "turn",
+        "provider": "antigravity",
+        "lines": [
+          "{\"type\":\"USER_INPUT\",\"content\":\"<USER_REQUEST>\\nfirst\\n</USER_REQUEST>\"}",
+          "{\"type\":\"PLANNER_RESPONSE\",\"content\":\"one\",\"created_at\":\"2026-10-15T09:00:00Z\"}",
+          "{\"type\":\"USER_INPUT\",\"content\":\"<USER_REQUEST>\\ngo on\\n</USER_REQUEST>\"}",
+          "{\"type\":\"PLANNER_RESPONSE\",\"content\":\"two\",\"tool_calls\":[{\"name\":\"run\",\"args\":{\"CommandLine\":\"\\\"ls\\\"\"}}],\"created_at\":\"2026-10-15T10:00:00Z\"}"
+        ],
+        "max": 6,
+        "skipSummary": false,
+        "end": 0
+      },
+      "expect": {
+        "parts": [{"t": "tool", "s": "run ls"}],
+        "cut": 3,
+        "from": 226,
+        "at": "2026-10-15T10:00:00.0000000Z"
+      }
+    },
+    {
+      "name": "turn antigravity skipping summaries",
+      "input": {
+        "op": "turn",
+        "provider": "antigravity",
+        "lines": [
+          "{\"type\":\"USER_INPUT\",\"content\":\"<USER_REQUEST>\\nfirst\\n</USER_REQUEST>\"}",
+          "{\"type\":\"PLANNER_RESPONSE\",\"content\":\"one\",\"created_at\":\"2026-10-15T09:00:00Z\"}",
+          "{\"type\":\"USER_INPUT\",\"content\":\"<USER_REQUEST>\\ngo on\\n</USER_REQUEST>\"}",
+          "{\"type\":\"PLANNER_RESPONSE\",\"content\":\"two\",\"tool_calls\":[{\"name\":\"run\",\"args\":{\"CommandLine\":\"\\\"ls\\\"\"}}],\"created_at\":\"2026-10-15T10:00:00Z\"}"
+        ],
+        "max": 30000,
+        "skipSummary": true,
+        "end": 0
+      },
+      "expect": {
+        "parts": [{"t": "text", "s": "two"}, {"t": "tool", "s": "run ls"}],
+        "cut": 0,
+        "from": 153,
+        "at": "2026-10-15T10:00:00.0000000Z"
+      }
+    },
+    {
+      "name": "turn antigravity as of a line",
+      "input": {
+        "op": "turn",
+        "provider": "antigravity",
+        "lines": [
+          "{\"type\":\"USER_INPUT\",\"content\":\"<USER_REQUEST>\\nfirst\\n</USER_REQUEST>\"}",
+          "{\"type\":\"PLANNER_RESPONSE\",\"content\":\"one\",\"created_at\":\"2026-10-15T09:00:00Z\"}",
+          "{\"type\":\"USER_INPUT\",\"content\":\"<USER_REQUEST>\\ngo on\\n</USER_REQUEST>\"}",
+          "{\"type\":\"PLANNER_RESPONSE\",\"content\":\"two\",\"tool_calls\":[{\"name\":\"run\",\"args\":{\"CommandLine\":\"\\\"ls\\\"\"}}],\"created_at\":\"2026-10-15T10:00:00Z\"}"
+        ],
+        "max": 30000,
+        "skipSummary": false,
+        "end": "L2"
+      },
+      "expect": {
+        "parts": [{"t": "text", "s": "one"}],
+        "cut": 0,
+        "from": 0,
+        "at": "2026-10-15T09:00:00.0000000Z"
+      }
+    },
+    {
+      "name": "turn antigravity as of past the file",
+      "input": {
+        "op": "turn",
+        "provider": "antigravity",
+        "lines": [
+          "{\"type\":\"USER_INPUT\",\"content\":\"<USER_REQUEST>\\nfirst\\n</USER_REQUEST>\"}",
+          "{\"type\":\"PLANNER_RESPONSE\",\"content\":\"one\",\"created_at\":\"2026-10-15T09:00:00Z\"}",
+          "{\"type\":\"USER_INPUT\",\"content\":\"<USER_REQUEST>\\ngo on\\n</USER_REQUEST>\"}",
+          "{\"type\":\"PLANNER_RESPONSE\",\"content\":\"two\",\"tool_calls\":[{\"name\":\"run\",\"args\":{\"CommandLine\":\"\\\"ls\\\"\"}}],\"created_at\":\"2026-10-15T10:00:00Z\"}"
+        ],
+        "max": 30000,
+        "skipSummary": false,
+        "end": "L4+999999"
+      },
+      "expect": null
+    },
+    {
+      "name": "earlier antigravity all of it",
+      "input": {
+        "op": "earlier",
+        "provider": "antigravity",
+        "lines": [
+          "{\"type\":\"USER_INPUT\",\"content\":\"<USER_REQUEST>\\nfirst\\n</USER_REQUEST>\"}",
+          "{\"type\":\"PLANNER_RESPONSE\",\"content\":\"one\",\"created_at\":\"2026-10-15T09:00:00Z\"}",
+          "{\"type\":\"USER_INPUT\",\"content\":\"<USER_REQUEST>\\ngo on\\n</USER_REQUEST>\"}",
+          "{\"type\":\"PLANNER_RESPONSE\",\"content\":\"two\",\"tool_calls\":[{\"name\":\"run\",\"args\":{\"CommandLine\":\"\\\"ls\\\"\"}}],\"created_at\":\"2026-10-15T10:00:00Z\"}"
+        ],
+        "before": "L4",
+        "max": 30000,
+        "window": 8388608,
+        "cap": 16777216
+      },
+      "expect": {
+        "parts": [
+          {"t": "you", "s": "first"},
+          {"t": "text", "s": "one"},
+          {"t": "you", "s": "go on"},
+          {"t": "text", "s": "two"},
+          {"t": "tool", "s": "run ls"}
+        ],
+        "cut": 0,
+        "from": 0,
+        "top": true
+      }
+    },
+    {
+      "name": "earlier antigravity from a line",
+      "input": {
+        "op": "earlier",
+        "provider": "antigravity",
+        "lines": [
+          "{\"type\":\"USER_INPUT\",\"content\":\"<USER_REQUEST>\\nfirst\\n</USER_REQUEST>\"}",
+          "{\"type\":\"PLANNER_RESPONSE\",\"content\":\"one\",\"created_at\":\"2026-10-15T09:00:00Z\"}",
+          "{\"type\":\"USER_INPUT\",\"content\":\"<USER_REQUEST>\\ngo on\\n</USER_REQUEST>\"}",
+          "{\"type\":\"PLANNER_RESPONSE\",\"content\":\"two\",\"tool_calls\":[{\"name\":\"run\",\"args\":{\"CommandLine\":\"\\\"ls\\\"\"}}],\"created_at\":\"2026-10-15T10:00:00Z\"}"
+        ],
+        "before": "L3",
+        "max": 30000,
+        "window": 8388608,
+        "cap": 16777216
+      },
+      "expect": {
+        "parts": [{"t": "you", "s": "first"}, {"t": "text", "s": "one"}, {"t": "you", "s": "go on"}],
+        "cut": 0,
+        "from": 0,
+        "top": true
+      }
+    },
+    {
+      "name": "earlier antigravity to max",
+      "input": {
+        "op": "earlier",
+        "provider": "antigravity",
+        "lines": [
+          "{\"type\":\"USER_INPUT\",\"content\":\"<USER_REQUEST>\\nfirst\\n</USER_REQUEST>\"}",
+          "{\"type\":\"PLANNER_RESPONSE\",\"content\":\"one\",\"created_at\":\"2026-10-15T09:00:00Z\"}",
+          "{\"type\":\"USER_INPUT\",\"content\":\"<USER_REQUEST>\\ngo on\\n</USER_REQUEST>\"}",
+          "{\"type\":\"PLANNER_RESPONSE\",\"content\":\"two\",\"tool_calls\":[{\"name\":\"run\",\"args\":{\"CommandLine\":\"\\\"ls\\\"\"}}],\"created_at\":\"2026-10-15T10:00:00Z\"}"
+        ],
+        "before": "L4",
+        "max": 5,
+        "window": 8388608,
+        "cap": 16777216
+      },
+      "expect": {"parts": [{"t": "tool", "s": "un ls"}], "cut": 4, "from": 226, "top": false}
+    },
+    {
+      "name": "earlier antigravity not a line start",
+      "input": {
+        "op": "earlier",
+        "provider": "antigravity",
+        "lines": [
+          "{\"type\":\"USER_INPUT\",\"content\":\"<USER_REQUEST>\\nfirst\\n</USER_REQUEST>\"}",
+          "{\"type\":\"PLANNER_RESPONSE\",\"content\":\"one\",\"created_at\":\"2026-10-15T09:00:00Z\"}",
+          "{\"type\":\"USER_INPUT\",\"content\":\"<USER_REQUEST>\\ngo on\\n</USER_REQUEST>\"}",
+          "{\"type\":\"PLANNER_RESPONSE\",\"content\":\"two\",\"tool_calls\":[{\"name\":\"run\",\"args\":{\"CommandLine\":\"\\\"ls\\\"\"}}],\"created_at\":\"2026-10-15T10:00:00Z\"}"
+        ],
+        "before": "L3+1",
+        "max": 30000,
+        "window": 8388608,
+        "cap": 16777216
+      },
+      "expect": null
+    },
+    {
+      "name": "earlier antigravity before the start",
+      "input": {
+        "op": "earlier",
+        "provider": "antigravity",
+        "lines": [
+          "{\"type\":\"USER_INPUT\",\"content\":\"<USER_REQUEST>\\nfirst\\n</USER_REQUEST>\"}",
+          "{\"type\":\"PLANNER_RESPONSE\",\"content\":\"one\",\"created_at\":\"2026-10-15T09:00:00Z\"}",
+          "{\"type\":\"USER_INPUT\",\"content\":\"<USER_REQUEST>\\ngo on\\n</USER_REQUEST>\"}",
+          "{\"type\":\"PLANNER_RESPONSE\",\"content\":\"two\",\"tool_calls\":[{\"name\":\"run\",\"args\":{\"CommandLine\":\"\\\"ls\\\"\"}}],\"created_at\":\"2026-10-15T10:00:00Z\"}"
+        ],
+        "before": "-1",
+        "max": 30000,
+        "window": 8388608,
+        "cap": 16777216
+      },
+      "expect": null
+    },
+    {
+      "name": "earlier antigravity past the end",
+      "input": {
+        "op": "earlier",
+        "provider": "antigravity",
+        "lines": [
+          "{\"type\":\"USER_INPUT\",\"content\":\"<USER_REQUEST>\\nfirst\\n</USER_REQUEST>\"}",
+          "{\"type\":\"PLANNER_RESPONSE\",\"content\":\"one\",\"created_at\":\"2026-10-15T09:00:00Z\"}",
+          "{\"type\":\"USER_INPUT\",\"content\":\"<USER_REQUEST>\\ngo on\\n</USER_REQUEST>\"}",
+          "{\"type\":\"PLANNER_RESPONSE\",\"content\":\"two\",\"tool_calls\":[{\"name\":\"run\",\"args\":{\"CommandLine\":\"\\\"ls\\\"\"}}],\"created_at\":\"2026-10-15T10:00:00Z\"}"
+        ],
+        "before": "L4+5",
+        "max": 30000,
+        "window": 8388608,
+        "cap": 16777216
+      },
+      "expect": null
+    },
+    {
+      "name": "earlier antigravity a small window",
+      "input": {
+        "op": "earlier",
+        "provider": "antigravity",
+        "lines": [
+          "{\"type\":\"USER_INPUT\",\"content\":\"<USER_REQUEST>\\nfirst\\n</USER_REQUEST>\"}",
+          "{\"type\":\"PLANNER_RESPONSE\",\"content\":\"one\",\"created_at\":\"2026-10-15T09:00:00Z\"}",
+          "{\"type\":\"USER_INPUT\",\"content\":\"<USER_REQUEST>\\ngo on\\n</USER_REQUEST>\"}",
+          "{\"type\":\"PLANNER_RESPONSE\",\"content\":\"two\",\"tool_calls\":[{\"name\":\"run\",\"args\":{\"CommandLine\":\"\\\"ls\\\"\"}}],\"created_at\":\"2026-10-15T10:00:00Z\"}"
+        ],
+        "before": "L4",
+        "max": 30000,
+        "window": 64,
+        "cap": 4096
+      },
+      "expect": {
+        "parts": [{"t": "you", "s": "go on"}, {"t": "text", "s": "two"}, {"t": "tool", "s": "run ls"}],
+        "cut": 0,
+        "from": 153,
+        "top": false
+      }
+    },
+    {
+      "name": "turn copilotcli",
+      "input": {
+        "op": "turn",
+        "provider": "copilotcli",
+        "lines": [
+          "{\"type\":\"user.message\",\"data\":{\"content\":\"first\"},\"timestamp\":\"2026-10-15T09:00:00Z\"}",
+          "{\"type\":\"assistant.message\",\"data\":{\"content\":\"one\"},\"timestamp\":\"2026-10-15T09:01:00Z\"}",
+          "{\"type\":\"user.message\",\"data\":{\"content\":\"go on\"},\"timestamp\":\"2026-10-15T10:00:00Z\"}",
+          "{\"type\":\"tool.execution_start\",\"data\":{\"toolName\":\"shell\",\"arguments\":{\"command\":\"ls\"}},\"timestamp\":\"2026-10-15T10:01:00Z\"}",
+          "{\"type\":\"assistant.message\",\"data\":{\"content\":\"two\"},\"timestamp\":\"2026-10-15T10:02:00Z\"}"
+        ],
+        "max": 30000,
+        "skipSummary": false,
+        "end": 0
+      },
+      "expect": {
+        "parts": [{"t": "tool", "s": "shell ls"}, {"t": "text", "s": "two"}],
+        "cut": 0,
+        "from": 175,
+        "at": "2026-10-15T10:02:00.0000000Z"
+      }
+    },
+    {
+      "name": "turn copilotcli cut",
+      "input": {
+        "op": "turn",
+        "provider": "copilotcli",
+        "lines": [
+          "{\"type\":\"user.message\",\"data\":{\"content\":\"first\"},\"timestamp\":\"2026-10-15T09:00:00Z\"}",
+          "{\"type\":\"assistant.message\",\"data\":{\"content\":\"one\"},\"timestamp\":\"2026-10-15T09:01:00Z\"}",
+          "{\"type\":\"user.message\",\"data\":{\"content\":\"go on\"},\"timestamp\":\"2026-10-15T10:00:00Z\"}",
+          "{\"type\":\"tool.execution_start\",\"data\":{\"toolName\":\"shell\",\"arguments\":{\"command\":\"ls\"}},\"timestamp\":\"2026-10-15T10:01:00Z\"}",
+          "{\"type\":\"assistant.message\",\"data\":{\"content\":\"two\"},\"timestamp\":\"2026-10-15T10:02:00Z\"}"
+        ],
+        "max": 6,
+        "skipSummary": false,
+        "end": 0
+      },
+      "expect": {
+        "parts": [{"t": "tool", "s": " ls"}, {"t": "text", "s": "two"}],
+        "cut": 5,
+        "from": 261,
+        "at": "2026-10-15T10:02:00.0000000Z"
+      }
+    },
+    {
+      "name": "turn copilotcli skipping summaries",
+      "input": {
+        "op": "turn",
+        "provider": "copilotcli",
+        "lines": [
+          "{\"type\":\"user.message\",\"data\":{\"content\":\"first\"},\"timestamp\":\"2026-10-15T09:00:00Z\"}",
+          "{\"type\":\"assistant.message\",\"data\":{\"content\":\"one\"},\"timestamp\":\"2026-10-15T09:01:00Z\"}",
+          "{\"type\":\"user.message\",\"data\":{\"content\":\"go on\"},\"timestamp\":\"2026-10-15T10:00:00Z\"}",
+          "{\"type\":\"tool.execution_start\",\"data\":{\"toolName\":\"shell\",\"arguments\":{\"command\":\"ls\"}},\"timestamp\":\"2026-10-15T10:01:00Z\"}",
+          "{\"type\":\"assistant.message\",\"data\":{\"content\":\"two\"},\"timestamp\":\"2026-10-15T10:02:00Z\"}"
+        ],
+        "max": 30000,
+        "skipSummary": true,
+        "end": 0
+      },
+      "expect": {
+        "parts": [{"t": "tool", "s": "shell ls"}, {"t": "text", "s": "two"}],
+        "cut": 0,
+        "from": 175,
+        "at": "2026-10-15T10:02:00.0000000Z"
+      }
+    },
+    {
+      "name": "turn copilotcli as of a line",
+      "input": {
+        "op": "turn",
+        "provider": "copilotcli",
+        "lines": [
+          "{\"type\":\"user.message\",\"data\":{\"content\":\"first\"},\"timestamp\":\"2026-10-15T09:00:00Z\"}",
+          "{\"type\":\"assistant.message\",\"data\":{\"content\":\"one\"},\"timestamp\":\"2026-10-15T09:01:00Z\"}",
+          "{\"type\":\"user.message\",\"data\":{\"content\":\"go on\"},\"timestamp\":\"2026-10-15T10:00:00Z\"}",
+          "{\"type\":\"tool.execution_start\",\"data\":{\"toolName\":\"shell\",\"arguments\":{\"command\":\"ls\"}},\"timestamp\":\"2026-10-15T10:01:00Z\"}",
+          "{\"type\":\"assistant.message\",\"data\":{\"content\":\"two\"},\"timestamp\":\"2026-10-15T10:02:00Z\"}"
+        ],
+        "max": 30000,
+        "skipSummary": false,
+        "end": "L2"
+      },
+      "expect": {
+        "parts": [{"t": "text", "s": "one"}],
+        "cut": 0,
+        "from": 0,
+        "at": "2026-10-15T09:01:00.0000000Z"
+      }
+    },
+    {
+      "name": "turn copilotcli as of past the file",
+      "input": {
+        "op": "turn",
+        "provider": "copilotcli",
+        "lines": [
+          "{\"type\":\"user.message\",\"data\":{\"content\":\"first\"},\"timestamp\":\"2026-10-15T09:00:00Z\"}",
+          "{\"type\":\"assistant.message\",\"data\":{\"content\":\"one\"},\"timestamp\":\"2026-10-15T09:01:00Z\"}",
+          "{\"type\":\"user.message\",\"data\":{\"content\":\"go on\"},\"timestamp\":\"2026-10-15T10:00:00Z\"}",
+          "{\"type\":\"tool.execution_start\",\"data\":{\"toolName\":\"shell\",\"arguments\":{\"command\":\"ls\"}},\"timestamp\":\"2026-10-15T10:01:00Z\"}",
+          "{\"type\":\"assistant.message\",\"data\":{\"content\":\"two\"},\"timestamp\":\"2026-10-15T10:02:00Z\"}"
+        ],
+        "max": 30000,
+        "skipSummary": false,
+        "end": "L4+999999"
+      },
+      "expect": null
+    },
+    {
+      "name": "earlier copilotcli all of it",
+      "input": {
+        "op": "earlier",
+        "provider": "copilotcli",
+        "lines": [
+          "{\"type\":\"user.message\",\"data\":{\"content\":\"first\"},\"timestamp\":\"2026-10-15T09:00:00Z\"}",
+          "{\"type\":\"assistant.message\",\"data\":{\"content\":\"one\"},\"timestamp\":\"2026-10-15T09:01:00Z\"}",
+          "{\"type\":\"user.message\",\"data\":{\"content\":\"go on\"},\"timestamp\":\"2026-10-15T10:00:00Z\"}",
+          "{\"type\":\"tool.execution_start\",\"data\":{\"toolName\":\"shell\",\"arguments\":{\"command\":\"ls\"}},\"timestamp\":\"2026-10-15T10:01:00Z\"}",
+          "{\"type\":\"assistant.message\",\"data\":{\"content\":\"two\"},\"timestamp\":\"2026-10-15T10:02:00Z\"}"
+        ],
+        "before": "L5",
+        "max": 30000,
+        "window": 8388608,
+        "cap": 16777216
+      },
+      "expect": {
+        "parts": [
+          {"t": "you", "s": "first"},
+          {"t": "text", "s": "one"},
+          {"t": "you", "s": "go on"},
+          {"t": "tool", "s": "shell ls"},
+          {"t": "text", "s": "two"}
+        ],
+        "cut": 0,
+        "from": 0,
+        "top": true
+      }
+    },
+    {
+      "name": "earlier copilotcli from a line",
+      "input": {
+        "op": "earlier",
+        "provider": "copilotcli",
+        "lines": [
+          "{\"type\":\"user.message\",\"data\":{\"content\":\"first\"},\"timestamp\":\"2026-10-15T09:00:00Z\"}",
+          "{\"type\":\"assistant.message\",\"data\":{\"content\":\"one\"},\"timestamp\":\"2026-10-15T09:01:00Z\"}",
+          "{\"type\":\"user.message\",\"data\":{\"content\":\"go on\"},\"timestamp\":\"2026-10-15T10:00:00Z\"}",
+          "{\"type\":\"tool.execution_start\",\"data\":{\"toolName\":\"shell\",\"arguments\":{\"command\":\"ls\"}},\"timestamp\":\"2026-10-15T10:01:00Z\"}",
+          "{\"type\":\"assistant.message\",\"data\":{\"content\":\"two\"},\"timestamp\":\"2026-10-15T10:02:00Z\"}"
+        ],
+        "before": "L3",
+        "max": 30000,
+        "window": 8388608,
+        "cap": 16777216
+      },
+      "expect": {
+        "parts": [{"t": "you", "s": "first"}, {"t": "text", "s": "one"}, {"t": "you", "s": "go on"}],
+        "cut": 0,
+        "from": 0,
+        "top": true
+      }
+    },
+    {
+      "name": "earlier copilotcli to max",
+      "input": {
+        "op": "earlier",
+        "provider": "copilotcli",
+        "lines": [
+          "{\"type\":\"user.message\",\"data\":{\"content\":\"first\"},\"timestamp\":\"2026-10-15T09:00:00Z\"}",
+          "{\"type\":\"assistant.message\",\"data\":{\"content\":\"one\"},\"timestamp\":\"2026-10-15T09:01:00Z\"}",
+          "{\"type\":\"user.message\",\"data\":{\"content\":\"go on\"},\"timestamp\":\"2026-10-15T10:00:00Z\"}",
+          "{\"type\":\"tool.execution_start\",\"data\":{\"toolName\":\"shell\",\"arguments\":{\"command\":\"ls\"}},\"timestamp\":\"2026-10-15T10:01:00Z\"}",
+          "{\"type\":\"assistant.message\",\"data\":{\"content\":\"two\"},\"timestamp\":\"2026-10-15T10:02:00Z\"}"
+        ],
+        "before": "L5",
+        "max": 5,
+        "window": 8388608,
+        "cap": 16777216
+      },
+      "expect": {
+        "parts": [{"t": "tool", "s": "ls"}, {"t": "text", "s": "two"}],
+        "cut": 6,
+        "from": 261,
+        "top": false
+      }
+    },
+    {
+      "name": "earlier copilotcli not a line start",
+      "input": {
+        "op": "earlier",
+        "provider": "copilotcli",
+        "lines": [
+          "{\"type\":\"user.message\",\"data\":{\"content\":\"first\"},\"timestamp\":\"2026-10-15T09:00:00Z\"}",
+          "{\"type\":\"assistant.message\",\"data\":{\"content\":\"one\"},\"timestamp\":\"2026-10-15T09:01:00Z\"}",
+          "{\"type\":\"user.message\",\"data\":{\"content\":\"go on\"},\"timestamp\":\"2026-10-15T10:00:00Z\"}",
+          "{\"type\":\"tool.execution_start\",\"data\":{\"toolName\":\"shell\",\"arguments\":{\"command\":\"ls\"}},\"timestamp\":\"2026-10-15T10:01:00Z\"}",
+          "{\"type\":\"assistant.message\",\"data\":{\"content\":\"two\"},\"timestamp\":\"2026-10-15T10:02:00Z\"}"
+        ],
+        "before": "L3+1",
+        "max": 30000,
+        "window": 8388608,
+        "cap": 16777216
+      },
+      "expect": null
+    },
+    {
+      "name": "earlier copilotcli before the start",
+      "input": {
+        "op": "earlier",
+        "provider": "copilotcli",
+        "lines": [
+          "{\"type\":\"user.message\",\"data\":{\"content\":\"first\"},\"timestamp\":\"2026-10-15T09:00:00Z\"}",
+          "{\"type\":\"assistant.message\",\"data\":{\"content\":\"one\"},\"timestamp\":\"2026-10-15T09:01:00Z\"}",
+          "{\"type\":\"user.message\",\"data\":{\"content\":\"go on\"},\"timestamp\":\"2026-10-15T10:00:00Z\"}",
+          "{\"type\":\"tool.execution_start\",\"data\":{\"toolName\":\"shell\",\"arguments\":{\"command\":\"ls\"}},\"timestamp\":\"2026-10-15T10:01:00Z\"}",
+          "{\"type\":\"assistant.message\",\"data\":{\"content\":\"two\"},\"timestamp\":\"2026-10-15T10:02:00Z\"}"
+        ],
+        "before": "-1",
+        "max": 30000,
+        "window": 8388608,
+        "cap": 16777216
+      },
+      "expect": null
+    },
+    {
+      "name": "earlier copilotcli past the end",
+      "input": {
+        "op": "earlier",
+        "provider": "copilotcli",
+        "lines": [
+          "{\"type\":\"user.message\",\"data\":{\"content\":\"first\"},\"timestamp\":\"2026-10-15T09:00:00Z\"}",
+          "{\"type\":\"assistant.message\",\"data\":{\"content\":\"one\"},\"timestamp\":\"2026-10-15T09:01:00Z\"}",
+          "{\"type\":\"user.message\",\"data\":{\"content\":\"go on\"},\"timestamp\":\"2026-10-15T10:00:00Z\"}",
+          "{\"type\":\"tool.execution_start\",\"data\":{\"toolName\":\"shell\",\"arguments\":{\"command\":\"ls\"}},\"timestamp\":\"2026-10-15T10:01:00Z\"}",
+          "{\"type\":\"assistant.message\",\"data\":{\"content\":\"two\"},\"timestamp\":\"2026-10-15T10:02:00Z\"}"
+        ],
+        "before": "L5+5",
+        "max": 30000,
+        "window": 8388608,
+        "cap": 16777216
+      },
+      "expect": null
+    },
+    {
+      "name": "earlier copilotcli a small window",
+      "input": {
+        "op": "earlier",
+        "provider": "copilotcli",
+        "lines": [
+          "{\"type\":\"user.message\",\"data\":{\"content\":\"first\"},\"timestamp\":\"2026-10-15T09:00:00Z\"}",
+          "{\"type\":\"assistant.message\",\"data\":{\"content\":\"one\"},\"timestamp\":\"2026-10-15T09:01:00Z\"}",
+          "{\"type\":\"user.message\",\"data\":{\"content\":\"go on\"},\"timestamp\":\"2026-10-15T10:00:00Z\"}",
+          "{\"type\":\"tool.execution_start\",\"data\":{\"toolName\":\"shell\",\"arguments\":{\"command\":\"ls\"}},\"timestamp\":\"2026-10-15T10:01:00Z\"}",
+          "{\"type\":\"assistant.message\",\"data\":{\"content\":\"two\"},\"timestamp\":\"2026-10-15T10:02:00Z\"}"
+        ],
+        "before": "L5",
+        "max": 30000,
+        "window": 64,
+        "cap": 4096
+      },
+      "expect": {
+        "parts": [{"t": "tool", "s": "shell ls"}, {"t": "text", "s": "two"}],
+        "cut": 0,
+        "from": 261,
+        "top": false
+      }
+    },
+    {
+      "name": "turn with no prompt",
+      "input": {
+        "op": "turn",
+        "provider": "claude",
+        "lines": [
+          "{\"type\":\"assistant\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"alone\"}]}}"
+        ],
+        "max": 30000,
+        "skipSummary": true,
+        "end": 0
+      },
+      "expect": {"parts": [{"t": "text", "s": "alone"}], "cut": 0, "from": 0, "at": null}
+    },
+    {
+      "name": "turn of an unknown provider",
+      "input": {
+        "op": "turn",
+        "provider": "other",
+        "lines": [
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"first \ud55c\uae00\"}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T10:00:00Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"one\"}]}}",
+          "{\"type\":\"system\",\"subtype\":\"compact_boundary\",\"content\":\"Conversation compacted\",\"timestamp\":\"2026-10-15T10:01:00Z\"}",
+          "{\"type\":\"user\",\"isCompactSummary\":true,\"message\":{\"role\":\"user\",\"content\":\"the summary\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"<command-name>/model</command-name> <command-args>opus  4</command-args>\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"<local-command-stdout>ok</local-command-stdout>\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:00:00Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"ls -l\\nsecond\"}},{\"type\":\"text\",\"text\":\"looking\"}]}}",
+          "{\"type\":\"user\",\"isCompactSummary\":true,\"message\":{\"role\":\"user\",\"content\":\"after a mid-turn summary\"}}",
+          "{\"type\":\"user\",\"toolUseResult\":{\"questions\":[{\"question\":\"which?\"}],\"answers\":{\"which?\":\"the first\"}},\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t\"}]}}",
+          "{\"type\":\"assistant\",\"isSidechain\":true,\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"API Error: 529\"}]}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:30:00Z\",\"message\":{\"model\":\"<synthetic>\",\"content\":[{\"type\":\"text\",\"text\":\"a limit\"}]}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:59:30Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"done \ud55c\uae00\"}]}}"
+        ],
+        "max": 30000,
+        "skipSummary": false,
+        "end": 0
+      },
+      "expect": {"parts": [], "cut": 0, "from": 0, "at": null}
+    },
+    {
+      "name": "turn of nothing",
+      "input": {
+        "op": "turn",
+        "provider": "claude",
+        "lines": [],
+        "max": 30000,
+        "skipSummary": false,
+        "end": 0
+      },
+      "expect": null
+    },
+    {
+      "name": "earlier past a line too long",
+      "input": {
+        "op": "earlier",
+        "provider": "claude",
+        "lines": [
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"first\"}}",
+          "x",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"last\"}}"
+        ],
+        "long": 300,
+        "before": "L2",
+        "max": 30000,
+        "window": 64,
+        "cap": 128
+      },
+      "expect": {
+        "parts": [{"t": "note", "s": "a line too long to read was left out"}],
+        "cut": 0,
+        "from": 60,
+        "top": false
+      }
+    },
+    {
+      "name": "act read",
+      "input": {
+        "op": "act",
+        "act": "read",
+        "provider": "claude",
+        "lines": [
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"first \ud55c\uae00\"}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T10:00:00Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"one\"}]}}",
+          "{\"type\":\"system\",\"subtype\":\"compact_boundary\",\"content\":\"Conversation compacted\",\"timestamp\":\"2026-10-15T10:01:00Z\"}",
+          "{\"type\":\"user\",\"isCompactSummary\":true,\"message\":{\"role\":\"user\",\"content\":\"the summary\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"<command-name>/model</command-name> <command-args>opus  4</command-args>\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"<local-command-stdout>ok</local-command-stdout>\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:00:00Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"ls -l\\nsecond\"}},{\"type\":\"text\",\"text\":\"looking\"}]}}",
+          "{\"type\":\"user\",\"isCompactSummary\":true,\"message\":{\"role\":\"user\",\"content\":\"after a mid-turn summary\"}}",
+          "{\"type\":\"user\",\"toolUseResult\":{\"questions\":[{\"question\":\"which?\"}],\"answers\":{\"which?\":\"the first\"}},\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t\"}]}}",
+          "{\"type\":\"assistant\",\"isSidechain\":true,\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"API Error: 529\"}]}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:30:00Z\",\"message\":{\"model\":\"<synthetic>\",\"content\":[{\"type\":\"text\",\"text\":\"a limit\"}]}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:59:30Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"done \ud55c\uae00\"}]}}"
+        ],
+        "max": 30000,
+        "full": true,
+        "from": null,
+        "alert": false,
+        "len": null,
+        "pickPath": false
+      },
+      "expect": {
+        "say": null,
+        "body": {
+          "v": 3,
+          "kind": "reply",
+          "event": "",
+          "title": "first \ud55c\uae00",
+          "at": "2026-10-15T11:59:30.0000000Z",
+          "cut": 0,
+          "parts": [
+            {"t": "tool", "s": "Bash ls -l"},
+            {"t": "text", "s": "looking"},
+            {"t": "you", "s": "the first"},
+            {"t": "note", "s": "a limit"},
+            {"t": "text", "s": "done \ud55c\uae00"}
+          ],
+          "from": 624
+        },
+        "len": 1544
+      }
+    },
+    {
+      "name": "act read, a length from before",
+      "input": {
+        "op": "act",
+        "act": "read",
+        "provider": "claude",
+        "lines": [
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"first \ud55c\uae00\"}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T10:00:00Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"one\"}]}}",
+          "{\"type\":\"system\",\"subtype\":\"compact_boundary\",\"content\":\"Conversation compacted\",\"timestamp\":\"2026-10-15T10:01:00Z\"}",
+          "{\"type\":\"user\",\"isCompactSummary\":true,\"message\":{\"role\":\"user\",\"content\":\"the summary\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"<command-name>/model</command-name> <command-args>opus  4</command-args>\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"<local-command-stdout>ok</local-command-stdout>\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:00:00Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"ls -l\\nsecond\"}},{\"type\":\"text\",\"text\":\"looking\"}]}}",
+          "{\"type\":\"user\",\"isCompactSummary\":true,\"message\":{\"role\":\"user\",\"content\":\"after a mid-turn summary\"}}",
+          "{\"type\":\"user\",\"toolUseResult\":{\"questions\":[{\"question\":\"which?\"}],\"answers\":{\"which?\":\"the first\"}},\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t\"}]}}",
+          "{\"type\":\"assistant\",\"isSidechain\":true,\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"API Error: 529\"}]}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:30:00Z\",\"message\":{\"model\":\"<synthetic>\",\"content\":[{\"type\":\"text\",\"text\":\"a limit\"}]}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:59:30Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"done \ud55c\uae00\"}]}}"
+        ],
+        "max": 30000,
+        "full": true,
+        "from": null,
+        "alert": false,
+        "len": 7,
+        "pickPath": false
+      },
+      "expect": {
+        "say": null,
+        "body": {
+          "v": 3,
+          "kind": "reply",
+          "event": "",
+          "title": "first \ud55c\uae00",
+          "at": "2026-10-15T11:59:30.0000000Z",
+          "cut": 0,
+          "parts": [
+            {"t": "tool", "s": "Bash ls -l"},
+            {"t": "text", "s": "looking"},
+            {"t": "you", "s": "the first"},
+            {"t": "note", "s": "a limit"},
+            {"t": "text", "s": "done \ud55c\uae00"}
+          ],
+          "from": 624
+        },
+        "len": 1544
+      }
+    },
+    {
+      "name": "act read, the handle on another file",
+      "input": {
+        "op": "act",
+        "act": "read",
+        "provider": "claude",
+        "lines": [
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"first \ud55c\uae00\"}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T10:00:00Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"one\"}]}}",
+          "{\"type\":\"system\",\"subtype\":\"compact_boundary\",\"content\":\"Conversation compacted\",\"timestamp\":\"2026-10-15T10:01:00Z\"}",
+          "{\"type\":\"user\",\"isCompactSummary\":true,\"message\":{\"role\":\"user\",\"content\":\"the summary\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"<command-name>/model</command-name> <command-args>opus  4</command-args>\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"<local-command-stdout>ok</local-command-stdout>\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:00:00Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"ls -l\\nsecond\"}},{\"type\":\"text\",\"text\":\"looking\"}]}}",
+          "{\"type\":\"user\",\"isCompactSummary\":true,\"message\":{\"role\":\"user\",\"content\":\"after a mid-turn summary\"}}",
+          "{\"type\":\"user\",\"toolUseResult\":{\"questions\":[{\"question\":\"which?\"}],\"answers\":{\"which?\":\"the first\"}},\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t\"}]}}",
+          "{\"type\":\"assistant\",\"isSidechain\":true,\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"API Error: 529\"}]}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:30:00Z\",\"message\":{\"model\":\"<synthetic>\",\"content\":[{\"type\":\"text\",\"text\":\"a limit\"}]}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:59:30Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"done \ud55c\uae00\"}]}}"
+        ],
+        "max": 30000,
+        "full": true,
+        "from": null,
+        "alert": false,
+        "len": 7,
+        "pickPath": true
+      },
+      "expect": {
+        "say": null,
+        "body": {
+          "v": 3,
+          "kind": "reply",
+          "event": "",
+          "title": "first \ud55c\uae00",
+          "at": "2026-10-15T11:59:30.0000000Z",
+          "cut": 0,
+          "parts": [
+            {"t": "tool", "s": "Bash ls -l"},
+            {"t": "text", "s": "looking"},
+            {"t": "you", "s": "the first"},
+            {"t": "note", "s": "a limit"},
+            {"t": "text", "s": "done \ud55c\uae00"}
+          ],
+          "from": 624
+        },
+        "len": null
+      }
+    },
+    {
+      "name": "act read, whole answers off",
+      "input": {
+        "op": "act",
+        "act": "read",
+        "provider": "claude",
+        "lines": [
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"first \ud55c\uae00\"}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T10:00:00Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"one\"}]}}",
+          "{\"type\":\"system\",\"subtype\":\"compact_boundary\",\"content\":\"Conversation compacted\",\"timestamp\":\"2026-10-15T10:01:00Z\"}",
+          "{\"type\":\"user\",\"isCompactSummary\":true,\"message\":{\"role\":\"user\",\"content\":\"the summary\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"<command-name>/model</command-name> <command-args>opus  4</command-args>\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"<local-command-stdout>ok</local-command-stdout>\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:00:00Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"ls -l\\nsecond\"}},{\"type\":\"text\",\"text\":\"looking\"}]}}",
+          "{\"type\":\"user\",\"isCompactSummary\":true,\"message\":{\"role\":\"user\",\"content\":\"after a mid-turn summary\"}}",
+          "{\"type\":\"user\",\"toolUseResult\":{\"questions\":[{\"question\":\"which?\"}],\"answers\":{\"which?\":\"the first\"}},\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t\"}]}}",
+          "{\"type\":\"assistant\",\"isSidechain\":true,\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"API Error: 529\"}]}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:30:00Z\",\"message\":{\"model\":\"<synthetic>\",\"content\":[{\"type\":\"text\",\"text\":\"a limit\"}]}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:59:30Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"done \ud55c\uae00\"}]}}"
+        ],
+        "max": 30000,
+        "full": false,
+        "from": null,
+        "alert": false,
+        "len": null,
+        "pickPath": false
+      },
+      "expect": {
+        "say": "whole answers are off on the PC - chatnotify -FullText on",
+        "body": null,
+        "len": null
+      }
+    },
+    {
+      "name": "act read, the chat gone",
+      "input": {
+        "op": "act",
+        "act": "read",
+        "provider": "claude",
+        "lines": null,
+        "max": 30000,
+        "full": true,
+        "from": null,
+        "alert": false,
+        "len": null,
+        "pickPath": false
+      },
+      "expect": {"say": "that chat is gone", "body": null, "len": null}
+    },
+    {
+      "name": "act read, no answer yet",
+      "input": {
+        "op": "act",
+        "act": "read",
+        "provider": "claude",
+        "lines": ["{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"}}"],
+        "max": 30000,
+        "full": true,
+        "from": null,
+        "alert": false,
+        "len": null,
+        "pickPath": false
+      },
+      "expect": {"say": "that chat has no answer yet", "body": null, "len": null}
+    },
+    {
+      "name": "act read copilot",
+      "input": {
+        "op": "act",
+        "act": "read",
+        "provider": "copilotcli",
+        "lines": [
+          "{\"type\":\"user.message\",\"data\":{\"content\":\"first\"},\"timestamp\":\"2026-10-15T09:00:00Z\"}",
+          "{\"type\":\"assistant.message\",\"data\":{\"content\":\"one\"},\"timestamp\":\"2026-10-15T09:01:00Z\"}",
+          "{\"type\":\"user.message\",\"data\":{\"content\":\"go on\"},\"timestamp\":\"2026-10-15T10:00:00Z\"}",
+          "{\"type\":\"tool.execution_start\",\"data\":{\"toolName\":\"shell\",\"arguments\":{\"command\":\"ls\"}},\"timestamp\":\"2026-10-15T10:01:00Z\"}",
+          "{\"type\":\"assistant.message\",\"data\":{\"content\":\"two\"},\"timestamp\":\"2026-10-15T10:02:00Z\"}"
+        ],
+        "max": 30000,
+        "full": true,
+        "from": null,
+        "alert": false,
+        "len": null,
+        "pickPath": false
+      },
+      "expect": {
+        "say": null,
+        "body": {
+          "v": 3,
+          "kind": "reply",
+          "event": "",
+          "title": "first",
+          "at": "2026-10-15T10:02:00.0000000Z",
+          "cut": 0,
+          "parts": [{"t": "tool", "s": "shell ls"}, {"t": "text", "s": "two"}],
+          "from": 175
+        },
+        "len": 474
+      }
+    },
+    {
+      "name": "act earlier",
+      "input": {
+        "op": "act",
+        "act": "earlier",
+        "provider": "claude",
+        "lines": [
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"first \ud55c\uae00\"}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T10:00:00Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"one\"}]}}",
+          "{\"type\":\"system\",\"subtype\":\"compact_boundary\",\"content\":\"Conversation compacted\",\"timestamp\":\"2026-10-15T10:01:00Z\"}",
+          "{\"type\":\"user\",\"isCompactSummary\":true,\"message\":{\"role\":\"user\",\"content\":\"the summary\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"<command-name>/model</command-name> <command-args>opus  4</command-args>\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"<local-command-stdout>ok</local-command-stdout>\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:00:00Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"ls -l\\nsecond\"}},{\"type\":\"text\",\"text\":\"looking\"}]}}",
+          "{\"type\":\"user\",\"isCompactSummary\":true,\"message\":{\"role\":\"user\",\"content\":\"after a mid-turn summary\"}}",
+          "{\"type\":\"user\",\"toolUseResult\":{\"questions\":[{\"question\":\"which?\"}],\"answers\":{\"which?\":\"the first\"}},\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t\"}]}}",
+          "{\"type\":\"assistant\",\"isSidechain\":true,\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"API Error: 529\"}]}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:30:00Z\",\"message\":{\"model\":\"<synthetic>\",\"content\":[{\"type\":\"text\",\"text\":\"a limit\"}]}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:59:30Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"done \ud55c\uae00\"}]}}"
+        ],
+        "max": 30000,
+        "full": true,
+        "from": "L7",
+        "alert": false,
+        "len": null,
+        "pickPath": false
+      },
+      "expect": {
+        "say": null,
+        "body": {
+          "v": 3,
+          "kind": "earlier",
+          "from": 0,
+          "top": true,
+          "cut": 0,
+          "parts": [
+            {"t": "you", "s": "first \ud55c\uae00"},
+            {"t": "text", "s": "one"},
+            {"t": "cmp", "s": "Conversation compacted \u00b7 19:01"},
+            {"t": "you", "s": "/model opus 4"},
+            {"t": "you", "s": "do it"}
+          ]
+        },
+        "len": null
+      }
+    },
+    {
+      "name": "act earlier, from -1 by a board handle",
+      "input": {
+        "op": "act",
+        "act": "earlier",
+        "provider": "claude",
+        "lines": [
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"first \ud55c\uae00\"}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T10:00:00Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"one\"}]}}",
+          "{\"type\":\"system\",\"subtype\":\"compact_boundary\",\"content\":\"Conversation compacted\",\"timestamp\":\"2026-10-15T10:01:00Z\"}",
+          "{\"type\":\"user\",\"isCompactSummary\":true,\"message\":{\"role\":\"user\",\"content\":\"the summary\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"<command-name>/model</command-name> <command-args>opus  4</command-args>\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"<local-command-stdout>ok</local-command-stdout>\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:00:00Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"ls -l\\nsecond\"}},{\"type\":\"text\",\"text\":\"looking\"}]}}",
+          "{\"type\":\"user\",\"isCompactSummary\":true,\"message\":{\"role\":\"user\",\"content\":\"after a mid-turn summary\"}}",
+          "{\"type\":\"user\",\"toolUseResult\":{\"questions\":[{\"question\":\"which?\"}],\"answers\":{\"which?\":\"the first\"}},\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t\"}]}}",
+          "{\"type\":\"assistant\",\"isSidechain\":true,\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"API Error: 529\"}]}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:30:00Z\",\"message\":{\"model\":\"<synthetic>\",\"content\":[{\"type\":\"text\",\"text\":\"a limit\"}]}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:59:30Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"done \ud55c\uae00\"}]}}"
+        ],
+        "max": 30000,
+        "full": true,
+        "from": -1,
+        "alert": false,
+        "len": null,
+        "pickPath": false
+      },
+      "expect": {"say": "that chat's transcript changed - open it again", "body": null, "len": null}
+    },
+    {
+      "name": "act earlier, from as text",
+      "input": {
+        "op": "act",
+        "act": "earlier",
+        "provider": "claude",
+        "lines": [
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"first \ud55c\uae00\"}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T10:00:00Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"one\"}]}}",
+          "{\"type\":\"system\",\"subtype\":\"compact_boundary\",\"content\":\"Conversation compacted\",\"timestamp\":\"2026-10-15T10:01:00Z\"}",
+          "{\"type\":\"user\",\"isCompactSummary\":true,\"message\":{\"role\":\"user\",\"content\":\"the summary\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"<command-name>/model</command-name> <command-args>opus  4</command-args>\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"<local-command-stdout>ok</local-command-stdout>\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:00:00Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"ls -l\\nsecond\"}},{\"type\":\"text\",\"text\":\"looking\"}]}}",
+          "{\"type\":\"user\",\"isCompactSummary\":true,\"message\":{\"role\":\"user\",\"content\":\"after a mid-turn summary\"}}",
+          "{\"type\":\"user\",\"toolUseResult\":{\"questions\":[{\"question\":\"which?\"}],\"answers\":{\"which?\":\"the first\"}},\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t\"}]}}",
+          "{\"type\":\"assistant\",\"isSidechain\":true,\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"API Error: 529\"}]}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:30:00Z\",\"message\":{\"model\":\"<synthetic>\",\"content\":[{\"type\":\"text\",\"text\":\"a limit\"}]}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:59:30Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"done \ud55c\uae00\"}]}}"
+        ],
+        "max": 30000,
+        "full": true,
+        "from": "text",
+        "alert": false,
+        "len": null,
+        "pickPath": false
+      },
+      "expect": {"say": "that chat's transcript changed - open it again", "body": null, "len": null}
+    },
+    {
+      "name": "act earlier, from a fraction",
+      "input": {
+        "op": "act",
+        "act": "earlier",
+        "provider": "claude",
+        "lines": [
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"first \ud55c\uae00\"}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T10:00:00Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"one\"}]}}",
+          "{\"type\":\"system\",\"subtype\":\"compact_boundary\",\"content\":\"Conversation compacted\",\"timestamp\":\"2026-10-15T10:01:00Z\"}",
+          "{\"type\":\"user\",\"isCompactSummary\":true,\"message\":{\"role\":\"user\",\"content\":\"the summary\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"<command-name>/model</command-name> <command-args>opus  4</command-args>\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"<local-command-stdout>ok</local-command-stdout>\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:00:00Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"ls -l\\nsecond\"}},{\"type\":\"text\",\"text\":\"looking\"}]}}",
+          "{\"type\":\"user\",\"isCompactSummary\":true,\"message\":{\"role\":\"user\",\"content\":\"after a mid-turn summary\"}}",
+          "{\"type\":\"user\",\"toolUseResult\":{\"questions\":[{\"question\":\"which?\"}],\"answers\":{\"which?\":\"the first\"}},\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t\"}]}}",
+          "{\"type\":\"assistant\",\"isSidechain\":true,\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"API Error: 529\"}]}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:30:00Z\",\"message\":{\"model\":\"<synthetic>\",\"content\":[{\"type\":\"text\",\"text\":\"a limit\"}]}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:59:30Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"done \ud55c\uae00\"}]}}"
+        ],
+        "max": 30000,
+        "full": true,
+        "from": 1.5,
+        "alert": false,
+        "len": null,
+        "pickPath": false
+      },
+      "expect": {"say": "that chat's transcript changed - open it again", "body": null, "len": null}
+    },
+    {
+      "name": "act earlier, no line start",
+      "input": {
+        "op": "act",
+        "act": "earlier",
+        "provider": "claude",
+        "lines": [
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"first \ud55c\uae00\"}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T10:00:00Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"one\"}]}}",
+          "{\"type\":\"system\",\"subtype\":\"compact_boundary\",\"content\":\"Conversation compacted\",\"timestamp\":\"2026-10-15T10:01:00Z\"}",
+          "{\"type\":\"user\",\"isCompactSummary\":true,\"message\":{\"role\":\"user\",\"content\":\"the summary\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"<command-name>/model</command-name> <command-args>opus  4</command-args>\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"<local-command-stdout>ok</local-command-stdout>\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:00:00Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"ls -l\\nsecond\"}},{\"type\":\"text\",\"text\":\"looking\"}]}}",
+          "{\"type\":\"user\",\"isCompactSummary\":true,\"message\":{\"role\":\"user\",\"content\":\"after a mid-turn summary\"}}",
+          "{\"type\":\"user\",\"toolUseResult\":{\"questions\":[{\"question\":\"which?\"}],\"answers\":{\"which?\":\"the first\"}},\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t\"}]}}",
+          "{\"type\":\"assistant\",\"isSidechain\":true,\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"API Error: 529\"}]}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:30:00Z\",\"message\":{\"model\":\"<synthetic>\",\"content\":[{\"type\":\"text\",\"text\":\"a limit\"}]}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:59:30Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"done \ud55c\uae00\"}]}}"
+        ],
+        "max": 30000,
+        "full": true,
+        "from": 3,
+        "alert": false,
+        "len": null,
+        "pickPath": false
+      },
+      "expect": {"say": "that chat's transcript changed - open it again", "body": null, "len": null}
+    },
+    {
+      "name": "act earlier, whole answers off",
+      "input": {
+        "op": "act",
+        "act": "earlier",
+        "provider": "claude",
+        "lines": [
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"first \ud55c\uae00\"}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T10:00:00Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"one\"}]}}",
+          "{\"type\":\"system\",\"subtype\":\"compact_boundary\",\"content\":\"Conversation compacted\",\"timestamp\":\"2026-10-15T10:01:00Z\"}",
+          "{\"type\":\"user\",\"isCompactSummary\":true,\"message\":{\"role\":\"user\",\"content\":\"the summary\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"<command-name>/model</command-name> <command-args>opus  4</command-args>\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"<local-command-stdout>ok</local-command-stdout>\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:00:00Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"ls -l\\nsecond\"}},{\"type\":\"text\",\"text\":\"looking\"}]}}",
+          "{\"type\":\"user\",\"isCompactSummary\":true,\"message\":{\"role\":\"user\",\"content\":\"after a mid-turn summary\"}}",
+          "{\"type\":\"user\",\"toolUseResult\":{\"questions\":[{\"question\":\"which?\"}],\"answers\":{\"which?\":\"the first\"}},\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t\"}]}}",
+          "{\"type\":\"assistant\",\"isSidechain\":true,\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"API Error: 529\"}]}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:30:00Z\",\"message\":{\"model\":\"<synthetic>\",\"content\":[{\"type\":\"text\",\"text\":\"a limit\"}]}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:59:30Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"done \ud55c\uae00\"}]}}"
+        ],
+        "max": 30000,
+        "full": false,
+        "from": "L7",
+        "alert": false,
+        "len": null,
+        "pickPath": false
+      },
+      "expect": {
+        "say": "whole answers are off on the PC - chatnotify -FullText on",
+        "body": null,
+        "len": null
+      }
+    },
+    {
+      "name": "act earlier, the chat gone",
+      "input": {
+        "op": "act",
+        "act": "earlier",
+        "provider": "claude",
+        "lines": null,
+        "max": 30000,
+        "full": true,
+        "from": 1,
+        "alert": false,
+        "len": null,
+        "pickPath": false
+      },
+      "expect": {"say": "that chat is gone", "body": null, "len": null}
+    },
+    {
+      "name": "act earlier of an alert, first page",
+      "input": {
+        "op": "act",
+        "act": "earlier",
+        "provider": "claude",
+        "lines": [
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"first \ud55c\uae00\"}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T10:00:00Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"one\"}]}}",
+          "{\"type\":\"system\",\"subtype\":\"compact_boundary\",\"content\":\"Conversation compacted\",\"timestamp\":\"2026-10-15T10:01:00Z\"}",
+          "{\"type\":\"user\",\"isCompactSummary\":true,\"message\":{\"role\":\"user\",\"content\":\"the summary\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"<command-name>/model</command-name> <command-args>opus  4</command-args>\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"<local-command-stdout>ok</local-command-stdout>\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:00:00Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"ls -l\\nsecond\"}},{\"type\":\"text\",\"text\":\"looking\"}]}}",
+          "{\"type\":\"user\",\"isCompactSummary\":true,\"message\":{\"role\":\"user\",\"content\":\"after a mid-turn summary\"}}",
+          "{\"type\":\"user\",\"toolUseResult\":{\"questions\":[{\"question\":\"which?\"}],\"answers\":{\"which?\":\"the first\"}},\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t\"}]}}",
+          "{\"type\":\"assistant\",\"isSidechain\":true,\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"API Error: 529\"}]}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:30:00Z\",\"message\":{\"model\":\"<synthetic>\",\"content\":[{\"type\":\"text\",\"text\":\"a limit\"}]}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:59:30Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"done \ud55c\uae00\"}]}}"
+        ],
+        "max": 30000,
+        "full": true,
+        "from": -1,
+        "alert": true,
+        "len": null,
+        "pickPath": false
+      },
+      "expect": {
+        "say": null,
+        "body": {
+          "v": 3,
+          "kind": "earlier",
+          "from": 0,
+          "top": true,
+          "cut": 0,
+          "parts": [
+            {"t": "you", "s": "first \ud55c\uae00"},
+            {"t": "text", "s": "one"},
+            {"t": "cmp", "s": "Conversation compacted \u00b7 19:01"},
+            {"t": "you", "s": "/model opus 4"},
+            {"t": "you", "s": "do it"},
+            {"t": "tool", "s": "Bash ls -l"},
+            {"t": "text", "s": "looking"}
+          ]
+        },
+        "len": null
+      }
+    },
+    {
+      "name": "act earlier of an alert, as of its len",
+      "input": {
+        "op": "act",
+        "act": "earlier",
+        "provider": "claude",
+        "lines": [
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"first \ud55c\uae00\"}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T10:00:00Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"one\"}]}}",
+          "{\"type\":\"system\",\"subtype\":\"compact_boundary\",\"content\":\"Conversation compacted\",\"timestamp\":\"2026-10-15T10:01:00Z\"}",
+          "{\"type\":\"user\",\"isCompactSummary\":true,\"message\":{\"role\":\"user\",\"content\":\"the summary\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"<command-name>/model</command-name> <command-args>opus  4</command-args>\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"<local-command-stdout>ok</local-command-stdout>\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:00:00Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"ls -l\\nsecond\"}},{\"type\":\"text\",\"text\":\"looking\"}]}}",
+          "{\"type\":\"user\",\"isCompactSummary\":true,\"message\":{\"role\":\"user\",\"content\":\"after a mid-turn summary\"}}",
+          "{\"type\":\"user\",\"toolUseResult\":{\"questions\":[{\"question\":\"which?\"}],\"answers\":{\"which?\":\"the first\"}},\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t\"}]}}",
+          "{\"type\":\"assistant\",\"isSidechain\":true,\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"API Error: 529\"}]}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:30:00Z\",\"message\":{\"model\":\"<synthetic>\",\"content\":[{\"type\":\"text\",\"text\":\"a limit\"}]}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:59:30Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"done \ud55c\uae00\"}]}}"
+        ],
+        "max": 30000,
+        "full": true,
+        "from": -1,
+        "alert": true,
+        "len": "L8",
+        "pickPath": false
+      },
+      "expect": {
+        "say": null,
+        "body": {
+          "v": 3,
+          "kind": "earlier",
+          "from": 0,
+          "top": true,
+          "cut": 0,
+          "parts": [
+            {"t": "you", "s": "first \ud55c\uae00"},
+            {"t": "text", "s": "one"},
+            {"t": "cmp", "s": "Conversation compacted \u00b7 19:01"},
+            {"t": "you", "s": "/model opus 4"}
+          ]
+        },
+        "len": 879
+      }
+    },
+    {
+      "name": "act earlier of an alert, the file shorter",
+      "input": {
+        "op": "act",
+        "act": "earlier",
+        "provider": "claude",
+        "lines": [
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"first \ud55c\uae00\"}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T10:00:00Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"one\"}]}}",
+          "{\"type\":\"system\",\"subtype\":\"compact_boundary\",\"content\":\"Conversation compacted\",\"timestamp\":\"2026-10-15T10:01:00Z\"}",
+          "{\"type\":\"user\",\"isCompactSummary\":true,\"message\":{\"role\":\"user\",\"content\":\"the summary\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"<command-name>/model</command-name> <command-args>opus  4</command-args>\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"<local-command-stdout>ok</local-command-stdout>\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:00:00Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"ls -l\\nsecond\"}},{\"type\":\"text\",\"text\":\"looking\"}]}}",
+          "{\"type\":\"user\",\"isCompactSummary\":true,\"message\":{\"role\":\"user\",\"content\":\"after a mid-turn summary\"}}",
+          "{\"type\":\"user\",\"toolUseResult\":{\"questions\":[{\"question\":\"which?\"}],\"answers\":{\"which?\":\"the first\"}},\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t\"}]}}",
+          "{\"type\":\"assistant\",\"isSidechain\":true,\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"API Error: 529\"}]}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:30:00Z\",\"message\":{\"model\":\"<synthetic>\",\"content\":[{\"type\":\"text\",\"text\":\"a limit\"}]}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:59:30Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"done \ud55c\uae00\"}]}}"
+        ],
+        "max": 30000,
+        "full": true,
+        "from": -1,
+        "alert": true,
+        "len": "L13+999999",
+        "pickPath": false
+      },
+      "expect": {"say": "that chat's transcript changed - open it again", "body": null, "len": 1001543}
+    },
+    {
+      "name": "act earlier of an alert, the first turn",
+      "input": {
+        "op": "act",
+        "act": "earlier",
+        "provider": "claude",
+        "lines": [
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"first \ud55c\uae00\"}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T10:00:00Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"one\"}]}}",
+          "{\"type\":\"system\",\"subtype\":\"compact_boundary\",\"content\":\"Conversation compacted\",\"timestamp\":\"2026-10-15T10:01:00Z\"}",
+          "{\"type\":\"user\",\"isCompactSummary\":true,\"message\":{\"role\":\"user\",\"content\":\"the summary\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"<command-name>/model</command-name> <command-args>opus  4</command-args>\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"<local-command-stdout>ok</local-command-stdout>\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:00:00Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"ls -l\\nsecond\"}},{\"type\":\"text\",\"text\":\"looking\"}]}}",
+          "{\"type\":\"user\",\"isCompactSummary\":true,\"message\":{\"role\":\"user\",\"content\":\"after a mid-turn summary\"}}",
+          "{\"type\":\"user\",\"toolUseResult\":{\"questions\":[{\"question\":\"which?\"}],\"answers\":{\"which?\":\"the first\"}},\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t\"}]}}",
+          "{\"type\":\"assistant\",\"isSidechain\":true,\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"API Error: 529\"}]}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:30:00Z\",\"message\":{\"model\":\"<synthetic>\",\"content\":[{\"type\":\"text\",\"text\":\"a limit\"}]}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:59:30Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"done \ud55c\uae00\"}]}}"
+        ],
+        "max": 30000,
+        "full": true,
+        "from": -1,
+        "alert": true,
+        "len": "L2",
+        "pickPath": false
+      },
+      "expect": {
+        "say": null,
+        "body": {"v": 3, "kind": "earlier", "from": 0, "top": true, "cut": 0, "parts": []},
+        "len": 188
+      }
+    },
+    {
+      "name": "act earlier of an alert, a later page",
+      "input": {
+        "op": "act",
+        "act": "earlier",
+        "provider": "claude",
+        "lines": [
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"first \ud55c\uae00\"}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T10:00:00Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"one\"}]}}",
+          "{\"type\":\"system\",\"subtype\":\"compact_boundary\",\"content\":\"Conversation compacted\",\"timestamp\":\"2026-10-15T10:01:00Z\"}",
+          "{\"type\":\"user\",\"isCompactSummary\":true,\"message\":{\"role\":\"user\",\"content\":\"the summary\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"<command-name>/model</command-name> <command-args>opus  4</command-args>\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"<local-command-stdout>ok</local-command-stdout>\"}}",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:00:00Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"ls -l\\nsecond\"}},{\"type\":\"text\",\"text\":\"looking\"}]}}",
+          "{\"type\":\"user\",\"isCompactSummary\":true,\"message\":{\"role\":\"user\",\"content\":\"after a mid-turn summary\"}}",
+          "{\"type\":\"user\",\"toolUseResult\":{\"questions\":[{\"question\":\"which?\"}],\"answers\":{\"which?\":\"the first\"}},\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t\"}]}}",
+          "{\"type\":\"assistant\",\"isSidechain\":true,\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"API Error: 529\"}]}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:30:00Z\",\"message\":{\"model\":\"<synthetic>\",\"content\":[{\"type\":\"text\",\"text\":\"a limit\"}]}}",
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T11:59:30Z\",\"message\":{\"model\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"done \ud55c\uae00\"}]}}"
+        ],
+        "max": 30000,
+        "full": true,
+        "from": "L7",
+        "alert": true,
+        "len": null,
+        "pickPath": false
+      },
+      "expect": {
+        "say": null,
+        "body": {
+          "v": 3,
+          "kind": "earlier",
+          "from": 0,
+          "top": true,
+          "cut": 0,
+          "parts": [
+            {"t": "you", "s": "first \ud55c\uae00"},
+            {"t": "text", "s": "one"},
+            {"t": "cmp", "s": "Conversation compacted \u00b7 19:01"},
+            {"t": "you", "s": "/model opus 4"},
+            {"t": "you", "s": "do it"}
+          ]
+        },
+        "len": null
+      }
+    }
+  ]
+}

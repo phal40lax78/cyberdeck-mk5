@@ -15,7 +15,9 @@ use crate::fsx::{read_json, save_text};
 use crate::json::{self, get, ieq, to_ps_string};
 use crate::launch::join_path;
 use crate::paths::{self, Paths};
+use crate::permitlive;
 use crate::permitrun::json_text;
+use crate::replyconfig;
 use crate::setupchoices;
 use crate::time::{Flavour, Instant, stamp_utc};
 use regex::Regex;
@@ -26,6 +28,9 @@ use std::sync::LazyLock;
 
 /// The PermissionRequest hook's timeout: the longest wait plus a minute.
 const ASK_TIMEOUT: i32 = 720 * 60 + 60;
+/// The live chats' approval hook's: the longest `ask.waitMinutes` plus a
+/// minute, as the question hook's.
+const PERMIT_TIMEOUT: i32 = ASK_TIMEOUT;
 /// The PostToolUse hook's.
 const CHECKPOINT_TIMEOUT: i32 = 60;
 /// The PreToolUse hook's.
@@ -38,8 +43,9 @@ const MARKET: &str = "chatq-local";
 const ID: &str = "chatq-ask@chatq-local";
 
 /// The gate in front of the checkpoint launcher, bash; `@D@` the data folder,
-/// `@HOOK@` the PowerShell line.
-const CHECKPOINT: &str = r##"g='@D@/checkpoint'; [ -f "$g/gate" ] || exit 0; IFS= read -r -N 4096 h; [[ $h =~ [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12} ]] || exit 0; s=$BASH_REMATCH; a=0; case $h in *'"agent_id":"'*) a=1;; esac; { read -r t k < "$g/gate"; } 2>/dev/null || exit 0; printf -v n '%(%s)T' -1; d=1; if [ "$n" -lt "$t" ] 2>/dev/null; then d=0; [ "$k" = - ] && exit 0; [ $a = 1 ] && exit 0; [ -e "$g/told/$k/$s" ] && exit 0; fi; if [ $a = 0 ]; then r=$(cat); case $r in *'"agent_id":"'*) a=1;; esac; [ $a = 1 ] && [ $d = 0 ] && exit 0; fi; exec @HOOK@ -Checkpoint -Session $s -Sub $a"##;
+/// `@NATIVE@` chatqd's try before it (or nothing), `@HOOK@` the PowerShell
+/// line.
+const CHECKPOINT: &str = r##"g='@D@/checkpoint'; [ -f "$g/gate" ] || exit 0; IFS= read -r -N 4096 h; [[ $h =~ [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12} ]] || exit 0; s=$BASH_REMATCH; a=0; case $h in *'"agent_id":"'*) a=1;; esac; { read -r t k < "$g/gate"; } 2>/dev/null || exit 0; printf -v n '%(%s)T' -1; d=1; if [ "$n" -lt "$t" ] 2>/dev/null; then d=0; [ "$k" = - ] && exit 0; [ $a = 1 ] && exit 0; [ -e "$g/told/$k/$s" ] && exit 0; fi; if [ $a = 0 ]; then r=$(cat); case $r in *'"agent_id":"'*) a=1;; esac; [ $a = 1 ] && [ $d = 0 ] && exit 0; fi; @NATIVE@exec @HOOK@ -Checkpoint -Session $s -Sub $a"##;
 
 /// A path as the hook commands carry it: forward slashes, the `'` written as
 /// `'\''`, no quotes around it.
@@ -107,11 +113,33 @@ pub fn ask_command(s: &Site) -> String {
     }
 }
 
-/// `Get-ChatqCheckpointHookCommand`: the gate and, over the PowerShell line
-/// whatever the decision says, the launcher.
+/// The command of the live chats' approval hook (native/SPEC.md 5.5.9):
+/// native only, so with no exe there it does nothing and the PC's prompt is
+/// all there is.
+fn permit_command(exe: &str, root: &str) -> String {
+    format!(
+        "[ -x {x} ] && exec {x} permit-hook --root {r}; exit 0",
+        x = sq(exe),
+        r = sq(root)
+    )
+}
+
+/// `Get-ChatqCheckpointHookCommand`: the gate and the PowerShell launcher;
+/// with `exe` (the hooks' decision is native) `chatqd checkpoint-hook` first,
+/// which reads no stdin: no `exec`, so the launcher still runs in the same
+/// call when it is missing, blocked, exits non-zero or is ended by `timeout`.
+/// The full path, since Windows has a `timeout.exe` of its own.
 pub fn checkpoint_command(s: &Site) -> String {
+    let native = s.exe.map_or_else(String::new, |e| {
+        format!(
+            "[ -x {x} ] && /usr/bin/timeout 5 {x} checkpoint-hook --root {r} --session $s --sub $a 2>/dev/null && exit 0; ",
+            x = sq(e),
+            r = sq(s.root)
+        )
+    });
     CHECKPOINT
         .replace("@D@", &inner(s.data))
+        .replace("@NATIVE@", &native)
         .replace("@HOOK@", &ps_line(s))
 }
 
@@ -141,17 +169,34 @@ pub struct Want {
     pub checkpoint: bool,
     /// the token saver's hook, on Windows only
     pub saver: bool,
+    /// the approval hook of the user's own chats, on Windows only and only
+    /// where there is a native exe ([Want::at])
+    pub permits: bool,
 }
 
 impl Want {
     pub fn any(self) -> bool {
-        self.ask || self.checkpoint || self.saver
+        self.ask || self.checkpoint || self.saver || self.permits
+    }
+
+    /// What of this `s` can hold: the approval hook has no PowerShell to fall
+    /// back to.
+    pub fn at(mut self, s: &Site) -> Want {
+        self.permits &= s.exe.is_some();
+        self
+    }
+
+    /// Is the approval hook all there is to it.
+    fn permits_only(self) -> bool {
+        self.permits && !self.ask && !self.checkpoint && !self.saver
     }
 
     /// What a line of the log calls the plugin by.
     fn what(self) -> &'static str {
         if self.ask {
             "question hook"
+        } else if self.permits_only() {
+            "approval hook"
         } else if self.saver && !self.checkpoint {
             "token saver hook"
         } else {
@@ -163,6 +208,8 @@ impl Want {
     fn description(self) -> &'static str {
         if self.ask {
             "chatq: answer Claude's questions from your phone"
+        } else if self.permits_only() {
+            "chatq: approve Claude's tool calls from your phone"
         } else if self.saver && !self.checkpoint {
             "chatq: every wait a background wait"
         } else {
@@ -172,13 +219,16 @@ impl Want {
 }
 
 /// `Get-ChatqPluginWant` of the config, `saver` the setting
-/// ([saver_on]).
+/// ([saver_on]). Approvals nobody set are wanted once a phone is paired.
 pub fn wanted(cfg: &Value, saver: bool, fl: Flavour) -> Want {
     let a = ask_config(cfg, fl);
     Want {
         ask: a.on && !a.manual,
         checkpoint: cfg!(windows) && checkpoint_percent(cfg).is_some(),
         saver: cfg!(windows) && saver,
+        permits: cfg!(windows)
+            && permitlive::chosen(cfg)
+                .unwrap_or_else(|| replyconfig::read(cfg, chrono::Utc::now(), fl).links),
     }
 }
 
@@ -211,6 +261,18 @@ fn hooks(want: Want, s: &Site) -> Vec<Hook> {
             status: Some("chatq: your phone can answer this too"),
         });
     }
+    // after the question's, under the same event
+    if want.permits
+        && let Some(exe) = s.exe
+    {
+        v.push(Hook {
+            event: "PermissionRequest",
+            matcher: "*",
+            command: permit_command(exe, s.root),
+            timeout: PERMIT_TIMEOUT,
+            status: None,
+        });
+    }
     if want.checkpoint {
         v.push(Hook {
             event: "PostToolUse",
@@ -240,10 +302,11 @@ fn hooks_block(want: Want, s: &Site) -> Value {
         if let Some(t) = h.status {
             o["statusMessage"] = json!(t);
         }
-        block.insert(
-            h.event.into(),
-            json!([{"matcher": h.matcher, "hooks": [o]}]),
-        );
+        // an event's hooks are a list: the question's and the approval's
+        // share one
+        if let Value::Array(a) = block.entry(h.event).or_insert_with(|| json!([])) {
+            a.push(json!({"matcher": h.matcher, "hooks": [o]}));
+        }
     }
     Value::Object(block)
 }
@@ -267,7 +330,7 @@ fn hex4(h: &[u8]) -> String {
 /// What `Write-ChatqAskPlugin` writes: the local marketplace and its one
 /// plugin, at `ver`, each file by its path under `data/claude-plugin`.
 pub fn plugin_files(ver: &str, want: Want, s: &Site) -> [(&'static str, Value); 3] {
-    let desc = want.description();
+    let desc = want.at(s).description();
     [
         (
             ".claude-plugin/marketplace.json",
@@ -291,6 +354,7 @@ pub fn plugin_files(ver: &str, want: Want, s: &Site) -> [(&'static str, Value); 
 pub type Cli<'a> = &'a mut dyn FnMut(&[&str]) -> (i32, String);
 
 /// What [sync] works on.
+#[derive(Clone, Copy)]
 pub struct Setup<'a> {
     pub paths: &'a Paths,
     /// chatq's version
@@ -318,6 +382,10 @@ struct State {
 /// back when missing: with none its hook does nothing. What happened as one
 /// line for the log, or None for nothing to do.
 pub fn sync(s: &Setup, cli: Cli) -> Option<String> {
+    let s = &Setup {
+        want: s.want.at(&s.site),
+        ..*s
+    };
     if !s.want.any() {
         return None;
     }
@@ -566,7 +634,51 @@ mod tests {
         ask: true,
         checkpoint: false,
         saver: false,
+        permits: false,
     };
+
+    #[test]
+    fn the_approval_hook_shares_the_questions_event_and_needs_an_exe() {
+        let p = root("permits");
+        let site = |exe| Site {
+            root: "C:\\chatq",
+            data: &p.data,
+            ps: PS,
+            exe,
+        };
+        let s = site(Some("C:\\chatq\\bin\\chatqd.exe"));
+        let both = Want {
+            permits: true,
+            ..ASK
+        };
+        let block = hooks_block(both, &s);
+        let list = &block["PermissionRequest"];
+        assert_eq!(list[0]["matcher"], "AskUserQuestion");
+        assert_eq!(
+            list[1],
+            json!({"matcher": "*", "hooks": [{"type": "command", "timeout": 43260,
+                "command": "[ -x 'C:/chatq/bin/chatqd.exe' ] && exec 'C:/chatq/bin/chatqd.exe' permit-hook --root 'C:/chatq'; exit 0"}]})
+        );
+        assert_ne!(version("1", both, &s), version("1", ASK, &s));
+        assert_eq!(both.what(), "question hook");
+
+        let alone = Want {
+            permits: true,
+            ..Want::default()
+        };
+        let files = plugin_files("1", alone, &s);
+        assert_eq!(
+            files[1].1["description"],
+            "chatq: approve Claude's tool calls from your phone"
+        );
+        assert_eq!(alone.what(), "approval hook");
+
+        // with no native exe there is nothing to run it
+        let none = site(None);
+        assert!(!alone.at(&none).any());
+        assert_eq!(version("1", both, &none), version("1", ASK, &none));
+        assert!(hooks_block(alone, &none).as_object().unwrap().is_empty());
+    }
 
     fn go(p: &Paths, want: Want, f: &mut Fake) -> Option<String> {
         let s = Setup {

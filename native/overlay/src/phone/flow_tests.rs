@@ -118,7 +118,7 @@ fn esc_hides_bar_then_closes() {
     assert!(fx.contains(&Effect::Close));
     // dirty: the bar asks, Esc hides it, Esc asks again
     let mut s = ready();
-    update(&mut s, Msg::Flag(Flag::Present, true), clock());
+    update(&mut s, Msg::AtPc(None), clock());
     let fx = update(&mut s, Msg::Key(Key::Esc), at(1));
     assert!(fx.contains(&Effect::ShowBar) && s.bar && !s.closing);
     update(&mut s, Msg::Key(Key::Esc), at(2));
@@ -132,10 +132,10 @@ fn esc_hides_bar_then_closes() {
 #[test]
 fn the_bar_goes_when_the_form_is_clean_again() {
     let mut s = ready();
-    update(&mut s, Msg::Flag(Flag::Present, true), clock());
+    update(&mut s, Msg::AtPc(None), clock());
     update(&mut s, Msg::CloseAsked, at(1));
     assert!(s.bar);
-    update(&mut s, Msg::Flag(Flag::Present, false), at(2));
+    update(&mut s, Msg::AtPc(Some("5".into())), at(2));
     assert!(!s.bar);
 }
 
@@ -244,9 +244,9 @@ fn a_change_dots_its_own_tab_only() {
     let mut s = ready();
     assert_eq!(t(&s), [Dot::None; 3]);
 
-    update(&mut s, Msg::Flag(Flag::Present, true), clock());
+    update(&mut s, Msg::AtPc(None), clock());
     assert_eq!(t(&s), [Dot::None, Dot::None, Dot::Changed]);
-    update(&mut s, Msg::Flag(Flag::Present, false), clock());
+    update(&mut s, Msg::AtPc(Some("5".into())), clock());
     assert_eq!(t(&s), [Dot::None; 3], "undone is clean again");
 
     update(&mut s, Msg::Flag(Flag::Full, false), clock());
@@ -273,7 +273,7 @@ fn a_change_dots_its_own_tab_only() {
 #[test]
 fn every_field_is_in_exactly_one_tab() {
     type Edit = fn(&mut Form);
-    let cases: [(&str, Tab, Edit); 28] = [
+    let cases: [(&str, Tab, Edit); 29] = [
         ("key", Tab::Connections, |f| f.key.push('k')),
         ("topic", Tab::Connections, |f| f.topic.push('t')),
         ("server", Tab::Connections, |f| {
@@ -290,6 +290,9 @@ fn every_field_is_in_exactly_one_tab() {
         ("reply", Tab::Replies, |f| f.reply = !f.reply),
         ("ask", Tab::Replies, |f| f.ask = !f.ask),
         ("permit", Tab::Replies, |f| f.permit = !f.permit),
+        ("permit_chats", Tab::Replies, |f| {
+            f.permit_chats = !f.permit_chats
+        }),
         ("full", Tab::Replies, |f| f.full = !f.full),
         ("compose", Tab::Replies, |f| f.compose = !f.compose),
         ("trust_join", Tab::Replies, |f| f.trust_join = !f.trust_join),
@@ -368,7 +371,7 @@ fn a_refused_save_shows_the_tab_of_the_field_and_focuses_it() {
     let cases = [
         ("need-device", "DevicePanel", Tab::Connections),
         ("need-event", "EventsPanel", Tab::Alerts),
-        ("bad-quiet", "QuietBox", Tab::Alerts),
+        ("bad-quiet", "AtPcPanel", Tab::Alerts),
         ("bad-usage", "UsageAtBox", Tab::Alerts),
         ("bad-task-min", "TaskMinBox", Tab::Alerts),
         ("bad-quiet-hours", "QuietFromBox", Tab::Alerts),
@@ -379,7 +382,7 @@ fn a_refused_save_shows_the_tab_of_the_field_and_focuses_it() {
         let mut s = ready();
         // the refusal brings the tab even from another one
         s.tab = Tab::Replies;
-        update(&mut s, Msg::Flag(Flag::Present, true), clock());
+        update(&mut s, Msg::AtPc(None), clock());
         let fx = refuse(&mut s, code);
         assert!(fx.contains(&Effect::Focus(id)), "{code}: focus {id}");
         assert_eq!(s.tab, tab, "{code}");
@@ -432,7 +435,7 @@ fn usage_boxes_add_type_drop_save() {
 #[test]
 fn the_error_dot_stands_until_its_tab_changes() {
     let mut s = ready();
-    update(&mut s, Msg::Flag(Flag::Present, true), clock());
+    update(&mut s, Msg::AtPc(None), clock());
     refuse(&mut s, "bad-quiet");
     assert_eq!(s.tab_dot(Tab::Alerts), Dot::Error);
     // another tab's change does not clear it
@@ -440,7 +443,7 @@ fn the_error_dot_stands_until_its_tab_changes() {
     assert_eq!(s.tab_dot(Tab::Alerts), Dot::Error);
     assert_eq!(s.tab_dot(Tab::Replies), Dot::Changed);
     // the tab's own change does: back to a plain change dot
-    update(&mut s, Msg::Text(Field::Quiet, Typed("7".into())), clock());
+    update(&mut s, Msg::AtPc(Some("7".into())), clock());
     assert_eq!(s.tab_dot(Tab::Alerts), Dot::Changed);
 }
 
@@ -487,7 +490,7 @@ fn a_warning_on_screen_is_an_error_dot() {
 #[test]
 fn a_saved_form_clears_the_error_dot() {
     let mut s = ready();
-    update(&mut s, Msg::Flag(Flag::Present, true), clock());
+    update(&mut s, Msg::AtPc(None), clock());
     refuse(&mut s, "bad-quiet");
     assert_eq!(s.tab_dot(Tab::Alerts), Dot::Error);
     update(&mut s, Msg::Click(Button::Save), at(2));
@@ -512,7 +515,7 @@ fn a_saved_form_clears_the_error_dot() {
 fn a_refusal_without_a_field_keeps_the_tab() {
     let mut s = ready();
     update(&mut s, Msg::Click(Button::Tab(Tab::Replies)), clock());
-    update(&mut s, Msg::Flag(Flag::Present, true), clock());
+    update(&mut s, Msg::AtPc(None), clock());
     let fx = refuse(&mut s, "refused");
     assert_eq!(s.tab, Tab::Replies);
     assert!(!fx.iter().any(|e| matches!(e, Effect::Focus(_))));
@@ -566,7 +569,7 @@ fn every_id_has_a_home() {
         ("EventsPanel", Tab::Alerts),
         ("SayPanel", Tab::Alerts),
         ("SayNote", Tab::Alerts),
-        ("PresentBox", Tab::Alerts),
+        ("AtPcPanel", Tab::Alerts),
         ("AlsoPanel", Tab::Alerts),
     ] {
         let h = home_of(id).unwrap_or_else(|| panic!("{id} has no home"));
@@ -687,7 +690,7 @@ fn devices_are_held_to_five_or_one_group() {
 #[test]
 fn busy_disables() {
     let mut s = ready();
-    update(&mut s, Msg::Flag(Flag::Present, true), clock());
+    update(&mut s, Msg::AtPc(None), clock());
     update(&mut s, Msg::Click(Button::Save), clock());
     assert!(s.busy());
     // a second job is refused with words
@@ -739,7 +742,7 @@ fn test_result_words() {
 #[test]
 fn test_after_save() {
     let mut s = ready();
-    update(&mut s, Msg::Flag(Flag::Present, true), clock());
+    update(&mut s, Msg::AtPc(None), clock());
     let fx = update(&mut s, Msg::Click(Button::Test), clock());
     let o = ops_of(&fx);
     assert_eq!(o[0].0, Op::Save);
@@ -908,7 +911,7 @@ fn a_save_drops_the_read_that_began_before_it() {
         ] => *gen_,
         other => panic!("no read: {other:?}"),
     };
-    update(&mut s, Msg::Flag(Flag::Present, true), at(2));
+    update(&mut s, Msg::AtPc(None), at(2));
     update(&mut s, Msg::Click(Button::Save), at(2));
     let saved = with(form_json(), "present", json!(true));
     let post = with(reply_json(), "paired", json!(true));
@@ -1203,6 +1206,21 @@ fn confirm_words() {
     );
 }
 
+/// A confirm that ended with no answer may have saved the key: the note does
+/// not say the phone is not paired.
+#[test]
+fn a_confirm_with_no_answer_is_not_called_not_paired() {
+    let mut s = waiting(300, json!([cand("one1", "Pixel 8", "123 456")]));
+    update(&mut s, Msg::Click(Button::Confirm("one1".into())), at(1));
+    let ended = Answer::failed("ended", "exit 101");
+    update(&mut s, Msg::OpDone(Op::Confirm, ended), at(2));
+    assert_eq!(
+        s.pair_note.text,
+        "it ended without saying how it went - the phone may be paired"
+    );
+    assert_eq!(s.pair_note.tone, Tone::Error);
+}
+
 #[test]
 fn countdown_text() {
     let s = waiting(125, json!([]));
@@ -1442,7 +1460,7 @@ fn listener_said_after_20s_and_goes_when_alive() {
 fn close_rules() {
     // save: refused for 60 s, then let through
     let mut s = ready();
-    update(&mut s, Msg::Flag(Flag::Present, true), clock());
+    update(&mut s, Msg::AtPc(None), clock());
     update(&mut s, Msg::Click(Button::Save), clock());
     let fx = update(&mut s, Msg::Click(Button::BarDiscard), at(10));
     assert!(!fx.contains(&Effect::Close) && !s.closing);
@@ -1635,7 +1653,7 @@ fn the_ops_a_close_kills_are_the_ones_in_the_kill_job() {
     let fx = update(&mut s, Msg::CloseAsked, at(1));
     assert!(!killed(&fx, Op::Forget) && !Op::Forget.in_kill_job());
     let mut s = ready();
-    update(&mut s, Msg::Flag(Flag::Present, true), clock());
+    update(&mut s, Msg::AtPc(None), clock());
     update(&mut s, Msg::Click(Button::Save), clock());
     let fx = update(&mut s, Msg::Click(Button::BarDiscard), at(61));
     assert!(!killed(&fx, Op::Save) && !Op::Save.in_kill_job());
@@ -1650,7 +1668,7 @@ fn the_ops_a_close_kills_are_the_ones_in_the_kill_job() {
 #[test]
 fn save_close_refused_then_let_through_at_60s() {
     let mut s = ready();
-    update(&mut s, Msg::Flag(Flag::Present, true), clock());
+    update(&mut s, Msg::AtPc(None), clock());
     update(&mut s, Msg::Click(Button::Save), clock());
     update(&mut s, Msg::Click(Button::BarDiscard), at(59));
     assert!(!s.closing);
@@ -1723,7 +1741,7 @@ fn ask_result_words() {
 #[test]
 fn save_refusals_keep_the_form() {
     let mut s = ready();
-    update(&mut s, Msg::Flag(Flag::Present, true), clock());
+    update(&mut s, Msg::AtPc(None), clock());
     update(&mut s, Msg::Click(Button::Save), clock());
     update(
         &mut s,
@@ -1818,7 +1836,7 @@ fn a_fresh_save_sends_both_on_against_a_was_that_has_them_off() {
 #[test]
 fn a_fresh_save_with_one_unticked_sends_only_the_other() {
     let mut s = fresh();
-    update(&mut s, Msg::Flag(Flag::Present, false), clock());
+    update(&mut s, Msg::AtPc(Some("5".into())), clock());
     update(&mut s, Msg::Text(Field::Topic, Typed("tp".into())), clock());
     let fx = update(&mut s, Msg::Click(Button::Save), at(1));
     let (_, input) = &ops_of(&fx)[0];
@@ -1839,9 +1857,9 @@ fn a_fresh_save_with_one_unticked_sends_only_the_other() {
 #[test]
 fn unticking_a_fresh_default_is_a_change_and_ticking_it_back_is_not() {
     let mut s = fresh();
-    update(&mut s, Msg::Flag(Flag::Present, false), clock());
+    update(&mut s, Msg::AtPc(Some("5".into())), clock());
     assert!(s.dirty());
-    update(&mut s, Msg::Flag(Flag::Present, true), clock());
+    update(&mut s, Msg::AtPc(None), clock());
     assert!(!s.dirty());
 }
 
@@ -1892,7 +1910,7 @@ fn an_existing_config_with_the_keys_absent_opens_with_both_off() {
         assert!(!s.form.present && !s.form.trust_join, "{set}");
         assert!(!s.dirty());
         // a save of something else writes nothing new for them
-        update(&mut s, Msg::Text(Field::Quiet, Typed("9".into())), clock());
+        update(&mut s, Msg::AtPc(Some("9".into())), clock());
         let fx = update(&mut s, Msg::Click(Button::Save), at(1));
         let (_, input) = &ops_of(&fx)[0];
         assert_eq!(input["form"]["present"], input["was"]["present"], "{set}");
@@ -1922,4 +1940,135 @@ fn a_file_that_has_the_keys_on_is_read_as_on_either_way() {
     );
     let s = ready_with(f, fresh_reply());
     assert!(s.form.present && s.form.trust_join && !s.dirty());
+}
+
+/// A `pair` that ended with no answer may have acted: the notes say the
+/// doubt's own words, never "not sent".
+#[test]
+fn a_doubt_is_never_called_not_sent() {
+    let words = "it ended without saying how it went - the test may have been sent";
+    let doubt = || Answer::failed("doubt", words);
+    let said = |w: &str| Note {
+        text: w.into(),
+        tone: Tone::Error,
+    };
+    let mut s = ready();
+    update(&mut s, Msg::Click(Button::Test), clock());
+    update(&mut s, Msg::OpDone(Op::Test, doubt()), at(1));
+    assert_eq!(s.test_note, said(words));
+
+    for (button, op) in [(Button::Pair, Op::Pair), (Button::Qr, Op::Pairqr)] {
+        let mut s = ready();
+        update(&mut s, Msg::Click(button), clock());
+        let saved = save_answer(
+            form_json(),
+            reply_json(),
+            json!({"pair": true, "ask": null, "askHeld": false}),
+        );
+        update(&mut s, Msg::OpDone(Op::Save, saved), at(1));
+        update(&mut s, Msg::OpDone(op, doubt()), at(2));
+        assert_eq!(s.pair_note, said(words), "{op:?}");
+    }
+}
+
+/// A window with all three secret boxes typed and Save pressed.
+fn saving_typed_boxes() -> (State, Value) {
+    let mut s = ready();
+    for (f, v) in [
+        (Field::Key, "typed-key"),
+        (Field::Topic, "typed-topic"),
+        (Field::Token, "typed-token"),
+    ] {
+        update(&mut s, Msg::Text(f, v.into()), at(1));
+    }
+    let fx = update(&mut s, Msg::Key(Key::CtrlS), at(1));
+    let (op, input) = ops_of(&fx).remove(0);
+    assert_eq!(op, Op::Save);
+    (s, input)
+}
+
+fn land_read(s: &mut State, fx: &[Effect], answer: Answer) {
+    assert_eq!(
+        ops_of(fx).iter().map(|o| o.0).collect::<Vec<_>>(),
+        [Op::Read]
+    );
+    let gen_ = s.read_gen;
+    update(s, Msg::ReadDone { gen_, answer }, at(3));
+}
+
+/// The settings as the file has them once the typed boxes are saved.
+fn saved_form() -> Value {
+    let f = with(form_json(), "hasTopic", json!(true));
+    with(f, "hasToken", json!(true))
+}
+
+#[test]
+fn a_doubt_on_save_reads_again_and_keeps_the_typed_boxes() {
+    let (mut s, sent) = saving_typed_boxes();
+    let words =
+        "it ended without saying how it went - the settings may be saved; look, then Save again";
+    let fx = update(
+        &mut s,
+        Msg::OpDone(Op::Save, Answer::failed("doubt", words)),
+        at(2),
+    );
+    assert_eq!(
+        (s.status.text.as_str(), s.status.tone),
+        (words, Tone::Error)
+    );
+    // the read alone: no second save and no helper's op by itself
+    land_read(&mut s, &fx, read_ok(saved_form(), reply_json()));
+    assert_eq!(s.form.key, "typed-key");
+    assert_eq!(s.form.topic, "typed-topic");
+    assert_eq!(s.form.token, "typed-token");
+    assert!(s.dirty());
+    assert_eq!(s.status.text, words);
+    // `was` is stale, so Save sends the same changes
+    let fx = update(&mut s, Msg::Key(Key::CtrlS), at(4));
+    assert_eq!(ops_of(&fx), [(Op::Save, sent)]);
+}
+
+#[test]
+fn a_save_with_no_read_takes_the_whole_form_from_the_next_read() {
+    let answer = |code: Option<&str>, next: Value| {
+        let mut a = json!({"ok": true, "nothing": false, "warn": null, "read": null,
+            "next": next});
+        if let Some(c) = code {
+            a["ok"] = json!(false);
+            a["code"] = json!(c);
+        }
+        Answer::from_json(a)
+    };
+    let none = json!({"pair": false, "ask": null, "askHeld": false});
+    let (mut s, _) = saving_typed_boxes();
+    let fx = update(
+        &mut s,
+        Msg::OpDone(Op::Save, answer(None, none.clone())),
+        at(2),
+    );
+    assert!(s.status.text.starts_with("saved "));
+    land_read(&mut s, &fx, read_ok(saved_form(), reply_json()));
+    assert_eq!(s.form.key, "");
+    assert_eq!(s.form.topic, "");
+    assert!(s.was.has_topic && !s.dirty());
+    // the read after that one is a plain one again
+    assert!(s.full_read.is_none());
+
+    // a held questions box stays as ticked, and no-way's replies box ticked
+    let held = json!({"pair": false, "ask": "off", "askHeld": true});
+    let (mut s, _) = saving_typed_boxes();
+    let fx = update(
+        &mut s,
+        Msg::OpDone(Op::Save, answer(Some("no-way"), held)),
+        at(2),
+    );
+    land_read(&mut s, &fx, read_ok(saved_form(), reply_json()));
+    assert!(!s.form.ask && s.was.ask);
+    assert!(s.form.reply && !s.was.reply_on);
+
+    // a read that fails leaves the next one plain
+    let (mut s, _) = saving_typed_boxes();
+    let fx = update(&mut s, Msg::OpDone(Op::Save, answer(None, none)), at(2));
+    land_read(&mut s, &fx, Answer::failed("ended", "exit 1"));
+    assert!(s.full_read.is_none());
 }

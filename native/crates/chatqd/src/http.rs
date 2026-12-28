@@ -88,6 +88,11 @@ impl Fail {
 /// environment proxy, only `proxy`, the one resolved from the system. Its
 /// one deadline is `timeout`.
 pub(crate) fn agent(proxy: Option<&str>, timeout: Duration) -> Result<Agent, Fail> {
+    agent_with(proxy, timeout, MAX_REDIRECTS)
+}
+
+/// [agent] that follows `redirects` at most.
+fn agent_with(proxy: Option<&str>, timeout: Duration, redirects: u32) -> Result<Agent, Fail> {
     let proxy = match proxy {
         Some(p) => Some(ureq::Proxy::new(p).map_err(|_| Fail::Proxy)?),
         None => None,
@@ -100,7 +105,7 @@ pub(crate) fn agent(proxy: Option<&str>, timeout: Duration) -> Result<Agent, Fai
         .tls_config(tls)
         .proxy(proxy)
         .timeout_global(Some(timeout))
-        .max_redirects(MAX_REDIRECTS)
+        .max_redirects(redirects)
         .build()
         .into())
 }
@@ -257,6 +262,28 @@ pub fn send(
     body: &[u8],
     timeout: Duration,
 ) -> Result<(u16, String), Fail> {
+    send_following(
+        method,
+        url,
+        headers,
+        content_type,
+        body,
+        timeout,
+        MAX_REDIRECTS,
+    )
+}
+
+/// [send] following `redirects` at most: 0 for a push, whose 3xx is then a
+/// failure.
+pub fn send_following(
+    method: Method,
+    url: &str,
+    headers: &[(&str, &str)],
+    content_type: Option<&str>,
+    body: &[u8],
+    timeout: Duration,
+    redirects: u32,
+) -> Result<(u16, String), Fail> {
     let key = origin(url);
     let proxy = {
         let mut routes = SEND_PROXY.lock().unwrap_or_else(|e| e.into_inner());
@@ -270,6 +297,7 @@ pub fn send(
         body,
         proxy.as_deref(),
         timeout,
+        redirects,
     ) {
         Err(Fail::Status(407)) if proxy.is_some() => Err(Fail::ProxyAuth),
         r => r,
@@ -284,6 +312,7 @@ pub fn send(
 }
 
 /// [send] without the proxy cache: one request through `proxy`.
+#[allow(clippy::too_many_arguments)]
 fn call(
     method: Method,
     url: &str,
@@ -292,8 +321,9 @@ fn call(
     body: &[u8],
     proxy: Option<&str>,
     timeout: Duration,
+    redirects: u32,
 ) -> Result<(u16, String), Fail> {
-    let agent = agent(proxy, timeout)?;
+    let agent = agent_with(proxy, timeout, redirects)?;
     let all = headers
         .iter()
         .copied()

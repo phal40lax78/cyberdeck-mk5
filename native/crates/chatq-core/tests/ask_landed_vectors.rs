@@ -12,7 +12,7 @@ use chatq_core::paths::Paths;
 use chatq_core::state::WatchState;
 use chatq_core::time::Zone;
 use chrono::{DateTime, FixedOffset, Utc};
-use common::{Report, load};
+use common::{Report, SEP, load, swap_seps, vector_paths};
 use serde_json::{Value, json};
 use std::fs;
 use std::path::Path;
@@ -32,7 +32,14 @@ fn sent(input: &Value, dir: &str) -> WatchState {
                 .iter()
                 .map(|p| json!({"k": p[0], "v": p[1]}))
                 .collect();
-            let path = e["transcript"].as_str().map(|t| t.replace("{D}", dir));
+            let path = e["transcript"].as_str().map(|t| {
+                let t = if cfg!(windows) {
+                    t.to_string()
+                } else {
+                    swap_seps(t, r"\", "/")
+                };
+                t.replace("{D}", dir)
+            });
             json!({"k": e["rid"], "v": {"_type": "hashtable", "Rid": e["rid"], "At": e["at"],
                 "ToolUseId": e["toolUseId"], "Answers": answers, "Transcript": path,
                 "SessionId": e["sessionId"], "Title": e["title"]}})
@@ -64,7 +71,7 @@ fn an_answer_landed_as_powershell_says() {
             let _ = fs::remove_dir_all(&root);
             let p = Paths::new(&root.to_string_lossy());
             fs::create_dir_all(p.ask_dir()).unwrap();
-            let dir = root.to_string_lossy().replace('/', "\\");
+            let dir = root.to_string_lossy().replace(['\\', '/'], SEP);
             if c.input.get("chat").is_some() {
                 let lines: Vec<&str> = list(&c.input, "chat")
                     .iter()
@@ -101,7 +108,7 @@ fn an_answer_landed_as_powershell_says() {
                 .map(|(text, chat)| {
                     let mut chat = chat.clone();
                     if let Some(path) = chat["path"].as_str() {
-                        chat["path"] = json!(path.replace(&dir, "{D}"));
+                        chat["path"] = json!(vector_paths(path.replace(&dir, "{D}")));
                     }
                     // chatqd's own part of the alert: Live::ask_landed
                     json!({"event": "reply", "text": text, "priority": 1, "loud": true,

@@ -1,5 +1,5 @@
 //! native/vectors/index-sync.json (tests/vectors/index-sync.ps1):
-//! [index::sync_in], the Rust writer of data/chat-index.csv, against
+//! [index::sync_ask], the Rust writer of data/chat-index.csv, against
 //! Sync-ChatIndex under both flavours. Each case's transcripts, thread names,
 //! index seed and tombstones are written again here, as the generator wrote
 //! them, with their write times set, over a folder of the case's own; every
@@ -20,7 +20,7 @@ mod common;
 use chatq_core::culture::Culture;
 use chatq_core::live::index::{IndexRow, read_index};
 use chatq_core::time::{Flavour, Zone};
-use chatq_overlay_collect::index::{Homes, sync_in};
+use chatq_overlay_collect::index::{Ask, Homes, Provider, sync_ask};
 use chatq_overlay_collect::types::Env;
 use chrono::{DateTime, FixedOffset, Utc};
 use regex::Regex;
@@ -55,19 +55,13 @@ struct Names {
 
 impl Names {
     fn new(data: &Path) -> Names {
-        let raw = data.to_string_lossy().replace('/', "\\");
-        let mut it = raw.chars();
-        let first = it.next().expect("a path");
-        let rest: String = it.collect();
-        Names {
-            up: format!("{}{rest}", first.to_ascii_uppercase()),
-            low: format!("{}{rest}", first.to_ascii_lowercase()),
-        }
+        let (up, low) = common::two_cases(&common::native(&data.to_string_lossy()));
+        Names { up, low }
     }
 
     /// Convert-NvIdxBack
     fn back(&self, t: &str) -> String {
-        t.replace(&self.up, "{D}").replace(&self.low, "{D}")
+        common::vector_paths(t.replace(&self.up, "{D}").replace(&self.low, "{D}"))
     }
 
     fn back_opt(&self, t: &Option<String>) -> Value {
@@ -97,7 +91,7 @@ impl World {
         } else {
             self.names.up.clone()
         };
-        let t = t.replace("{D}", &d);
+        let t = common::native_template(t, json).replace("{D}", &d);
         let re = Regex::new(r"\{(size|ticks):([A-Za-z0-9_-]+)\}").expect("a pattern");
         re.replace_all(&t, |c: &regex::Captures| {
             let p = self
@@ -153,10 +147,12 @@ fn line(l: &Value, w: &World) -> String {
 
 /// Write-NvIdxFile
 fn write_file(w: &mut World, f: &Value) {
-    let mut dir = if s(&f["p"]) == "claude" {
-        w.data.join("claude").join("projects")
-    } else {
-        w.data.join("codex").join("sessions")
+    let mut dir = match s(&f["p"]) {
+        "claude" => w.data.join("claude").join("projects"),
+        "codex" => w.data.join("codex").join("sessions"),
+        // gemini and copilot: under the home itself
+        p @ ("gemini" | "copilot") => w.data.join(p),
+        p => panic!("no home {p}"),
     };
     for seg in s(&f["dir"]).split('/').filter(|x| !x.is_empty()) {
         dir.push(seg);
@@ -246,7 +242,7 @@ fn fresh_dir(n: usize, fl: Flavour) -> PathBuf {
     let base = env!("CARGO_TARGET_TMPDIR");
     let mut at = base.chars();
     let first = at.next().expect("a path").to_ascii_uppercase();
-    let d = PathBuf::from(format!("{first}{}", at.as_str()).replace('/', "\\"))
+    let d = PathBuf::from(common::native(&format!("{first}{}", at.as_str())))
         .join("index-sync")
         .join(format!("{}-{n}", common::edition(fl)));
     if d.exists() {
@@ -254,6 +250,27 @@ fn fresh_dir(n: usize, fl: Flavour) -> PathBuf {
     }
     fs::create_dir_all(&d).expect("the case's folder");
     d
+}
+
+/// A step's `providers` and `force`: claude, codex and no -Force where absent.
+fn ask_of(st: &Value) -> Ask {
+    let mut ask = Ask {
+        force: flag(st, "force"),
+        ..Ask::default()
+    };
+    if let Some(names) = st.get("providers").and_then(Value::as_array) {
+        ask.names = names
+            .iter()
+            .map(|n| match s(n) {
+                "claude" => Provider::Claude,
+                "codex" => Provider::Codex,
+                "copilotcli" => Provider::CopilotCli,
+                "gemini" => Provider::Gemini,
+                n => panic!("no provider {n}"),
+            })
+            .collect();
+    }
+    ask
 }
 
 /// One step: its files and seeds written, one sync, what it left read back.
@@ -269,6 +286,10 @@ fn step(
     for k in st["remove"].as_array().into_iter().flatten() {
         let p = w.files.get(s(k)).expect("a file to remove").clone();
         fs::remove_file(p).expect("remove");
+    }
+    for d in st["dirs"].as_array().into_iter().flatten() {
+        let p = s(d).split('/').fold(w.data.clone(), |p, seg| p.join(seg));
+        fs::create_dir_all(p).expect("a folder");
     }
     for f in st["files"].as_array().into_iter().flatten() {
         write_file(w, f);
@@ -286,8 +307,10 @@ fn step(
     let homes = Homes {
         claude: w.data.join("claude"),
         codex: w.data.join("codex"),
+        gemini: w.data.join("gemini"),
+        copilot: w.data.join("copilot"),
     };
-    let out = sync_in(&w.data, &homes, env, now);
+    let out = sync_ask(&w.data, &homes, env, now, &ask_of(st));
     if let Some(e) = &out.save_error {
         fail.push(format!("the save failed: {e}"));
     }
@@ -410,4 +433,19 @@ fn index_sync_matches_powershell() {
         }
     }
     rep.finish();
+}
+
+/// The harnesses' own rewrite, held on Windows too: a separator under a
+/// root's stand-in turns, an escape and the text around it do not.
+#[test]
+fn a_stand_ins_path_changes_separators_and_nothing_else() {
+    let line = r#"{"cwd":"{D}\\proj\\a b","t":"x\ny"} C:\keep"#;
+    assert_eq!(
+        common::swap_seps(line, r"\\", "/"),
+        r#"{"cwd":"{D}/proj/a b","t":"x\ny"} C:\keep"#
+    );
+    let raw = r"{d}\claude\projects\{G}\x.jsonl, C:\keep";
+    let posix = common::swap_seps(raw, r"\", "/");
+    assert_eq!(posix, r"{d}/claude/projects/{G}/x.jsonl, C:\keep");
+    assert_eq!(common::swap_seps(&posix, "/", r"\"), raw);
 }

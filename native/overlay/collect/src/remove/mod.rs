@@ -24,11 +24,14 @@
 //! - the tombstone is UTF-8, with a BOM when the file is new; the index's
 //!   rows are taken out of the text where they lie, not written out again;
 //!   neither's failure fails the delete ([store]);
+//! - a chat's files go to the Recycle Bin ([recycle]), as the step's do
+//!   where it has this exe to ask;
 //! - the ask before the delete, where a window shows the chat's label and
 //!   none lists it ([ask_close]).
 
 pub mod guard;
 pub mod leftovers;
+pub mod recycle;
 pub mod store;
 
 use crate::cutoff::describe_title;
@@ -43,6 +46,7 @@ use chatq_core::json::{get, ieq, to_ps_string, truthy};
 use chatq_core::time::{Flavour, Instant, Zone, stamp_in, stamp_utc};
 use serde_json::{Map, Value, json};
 use std::collections::HashMap;
+use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant as Mono};
@@ -111,6 +115,7 @@ type Procs = Arc<dyn Fn() -> Option<Vec<Proc>> + Send + Sync>;
 type Alive = Arc<dyn Fn(&Entry) -> bool + Send + Sync>;
 type Now = Arc<dyn Fn() -> Instant + Send + Sync>;
 type Asked = Arc<dyn Fn(&Value) + Send + Sync>;
+type Bin = Arc<dyn Fn(&Path, &[&Path]) -> io::Result<()> + Send + Sync>;
 
 /// What a test replaces, as [Seams] does for the passes: the process table
 /// (which hosts of the open tabs run, whether Code does), whether a
@@ -123,6 +128,9 @@ pub struct RemoveSeams {
     pub now: Now,
     /// a test hook: called with the close request right after it is written
     pub asked: Option<Asked>,
+    /// where a deleted chat's files go: a test's never reach the real
+    /// Recycle Bin
+    pub bin: Bin,
 }
 
 impl RemoveSeams {
@@ -133,6 +141,7 @@ impl RemoveSeams {
             alive: None,
             now: Arc::new(chrono::Utc::now),
             asked: None,
+            bin: Arc::new(recycle::remove),
         }
     }
 
@@ -771,12 +780,14 @@ pub fn close_tabs(
 fn remove_session(cx: &mut Cx, file: &Path) -> bool {
     let home = cx.home().to_path_buf();
     let extras = leftovers::of(file, &home, cx.env.env.fl);
-    let _ = guard::remove(file, &[&home]);
+    let bin = &cx.seams.bin;
+    let _ = bin(file, &[&home]);
     if there(file) {
         return false;
     }
     for p in &extras {
-        if there(p) {
+        // one the bin would not take is no reason to leave it behind
+        if there(p) && bin(p, &[&home]).is_err() && there(p) {
             let _ = guard::remove(p, &[&home]);
         }
     }
@@ -826,9 +837,14 @@ fn save_archive(
         .file_name()
         .map(|s| s.to_string_lossy().into_owned())
         .unwrap_or_default();
-    // the transcript first: when that will not move, nothing else does
-    let rel = format!("files\\0-{name}");
-    if !guard::mv(file, &dest.join(&rel), &[&home], &arch) {
+    // the transcript first: when that will not move, nothing else does.
+    // The manifest says `files\` on every system, as PowerShell's does, whose
+    // Join-Path reads it anywhere; off Windows a `\` in a path we join is part
+    // of the file's name.
+    let files = dest.join("files");
+    let leaf = format!("0-{name}");
+    let rel = format!("files\\{leaf}");
+    if !guard::mv(file, &files.join(&leaf), &[&home], &arch) {
         let _ = guard::remove(&dest, &[&arch]);
         return Ok(false);
     }
@@ -839,8 +855,9 @@ fn save_archive(
             .file_name()
             .map(|s| s.to_string_lossy().into_owned())
             .unwrap_or_default();
-        let r = format!("files\\{}-{leaf}", i + 1);
-        if guard::mv(p, &dest.join(&r), &[&home], &arch) {
+        let leaf = format!("{}-{leaf}", i + 1);
+        let r = format!("files\\{leaf}");
+        if guard::mv(p, &files.join(&leaf), &[&home], &arch) {
             moved.push(json!({ "from": p.to_string_lossy(), "stored": r, "transcript": false }));
         }
     }

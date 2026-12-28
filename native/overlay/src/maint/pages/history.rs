@@ -403,7 +403,9 @@ impl History {
     // ---- the page's rows ---------------------------------------------------
 
     pub fn rows(&self, writing: bool) -> Vec<Row> {
-        let mut folder = Row::text(&format!("Folder: {}", self.dir))
+        let mut folder = Row::text(&self.dir)
+            .icon("folder")
+            .icon_tip("Folder")
             .tip(FOLDER_LINE)
             .with_act("hist-pick", "edit", "Pick folder...", !writing);
         if self.custom {
@@ -430,8 +432,14 @@ impl History {
         }
 
         r.push(Row::gap());
-        r.push(Row::head("Archived chats"));
-        r.push(Row::dim(ARCHIVED_LINE));
+        // the how-to is behind the heading's mark, its first sentence shown
+        r.push(
+            Row::head("Archived chats")
+                .icon("info")
+                .icon_tip(ARCHIVED_LINE),
+        );
+        let first = ARCHIVED_LINE.split_inclusive(". ").next();
+        r.push(Row::dim(first.unwrap_or(ARCHIVED_LINE).trim_end()));
         r.push(Row::gap());
         r.push(Row::head("Chats in the backup"));
         match (&self.list_error, self.listed) {
@@ -505,7 +513,19 @@ impl History {
     }
 }
 
-/// One chat of the list: its title, and project, date, size and state.
+/// The mark of a chat's state; None for a state this page does not know.
+fn state_mark(state: &str) -> Option<(&'static str, Tone)> {
+    Some(match state {
+        restore::IN_CLAUDE | restore::IN_CODEX => ("done", Tone::Dim),
+        restore::ONLY_BACKUP => ("box", Tone::Warn),
+        restore::SHORTER => ("cut", Tone::Warn),
+        restore::NOT_RESTORABLE => ("failed", Tone::Faint),
+        _ => return None,
+    })
+}
+
+/// One chat of the list: its title, and project, date, size and the mark of
+/// its state.
 fn chat_row(c: &Value) -> Row {
     let title = match s(c, "title") {
         "" => s(c, "id"),
@@ -520,11 +540,13 @@ fn chat_row(c: &Value) -> Row {
         None => s(c, "key"),
     };
     let date = s(c, "modified").get(..10).unwrap_or("");
-    Row::text(title).detail(&format!(
-        "{project}  {date}  {}  {}",
-        size_words(n(c, "bytes")),
-        s(c, "state")
-    ))
+    let row = Row::text(title);
+    let about = format!("{project}  {date}  {}", size_words(n(c, "bytes")));
+    let state = s(c, "state");
+    match state_mark(state) {
+        Some((mark, tone)) => row.detail(&about).sign(mark, tone, state).column(),
+        None => row.detail(&format!("{about}  {state}")),
+    }
 }
 
 /// The plan of a restore, as the undo's is shown: what each chat would do,

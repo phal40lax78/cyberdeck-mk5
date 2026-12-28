@@ -12,6 +12,7 @@
 
 use super::procs::is_claude_or_node;
 use super::types::{CiMap, CiSet, Entry, Proc};
+use crate::fsx::list_dir;
 use crate::json::{self, ieq, to_ps_string, truthy};
 use crate::time::{Flavour, Zone};
 use chrono::{DateTime, Duration, NaiveDateTime, Utc};
@@ -20,6 +21,24 @@ use serde_json::Value;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
+
+/// The `status` words this version knows: `busy`, `waiting` and `idle`, which
+/// Claude Code documents, and `shell` - at the prompt with a background shell
+/// still out - which its own list has beside them (the VS Code extension
+/// 2.1.358; `claude agents --json` says busy for it). It reads as written and
+/// is at rest here, as before: the transcript's background work is what holds
+/// such a chat.
+pub const STATUS_WORDS: [&str; 4] = ["busy", "waiting", "idle", "shell"];
+
+/// A word outside [STATUS_WORDS] reads as `busy`, so nothing takes a chat at
+/// some new work for one at rest: (the status, the word as written or `""`).
+fn known_status(status: String) -> (String, String) {
+    if status.is_empty() || STATUS_WORDS.iter().any(|w| ieq(w, &status)) {
+        (status, String::new())
+    } else {
+        ("busy".into(), status)
+    }
+}
 
 /// `$Ctx.Registry`: by file path, `@{ Key = "<Length>|<LastWriteTimeUtc.Ticks>"; Entry }`.
 #[derive(Clone, Debug, Default)]
@@ -120,11 +139,17 @@ pub fn read_registry(
         let fields = o.as_ref().filter(|v| v.is_object());
         let s = |name: &str| ps_string_field(json::get(fields, name), fl);
         let raw = |name: &str| json::get(fields, name).cloned();
+        // only a string is a word; anything else reads as it did
+        let (status, status_word) = match raw("status") {
+            Some(Value::String(_)) => known_status(s("status")),
+            _ => (s("status"), String::new()),
+        };
         let mut e = Entry {
             pid: pid_n,
             session_id: s("sessionId"),
             cwd: s("cwd"),
-            status: s("status"),
+            status,
+            status_word,
             waiting_for: raw("waitingFor"),
             name: s("name"),
             kind: s("kind"),
@@ -161,14 +186,14 @@ struct Listed {
 }
 
 /// `Get-ChildItem -LiteralPath $Dir -Filter *.json -File`: files only, not
-/// Hidden ones (no `-Force`; a System file is listed), in the file system's
-/// order.
+/// Hidden ones (no `-Force`; a System file is listed), in its order
+/// ([list_dir]).
 fn list_files(dir: &Path) -> Vec<Listed> {
-    let Ok(rd) = std::fs::read_dir(dir) else {
+    let Ok(rd) = list_dir(dir) else {
         return Vec::new();
     };
     let mut out = Vec::new();
-    for d in rd.flatten() {
+    for d in rd {
         let Ok(m) = d.metadata() else { continue };
         let Some((len, ticks)) = plain_file(&m) else {
             continue;
@@ -452,8 +477,8 @@ pub fn registry_dir(config_dir: &str, user_home: &Path) -> PathBuf {
 /// The registry branch of Get-ChatqLiveSessions: the entries that are alive
 /// ([is_session_alive]), each re-made as PowerShell's `[pscustomobject]` makes
 /// it, with `SessionId, Pid, Status, Kind, WaitingFor, ProcStart, StartedAt`
-/// and `Entrypoint` kept and `cwd`, `name`, `updated_at`,
-/// `status_updated_at`, `pid_domain` and `version` cleared.
+/// `Entrypoint`, `Version` and `StatusWord` kept and `cwd`, `name`,
+/// `updated_at`, `status_updated_at` and `pid_domain` cleared.
 pub fn live_sessions(
     registry: Vec<Entry>,
     procs: &HashMap<u32, Proc>,
@@ -474,6 +499,8 @@ pub fn live_sessions(
             proc_start: e.proc_start,
             started_at: e.started_at,
             entrypoint: e.entrypoint,
+            version: e.version,
+            status_word: e.status_word,
             ..Entry::default()
         })
         .collect()
@@ -530,6 +557,40 @@ mod tests {
     }
 
     #[test]
+    fn a_status_word_not_known_reads_as_busy() {
+        let dir = std::env::temp_dir().join(format!("chatq-status-word-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let p = dir.join("7.json");
+        let mut cache = RegistryCache::default();
+        let read = |status: &str, at: i32, cache: &mut RegistryCache| {
+            let body = format!(r#"{{"pid":7,"sessionId":"s",{status}"statusUpdatedAt":{at}}}"#);
+            std::fs::write(&p, body).unwrap();
+            let e = read_registry(&dir, cache, Flavour::Desktop)
+                .unwrap()
+                .remove(0);
+            (e.status, e.status_word, e.status_updated_at)
+        };
+        let is = |got: (String, String, Option<Value>), status: &str, word: &str| {
+            assert_eq!((got.0.as_str(), got.1.as_str()), (status, word));
+        };
+        for w in ["busy", "waiting", "idle", "shell", "Busy"] {
+            is(read(&format!(r#""status":"{w}","#), 1, &mut cache), w, "");
+        }
+        is(read(r#""status":"","#, 1, &mut cache), "", "");
+        is(read("", 1, &mut cache), "", "");
+        is(read(r#""status":5,"#, 1, &mut cache), "5", "");
+        is(
+            read(r#""status":"compacting","#, 10, &mut cache),
+            "busy",
+            "compacting",
+        );
+        // the carry holds across a rewrite that left it where it was
+        let got = read(r#""status":"compacting","#, 2000, &mut cache);
+        assert_eq!(got.2, Some(Value::from(10)));
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
     fn a_filetime_is_its_instant() {
         let t = instant_of_filetime(FILETIME_UNIX as u64 + 15).unwrap();
         assert_eq!(t.timestamp_nanos_opt(), Some(1500));
@@ -551,11 +612,12 @@ mod tests {
             pid_domain: "win32:BOX".into(),
             entrypoint: "claude-vscode".into(),
             version: "2.0".into(),
+            status_word: "w".into(),
         }
     }
 
     #[test]
-    fn the_re_map_clears_six_fields_and_keeps_eight() {
+    fn the_re_map_clears_four_fields_and_keeps_ten() {
         let always = |_: &Entry| true;
         let got = live_sessions(
             vec![entry(7, "S")],
@@ -585,7 +647,8 @@ mod tests {
         assert_eq!(e.updated_at, None);
         assert_eq!(e.status_updated_at, None);
         assert_eq!(e.pid_domain, "");
-        assert_eq!(e.version, "");
+        assert_eq!(e.version, "2.0");
+        assert_eq!(e.status_word, "w");
     }
 
     #[test]

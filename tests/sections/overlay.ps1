@@ -415,6 +415,38 @@ $env:CHATQ_CLAUDE = $was
 $w1 = @($liveS | Where-Object { $_.SessionId -eq $idO1 })[0]
 Check 'the watcher''s fallback reads the same registry, waitingFor and all' ($w1 -and $w1.WaitingFor -eq 'permission' -and -not @($liveS | Where-Object { $_.SessionId -eq $idO2 })) "$(@($liveS).Count) $($w1.WaitingFor)"
 
+# a status word this version does not know reads busy, the word kept beside it
+$swDir = Join-Path $sb 'status-words'
+New-Item -ItemType Directory -Force (Join-Path $swDir 'sessions') | Out-Null
+$swWords = 'busy', 'waiting', 'idle', 'shell', 'Busy', '', $null, 'compacting'
+for ($i = 0; $i -lt $swWords.Count; $i++) {
+    $o = [ordered]@{ pid = 700 + $i; sessionId = "sw-$i" }
+    if ($null -ne $swWords[$i]) { $o.status = $swWords[$i] }
+    [System.IO.File]::WriteAllText((Join-Path $swDir "sessions\$(700 + $i).json"), ($o | ConvertTo-Json -Compress), $utf8)
+}
+$swGot = (@(Read-ChatqSessionRegistry (Join-Path $swDir 'sessions') | Sort-Object Pid | ForEach-Object { "$($_.Status)/$(Get-ChatField $_ 'StatusWord')" }) -join ' ')
+Check 'the registry: a status word not known reads busy, the word kept; busy, waiting, idle, shell, Busy, empty and none as written' ($swGot -ceq 'busy/ waiting/ idle/ shell/ Busy/ / / busy/compacting') $swGot
+Set-OvSession 889 $idO3 'compacting' 1
+$was = $env:CHATQ_CLAUDE
+$env:CHATQ_CLAUDE = Join-Path $sb 'no-such-claude.exe'
+$swLive = @(Get-ChatqLiveSessions $claudeHome | Where-Object { $_.Pid -eq 889 })[0]
+$env:CHATQ_CLAUDE = $was
+Check 'the watcher''s fallback passes the word and the version on' ($swLive.Status -eq 'busy' -and $swLive.StatusWord -eq 'compacting') "$($swLive.Status) $($swLive.StatusWord)"
+$swDo = Resolve-ChatqLiveAction ([pscustomobject]@{ provider = 'claude'; sessionId = $idO3; path = '' }) @($swLive)
+Check 'a queued run waits for a chat whose word is not known' ($swDo.Action -eq 'defer') "$($swDo.Action)"
+$env:FAKE_AGENTS = '[{"pid":1,"sessionId":"' + $idO3 + '","kind":"interactive","status":"compacting","version":"2.1.400"}]'
+$swAg = @(Get-ChatqLiveSessions $claudeHome)[0]
+Remove-Item env:FAKE_AGENTS
+Check 'so does what claude agents answers' ($swAg.Status -eq 'busy' -and $swAg.StatusWord -eq 'compacting' -and $swAg.Version -eq '2.1.400') "$($swAg.Status) $($swAg.StatusWord) $($swAg.Version)"
+$swSnap = Invoke-ChatOverlayCycle $ctx -Peek
+$swNote = @($swSnap.header.notes | Where-Object { (Get-ChatField $_ 'kind') -eq 'state' })
+Check 'the overlay says it in one warn note' ($swNote.Count -eq 1 -and $swNote[0].tone -eq 'warn' -and $swNote[0].text -like 'Claude Code says a chat is "compacting": not known here*Taken as working*') "$($swNote.text)"
+$swDoc = @(Get-ChatDoctorChecks | Where-Object { $_.Text -like 'Claude Code says a chat is "compacting"*' })
+Check 'chatdoctor warns of it' ($swDoc.Count -eq 1 -and $swDoc[0].Tag -eq 'warn') "$($swDoc.Count)"
+Remove-Item -LiteralPath (Join-Path $sessDir '889.json')
+$swSnap = Invoke-ChatOverlayCycle $ctx -Peek
+Check 'and says nothing once no chat has such a word' (-not @($swSnap.header.notes | Where-Object { (Get-ChatField $_ 'kind') -eq 'state' }).Count -and -not @(Get-ChatDoctorChecks | Where-Object { $_.Text -like 'Claude Code says a chat is*' }).Count)
+
 # the same session test, against a real process
 $node = Get-Command node -CommandType Application -EA SilentlyContinue | Select-Object -First 1
 if ($node) {
@@ -788,10 +820,10 @@ $script:ChatOverlaySpawn = { $script:OvSpawned++; $true }
 Remove-Item -LiteralPath $script:ChatOverlayCmdPath -Force -EA SilentlyContinue
 $ovLock = [System.IO.File]::Open($script:ChatOverlayLockPath, 'OpenOrCreate', 'ReadWrite', 'None')
 try {
-    chatoverlay *> $null
+    cyberdeck *> $null
     $cmds = [System.IO.File]::ReadAllText($script:ChatOverlayCmdPath)
     Check 'a running overlay is shown, never started twice' ($script:OvSpawned -eq 0 -and $cmds -match ' show\n') $cmds
-    chatoverlay -Stop *> $null
+    cyberdeck -Stop *> $null
     chatinstall *> $null
     chatuninstall *> $null
     $cmds = [System.IO.File]::ReadAllText($script:ChatOverlayCmdPath)
@@ -824,22 +856,22 @@ Check 'and the snapshot it saves has no BOM and keeps Hangul' ((Test-Path -Liter
     ([System.IO.File]::ReadAllText($script:ChatOverlayPath, $utf8).Contains($tCustom)))
 $saved = [System.IO.File]::ReadAllText($script:ChatOverlayPath, $utf8) | ConvertFrom-Json
 Check 'schema 1, times as epoch milliseconds' ($saved.schema -eq 1 -and [double]$saved.at -gt 1.7e12 -and @($saved.rows | Where-Object { $_.since -and [double]$_.since -gt 1.7e12 }).Count)
-chatoverlay -Unlock *> $null
-chatoverlay -Reset *> $null
-chatoverlay -Collapse *> $null
+cyberdeck -Unlock *> $null
+cyberdeck -Reset *> $null
+cyberdeck -Collapse *> $null
 $ost = Read-ChatOverlayState
-chatoverlay -Expand *> $null
+cyberdeck -Expand *> $null
 Check 'not running: -Unlock, -Reset and -Collapse wait in overlay-state.json' ((-not $ost.locked) -and $null -eq $ost.x -and $ost.collapsed -and -not (Read-ChatOverlayState).collapsed)
-chatoverlay -Lock *> $null
+cyberdeck -Lock *> $null
 # the native panel's Skin menu pick (App::skin_verb) outlives a save made
 # here; none picked is no key at all
 $noSkin = -not (Read-ChatOverlayState).PSObject.Properties['skin']
 $ostS = Read-ChatOverlayState
 Set-ChatqProp $ostS 'skin' 'mini'
 Save-ChatOverlayState $ostS
-chatoverlay -Unlock *> $null
+cyberdeck -Unlock *> $null
 $ostS = Read-ChatOverlayState
-chatoverlay -Lock *> $null
+cyberdeck -Lock *> $null
 Check 'not running: the Skin menu''s pick is kept through -Unlock and -Lock' (
     $noSkin -and -not $ostS.locked -and $ostS.skin -eq 'mini' -and (Read-ChatOverlayState).skin -eq 'mini' -and (Read-ChatOverlayState).locked)
 # its Panel view (App::disguise) too, and since when; and the earlier
@@ -851,9 +883,9 @@ Set-ChatqProp $ostS 'disguiseAt' ([int64]1800000000000)
 Set-ChatqProp $ostS 'unmask' 'zed'
 Set-ChatqProp $ostS 'unmaskAt' ([int64]1700000000000)
 Save-ChatOverlayState $ostS
-chatoverlay -Unlock *> $null
+cyberdeck -Unlock *> $null
 $ostD = Read-ChatOverlayState
-chatoverlay -Lock *> $null
+cyberdeck -Lock *> $null
 Check 'not running: Panel view is kept through -Unlock and -Lock' (
     $noDisguise -and -not $ostD.locked -and $ostD.skin -eq 'mini' -and $ostD.disguise -eq $true -and $ostD.disguiseAt -eq 1800000000000 -and
     $ostD.unmask -eq 'zed' -and $ostD.unmaskAt -eq 1700000000000 -and (Read-ChatOverlayState).disguise -eq $true)
@@ -862,9 +894,9 @@ Check 'not running: Panel view is kept through -Unlock and -Lock' (
 # panel's lock alone
 $ostS = Read-ChatOverlayState
 Save-ChatOverlayState $ostS
-chatoverlay -Unlock *> $null
+cyberdeck -Unlock *> $null
 $ostU = Read-ChatOverlayState
-chatoverlay -Lock *> $null
+cyberdeck -Lock *> $null
 Check 'not running: -Unlock and -Lock set the WPF panel''s lock alone, no stageLocked key' (
     -not $ostU.locked -and -not $ostU.PSObject.Properties['stageLocked'] -and
     (Read-ChatOverlayState).locked -and -not (Read-ChatOverlayState).PSObject.Properties['stageLocked'])
@@ -875,9 +907,9 @@ Save-ChatOverlayState $ostS
 $ostS = Read-ChatOverlayState
 foreach ($k in 'skin', 'disguise', 'disguiseAt', 'unmask', 'unmaskAt') { $ostS.PSObject.Properties.Remove($k) }
 Save-ChatOverlayState $ostS
-chatoverlay -AutoStart on *> $null
+cyberdeck -AutoStart on *> $null
 Check '-AutoStart on is kept in config.json, and read at shell start' ((Get-ChatqConfig).overlay.autoStart -eq $true -and (Test-ChatOverlayAutoStart))
-chatoverlay -AutoStart off *> $null
+cyberdeck -AutoStart off *> $null
 $offKept = (Get-ChatqConfig).overlay.autoStart -eq $false -and -not (Test-ChatOverlayAutoStart)
 # Start-ChatOverlayAuto, what a shell and each VS Code window run: one line,
 # and the launch's own words kept off it
@@ -890,13 +922,13 @@ Check '-AutoStart off is kept, and honoured: off, nothing started' ($offKept -an
 # window's Start-ChatOverlayAuto starts it - but a shell's start, which asks
 # Test-ChatOverlayVsCodeOnly first (the duty gate's cases are in
 # tests/sections/lazy-shell.ps1)
-$vsSaid = (chatoverlay -AutoStart vscode *>&1 | Out-String -Width 300).Trim()
+$vsSaid = (cyberdeck -AutoStart vscode *>&1 | Out-String -Width 300).Trim()
 $vsKept = (Get-ChatqConfig).overlay.autoStart
 $vsOnly = Test-ChatOverlayVsCodeOnly
 $vsOn = (Get-ChatOverlayConfig).autoStart -eq $true -and (Test-ChatOverlayAutoStart)
 $vsGo = @(Start-ChatOverlayAuto *>&1 | ForEach-Object { "$_" })
 $vsGoN = $script:OvSpawned
-chatoverlay -AutoStart on *> $null
+cyberdeck -AutoStart on *> $null
 $vsOnAgain = Test-ChatOverlayVsCodeOnly
 Check '-AutoStart vscode is kept as the word, says so, reads as on, and a VS Code window starts it; -AutoStart on lifts it' (
     $vsSaid -eq 'start with every VS Code window, not a shell: vscode' -and $vsKept -eq 'vscode' -and $vsOnly -and $vsOn -and
@@ -915,7 +947,7 @@ $scr = [ordered]@{
 $scrWant = 'none=False,-NoLogo=False,-Command=True,-command lower=True,-c=True,/Command=True,-com=True,-File=True,-f=True,-EncodedCommand=True,-ec=True,-e=True,-enc=True,--command=True,-NoProfile -Command=True,-NoExit -Command=False,-noe -c=False,-Command then -NoExit=True,-ExecutionPolicy=False,-ex=False,-config=False,-no=False,-fi=True,-en=True,-co=False,-NonInteractive=False'
 $scrGot = @($scr.Keys | ForEach-Object { "$_=$(Test-ChatShellScripted -Arguments $scr[$_])" }) -join ','
 Check 'Test-ChatShellScripted: -Command, -File, -EncodedCommand and their short forms are a script, -NoExit before them a shell' ($scrGot -eq $scrWant) $scrGot
-chatoverlay -AutoStart on *> $null
+cyberdeck -AutoStart on *> $null
 $ovLock = [System.IO.File]::Open($script:ChatOverlayLockPath, 'OpenOrCreate', 'ReadWrite', 'None')
 try { $auRun = @(Start-ChatOverlayAuto *>&1 | ForEach-Object { "$_" }) } finally { $ovLock.Dispose() }
 $auRunN = $script:OvSpawned
@@ -967,7 +999,7 @@ Check 'a config.json that does not read: off, not the default - nothing started'
 # the auto start - off, as -AutoStart off is - but not by the next sign-in
 $script:ChatqSignInSeam = { 1700000000000 }
 $script:OvSpawned = 0
-$chStop = (chatoverlay -Stop *>&1 | Out-String -Width 300).Trim()
+$chStop = (cyberdeck -Stop *>&1 | Out-String -Width 300).Trim()
 $chMark = (Read-ChatOverlayState).closedSignIn
 $chAuto = @(Start-ChatOverlayAuto *>&1 | ForEach-Object { "$_" })
 $chAutoN = $script:OvSpawned
@@ -975,27 +1007,27 @@ $script:ChatqSignInSeam = { 1700000900000 }
 $chNext = @(Start-ChatOverlayAuto *>&1 | ForEach-Object { "$_" })
 $chNextN = $script:OvSpawned
 Check 'closed by hand: -Stop keeps it against this sign-in and says so; the auto start says off and starts nothing - the next sign-in starts it' (
-    $chStop -eq 'the overlay is not running - it stays closed until you next sign in, or chatoverlay starts it' -and [int64]$chMark -eq 1700000000000 -and
+    $chStop -eq 'the overlay is not running - it stays closed until you next sign in, or cyberdeck starts it' -and [int64]$chMark -eq 1700000000000 -and
     ($chAuto -join '|') -eq 'off' -and $chAutoN -eq 0 -and ($chNext -join '|') -eq 'started' -and $chNextN -eq 1) "$chStop / $chMark / $($chAuto -join '|') $chAutoN / $($chNext -join '|') $chNextN"
-# chatoverlay itself, and -AutoStart on, lift it; where no sign-in can be
+# cyberdeck itself, and -AutoStart on, lift it; where no sign-in can be
 # told, nothing is kept and nothing is promised
 $script:ChatqSignInSeam = { 1700000000000 }
 [void](Set-ChatOverlayClosed)
 $chHeld = Test-ChatOverlayClosedByHand
 # a launch that fails: lifted all the same, and no wait for one to come up
 $script:ChatOverlaySpawn = { $false }
-chatoverlay *> $null
+cyberdeck *> $null
 $script:ChatOverlaySpawn = { $script:OvSpawned++; $true }
 $chBare = (Read-ChatOverlayState).closedSignIn
 [void](Set-ChatOverlayClosed)
-chatoverlay -AutoStart on *> $null
+cyberdeck -AutoStart on *> $null
 $chOn = (Read-ChatOverlayState).closedSignIn
 $script:ChatqSignInSeam = { $null }
-$chNone = (chatoverlay -Stop *>&1 | Out-String -Width 300).Trim()
+$chNone = (cyberdeck -Stop *>&1 | Out-String -Width 300).Trim()
 $chNoneMark = (Read-ChatOverlayState).closedSignIn
 $chNoneHeld = Test-ChatOverlayClosedByHand
 $script:ChatqSignInSeam = $null
-Check 'chatoverlay and -AutoStart on lift a close by hand; no sign-in known: nothing kept, the -Stop says only that it is not running' (
+Check 'cyberdeck and -AutoStart on lift a close by hand; no sign-in known: nothing kept, the -Stop says only that it is not running' (
     $chHeld -and $null -eq $chBare -and $null -eq $chOn -and $chNone -eq 'the overlay is not running' -and $null -eq $chNoneMark -and -not $chNoneHeld) "$chHeld / $chBare / $chOn / $chNone / $chNoneMark $chNoneHeld"
 # chatuninstall's stop is no close: a chatinstall after it in the same
 # sign-in starts the overlay again
@@ -1006,6 +1038,33 @@ chatuninstall *> $null
 $chUn = (Read-ChatOverlayState).closedSignIn
 $script:ChatqSignInSeam = $null
 Check 'chatuninstall lifts a close by hand: a reinstall in this sign-in is not left closed' ($chUnWas -and $null -eq $chUn) "$chUnWas / $chUn"
+# and it takes the Start menu's shortcut the overlay made: this copy's, not
+# another folder's of the same name. A shortcut's words are UTF-16 in it, so
+# bytes stand in for one here, at an odd offset; the real one is startmenu.rs's test
+$smWas = $env:APPDATA
+$env:APPDATA = Join-Path $sb 'start-menu'
+try {
+    $smDir = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
+    [void](New-Item -ItemType Directory -Force $smDir)
+    $smLink = Join-Path $smDir 'Cyberdeck Mk.5.lnk'
+    $smMade = Get-ChatqNativeFile 'start-menu.json'
+    [void](New-Item -ItemType Directory -Force (Split-Path $smMade -Parent))
+    $smPut = { param($data) [System.IO.File]::WriteAllBytes($smLink, [byte[]](@(76) + [System.Text.Encoding]::Unicode.GetBytes("x --start `"$data`" y"))) }
+    & $smPut (Join-Path $script:ChatRoot 'data')
+    chatuninstall *> $null
+    $smUnmade = Test-Path -LiteralPath $smLink
+    Set-Content -LiteralPath $smMade -Value '{}'
+    $smSaid = (chatuninstall *>&1 | Out-String -Width 300)
+    $smMine = Test-Path -LiteralPath $smLink
+    $smMark = Test-Path -LiteralPath $smMade
+    Set-Content -LiteralPath $smMade -Value '{}'
+    & $smPut 'C:\another\data'
+    chatuninstall *> $null
+    $smOther = Test-Path -LiteralPath $smLink
+}
+finally { $env:APPDATA = $smWas }
+Check 'chatuninstall takes the Start menu''s Cyberdeck Mk.5 the overlay made, and says so; one it did not make, or another folder''s, stays' (
+    $smUnmade -and -not $smMine -and -not $smMark -and $smOther -and $smSaid -like '*removed Cyberdeck Mk.5 from the Start menu*') "$smUnmade / $smMine $smMark / $smOther / $smSaid"
 # the real sign-in, where the seams stand in everywhere else: this
 # session's sihost (or Explorer) start - read, the same each time, and
 # before this process began. None in a session with neither (over SSH)
@@ -1055,7 +1114,7 @@ $csGone = Get-ChatOverlayCodeStamp (Join-Path $csDir 'no-such.ps1') $csSrc
 Check 'a code change: looked at once a minute, a restart only once it held 5 s - a new part holds it off again; none noted or no script, never' (
     $csWas -like 'main.ps1:*|a.ps1:*' -and -not $csNever -and -not $csSame -and -not $csSoon -and -not $csSeen -and -not $csHeld -and $csGo -and
     -not $csMore -and $csMoreGo -and $null -eq $csGone) "$csWas / $csNever $csSame $csSoon $csSeen $csHeld $csGo $csMore $csMoreGo / $csGone"
-chatoverlay -AutoStart off *> $null
+cyberdeck -AutoStart off *> $null
 # the overlay log: a line once in 5 minutes, unless it is something clicked
 $olTag = "open: t$([guid]::NewGuid().ToString('N').Substring(0, 8))"
 Write-ChatOverlayLog $olTag
@@ -1084,66 +1143,59 @@ $olLines = @([System.IO.File]::ReadAllLines((Join-Path $script:ChatqLogDir 'over
 $olNew = @($olLines | Where-Object { $_.EndsWith("  $olTag new 3") }).Count
 $olAgain = @($olLines | Where-Object { $_.EndsWith("  $olTag old 7") }).Count
 Check 'overlay.log: past 500 lines held back, those 5 minutes old let go - a newer one still held back' ($olKept -eq 11 -and $olNew -eq 0 -and $olAgain -eq 1) "$olKept $olNew $olAgain"
-chatoverlay -Hotkey 'Ctrl+Hyper+Q' *> $null
+cyberdeck -Hotkey 'Ctrl+Hyper+Q' *> $null
 Check 'a hotkey it cannot read is refused, not saved' ((Get-ChatOverlayConfig).hotkey -eq 'Ctrl+Alt+Shift+O')
 $chkDefault = (Get-ChatOverlayConfig).consoleHotkey
-chatoverlay -ConsoleHotkey none *> $null
+cyberdeck -ConsoleHotkey none *> $null
 $chkNone = (Get-ChatOverlayConfig).consoleHotkey
-chatoverlay -ConsoleHotkey 'Ctrl+Hyper+Q' *> $null
+cyberdeck -ConsoleHotkey 'Ctrl+Hyper+Q' *> $null
 Check 'the console''s hotkey: Ctrl+Alt+Shift+Q unless set, none for no key, nonsense refused' (
     $chkDefault -eq 'Ctrl+Alt+Shift+Q' -and $chkNone -eq 'none' -and (Get-ChatOverlayConfig).consoleHotkey -eq 'none') "$chkDefault $chkNone"
 Set-ChatOverlayConfig @{ consoleHotkey = 'Ctrl+Alt+Shift+Q' }
 $chkDefault = (Get-ChatOverlayConfig).nextHotkey
-chatoverlay -NextHotkey none *> $null
+cyberdeck -NextHotkey none *> $null
 $chkNone = (Get-ChatOverlayConfig).nextHotkey
-chatoverlay -NextHotkey 'Ctrl+Hyper+U' *> $null
+cyberdeck -NextHotkey 'Ctrl+Hyper+U' *> $null
 Check 'the next chat''s hotkey: Ctrl+Alt+Shift+U unless set, none for no key, nonsense refused' (
     $chkDefault -eq 'Ctrl+Alt+Shift+U' -and $chkNone -eq 'none' -and (Get-ChatOverlayConfig).nextHotkey -eq 'none') "$chkDefault $chkNone"
 Set-ChatOverlayConfig @{ nextHotkey = 'Ctrl+Alt+Shift+U' }
-chatoverlay -Theme light -Opacity 85 *> $null
+cyberdeck -Theme light -Opacity 85 *> $null
 $oc = Get-ChatOverlayConfig
-chatoverlay -Opacity 5 *> $null
+cyberdeck -Opacity 5 *> $null
 Check '-Theme and -Opacity are kept, a percent read as one, nonsense refused' ($oc.theme -eq 'light' -and $oc.opacity -eq 0.85 -and (Get-ChatOverlayConfig).opacity -eq 0.85) "$($oc.theme) $($oc.opacity)"
 Set-ChatOverlayConfig @{ theme = 'purple' }
 Check 'a theme it does not know draws dark' ((Get-ChatOverlayConfig).theme -eq 'dark')
-chatoverlay -Theme VSCode *> $null
+cyberdeck -Theme VSCode *> $null
 Check '-Theme vscode is taken, and kept in its own word' ((Get-ChatOverlayConfig).theme -ceq 'vscode') (Get-ChatOverlayConfig).theme
 Set-ChatOverlayConfig @{ theme = 'dark'; opacity = 0.94 }
 # the panel's size: -Width and -Rows, kept, and a running panel told
-$wrSaid = @(chatoverlay -Width 460 -Rows 12 6>&1 | ForEach-Object { "$_" })
+$wrSaid = @(cyberdeck -Width 460 -Rows 12 6>&1 | ForEach-Object { "$_" })
 $wr1 = Get-ChatOverlayConfig
-chatoverlay -Width 200 *> $null
-chatoverlay -Width 801 *> $null
-chatoverlay -Rows 0 *> $null
-chatoverlay -Rows 31 -Width 500 *> $null
+cyberdeck -Width 200 *> $null
+cyberdeck -Width 801 *> $null
+cyberdeck -Rows 0 *> $null
+cyberdeck -Rows 31 -Width 500 *> $null
 $wr2 = Get-ChatOverlayConfig
 Check '-Width and -Rows are kept and said - the width for macOS, the Windows panel as wide as a tile; out of range refused, and nothing else on that line saved either' (
     $wr1.width -eq 460 -and $wr1.maxRows -eq 12 -and ($wrSaid -join '|') -like '*width: 460 - for macOS; the panel here is as wide as a tile*' -and ($wrSaid -join '|') -like '*rows: 12 at most*' -and
     $wr2.width -eq 460 -and $wr2.maxRows -eq 12) "$($wr1.width) $($wr1.maxRows) / $($wr2.width) $($wr2.maxRows) / $($wrSaid -join '|')"
-# charlie is chatoverlay's name from 0.10.11 to 0.11.10, and a profile, a
+# charlie is cyberdeck's name from 0.10.11 to 0.11.10, and a profile, a
 # habit or a script may still type it: an alias, the same command
 $alSaid = @(charlie -Width 100 *>&1 | ForEach-Object { "$_" })
-$chSaid = @(chatoverlay -Width 100 *>&1 | ForEach-Object { "$_" })
+$chSaid = @(cyberdeck -Width 100 *>&1 | ForEach-Object { "$_" })
 $alCmd = Get-Command charlie -EA SilentlyContinue
 $alGlobal = Get-Alias -Name charlie -Scope Global -EA SilentlyContinue
 $alHelp = Get-Help charlie -EA SilentlyContinue
-Check 'charlie still works: -Width 100 says what chatoverlay -Width 100 says; Get-Command finds the alias of chatoverlay, set Global, and Get-Help chatoverlay''s help' (
-    $chSaid.Count -and ($alSaid -join '|') -eq ($chSaid -join '|') -and $alCmd -and $alCmd.CommandType -eq 'Alias' -and $alCmd.ResolvedCommand.Name -eq 'chatoverlay' -and
-    $alGlobal -and $alGlobal.Definition -eq 'chatoverlay' -and
-    $alHelp -and $alHelp.Name -eq 'chatoverlay' -and "$($alHelp.Synopsis)" -like 'A small always-on-top panel*') "$($alSaid -join '|') / $($chSaid -join '|') / $($alCmd.CommandType) $($alCmd.Definition) / global $($alGlobal.Definition) / $($alHelp.Name)"
-# a shell that loaded 0.11.10 holds the reverse alias, set Global; the
-# aliases set again over it must not leave the two pointing at each other
-Set-Alias -Name chatoverlay -Value charlie -Scope Global -Force
-Set-ChatShellAliases
-$alUp = Get-Command chatoverlay -EA SilentlyContinue
-$alUpSaid = @(charlie -Width 100 *>&1 | ForEach-Object { "$_" })
-Remove-Item -LiteralPath Alias:\chatoverlay -Force -EA SilentlyContinue
-Check 'over a 0.11.10 shell''s alias of chatoverlay to charlie, chatoverlay is the function again and charlie says what it says' (
-    $alUp -and $alUp.CommandType -eq 'Function' -and ($alUpSaid -join '|') -eq ($chSaid -join '|')) "$($alUp.CommandType) / $($alUpSaid -join '|')"
+Check 'charlie still works: -Width 100 says what cyberdeck -Width 100 says; Get-Command finds the alias of cyberdeck, set Global, and Get-Help cyberdeck''s help' (
+    $chSaid.Count -and ($alSaid -join '|') -eq ($chSaid -join '|') -and $alCmd -and $alCmd.CommandType -eq 'Alias' -and $alCmd.ResolvedCommand.Name -eq 'cyberdeck' -and
+    $alGlobal -and $alGlobal.Definition -eq 'cyberdeck' -and
+    $alHelp -and $alHelp.Name -eq 'cyberdeck' -and "$($alHelp.Synopsis)" -like 'A small always-on-top panel*') "$($alSaid -join '|') / $($chSaid -join '|') / $($alCmd.CommandType) $($alCmd.Definition) / global $($alGlobal.Definition) / $($alHelp.Name)"
+# the name it had before cyberdeck was swapped, not aliased
+Check 'chatoverlay, the name before cyberdeck, is no command' (-not (Get-Command chatoverlay -EA SilentlyContinue)) "$((Get-Command chatoverlay -EA SilentlyContinue).CommandType)"
 # and nothing else in the code says it: the alias and the help's note of it
 # keep it - each matched by its text, wherever it moves - and each is still
 # there; and the old extension ID, which Get-ChatExtensionInstalled looks for
-$oldKept = 'Set-Alias -Name charlie -Value chatoverlay', 'charlie, its name from', ".Definition -eq 'charlie'", 'charlie-and-the-chat-factory)-'
+$oldKept = 'Set-Alias -Name charlie -Value cyberdeck', 'charlie, its name from', 'charlie-and-the-chat-factory)-'
 $oldSeen = @{}
 $oldLeft = @(foreach ($oldFile in @(Get-ChildItem -LiteralPath (Join-Path $root 'src') -Filter '*.ps1') + @(Get-Item -LiteralPath (Join-Path $root 'Chat-Session-Agent-Mk5.ps1'))) {
         $oldN = 0
@@ -1161,12 +1213,12 @@ Set-ChatOverlayConfig @{ width = -3; maxRows = 99 }
 $wrHeld2 = Get-ChatOverlayConfig
 Check 'a width or row count out of range in config.json is held to it: 260 to 800, 1 to 30' (
     $wrHeld.width -eq 800 -and $wrHeld.maxRows -eq 1 -and $wrHeld2.width -eq 260 -and $wrHeld2.maxRows -eq 30) "$($wrHeld.width) $($wrHeld.maxRows) $($wrHeld2.width) $($wrHeld2.maxRows)"
-$cmdsW = Get-OvToldCommands { chatoverlay -Width 420 -Rows 6 }
+$cmdsW = Get-OvToldCommands { cyberdeck -Width 420 -Rows 6 }
 Check 'a running panel is told to reload them' ($cmdsW -match ' reload\n' -and (Get-ChatOverlayConfig).width -eq 420 -and (Get-ChatOverlayConfig).maxRows -eq 6) ($cmdsW -replace "`n", ' | ')
 Set-ChatOverlayConfig @{ width = 380; maxRows = 8 }
 $uvDefault = (Get-ChatOverlayConfig).usageView
 $cxuDefault = (Get-ChatOverlayConfig).codexUsage
-chatoverlay -UsageView bars -CopilotUsage off -CodexUsage off *> $null
+cyberdeck -UsageView bars -CopilotUsage off -CodexUsage off *> $null
 $uvSet = Get-ChatOverlayConfig
 Set-ChatOverlayConfig @{ usageView = 'sideways' }
 Check 'usage as lines unless -UsageView bars; -CopilotUsage and -CodexUsage off kept; a view it does not know draws lines' (
@@ -1175,27 +1227,27 @@ Check 'usage as lines unless -UsageView bars; -CopilotUsage and -CodexUsage off 
 Set-ChatOverlayConfig @{ usageView = 'lines'; copilotUsage = $true; codexUsage = $true }
 # compact rows and the chip's rest: kept, said, a running panel told
 $cmDefault = (Get-ChatOverlayConfig).prompts
-$cmSaid = @(chatoverlay -Compact on -ChipDelay 250 6>&1 | ForEach-Object { "$_" })
+$cmSaid = @(cyberdeck -Compact on -ChipDelay 250 6>&1 | ForEach-Object { "$_" })
 $cm1 = Get-ChatOverlayConfig
-chatoverlay -ChipDelay 50 *> $null
-chatoverlay -ChipDelay 3001 -Compact off *> $null
+cyberdeck -ChipDelay 50 *> $null
+cyberdeck -ChipDelay 3001 -Compact off *> $null
 $cm2 = Get-ChatOverlayConfig
-$cmdsC = Get-OvToldCommands { chatoverlay -Compact off -ChipDelay 600 }
+$cmdsC = Get-OvToldCommands { cyberdeck -Compact off -ChipDelay 600 }
 $cm3 = Get-ChatOverlayConfig
 Check '-Compact on is compact rows, -ChipDelay kept, both said; out of range refused with the rest of its line; a running panel told' (
     $cmDefault -and -not $cm1.prompts -and $cm1.chipDelayMs -eq 250 -and ($cmSaid -join '|') -like '*compact rows: on*' -and ($cmSaid -join '|') -like '*open chip: after a 250 ms rest*' -and
     -not $cm2.prompts -and $cm2.chipDelayMs -eq 250 -and $cmdsC -match ' reload\n' -and $cm3.prompts -and $cm3.chipDelayMs -eq 600) "$($cm1.prompts) $($cm1.chipDelayMs) / $($cm2.prompts) $($cm2.chipDelayMs) / $($cm3.prompts) $($cm3.chipDelayMs) / $($cmSaid -join '|')"
 Set-ChatOverlayConfig @{ prompts = $true; chipDelayMs = 400 }
-# 0.12.0: Windows has one host and one panel, the Rust ones - chatoverlay has
+# 0.12.0: Windows has one host and one panel, the Rust ones - cyberdeck has
 # no -Panel and no -Host, and what config.json and the shell's environment say
 # of PowerShell's host or the WPF panel is read and ignored there (said once a
 # version in overlay.log).
 $script:ChatOverlaySpawn = { $true }
 $ovLogLike = { param($p) try { @([System.IO.File]::ReadAllLines((Join-Path $script:ChatqLogDir 'overlay.log'), $utf8) | Where-Object { $_ -like $p }) } catch { @() } }
-$gnPanel = try { chatoverlay -Panel native *> $null; 'took' } catch { 'refused' }
-$gnHost = try { chatoverlay -Host rust *> $null; 'took' } catch { 'refused' }
-$gnParams = (Get-Command chatoverlay).Parameters
-Check 'chatoverlay has no -Panel and no -Host: both refused, no parameter of either name' (
+$gnPanel = try { cyberdeck -Panel native *> $null; 'took' } catch { 'refused' }
+$gnHost = try { cyberdeck -Host rust *> $null; 'took' } catch { 'refused' }
+$gnParams = (Get-Command cyberdeck).Parameters
+Check 'cyberdeck has no -Panel and no -Host: both refused, no parameter of either name' (
     $gnPanel -eq 'refused' -and $gnHost -eq 'refused' -and -not $gnParams.ContainsKey('Panel') -and -not $gnParams.ContainsKey('HostKind') -and -not $gnParams.ContainsKey('Host')) "$gnPanel $gnHost"
 # -HostCheck: a JSON bool in config.json's overlay, said; a running overlay
 # restarted for it on Windows (the Rust host reads the word at its start only),
@@ -1204,16 +1256,16 @@ Check 'chatoverlay has no -Panel and no -Host: both refused, no parameter of eit
 $hcKeep = @{ Win = $script:ChatqIsWindows; Cfg = Read-TestFile $script:ChatqConfigPath }
 try {
     $script:ChatqIsWindows = $true
-    $hcSaid = @(chatoverlay -HostCheck on 6>&1 | ForEach-Object { "$_" })
+    $hcSaid = @(cyberdeck -HostCheck on 6>&1 | ForEach-Object { "$_" })
     $hcOn = (([System.IO.File]::ReadAllText($script:ChatqConfigPath) | ConvertFrom-Json).overlay).hostCheck
-    $cmdsHcR = Get-OvToldCommands { chatoverlay -HostCheck off }
+    $cmdsHcR = Get-OvToldCommands { cyberdeck -HostCheck off }
     $hcOff = (([System.IO.File]::ReadAllText($script:ChatqConfigPath) | ConvertFrom-Json).overlay).hostCheck
-    $cmdsHcRows = Get-OvToldCommands { chatoverlay -Rows 7 }
+    $cmdsHcRows = Get-OvToldCommands { cyberdeck -Rows 7 }
     $script:ChatqIsWindows = $false
-    $hcMacSaid = @(chatoverlay -HostCheck on 6>&1 | ForEach-Object { "$_" })
-    $cmdsHcM = Get-OvToldCommands { chatoverlay -HostCheck on }
+    $hcMacSaid = @(cyberdeck -HostCheck on 6>&1 | ForEach-Object { "$_" })
+    $cmdsHcM = Get-OvToldCommands { cyberdeck -HostCheck on }
     $script:ChatqIsWindows = $true
-    $hcBad = try { chatoverlay -HostCheck maybe *> $null; 'took' } catch { 'refused' }
+    $hcBad = try { cyberdeck -HostCheck maybe *> $null; 'took' } catch { 'refused' }
 }
 finally {
     $script:ChatqIsWindows = $hcKeep.Win
@@ -1232,21 +1284,21 @@ $ssKeep = @{ Win = $script:ChatqIsWindows; Cfg = Read-TestFile $script:ChatqConf
 try {
     $script:ChatqIsWindows = $true
     # the default is on: another setting leaves the key unwritten
-    $null = Get-OvToldCommands { chatoverlay -Rows 7 }
-    $null = Get-OvToldCommands { chatoverlay -HostCheck on }
+    $null = Get-OvToldCommands { cyberdeck -Rows 7 }
+    $null = Get-OvToldCommands { cyberdeck -HostCheck on }
     $ssDefOv = (([System.IO.File]::ReadAllText($script:ChatqConfigPath) | ConvertFrom-Json).overlay)
     $ssDefault = $null -ne $ssDefOv -and $null -eq $ssDefOv.PSObject.Properties['serviceStatus']
-    $ssSaid = @(chatoverlay -ServiceStatus off 6>&1 | ForEach-Object { "$_" })
+    $ssSaid = @(cyberdeck -ServiceStatus off 6>&1 | ForEach-Object { "$_" })
     $ssOff = (([System.IO.File]::ReadAllText($script:ChatqConfigPath) | ConvertFrom-Json).overlay).serviceStatus
-    $cmdsSs = Get-OvToldCommands { chatoverlay -ServiceStatus on }
+    $cmdsSs = Get-OvToldCommands { cyberdeck -ServiceStatus on }
     $ssOn = (([System.IO.File]::ReadAllText($script:ChatqConfigPath) | ConvertFrom-Json).overlay).serviceStatus
-    $ssOnSaid = @(chatoverlay -ServiceStatus on 6>&1 | ForEach-Object { "$_" })
+    $ssOnSaid = @(cyberdeck -ServiceStatus on 6>&1 | ForEach-Object { "$_" })
     $script:ChatqIsWindows = $false
-    $ssMacSaid = @(chatoverlay -ServiceStatus off 6>&1 | ForEach-Object { "$_" })
+    $ssMacSaid = @(cyberdeck -ServiceStatus off 6>&1 | ForEach-Object { "$_" })
     $script:ChatqIsWindows = $true
-    $ssBad = try { chatoverlay -ServiceStatus maybe *> $null; 'took' } catch { 'refused' }
-    $ssHelp = (Get-Help chatoverlay -Parameter ServiceStatus | Out-String)
-    $ssEx = (Get-Help chatoverlay -Examples | Out-String)
+    $ssBad = try { cyberdeck -ServiceStatus maybe *> $null; 'took' } catch { 'refused' }
+    $ssHelp = (Get-Help cyberdeck -Parameter ServiceStatus | Out-String)
+    $ssEx = (Get-Help cyberdeck -Examples | Out-String)
 }
 finally {
     $script:ChatqIsWindows = $ssKeep.Win
@@ -1255,8 +1307,8 @@ finally {
 Check '-ServiceStatus on|off kept as a JSON bool and said, a running overlay sent a reload and never a restart, the line for the Rust host only off Windows; a word it does not know refused; it has help and an example, and a line on the cheat sheet' (
     $ssDefault -and $ssOff -is [bool] -and -not $ssOff -and $ssOn -is [bool] -and $ssOn -and ($ssSaid -join '|') -like '*service status: off - nothing asked*' -and
     ($ssOnSaid -join '|') -like '*service status: on - status.claude.com*' -and ($ssSaid -join '|') -notlike '*Windows only*' -and ($ssMacSaid -join '|') -like '*for the Rust host - Windows only*' -and
-    $cmdsSs -match ' reload\n' -and $cmdsSs -notmatch ' restart\n' -and $ssBad -eq 'refused' -and $ssHelp -like '*status.claude.com*' -and $ssEx -like '*chatoverlay -ServiceStatus off*' -and
-    (chat *>&1 | Out-String) -like '*chatoverlay -ServiceStatus on|off*') "$ssOff $ssOn $ssBad / $($ssSaid -join '|') / $($ssOnSaid -join '|') / $($ssMacSaid -join '|') / $($cmdsSs -replace "`n", ' | ')"
+    $cmdsSs -match ' reload\n' -and $cmdsSs -notmatch ' restart\n' -and $ssBad -eq 'refused' -and $ssHelp -like '*status.claude.com*' -and $ssEx -like '*cyberdeck -ServiceStatus off*' -and
+    (chat *>&1 | Out-String) -like '*cyberdeck -ServiceStatus on|off*') "$ssOff $ssOn $ssBad / $($ssSaid -join '|') / $($ssOnSaid -join '|') / $($ssMacSaid -join '|') / $($cmdsSs -replace "`n", ' | ')"
 # chatqlist's status line, after the usage line: only while the overlay runs and
 # a fresh reading in its header.service has a component not operational; red for
 # an outage (the error tone), yellow for degraded or partial, grey for
@@ -1449,7 +1501,7 @@ try {
     [System.IO.File]::WriteAllText((Join-Path $neRoot 'native\overlay\Cargo.toml'), '')
     $neRepo = Get-ChatOverlayPanelMissing $neVer
     Save-ChatqJson (Get-ChatqNativeFile 'host-starts.json') ([ordered]@{ starts = @() })
-    $neByName = @(chatoverlay *>&1 | ForEach-Object { "$_" })
+    $neByName = @(cyberdeck *>&1 | ForEach-Object { "$_" })
     $neStartsGone = -not [System.IO.File]::Exists((Get-ChatqNativeFile 'host-starts.json'))
     $neN2 = (& $ovLogLike "*no overlay for $neVer - $neRoot*").Count
     # a root with nothing at all: the zip install's
@@ -1573,9 +1625,9 @@ try {
     $rwGot.watchGood = Watch-ChatOverlayRustStart (& $rwProc $true 0) -UiExe $rwExe -Open '' -Fallback
     $rwQuiet = (& $ovLogLike '*the Rust host did not start (*').Count -eq $rwL0 -and $script:RwSpawn.Count -eq 0
     $rwGot.watchBad = Watch-ChatOverlayRustStart (& $rwProc $true 3) -UiExe $rwExe -Open 'console' -Fallback
-    $rwBadLog = @(& $ovLogLike '*the Rust host did not start (it exited (3) before it took the lock) - chatoverlay tries again')
+    $rwBadLog = @(& $ovLogLike '*the Rust host did not start (it exited (3) before it took the lock) - cyberdeck tries again')
     $rwGot.watchNoFb = Watch-ChatOverlayRustStart 'boom' -UiExe $rwExe -Open ''
-    $rwNoFbLog = @(& $ovLogLike '*the Rust host did not start (it would not start: boom) - chatoverlay tries again')
+    $rwNoFbLog = @(& $ovLogLike '*the Rust host did not start (it would not start: boom) - cyberdeck tries again')
     $rwNothing = $script:RwSpawn.Count -eq 0 -and -not [System.IO.File]::Exists((Get-ChatqNativeFile 'host-fuse.json')) -and -not [System.IO.File]::Exists((Get-ChatqNativeFile 'panel-fuse.json')) -and -not $env:CHATQ_RUST_HOST_HANDOVER
     # the exe's own start: through the seam, and a start that throws is a message
     $script:ChatOverlayRustSpawnSeam = { param($Exe, $Open) "seam $Exe|$Open" }
@@ -1604,6 +1656,239 @@ Check 'a Rust start is watched: the lock held, or an exit 0, is a start; an exit
     $rwSeam -eq 'seam X.exe|console' -and $rwThrows -is [string] -and $rwThrows) "$($rwGot | ConvertTo-Json -Compress) $rwLateMs / $rwSeam / $rwThrows"
 Check 'a failed Rust start is a line in overlay.log with its why and nothing else - no fuse file, no hand-over, no other host started, with -Fallback or without; a good one says nothing' (
     $rwGot.watchGood -eq $true -and $rwQuiet -and $rwGot.watchBad -eq $false -and $rwBadLog.Count -ge 1 -and $rwGot.watchNoFb -eq $false -and $rwNoFbLog.Count -ge 1 -and $rwNothing) "$($rwGot | ConvertTo-Json -Compress) $rwQuiet $($rwBadLog.Count) $($rwNoFbLog.Count) $rwNothing"
+# The exe's own launcher (Start-ChatOverlayLauncher): 0, 4, 5 and one still
+# running are its to have; any other code, or an exe that will not start, is a
+# start the old way. .cmd files stand for the exe, each writing down the words
+# and the CHATQ_OVERLAY it got.
+if ($script:ChatqIsWindows) {
+    $lnKeep = @{ Ms = $script:ChatOverlayLauncherMs; Overlay = $env:CHATQ_OVERLAY }
+    $lnDir = Join-Path $sb 'ov-launcher'
+    [void][IO.Directory]::CreateDirectory($lnDir)
+    $lnGot = [ordered]@{}
+    $lnSaid = ''
+    try {
+        Remove-Item env:CHATQ_OVERLAY -EA SilentlyContinue
+        foreach ($c in 0, 4, 5, 1, 64, 101) {
+            $lnCmd = Join-Path $lnDir "exit$c.cmd"
+            [IO.File]::WriteAllText($lnCmd, "@echo %* [%CHATQ_OVERLAY%]>`"%~dp0said$c.txt`"`r`n@exit $c`r`n")
+            $script:ChatOverlayLauncherMs = 30000
+            $lnGot["c$c"] = Start-ChatOverlayLauncher $lnCmd 'console'
+        }
+        $lnSaid = [string](Get-Content -LiteralPath (Join-Path $lnDir 'said0.txt') -Raw -EA SilentlyContinue)
+        $lnSlow = Join-Path $lnDir 'slow.cmd'
+        [IO.File]::WriteAllText($lnSlow, "@ping -n 6 127.0.0.1 >nul`r`n@exit 101`r`n")
+        $script:ChatOverlayLauncherMs = $lnKeep.Ms
+        $lnT = [Diagnostics.Stopwatch]::StartNew()
+        $lnGot.slow = Start-ChatOverlayLauncher $lnSlow ''
+        $lnMs = $lnT.ElapsedMilliseconds
+        $lnEmpty = Join-Path $lnDir 'empty.exe'
+        [IO.File]::WriteAllBytes($lnEmpty, [byte[]]@())
+        $lnGot.empty = Start-ChatOverlayLauncher $lnEmpty ''
+        $lnGot.none = Start-ChatOverlayLauncher (Join-Path $lnDir 'no-such.exe') ''
+    }
+    finally {
+        $script:ChatOverlayLauncherMs = $lnKeep.Ms
+        $env:CHATQ_OVERLAY = $lnKeep.Overlay
+        Remove-Item -LiteralPath $lnDir -Recurse -Force -EA SilentlyContinue
+    }
+    Check 'the exe''s launcher has a start it ends with 0, 4 or 5, or still watches after a second; any other code, or an exe that will not start, is left to the old way' (
+        $lnGot.c0 -eq $true -and $lnGot.c4 -eq $true -and $lnGot.c5 -eq $true -and $lnGot.c1 -eq $false -and $lnGot.c64 -eq $false -and $lnGot.c101 -eq $false -and
+        $lnGot.slow -eq $true -and $lnMs -ge 900 -and $lnMs -lt 4500 -and $lnGot.empty -eq $false -and $lnGot.none -eq $false) "$($lnGot | ConvertTo-Json -Compress) $lnMs"
+    Check 'the launcher is given --launch, the data folder and --open console, and a start sets no CHATQ_OVERLAY' (
+        $lnSaid -like '--launch "*" --open console `[`]*') "'$lnSaid'"
+
+    # which way Start-ChatOverlayProcess goes, the same answer and words either
+    # way: a stand-in Start-Process for the hidden PowerShell's
+    $lrKeep = @{ Root = $script:ChatRoot; Spawn = $script:ChatOverlaySpawn; Seam = $script:ChatOverlayLauncherSeam; Engine = $env:CHATQ_ENGINE_LAUNCH; Cfg = Read-TestFile $script:ChatqConfigPath }
+    $lrRoot = Join-Path $script:ChatqData 'launcher-root'
+    $lrGot = [ordered]@{}
+    try {
+        $script:ChatRoot = $lrRoot
+        $lrExe = [System.IO.Path]::Combine($lrRoot, 'bin', (Get-ChatOverlayPanelVersion), 'x86_64-pc-windows-msvc', 'chatq-overlay.exe')
+        [void][IO.Directory]::CreateDirectory([System.IO.Path]::GetDirectoryName($lrExe))
+        [IO.File]::WriteAllBytes($lrExe, [byte[]]@())
+        $script:ChatOverlaySpawn = $null
+        function Start-Process { param($FilePath, $ArgumentList, $WindowStyle, $WorkingDirectory) $script:LrPs += @([IO.Path]::GetFileName($FilePath)); if ($script:LrThrow) { throw 'no room' } }
+        $lrRun = {
+            param([string]$Name, [bool]$Takes, [string]$Engine = '', [bool]$Throw = $false)
+            $env:CHATQ_ENGINE_LAUNCH = $Engine
+            $script:LrAsked = 0; $script:LrPs = @(); $script:LrThrow = $Throw; $script:LrTakes = $Takes
+            $script:ChatOverlayLauncherSeam = { param($Exe, $Open) $script:LrAsked++; $script:LrTakes }
+            $out = @(Start-ChatOverlayProcess -Open console *>&1)
+            $lrGot[$Name] = "$($script:LrAsked)|$($script:LrPs -join ',')|$(($out | ForEach-Object { "$_".Trim() }) -join '/')"
+        }
+        & $lrRun 'exe' $true
+        & $lrRun 'back' $false
+        & $lrRun 'ps' $true ' PS '
+        & $lrRun 'broke' $false '' $true
+        & $lrRun 'brokePs' $true 'ps' $true
+    }
+    finally {
+        Remove-Item function:Start-Process -EA SilentlyContinue
+        $script:ChatRoot = $lrKeep.Root
+        $script:ChatOverlaySpawn = $lrKeep.Spawn
+        $script:ChatOverlayLauncherSeam = $lrKeep.Seam
+        $env:CHATQ_ENGINE_LAUNCH = $lrKeep.Engine
+        Restore-TestFile $script:ChatqConfigPath $lrKeep.Cfg
+        Remove-Item -LiteralPath $lrRoot -Recurse -Force -EA SilentlyContinue
+    }
+    Check 'a start goes through the exe''s launcher, else the hidden PowerShell''s - which CHATQ_ENGINE_LAUNCH=ps keeps to - with the same answer and the same words' (
+        $lrGot.exe -eq '1||True' -and $lrGot.back -eq '1|powershell.exe|True' -and $lrGot.ps -eq '0|powershell.exe|True' -and
+        $lrGot.broke -eq '1|powershell.exe|cannot start the overlay: no room/False' -and $lrGot.brokePs -eq '0|powershell.exe|cannot start the overlay: no room/False') "$($lrGot | ConvertTo-Json -Compress)"
+}
+# A Mac's opt-in (overlay.host rust): PowerShell's host unless asked for, and
+# the fallback where the exe is missing, not runnable or will not start.
+# Windows' files have no exec bit, so a stand-in answers for it here
+$mcKeep = @{ Root = $script:ChatRoot; Win = $script:ChatqIsWindows; Mac = $script:ChatIsMac; Spawn = $script:ChatOverlaySpawn; Seam = $script:ChatOverlayLauncherSeam
+    Engine = $env:CHATQ_ENGINE_LAUNCH; Cfg = Read-TestFile $script:ChatqConfigPath; Miss = Read-TestFile (Get-ChatqNativeFile 'panel-missing.json')
+    Pid = Read-TestFile $script:ChatOverlayPidPath; Run = ${function:Test-ChatqNativeRunnable}; Says = ${function:Get-ChatOverlayExeVersion} }
+$mcRoot = Join-Path $script:ChatqData 'mac-root'
+$mcGot = [ordered]@{}
+try {
+    $script:ChatRoot = $mcRoot
+    $script:ChatqIsWindows = $false
+    $script:ChatIsMac = $true
+    $env:CHATQ_ENGINE_LAUNCH = $null
+    function Test-ChatqNativeRunnable { param([string]$Path) return ($script:McBit -and [System.IO.File]::Exists($Path)) }
+    $script:McBit = $true
+    $mcVer = Get-ChatOverlayPanelVersion
+    # what the empty stand-in would say to --version
+    function Get-ChatOverlayExeVersion { param([string]$Path) return $script:McSays }
+    $script:McSays = $mcVer
+    $mcExe = [System.IO.Path]::Combine($mcRoot, 'bin', $mcVer, 'universal-apple-darwin/chatq-overlay')
+    [void][IO.Directory]::CreateDirectory([System.IO.Path]::GetDirectoryName($mcExe))
+    [IO.File]::WriteAllBytes($mcExe, [byte[]]@())
+    $mcCfg = { param([string]$Text) [System.IO.File]::WriteAllText($script:ChatqConfigPath, $Text, $utf8) }
+    $script:ChatOverlaySpawn = { param($Open, $UiExe, $Kind) $script:McKind = "$Kind|$UiExe"; $true }
+    $mcPick = {
+        param([string]$Name, [string]$Text, [string]$Engine = '')
+        & $mcCfg $Text
+        $env:CHATQ_ENGINE_LAUNCH = $Engine
+        [void](Start-ChatOverlayProcess)
+        $mcGot[$Name] = $script:McKind
+    }
+    & $mcPick 'no host' '{}'
+    & $mcPick 'ps' '{"overlay":{"host":"ps"}}'
+    & $mcPick 'shadow' '{"overlay":{"host":"shadow"}}'
+    & $mcPick 'unreadable' '{'
+    & $mcPick 'rust' '{"overlay":{"host":"RUST"}}'
+    & $mcPick 'engine ps' '{"overlay":{"host":"rust"}}' ' PS '
+    # the real launch: the exe's launcher and nohup's stand-ins
+    $script:ChatOverlaySpawn = $null
+    $env:CHATQ_ENGINE_LAUNCH = $null
+    & $mcCfg '{"overlay":{"host":"rust"}}'
+    Remove-Item -LiteralPath (Get-ChatqNativeFile 'panel-missing.json') -Force -EA SilentlyContinue
+    function Start-Process { param($FilePath, $ArgumentList, $WorkingDirectory, $RedirectStandardOutput, $RedirectStandardError) $script:McPs += @([IO.Path]::GetFileName($FilePath)) }
+    $mcRun = {
+        param([string]$Name, [bool]$Takes)
+        $script:McAsked = 0; $script:McPs = @(); $script:McTakes = $Takes
+        $script:ChatOverlayLauncherSeam = { param($Exe, $Open) $script:McAsked++; $script:McTakes }
+        $out = @(Start-ChatOverlayProcess *>&1)
+        $mcGot[$Name] = "$($script:McAsked)|$($script:McPs -join ',')|$(($out | ForEach-Object { "$_".Trim() }) -join '/')"
+    }
+    $mcBack = "*the Rust host would not start - PowerShell's overlay is started instead*"
+    & $mcRun 'takes' $true
+    $mcBack0 = (& $ovLogLike $mcBack).Count
+    & $mcRun 'back' $false
+    $mcBack1 = (& $ovLogLike $mcBack).Count
+    $script:McBit = $false
+    $mcNoBit = Get-ChatOverlayPanelMissing $mcVer
+    & $mcRun 'no bit' $true
+    $script:McBit = $true
+    # an exe of another version in this one's folder would restart without end
+    $script:McSays = '0.0.1'
+    & $mcRun 'other version' $true
+    $mcOther = Get-ChatOverlayPanelMissing $mcVer
+    $script:McSays = $mcVer
+    Remove-Item -LiteralPath $mcExe -Force
+    Remove-Item -LiteralPath (Get-ChatqNativeFile 'panel-missing.json') -Force -EA SilentlyContinue
+    $mcMissing = "*no overlay for $mcVer - *universal-apple-darwin* - PowerShell's overlay is started instead*"
+    $mcN0 = (& $ovLogLike $mcMissing).Count
+    & $mcRun 'no exe' $true
+    & $mcRun 'no exe again' $true
+    $mcN1 = (& $ovLogLike $mcMissing).Count
+    $mcNoExeFlag = $script:ChatOverlayNoExe
+    # a second reason under one version is logged too, once
+    [IO.File]::WriteAllBytes($mcExe, [byte[]]@())
+    $script:McBit = $false
+    $mcNotExec = "*no overlay for $mcVer - *is not executable*"
+    $mcB0 = (& $ovLogLike $mcNotExec).Count
+    & $mcRun 'then no bit' $true
+    & $mcRun 'then no bit again' $true
+    $mcB1 = (& $ovLogLike $mcNotExec).Count
+    $script:McBit = $true
+    Remove-Item -LiteralPath $mcExe -Force
+    $mcZip = Get-ChatOverlayPanelMissing $mcVer
+    [void][IO.Directory]::CreateDirectory((Join-Path $mcRoot 'native\overlay'))
+    [IO.File]::WriteAllText((Join-Path $mcRoot 'native\overlay\Cargo.toml'), '')
+    $mcRepo = Get-ChatOverlayPanelMissing $mcVer
+    # the launcher itself: no window to hide off Windows, streams of its own
+    $script:ChatOverlayLauncherSeam = $null
+    function Start-Process {
+        param($FilePath, $ArgumentList, $WindowStyle, $WorkingDirectory, $RedirectStandardOutput, $RedirectStandardError, [switch]$PassThru)
+        $script:McArgs = "$ArgumentList|$WindowStyle|$([IO.Path]::GetFileName([string]$RedirectStandardOutput))|$([IO.Path]::GetFileName([string]$RedirectStandardError))"
+        throw 'stop here'
+    }
+    $mcLaunched = Start-ChatOverlayLauncher $mcExe ''
+    Remove-Item function:Start-Process
+    # the closing words follow the process that holds the overlay
+    [IO.File]::WriteAllText($mcExe, '')
+    [IO.File]::WriteAllText($script:ChatOverlayPidPath, "$PID")
+    $mcWordsPs = Test-ChatOverlayRustPanel
+    function Get-Process { param($Id, $ErrorAction) [pscustomobject]@{ ProcessName = 'chatq-overlay' } }
+    $mcWordsRust = Test-ChatOverlayRustPanel
+    Remove-Item function:Get-Process
+    Remove-Item -LiteralPath $script:ChatOverlayPidPath -Force
+    $mcWordsNone = Test-ChatOverlayRustPanel
+    $script:ChatIsMac = $false
+    $mcNeither = Start-ChatOverlayProcess
+    $mcNeitherExe = Get-ChatOverlayPanelExe
+}
+finally {
+    Remove-Item function:Start-Process, function:Get-Process -EA SilentlyContinue
+    ${function:Test-ChatqNativeRunnable} = $mcKeep.Run
+    if ($mcKeep.Says) { ${function:Get-ChatOverlayExeVersion} = $mcKeep.Says }
+    $script:ChatRoot = $mcKeep.Root
+    $script:ChatqIsWindows = $mcKeep.Win
+    $script:ChatIsMac = $mcKeep.Mac
+    $script:ChatOverlaySpawn = $mcKeep.Spawn
+    $script:ChatOverlayLauncherSeam = $mcKeep.Seam
+    $env:CHATQ_ENGINE_LAUNCH = $mcKeep.Engine
+    Restore-TestFile $script:ChatqConfigPath $mcKeep.Cfg
+    Restore-TestFile (Get-ChatqNativeFile 'panel-missing.json') $mcKeep.Miss
+    Restore-TestFile $script:ChatOverlayPidPath $mcKeep.Pid
+    Remove-Item -LiteralPath $mcRoot -Recurse -Force -EA SilentlyContinue
+}
+Check 'a Mac starts PowerShell''s host unless overlay.host is rust, CHATQ_ENGINE_LAUNCH is not ps and the exe is there' (
+    $mcGot['no host'] -eq 'ps|' -and $mcGot['ps'] -eq 'ps|' -and $mcGot['shadow'] -eq 'ps|' -and $mcGot['unreadable'] -eq 'ps|' -and
+    $mcGot['rust'] -eq "rust|$mcExe" -and $mcGot['engine ps'] -eq 'ps|') "$($mcGot | ConvertTo-Json -Compress)"
+Check 'a Mac that asked: the exe''s launcher takes it with no nohup; one that says no has PowerShell''s host started, with a line' (
+    $mcGot['takes'] -eq '1||True' -and $mcGot['back'] -eq '1|nohup|True' -and $mcBack1 - $mcBack0 -eq 1) "$($mcGot['takes']) / $($mcGot['back']) / $mcBack0 $mcBack1"
+Check 'a Mac that asked, with no exe or one without its exec bit: PowerShell''s host, said at the shell each time and in overlay.log once a version' (
+    $mcGot['no exe'] -like "0|nohup|no chatq-overlay for $mcVer - put chatq-overlay at *, chmod 755; starting PowerShell's overlay/True" -and $mcGot['no exe again'] -eq $mcGot['no exe'] -and
+    $mcGot['no bit'] -like "0|nohup|no chatq-overlay for $mcVer - * is not executable - chmod 755 *; starting PowerShell's overlay/True" -and
+    $mcN1 - $mcN0 -eq 1 -and -not $mcNoExeFlag -and $mcNoBit.Log -like "no overlay for $mcVer - * is not executable - chmod 755 *" -and
+    $mcZip.Fix -like 'put chatq-overlay at *universal-apple-darwin*, chmod 755' -and $mcRepo.Fix -eq "build and stage it from $mcRoot`: sh native/stage-mac.sh") "$($mcGot['no exe']) / $($mcGot['no bit']) / $mcN0 $mcN1 / $($mcZip.Fix) / $($mcRepo.Fix)"
+Check 'a Mac that asked, with an exe of another version in this one''s folder: PowerShell''s host, and the line says which it is' (
+    $mcGot['other version'] -like "0|nohup|no chatq-overlay for $mcVer - *; starting PowerShell's overlay/True" -and
+    $mcOther.Log -like "no overlay for $mcVer - * is not $mcVer's (it says 0.0.1) - *") "$($mcGot['other version']) / $($mcOther.Log)"
+Check 'a Mac''s second reason under one version is one more line in overlay.log, and no more' ($mcB1 - $mcB0 -eq 1) "$mcB0 $mcB1"
+if ($script:ChatqIsWindows) {
+    # the reader itself, over stand-ins Windows can run
+    $mvExe = Join-Path $script:ChatqData 'says.cmd'
+    [System.IO.File]::WriteAllText($mvExe, "@echo chatq-overlay 1.2.3`r`n")
+    $mvSays = Get-ChatOverlayExeVersion $mvExe
+    [System.IO.File]::WriteAllText($mvExe, "@exit /b 0`r`n")
+    $mvNone = Get-ChatOverlayExeVersion $mvExe
+    Remove-Item -LiteralPath $mvExe -Force
+    Check 'the version an exe says is read from --version; one that says none, or will not start, gives none' (
+        $mvSays -eq '1.2.3' -and $mvNone -eq '' -and (Get-ChatOverlayExeVersion $mvExe) -eq '') "'$mvSays' '$mvNone'"
+}
+Check 'a Mac''s launcher is given --launch, no window style, and files of its own for its output' (
+    $mcLaunched -eq $false -and $script:McArgs -like '--launch "*"||overlay-launch.out|overlay-launch.err') "'$($script:McArgs)'"
+Check 'cyberdeck''s closing words follow the process that runs: PowerShell''s after a fallback, the Rust panel''s where chatq-overlay holds overlay.pid' (
+    $mcWordsPs -eq $false -and $mcWordsRust -eq $true -and $mcWordsNone -eq $true -and "${function:cyberdeck}".Contains('if (Test-ChatOverlayRustPanel)')) "$mcWordsPs $mcWordsRust $mcWordsNone"
+Check 'neither Windows nor a Mac: no exe, and nothing started' ($mcNeither -eq $false -and $mcNeitherExe -eq '') "$mcNeither '$mcNeitherExe'"
 # a Rust host that took the lock and then died wrote its start first: its own
 # count of unclean starts has that strike, the watch does not count it again
 $rsKeep = @{ Starts = Read-TestFile (Get-ChatqNativeFile 'host-starts.json') }
@@ -2233,7 +2518,7 @@ Check 'recent: a folder on a share or a mapped network drive never asked, and ta
 # a build's time in the log only a quarter second past its slice, not past
 # 250 ms: one that spends its slice is past it as it stops, so every start
 # had a line. A folder that held one there still has it said, and a whole
-# build - chatoverlay -Print's, the phone board's - has no slice: 250 ms.
+# build - cyberdeck -Print's, the phone board's - has no slice: 250 ms.
 # The first folder asked holds each build; the slice is 400 ms, so the one
 # that spent it has 200 ms to spare on a busy PC before it is logged.
 $tkLog = Join-Path $script:ChatqLogDir 'overlay.log'
@@ -2356,13 +2641,13 @@ $cxUT = New-ChatOverlayContext
 Update-ChatOverlayText $cxUT ([pscustomobject]@{ SessionId = $idUT; Cwd = $projO })
 Check 'an open chat nothing has titled shows its first real prompt, past a noisy one' ($cxUT.Text[$idUT].First -eq 'untitled first ask') "$($cxUT.Text[$idUT].First)"
 # -Recent: kept, said, out of range refused, a running panel told
-$rcSaid = @(chatoverlay -Recent 10 6>&1 | ForEach-Object { "$_" })
+$rcSaid = @(cyberdeck -Recent 10 6>&1 | ForEach-Object { "$_" })
 $rcSet = (Get-ChatOverlayConfig).recent
-chatoverlay -Recent 21 *> $null
-chatoverlay -Recent -1 *> $null
+cyberdeck -Recent 21 *> $null
+cyberdeck -Recent -1 *> $null
 $rcKept = (Get-ChatOverlayConfig).recent
-$rcOffSaid = @(chatoverlay -Recent 0 6>&1 | ForEach-Object { "$_" })
-$cmdsR = Get-OvToldCommands { chatoverlay -Recent 5 }
+$rcOffSaid = @(cyberdeck -Recent 0 6>&1 | ForEach-Object { "$_" })
+$cmdsR = Get-OvToldCommands { cyberdeck -Recent 5 }
 Set-ChatOverlayConfig @{ recent = 50 }
 $rcHeld = (Get-ChatOverlayConfig).recent
 Set-ChatOverlayConfig @{ recent = 5 }
@@ -2513,7 +2798,7 @@ $script:ChatForegroundSeam = { 0 }
 Check 'unread: not for a chat whose window is in front as it finishes - VS Code by its window''s Code.exe, a terminal by what draws it, five hops up' (
     $fAsk0 -eq 0 -and $fVs -and $fChains -eq '101 71>72>73 81>82>83 91>92>93>94>95>96' -and $fAsk1 -eq 1 -and $fTerm -and $fFive -and $fNone -and $fPruned) "$fAsk0 $fVs '$fChains' $fAsk1 $fTerm $fFive $fNone $fPruned"
 Check 'unread: a chain not kept when its snapshot failed, and a slow snapshot logged in overlay.log' ($gFail -and $fSlow) "$gFail $fSlow '$($slowM.Value)'"
-# chatoverlay -Console from a shell: the overlay's own pid (overlay.pid) let
+# cyberdeck -Console from a shell: the overlay's own pid (overlay.pid) let
 # take the foreground first, none when the file is missing or no pid, and
 # the verb sent only after the grant
 $cgPidWas = $script:ChatOverlayPidPath
@@ -2528,11 +2813,11 @@ $cgJunk = Grant-ChatOverlayHostFront
 $cgGot = Grant-ChatOverlayHostFront
 $script:ChatForegroundGrantSeam = { param($t) $script:CgAsked.Add($t); $false }
 $cgRefused = Grant-ChatOverlayHostFront
-$cgSrc = (Get-Command chatoverlay).Definition
+$cgSrc = (Get-Command cyberdeck).Definition
 Remove-Item -LiteralPath $script:ChatOverlayPidPath -Force -EA SilentlyContinue
 $script:ChatOverlayPidPath = $cgPidWas
 $script:ChatForegroundGrantSeam = $cgSeamWas
-Check 'chatoverlay -Console: the overlay''s pid let take the foreground before the verb is sent, none for no or a bad pid file' (
+Check 'cyberdeck -Console: the overlay''s pid let take the foreground before the verb is sent, none for no or a bad pid file' (
     $cgNone -eq 0 -and $cgJunk -eq 0 -and $cgGot -eq 4242 -and $cgRefused -eq 0 -and ($script:CgAsked -join ',') -eq '4242,4242' -and
     $cgSrc -match "Grant-ChatOverlayHostFront\);\s*Send-ChatOverlayCommand 'console'") "$cgNone $cgJunk $cgGot $cgRefused '$($script:CgAsked -join ',')'"
 # and with no seam, as for real: Windows' own list, not the Win32_Process

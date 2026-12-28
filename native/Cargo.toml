@@ -8,7 +8,7 @@ members = ["crates/chatq-core", "crates/chatq-send", "crates/chatqd", "crates/fa
 default-members = ["crates/chatq-core", "crates/chatqd"]
 
 [workspace.package]
-version = "1.6.47"
+version = "1.6.48"
 edition = "2024"
 publish = false
 
@@ -17,7 +17,7 @@ chatq-core = { path = "crates/chatq-core" }
 serde = { version = "1.0.229", features = ["derive"] }
 # float_roundtrip: the one Windows exe has it (the overlay's collect), so
 # these tests read numbers as the shipped watcher does
-serde_json = { version = "1.0.154", features = ["preserve_order", "float_roundtrip"] }
+serde_json = { version = "1.0.157", features = ["preserve_order", "float_roundtrip"] }
 chrono = { version = "0.4.45", default-features = false, features = ["clock", "std"] }
 base64 = "0.22"
 regex = "1.13.1"
@@ -33,6 +33,10 @@ aes = "0.9.4"
 cbc = "0.2.1"
 miniz_oxide = "0.8.9"
 getrandom = "0.4.3"
+# Web Push (chatq-send/src/push.rs): RFC 8291 encryption and RFC 8292 VAPID
+p256 = { version = "0.14.0", default-features = false, features = ["arithmetic", "ecdh", "ecdsa"] }
+hkdf = "0.13.0"
+aes-gcm = { version = "0.11.1", default-features = false, features = ["aes", "alloc"] }
 # M3's ntfy poll (chatqd/src/http.rs): no rustls, no gzip (SPEC 3.4).
 # ureq's native-tls pulls webpki-root-certs, unused (http.rs sets platform
 # roots); ureq 3.4.2's native-tls-no-default alone compiles no connector

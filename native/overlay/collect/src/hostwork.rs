@@ -17,6 +17,7 @@
 use crate::background::{entry_start, instant_of_filetime, min_wall};
 use crate::types::{BgInfo, CiMap, Entry, Env, JobView, Pass, Seams, TextState, fold};
 use crate::unread::{PassProcs, is_code, process_chain};
+use chatq_core::fsx::list_dir;
 use chatq_core::fsx::{read_json, save_text};
 use chatq_core::json::{eq_str, get, ieq, to_pretty, to_ps_string};
 use chatq_core::time::{Instant, date_of_in, stamp_utc};
@@ -166,10 +167,10 @@ fn host_pid_of(name: &str) -> Option<i32> {
 
 /// The `*.json` files of `dir`.
 fn notes_in(dir: &Path) -> Vec<(String, PathBuf)> {
-    let Ok(rd) = fs::read_dir(dir) else {
+    let Ok(rd) = list_dir(dir) else {
         return Vec::new();
     };
-    rd.flatten()
+    rd.into_iter()
         .filter(|e| e.file_type().is_ok_and(|t| t.is_file()))
         .filter_map(|e| {
             let n = e.file_name().to_string_lossy().into_owned();

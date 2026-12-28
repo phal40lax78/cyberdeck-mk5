@@ -9,12 +9,14 @@
 //!
 //! Pinned: the words and order of the refusals, the names a file goes in
 //! under, the link pattern and what it takes for a file in the queue, the
-//! copy of a file in another job's folder, and the words of a file that is
-//! gone or open elsewhere. Not in the vector, and left to the step by
-//! attachsync::leave_to_step: a source or link that is a folder, a reparse
-//! point, a reserved device name, a path of 260 characters or more or with a
-//! `:` in it, and any other failure of a move or copy; -Image and -Images;
-//! two files added in one clock tick (the order of their creation times).
+//! copy of a file in another job's folder, the words of a file that is gone
+//! or open elsewhere, and that a `:` in a path which names no file, as a
+//! line number does, makes no link. Not in the vector, and left to the step
+//! by attachsync::leave_to_step: a source or link that is a folder, a
+//! reparse point, a reserved device name or a path of 260 characters or
+//! more, a link to a stream that is there, and any other failure of a move
+//! or copy; -Image and -Images; two files added in one clock tick (the order
+//! of their creation times).
 //!
 //! The editions agree on every case; the vector holds one answer for both.
 
@@ -69,9 +71,19 @@ fn ordinal(a: &str, b: &str) -> std::cmp::Ordering {
     a.encode_utf16().cmp(b.encode_utf16())
 }
 
-/// A path as the vector spells a case's own: back to `\` between names.
-fn windows(name: &str) -> String {
-    name.replace('/', "\\")
+/// A case's own path, with the system's separator between names.
+fn native(name: &str) -> String {
+    name.replace('/', std::path::MAIN_SEPARATOR_STR)
+}
+
+/// `t` with each `from` of the paths under `%Q%` and `%S%` made `to`: the
+/// vector spells them with `\`.
+fn swap_seps(t: &str, from: &str, to: &str) -> String {
+    let from_re = regex::escape(from);
+    let re =
+        regex::Regex::new(&format!(r#"%[QS]%(?:{from_re}[^\\/"'\r\n)>]*)+"#)).expect("a pattern");
+    re.replace_all(t, |c: &regex::Captures| c[0].replace(from, to))
+        .into_owned()
 }
 
 /// `^\d{4}-\d\d-\d\dT[0-9:.]+(?:Z|[+-]\d\d:\d\d)  `: a line's leading stamp.
@@ -133,7 +145,7 @@ fn log_lines(p: &Paths) -> Vec<String> {
 fn write_tree(root: &Path, entries: &Value) {
     for e in entries.as_array().into_iter().flatten() {
         let name = text(e, "name");
-        let path = root.join(windows(name.trim_end_matches('/')));
+        let path = root.join(native(name.trim_end_matches('/')));
         if name.ends_with('/') {
             fs::create_dir_all(&path).unwrap();
             continue;
@@ -209,13 +221,22 @@ fn run(case: &Case, root: &Path, fl: Flavour) -> Value {
         q.to_string_lossy().into_owned(),
         st.to_string_lossy().into_owned(),
     );
-    // ConvertTo-NvJasToken, and its opposite for the prompt
+    // ConvertTo-NvJasToken, and its opposite for the prompt. Off Windows
+    // `%QF%` and `%Q%` are the same text, and no answer keeps a `%QF%`
     let tok = |s: &str| {
-        s.replace(&qs.replace('\\', "/"), "%QF%")
-            .replace(&qs, "%Q%")
-            .replace(&ss, "%S%")
+        if cfg!(windows) {
+            s.replace(&qs.replace('\\', "/"), "%QF%")
+                .replace(&qs, "%Q%")
+                .replace(&ss, "%S%")
+        } else {
+            swap_seps(&s.replace(&qs, "%Q%").replace(&ss, "%S%"), "/", r"\")
+        }
     };
-    let prompt = text(input, "prompt")
+    let mut prompt = text(input, "prompt").to_string();
+    if !cfg!(windows) {
+        prompt = swap_seps(&prompt, r"\", "/");
+    }
+    let prompt = prompt
         .replace("%QF%", &qs.replace('\\', "/"))
         .replace("%Q%", &qs)
         .replace("%S%", &ss);
@@ -268,7 +289,7 @@ fn run(case: &Case, root: &Path, fl: Flavour) -> Value {
             if n.is_empty() {
                 String::new()
             } else {
-                st.join(windows(n)).to_string_lossy().into_owned()
+                st.join(native(n)).to_string_lossy().into_owned()
             }
         })
         .collect();
@@ -290,7 +311,7 @@ fn run(case: &Case, root: &Path, fl: Flavour) -> Value {
         .map(|l| {
             let l = l.as_str().unwrap_or_default();
             let (base, name) = l.split_at(2);
-            hold(&if base == "s:" { &st } else { &q }.join(windows(name)))
+            hold(&if base == "s:" { &st } else { &q }.join(native(name)))
         })
         .collect();
     let made = jobstore::create_job_with(&p, &job, &att, fl, zone, now);
@@ -334,19 +355,42 @@ fn run(case: &Case, root: &Path, fl: Flavour) -> Value {
 
 #[test]
 fn files_and_links_come_in_as_powershell_brings_them() {
-    let base = std::path::absolute(
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/test-data/jobs_attach_sync"),
-    )
-    .unwrap();
+    // native/ by its parents, not by `..`: off Windows a `..` stays in the path,
+    // and a file not written as its full path is the step's
+    let native_dir = Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().nth(2);
+    let base = native_dir
+        .unwrap()
+        .join("target")
+        .join("test-data")
+        .join("jobs_attach_sync");
     let mut report = Report::new("jobs-attach-sync.json");
-    for (n, case) in common::load("jobs-attach-sync").iter().enumerate() {
+    let cases = common::load("jobs-attach-sync");
+    let one_file = cases
+        .iter()
+        .find(|c| c.name == "two spellings of one file, capital and small sigma")
+        .expect("the case of one file by two spellings");
+    for (n, case) in cases.iter().enumerate() {
+        // no Mac has a hidden attribute or a file held against every other
+        // reader, or drops a trailing dot: those cases are Windows's
+        let needs_windows = case.input["lock"].as_array().is_some_and(|l| !l.is_empty())
+            || case.input.to_string().contains(r#""hidden":true"#)
+            // GetFullPath drops a name's trailing dot there; elsewhere the dot
+            // is part of the name, so the link names no file
+            || case.name == "a link whose path ends in a dot";
+        if !cfg!(windows) && needs_windows {
+            continue;
+        }
         for fl in case.flavours() {
             let answer = run(
                 case,
                 &base.join(format!("c{n}-{}", common::edition(fl))),
                 fl,
             );
-            report.check_ordered(case, fl, &answer);
+            // a Mac's volume takes a final sigma for a small one, so there the
+            // two links name one file and are answered as such
+            let one = cfg!(target_os = "macos")
+                && case.name.starts_with("a capital sigma and a final sigma");
+            report.check_ordered(if one { one_file } else { case }, fl, &answer);
         }
     }
     report.finish();

@@ -24,6 +24,12 @@ fn items(v: Option<&Value>) -> Vec<&Value> {
     }
 }
 
+/// The queue's counts as the window draws them, a mark each: queued, running,
+/// cut off.
+pub fn queue_counts(counts: &Value) -> [i32; 3] {
+    ["queued", "running", "cutOff"].map(|key| n(counts, key) as i32)
+}
+
 /// The line for the snapshot's `header.usage` and `counts`.
 pub fn header_text(usage: &Value, counts: &Value) -> String {
     let mut bits: Vec<String> = Vec::new();
@@ -65,6 +71,13 @@ mod tests {
     use super::*;
     use crate::console::testkit;
     use serde_json::{Value, json};
+
+    #[test]
+    fn the_bottom_lines_counts_are_queued_running_and_cut_off() {
+        let counts = json!({ "queued": 1, "running": 2, "cutOff": 3, "done": 9 });
+        assert_eq!(queue_counts(&counts), [1, 2, 3]);
+        assert_eq!(queue_counts(&Value::Null), [0, 0, 0]);
+    }
 
     #[test]
     fn every_header_case_says_what_powershell_said() {

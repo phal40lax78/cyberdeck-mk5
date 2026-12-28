@@ -89,9 +89,6 @@ pub struct MenuIn<'a> {
     pub version: &'a str,
     pub hotkey_text: &'a str,
     pub hotkey_held: bool,
-    /// nextHotkey's words, and whether that chord is held
-    pub next_text: &'a str,
-    pub next_held: bool,
     /// the Skin menu's packs, as skin::scan lists them, and the id of the
     /// skin on show
     pub skins: &'a [skin::Pack],
@@ -180,22 +177,14 @@ fn menu_of(m: &MenuIn, panel_only: bool) -> Vec<Item> {
             ..item("console", text, tip, verb)
         });
     }
-    // the chord only while it is ours: a taken one would not do this
-    let next = if m.next_held {
-        format!("Next chat that needs you\t{}", m.next_text)
-    } else {
-        "Next chat that needs you".into()
-    };
-    items.push(item(
-        "next",
-        &next,
-        "Open the chat that has waited longest, then the next at each pick",
-        "next",
-    ));
     if !m.snoozed.is_empty() {
         items.push(snoozed_menu(m.snoozed, m.now_ms, &clock::local_wall));
     }
-    items.push(separator());
+    // on the overlay itself, with no ask and nothing snoozed, nothing stands
+    // above the looks
+    if items.last().is_some_and(|i| !i.name.is_empty()) {
+        items.push(separator());
+    }
     // the two views, the one on show dotted, for any skin, the built-in's
     // included: Panel view the plain look while someone else can see the
     // screen (the disguise on); the chord, which switches between them,
@@ -270,12 +259,12 @@ fn menu_of(m: &MenuIn, panel_only: bool) -> Vec<Item> {
         grayed: true,
         ..item("hotkey", &hotkey, "", "")
     });
-    // the only way out but chatoverlay -Stop: the bar's × minimizes to the tray
+    // the only way out but cyberdeck -Stop: the bar's × minimizes to the tray
     items.push(separator());
     items.push(item(
         "exit",
         "Exit",
-        "Close the overlay - it stays closed until you next sign in, or until chatoverlay starts it",
+        "Close the overlay - it stays closed until you next sign in, or until cyberdeck starts it",
         "close",
     ));
     items
@@ -1084,7 +1073,7 @@ mod tests {
 
     /// The built-in's still is the shard, skins/default/stills/tray.png
     /// as make_chip.py draws it: 128 square, clear at its corners, solid
-    /// red on the blade's face; picked over the default's crop with
+    /// cyan on the blade's face; picked over the default's crop with
     /// nothing said.
     #[test]
     fn the_default_still_is_the_chip() {
@@ -1098,7 +1087,7 @@ mod tests {
         }
         let face = px(&a, 40, 50);
         assert!(
-            face[3] == 255 && face[0] > 200 && face[1] < 60 && face[2] < 60,
+            face[3] == 255 && face[0] < 60 && face[1] > 200 && face[2] > 200,
             "{face:?}"
         );
         assert_eq!(pick_still(&d), (Some(a), vec![]));
@@ -1236,8 +1225,6 @@ mod tests {
             version: "0.10.22",
             hotkey_text: "Ctrl+Alt+Shift+O",
             hotkey_held: true,
-            next_text: "Ctrl+Alt+Shift+U",
-            next_held: true,
             skins: &[],
             skin_on: "default",
             disguised: false,
@@ -1271,7 +1258,6 @@ mod tests {
             names(&items),
             [
                 "console",
-                "next",
                 "",
                 "panel-view",
                 "character-view",
@@ -1318,6 +1304,8 @@ mod tests {
             "quit",
             "phone",
             "maintenance",
+            // a project's title and the folded panel's marks do it
+            "next",
             "demo",
             "lines",
             "theme",
@@ -1333,7 +1321,7 @@ mod tests {
         assert_eq!(
             names(&items),
             [
-                "console", "next", "", "settings", "", "version", "hotkey", "", "exit"
+                "console", "", "settings", "", "version", "hotkey", "", "exit"
             ]
         );
         assert_eq!(
@@ -1341,15 +1329,15 @@ mod tests {
             "The theme, the panel, phone alerts and maintenance - in a window of its own"
         );
         assert_eq!(found(&items, "version").text, "Chat Manager 0.10.22");
-        // Snoozed stands after the next chat's item, ahead of the separator, in both
+        // Snoozed stands after the queue's item, ahead of the separator, in both
         let snoozed = [json!({"sessionId": "a", "title": "A", "until": 1})];
         let list: Vec<&Value> = snoozed.iter().collect();
         let mut m = menu_in(None);
         m.snoozed = &list;
         for panel_only in [false, true] {
             assert_eq!(
-                names(&menu_of(&m, panel_only))[..4],
-                ["console", "next", "snoozed", ""],
+                names(&menu_of(&m, panel_only))[..3],
+                ["console", "snoozed", ""],
                 "panel_only {panel_only}"
             );
         }
@@ -1420,10 +1408,6 @@ mod tests {
         );
         m.hotkey_text = "none";
         assert_eq!(found(&menu_spec(&m), "hotkey").text, "no hotkey");
-        let next = |m: &MenuIn| found(&menu_spec(m), "next").text;
-        assert_eq!(next(&m), "Next chat that needs you\tCtrl+Alt+Shift+U");
-        m.next_held = false;
-        assert_eq!(next(&m), "Next chat that needs you");
     }
 
     #[test]

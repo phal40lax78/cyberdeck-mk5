@@ -430,6 +430,8 @@ function Repair-ChatqInterrupted {
     Remove-ChatqPermitLeftovers
     # and the question hook's requests whose hook is gone (src/ask.ps1)
     try { Remove-ChatqAskLeftovers } catch {}
+    # and the approval hook's, in the chats the user runs (src/permit.ps1)
+    try { Remove-ChatqPermitLiveLeftovers } catch {}
 }
 
 function Test-ChatqCopilotCliOpen {
@@ -1219,6 +1221,16 @@ function Send-ChatqRunStarted {
     [void](Send-ChatqAlert 'started' "$($Plan.Job.title) $($script:ChatqDot) $m $($script:ChatqDot) $($Plan.Started.What)$($Plan.Started.KeepOut)" 0 -Job $Plan.Job)
 }
 
+function Send-ChatqRunQuiet {
+    # No progress for ChatqRunQuietMinutes: said to the PC and the phone, and
+    # the run goes on - whether it hangs is yours to judge. -Quick: the run's
+    # output is not read while this goes out.
+    param($Plan)
+    $said = "quiet for $($script:ChatqRunQuietMinutes) min, still running"
+    [void](Send-ChatqAlert 'waiting' "$($Plan.Job.title) $($script:ChatqDot) $said" 1 -Job $Plan.Job -Quick)
+    Write-ChatqWatchLog "#$($Plan.Job.seq) $said"
+}
+
 function Invoke-ChatqJobProcess {
     # The run's CLI, from its start to its end: the tick (the watcher's own
     # beat, the phone's permission requests and replies, a cancel or a stop),
@@ -1241,6 +1253,9 @@ function Invoke-ChatqJobProcess {
     # chatqcancel's is - noted as it ends the run, since a stop written
     # just after a run ended by itself stops nothing of it
     $byStop = @{ Hit = $false }
+    # when the last look found progress, whether a line of it came since, and
+    # whether this quiet spell was said
+    $quiet = @{ At = Get-Date; Moved = $false; Told = $false }
     $onTick = {
         if (((Get-Date) - $beat.At).TotalSeconds -ge 60) { $beat.At = Get-Date; Save-ChatqWatchState $W }
         # a request the bridge wrote goes to the phone first; while one is
@@ -1261,12 +1276,23 @@ function Invoke-ChatqJobProcess {
         # an answer from the phone to a chat's question: did it land (src/ask.ps1)
         if ($script:ChatqAskSent.Count) { $null = Test-ChatqAskLanded -Quick }
         if (Test-Path -LiteralPath $script:ChatqStopPath) { $byStop.Hit = $true }
-        (Test-Path -LiteralPath $cancel) -or $byStop.Hit
+        $end = (Test-Path -LiteralPath $cancel) -or $byStop.Hit
+        # a phone's open permission request is a run waiting on you, which its
+        # own alert has said
+        if ($quiet.Moved -or $asking) { $quiet.At = Get-Date; $quiet.Moved = $false; $quiet.Told = $false }
+        if (-not $end -and -not $quiet.Told -and ((Get-Date) - $quiet.At).TotalMinutes -ge $script:ChatqRunQuietMinutes) {
+            $quiet.Told = $true
+            Send-ChatqRunQuiet $Plan
+        }
+        $end
     }
     try {
         $proc = Invoke-ChatqProcess -Exe $launch.Exe -ArgList $launch.Args -WorkDir $Plan.Job.cwd -StdIn $launch.StdIn -LogPath $launch.LogPath `
             -SetEnv ([hashtable]$launch.SetEnv) -TimeoutSec $script:ChatqRunTimeoutSec -OnTick $onTick -OnLine {
             param($l)
+            # Claude Code says every 30 s that a tool still runs, hung or not:
+            # that is no progress
+            if (-not $l.Contains('"type":"tool_progress"')) { $quiet.Moved = $true }
             switch ($Plan.Launch.Provider) {
                 'codex' { Update-ChatqCodexState $st $l; break }
                 'antigravity' { Update-ChatqAgyState $st $l; break }
@@ -1564,7 +1590,7 @@ function Complete-ChatqJobRun {
             if (Get-ChatField $out 'youDenied') { $x = " $($script:ChatqDot) you denied $(@($out.youDenied) -join ', ')$x" }
             # and what a hook of the user's own blocked
             if (Get-ChatField $out 'hookDenied') { $x = " $($script:ChatqDot) a hook blocked $(@($out.hookDenied) -join ', ')$x" }
-            # what it still waited on as the run ended - the 4 h deadline or
+            # what it still waited on as the run ended - a deadline or
             # print mode's own ceiling - was cut
             if (Get-ChatField $out 'note') { $x = " $($script:ChatqDot) $($out.note)$x" }
             [void](Send-ChatqAlert 'done' "$($Job.title) $($script:ChatqDot) $dur$turns$x$reload" 1 -Job $Job)
@@ -1823,9 +1849,28 @@ function Invoke-ChatqPick {
     }
 }
 
+# a test's stand-in for setsid
+$script:ChatqSetSidSeam = $null
+
+function Set-ChatqOwnSession {
+    # Off Windows, a session of its own for the background watcher
+    # (native/SPEC.md 2.7): nohup alone leaves it in the terminal's, where
+    # Ctrl+C reaches it and its runs. chatqrun in the foreground keeps Ctrl+C.
+    # Refused to a group leader, which changes nothing.
+    # Deferred: DEFERRED.md "The Mac's process groups, never run in a terminal"
+    if ($script:ChatqIsWindows -or $env:CHATQ_WATCHER -ne '1') { return }
+    try {
+        if ($script:ChatqSetSidSeam) { & $script:ChatqSetSidSeam; return }
+        $libc = Invoke-ChatCompile { Add-Type -Namespace Chatq -Name Session -PassThru -EA Stop -MemberDefinition '[DllImport("libc")] public static extern int setsid();' }
+        [void]$libc::setsid()
+    }
+    catch { Write-ChatqWatchLog "no session of its own: $($_.Exception.Message)" }
+}
+
 function Invoke-ChatqWatchLoop {
     param([switch]$Foreground)
     Set-StrictMode -Off
+    Set-ChatqOwnSession
     $script:ChatqForeground = [bool]$Foreground
     New-ChatqDir $script:ChatqData
     # A few tries, not one: a watcher handing over to this one lets go of the
@@ -2125,6 +2170,14 @@ function Start-ChatqWatcher {
     return (Test-ChatqWatcherAlive)
 }
 
+function Get-ChatqCultureArg {
+    # this shell's culture as chatqd's --culture takes it (native/SPEC.md 2.11)
+    $ci = [System.Globalization.CultureInfo]::CurrentCulture
+    $cj = [ordered]@{ name = $ci.Name; timeSep = $ci.DateTimeFormat.TimeSeparator; groupSep = $ci.NumberFormat.NumberGroupSeparator
+        groupSizes = @($ci.NumberFormat.NumberGroupSizes) } | ConvertTo-Json -Compress
+    return [Convert]::ToBase64String([System.Text.Encoding]::UTF8.GetBytes($cj)).TrimEnd('=').Replace('+', '-').Replace('/', '_')
+}
+
 function Get-ChatqWatcherLaunch {
     <#
     How the watcher starts: @{ Exe; Args; Command }. The PowerShell this runs
@@ -2144,10 +2197,7 @@ function Get-ChatqWatcherLaunch {
     #>
     param([string]$Path = $script:ChatqScriptPath, [string]$Native)
     if ($Native) {
-        $ci = [System.Globalization.CultureInfo]::CurrentCulture
-        $cj = [ordered]@{ name = $ci.Name; timeSep = $ci.DateTimeFormat.TimeSeparator; groupSep = $ci.NumberFormat.NumberGroupSeparator
-            groupSizes = @($ci.NumberFormat.NumberGroupSizes) } | ConvertTo-Json -Compress
-        $b64 = [Convert]::ToBase64String([System.Text.Encoding]::UTF8.GetBytes($cj)).TrimEnd('=').Replace('+', '-').Replace('/', '_')
+        $b64 = Get-ChatqCultureArg
         # this launch's id: the record it writes before the start, and the
         # ack by which the child deletes it (launch.rs write_pending_id)
         $id = [guid]::NewGuid().ToString()
@@ -2257,7 +2307,6 @@ function Get-ChatqNativeStablePath {
     # R/bin/current/<target>/chatqd(.exe), one path for every release, so
     # one firewall rule by path lasts across them (native/SPEC.md 4.2, 4.7).
     # Taken only when it says the loader's version (Get-ChatqWatcherEngine).
-    # Deferred: DEFERRED.md "The stable copy staged on a Mac"
     # Deferred: DEFERRED.md "A cargo build over native/target while chatqd runs from it"
     # None where Get-ChatqNativePath would have no folder; launch.rs
     # stable_path.
@@ -3109,12 +3158,20 @@ function Invoke-ChatqNativeStep {
                 # Invoke-ChatqReplyWake is one across the two
                 $v = ConvertTo-ChatqDate (& $arg 'wakeAt')
                 if ($v -and (-not $script:ChatqPhoneWakeAt -or $v -gt $script:ChatqPhoneWakeAt)) { $script:ChatqPhoneWakeAt = $v }
+                # and its last rate limit toast, so there is one a day across
+                # the two (Write-ChatqPhoneLimited)
+                $v = ConvertTo-ChatqDate (& $arg 'limitedAt')
+                if ($v -and (-not $script:ChatqPhoneLimitedAt -or $v -gt $script:ChatqPhoneLimitedAt)) { $script:ChatqPhoneLimitedAt = $v }
+                # chatqd queued from the phone since the last step: the board
+                # kept for a resend is from before it
+                if (& $arg 'dropBoard') { $script:ChatqBoardCache = $null }
                 $p = @{ Force = $true; Quick = [bool](& $arg 'quick') }
                 $v = & $arg 'maxMessages'; if ($null -ne $v) { $p.MaxMessages = [int]$v }
                 $v = & $arg 'timeoutSec'; if ($null -ne $v) { $p.TimeoutSec = [int]$v }
                 if ($a -and $a.PSObject.Properties['text']) { $p.Text = [string](& $arg 'text') }
                 $res = [ordered]@{ acted = [int](Invoke-ChatqReplyPoll @p) }
                 if ($script:ChatqPhoneWakeAt) { $res.wakeAt = $script:ChatqPhoneWakeAt.ToUniversalTime().ToString('o') }
+                if ($script:ChatqPhoneLimitedAt) { $res.limitedAt = $script:ChatqPhoneLimitedAt.ToUniversalTime().ToString('o') }
             }
         }
         $r.ok = $true

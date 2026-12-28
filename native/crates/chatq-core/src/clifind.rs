@@ -10,12 +10,12 @@
 //! the limit resets.
 
 use crate::blockscan::entries;
+use crate::fsx::list_dir;
 use crate::paths::join;
 use crate::provider::Cli;
 use regex::Regex;
 use std::cmp::Ordering;
 use std::ffi::{OsStr, OsString};
-use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 
@@ -224,10 +224,10 @@ fn as_spelled(p: PathBuf) -> PathBuf {
     let (Some(dir), Some(name)) = (p.parent(), p.file_name()) else {
         return p;
     };
-    let Ok(rd) = fs::read_dir(dir) else {
+    let Ok(rd) = list_dir(dir) else {
         return p;
     };
-    let names: Vec<OsString> = rd.flatten().map(|e| e.file_name()).collect();
+    let names: Vec<OsString> = rd.into_iter().map(|e| e.file_name()).collect();
     match names
         .iter()
         .find(|n| *n == name)
@@ -357,6 +357,7 @@ pub fn version_ok(version: &str, floor: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::fs;
 
     fn tmp(name: &str) -> PathBuf {
         let d = Path::new(env!("CARGO_MANIFEST_DIR"))

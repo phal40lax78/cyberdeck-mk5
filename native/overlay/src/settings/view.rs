@@ -18,7 +18,8 @@ use crate::maint::pages::{Kind, Row, Tone};
 slint::slint! {
     import { DdRow } from "../kit/dropdown.slint";
     import { Pal } from "../kit/pal.slint";
-    import { Button, FocusAsk, Icons, Line, LineView, Note, PageItem, RowAct, Side, Stops, Tabs } from "../kit/widgets.slint";
+    import { Button, FocusAsk, Icons, Line, LineView, Meter, Note, PageItem, RowAct, Side, Stops, Tabs } from "../kit/widgets.slint";
+    import { Tipped } from "../kit/tipped.slint";
     import { PhoneBody, PhoneUi, Dd, Cd, Nt } from "../phone/body.slint";
 
     // the kit's palette (`paint` sets it) and the structs Rust makes, the
@@ -46,6 +47,10 @@ slint::slint! {
         // the page's main buttons, beside Close: the last one is filled
         in property <[Line]> mains;
         in property <string> status;
+        // a counted step the status line says: its words, and its percent (-1
+        // for none)
+        in property <string> progress-words;
+        in property <int> progress-at: -1;
         callback page-pick(string);
         // Up, Down, Home and End in the sidebar
         callback step(string);
@@ -323,7 +328,32 @@ slint::slint! {
                                 min-height: 44px;
                                 max-height: PhoneUi.shown ? 44px : 10000px;
                                 spacing: 10px;
-                                if !PhoneUi.shown : Rectangle {
+                                // a counted step: its words and a bar, the whole
+                                // line in the tooltip
+                                if !PhoneUi.shown && root.progress-at >= 0 : Rectangle {
+                                    horizontal-stretch: 1;
+                                    HorizontalLayout {
+                                        alignment: start;
+                                        spacing: 10px;
+                                        Text {
+                                            min-width: 0px;
+                                            text: root.progress-words;
+                                            color: Pal.dim;
+                                            font-size: 12px;
+                                            vertical-alignment: center;
+                                            overflow: elide;
+                                        }
+                                        VerticalLayout {
+                                            alignment: center;
+                                            Meter {
+                                                width: 140px;
+                                                level: root.progress-at;
+                                            }
+                                        }
+                                    }
+                                    Tipped { tip: root.status; }
+                                }
+                                if !PhoneUi.shown && root.progress-at < 0 : Rectangle {
                                     horizontal-stretch: 1;
                                     min-height: said.preferred-height + 12px;
                                     said := Text {
@@ -434,8 +464,21 @@ fn breakable(s: &str) -> slint::SharedString {
     out.as_str().into()
 }
 
+/// A tone by the name `Pal.tone` knows it by.
+fn tone_name(tone: Tone) -> &'static str {
+    match tone {
+        Tone::Normal => "text",
+        Tone::Dim => "dim",
+        Tone::Warn => "warn",
+        Tone::Error => "error",
+        Tone::Ok => "ok",
+        Tone::Faint => "faint",
+    }
+}
+
 /// A page row as the window holds it.
 pub fn line(r: &Row) -> Line {
+    let sign = r.sign.as_ref();
     Line {
         kind: match r.kind {
             Kind::Text => "text",
@@ -451,6 +494,10 @@ pub fn line(r: &Row) -> Line {
             Kind::Fold => "fold",
             Kind::Cols => "cols",
             Kind::Cells => "cells",
+            Kind::Facts => "facts",
+            Kind::Progress => "progress",
+            Kind::Steps => "steps",
+            Kind::Figures => "figures",
         }
         .into(),
         id: r.id.as_str().into(),
@@ -468,14 +515,7 @@ pub fn line(r: &Row) -> Line {
             _ => &r.value,
         }
         .into(),
-        tone: match r.tone {
-            Tone::Normal => "text",
-            Tone::Dim => "dim",
-            Tone::Warn => "warn",
-            Tone::Error => "error",
-            Tone::Ok => "ok",
-        }
-        .into(),
+        tone: tone_name(r.tone).into(),
         enabled: r.enabled,
         secret: r.secret,
         choices: ModelRc::new(VecModel::from(
@@ -510,6 +550,14 @@ pub fn line(r: &Row) -> Line {
         multi: r.multi,
         wide: r.wide,
         at: r.choices.iter().position(|c| c.on).map_or(0, |i| i as i32),
+        icon: r.icon.into(),
+        level: r.level.map_or(-1, i32::from),
+        icon_tip: r.icon_tip.into(),
+        sign: sign.map_or("", |s| s.mark).into(),
+        sign_tone: sign.map_or("", |s| tone_name(s.tone)).into(),
+        sign_tip: sign.map_or("", |s| s.tip.as_str()).into(),
+        after: breakable(sign.map_or("", |s| s.after.as_str())),
+        column: sign.is_some_and(|s| s.column),
         faced: r.face.is_some(),
         face: match &r.face {
             Some(a) if a.w > 0 => slint::Image::from_rgba8(
@@ -754,12 +802,16 @@ mod tests {
         let mut paths = vec![icons.get_refresh()];
         for name in [
             "bin", "close", "edit", "export", "folder", "get", "info", "open", "pair", "plus",
-            "search", "send", "undo",
+            "search", "send", "undo", "arrow", "box", "cut", "done", "shield",
         ] {
             let path = icons.invoke_named(name.into());
             assert!(!paths.contains(&path), "{name}");
             paths.push(path);
         }
+        assert_eq!(
+            icons.invoke_named("failed".into()),
+            icons.invoke_named("close".into())
+        );
     }
 
     #[test]
@@ -1216,7 +1268,7 @@ mod tests {
 
     /// One of each control the pages have, long words and icons beside them.
     fn crowded() -> Vec<Row> {
-        let long = "Show lines in Panel view and folded, and everywhere else";
+        let long = "Show lines in Panel view, and in every other view";
         let act = |id: &str| Act {
             id: id.into(),
             icon: "close",
@@ -1287,6 +1339,10 @@ mod tests {
             (Kind::Fold, "fold"),
             (Kind::Cols, "cols"),
             (Kind::Cells, "cells"),
+            (Kind::Facts, "facts"),
+            (Kind::Progress, "progress"),
+            (Kind::Steps, "steps"),
+            (Kind::Figures, "figures"),
         ] {
             assert_eq!(
                 line(&Row {
@@ -1923,6 +1979,11 @@ mod tests {
                 "as chosen",
                 "Enabled = 0"
             ),
+            // the two words a mark says under Now
+            // (the hook's own row has no Apply)
+            json!({"id": "chatq-ask", "text": "The question hook", "state": "absent",
+                   "now": "not installed", "wanted": "installed", "apply": false}),
+            row("other", "Another tool", "as chosen", "installed"),
         ]);
         let plan = json!([{"id": "advertising-id", "text": "No advertising ID",
             "action": "write", "now": "Enabled = 1", "wanted": "Enabled = 0", "files": []}]);
@@ -1947,6 +2008,99 @@ mod tests {
         golden_page(name, false, page, &st, &rows, &st.status, false);
     }
 
+    /// The marks of an import's result and an Apply's, the arrows of a plan,
+    /// and a counted step's bar in the footer.
+    #[test]
+    fn golden_settings_results_dark() {
+        use crate::maint::work::{Event, Tag};
+        use serde_json::json;
+        let mut st = state_on("golden-results", PageId::Import);
+        let plan = json!({"outcome": "plan", "planId": "p", "blockers": [], "missing": [],
+            "groups": [], "files": [], "installs": [], "privacy": [],
+            "maps": [{"key": "C--Users-me-proj", "to": r"D:\work\proj", "by": "name"}],
+            "chatManager": {"installed": true, "keys": [
+                {"key": "theme", "here": "dark", "zip": "light", "pick": false}]}});
+        let done = json!({"outcome": "imported", "privacy": [], "failed": [],
+            "notes": [], "todo": [],
+            "files": {"new": 3, "replace": 1, "merge": 2, "kept": 41}});
+        for (tag, line) in [(Tag::ImportPlan, plan), (Tag::ImportRun, done)] {
+            st.on_event(&Event { tag, line });
+        }
+        st.on_event(&Event {
+            tag: Tag::ExportPlan,
+            line: json!({"kind": "step", "step": "zip", "item": "claude/skills",
+                         "done": 5, "of": 8}),
+        });
+        let mut rows = st.rows();
+        let from = rows
+            .iter()
+            .position(|r| r.text == "What the import would write")
+            .unwrap();
+        let mut check = state_on("golden-results-check", PageId::Check);
+        check.on_event(&Event {
+            tag: Tag::ApplyRun,
+            line: json!({"outcome": "partly", "items": [
+                {"id": "advertising-id", "ok": true},
+                {"id": "location", "ok": false, "why": "not applied (UAC declined)"}],
+                "failed": [], "backup": r"C:\t\data\backups\apply-1"}),
+        });
+        let applied = check.rows();
+        let at = applied
+            .iter()
+            .position(|r| r.text == "Applied, partly")
+            .unwrap();
+        rows = rows.split_off(from);
+        rows.extend(applied[at..].iter().cloned());
+        let (ui, win) = scene::golden::component(|| SettingsWindow::new().unwrap());
+        paint(&ui, true);
+        navigate(&ui, PageId::Import, &st, false);
+        put(&ui, &rows);
+        ui.set_status(st.status.as_str().into());
+        let step = st.progress().unwrap();
+        ui.set_progress_words(step.words.as_str().into());
+        ui.set_progress_at(i32::from(step.percent));
+        ui.show().unwrap();
+        let _ = scene::golden::render(&ui, &win, 760, 560);
+        let rgb = scene::golden::render(&ui, &win, 760, 560);
+        scene::golden::check("golden_settings_results_dark", 760, 560, &rgb);
+    }
+
+    /// A setup section with a row of each state.
+    #[test]
+    fn golden_settings_setup_states_dark() {
+        use crate::maint::work::{Event, Tag};
+        use serde_json::json;
+        let mut st = state_on("golden-setup-states", PageId::Setup);
+        let row = |name: &str, detail: &str, scope: &str, state: &str| {
+            json!({"name": name, "detail": detail, "scope": scope, "state": state,
+                   "from": "", "note": ""})
+        };
+        let mut off = row("lint@market", "disabled", "user", "off");
+        off["switch"] = json!({"kind": "plugin", "name": "lint@market", "on": false});
+        st.on_event(&Event {
+            tag: Tag::SetupView,
+            line: json!({"outcome": "view", "section": "plugins", "project": null,
+            "header": [], "notes": [], "rows": [
+                row("chatq-ask@chatq", "enabled; installed 1.2.0", "user", "in effect"),
+                off,
+                row("a@market", "enabled", "user", "overridden by local"),
+                row("PreToolUse", "guard.py", "user", "silenced by policy"),
+                row("Bash(rm)", "", "managed", "deny wins"),
+            ]}),
+        });
+        let rows = st.rows();
+        let from = rows.iter().position(|r| r.kind == Kind::Head).unwrap();
+        golden_page(
+            "golden_settings_setup_states_dark",
+            true,
+            PageId::Setup,
+            &st,
+            &rows[from..],
+            "",
+            false,
+        );
+    }
+
     #[test]
     fn golden_settings_history_dark() {
         use crate::maint::work::{Event, Tag};
@@ -1960,7 +2114,9 @@ mod tests {
         let line = json!({"outcome": "listed", "dir": r"E:\Backups\chats", "daily": true,
             "fileHistory": false, "lastPass": "2026-12-11T11:00:00Z", "kept": [],
             "chats": [chat("a", "Old one", "in Claude"),
-                      chat("b", "Lost one", "only in the backup")],
+                      chat("b", "Lost one", "only in the backup"),
+                      chat("c", "Cut one", "shorter in Claude"),
+                      chat("d", "Odd one", "not restorable: a bad name in backup.json")],
             "last": {"at": "2026-12-11T11:00:00Z", "dir": r"E:\Backups\chats",
                      "outcome": "backedUp", "copied": 3, "bytes": 2048}});
         st.on_event(&Event {

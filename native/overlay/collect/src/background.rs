@@ -17,6 +17,7 @@
 
 use crate::daemons::{Daemon, Foreground};
 use crate::types::{BgInfo, CiMap, CiSet, Entry, Env, Pass, Proc, Seams, TextState};
+use chatq_core::fsx::list_dir;
 use chatq_core::json::ieq;
 pub use chatq_core::live::background::{
     BackgroundCache, SDK_ENTRYPOINTS, ScanState, Start, TaskKind, agent_done, instant_of_filetime,
@@ -27,7 +28,7 @@ use chatq_core::time::{Instant, Zone, date_of_in};
 use chrono::{Duration, NaiveDateTime};
 use regex::Regex;
 use serde_json::Value;
-use std::fs::{self, File};
+use std::fs::File;
 use std::io::{Read, Seek, SeekFrom};
 use std::path::Path;
 use std::sync::LazyLock;
@@ -181,11 +182,12 @@ fn scan_agents(
     max_bytes: u64,
     env: &Env,
 ) -> bool {
-    let Ok(entries) = fs::read_dir(dir.join("subagents")) else {
+    // in one order each pass: the byte budget stops partway
+    let Ok(entries) = list_dir(&dir.join("subagents")) else {
         return false;
     };
     let mut left = max_bytes;
-    for e in entries.flatten() {
+    for e in entries {
         let name = e.file_name().to_string_lossy().into_owned();
         if !(name.starts_with("agent-") && name.ends_with(".jsonl")) {
             continue;

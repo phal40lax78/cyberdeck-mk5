@@ -193,6 +193,14 @@ Check 'Tab offers no chat''s title as a new chat''s name, and still does without
     @(& $script:ChatTitleCompleter 'chatq' 'Target' 'Deadline' $null @{}).Count)
 foreach ($x in @(Get-ChatqJobs | Where-Object { $_.id -in @($nw.id, $nwRel.id, $nwEd.id, $nwCb.id) })) { chatqrm $x.seq -Force *> $null }
 Remove-Item env:FAKE_RECORD
+# off Windows the sweep tries a path and a file: link every way
+$urWant = '/u/a%20b.png|/u/a b.png'
+$urGot = @('/u/a%20b.png', 'file:///u/a%20b.png', 'FILE://localhost/u/a%20b.png', 'file:/u/a%20b.png' | ForEach-Object { @(Get-ChatqUnixReadings $_) -join '|' })
+$urTail = @('file:///u/a.png#top', '/u/a.png#top', 'a%20b.png', '#top' | ForEach-Object { @(Get-ChatqUnixReadings $_) -join '|' }) -join ' '
+$urNone = @('https://x/a.png', 'C:/a.png' | ForEach-Object { Get-ChatqUnixReadings $_ })
+$urBad = @('file://nas/u/a.png', 'file:a.png', 'file://' | Where-Object { try { $null = Get-ChatqUnixReadings $_; $true } catch { $false } })
+Check 'a Unix path in a link: read as written and decoded, a file: link too; one that names no path here throws' (
+    -not @($urGot | Where-Object { $_ -cne $urWant }).Count -and $urTail -ceq '/u/a.png#top|/u/a.png /u/a.png#top|/u/a.png a%20b.png|a b.png #top' -and -not $urNone.Count -and -not $urBad.Count) "$($urGot -join ' ') / $urTail / $($urNone -join ' ') / $($urBad -join ' ')"
 # An image pasted into a prompt tab that was then cancelled: nothing moves it
 # into a job, so the watcher sweeps what no prompt links to once a day old -
 # by the newer of its two times. Never what is linked, young, a job's folder

@@ -235,6 +235,12 @@ void boxLay(Box& b, const BoxIn& in, bool fresh) {
     b.in = 0;
     b.n = wrap();
   }
+  b.red = 0;
+  if (in.red && *in.red) {
+    char red[96];
+    uint16_t at[4];
+    b.red = pen::wrap(&font_l, in.red, kLineR - kPadR - b.wordsX - b.in, 4, red, sizeof(red), at);
+  }
   b.under = nameW && !b.in ? 1 : 0;  // the name has a line of its own
   b.part = b.n >= Box::kWords;
   const int lines = b.n + b.under;
@@ -379,7 +385,8 @@ void boxDraw(lv_layer_t* l, const Box& b) {
     }
     y += b.under * kPitchY;
     for (int i = 0; i < b.n; i++) {
-      pen::said(l, b.words + b.at[i], &font_l, b.wordsX + b.in, y + i * kPitchY, pen::kCyan, Al::Left, 255 * s[2]);
+      pen::said(l, b.words + b.at[i], &font_l, b.wordsX + b.in, y + i * kPitchY, i < b.red ? pen::kRed : pen::kCyan,
+                Al::Left, 255 * s[2]);
     }
   }
   if (b.count && boxRowsUp(b)) {

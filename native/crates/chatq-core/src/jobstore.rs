@@ -16,6 +16,8 @@
 
 use crate::attach::{self, Attachment};
 use crate::attachsync::{self, Attach, Stop};
+use crate::autoscan::marks::new_marker;
+use crate::autostreak::{cut_id, cut_key};
 use crate::fsx;
 use crate::jobedit::{mode_refusal, model_refusal};
 use crate::jobs::{files_with_id, ps_int, read_jobs, state_in};
@@ -25,6 +27,7 @@ use crate::log::add_log_line_in;
 use crate::paths::Paths;
 use crate::time::{Flavour, Instant, Zone, date_of_in, stamp_in, stamp_utc};
 use crate::title::format_title;
+use crate::transcript::last_turn;
 use chrono::Duration as Span;
 use serde_json::{Map, Value, json};
 use std::collections::HashSet;
@@ -132,12 +135,15 @@ pub struct Created {
 }
 
 /// The number, id and prompt file [New-ChatqJobSlot](src/commands.ps1) took.
-struct Slot {
-    seq: i64,
-    id: String,
-    file: String,
-    path: PathBuf,
-    header: String,
+/// Public for the editor's two calls (`chatqd job slot` and `register`),
+/// which take it and use it in two processes.
+pub struct Slot {
+    pub seq: i64,
+    pub id: String,
+    pub file: String,
+    pub path: PathBuf,
+    /// what the prompt file holds until the prompt is written
+    pub header: String,
 }
 
 /// [Get-ChatqSafeName](src/queue.ps1): the prompt file's name for a chat's
@@ -298,7 +304,7 @@ fn prompt_file_name(queue: &Path, seq: i64, name: &str) -> String {
 /// made, so both hold their names until the job's .json does. Taken holding
 /// data/job-numbers.lock; a lock not had within 3 s takes them without it,
 /// rather than make no job.
-fn take_slot(
+pub fn take_slot(
     p: &Paths,
     row: &NewRow,
     name: &str,
@@ -460,8 +466,10 @@ pub fn held_title(p: &Paths, row: &NewRow, fl: Flavour, zone: Zone) -> Option<St
 /// The refusals of [New-ChatqJob](src/commands.ps1), in its order: the
 /// model's name, the chat's provider, the mode, then an empty prompt. (Its
 /// refusal of files given with a continue comes before the empty prompt's,
-/// which a continue never meets: [create_job_with] makes it.)
-fn refusal(j: &NewJob) -> Option<String> {
+/// which a continue never meets: [create_job_with] makes it.) The console's
+/// Send asks it too, to say one of these before [Info]'s own error, or for a
+/// chat no job can go into.
+pub fn refusal(j: &NewJob) -> Option<String> {
     if let Some(why) = model_refusal(j.model.unwrap_or_default()) {
         return Some(format!("{why} - nothing queued"));
     }
@@ -563,19 +571,42 @@ pub fn create_job_with(
     };
     // a write that fails after the files went in: they go back, so the
     // console's chips still name them
+    let prompt_path = slot.path.clone();
     let undo = |e: io::Error| {
-        if !taken.is_empty() {
-            attachsync::put_back(&dir, &taken);
-            let _ = fs::remove_file(&slot.path);
+        if taken.is_empty() {
+            return io(e);
         }
-        io(e)
+        let back = attachsync::put_back(&dir, &taken);
+        let _ = fs::remove_file(&prompt_path);
+        Stop::Said(attachsync::say_left(&dir, e.to_string(), back))
     };
     fsx::save_text(&slot.path, &text).map_err(undo)?;
+    let sync = !j.no_links && unsure.is_none();
+    register_job(p, j, slot, title, held.is_some(), sync, zone, now).map_err(undo)
+}
+
+/// The second half of [create_job_with], on a slot whose prompt file is
+/// written ([New-ChatqJobRecord](src/commands.ps1),
+/// [Register-ChatqJob](src/commands.ps1)): the record with `set` put on it
+/// and `titleHeld` where `held`, <id>.json, the prompt's links synced where
+/// `sync`, the empty folder's removal and the log line. No title is looked
+/// up: `title` is the job's. Err only where <id>.json was not written.
+#[allow(clippy::too_many_arguments)]
+pub fn register_job(
+    p: &Paths,
+    j: &NewJob,
+    slot: Slot,
+    title: &str,
+    held: bool,
+    sync: bool,
+    zone: Zone,
+    now: Instant,
+) -> io::Result<Created> {
     let mut rec = job_record(j, slot.seq, &slot.id, &slot.file, title, now, zone);
     for (k, v) in &j.set {
         set_prop(&mut rec, k, v.clone());
     }
-    if held.is_some() {
+    if held {
         set_prop(&mut rec, "titleHeld", Value::Bool(true));
     }
     let job = Value::Object(rec);
@@ -584,12 +615,11 @@ pub fn create_job_with(
     fsx::save_text(
         &queue.join(format!("{}.json", field("id"))),
         &json::to_pretty(&job),
-    )
-    .map_err(undo)?;
-    let missed = if j.no_links || unsure.is_some() {
-        Vec::new()
-    } else {
+    )?;
+    let missed = if sync {
         attachsync::sync(p, &slot.id, &slot.path)
+    } else {
+        Vec::new()
     };
     let files = attach::list_for(p, &slot.id);
     let _ = fs::remove_dir(queue.join(field("id")));
@@ -680,6 +710,55 @@ fn remove_tree(dir: &Path) {
     let _ = fs::remove_dir(dir);
 }
 
+/// [New-ChatqRemovedMark](src/commands.ps1): a waiting continue about to be
+/// removed marks the cut-off it was for as answered, so auto-continue does
+/// not queue it again. An auto job's marker is there from before its job; one
+/// you queued, or a prompt a run left at the limit (`retryAs`), has none, and
+/// the next scan put it back within seconds. The marker made, for the caller
+/// to take away where the job stays; None where the chat's last turn is no
+/// cut-off, or there is a marker already.
+fn mark_removed(
+    p: &Paths,
+    job: &Value,
+    by: &str,
+    fl: Flavour,
+    zone: Zone,
+    now: Instant,
+) -> Option<PathBuf> {
+    let is = |name: &str, word: &str| json::ieq(&text_of(job, name), word);
+    if !state_in(job, &["queued"])
+        || !(is("kind", "continue") || is("retryAs", "continue"))
+        || !(is("provider", "claude") || is("provider", ""))
+    {
+        return None;
+    }
+    let (sid, path) = (text_of(job, "sessionId"), text_of(job, "path"));
+    if path.is_empty() {
+        return None;
+    }
+    let last = last_turn(Path::new(&path), fl, zone).ok()??;
+    if !(last.limit || last.overloaded) {
+        return None;
+    }
+    let key = cut_key(&sid, &last.uuid, last.at)?;
+    let body = json!({
+        "at": stamp_utc(now),
+        "answer": "continue",
+        "source": by,
+        "seq": [get(Some(job), "seq")],
+        "sessionId": sid,
+        "cutUuid": cut_id(&key),
+        "cutAt": last.at.map(stamp_utc),
+        "resetsAt": last.resets_at.filter(|_| last.limit).map(stamp_utc),
+        "jobId": text_of(job, "id"),
+        "why": if last.limit { "limit" } else { "overloaded" },
+    });
+    let dir = p.auto_dir();
+    new_marker(&dir, &key, &body)
+        .is_ok_and(|made| made)
+        .then(|| dir.join(format!("{key}.json")))
+}
+
 /// [Remove-ChatqJob](src/commands.ps1): a job and everything it has. The job
 /// is found again by its id, so its state is the file's now and the file
 /// removed is its own, whatever it is named; a job the queue no longer holds
@@ -688,7 +767,9 @@ fn remove_tree(dir: &Path) {
 /// the line says so and neither is touched. A running job is refused. The
 /// job file goes first, in 3 tries 100 ms apart (a reader holding it open is
 /// waited out), and where it stays nothing else is touched and nothing
-/// logged. Then the prompt, data/logs/<id>.jsonl and
+/// logged. Before it, a waiting continue's cut-off is marked
+/// ([mark_removed]): a scan between the two would queue it again. Then the
+/// prompt, data/logs/<id>.jsonl and
 /// data/run-settings/<id>.json, as files only (a job naming no promptFile
 /// names the queue folder), the job's folder with what is in it, and the
 /// line `removed by <by>`. What cannot be removed is let be, as
@@ -728,6 +809,7 @@ pub fn remove_job(
     if state_in(job, &["running"]) {
         return Removed::Running;
     }
+    let mark = mark_removed(p, job, by, fl, zone, now);
     for _ in 0..3 {
         if !file.exists() {
             break;
@@ -738,6 +820,9 @@ pub fn remove_job(
         }
     }
     if file.exists() {
+        if let Some(m) = mark {
+            let _ = fs::remove_file(m);
+        }
         return Removed::InUse;
     }
     let join = crate::paths::join;
@@ -775,10 +860,12 @@ pub fn remove_job(
 // [Get-ChatqPromptStats]'s First (chatq-core's `board::prompt_stats`) and
 // [Get-ChatSlug] (`live::transcript::slug_in`), and [Set-ChatqHeldTitleMark]
 // (src/queue.ps1) is [write_held_mark], which New-ChatqJob calls for a new
-// job `-Set` put `titleHeld` on. The job itself is [create_job]'s, as it is:
-// only its refusals' order (the model, the folder, the prompt, then the
-// mode) and the record's `kind` (put on it by `set`, in the place it holds)
-// are this section's.
+// job `-Set` put `titleHeld` on. The job itself, with the files and links the
+// Send brings, is [create_job_with]'s, as it is: only its refusals' order (the
+// model, the folder, the prompt, then the mode) and the record's `kind` (put
+// on it by `set`, in the place it holds) are this section's. The phone's new
+// chat is made here too ([crate::phonejob::plan_new_chat], which asks
+// [check_new_chat_job] first).
 //
 // Left to the step ([NewChatErr::Step]), where Rust cannot be sure it reads
 // the folder as PowerShell's `[IO.Path]::GetFullPath` and `Test-Path` do:
@@ -800,7 +887,7 @@ pub fn remove_job(
 //   it keeps, as a dash).
 // Under pwsh 7 the marks already there come back with their stamps as a
 // [datetime] writes them (fraction digits that are zero cut: `...00:00:00Z`).
-// Not ported: `-Sources` (files) and `-NoLinks`' sync of links, as above. The mark's 200-newest cap is held by a unit test (under 5.1), not
+// The mark's 200-newest cap is held by a unit test (under 5.1), not
 // by the vector: its answer would be 200 marks. The sort is by `at` as a
 // string, as PowerShell's is for stamps of one form. The ORDER of the marks in
 // the file is not held under pwsh 7, whose sort is by `[string]` of the
@@ -861,13 +948,24 @@ pub fn new_guid() -> String {
 /// for a format character 5.1's older Unicode table may class otherwise (the
 /// module's list); the soft hyphen is its one known difference, and stays
 /// there.
+///
+/// Deferred: DEFERRED.md "What the console still leaves to steps"
 fn new_chat_title(prompt: &str, fl: Flavour) -> Result<String, &'static str> {
+    let first = crate::board::prompt_stats(prompt).first;
+    let spaced = blank_controls(&first, fl)
+        .ok_or("a first line with a format character 5.1 may class otherwise")?;
+    Ok(format_title(&spaced, 60))
+}
+
+/// `-replace '[\p{Cc}\p{Cf}]', ' '` as .NET makes it of `text`: an astral one
+/// is left. None where 5.1's older Unicode table may class a format character
+/// otherwise; the soft hyphen is its one known difference, and stays there.
+pub(crate) fn blank_controls(text: &str, fl: Flavour) -> Option<String> {
     static CTRL: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
         regex::Regex::new(r"[\p{Cc}\p{Cf}]").expect("the control pattern is valid")
     });
-    let first = crate::board::prompt_stats(prompt).first;
     let mut unsure = false;
-    let spaced = CTRL.replace_all(&first, |m: &regex::Captures| {
+    let spaced = CTRL.replace_all(text, |m: &regex::Captures| {
         let c = m[0].chars().next().unwrap_or(' ');
         // .NET's regex reads UTF-16 units: an astral character (the tags of a
         // flag emoji, U+E0020..E007F, are \p{Cf}) is two surrogates, \p{Cs},
@@ -885,10 +983,7 @@ fn new_chat_title(prompt: &str, fl: Flavour) -> Result<String, &'static str> {
         }
         " ".to_string()
     });
-    if unsure {
-        return Err("a first line with a format character 5.1 may class otherwise");
-    }
-    Ok(format_title(&spaced, 60))
+    (!unsure).then(|| spaced.into_owned())
 }
 
 /// Whether `cwd` is a path this port does not read (the section's list).
@@ -1104,18 +1199,77 @@ pub fn drop_held_mark(p: &Paths, sid: &str, fl: Flavour, now: Instant) {
 /// `nc.cwd`, queued as `template` says - its prompt, `rule` (empty is
 /// `new`), `set`, `log_note`, `home`, `mode` and `model`; its `row` and
 /// `info` are what this makes of the folder, so the caller gives empty ones.
-/// The refusals come in PowerShell's order: the model's name, the folder,
-/// the prompt, then the mode ([create_job] has the last). A `titleHeld` in
-/// `set` also puts the chat's mark in data/held-titles.json, once the job is
-/// written. Nothing is written for a refusal or a [NewChatErr::Step].
+/// `att` is the files the Send brings ([create_job_with]). The refusals come
+/// in PowerShell's order: the model's name, the folder, the prompt, the mode,
+/// then a file that cannot be copied ([create_job_with] has the last two). A
+/// `titleHeld` in `set` also puts the chat's mark in data/held-titles.json,
+/// once the job is written. No job is left for a refusal or a
+/// [NewChatErr::Step], and every file is where it was, but for one that would
+/// not go back: the refusal says where that is ([attachsync::say_left]).
 pub fn create_new_chat_job(
     p: &Paths,
     nc: &NewChat,
     template: &NewJob,
+    att: &Attach,
     fl: Flavour,
     zone: Zone,
     now: Instant,
 ) -> Result<Created, NewChatErr> {
+    let (row, info, mut marks) = read_new_chat(p, nc, template, fl)?;
+    if fl == Flavour::Core {
+        for (_, m) in &mut marks {
+            if let Some(at) = m.get("at").and_then(Value::as_str).map(core_stamp) {
+                m["at"] = json!(at);
+            }
+        }
+    }
+    let mut j = NewJob {
+        row: &row,
+        info: &info,
+        rule: if template.rule.is_empty() {
+            "new"
+        } else {
+            template.rule
+        },
+        ..template.clone()
+    };
+    // `kind` is one of the record's 44: put in its place, as `set` does
+    j.set.insert(0, ("kind".to_string(), json!("new")));
+    let made = create_job_with(p, &j, att, fl, zone, now).map_err(|e| match e {
+        Stop::Said(words) => NewChatErr::Refused(words),
+        Stop::Step(why) => NewChatErr::Step(why),
+    })?;
+    if truthy(get(Some(&made.job), "titleHeld")) {
+        write_held_mark(p, &row.id, &row.title, marks, now);
+    }
+    Ok(made)
+}
+
+/// Whether [create_new_chat_job] would get to its write: every refusal and
+/// every [NewChatErr::Step] it gives before one, and nothing written. What
+/// plans a new chat before a message is saved asks this
+/// ([plan_new_chat](crate::phonejob::plan_new_chat)). The files a Send brings
+/// are not looked at, nor is `template`'s mode, which has to be one of the
+/// ladder's words.
+pub fn check_new_chat_job(
+    p: &Paths,
+    nc: &NewChat,
+    template: &NewJob,
+    fl: Flavour,
+) -> Result<(), NewChatErr> {
+    read_new_chat(p, nc, template, fl).map(drop)
+}
+
+type Marks = Vec<(String, Value)>;
+
+/// [create_new_chat_job] up to its write: the chat's row and info, and the
+/// held titles' marks where the job's is to be held (none otherwise).
+fn read_new_chat(
+    p: &Paths,
+    nc: &NewChat,
+    template: &NewJob,
+    fl: Flavour,
+) -> Result<(NewRow, Info, Marks), NewChatErr> {
     let refused = |row: &NewRow, info: &Info, prompt: &str| {
         refusal(&NewJob {
             row,
@@ -1150,35 +1304,12 @@ pub fn create_new_chat_job(
         .set
         .iter()
         .any(|(k, v)| json::ieq(k, "titleHeld") && truthy(Some(v)));
-    let mut marks = if held {
+    let marks = if held {
         held_marks(p, fl).ok_or(NewChatErr::Step("a held-titles.json it cannot rewrite"))?
     } else {
         Vec::new()
     };
-    if fl == Flavour::Core {
-        for (_, m) in &mut marks {
-            if let Some(at) = m.get("at").and_then(Value::as_str).map(core_stamp) {
-                m["at"] = json!(at);
-            }
-        }
-    }
-    let mut j = NewJob {
-        row: &row,
-        info: &info,
-        rule: if template.rule.is_empty() {
-            "new"
-        } else {
-            template.rule
-        },
-        ..template.clone()
-    };
-    // `kind` is one of the record's 44: put in its place, as `set` does
-    j.set.insert(0, ("kind".to_string(), json!("new")));
-    let made = create_job(p, &j, fl, zone, now).map_err(NewChatErr::Refused)?;
-    if truthy(get(Some(&made.job), "titleHeld")) {
-        write_held_mark(p, &row.id, &row.title, marks, now);
-    }
-    Ok(made)
+    Ok((row, info, marks))
 }
 
 #[cfg(test)]
@@ -1395,6 +1526,7 @@ mod new_chat_tests {
             &p,
             &nc,
             &t,
+            &Attach::default(),
             Flavour::Core,
             Zone::Fixed(chrono::FixedOffset::east_opt(0).unwrap()),
             at(NOW),
@@ -1429,10 +1561,48 @@ mod new_chat_tests {
         // a rule given stays
         let mut named = template(&ghost, &none, "x");
         named.rule = "phone";
-        let again =
-            create_new_chat_job(&p, &nc, &named, Flavour::Core, Zone::Local, at(NOW)).unwrap();
+        let again = create_new_chat_job(
+            &p,
+            &nc,
+            &named,
+            &Attach::default(),
+            Flavour::Core,
+            Zone::Local,
+            at(NOW),
+        )
+        .unwrap();
         assert_eq!(again.job["rule"], "phone");
         assert_eq!(again.job["kind"], "new");
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_new_chat_the_step_is_to_queue_leaves_no_job_and_the_staged_file_where_it_was() {
+        let root = scratch("left");
+        let r = root.to_str().unwrap();
+        let p = Paths::new(&format!(r"{r}\data-root"));
+        fs::create_dir_all(root.join("proj")).unwrap();
+        let staged = root.join("a.png");
+        fs::write(&staged, "one").unwrap();
+        let files = vec![staged.to_str().unwrap().to_string()];
+        let att = Attach {
+            files: &files,
+            moved: true,
+            step: true,
+        };
+        let (ghost, none) = (NewRow::default(), Info::default());
+        let t = template(&ghost, &none, "![x](nul)");
+        let nc = NewChat {
+            cwd: &format!(r"{r}\proj"),
+            title: "",
+            base: &root,
+            claude_home: r,
+        };
+        let got = create_new_chat_job(&p, &nc, &t, &att, Flavour::Core, Zone::Local, at(NOW));
+        assert!(matches!(got, Err(NewChatErr::Step(_))), "{:?}", got.err());
+        assert_eq!(fs::read_to_string(&staged).unwrap(), "one");
+        assert_eq!(fs::read_dir(p.queue_dir()).unwrap().count(), 0);
+        assert!(!p.log_dir().join("jobs.log").exists());
     }
 
     #[cfg(windows)]
@@ -1453,7 +1623,8 @@ mod new_chat_tests {
                 base: &root,
                 claude_home: r,
             };
-            create_new_chat_job(&p, &nc, &t, Flavour::Core, Zone::Local, at(NOW)).unwrap_err()
+            let att = Attach::default();
+            create_new_chat_job(&p, &nc, &t, &att, Flavour::Core, Zone::Local, at(NOW)).unwrap_err()
         };
         let good = format!(r"{r}\proj");
         let gone = format!(r"{r}\gone");
@@ -1508,8 +1679,9 @@ mod new_chat_tests {
             base: &root,
             claude_home: r,
         };
+        let att = Attach::default();
         let go = |p: &Paths, fl: Flavour| {
-            create_new_chat_job(p, &nc, &t, fl, Zone::Local, at(NOW)).unwrap()
+            create_new_chat_job(p, &nc, &t, &att, fl, Zone::Local, at(NOW)).unwrap()
         };
         // none there: the one mark
         let made = go(&p, Flavour::Core);
@@ -1541,7 +1713,7 @@ mod new_chat_tests {
         // pwsh 7 sorts 200 marks by the text of a [datetime]: the step's
         let before = fs::read_to_string(p.held_titles()).unwrap();
         assert!(matches!(
-            create_new_chat_job(&p, &nc, &t, Flavour::Core, Zone::Local, at(NOW)),
+            create_new_chat_job(&p, &nc, &t, &att, Flavour::Core, Zone::Local, at(NOW)),
             Err(NewChatErr::Step(_))
         ));
         assert_eq!(fs::read_to_string(p.held_titles()).unwrap(), before);
@@ -1569,7 +1741,7 @@ mod new_chat_tests {
             let before = fs::read_dir(p.queue_dir()).unwrap().count();
             assert!(
                 matches!(
-                    create_new_chat_job(&p, &nc, &t, Flavour::Core, Zone::Local, at(NOW)),
+                    create_new_chat_job(&p, &nc, &t, &att, Flavour::Core, Zone::Local, at(NOW)),
                     Err(NewChatErr::Step(_))
                 ),
                 "{odd}"
@@ -2193,7 +2365,7 @@ mod tests {
         };
         let taken = attachsync::save_sources(&dir, &att).unwrap();
         assert!(!a.exists() && dir.join("a.png").is_file() && dir.join("b.png").is_file());
-        attachsync::put_back(&dir, &taken);
+        assert!(attachsync::put_back(&dir, &taken));
         assert!(a.is_file() && b.is_file() && !dir.exists());
     }
 

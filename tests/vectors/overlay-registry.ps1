@@ -67,6 +67,8 @@ function ConvertTo-NvOverlayRegistryEntry($E) {
         $n = $k.Substring(0, 1).ToLowerInvariant() + $k.Substring(1)
         $r[$n] = ConvertTo-NvOverlayRegistryRaw $E.$k
     }
+    # there only for a status word not known
+    if ($E.PSObject.Properties['StatusWord']) { $r['statusWord'] = $E.StatusWord }
     return $r
 }
 
@@ -183,6 +185,12 @@ Register-NvVector -Name 'overlay-registry' -About "What runs, as the overlay's p
     & $read 'values of every kind' @(& $pass @(
             (& $f '93.json' ('{"pid":93,"sessionId":"s","waitingFor":{"tool":"Bash","n":2},"procStart":134346197461820071,"startedAt":"1760497200000","updatedAt":1760497200000.5,"statusUpdatedAt":1500.25,"name":7,"kind":null,"cwd":true,"version":[1,2],"status":"WAITING"}') ($t + 1)),
             (& $f '94.json' ('{"pid":94,"sessionId":"t","waitingFor":"a question","startedAt":-1,"updatedAt":0,"statusUpdatedAt":"","entrypoint":"sdk-ts","pidDomain":"darwin:mac"}') ($t + 2))))
+    & $read 'status words' @(& $pass @(
+            (& $f '96.json' '{"pid":96,"sessionId":"shell","status":"shell","version":"2.1.358"}' ($t + 1)),
+            (& $f '97.json' '{"pid":97,"sessionId":"new","status":"compacting","version":"2.1.400"}' ($t + 2)),
+            (& $f '98.json' '{"pid":98,"sessionId":"case","status":"Busy"}' ($t + 3)),
+            (& $f '99.json' '{"pid":99,"sessionId":"empty","status":""}' ($t + 4)),
+            (& $f '100.json' '{"pid":100,"sessionId":"number","status":5}' ($t + 5))))
     & $read 'ISO stamps' @(& $pass @(
             (& $f '95.json' ('{"pid":95,"sessionId":"iso","name":"2026-10-15T03:00:00Z","cwd":"2026-10-15T03:00:00","startedAt":"2026-10-15T03:00:00.123Z","updatedAt":"2026-10-15T12:00:00+09:00","procStart":"2026-10-15T03:00:00","statusUpdatedAt":"/Date(1760497200000)/"}') ($t + 1))))
     $s = { param($status, $sua, $sid) ConvertTo-NvJson ([ordered]@{ pid = 101; sessionId = $(if ($sid) { $sid } else { 'one' }); status = $status; statusUpdatedAt = $sua }) -Compress }

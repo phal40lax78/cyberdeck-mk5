@@ -13,7 +13,7 @@ use slint::{ComponentHandle, LogicalPosition, Model, PhysicalPosition};
 
 use super::drive::Ptr;
 use super::frame::{self, Zone};
-use super::model::header_text::header_text;
+use super::model::header_text::{header_text, queue_counts};
 use super::state::{self, Window};
 use super::{Shell, sys};
 use crate::model::{self as nv, get};
@@ -144,9 +144,7 @@ impl Shell {
 
     /// overlay-ui.json's `queueAt` now.
     fn queue_at_now(&self) -> Option<[i32; 4]> {
-        read_json(&self.data.join("overlay-ui.json"))
-            .as_ref()
-            .and_then(queue_at)
+        read_json(&self.paths.ui()).as_ref().and_then(queue_at)
     }
 
     /// The window put where it opens, hidden: beside the panel as its
@@ -220,7 +218,7 @@ impl Shell {
     /// side the panel is on and the height it asks - the panel moves the window
     /// itself - and a resize that has ended saved.
     pub(super) fn dock_tick(&self) {
-        let file = self.data.join("overlay-ui.json");
+        let file = self.paths.ui();
         let stamp = std::fs::metadata(file).and_then(|m| m.modified()).ok();
         if stamp != self.asked_stamp.replace(stamp)
             && let Some(at) = self.queue_at_now()
@@ -290,11 +288,15 @@ impl Shell {
     /// A new snapshot: the counts, and the opacity and the theme as they now
     /// stand.
     pub(super) fn snapshot_taken(&self) {
-        let counts = {
+        let (counts, [queued, running, cut]) = {
             let feed = self.feed.borrow();
             let raw = feed.raw().unwrap_or(&NULL);
-            header_text(&NULL, get(raw, "counts").unwrap_or(&NULL))
+            let counts = get(raw, "counts").unwrap_or(&NULL);
+            (header_text(&NULL, counts), queue_counts(counts))
         };
+        self.ui.set_n_queued(queued);
+        self.ui.set_n_running(running);
+        self.ui.set_n_cut(cut);
         if self.ui.get_counts_text() != counts.as_str() {
             self.ui.set_counts_text(counts.into());
         }

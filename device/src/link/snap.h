@@ -101,6 +101,7 @@ struct Row {
   // from clockFrom; with neither there is no clock.
   int64_t clockFrom, clockTo;  // 0 when there is none
   bool unread;
+  bool quiet;  // at work and silent: the work sign takes a '?'
   uint8_t acts;
 };
 
@@ -226,6 +227,7 @@ struct PermitCard {
   char tool[textSize(64)];  // a tool's own limit
   char what[textSize(600)];
   char about[textSize(160)];
+  char risk[8];  // why it is risky, a letter each; "" says nothing
   char folder[textSize(kProjectChars)];
   char chat[textSize(kTitleChars)];
   int32_t n;

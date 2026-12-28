@@ -3345,6 +3345,138 @@
       }
     },
     {
+      "name": "quiet: a row gone quiet is marked, its sign the same",
+      "input": {
+        "op": "build",
+        "file": {
+          "schema": 1,
+          "version": "1.6.15",
+          "pid": 4242,
+          "at": 1765843200000,
+          "header": {"usage": [], "ask": null, "reload": [], "notes": [], "watcher": "running"},
+          "counts": {
+            "waiting": 0,
+            "busy": 0,
+            "idle": 0,
+            "running": 0,
+            "queued": 0,
+            "needsInput": 0,
+            "cutOff": 0,
+            "unread": 0,
+            "auto": 0
+          },
+          "rows": [
+            {
+              "key": "s:quiet",
+              "kind": "session",
+              "provider": "claude",
+              "status": "busy",
+              "title": "A chat",
+              "project": "proj",
+              "detail": null,
+              "since": 1765843100000,
+              "sessionId": "4f0c2a11-1111-4222-8333-444455556666",
+              "unread": false,
+              "quiet": {"since": 1765843000000, "call": "Bash cargo test", "at": 1765842900000}
+            },
+            {
+              "key": "s:busy",
+              "kind": "session",
+              "provider": "claude",
+              "status": "busy",
+              "title": "A chat",
+              "project": "proj",
+              "detail": null,
+              "since": 1765843100000,
+              "sessionId": "4f0c2a11-1111-4222-8333-444455556666",
+              "unread": false
+            },
+            {
+              "key": "j:quiet",
+              "kind": "job",
+              "provider": "claude",
+              "status": "running",
+              "title": "A chat",
+              "project": "proj",
+              "detail": null,
+              "since": 1765843100000,
+              "sessionId": "4f0c2a11-1111-4222-8333-444455556666",
+              "unread": false,
+              "quiet": {"since": 1765843000000, "call": "", "at": null}
+            }
+          ]
+        }
+      },
+      "expect": {
+        "t": "snap",
+        "at": 1765843200000,
+        "stale": false,
+        "counts": {
+          "waiting": 0,
+          "busy": 0,
+          "idle": 0,
+          "running": 0,
+          "queued": 0,
+          "needsInput": 0,
+          "cutOff": 0,
+          "unread": 0
+        },
+        "mood": "idle",
+        "usage": [],
+        "rows": [
+          {
+            "k": "s:quiet",
+            "kind": "session",
+            "st": "busy",
+            "t": "A chat",
+            "f": "proj",
+            "d": "",
+            "since": 1765843100000,
+            "new": false,
+            "sg": "work",
+            "mk": "",
+            "ck": {"from": 1765843100000, "to": null},
+            "acts": ["snooze"],
+            "q": 1
+          },
+          {
+            "k": "s:busy",
+            "kind": "session",
+            "st": "busy",
+            "t": "A chat",
+            "f": "proj",
+            "d": "",
+            "since": 1765843100000,
+            "new": false,
+            "sg": "work",
+            "mk": "",
+            "ck": {"from": 1765843100000, "to": null},
+            "acts": ["snooze"]
+          },
+          {
+            "k": "j:quiet",
+            "kind": "job",
+            "st": "running",
+            "t": "A chat",
+            "f": "proj",
+            "d": "",
+            "since": 1765843100000,
+            "new": false,
+            "sg": "work",
+            "mk": "",
+            "ck": {"from": 1765843100000, "to": null},
+            "acts": ["delete"],
+            "q": 1
+          }
+        ],
+        "more": 0,
+        "ask": null,
+        "reload": [],
+        "notes": [],
+        "watcher": "running"
+      }
+    },
+    {
       "name": "clock: queued, cutoff, plain, zero",
       "input": {
         "op": "build",

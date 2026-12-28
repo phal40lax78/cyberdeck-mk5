@@ -84,7 +84,9 @@ function Invoke-NvTimersInRun {
     # function says a request is open), hotTicks (the ticks at which the
     # reply poll seconds say hot, 10, else 30), asks (an answer to a question
     # is waiting: the ask-landed check is made every tick), stopTick and
-    # cancelTick (the tick from which data/stop or the cancel file is there).
+    # cancelTick (the tick from which data/stop or the cancel file is there),
+    # and, where a case has them, lineTicks and heartbeatTicks (the ticks just
+    # before which the CLI said a line of progress, or tool_progress).
     # Answer: the tick's recorders in order, and whether it ended the run.
     param($In, [string]$Case)
     $null = Enter-NvData $Case
@@ -110,6 +112,7 @@ function Invoke-NvTimersInRun {
                     return 0
                 }
                 function Test-ChatqAskLanded { param([switch]$Quick) $tm.Cur.Add('ask') }
+                function Send-ChatqRunQuiet { param($Plan) $tm.Cur.Add('quiet') }
                 function Invoke-ChatqProcess {
                     param($Exe, $ArgList, $WorkDir, $StdIn, $LogPath, $SetEnv, $TimeoutSec, $OnTick, $OnLine)
                     foreach ($stamp in $tm.Stamps) {
@@ -118,6 +121,8 @@ function Invoke-NvTimersInRun {
                         $tm.Cur = New-Object System.Collections.Generic.List[string]
                         if ($null -ne $In.stopTick -and $tm.Tick -ge [int]$In.stopTick) { Set-Content -LiteralPath $script:ChatqStopPath -Value 'stop' -Encoding ASCII }
                         if ($null -ne $In.cancelTick -and $tm.Tick -ge [int]$In.cancelTick) { Set-Content -LiteralPath $plan.Cancel -Value 'cancel' -Encoding ASCII }
+                        if ((Get-NvTimersInts $In 'lineTicks') -contains $tm.Tick) { & $OnLine '{"type":"user"}' }
+                        if ((Get-NvTimersInts $In 'heartbeatTicks') -contains $tm.Tick) { & $OnLine '{"type":"tool_progress","heartbeat":true}' }
                         $end = [bool](& $OnTick)
                         $tm.Recs.Add([ordered]@{ at = [int][Math]::Round(((Get-Date) - $tm.Zero).TotalSeconds); fired = @($tm.Cur.ToArray()); end = $end })
                         if ($end) { break }
@@ -149,7 +154,7 @@ function New-NvTimersInRun {
     return [ordered]@{ name = "in-run: $Name"; input = $in }
 }
 
-Register-NvVector -Name 'timers' -About 'Invoke-ChatqWatchLoop (src/watcher.ps1) on a scripted clock: which of its timers fire on which pass. Every action the loop takes is stubbed by a recorder, so each pass answers with the recorders that fired in order - auto scan (5 min), stray sweep (6 h), a lane''s block rescan (10 min per lane), the ask-landed check (20 s), the board and state writes (at most every 30 s while listening), keep-awake, the run, and how long each wait asked for. The pass marker is the Test-ChatqHeldWaiting stub, which moves the clock and writes data/stop on the last scripted pass. A case with input.kind inrun is the run''s tick instead (the $onTick of Invoke-ChatqJobProcess, called on a scripted clock by a stub of Invoke-ChatqProcess): input {ticks (seconds from start), permit, askingTicks, hotTicks (counted from 1), asks, stopTick, cancelTick} -> {ticks: [{at, fired, end}]}, the recorders state, permit, poll <min seconds> and ask in the order the tick calls them, and whether it ended the run.' -Cases {
+Register-NvVector -Name 'timers' -About 'Invoke-ChatqWatchLoop (src/watcher.ps1) on a scripted clock: which of its timers fire on which pass. Every action the loop takes is stubbed by a recorder, so each pass answers with the recorders that fired in order - auto scan (5 min), stray sweep (6 h), a lane''s block rescan (10 min per lane), the ask-landed check (20 s), the board and state writes (at most every 30 s while listening), keep-awake, the run, and how long each wait asked for. The pass marker is the Test-ChatqHeldWaiting stub, which moves the clock and writes data/stop on the last scripted pass. A case with input.kind inrun is the run''s tick instead (the $onTick of Invoke-ChatqJobProcess, called on a scripted clock by a stub of Invoke-ChatqProcess): input {ticks (seconds from start), permit, askingTicks, hotTicks (counted from 1), asks, stopTick, cancelTick, lineTicks and heartbeatTicks where it has them (the ticks just before which the CLI said a line of progress, or tool_progress)} -> {ticks: [{at, fired, end}]}, the recorders state, permit, poll <min seconds>, ask and quiet (45 min with no progress) in the order the tick calls them, and whether it ended the run.' -Cases {
     $later = '2026-10-15T21:00:00.0000000Z'
     $hold = @(New-NvTimersJob 1 'claude' '' $later)
 
@@ -201,6 +206,11 @@ Register-NvVector -Name 'timers' -About 'Invoke-ChatqWatchLoop (src/watcher.ps1)
     New-NvTimersInRun 'data/stop ends the run at its tick' @(5, 10, 15, 20, 25) ([ordered]@{ permit = $true; stopTick = 3 })
     New-NvTimersInRun 'the cancel file ends the run at its tick' @(5, 10, 15, 20, 25) ([ordered]@{ cancelTick = 2 })
     New-NvTimersInRun 'the heartbeat is the first tick 60 s on' @(59, 60, 61, 119, 120) ([ordered]@{})
+    New-NvTimersInRun 'no progress for 45 min is said once, and the run goes on' @(2699, 2700, 2705, 5400, 90000)
+    New-NvTimersInRun 'a line of progress starts the 45 min again' @(2695, 2700, 5390, 5395, 5400, 5405, 8105) ([ordered]@{ lineTicks = @(1, 6) })
+    New-NvTimersInRun 'the lines that say a tool still runs are no progress' @(30, 1500, 2700, 2730) ([ordered]@{ heartbeatTicks = @(1, 2, 3, 4) })
+    New-NvTimersInRun 'a request open is no quiet run' @(5, 2700, 2705, 5400, 5405) ([ordered]@{ permit = $true; askingTicks = @(2, 3) })
+    New-NvTimersInRun 'a run that ends at its tick is not said to go on' @(2700) ([ordered]@{ cancelTick = 1 })
 } -Expect {
     param($In, $Name)
     if ([string]$In.kind -eq 'inrun') { return (Invoke-NvTimersInRun $In $Name) }

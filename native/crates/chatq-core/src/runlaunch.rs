@@ -35,6 +35,12 @@ const IMAGE_EXT: [&str; 5] = [".png", ".jpg", ".jpeg", ".gif", ".webp"];
 /// `$script:ChatqDot`
 const DOT: char = '\u{00B7}';
 
+/// Whether an attachment is an image, which Codex takes with `-i`: a job with
+/// one runs headless, never in VS Code's sidebar.
+pub fn is_image(path: &str) -> bool {
+    IMAGE_EXT.contains(&extension(path).as_str())
+}
+
 /// A run's CLI: [Find-ChatqExe](src/queue.ps1)'s answer and, for Claude, [Get-ChatqCliVersion](src/queue.ps1). `exe` is None for
 /// no CLI (PowerShell's `-not $exe`, so an empty one too).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -309,7 +315,7 @@ pub fn launch<I: LaunchIo>(
     let images: Vec<&str> = files
         .iter()
         .map(String::as_str)
-        .filter(|f| IMAGE_EXT.contains(&extension(f).as_str()))
+        .filter(|f| is_image(f))
         .collect();
     let codex = ieq(&provider, "codex");
     let mut text = prompt.to_string();
@@ -931,6 +937,27 @@ mod tests {
         assert_eq!(run(&mut io, &job, "hello", &[]).unwrap().args[0], "exec");
     }
 
+    #[cfg(not(windows))]
+    #[test]
+    fn an_antigravity_run_is_refused_off_windows() {
+        let job = json!({"provider": "antigravity", "id": "j", "seq": 1, "sessionId": "c1",
+            "path": "/g/antigravity/brain/c1/.system_generated/logs/transcript.jsonl"});
+        let mut io = Fake {
+            hub: Some(AgyHub { port: 4321, pid: 9 }),
+            ..Fake::default()
+        };
+        let out = run(&mut io, &job, "hello", &[]).unwrap().out.unwrap();
+        assert_eq!(out["kind"], "failed");
+        assert!(
+            out["reason"]
+                .as_str()
+                .unwrap()
+                .contains("Windows-only for now")
+        );
+    }
+
+    // its launch is Windows' alone
+    #[cfg(windows)]
     #[test]
     fn a_sidebar_chat_with_a_hub_runs_through_the_bridge_with_no_cli_needed() {
         let job = json!({"provider": "antigravity", "id": "j", "seq": 1, "sessionId": "c1",

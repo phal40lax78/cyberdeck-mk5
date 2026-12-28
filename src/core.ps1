@@ -79,7 +79,7 @@ $script:ChatReloadPendingDir = Join-Path (Join-Path $script:ChatRoot 'data') 're
 $script:ChatReloadAnswerDir = Join-Path (Join-Path $script:ChatRoot 'data') 'reload-answer'
 # The VS Code tasks each window runs or has queued, or that ended there and
 # are not read yet: tasks/<its ext host pid>.json, which the overlay shows
-# as rows (collect's tasks.rs) and chatoverlay -Print as lines.
+# as rows (collect's tasks.rs) and cyberdeck -Print as lines.
 $script:ChatTasksDir = Join-Path (Join-Path $script:ChatRoot 'data') 'tasks'
 # The handover's waits (Invoke-ChatqHandover): for the windows to answer, and
 # for a chat whose tab is closing to let go of its process - Claude Code ends
@@ -233,6 +233,23 @@ function Save-ChatIndex {
     catch { Write-Warning "the chat index was not saved: $($_.Exception.Message)" }
 }
 
+function Open-ChatIndexLock {
+    # data/index.lock, held by each writer of the index from its read to its
+    # write - index::sync_in and drop_index_row (native/overlay/collect) take
+    # the same file - or $null when it is not had in 3 s: the caller writes
+    # all the same, the index being a cache the next sync repairs. The lock is
+    # not re-entrant, so Save-ChatIndex, called with it held, never takes it.
+    # Deferred: DEFERRED.md "The chat index's lock is a best effort"
+    try {
+        # its own folder, which a first write has not made: a lock that cannot
+        # be made is waited for to the end
+        $dir = Split-Path $script:ChatIndexPath -Parent
+        New-ChatqDir $dir
+        Open-ChatqLock (Join-Path $dir 'index.lock')
+    }
+    catch { $null }
+}
+
 function Remove-ChatIndexRow {
     # A deleted chat has to leave the index too. Without this Tab went on
     # completing a title whose transcript was gone, and the search behind it
@@ -245,12 +262,17 @@ function Remove-ChatIndexRow {
     param([string]$Path)
     try {
         if (-not $Path -or -not (Test-Path -LiteralPath $script:ChatIndexPath)) { return }
-        $rows = @(Get-ChatIndex)
-        if (-not $rows) { return }
-        # -ne on paths is case-insensitive, which is what Windows needs
-        $keep = @($rows | Where-Object { $_.Path -ne $Path })
-        if ($keep.Count -eq $rows.Count) { return }
-        Save-ChatIndex $keep
+        # from the read to the write, so a sync's save does not come between
+        $lock = Open-ChatIndexLock
+        try {
+            $rows = @(Get-ChatIndex)
+            if (-not $rows) { return }
+            # -ne on paths is case-insensitive, which is what Windows needs
+            $keep = @($rows | Where-Object { $_.Path -ne $Path })
+            if ($keep.Count -eq $rows.Count) { return }
+            Save-ChatIndex $keep
+        }
+        finally { if ($lock) { $lock.Dispose() } }
     }
     catch {}
 }
@@ -298,12 +320,116 @@ function Test-ChatIndexRowCurrent {
     return [bool](Get-ChatField $Row 'Cwd') -or [bool](Get-ChatField $Row 'NoCwd')
 }
 
+# Sync-ChatIndex has two engines: the overlay's exe for the providers it reads
+# (--index-sync, native/overlay/src/indexcli.rs), and Sync-ChatIndexPs for the
+# rest, and for all of them when the exe does not do it. CHATQ_ENGINE_INDEX=ps
+# leaves every one to PowerShell.
+# The rows the exe has to write, indexcli.rs' FORMAT: both go up with any change
+# to a describer or to a row, so an exe older than the scripts refuses
+$script:ChatIndexFormat = 1
+# how long the exe may take
+$script:ChatIndexExeSeconds = 120
+# an exe that refused these arguments or hung, not started again by this session
+$script:ChatIndexExeRefused = $null
+
+function Get-ChatIndexExeHomes {
+    # the providers the exe reads (index::Provider::parse,
+    # native/overlay/collect), each with the option its folder goes under and
+    # that folder: one more provider is one more line
+    [ordered]@{
+        claude     = '--claude-home', $script:ChatClaudeHome
+        codex      = '--codex-home', $script:ChatCodexHome
+        gemini     = '--gemini-home', $script:ChatGeminiHome
+        copilotcli = '--copilot-home', $script:ChatCopilotCliHome
+    }
+}
+
+function Get-ChatIndexExe {
+    # the overlay's exe of the version that is running, or '' for none. Never
+    # bin/current, which can hold another version's, and not found through
+    # overlay.ps1, which not every part set loads
+    if (-not $script:ChatqIsWindows -or ([string]$env:CHATQ_ENGINE_INDEX).Trim() -eq 'ps') { return '' }
+    # the exe writes chat-index.csv under its --data, whatever the path here says
+    if ((Split-Path $script:ChatIndexPath -Leaf) -ne 'chat-index.csv') { return '' }
+    $exe = [System.IO.Path]::Combine($script:ChatRoot, 'bin', $script:ChatVersion, 'x86_64-pc-windows-msvc', 'chatq-overlay.exe')
+    if ($exe -eq $script:ChatIndexExeRefused -or -not [System.IO.File]::Exists($exe)) { return '' }
+    return $exe
+}
+
+function Invoke-ChatIndexExe {
+    # the sync of $Names in the exe and their rows read back, or $null for
+    # Sync-ChatIndexPs to do it instead. index.lock is the exe's to take: held
+    # here across the call, the exe would wait it out
+    param([string]$Exe, [string[]]$Names, [switch]$Force)
+    try {
+        # full paths from these variables: a relative one is taken from $PWD
+        # here, and would be from the process's folder there
+        $full = { param($p) $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($p) }
+        $argv = @('--index-sync', '--format', [string]$script:ChatIndexFormat, '--data', (& $full (Split-Path $script:ChatIndexPath -Parent)))
+        foreach ($h in (Get-ChatIndexExeHomes).Values) { $argv += $h[0], (& $full $h[1]) }
+        if ($Force) { $argv += '--force' }
+        $argv += '--provider', ($Names -join ',')
+        $said = [System.Collections.Generic.List[string]]::new()
+        $r = Invoke-ChatqProcess -Exe $Exe -ArgList $argv -TimeoutSec $script:ChatIndexExeSeconds -OnLine { param($line) $said.Add($line) }
+        # nor one that ran out its time: the next command would wait it out too
+        if ($r.Stopped) { $script:ChatIndexExeRefused = $Exe; return $null }
+        # 3 a row format or a provider it does not have, 64 arguments it does
+        # not read, 101 an exe from before the verb: each would say so again
+        if ($r.ExitCode -in 3, 64, 101) { $script:ChatIndexExeRefused = $Exe }
+        if ($r.ExitCode -ne 0) { return $null }
+        $answer = ($said -join "`n") | ConvertFrom-Json
+        $counted = Get-ChatField $answer 'rows'
+        if ($null -eq $counted) { return $null }
+        # where the exe wrote, read again whatever the stamp says. Else the
+        # stamp tells, as in Sync-ChatIndexPs: an unchanged index is not
+        # parsed again
+        if (Get-ChatField $answer 'wrote') { $script:ChatIndexStamp = $null }
+        $all = @(Get-ChatIndex)
+        $rows = @(foreach ($n in $Names) { foreach ($row in $all) { if ($row.Provider -eq $n) { $row } } })
+        # none read of rows the exe counted is a read that failed
+        if ([int]$counted -gt 0 -and -not $rows.Count) { return $null }
+        return , $rows
+    }
+    catch { return $null }
+}
+
 function Sync-ChatIndex {
-    # returns the index rows for $Provider, re-reading only what changed
+    # returns the index rows for $Provider, re-reading only what changed, in
+    # the order asked
+    param([string[]]$Provider, [switch]$Force)
+    # each name once, as ChatProviders has it; an unknown one stays, for
+    # Sync-ChatIndexPs to warn of
+    $names = [System.Collections.Generic.List[string]]::new()
+    foreach ($n in $(if ($Provider) { $Provider } else { @($script:ChatProviders.Keys) })) {
+        $known = @(@($script:ChatProviders.Keys) -eq $n)
+        $name = if ($known.Count) { $known[0] } else { $n }
+        if ($names -notcontains $name) { $names.Add($name) }
+    }
+    $exe = Get-ChatIndexExe
+    $exeNames = @((Get-ChatIndexExeHomes).Keys)
+    $theirs = @($names | Where-Object { $exeNames -contains $_ })
+    if (-not $exe -or -not $theirs.Count) { return Sync-ChatIndexPs -Provider $names -Force:$Force }
+    # here first: the exe knows only its own providers' files by a tombstone,
+    # and starts no ghost watch
+    Clear-ChatTombstones
+    $got = Invoke-ChatIndexExe $exe $theirs -Force:$Force
+    if ($null -eq $got) { return Sync-ChatIndexPs -Provider $names -Force:$Force }
+    $ours = @($names | Where-Object { $exeNames -notcontains $_ })
+    if (-not $ours.Count) { return $got }
+    $rows = @($got) + @(Sync-ChatIndexPs -Provider $ours -Force:$Force)
+    foreach ($n in $names) { $rows | Where-Object { $_.Provider -eq $n } }
+}
+
+function Sync-ChatIndexPs {
+    # Sync-ChatIndex in PowerShell alone: the exe's stand-in, and what the
+    # exe's rows are held to (tests/sections/index-sync-exe.ps1)
     param([string[]]$Provider, [switch]$Force)
     # before indexing, so a chat the window wrote back never gets indexed
     Clear-ChatTombstones
     $names = if ($Provider) { $Provider } else { @($script:ChatProviders.Keys) }
+    # the index's version as this scan read it, to tell at the save whether
+    # another writer came in
+    $seen = Get-ChatIndexStamp
     $cached = @(Get-ChatIndex)
     $old = @{}
     foreach ($r in $cached) {
@@ -313,6 +439,8 @@ function Sync-ChatIndex {
     }
 
     $rows = [System.Collections.Generic.List[object]]::new()
+    # the paths described this pass
+    $made = @{}
     $fresh = 0
     $reused = 0
     foreach ($name in $names) {
@@ -328,6 +456,7 @@ function Sync-ChatIndex {
             $rec = & $p.Describe $file
             if (-not $rec) { continue }
             $fresh++
+            $made[$file.FullName] = $true
             $rows.Add([pscustomobject]@{
                     Provider = $name
                     Path     = $file.FullName
@@ -349,13 +478,34 @@ function Sync-ChatIndex {
     # only rewrite when something actually moved - the write is the expensive part
     $others = @($cached | Where-Object { $names -notcontains $_.Provider })
     $stale = ($reused + $others.Count) -ne $cached.Count
+    $mine = $rows.ToArray()
     if ($fresh -or $stale) {
-        # silently: "new or changed" counts any transcript whose mtime moved,
-        # which includes every session merely being typed in right now, so the
-        # number read as "you made 4 chats" when nobody made any
-        Save-ChatIndex @($others + $rows.ToArray())
+        # not taken while describing: a scan can outlast the 3 s the other
+        # writers wait
+        $lock = Open-ChatIndexLock
+        try {
+            $changed = (Get-ChatIndexStamp) -ne $seen
+            if ($changed) {
+                $again = @(Get-ChatIndex)
+                # nothing read of a file that is there is a read that failed:
+                # the first read's rows of the other providers stand
+                if ($again.Count -or -not (Test-Path -LiteralPath $script:ChatIndexPath)) {
+                    $others = @($again | Where-Object { $names -notcontains $_.Provider })
+                }
+            }
+            # a chat deleted during the scan has had its row taken out, or had
+            # none yet: neither may be written. A row of these providers that
+            # another sync added after this scan listed the files is dropped
+            # here; the next sync finds it again
+            $mine = @($mine | Where-Object { -not ($changed -or $made[$_.Path]) -or [System.IO.File]::Exists($_.Path) })
+            # silently: "new or changed" counts any transcript whose mtime
+            # moved, which includes every session merely being typed in right
+            # now, so the number read as "you made 4 chats" when nobody made any
+            Save-ChatIndex @($others + $mine)
+        }
+        finally { if ($lock) { $lock.Dispose() } }
     }
-    return $rows.ToArray()
+    return $mine
 }
 
 function chatindex {

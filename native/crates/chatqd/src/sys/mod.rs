@@ -10,10 +10,9 @@ mod os;
 #[cfg(test)]
 pub use os::peak_working_set;
 pub use os::{
-    Awake, alive, idle_seconds, is_chatqd, launch, own_start_ticks, peek_message, spawn_waited,
-    system_proxy,
+    Awake, alive, is_chatqd, launch, own_start_ticks, peek_message, spawn_waited, system_proxy,
 };
-pub use os::{PipedChild, in_job, kill_tree, spawn_logged, spawn_piped};
+pub use os::{PipedChild, in_job, kill_tree, own_session, spawn_logged, spawn_piped};
 // a run's command line is given whole on Windows only; Unix spawns from the
 // plan's args and spawn_piped: watch/run.rs's
 // spawn_live picks

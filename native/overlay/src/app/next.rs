@@ -1,6 +1,7 @@
-// The next chat that needs you (nextHotkey, and the menu's item): one key
-// that walks the chats waiting on the user and opens each as the chip's Open
-// does. No Win32 here, so another platform has only the key to hook up.
+// The next chat that needs you (nextHotkey, a project's title and the folded
+// panel's marks): one walk over the chats waiting on the user, each opened as
+// the chip's Open does. No Win32 here, so another platform has only the key to
+// hook up.
 
 use std::collections::HashSet;
 use std::rc::Rc;
@@ -9,8 +10,8 @@ use std::time::{Duration, Instant};
 use serde_json::Value;
 
 use super::{App, SaidSlot};
-use crate::model::{self, eq, s};
-use crate::panel;
+use crate::model::{self, Need, s};
+use crate::{hud, panel};
 
 /// A press this long after the last starts over, at the oldest wait.
 const FRESH: Duration = Duration::from_secs(60);
@@ -37,7 +38,9 @@ impl Cursor {
 
     /// Which of `marks` this press opens: the first not yet visited, so a
     /// new wait comes next. All visited, the round starts again, past the
-    /// one just opened where there is another.
+    /// one just opened where there is another. Only `marks` are forgotten
+    /// for that: a title's walk over one folder leaves the rest of the
+    /// round as it was.
     fn pick(&mut self, marks: &[Mark], now: Instant) -> Option<usize> {
         if self.pressed.is_some_and(|t| now.duration_since(t) >= FRESH) {
             self.visited.clear();
@@ -46,7 +49,9 @@ impl Cursor {
         let at = match marks.iter().position(|m| !self.visited.contains(m)) {
             Some(i) => i,
             None => {
-                self.visited.clear();
+                for m in marks {
+                    self.visited.remove(m);
+                }
                 marks
                     .iter()
                     .position(|m| self.opened.as_ref() != Some(m))
@@ -66,26 +71,16 @@ struct Candidates<'a> {
     blocked: Vec<(&'a Value, bool)>,
 }
 
-/// Waiting, then cut off, then finished and unread, each in the snapshot's
-/// order.
+/// Waiting, then cut off, then finished and unread (model::need), each in the
+/// snapshot's order.
 fn candidates<'a>(rows: &[&'a Value]) -> Candidates<'a> {
     let (mut waiting, mut cut, mut done) = (Vec::new(), Vec::new(), Vec::new());
     for &row in rows {
-        if model::row_task(row)
-            || eq(&s(row, "kind"), "recent")
-            || s(row, "key").starts_with("demo:")
-        {
-            continue;
-        }
-        let status = s(row, "status");
-        if model::is_in(&status, &["waiting", "needs-input"]) {
-            waiting.push((row, false));
-        } else if eq(&status, "cutoff") {
-            if !continues(row) {
-                cut.push((row, false));
-            }
-        } else if model::t(row, "unread") {
-            done.push((row, true));
+        match model::need(row) {
+            Some(Need::Waiting) => waiting.push((row, false)),
+            Some(Need::Cut) => cut.push((row, false)),
+            Some(Need::Unread) => done.push((row, true)),
+            None => {}
         }
     }
     let mut found = Candidates {
@@ -100,12 +95,6 @@ fn candidates<'a>(rows: &[&'a Value]) -> Candidates<'a> {
         }
     }
     found
-}
-
-/// A cut-off chat that goes on by itself: nothing is asked of the user.
-fn continues(row: &Value) -> bool {
-    model::get(row, "auto").is_some_and(|a| model::is_in(&s(a, "state"), &["armed", "due"]))
-        || model::get(row, "job").is_some_and(|j| eq(&s(j, "state"), "queued"))
 }
 
 /// What is said when the key has nothing it can open.
@@ -145,8 +134,31 @@ fn nothing_to_open(blocked: &[(&Value, bool)]) -> String {
 }
 
 impl App {
-    /// One press of the key, or a pick of the menu's item.
+    /// One press of the key, or a click on the folded panel's marks.
     pub(super) fn next_chat(&mut self) {
+        self.walk(None);
+    }
+
+    /// A click on a project's title: the key's walk over that folder's chats
+    /// alone, `group` its `hud::new_key`. Nothing at all for a title with no
+    /// chat that needs the user.
+    pub(super) fn next_here(&mut self, group: &str) {
+        self.walk(Some(group));
+    }
+
+    fn walk(&mut self, group: Option<&str>) {
+        let snap = Rc::clone(&self.snap);
+        // by the headings' own key, so what a "+N more" cut is there too
+        let rows = match group {
+            None => model::list(&snap, "rows"),
+            Some(group) => hud::folder_groups(&snap)
+                .into_iter()
+                .find(|g| hud::new_key(&g.key) == group)
+                .map_or_else(Vec::new, |g| g.rows),
+        };
+        if group.is_some() && model::most_urgent(&rows).is_none() {
+            return;
+        }
         // nothing advances while an open runs: the next press gets this one
         if self.opening.is_some() {
             let busy = "a moment - an open is running";
@@ -158,8 +170,7 @@ impl App {
             self.next_say("No chat list yet.");
             return;
         }
-        let snap = Rc::clone(&self.snap);
-        let found = candidates(&model::list(&snap, "rows"));
+        let found = candidates(&rows);
         let marks: Vec<Mark> = found
             .open
             .iter()
@@ -221,6 +232,38 @@ mod tests {
         a.st.hidden = true;
         a.next_chat();
         assert_eq!(a.balloon.text, "No chat needs you.");
+    }
+
+    /// A title walks its own folder: one with nothing waiting does nothing,
+    /// even while others wait, and one whose chats cannot be opened says
+    /// why, as the key does.
+    #[test]
+    fn a_titles_click_walks_its_own_folder() {
+        let mut a = test_app("next-title");
+        a.snap = Rc::new(json!({ "rows": [
+            { "key": "j:1", "kind": "job", "status": "needs-input", "title": "j", "cwd": "C:/w/api" },
+            { "key": "s:1", "kind": "session", "status": "idle", "cwd": "C:/w/web" },
+        ] }));
+        let groups: Vec<String> = hud::folder_groups(&a.snap)
+            .iter()
+            .map(|g| hud::new_key(&g.key))
+            .collect();
+        assert_eq!(groups.len(), 2);
+        let key = |cwd: &str| {
+            let groups = hud::folder_groups(&a.snap);
+            let g = groups.iter().find(|g| s(g.rows[0], "cwd") == cwd).unwrap();
+            hud::new_key(&g.key)
+        };
+        let (api, web) = (key("C:/w/api"), key("C:/w/web"));
+        a.next_here(&web);
+        a.next_here("new:gone");
+        assert_eq!(said(&a), "");
+        a.next_here(&api);
+        assert_eq!(
+            said(&a),
+            "'j' needs you, but it cannot be opened from here - it has no chat to open."
+        );
+        assert!(a.opening.is_none());
     }
 
     #[test]
@@ -303,5 +346,19 @@ mod tests {
         assert_eq!(c.pick(std::slice::from_ref(&a), t), Some(0));
         assert_eq!(c.pick(std::slice::from_ref(&a), t), Some(0));
         assert_eq!(c.pick(&two, t + FRESH), Some(0));
+    }
+
+    /// A title's walk over its own chats starting again forgets no other:
+    /// the key's round goes on with the one it had not reached.
+    #[test]
+    fn a_folders_round_starting_again_keeps_the_rest_of_the_round() {
+        let m = |k: &str| (k.to_string(), 1);
+        let all = [m("a"), m("b"), m("c")];
+        let mut c = Cursor::default();
+        let t = Instant::now();
+        assert_eq!(c.pick(&all, t), Some(0));
+        assert_eq!(c.pick(&all, t), Some(1));
+        assert_eq!(c.pick(&all[..1], t), Some(0));
+        assert_eq!(c.pick(&all, t), Some(2));
     }
 }

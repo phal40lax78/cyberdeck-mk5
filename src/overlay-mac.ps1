@@ -208,7 +208,7 @@ function run(argv) {
   // no Dock icon and no menu of its own; the first thing, or the icon flashes
   app.setActivationPolicy(ACCESSORY);
   // App Nap would slow the 1 s timer to a crawl while the panel is hidden
-  $.NSProcessInfo.processInfo.beginActivityWithOptionsReason(0x00EFFFFF, 'chatoverlay keeps its panel current');
+  $.NSProcessInfo.processInfo.beginActivityWithOptionsReason(0x00EFFFFF, 'cyberdeck keeps its panel current');
 
   var read = function (path) {
     var s = $.NSString.stringWithContentsOfFileEncodingError(path, UTF8, null);

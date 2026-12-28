@@ -845,8 +845,8 @@ Check 'the watcher fails that job with the reason and leaves its lane open - not
     -not [int]$crW.probeFails[$crLane]) "$($crNow.state) $($crNow.result.reason) | $($crW.blocked[$crLane] | ConvertTo-Json -Compress)"
 $null = Remove-ChatqJob $crNow 'test'
 
-# the run's deadline is a named constant, and both providers' runs hand it to
-# the process (Invoke-ChatqProcess's own default, 4 h, until now)
+# the run's deadline is a named constant, 0 for none, and both providers' runs
+# hand it to the process
 $rtJ = New-TestJob 'run deadline' 'never sent'
 $rtCx = [pscustomobject]@{ id = 'rt-codex'; seq = 0; provider = 'codex'; kind = 'prompt'; sessionId = 'rt-thread'; cwd = $sb; home = $codexHome; title = 'x' }
 $rtProcFn = ${function:Invoke-ChatqProcess}
@@ -863,8 +863,8 @@ try {
     foreach ($rtJob in $rtJ, $rtCx) { try { $null = Invoke-ChatqRun $rtJob 'x' $null $null -Carry ([pscustomobject]@{ Ultracode = $false; Effort = $null }) } catch {} }
 }
 finally { ${function:Invoke-ChatqProcess} = $rtProcFn; $script:ChatqRunTimeoutSec = $rtWas }
-Check 'a run''s deadline: $script:ChatqRunTimeoutSec, 14400 s, passed to the process by a Claude run and a Codex run alike, and read when the run starts' (
-    $rtWas -eq 14400 -and $script:RtSaw.Count -eq 4 -and ($script:RtSaw | ForEach-Object { ($_ -split '=')[1] }) -join ',' -eq '14400,14400,77,77') ($script:RtSaw -join ' ')
+Check 'a run''s deadline: $script:ChatqRunTimeoutSec, 0 for none, passed to the process by a Claude run and a Codex run alike, and read when the run starts' (
+    $rtWas -eq 0 -and $script:RtSaw.Count -eq 4 -and ($script:RtSaw | ForEach-Object { ($_ -split '=')[1] }) -join ',' -eq '0,0,77,77') ($script:RtSaw -join ' ')
 $null = Remove-ChatqJob (Find-ChatqJob $rtJ.id -Exact) 'test'
 
 # Claude Code's lists: a chat whose head names no entrypoint - a pasted

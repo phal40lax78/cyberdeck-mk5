@@ -1,5 +1,5 @@
 <#
-Stands in for the by-hand steps of TESTING.md S33 item 9 (chatoverlay -Width /
+Stands in for the by-hand steps of TESTING.md S33 item 9 (cyberdeck -Width /
 -Rows), S41 item 8 and S42 items 1, 5 and 6 (the cut-off switch on every
 surface, the chip's skip, the auto-continue schedule), S23 items 15 and 17
 (/compact and background work on a row), docs/testing-by-hand.md "Console"
@@ -13,7 +13,7 @@ in <sandbox>\tool, its data in tool\data, CLAUDE_CONFIG_DIR a sandbox, claude,
 codex, gh and code stubs) and is driven by what a person's actions come to: the
 panel's CHATQ_PANEL_DRIVE seam (App::drive_line in
 native/overlay/src/app/pointer.rs), `overlay-cmd` verbs, `chatq` and
-`chatoverlay` run as a shell would, transcripts and open-tabs files written as
+`cyberdeck` run as a shell would, transcripts and open-tabs files written as
 Claude Code and the extension write them. What happened is read back from
 overlay.json, overlay-ui.json, config.json, data\logs\overlay.log, the files the
 act steps leave (outbox, auto, queue), the host's child processes
@@ -24,7 +24,7 @@ Run:   pwsh -File tests/live/overlay-host-a.ps1 [-Only auto-continue-switch.1] [
 The exe is the live target dir's (built first when older than the sources);
 -Exe names another. -Only takes an id or a group (host-native-paths).
 
-cli-config-setters       S33.9   chatoverlay -Width/-Rows: saved and followed, out of range said and kept out
+cli-config-setters       S33.9   cyberdeck -Width/-Rows: saved and followed, out of range said and kept out
 collect-row-states       S23.15, S23.17  /compact reads 'command running'; background work words
 live-alert-real-overlay  phone   the real host sends a live alert to a loopback ntfy
 console-front            doors   the queue column's doors, its close and the log lines
@@ -165,7 +165,7 @@ function Remove-HaRig {
     foreach ($q in @($Rig.Procs)) { try { if (-not $q.HasExited) { $q.Kill() } } catch {} }
     $Rig.Procs.Clear()
     # what those started in turn (the ping copy under a cmd copy) and a host or console the rig's own
-    # commands started (chatoverlay -Open console): this rig's, by the path of its exe or its data folder
+    # commands started (cyberdeck -Open console): this rig's, by the path of its exe or its data folder
     foreach ($w in @(Get-HaWatcherProcs $Rig)) { try { Stop-Process -Id $w.ProcessId -Force -ErrorAction Stop } catch {} }
     foreach ($o in @(Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object {
                 ([string]$_.ExecutablePath).StartsWith($Rig.Bin, [StringComparison]::OrdinalIgnoreCase) -or
@@ -458,22 +458,22 @@ function Get-HaSteps($Rig) {
 
 $sc = [ordered]@{}
 
-# S33.9: chatoverlay -Width / -Rows
-$sc['cli-config-setters.1'] = @{ What = 'S33.9: chatoverlay -Width 460 -Rows 12 on the running host saves and the panel follows; -Width 200 and -Rows 31 print their range and save nothing'; Run = {
+# S33.9: cyberdeck -Width / -Rows
+$sc['cli-config-setters.1'] = @{ What = 'S33.9: cyberdeck -Width 460 -Rows 12 on the running host saves and the panel follows; -Width 200 and -Rows 31 print their range and save nothing'; Run = {
         $id = 'cli-config-setters.1'
         $rig = New-HaRig 'cli' @{ recent = 3 }
         $ov = Start-HaHost $rig @{ disguise = $true }
-        $r = Invoke-HaPs $rig 'cli-ok' 'chatoverlay -Width 460 -Rows 12'
-        Check $id ($r.Exit -eq 0 -and $r.Out -match 'width: 460' -and $r.Out -match 'rows: 12 at most') "chatoverlay -Width 460 -Rows 12 said: $(($r.Out -replace '\s+', ' ').Trim())"
+        $r = Invoke-HaPs $rig 'cli-ok' 'cyberdeck -Width 460 -Rows 12'
+        Check $id ($r.Exit -eq 0 -and $r.Out -match 'width: 460' -and $r.Out -match 'rows: 12 at most') "cyberdeck -Width 460 -Rows 12 said: $(($r.Out -replace '\s+', ' ').Trim())"
         $c = Get-HaConfig $rig
         Check $id ([int]$c.overlay.width -eq 460 -and [int]$c.overlay.maxRows -eq 12) "config.json overlay.width $($c.overlay.width), maxRows $($c.overlay.maxRows)"
         $ok = Wait-HaFor { [int](Get-HaSnap $rig).config.maxRows -eq 12 } 15000
         Check $id $ok "the running host follows: its snapshot's config.maxRows is $((Get-HaSnap $rig).config.maxRows)"
         $before = [IO.File]::ReadAllText((Join-Path $rig.Data 'config.json'))
-        $r1 = Invoke-HaPs $rig 'cli-w' 'chatoverlay -Width 200'
-        $r2 = Invoke-HaPs $rig 'cli-w2' 'chatoverlay -Width 801'
-        $r3 = Invoke-HaPs $rig 'cli-r' 'chatoverlay -Rows 31'
-        $r4 = Invoke-HaPs $rig 'cli-r2' 'chatoverlay -Rows 0'
+        $r1 = Invoke-HaPs $rig 'cli-w' 'cyberdeck -Width 200'
+        $r2 = Invoke-HaPs $rig 'cli-w2' 'cyberdeck -Width 801'
+        $r3 = Invoke-HaPs $rig 'cli-r' 'cyberdeck -Rows 31'
+        $r4 = Invoke-HaPs $rig 'cli-r2' 'cyberdeck -Rows 0'
         Check $id ($r1.Out -match '-Width takes 260 to 800' -and $r2.Out -match '-Width takes 260 to 800') "-Width 200 / 801 say: $(($r1.Out -replace '\s+', ' ').Trim()) | $(($r2.Out -replace '\s+', ' ').Trim())"
         Check $id ($r3.Out -match '-Rows takes 1 to 30' -and $r4.Out -match '-Rows takes 1 to 30') "-Rows 31 / 0 say: $(($r3.Out -replace '\s+', ' ').Trim()) | $(($r4.Out -replace '\s+', ' ').Trim())"
         $after = [IO.File]::ReadAllText((Join-Path $rig.Data 'config.json'))
@@ -484,7 +484,7 @@ $sc['cli-config-setters.1'] = @{ What = 'S33.9: chatoverlay -Width 460 -Rows 12 
 # ---- row states from the transcript ------------------------------------------
 
 # S23.15: /compact
-$sc['collect-row-states.1'] = @{ What = 'S23.15: a /compact running reads "command running" on the row and in chatoverlay -Print, and "/compact" once it ends'; Run = {
+$sc['collect-row-states.1'] = @{ What = 'S23.15: a /compact running reads "command running" on the row and in cyberdeck -Print, and "/compact" once it ends'; Run = {
         $id = 'collect-row-states.1'
         $rig = New-HaRig 'compact' @{ recent = 3 }
         $c = New-HaChat $rig 'compact chat' 'cmpproj' 20
@@ -495,16 +495,16 @@ $sc['collect-row-states.1'] = @{ What = 'S23.15: a /compact running reads "comma
         $ov = Start-HaHost $rig @{ disguise = $true }
         $row = Wait-HaRow $rig $c.Id { param($r) [string]$r.prompt -eq 'command running' } 25000
         Check $id ([bool]$row -and [string]$row.status -eq 'busy') "the host's row: status '$($row.status)', prompt '$($row.prompt)', promptKind '$($row.promptKind)'"
-        $r = Invoke-HaPs $rig 'print-running' 'chatoverlay -Print'
-        Check $id ($r.Exit -eq 0 -and $r.Out -match 'compact chat' -and $r.Out -match 'command running') "chatoverlay -Print while it runs shows 'command running' under the row: $((($r.Out -split "`r?`n" | Where-Object { $_ -match 'compact chat|command running' }) -join ' / ') -replace '\s+', ' ')"
+        $r = Invoke-HaPs $rig 'print-running' 'cyberdeck -Print'
+        Check $id ($r.Exit -eq 0 -and $r.Out -match 'compact chat' -and $r.Out -match 'command running') "cyberdeck -Print while it runs shows 'command running' under the row: $((($r.Out -split "`r?`n" | Where-Object { $_ -match 'compact chat|command running' }) -join ' / ') -replace '\s+', ' ')"
         # it ends: the chat idles, the command's own records and the reply follow the dequeue
         Add-HaRecord $c ([ordered]@{ type = 'user'; message = [ordered]@{ role = 'user'; content = '<command-name>/compact</command-name>' + "`n" + '<command-message>compact</command-message>' }; uuid = [guid]::NewGuid().ToString() }) -SecondsAgo 6
         Add-HaRecord $c ([ordered]@{ type = 'assistant'; message = [ordered]@{ model = 'claude-opus-5'; id = 'm2'; type = 'message'; role = 'assistant'; content = @(@{ type = 'text'; text = 'Compacted.' }); stop_reason = 'end_turn' }; uuid = [guid]::NewGuid().ToString() }) -SecondsAgo 5
         Set-HaSession $rig $c $p 'idle' 'cli'
         $row = Wait-HaRow $rig $c.Id { param($r) [string]$r.prompt -eq '/compact' } 25000
         Check $id ([bool]$row) "once it ends the row's prompt is '$($row.prompt)' (promptKind '$($row.promptKind)'), status '$($row.status)'"
-        $r = Invoke-HaPs $rig 'print-ended' 'chatoverlay -Print'
-        Check $id ($r.Exit -eq 0 -and $r.Out -match '/compact' -and $r.Out -notmatch 'command running') "chatoverlay -Print after: shows '/compact' and no 'command running': $((($r.Out -split "`r?`n" | Where-Object { $_ -match 'compact' }) -join ' / ') -replace '\s+', ' ')"
+        $r = Invoke-HaPs $rig 'print-ended' 'cyberdeck -Print'
+        Check $id ($r.Exit -eq 0 -and $r.Out -match '/compact' -and $r.Out -notmatch 'command running') "cyberdeck -Print after: shows '/compact' and no 'command running': $((($r.Out -split "`r?`n" | Where-Object { $_ -match 'compact' }) -join ' / ') -replace '\s+', ' ')"
         Hand $id 'S23.15 by hand: the panel row showing no prompt either way - the native panel row is its tile alone (Add-ChatOverlayTileRow), drawn pixels with no prompt field to read; a real /compact in a real Claude Code'
         Remove-HaRig $rig } }
 
@@ -870,7 +870,7 @@ $sc['console-front.1'] = @{ What = 'H3e: the panel''s queue button, the tray''s 
         Remove-HaRig $rig } }
 
 # the console start with the overlay stopped, and the close
-$sc['console-front.2'] = @{ What = 'H3e: chatoverlay -Console with the overlay stopped (the -Open console start) starts the host with the column open beside the panel; closing the overlay closes the console too'; Run = {
+$sc['console-front.2'] = @{ What = 'H3e: cyberdeck -Console with the overlay stopped (the -Open console start) starts the host with the column open beside the panel; closing the overlay closes the console too'; Run = {
         $id = 'console-front.2'
         $rig = New-HaRig 'consoleopen' @{ recent = 3 } $null @{ CHATQ_CONSOLE = 'native' }
         $c = New-HaChat $rig 'open console chat' 'consoleopenproj' 20
@@ -880,8 +880,8 @@ $sc['console-front.2'] = @{ What = 'H3e: chatoverlay -Console with the overlay s
         New-Item -ItemType Directory -Force $stage | Out-Null
         Copy-Item -LiteralPath $exe -Destination (Join-Path $stage 'chatq-overlay.exe') -Force
         Check $id ($ver -match '^\d+\.\d+\.\d+') "the tool's version '$ver', the exe staged at bin\$ver\x86_64-pc-windows-msvc"
-        $r = Invoke-HaPs $rig 'open-console' 'chatoverlay -Console' 120
-        Check $id ($r.Exit -eq 0 -and $r.Out -match 'starting the overlay with its console') "chatoverlay -Console with the overlay stopped (it starts the host with --open console) said (exit $($r.Exit)): $(($r.Out -replace '\s+', ' ').Trim()) $(($r.Err -replace '\s+', ' ').Trim())"
+        $r = Invoke-HaPs $rig 'open-console' 'cyberdeck -Console' 120
+        Check $id ($r.Exit -eq 0 -and $r.Out -match 'starting the overlay with its console') "cyberdeck -Console with the overlay stopped (it starts the host with --open console) said (exit $($r.Exit)): $(($r.Out -replace '\s+', ' ').Trim()) $(($r.Err -replace '\s+', ' ').Trim())"
         $ok = Wait-HaFor { @(Get-HaConsoles $rig).Count -eq 1 -and (Get-HaLogCount $rig 'console: started \d+ \(show\)') -ge 1 } 60000
         Check $id $ok "the host started with the console: $(@(Get-HaConsoles $rig).Count) console process(es), overlay.log 'console: started <pid> (show)' x$(Get-HaLogCount $rig 'console: started \d+ \(show\)')"
         $ok = Wait-HaFor { Get-HaConsoleUi $rig } 20000
@@ -1194,8 +1194,8 @@ function Write-HaConsoleRequest {
     try { Move-Item -LiteralPath "$f.ha" -Destination $f -Force -ErrorAction Stop } catch { Start-Sleep -Milliseconds 300 }
 }
 
-# the reset ask's leave, the start, the watcher
-$sc['host-native-paths.5'] = @{ What = 'The reset ask in the host: Leave on the ask''s chip logs "ask: left N as they are" and leaves a mark in data/auto, a start with no phone reply standing runs no step, and a watcher gone with a job queued is started again within 10 s of the console''s request; no ostep for ask-answer, startup or ask-watch'; Run = {
+# the reset ask's leave and continue, the start, the watcher
+$sc['host-native-paths.5'] = @{ What = 'The reset ask in the host: Leave on the ask''s chip logs "ask: left N as they are" and leaves a mark in data/auto, Continue queues the chat and logs "ask: continued N", a start with no phone reply standing runs no step, and a watcher gone with a job queued is started again within 10 s of the console''s request; no ostep for ask-answer (leave or continue), startup or ask-watch'; Run = {
         $id = 'host-native-paths.5'
         $rig = New-HaRig 'ask' @{ recent = 3 } @{ autoContinue = 'ask' }
         $c1 = New-HaChat $rig 'old cut-off chat' 'askproj1' 90
@@ -1217,6 +1217,25 @@ $sc['host-native-paths.5'] = @{ What = 'The reset ask in the host: Leave on the 
         Start-Sleep -Seconds 3
         Check $id (@((Get-LiveUi $ov).drawn.items) -notcontains 'ask' -and (Get-HaLogCount $rig 'ask: 1 cut-off chat can continue after') -eq 1) "the ask is gone from the panel and not asked again: items $(@((Get-LiveUi $ov).drawn.items) -join ',')"
         Check $id ((Get-HaLogCount $rig 'ostep') -eq 0 -and (Get-HaSteps $rig).Count -eq 0) "no ostep for ask-answer: $(Get-HaStepTrace $rig)"
+        Remove-HaRig $rig
+        # Continue: the chip's other answer, the host's own too
+        $rig = New-HaRig 'askgo' @{ recent = 3 } @{ autoContinue = 'ask' }
+        $c2 = New-HaChat $rig 'another cut-off chat' 'askgoproj' 90
+        $null = Add-HaLimit $c2 -MinutesAgo 70 -ResetInMin -60
+        (Get-Item -LiteralPath $c2.Path).LastWriteTime = (Get-Date).AddMinutes(-69)
+        $ov = Start-HaHost $rig @{ disguise = $true }
+        $ok = Wait-HaFor { (Get-HaLogCount $rig 'ask: 1 cut-off chat can continue after') -ge 1 } 40000
+        Check $id $ok 'Continue: the ask stands on a second rig'
+        $ok = Enter-HaChip $ov 'ask' 'ask-go'
+        Check $id $ok "its chip offers Continue: parts $((Get-HaChipActs $ov 'ask') -join ',')"
+        $null = Send-HaDrive $ov 'click ask-go' -SettleMs 300
+        $ok = Wait-HaFor { (Get-HaLogCount $rig 'ask: continued 1') -ge 1 } 45000
+        Check $id $ok "Continue: overlay.log says '$(@((Get-HaLog $rig) -split "`r?`n" | Where-Object { $_ -match 'ask: continued' }) -join ' | ')'"
+        $marks = @(Get-ChildItem -LiteralPath (Join-Path $rig.Data 'auto') -Filter "$($c2.Id)_*" -ErrorAction SilentlyContinue | Where-Object { $_.Extension -ne '.shown' })
+        $txt = if ($marks.Count) { Read-LiveFile $marks[0].FullName } else { '' }
+        Check $id ((Get-HaQueued $rig).Count -eq 1 -and $txt -match 'continue') "one job queued and marked: $((Get-HaQueued $rig).Count) job(s), $(($marks | ForEach-Object Name) -join ', ')"
+        Check $id ((Get-HaLogCount $rig 'ostep') -eq 0 -and (Get-HaSteps $rig).Count -eq 0) "no ostep for the continue: $(Get-HaStepTrace $rig)"
+        Stop-HaWatchers $rig
         Remove-HaRig $rig
         # the watcher: a continue standing in the queue, the watcher ended, the console's request
         $rig = New-HaRig 'askwatch' @{ recent = 3 } @{ autoContinue = 'ask' } @{ CHATQ_CONSOLE = 'native' }

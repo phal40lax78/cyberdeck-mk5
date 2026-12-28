@@ -40,7 +40,7 @@ impl OverlayPaths {
     }
     /// `$script:ChatOverlayPath`: the PowerShell host's snapshot
     pub fn overlay(&self) -> PathBuf {
-        self.d("overlay.json")
+        self.core.overlay()
     }
     /// `$script:ChatOverlayStatePath`
     pub fn state(&self) -> PathBuf {
@@ -80,7 +80,7 @@ impl OverlayPaths {
     }
     /// `$script:ChatOverlayUiPath`
     pub fn ui(&self) -> PathBuf {
-        self.d("overlay-ui.json")
+        self.core.overlay_ui()
     }
     /// `$script:ChatOverlayEventsPath`
     pub fn events(&self) -> PathBuf {
@@ -231,6 +231,15 @@ pub fn code_user() -> PathBuf {
     } else {
         ".config/Code/User"
     })
+}
+
+/// `$script:ChatGeminiHome`: `.gemini` in `GEMINI_CLI_HOME`, which names the
+/// folder that holds it, when set, else in the user's home.
+pub fn gemini_home() -> PathBuf {
+    match env::var("GEMINI_CLI_HOME") {
+        Ok(v) if !v.is_empty() => PathBuf::from(v).join(".gemini"),
+        _ => PathBuf::from(join(&user_home().to_string_lossy(), ".gemini")),
+    }
 }
 
 /// Copilot CLI's: `COPILOT_HOME` when set, else `~/.copilot`.

@@ -142,6 +142,7 @@ fn user_line(id: &str, text: &str) -> Value {
 /// there.
 fn seams() -> Seams {
     Seams {
+        sender: std::sync::Arc::new(|_, _| Ok(())),
         clock: Box::new(|| instant(NOW)),
         procs: Box::new(|| Some(Vec::new())),
         foreground: Box::new(|| 0),
@@ -321,6 +322,7 @@ fn session_as(fx: &Fixture, pid: i32, id: &str, status: &str) {
 
 fn windows_seams() -> Seams {
     Seams {
+        sender: std::sync::Arc::new(|_, _| Ok(())),
         is_windows: true,
         ..seams()
     }
@@ -613,6 +615,7 @@ struct Asked {
 fn memory_seams(asked: &Rc<Asked>) -> Seams {
     let (a, b, c) = (asked.clone(), asked.clone(), asked.clone());
     Seams {
+        sender: std::sync::Arc::new(|_, _| Ok(())),
         clock: Box::new(move || instant(NOW) + TimeDelta::seconds(a.t.get())),
         commit: Box::new(move || {
             b.commits.set(b.commits.get() + 1);
@@ -851,6 +854,18 @@ fn usage_reads_the_cache_and_takes_powershells_live_figure() {
     assert_eq!(s["header"]["usage"][0]["why"], Value::Null);
     assert_eq!(s["header"]["usage"][0]["status"], "cached 11:53");
     assert_eq!(s["header"]["usage"][1], ps["header"]["usage"][1]);
+
+    // a held Keychain goes through where it is held, else no key at all
+    assert_eq!(h.get("keychainHeld"), None);
+    let mut held = ps.clone();
+    held["header"]["keychainHeld"] = json!("refused");
+    let s = run(&mut Ctx::default(), &fx, &held).snap;
+    assert_eq!(s["header"]["keychainHeld"], "refused");
+    assert!(
+        diff(&ps, &s, MASKS)
+            .iter()
+            .all(|d| d.path != "header.keychainHeld")
+    );
 }
 
 #[test]
@@ -1854,6 +1869,33 @@ fn the_deadline_is_the_shadows_own_when_the_keys_differ() {
         let out = run_native(&mut Ctx::default(), &fx, &ps, instant(NOW));
         assert_eq!(ask_of(&out)["deadline"], json!(now_ms() + 30_000), "{keys}");
     }
+}
+
+#[test]
+fn a_status_word_not_known_is_said_in_one_note_while_a_live_chat_has_it() {
+    let fx = Fixture::new("state-word");
+    session_as(&fx, 301, &sid(1), "compacting");
+    session_as(&fx, 302, &sid(2), "compacting");
+    fx.recent_chat(&sid(1));
+    let note = |fx: &Fixture| -> Vec<Value> {
+        let out = run_native(&mut Ctx::default(), fx, &ask_config("off"), instant(NOW));
+        let notes = out.snap["header"]["notes"].as_array().expect("notes");
+        notes
+            .iter()
+            .filter(|n| n["kind"] == "state")
+            .cloned()
+            .collect()
+    };
+    let got = note(&fx);
+    assert_eq!(got.len(), 1, "{got:?}");
+    assert_eq!(got[0]["tone"], "warn");
+    assert_eq!(
+        got[0]["text"],
+        "Claude Code says a chat is \"compacting\": not known here\nTaken as working, so nothing is sent into it by itself. Update Cyberdeck."
+    );
+    session_as(&fx, 301, &sid(1), "shell");
+    session_as(&fx, 302, &sid(2), "idle");
+    assert!(note(&fx).is_empty());
 }
 
 #[test]

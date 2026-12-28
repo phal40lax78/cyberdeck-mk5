@@ -14879,6 +14879,755 @@
       }
     },
     {
+      "name": "mode: set on a job that has one",
+      "input": {
+        "now": "2026-10-19T20:30:15.2500001Z",
+        "op": "reset",
+        "id": "20261019-203015-0c0c",
+        "files": [
+          {
+            "path": "queue/20261019-203015-0c0c.json",
+            "text": "{\"v\":1,\"id\":\"20261019-203015-0c0c\",\"seq\":4,\"provider\":\"claude\",\"sessionId\":\"0b0b0b0b-0b0b-40b0-80b0-0b0b0b0b0b0b\",\"title\":\"Fix the build\",\"group\":\"proj\",\"path\":null,\"cwd\":\"proj\",\"home\":null,\"kind\":\"prompt\",\"promptFile\":\"#4 Fix the build.md\",\"mode\":\"plan\",\"modeAtQueue\":\"default\",\"model\":null,\"runModel\":null,\"first\":null,\"state\":\"needs-input\",\"attempts\":1,\"retryAs\":\"full\",\"autoContinue\":true,\"createdAt\":\"2026-10-19T11:00:00.1234567Z\",\"startedAt\":\"2026-10-19T12:00:00.0000001Z\",\"endedAt\":\"2026-10-19T12:30:00.0000001Z\",\"runnerPid\":null,\"result\":{\"kind\":\"failed\",\"reason\":\"the run stopped\"},\"sendNow\":false,\"history\":[{\"at\":\"2026-10-19T11:00:00.1234567Z\",\"state\":\"queued\",\"why\":\"added\"},{\"at\":\"2026-10-19T12:00:00.0000001Z\",\"state\":\"running\",\"why\":\"started\"},{\"at\":\"2026-10-19T12:30:00.0000001Z\",\"state\":\"needs-input\",\"why\":\"ended\"}]}"
+          },
+          {
+            "path": "queue/#4 Fix the build.md",
+            "text": "<!-- chatq: prompt for 'Fix the build'. -->\n\nFix the build and run the tests."
+          }
+        ],
+        "mode": "acceptEdits"
+      },
+      "expect": {
+        "result": "queued",
+        "error": "",
+        "landed": true,
+        "files": {
+          "queue/#4 Fix the build.md": "<!-- chatq: prompt for 'Fix the build'. -->\n\nFix the build and run the tests.",
+          "queue/20261019-203015-0c0c.json": {
+            "v": 1,
+            "id": "20261019-203015-0c0c",
+            "seq": 4,
+            "provider": "claude",
+            "sessionId": "0b0b0b0b-0b0b-40b0-80b0-0b0b0b0b0b0b",
+            "title": "Fix the build",
+            "group": "proj",
+            "path": null,
+            "cwd": "proj",
+            "home": null,
+            "kind": "prompt",
+            "promptFile": "#4 Fix the build.md",
+            "mode": "acceptEdits",
+            "modeAtQueue": "default",
+            "model": null,
+            "runModel": null,
+            "first": null,
+            "state": "queued",
+            "attempts": 1,
+            "retryAs": "continue",
+            "autoContinue": false,
+            "createdAt": "2026-10-19T11:00:00.1234567Z",
+            "startedAt": "2026-10-19T12:00:00.0000001Z",
+            "endedAt": "2026-10-19T12:30:00.0000001Z",
+            "runnerPid": null,
+            "result": {"kind": "failed", "reason": "the run stopped"},
+            "sendNow": false,
+            "history": [
+              {"at": "2026-10-19T11:00:00.1234567Z", "state": "queued", "why": "added"},
+              {"at": "2026-10-19T12:00:00.0000001Z", "state": "running", "why": "started"},
+              {"at": "2026-10-19T12:30:00.0000001Z", "state": "needs-input", "why": "ended"},
+              {"at": "2026-10-19T20:30:15.2500001Z", "state": "queued", "why": "requeued"}
+            ],
+            "deferUntil": null,
+            "deferredSince": null,
+            "retryAt": null,
+            "noProgress": 0,
+            "netRetries": 0
+          }
+        },
+        "log": ["#4 queued - requeued \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "mode: set on a job that has none, at the end",
+      "input": {
+        "now": "2026-10-19T20:30:15.2500001Z",
+        "op": "reset",
+        "id": "20261019-203015-0c0c",
+        "files": [
+          {
+            "path": "queue/20261019-203015-0c0c.json",
+            "text": "{\"v\":1,\"id\":\"20261019-203015-0c0c\",\"seq\":4,\"provider\":\"claude\",\"sessionId\":\"0b0b0b0b-0b0b-40b0-80b0-0b0b0b0b0b0b\",\"title\":\"Fix the build\",\"group\":\"proj\",\"path\":null,\"cwd\":\"proj\",\"home\":null,\"kind\":\"prompt\",\"promptFile\":\"#4 Fix the build.md\",\"mode\":null,\"modeAtQueue\":\"default\",\"model\":null,\"runModel\":null,\"first\":null,\"state\":\"failed\",\"attempts\":1,\"retryAs\":\"full\",\"autoContinue\":true,\"createdAt\":\"2026-10-19T11:00:00.1234567Z\",\"startedAt\":\"2026-10-19T12:00:00.0000001Z\",\"endedAt\":\"2026-10-19T12:30:00.0000001Z\",\"runnerPid\":null,\"result\":{\"kind\":\"failed\",\"reason\":\"the run stopped\"},\"sendNow\":false,\"history\":[{\"at\":\"2026-10-19T11:00:00.1234567Z\",\"state\":\"queued\",\"why\":\"added\"},{\"at\":\"2026-10-19T12:00:00.0000001Z\",\"state\":\"running\",\"why\":\"started\"},{\"at\":\"2026-10-19T12:30:00.0000001Z\",\"state\":\"failed\",\"why\":\"ended\"}]}"
+          },
+          {
+            "path": "queue/#4 Fix the build.md",
+            "text": "<!-- chatq: prompt for 'Fix the build'. -->\n\nFix the build and run the tests."
+          }
+        ],
+        "mode": "plan"
+      },
+      "expect": {
+        "result": "queued",
+        "error": "",
+        "landed": false,
+        "files": {
+          "queue/#4 Fix the build.md": "<!-- chatq: prompt for 'Fix the build'. -->\n\nFix the build and run the tests.",
+          "queue/20261019-203015-0c0c.json": {
+            "v": 1,
+            "id": "20261019-203015-0c0c",
+            "seq": 4,
+            "provider": "claude",
+            "sessionId": "0b0b0b0b-0b0b-40b0-80b0-0b0b0b0b0b0b",
+            "title": "Fix the build",
+            "group": "proj",
+            "path": null,
+            "cwd": "proj",
+            "home": null,
+            "kind": "prompt",
+            "promptFile": "#4 Fix the build.md",
+            "mode": "plan",
+            "modeAtQueue": "default",
+            "model": null,
+            "runModel": null,
+            "first": null,
+            "state": "queued",
+            "attempts": 1,
+            "retryAs": "full",
+            "autoContinue": false,
+            "createdAt": "2026-10-19T11:00:00.1234567Z",
+            "startedAt": "2026-10-19T12:00:00.0000001Z",
+            "endedAt": "2026-10-19T12:30:00.0000001Z",
+            "runnerPid": null,
+            "result": {"kind": "failed", "reason": "the run stopped"},
+            "sendNow": false,
+            "history": [
+              {"at": "2026-10-19T11:00:00.1234567Z", "state": "queued", "why": "added"},
+              {"at": "2026-10-19T12:00:00.0000001Z", "state": "running", "why": "started"},
+              {"at": "2026-10-19T12:30:00.0000001Z", "state": "failed", "why": "ended"},
+              {"at": "2026-10-19T20:30:15.2500001Z", "state": "queued", "why": "requeued"}
+            ],
+            "deferUntil": null,
+            "deferredSince": null,
+            "retryAt": null,
+            "noProgress": 0,
+            "netRetries": 0
+          }
+        },
+        "log": ["#4 queued - requeued \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "mode: set on a property in another case, its spelling kept",
+      "input": {
+        "now": "2026-10-19T20:30:15.2500001Z",
+        "op": "reset",
+        "id": "20261019-203015-0c0c",
+        "files": [
+          {
+            "path": "queue/20261019-203015-0c0c.json",
+            "text": "{\"v\":1,\"id\":\"20261019-203015-0c0c\",\"seq\":4,\"provider\":\"claude\",\"sessionId\":\"0b0b0b0b-0b0b-40b0-80b0-0b0b0b0b0b0b\",\"title\":\"Fix the build\",\"group\":\"proj\",\"path\":null,\"cwd\":\"proj\",\"home\":null,\"kind\":\"prompt\",\"promptFile\":\"#4 Fix the build.md\",\"Mode\":\"bypassPermissions\",\"modeAtQueue\":\"default\",\"model\":null,\"runModel\":null,\"first\":null,\"state\":\"failed\",\"attempts\":1,\"retryAs\":\"full\",\"autoContinue\":true,\"createdAt\":\"2026-10-19T11:00:00.1234567Z\",\"startedAt\":\"2026-10-19T12:00:00.0000001Z\",\"endedAt\":\"2026-10-19T12:30:00.0000001Z\",\"runnerPid\":null,\"result\":{\"kind\":\"failed\",\"reason\":\"the run stopped\"},\"sendNow\":false,\"history\":[{\"at\":\"2026-10-19T11:00:00.1234567Z\",\"state\":\"queued\",\"why\":\"added\"},{\"at\":\"2026-10-19T12:00:00.0000001Z\",\"state\":\"running\",\"why\":\"started\"},{\"at\":\"2026-10-19T12:30:00.0000001Z\",\"state\":\"failed\",\"why\":\"ended\"}]}"
+          },
+          {
+            "path": "queue/#4 Fix the build.md",
+            "text": "<!-- chatq: prompt for 'Fix the build'. -->\n\nFix the build and run the tests."
+          }
+        ],
+        "mode": "default"
+      },
+      "expect": {
+        "result": "queued",
+        "error": "",
+        "landed": false,
+        "files": {
+          "queue/#4 Fix the build.md": "<!-- chatq: prompt for 'Fix the build'. -->\n\nFix the build and run the tests.",
+          "queue/20261019-203015-0c0c.json": {
+            "v": 1,
+            "id": "20261019-203015-0c0c",
+            "seq": 4,
+            "provider": "claude",
+            "sessionId": "0b0b0b0b-0b0b-40b0-80b0-0b0b0b0b0b0b",
+            "title": "Fix the build",
+            "group": "proj",
+            "path": null,
+            "cwd": "proj",
+            "home": null,
+            "kind": "prompt",
+            "promptFile": "#4 Fix the build.md",
+            "Mode": "default",
+            "modeAtQueue": "default",
+            "model": null,
+            "runModel": null,
+            "first": null,
+            "state": "queued",
+            "attempts": 1,
+            "retryAs": "full",
+            "autoContinue": false,
+            "createdAt": "2026-10-19T11:00:00.1234567Z",
+            "startedAt": "2026-10-19T12:00:00.0000001Z",
+            "endedAt": "2026-10-19T12:30:00.0000001Z",
+            "runnerPid": null,
+            "result": {"kind": "failed", "reason": "the run stopped"},
+            "sendNow": false,
+            "history": [
+              {"at": "2026-10-19T11:00:00.1234567Z", "state": "queued", "why": "added"},
+              {"at": "2026-10-19T12:00:00.0000001Z", "state": "running", "why": "started"},
+              {"at": "2026-10-19T12:30:00.0000001Z", "state": "failed", "why": "ended"},
+              {"at": "2026-10-19T20:30:15.2500001Z", "state": "queued", "why": "requeued"}
+            ],
+            "deferUntil": null,
+            "deferredSince": null,
+            "retryAt": null,
+            "noProgress": 0,
+            "netRetries": 0
+          }
+        },
+        "log": ["#4 queued - requeued \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "mode: a Codex sandbox word on a Codex job",
+      "input": {
+        "now": "2026-10-19T20:30:15.2500001Z",
+        "op": "reset",
+        "id": "20261019-203015-0c0c",
+        "files": [
+          {
+            "path": "queue/20261019-203015-0c0c.json",
+            "text": "{\"v\":1,\"id\":\"20261019-203015-0c0c\",\"seq\":4,\"provider\":\"codex\",\"sessionId\":\"0b0b0b0b-0b0b-40b0-80b0-0b0b0b0b0b0b\",\"title\":\"Fix the build\",\"group\":\"proj\",\"path\":null,\"cwd\":\"proj\",\"home\":null,\"kind\":\"prompt\",\"promptFile\":\"#4 Fix the build.md\",\"mode\":null,\"modeAtQueue\":\"default\",\"model\":null,\"runModel\":null,\"first\":null,\"state\":\"failed\",\"attempts\":1,\"retryAs\":\"full\",\"autoContinue\":true,\"createdAt\":\"2026-10-19T11:00:00.1234567Z\",\"startedAt\":\"2026-10-19T12:00:00.0000001Z\",\"endedAt\":\"2026-10-19T12:30:00.0000001Z\",\"runnerPid\":null,\"result\":{\"kind\":\"failed\",\"reason\":\"the run stopped\"},\"sendNow\":false,\"history\":[{\"at\":\"2026-10-19T11:00:00.1234567Z\",\"state\":\"queued\",\"why\":\"added\"},{\"at\":\"2026-10-19T12:00:00.0000001Z\",\"state\":\"running\",\"why\":\"started\"},{\"at\":\"2026-10-19T12:30:00.0000001Z\",\"state\":\"failed\",\"why\":\"ended\"}],\"sandbox\":\"danger-full-access\"}"
+          },
+          {
+            "path": "queue/#4 Fix the build.md",
+            "text": "<!-- chatq: prompt for 'Fix the build'. -->\n\nFix the build and run the tests."
+          }
+        ],
+        "mode": "workspace-write"
+      },
+      "expect": {
+        "result": "queued",
+        "error": "",
+        "landed": false,
+        "files": {
+          "queue/#4 Fix the build.md": "<!-- chatq: prompt for 'Fix the build'. -->\n\nFix the build and run the tests.",
+          "queue/20261019-203015-0c0c.json": {
+            "v": 1,
+            "id": "20261019-203015-0c0c",
+            "seq": 4,
+            "provider": "codex",
+            "sessionId": "0b0b0b0b-0b0b-40b0-80b0-0b0b0b0b0b0b",
+            "title": "Fix the build",
+            "group": "proj",
+            "path": null,
+            "cwd": "proj",
+            "home": null,
+            "kind": "prompt",
+            "promptFile": "#4 Fix the build.md",
+            "mode": "workspace-write",
+            "modeAtQueue": "default",
+            "model": null,
+            "runModel": null,
+            "first": null,
+            "state": "queued",
+            "attempts": 1,
+            "retryAs": "full",
+            "autoContinue": false,
+            "createdAt": "2026-10-19T11:00:00.1234567Z",
+            "startedAt": "2026-10-19T12:00:00.0000001Z",
+            "endedAt": "2026-10-19T12:30:00.0000001Z",
+            "runnerPid": null,
+            "result": {"kind": "failed", "reason": "the run stopped"},
+            "sendNow": false,
+            "history": [
+              {"at": "2026-10-19T11:00:00.1234567Z", "state": "queued", "why": "added"},
+              {"at": "2026-10-19T12:00:00.0000001Z", "state": "running", "why": "started"},
+              {"at": "2026-10-19T12:30:00.0000001Z", "state": "failed", "why": "ended"},
+              {"at": "2026-10-19T20:30:15.2500001Z", "state": "queued", "why": "requeued"}
+            ],
+            "sandbox": "danger-full-access",
+            "deferUntil": null,
+            "deferredSince": null,
+            "retryAt": null,
+            "noProgress": 0,
+            "netRetries": 0
+          }
+        },
+        "log": ["#4 queued - requeued \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "mode: a Claude mode on a Codex job is refused",
+      "input": {
+        "now": "2026-10-19T20:30:15.2500001Z",
+        "op": "reset",
+        "id": "20261019-203015-0c0c",
+        "files": [
+          {
+            "path": "queue/20261019-203015-0c0c.json",
+            "text": "{\"v\":1,\"id\":\"20261019-203015-0c0c\",\"seq\":4,\"provider\":\"codex\",\"sessionId\":\"0b0b0b0b-0b0b-40b0-80b0-0b0b0b0b0b0b\",\"title\":\"Fix the build\",\"group\":\"proj\",\"path\":null,\"cwd\":\"proj\",\"home\":null,\"kind\":\"prompt\",\"promptFile\":\"#4 Fix the build.md\",\"mode\":null,\"modeAtQueue\":\"default\",\"model\":null,\"runModel\":null,\"first\":null,\"state\":\"failed\",\"attempts\":1,\"retryAs\":\"full\",\"autoContinue\":true,\"createdAt\":\"2026-10-19T11:00:00.1234567Z\",\"startedAt\":\"2026-10-19T12:00:00.0000001Z\",\"endedAt\":\"2026-10-19T12:30:00.0000001Z\",\"runnerPid\":null,\"result\":{\"kind\":\"failed\",\"reason\":\"the run stopped\"},\"sendNow\":false,\"history\":[{\"at\":\"2026-10-19T11:00:00.1234567Z\",\"state\":\"queued\",\"why\":\"added\"},{\"at\":\"2026-10-19T12:00:00.0000001Z\",\"state\":\"running\",\"why\":\"started\"},{\"at\":\"2026-10-19T12:30:00.0000001Z\",\"state\":\"failed\",\"why\":\"ended\"}]}"
+          },
+          {
+            "path": "queue/#4 Fix the build.md",
+            "text": "<!-- chatq: prompt for 'Fix the build'. -->\n\nFix the build and run the tests."
+          }
+        ],
+        "mode": "plan"
+      },
+      "expect": {
+        "result": "refused",
+        "error": "#4: a Codex chat runs in a sandbox - -Sandbox read-only, workspace-write or danger-full-access - not in mode plan",
+        "landed": false,
+        "files": {
+          "queue/#4 Fix the build.md": "<!-- chatq: prompt for 'Fix the build'. -->\n\nFix the build and run the tests.",
+          "queue/20261019-203015-0c0c.json": {
+            "v": 1,
+            "id": "20261019-203015-0c0c",
+            "seq": 4,
+            "provider": "codex",
+            "sessionId": "0b0b0b0b-0b0b-40b0-80b0-0b0b0b0b0b0b",
+            "title": "Fix the build",
+            "group": "proj",
+            "path": null,
+            "cwd": "proj",
+            "home": null,
+            "kind": "prompt",
+            "promptFile": "#4 Fix the build.md",
+            "mode": null,
+            "modeAtQueue": "default",
+            "model": null,
+            "runModel": null,
+            "first": null,
+            "state": "failed",
+            "attempts": 1,
+            "retryAs": "full",
+            "autoContinue": true,
+            "createdAt": "2026-10-19T11:00:00.1234567Z",
+            "startedAt": "2026-10-19T12:00:00.0000001Z",
+            "endedAt": "2026-10-19T12:30:00.0000001Z",
+            "runnerPid": null,
+            "result": {"kind": "failed", "reason": "the run stopped"},
+            "sendNow": false,
+            "history": [
+              {"at": "2026-10-19T11:00:00.1234567Z", "state": "queued", "why": "added"},
+              {"at": "2026-10-19T12:00:00.0000001Z", "state": "running", "why": "started"},
+              {"at": "2026-10-19T12:30:00.0000001Z", "state": "failed", "why": "ended"}
+            ]
+          }
+        },
+        "log": []
+      }
+    },
+    {
+      "name": "mode: a sandbox word on an Antigravity job is refused",
+      "input": {
+        "now": "2026-10-19T20:30:15.2500001Z",
+        "op": "reset",
+        "id": "20261019-203015-0c0c",
+        "files": [
+          {
+            "path": "queue/20261019-203015-0c0c.json",
+            "text": "{\"v\":1,\"id\":\"20261019-203015-0c0c\",\"seq\":4,\"provider\":\"antigravity\",\"sessionId\":\"0b0b0b0b-0b0b-40b0-80b0-0b0b0b0b0b0b\",\"title\":\"Fix the build\",\"group\":\"proj\",\"path\":null,\"cwd\":\"proj\",\"home\":null,\"kind\":\"prompt\",\"promptFile\":\"#4 Fix the build.md\",\"mode\":null,\"modeAtQueue\":\"default\",\"model\":null,\"runModel\":null,\"first\":null,\"state\":\"failed\",\"attempts\":1,\"retryAs\":\"full\",\"autoContinue\":true,\"createdAt\":\"2026-10-19T11:00:00.1234567Z\",\"startedAt\":\"2026-10-19T12:00:00.0000001Z\",\"endedAt\":\"2026-10-19T12:30:00.0000001Z\",\"runnerPid\":null,\"result\":{\"kind\":\"failed\",\"reason\":\"the run stopped\"},\"sendNow\":false,\"history\":[{\"at\":\"2026-10-19T11:00:00.1234567Z\",\"state\":\"queued\",\"why\":\"added\"},{\"at\":\"2026-10-19T12:00:00.0000001Z\",\"state\":\"running\",\"why\":\"started\"},{\"at\":\"2026-10-19T12:30:00.0000001Z\",\"state\":\"failed\",\"why\":\"ended\"}]}"
+          },
+          {
+            "path": "queue/#4 Fix the build.md",
+            "text": "<!-- chatq: prompt for 'Fix the build'. -->\n\nFix the build and run the tests."
+          }
+        ],
+        "mode": "read-only"
+      },
+      "expect": {
+        "result": "refused",
+        "error": "#4: read-only is a Codex sandbox - an Antigravity chat takes -Mode",
+        "landed": false,
+        "files": {
+          "queue/#4 Fix the build.md": "<!-- chatq: prompt for 'Fix the build'. -->\n\nFix the build and run the tests.",
+          "queue/20261019-203015-0c0c.json": {
+            "v": 1,
+            "id": "20261019-203015-0c0c",
+            "seq": 4,
+            "provider": "antigravity",
+            "sessionId": "0b0b0b0b-0b0b-40b0-80b0-0b0b0b0b0b0b",
+            "title": "Fix the build",
+            "group": "proj",
+            "path": null,
+            "cwd": "proj",
+            "home": null,
+            "kind": "prompt",
+            "promptFile": "#4 Fix the build.md",
+            "mode": null,
+            "modeAtQueue": "default",
+            "model": null,
+            "runModel": null,
+            "first": null,
+            "state": "failed",
+            "attempts": 1,
+            "retryAs": "full",
+            "autoContinue": true,
+            "createdAt": "2026-10-19T11:00:00.1234567Z",
+            "startedAt": "2026-10-19T12:00:00.0000001Z",
+            "endedAt": "2026-10-19T12:30:00.0000001Z",
+            "runnerPid": null,
+            "result": {"kind": "failed", "reason": "the run stopped"},
+            "sendNow": false,
+            "history": [
+              {"at": "2026-10-19T11:00:00.1234567Z", "state": "queued", "why": "added"},
+              {"at": "2026-10-19T12:00:00.0000001Z", "state": "running", "why": "started"},
+              {"at": "2026-10-19T12:30:00.0000001Z", "state": "failed", "why": "ended"}
+            ]
+          }
+        },
+        "log": []
+      }
+    },
+    {
+      "name": "mode: a mode Antigravity does not take is refused",
+      "input": {
+        "now": "2026-10-19T20:30:15.2500001Z",
+        "op": "reset",
+        "id": "20261019-203015-0c0c",
+        "files": [
+          {
+            "path": "queue/20261019-203015-0c0c.json",
+            "text": "{\"v\":1,\"id\":\"20261019-203015-0c0c\",\"seq\":4,\"provider\":\"antigravity\",\"sessionId\":\"0b0b0b0b-0b0b-40b0-80b0-0b0b0b0b0b0b\",\"title\":\"Fix the build\",\"group\":\"proj\",\"path\":null,\"cwd\":\"proj\",\"home\":null,\"kind\":\"prompt\",\"promptFile\":\"#4 Fix the build.md\",\"mode\":null,\"modeAtQueue\":\"default\",\"model\":null,\"runModel\":null,\"first\":null,\"state\":\"failed\",\"attempts\":1,\"retryAs\":\"full\",\"autoContinue\":true,\"createdAt\":\"2026-10-19T11:00:00.1234567Z\",\"startedAt\":\"2026-10-19T12:00:00.0000001Z\",\"endedAt\":\"2026-10-19T12:30:00.0000001Z\",\"runnerPid\":null,\"result\":{\"kind\":\"failed\",\"reason\":\"the run stopped\"},\"sendNow\":false,\"history\":[{\"at\":\"2026-10-19T11:00:00.1234567Z\",\"state\":\"queued\",\"why\":\"added\"},{\"at\":\"2026-10-19T12:00:00.0000001Z\",\"state\":\"running\",\"why\":\"started\"},{\"at\":\"2026-10-19T12:30:00.0000001Z\",\"state\":\"failed\",\"why\":\"ended\"}]}"
+          },
+          {
+            "path": "queue/#4 Fix the build.md",
+            "text": "<!-- chatq: prompt for 'Fix the build'. -->\n\nFix the build and run the tests."
+          }
+        ],
+        "mode": "bypassPermissions"
+      },
+      "expect": {
+        "result": "refused",
+        "error": "#4: an Antigravity chat takes -Mode default, plan or acceptEdits - not bypassPermissions",
+        "landed": false,
+        "files": {
+          "queue/#4 Fix the build.md": "<!-- chatq: prompt for 'Fix the build'. -->\n\nFix the build and run the tests.",
+          "queue/20261019-203015-0c0c.json": {
+            "v": 1,
+            "id": "20261019-203015-0c0c",
+            "seq": 4,
+            "provider": "antigravity",
+            "sessionId": "0b0b0b0b-0b0b-40b0-80b0-0b0b0b0b0b0b",
+            "title": "Fix the build",
+            "group": "proj",
+            "path": null,
+            "cwd": "proj",
+            "home": null,
+            "kind": "prompt",
+            "promptFile": "#4 Fix the build.md",
+            "mode": null,
+            "modeAtQueue": "default",
+            "model": null,
+            "runModel": null,
+            "first": null,
+            "state": "failed",
+            "attempts": 1,
+            "retryAs": "full",
+            "autoContinue": true,
+            "createdAt": "2026-10-19T11:00:00.1234567Z",
+            "startedAt": "2026-10-19T12:00:00.0000001Z",
+            "endedAt": "2026-10-19T12:30:00.0000001Z",
+            "runnerPid": null,
+            "result": {"kind": "failed", "reason": "the run stopped"},
+            "sendNow": false,
+            "history": [
+              {"at": "2026-10-19T11:00:00.1234567Z", "state": "queued", "why": "added"},
+              {"at": "2026-10-19T12:00:00.0000001Z", "state": "running", "why": "started"},
+              {"at": "2026-10-19T12:30:00.0000001Z", "state": "failed", "why": "ended"}
+            ]
+          }
+        },
+        "log": []
+      }
+    },
+    {
+      "name": "mode: a mode Antigravity takes",
+      "input": {
+        "now": "2026-10-19T20:30:15.2500001Z",
+        "op": "reset",
+        "id": "20261019-203015-0c0c",
+        "files": [
+          {
+            "path": "queue/20261019-203015-0c0c.json",
+            "text": "{\"v\":1,\"id\":\"20261019-203015-0c0c\",\"seq\":4,\"provider\":\"antigravity\",\"sessionId\":\"0b0b0b0b-0b0b-40b0-80b0-0b0b0b0b0b0b\",\"title\":\"Fix the build\",\"group\":\"proj\",\"path\":null,\"cwd\":\"proj\",\"home\":null,\"kind\":\"prompt\",\"promptFile\":\"#4 Fix the build.md\",\"mode\":null,\"modeAtQueue\":\"default\",\"model\":null,\"runModel\":null,\"first\":null,\"state\":\"failed\",\"attempts\":1,\"retryAs\":\"full\",\"autoContinue\":true,\"createdAt\":\"2026-10-19T11:00:00.1234567Z\",\"startedAt\":\"2026-10-19T12:00:00.0000001Z\",\"endedAt\":\"2026-10-19T12:30:00.0000001Z\",\"runnerPid\":null,\"result\":{\"kind\":\"failed\",\"reason\":\"the run stopped\"},\"sendNow\":false,\"history\":[{\"at\":\"2026-10-19T11:00:00.1234567Z\",\"state\":\"queued\",\"why\":\"added\"},{\"at\":\"2026-10-19T12:00:00.0000001Z\",\"state\":\"running\",\"why\":\"started\"},{\"at\":\"2026-10-19T12:30:00.0000001Z\",\"state\":\"failed\",\"why\":\"ended\"}]}"
+          },
+          {
+            "path": "queue/#4 Fix the build.md",
+            "text": "<!-- chatq: prompt for 'Fix the build'. -->\n\nFix the build and run the tests."
+          }
+        ],
+        "mode": "acceptEdits"
+      },
+      "expect": {
+        "result": "queued",
+        "error": "",
+        "landed": false,
+        "files": {
+          "queue/#4 Fix the build.md": "<!-- chatq: prompt for 'Fix the build'. -->\n\nFix the build and run the tests.",
+          "queue/20261019-203015-0c0c.json": {
+            "v": 1,
+            "id": "20261019-203015-0c0c",
+            "seq": 4,
+            "provider": "antigravity",
+            "sessionId": "0b0b0b0b-0b0b-40b0-80b0-0b0b0b0b0b0b",
+            "title": "Fix the build",
+            "group": "proj",
+            "path": null,
+            "cwd": "proj",
+            "home": null,
+            "kind": "prompt",
+            "promptFile": "#4 Fix the build.md",
+            "mode": "acceptEdits",
+            "modeAtQueue": "default",
+            "model": null,
+            "runModel": null,
+            "first": null,
+            "state": "queued",
+            "attempts": 1,
+            "retryAs": "full",
+            "autoContinue": false,
+            "createdAt": "2026-10-19T11:00:00.1234567Z",
+            "startedAt": "2026-10-19T12:00:00.0000001Z",
+            "endedAt": "2026-10-19T12:30:00.0000001Z",
+            "runnerPid": null,
+            "result": {"kind": "failed", "reason": "the run stopped"},
+            "sendNow": false,
+            "history": [
+              {"at": "2026-10-19T11:00:00.1234567Z", "state": "queued", "why": "added"},
+              {"at": "2026-10-19T12:00:00.0000001Z", "state": "running", "why": "started"},
+              {"at": "2026-10-19T12:30:00.0000001Z", "state": "failed", "why": "ended"},
+              {"at": "2026-10-19T20:30:15.2500001Z", "state": "queued", "why": "requeued"}
+            ],
+            "deferUntil": null,
+            "deferredSince": null,
+            "retryAt": null,
+            "noProgress": 0,
+            "netRetries": 0
+          }
+        },
+        "log": ["#4 queued - requeued \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "mode: a mode Copilot CLI does not take is refused",
+      "input": {
+        "now": "2026-10-19T20:30:15.2500001Z",
+        "op": "reset",
+        "id": "20261019-203015-0c0c",
+        "files": [
+          {
+            "path": "queue/20261019-203015-0c0c.json",
+            "text": "{\"v\":1,\"id\":\"20261019-203015-0c0c\",\"seq\":4,\"provider\":\"copilotcli\",\"sessionId\":\"0b0b0b0b-0b0b-40b0-80b0-0b0b0b0b0b0b\",\"title\":\"Fix the build\",\"group\":\"proj\",\"path\":null,\"cwd\":\"proj\",\"home\":null,\"kind\":\"prompt\",\"promptFile\":\"#4 Fix the build.md\",\"mode\":null,\"modeAtQueue\":\"default\",\"model\":null,\"runModel\":null,\"first\":null,\"state\":\"failed\",\"attempts\":1,\"retryAs\":\"full\",\"autoContinue\":true,\"createdAt\":\"2026-10-19T11:00:00.1234567Z\",\"startedAt\":\"2026-10-19T12:00:00.0000001Z\",\"endedAt\":\"2026-10-19T12:30:00.0000001Z\",\"runnerPid\":null,\"result\":{\"kind\":\"failed\",\"reason\":\"the run stopped\"},\"sendNow\":false,\"history\":[{\"at\":\"2026-10-19T11:00:00.1234567Z\",\"state\":\"queued\",\"why\":\"added\"},{\"at\":\"2026-10-19T12:00:00.0000001Z\",\"state\":\"running\",\"why\":\"started\"},{\"at\":\"2026-10-19T12:30:00.0000001Z\",\"state\":\"failed\",\"why\":\"ended\"}]}"
+          },
+          {
+            "path": "queue/#4 Fix the build.md",
+            "text": "<!-- chatq: prompt for 'Fix the build'. -->\n\nFix the build and run the tests."
+          }
+        ],
+        "mode": "acceptEdits"
+      },
+      "expect": {
+        "result": "refused",
+        "error": "#4: a Copilot CLI chat takes -Mode default, plan or bypassPermissions - not acceptEdits",
+        "landed": false,
+        "files": {
+          "queue/#4 Fix the build.md": "<!-- chatq: prompt for 'Fix the build'. -->\n\nFix the build and run the tests.",
+          "queue/20261019-203015-0c0c.json": {
+            "v": 1,
+            "id": "20261019-203015-0c0c",
+            "seq": 4,
+            "provider": "copilotcli",
+            "sessionId": "0b0b0b0b-0b0b-40b0-80b0-0b0b0b0b0b0b",
+            "title": "Fix the build",
+            "group": "proj",
+            "path": null,
+            "cwd": "proj",
+            "home": null,
+            "kind": "prompt",
+            "promptFile": "#4 Fix the build.md",
+            "mode": null,
+            "modeAtQueue": "default",
+            "model": null,
+            "runModel": null,
+            "first": null,
+            "state": "failed",
+            "attempts": 1,
+            "retryAs": "full",
+            "autoContinue": true,
+            "createdAt": "2026-10-19T11:00:00.1234567Z",
+            "startedAt": "2026-10-19T12:00:00.0000001Z",
+            "endedAt": "2026-10-19T12:30:00.0000001Z",
+            "runnerPid": null,
+            "result": {"kind": "failed", "reason": "the run stopped"},
+            "sendNow": false,
+            "history": [
+              {"at": "2026-10-19T11:00:00.1234567Z", "state": "queued", "why": "added"},
+              {"at": "2026-10-19T12:00:00.0000001Z", "state": "running", "why": "started"},
+              {"at": "2026-10-19T12:30:00.0000001Z", "state": "failed", "why": "ended"}
+            ]
+          }
+        },
+        "log": []
+      }
+    },
+    {
+      "name": "mode: a mode Copilot CLI takes",
+      "input": {
+        "now": "2026-10-19T20:30:15.2500001Z",
+        "op": "reset",
+        "id": "20261019-203015-0c0c",
+        "files": [
+          {
+            "path": "queue/20261019-203015-0c0c.json",
+            "text": "{\"v\":1,\"id\":\"20261019-203015-0c0c\",\"seq\":4,\"provider\":\"copilotcli\",\"sessionId\":\"0b0b0b0b-0b0b-40b0-80b0-0b0b0b0b0b0b\",\"title\":\"Fix the build\",\"group\":\"proj\",\"path\":null,\"cwd\":\"proj\",\"home\":null,\"kind\":\"prompt\",\"promptFile\":\"#4 Fix the build.md\",\"mode\":null,\"modeAtQueue\":\"default\",\"model\":null,\"runModel\":null,\"first\":null,\"state\":\"failed\",\"attempts\":1,\"retryAs\":\"full\",\"autoContinue\":true,\"createdAt\":\"2026-10-19T11:00:00.1234567Z\",\"startedAt\":\"2026-10-19T12:00:00.0000001Z\",\"endedAt\":\"2026-10-19T12:30:00.0000001Z\",\"runnerPid\":null,\"result\":{\"kind\":\"failed\",\"reason\":\"the run stopped\"},\"sendNow\":false,\"history\":[{\"at\":\"2026-10-19T11:00:00.1234567Z\",\"state\":\"queued\",\"why\":\"added\"},{\"at\":\"2026-10-19T12:00:00.0000001Z\",\"state\":\"running\",\"why\":\"started\"},{\"at\":\"2026-10-19T12:30:00.0000001Z\",\"state\":\"failed\",\"why\":\"ended\"}]}"
+          },
+          {
+            "path": "queue/#4 Fix the build.md",
+            "text": "<!-- chatq: prompt for 'Fix the build'. -->\n\nFix the build and run the tests."
+          }
+        ],
+        "mode": "default"
+      },
+      "expect": {
+        "result": "queued",
+        "error": "",
+        "landed": false,
+        "files": {
+          "queue/#4 Fix the build.md": "<!-- chatq: prompt for 'Fix the build'. -->\n\nFix the build and run the tests.",
+          "queue/20261019-203015-0c0c.json": {
+            "v": 1,
+            "id": "20261019-203015-0c0c",
+            "seq": 4,
+            "provider": "copilotcli",
+            "sessionId": "0b0b0b0b-0b0b-40b0-80b0-0b0b0b0b0b0b",
+            "title": "Fix the build",
+            "group": "proj",
+            "path": null,
+            "cwd": "proj",
+            "home": null,
+            "kind": "prompt",
+            "promptFile": "#4 Fix the build.md",
+            "mode": "default",
+            "modeAtQueue": "default",
+            "model": null,
+            "runModel": null,
+            "first": null,
+            "state": "queued",
+            "attempts": 1,
+            "retryAs": "full",
+            "autoContinue": false,
+            "createdAt": "2026-10-19T11:00:00.1234567Z",
+            "startedAt": "2026-10-19T12:00:00.0000001Z",
+            "endedAt": "2026-10-19T12:30:00.0000001Z",
+            "runnerPid": null,
+            "result": {"kind": "failed", "reason": "the run stopped"},
+            "sendNow": false,
+            "history": [
+              {"at": "2026-10-19T11:00:00.1234567Z", "state": "queued", "why": "added"},
+              {"at": "2026-10-19T12:00:00.0000001Z", "state": "running", "why": "started"},
+              {"at": "2026-10-19T12:30:00.0000001Z", "state": "failed", "why": "ended"},
+              {"at": "2026-10-19T20:30:15.2500001Z", "state": "queued", "why": "requeued"}
+            ],
+            "deferUntil": null,
+            "deferredSince": null,
+            "retryAt": null,
+            "noProgress": 0,
+            "netRetries": 0
+          }
+        },
+        "log": ["#4 queued - requeued \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "mode: the state is refused before the mode",
+      "input": {
+        "now": "2026-10-19T20:30:15.2500001Z",
+        "op": "reset",
+        "id": "20261019-203015-0c0c",
+        "files": [
+          {
+            "path": "queue/20261019-203015-0c0c.json",
+            "text": "{\"v\":1,\"id\":\"20261019-203015-0c0c\",\"seq\":4,\"provider\":\"codex\",\"sessionId\":\"0b0b0b0b-0b0b-40b0-80b0-0b0b0b0b0b0b\",\"title\":\"Fix the build\",\"group\":\"proj\",\"path\":null,\"cwd\":\"proj\",\"home\":null,\"kind\":\"prompt\",\"promptFile\":\"#4 Fix the build.md\",\"mode\":null,\"modeAtQueue\":\"default\",\"model\":null,\"runModel\":null,\"first\":null,\"state\":\"running\",\"attempts\":1,\"retryAs\":\"full\",\"autoContinue\":true,\"createdAt\":\"2026-10-19T11:00:00.1234567Z\",\"startedAt\":\"2026-10-19T12:00:00.0000001Z\",\"endedAt\":\"2026-10-19T12:30:00.0000001Z\",\"runnerPid\":null,\"result\":{\"kind\":\"failed\",\"reason\":\"the run stopped\"},\"sendNow\":false,\"history\":[{\"at\":\"2026-10-19T11:00:00.1234567Z\",\"state\":\"queued\",\"why\":\"added\"},{\"at\":\"2026-10-19T12:00:00.0000001Z\",\"state\":\"running\",\"why\":\"started\"},{\"at\":\"2026-10-19T12:30:00.0000001Z\",\"state\":\"running\",\"why\":\"ended\"}]}"
+          },
+          {
+            "path": "queue/#4 Fix the build.md",
+            "text": "<!-- chatq: prompt for 'Fix the build'. -->\n\nFix the build and run the tests."
+          }
+        ],
+        "mode": "plan"
+      },
+      "expect": {
+        "result": "refused",
+        "error": "#4 is running - nothing to requeue",
+        "landed": false,
+        "files": {
+          "queue/#4 Fix the build.md": "<!-- chatq: prompt for 'Fix the build'. -->\n\nFix the build and run the tests.",
+          "queue/20261019-203015-0c0c.json": {
+            "v": 1,
+            "id": "20261019-203015-0c0c",
+            "seq": 4,
+            "provider": "codex",
+            "sessionId": "0b0b0b0b-0b0b-40b0-80b0-0b0b0b0b0b0b",
+            "title": "Fix the build",
+            "group": "proj",
+            "path": null,
+            "cwd": "proj",
+            "home": null,
+            "kind": "prompt",
+            "promptFile": "#4 Fix the build.md",
+            "mode": null,
+            "modeAtQueue": "default",
+            "model": null,
+            "runModel": null,
+            "first": null,
+            "state": "running",
+            "attempts": 1,
+            "retryAs": "full",
+            "autoContinue": true,
+            "createdAt": "2026-10-19T11:00:00.1234567Z",
+            "startedAt": "2026-10-19T12:00:00.0000001Z",
+            "endedAt": "2026-10-19T12:30:00.0000001Z",
+            "runnerPid": null,
+            "result": {"kind": "failed", "reason": "the run stopped"},
+            "sendNow": false,
+            "history": [
+              {"at": "2026-10-19T11:00:00.1234567Z", "state": "queued", "why": "added"},
+              {"at": "2026-10-19T12:00:00.0000001Z", "state": "running", "why": "started"},
+              {"at": "2026-10-19T12:30:00.0000001Z", "state": "running", "why": "ended"}
+            ]
+          }
+        },
+        "log": []
+      }
+    },
+    {
+      "name": "mode: refused on a job with no history, before the throw",
+      "input": {
+        "now": "2026-10-19T20:30:15.2500001Z",
+        "op": "reset",
+        "id": "20261019-203015-0c0c",
+        "files": [
+          {
+            "path": "queue/20261019-203015-0c0c.json",
+            "text": "{\"id\":\"20261019-203015-0c0c\",\"seq\":4,\"state\":\"failed\",\"title\":\"T\",\"provider\":\"codex\"}"
+          }
+        ],
+        "mode": "plan"
+      },
+      "expect": {
+        "result": "refused",
+        "error": "#4: a Codex chat runs in a sandbox - -Sandbox read-only, workspace-write or danger-full-access - not in mode plan",
+        "landed": false,
+        "files": {
+          "queue/20261019-203015-0c0c.json": {
+            "id": "20261019-203015-0c0c",
+            "seq": 4,
+            "state": "failed",
+            "title": "T",
+            "provider": "codex"
+          }
+        },
+        "log": []
+      }
+    },
+    {
       "name": "gone: no job file at all",
       "input": {
         "now": "2026-10-19T20:30:15.2500001Z",

@@ -67,6 +67,7 @@ struct BoxIn {
   int count, sel;  // sel: the row with the key badge, or -1
   bool timed;      // a bar over the replies: Box::left
   float left, right, foot;  // what it may take
+  const char* red;          // what the words begin with, in red; null for none
 };
 struct Box {
   static constexpr int kRows = 10, kWords = 30, kRowLines = 6;
@@ -81,6 +82,7 @@ struct Box {
   uint16_t at[kWords];
   Row rows[kRows];
   int n, under, count, sel, was, gap;  // gap: between two rows
+  int red;  // the first lines of the words that are red
   float x, wordsX, in, tagW, plateW, plateH, timerY, rowsY;  // from the box's top
   float top, foot, high, scroll;
   float low;  // how much lower the words stand until the replies come

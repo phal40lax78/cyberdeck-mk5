@@ -41,7 +41,7 @@ Box* g_box = nullptr;  // Character view's
 bool g_new = false;    // it is another card or question than the one laid out
 int g_last = -1;       // the option last tapped, of several to pick
 char g_words[max(sizeof(cqlink::Question::text) + sizeof(cqlink::AskCard::why),
-                 sizeof(cqlink::PermitCard::what) + sizeof(cqlink::PermitCard::about)) + 16];
+                 sizeof(cqlink::PermitCard::what) + sizeof(cqlink::PermitCard::about)) + 96];
 float g_scrollHeld = 0;
 bool g_part = false;  // some of it cannot be shown
 
@@ -148,14 +148,34 @@ void layQuestion() {
   g_new = false;
 }
 
+// A card's risk letters in words: chatq-core's risk::LABELS, a letter not
+// known left out.
+constexpr struct {
+  char letter;
+  const char* words;
+} kRisk[] = {{'d', "DELETES FILES"}, {'f', "FORCE PUSH"}, {'i', "INSTALLS"}, {'o', "OUTSIDE PROJECT"}};
+
+void riskWords(const char* letters, char* out, size_t cap) {
+  out[0] = 0;
+  for (const auto& r : kRisk) {
+    if (!strchr(letters, r.letter)) continue;
+    if (*out) strlcat(out, ", ", cap);
+    strlcat(out, r.words, cap);
+  }
+}
+
 // A permit has no dialog on the PC, so it takes a question's: the tool speaks,
 // and the answers are its replies.
 void layPermit() {
   const cqlink::PermitCard& c = permit();
-  snprintf(g_words, sizeof(g_words), *c.about ? "%s\n%s" : "%s%s", c.what, c.about);
+  // why it is risky stands over the call, in red
+  char red[64];
+  riskWords(c.risk, red, sizeof(red));
+  const int head = snprintf(g_words, sizeof(g_words), *red ? "%s\n" : "%s", red);
+  snprintf(g_words + head, sizeof(g_words) - head, *c.about ? "%s\n%s" : "%s%s", c.what, c.about);
   const BoxRow rows[2] = {{"Allow once (hold)", true, true}, {"Deny", true, false}};
   const int n = answerable() ? 2 : 0;
-  boxLay(*g_box, {c.tool, g_words, c.chat, rows, n, n ? 0 : -1, true, kBoxL, kBoxR, kBoxFoot}, g_new);
+  boxLay(*g_box, {c.tool, g_words, c.chat, rows, n, n ? 0 : -1, true, kBoxL, kBoxR, kBoxFoot, red}, g_new);
   if (g_new) g_box->rowsAt = min(g_box->rowsAt, g.ms + 800);  // a long call is not waited for
   g_part = c.part || g_box->part || !drawable(&font_l, g_words) || !drawable(&font_l, c.tool);
   g_new = false;

@@ -659,8 +659,10 @@ fn view_rows(v: &Value) -> Vec<Row> {
             format!("{name}  -  {detail}")
         };
         let state = s(i, "state");
+        // a row in effect says nothing of it: that is what a row is unless it
+        // says otherwise
         let mut words = vec![s(i, "scope")];
-        if !state.is_empty() {
+        if state != "in effect" {
             words.push(state);
         }
         words.retain(|w| !w.is_empty());

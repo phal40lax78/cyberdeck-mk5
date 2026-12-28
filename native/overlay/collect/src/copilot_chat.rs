@@ -15,6 +15,7 @@ use crate::live_chats::{Dialect, Live};
 use crate::types::Pass;
 use crate::words::format_title;
 use chatq_core::agysums::from_file_uri;
+use chatq_core::fsx::list_dir;
 use chrono::NaiveDateTime;
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -58,12 +59,13 @@ pub fn refresh(st: &mut CopilotChatState, pass: &Pass) {
     st.listed = Some(pass.mono_ms);
     st.chats.clear();
     let user = st.user.clone().unwrap_or_else(crate::paths::code_user);
-    let Ok(folders) = fs::read_dir(user.join("workspaceStorage")) else {
+    // two folders' transcripts of one time: the first listed stands
+    let Ok(folders) = list_dir(&user.join("workspaceStorage")) else {
         st.titles.clear();
         return;
     };
     let (mut transcripts, mut sessions) = (BTreeMap::new(), BTreeMap::new());
-    for f in folders.flatten() {
+    for f in folders {
         let dir = f.path();
         let told = dir.join("GitHub.copilot-chat/transcripts");
         look(&told, Some(&dir), &mut transcripts);

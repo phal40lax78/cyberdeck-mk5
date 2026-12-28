@@ -14,6 +14,7 @@
 //! Vector: native/vectors/permit-run.json.
 
 use crate::clifind::{cmp_version, parse_version};
+use crate::fsx::list_dir;
 use crate::fsx::read_json;
 use crate::jobs::ps_int;
 use crate::json::{eq_true, get, ieq, to_ps_string, truthy};
@@ -115,27 +116,10 @@ pub fn command_links(cfg: &Value) -> bool {
 }
 
 /// [Test-ChatqLinkChannel](src/phone.ps1): can any phone channel carry a
-/// link a tap opens. Join always can; your command when it is given the
-/// link; ntfy only over https (`-match` reads the scheme in any case).
+/// link a tap opens. Join and Web Push always can; your command when it is
+/// given the link; ntfy only over https (`-match` reads the scheme in any case).
 pub fn link_channel(cfg: &Value) -> bool {
-    let join = get(Some(cfg), "join");
-    if truthy(join) && truthy(get(join, "apiKey")) && truthy(get(join, "device")) {
-        return true;
-    }
-    if command_links(cfg) {
-        return true;
-    }
-    let ntfy = get(Some(cfg), "ntfy");
-    if truthy(ntfy) && truthy(get(ntfy, "topic")) {
-        let server = match get(ntfy, "server") {
-            v if truthy(v) => to_ps_string(v),
-            _ => "https://ntfy.sh".to_string(),
-        };
-        return server
-            .get(..8)
-            .is_some_and(|s| s.eq_ignore_ascii_case("https://"));
-    }
-    false
+    crate::pushconf::ready(cfg) || crate::pairing::link_channel(cfg)
 }
 
 /// [Test-ChatqPermitReady](src/permit.ps1)'s answer: `why` is None when
@@ -237,12 +221,17 @@ pub struct BridgeEnv {
     pub program_files: Option<String>,
     /// `[Environment]::GetFolderPath('MyDocuments')`
     pub documents: String,
+    /// Off Windows, the PowerShell the bridge starts: this process's own, as
+    /// `(Get-Process -Id $PID).Path` names it there. None is the Windows
+    /// shape, which the vectors ask for on any system.
+    pub host: Option<String>,
 }
 
 impl BridgeEnv {
-    /// This process's, as chatqd runs in the user's session.
+    /// This process's, as chatqd runs in the user's session. `_ps` is the
+    /// PowerShell the watcher was started with.
     #[cfg(windows)]
-    pub fn process() -> BridgeEnv {
+    pub fn process(_ps: &str) -> BridgeEnv {
         let var = |n: &str| std::env::var(n).ok();
         BridgeEnv {
             system_root: var("SystemRoot"),
@@ -251,13 +240,18 @@ impl BridgeEnv {
             local_app_data: var("LOCALAPPDATA"),
             program_files: var("ProgramFiles"),
             documents: documents_folder().unwrap_or_default(),
+            host: None,
         }
     }
 
-    /// None of these folders is a Mac's, so the bridge gets none.
+    /// None of these folders is a Mac's, so the bridge gets none, and runs
+    /// under `ps`.
     #[cfg(not(windows))]
-    pub fn process() -> BridgeEnv {
-        BridgeEnv::default()
+    pub fn process(ps: &str) -> BridgeEnv {
+        BridgeEnv {
+            host: Some(ps.to_string()),
+            ..BridgeEnv::default()
+        }
     }
 }
 
@@ -300,7 +294,8 @@ pub struct Bridge {
 /// `exe_seam` names the exe in place of Windows PowerShell
 /// (`$script:ChatqPermitExeSeam`). `native` is the exe the hooks' decision
 /// picked (native/SPEC.md 5.5.4), and with no seam makes the launch
-/// `chatqd permit` (native/SPEC.md 5.5.3). `Err` is a throw: no Documents
+/// `chatqd permit` (native/SPEC.md 5.5.3). With `env.host`, the launch off
+/// Windows: that PowerShell, and no variables. `Err` is a throw: no Documents
 /// folder.
 #[allow(clippy::too_many_arguments)]
 pub fn bridge(
@@ -350,13 +345,16 @@ pub fn bridge(
             command: String::new(),
         });
     }
+    let host = pick(&env.host);
     let exe = match exe_seam.filter(|s| !s.is_empty()) {
         Some(s) => s.to_string(),
-        None => join_path(
-            &root,
-            r"System32\WindowsPowerShell\v1.0\powershell.exe",
-            SEP,
-        ),
+        None => host.clone().unwrap_or_else(|| {
+            join_path(
+                &root,
+                r"System32\WindowsPowerShell\v1.0\powershell.exe",
+                SEP,
+            )
+        }),
     };
     let log = join_path(&paths.logs, "permit.log", SEP);
     let wait = if wait_seconds > 0 {
@@ -390,6 +388,16 @@ pub fn bridge(
     .into_iter()
     .chain([encode_command(&command)])
     .collect();
+    // the variables below are Windows'; a Mac has no Documents folder to
+    // refuse the launch over
+    if host.is_some() {
+        return Ok(Bridge {
+            exe,
+            args,
+            env: Vec::new(),
+            command,
+        });
+    }
     let mut vars = vec![("SystemRoot".to_string(), root.clone())];
     for (n, v) in [
         ("USERPROFILE", &env.user_profile),
@@ -673,11 +681,11 @@ pub type Closed = PermitClosed;
 /// The answers the bridge wrote into run folder `dir`'s request files, as
 /// (rid, `allowed` or `refused`).
 fn answered(dir: &Path, fl: Flavour) -> Vec<(String, String)> {
-    let Ok(files) = fs::read_dir(dir) else {
+    let Ok(files) = list_dir(dir) else {
         return Vec::new();
     };
     files
-        .flatten()
+        .into_iter()
         .filter(|f| {
             let name = f.file_name().to_string_lossy().to_ascii_lowercase();
             name.ends_with(".req.json")
@@ -761,6 +769,23 @@ mod tests {
         assert!(desk.starts_with(&format!("{{{nl}    \"a\":  {{")), "{desk}");
         assert!(!desk.contains("it's"), "{desk}");
         assert!(desk.contains(&format!("\"e\":  [{nl}{nl}")), "{desk}");
+    }
+
+    #[test]
+    fn off_windows_the_bridge_is_the_watchers_powershell_with_no_variables() {
+        let p = Paths::new("root");
+        let env = BridgeEnv {
+            host: Some("/usr/local/bin/pwsh".into()),
+            ..BridgeEnv::default()
+        };
+        let make = |seam, env: &BridgeEnv| bridge(&p, "s.ps1", "j", "r", 0, seam, None, env);
+        let b = make(None, &env).unwrap();
+        assert_eq!(b.exe, "/usr/local/bin/pwsh");
+        assert_eq!(b.env, Vec::new());
+        assert_eq!(b.args.last(), Some(&encode_command(&b.command)));
+        assert_eq!(make(Some("seam"), &env).unwrap().exe, "seam");
+        // without a host it is Windows', which needs its Documents folder
+        assert!(make(None, &BridgeEnv::default()).is_err());
     }
 
     #[test]

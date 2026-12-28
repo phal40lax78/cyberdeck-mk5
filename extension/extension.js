@@ -355,6 +355,8 @@ const texts = {
     renamedThere: 'Cyberdeck Mk.5 is installed twice: this one, and the one under its old ID, redaechan.charlie-and-the-chat-factory (0.11.19 or older), which no longer updates. Both would act on every request, so this one waits until the old one is gone.',
     // the old listing still shows the name it was published under
     renamedStuck: 'The old extension could not be uninstalled from here. In the Extensions view, uninstall the Chat Session Agent Mk.5 whose ID is redaechan.charlie-and-the-chat-factory.',
+    overlayNoLoader: folder => 'The overlay\'s scripts are not in ' + folder + ', so it could not be opened. Chat Manager: Install terminal commands puts them there.',
+    overlayNotOpened: said => 'The overlay did not open' + (said ? ': ' + said : '.') + ' Chat Manager: Show log has the details.',
     autoStartAsk: 'Start the overlay by itself, with every shell and VS Code window, or with VS Code alone?',
     autoStartOn: 'The overlay now starts by itself with every shell and VS Code window.',
     autoStartVsCode: 'The overlay now starts by itself with every VS Code window, and no longer with a shell.',
@@ -4285,9 +4287,10 @@ function permitAsked(rs) {
 }
 
 // The status bar item, in every window whose folders hold a job's: which
-// runs go - "chatq #9 running", "chatq #9 #11 running" - and, what the phone
-// is asked, which wait for you, in the warning colour. A click opens a live
-// view: the run's, or a pick of this window's runs.
+// runs go - a play mark and "#9", "#9 #11" - and, what the phone is asked,
+// which wait for you: a bell, in the warning colour. The mark stands for the
+// words; the tooltip and the screen reader's label have them. A click opens a
+// live view: the run's, or a pick of this window's runs.
 let runItem = null;
 function updateRunItem(runs) {
     if (!runs.length) { if (runItem) runItem.hide(); return 'hidden'; }
@@ -4297,13 +4300,14 @@ function updateRunItem(runs) {
     if (!runItem) return 'none';
     const asking = runs.filter(permitAsked);
     const seqs = rs => rs.map(seqOf).join(' ');
-    runItem.text = asking.length ? '$(bell) chatq ' + seqs(asking) + (asking.length > 1 ? ' wait' : ' waits') + ' for your answer' : '$(play-circle) chatq ' + seqs(runs) + ' running';
+    runItem.text = asking.length ? '$(bell) ' + seqs(asking) : '$(play-circle) ' + seqs(runs);
+    runItem.accessibilityInformation = { label: 'chatq ' + (asking.length ? seqs(asking) + (asking.length > 1 ? ' wait' : ' waits') + ' for your answer' : seqs(runs) + ' running') };
     const line = rs => {
         const pw = permitAsked(rs);
-        return (rs.title || 'a chat') + (pw ? ' - waits for your answer on the phone: ' + pw.tool + (pw.until ? ', until ' + watch.hhmm(pw.until) : '') : '');
+        return 'chatq ' + seqOf(rs) + ' ' + (rs.title || 'a chat') + (pw ? ' - waits for your answer on the phone: ' + pw.tool + (pw.until ? ', until ' + watch.hhmm(pw.until) : '') : ' - running');
     };
     runItem.tooltip = runs.length === 1 ? line(runs[0]) + ' - click to watch it live' :
-        runs.map(rs => seqOf(rs) + ' ' + line(rs)).join('\n') + '\nclick to pick one to watch live';
+        runs.map(line).join('\n') + '\nclick to pick one to watch live';
     runItem.command = 'chatManager.watchRun';
     runItem.backgroundColor = asking.length && vscode.ThemeColor ? new vscode.ThemeColor('statusBarItem.warningBackground') : undefined;
     runItem.show();
@@ -4421,7 +4425,8 @@ function sendsAt(t, now) {
     return day + watch.hhmm(t);
 }
 
-// The item's text and tooltip, else null for none queued. The board's
+// The item's text, tooltip and screen reader label, else null for none queued.
+// The clock stands for "queued"; the other two have the word. The board's
 // words: next, after #seq, a time, what it waits for, when Claude (or
 // Codex, Antigravity or Copilot CLI: queueNext's who) is back. Pure.
 function queueText(q, watcherUp, now) {
@@ -4429,7 +4434,7 @@ function queueText(q, watcherUp, now) {
     const n = q.count + ' queued';
     const dot = ' \u00b7 ';
     if (!watcherUp) {
-        return { text: '$(clock) chatq ' + n + dot + 'watcher stopped',
+        return { text: '$(clock) ' + q.count + dot + 'watcher stopped', label: 'chatq ' + n + dot + 'watcher stopped',
             tooltip: 'chatq has ' + n + ', and its watcher is not running: nothing sends until chatqrun - or a new terminal that loads chatq - starts it. Click for the queue.' };
     }
     const seq = seqOf(q);
@@ -4441,7 +4446,7 @@ function queueText(q, watcherUp, now) {
     const says = q.next === 'now' ? 'the next one sends now' : q.next === 'after' ? 'the next one sends after ' + seq + ', the run going now' :
         q.next === 'back' ? 'they send ' + back + ' from ' + (who.indexOf(' and ') >= 0 ? 'their overloads' : 'its overload') : q.next === 'waits' ? 'the next one ' + q.words + ', and has no time to send' :
         'the next one sends at ' + when;
-    return { text: '$(clock) chatq ' + n + dot + when, tooltip: 'chatq has ' + n + ': ' + says + '. Click for the queue.' };
+    return { text: '$(clock) ' + q.count + dot + when, label: 'chatq ' + n + dot + when, tooltip: 'chatq has ' + n + ': ' + says + '. Click for the queue.' };
 }
 
 // data/queue/*.json, each read again only when its size or write time moved
@@ -4498,6 +4503,7 @@ function updateQueueItem(now) {
     if (!queueItem) return 'none';
     queueItem.text = shown.text;
     queueItem.tooltip = shown.tooltip;
+    queueItem.accessibilityInformation = { label: shown.label };
     queueItem.command = 'chatManager.showQueue';
     queueItem.show();
     return shown.text;
@@ -5325,6 +5331,20 @@ function entryLive(o, now) {
     return module.exports._alive(o.pid);
 }
 
+// The status words this version knows, as the script's ChatqStatusWords:
+// busy, waiting and idle, which Claude Code documents, and shell - at the
+// prompt with a background shell still out - which its own list has beside
+// them. Another word reads busy, so no tab is closed under a chat at some
+// new work, the word as written kept as statusWord.
+const STATUS_WORDS = ['busy', 'waiting', 'idle', 'shell'];
+function knownStatus(o) {
+    if (typeof o.status !== 'string' || !o.status) return o;
+    const w = o.status.toLowerCase();
+    if (STATUS_WORDS.includes(w)) o.status = w;
+    else { o.statusWord = o.status; o.status = 'busy'; }
+    return o;
+}
+
 // sessions/<pid>.json, the live ones, by session id
 function readRegistry(home, now) {
     const dir = path.join(home, 'sessions');
@@ -5336,7 +5356,7 @@ function readRegistry(home, now) {
         const o = readRequest(path.join(dir, n));
         if (!o || !Number.isInteger(o.pid) || o.pid <= 0 || !isGuid(o.sessionId) || !entryLive(o, now)) continue;
         if (!by.has(o.sessionId)) by.set(o.sessionId, []);
-        by.get(o.sessionId).push(o);
+        by.get(o.sessionId).push(knownStatus(o));
     }
     return by;
 }
@@ -5917,7 +5937,7 @@ const overlayIo = {
 };
 
 // The overlay, started with the window. data/config.json's overlay.autoStart
-// is the one switch - chatoverlay -AutoStart on|off|vscode sets it - and a missing
+// is the one switch - cyberdeck -AutoStart on|off|vscode sets it - and a missing
 // file or key reads as the default: on for Windows, off on a Mac, where the
 // panel is untested. A config.json there that cannot be read, or does not
 // parse, reads as off: it may be the one that turned the overlay off. Once
@@ -5949,7 +5969,7 @@ async function startOverlay(context) {
             catch (e) { log('overlay: ' + cfgFile + ' does not parse, so taken as off'); return 'off'; }
         }
         let auto = cfg && typeof cfg === 'object' && cfg.overlay ? cfg.overlay.autoStart : undefined;
-        // vscode (chatoverlay -AutoStart vscode): on here, off to a shell
+        // vscode (cyberdeck -AutoStart vscode): on here, off to a shell
         if (typeof auto === 'string' && auto.toLowerCase() === 'vscode') auto = true;
         if (auto === false || (auto !== true && platform !== 'win32')) { log('overlay: autoStart is off'); return 'off'; }
         const loader = path.join(folder, setup.LOADER);
@@ -5977,9 +5997,9 @@ async function startOverlay(context) {
 // overlay.log ("An Application Control policy has blocked this file") and
 // tries again, and nothing on screen said anything. This side reads that
 // line - it is JavaScript and never blocked - and says it once per window.
-// Windows' message is matched as Windows (English UI) writes it. A Rust
-// launcher (docs/rust-port-spec.md Track L) would be blocked too and write
-// no line at all.
+// Windows' message is matched as Windows (English UI) writes it. The exe's
+// own launcher (--launch) is blocked too and writes no line: the shell then
+// takes the hidden PowerShell's way, whose line this reads.
 // Deferred: DEFERRED.md "Signing chatq-overlay.exe"
 const BLOCKED = /Application Control policy has blocked/i;
 // the first blocked line of overlay.log stamped at or after sinceMs, or
@@ -6016,10 +6036,46 @@ function watchBlocked(logFile, startedAt, tries = 15) {
     }, 2000);
 }
 
+// Chat Manager: Overlay: open - the overlay started, or shown when it runs,
+// as cyberdeck in a terminal does it: a close by hand and a hide are lifted,
+// and whether it starts by itself is left as it is. The panel coming up is
+// the answer, so only a failure is said. Run as overlayAutoStart is, so the
+// tests stand in for PowerShell. Never throws.
+async function overlayOpen() {
+    const io = module.exports._overlayIo;
+    const done = (outcome) => { log('overlay open: ' + outcome); return outcome; };
+    try {
+        const platform = io.platform();
+        if (platform !== 'win32' && platform !== 'darwin') {
+            vscode.window.showInformationMessage(texts.autoStartNoPanel);
+            return done('no panel');
+        }
+        const folder = toolFolder();
+        const loader = path.join(folder, setup.LOADER);
+        if (!io.exists(loader)) {
+            vscode.window.showWarningMessage(texts.overlayNoLoader(folder));
+            return done('no loader in ' + folder);
+        }
+        const exe = io.powershell(platform);
+        if (!exe) { vscode.window.showWarningMessage(texts.overlayNotOpened('no PowerShell was found.')); return done('no PowerShell found'); }
+        const r = await setup._runPs(exe, loader, 'cyberdeck *>&1 | Out-String -Width 200', 60000, log);
+        const out = String((r && r.stdout) || '');
+        if (r && r.ok && /^\s*overlay started\b/m.test(out)) return done('started');
+        if (r && r.ok && /^\s*the overlay is running - shown/m.test(out)) return done('shown');
+        // the script's own first line says why
+        const said = (out.split(/\r?\n/).map(l => l.trim()).find(Boolean) || '').replace(/\.?$/, '.');
+        vscode.window.showWarningMessage(texts.overlayNotOpened(said === '.' ? '' : said));
+        return done('failed');
+    } catch (e) {
+        vscode.window.showWarningMessage(texts.overlayNotOpened(''));
+        return done('failed - ' + ((e && e.message) || e));
+    }
+}
+
 // Chat Manager: Overlay: start by itself... - the one switch, set as
-// chatoverlay -AutoStart on|off|vscode sets it, without a terminal: the owner who
+// cyberdeck -AutoStart on|off|vscode sets it, without a terminal: the owner who
 // never installed the terminal commands has no other way to stop it. Off
-// also closes a running overlay through chatoverlay -Stop, so it is off now
+// also closes a running overlay through cyberdeck -Stop, so it is off now
 // and not only at the next start. Run through the tool folder's loader and
 // setup's runPs, as startOverlay is, so the tests stand in for PowerShell;
 // the script's own lines say whether it took. Never throws.
@@ -6042,15 +6098,13 @@ async function overlayAutoStart() {
         const pick = await vscode.window.showQuickPick([
             { label: 'On', description: 'with every shell and VS Code window', value: 'on' },
             { label: 'VS Code only', description: 'with every VS Code window, not with a shell', value: 'vscode' },
-            { label: 'Off', description: 'only when chatoverlay starts it; a running one is closed', value: 'off' }
+            { label: 'Off', description: 'only when cyberdeck starts it; a running one is closed', value: 'off' }
         ], { placeHolder: texts.autoStartAsk });
         if (!pick || !pick.value) return done('nothing picked');
         const exe = io.powershell(platform);
         if (!exe) { vscode.window.showWarningMessage(texts.autoStartFailed); return done(pick.value + ' - no PowerShell found'); }
         // Write-Host is the information stream: *>&1 brings it to stdout
-        // chatoverlay: the command's name before 0.10.11 and again from
-        // 0.11.11, and an alias of charlie between, so every tool folder has it
-        const r = await setup._runPs(exe, loader, 'chatoverlay -AutoStart ' + pick.value + ' *>&1 | Out-String -Width 200', 60000, log);
+        const r = await setup._runPs(exe, loader, 'cyberdeck -AutoStart ' + pick.value + ' *>&1 | Out-String -Width 200', 60000, log);
         // a tool folder from before vscode refuses the word, and says no such line
         const set = lastSaid(r && r.stdout, /^start with every (?:shell and VS Code window|VS Code window, not a shell): (on|off|vscode)$/);
         if (!(r && r.ok) || !set.endsWith(': ' + pick.value)) {
@@ -6059,7 +6113,7 @@ async function overlayAutoStart() {
         }
         if (pick.value === 'on') { vscode.window.showInformationMessage(texts.autoStartOn); return done('on'); }
         if (pick.value === 'vscode') { vscode.window.showInformationMessage(texts.autoStartVsCode); return done('vscode'); }
-        const s = await setup._runPs(exe, loader, 'chatoverlay -Stop *>&1 | Out-String -Width 200', 60000, log);
+        const s = await setup._runPs(exe, loader, 'cyberdeck -Stop *>&1 | Out-String -Width 200', 60000, log);
         const out = String((s && s.stdout) || '');
         const stopped = /overlay closed/.test(out) ? 'closed' : /has not yet/.test(out) ? 'not yet' :
             /not running/.test(out) ? 'not running' : 'unknown';
@@ -6287,6 +6341,7 @@ function activate(context) {
         context.subscriptions.push(vscode.commands.registerCommand('chatManager.showLog', () => { log('log shown'); if (channel) channel.show(); }));
         context.subscriptions.push(vscode.commands.registerCommand('chatManager.openChat',
             () => openChat().catch(e => log('the chat picker failed: ' + ((e && e.stack) || e)))));
+        context.subscriptions.push(vscode.commands.registerCommand('chatManager.overlayOpen', () => overlayOpen()));
         context.subscriptions.push(vscode.commands.registerCommand('chatManager.overlayAutoStart', () => overlayAutoStart()));
         context.subscriptions.push(vscode.commands.registerCommand('chatManager.phoneAlerts', () => phoneAlerts()));
         context.subscriptions.push(vscode.commands.registerCommand('chatManager.autoContinue', () => autoContinue()));
@@ -6423,7 +6478,7 @@ module.exports = {
     _oneTabOf: oneTabOf, _openCore: openCore, _chatSlug: chatSlug, _listChats: listChats, _isNoise: isNoise, _formatTitle: formatTitle,
     _readChat: readChat, _describeChat: describeChat, _titleCache: titleCache, _readRegistry: readRegistry, _chatState: chatState,
     _ageText: ageText, _pickItem: pickItem, _openChat: openChat, _acceptChat: acceptChat, _claudeHome: claudeHome,
-    _labelShared: labelShared, _noIcons: noIcons, _overlayAutoStart: overlayAutoStart,
+    _labelShared: labelShared, _noIcons: noIcons, _overlayAutoStart: overlayAutoStart, _overlayOpen: overlayOpen,
     _openCall: openCall, _claudeColumn: claudeColumn, _versionAtLeast: versionAtLeast, _openOnce: openOnce,
     _showsItself: showsItself, _requestsOf: requestsOf, _unshown: unshown
 };

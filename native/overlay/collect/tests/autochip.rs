@@ -61,13 +61,8 @@ struct Names {
 
 impl Names {
     fn new(data: &Path, fl: Flavour) -> Names {
-        let raw = data.to_string_lossy().replace('/', "\\");
-        let mut it = raw.chars();
-        let first = it.next().expect("a path");
-        let rest: String = it.collect();
-        let up = format!("{}{rest}", first.to_ascii_uppercase());
-        let low = format!("{}{rest}", first.to_ascii_lowercase());
-        let slug = slug_in(&format!("{up}\\proj"), fl);
+        let (up, low) = common::two_cases(&common::native(&data.to_string_lossy()));
+        let slug = slug_in(&format!("{up}{}proj", common::SEP), fl);
         Names { up, low, slug }
     }
 
@@ -82,16 +77,19 @@ impl Names {
         } else {
             (self.up.clone(), self.low.clone())
         };
-        t.replace("{D}", &up)
+        common::native_template(t, json)
+            .replace("{D}", &up)
             .replace("{d}", &low)
             .replace("{G}", &self.slug)
     }
 
     /// Convert-NvChipBack
     fn back(&self, t: &str) -> String {
-        t.replace(&self.up, "{D}")
-            .replace(&self.low, "{d}")
-            .replace(&self.slug, "{G}")
+        common::vector_paths(
+            t.replace(&self.up, "{D}")
+                .replace(&self.low, "{d}")
+                .replace(&self.slug, "{G}"),
+        )
     }
 
     /// ConvertTo-NvChipNorm: a value read back, its paths made {D}.
@@ -360,6 +358,10 @@ fn run(case: &common::Case, i: usize, fl: Flavour, rep: &mut Report) {
 fn overlay_autochip_matches_powershell() {
     let mut rep = Report::new("overlay-autochip");
     for (i, case) in load("overlay-autochip").iter().enumerate() {
+        // a file held open stops a write or a delete on Windows alone
+        if cfg!(not(windows)) && case.input["hold"].is_string() {
+            continue;
+        }
         for fl in case.flavours() {
             run(case, i, fl, &mut rep);
         }

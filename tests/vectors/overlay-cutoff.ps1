@@ -168,6 +168,9 @@ Register-NvVector -Name 'overlay-cutoff' -About "The overlay's cut-off look: Get
     $note = { param($o = '{"kind":"task-notification"}') & $U '<task-notification>' 'D:\\work\\proj' (',"origin":' + $o) }
     & $turn 'a task-notification line after the limit message is passed over' @((& $U 'hello'), $limit1, (& $note))
     & $turn 'a task-notification line alone is no turn' @((& $note))
+    $blob = { param($r, $c) '{"type":"api-request-blob","sessionId":"x","hash":"h","message":{"role":"' + $r + '","content":' + $c + '}}' }
+    & $turn 'the request in flight after a message is passed over' @((& $U 'hello'), (& $blob 'assistant' (& $T 'earlier')), (& $blob 'user' (& $T 'hello')))
+    & $turn 'the request in flight alone is no turn' @((& $blob 'user' (& $T 'hello')))
     & $turn 'a human origin after the limit message is a turn' @($limit1, (& $note '{"kind":"human"}'))
 
     # --- the 529 -----------------------------------------------------------
@@ -339,6 +342,9 @@ Register-NvVector -Name 'overlay-cutoff' -About "The overlay's cut-off look: Get
     & $scan 'a 529 is overloaded' @((& $chat 1 30 '2026-10-19T10:00:00.000Z' "$api,""apiErrorStatus"":529")) $one
     & $scan 'a limit beats a 529' @((& $chat 1 30 '2026-10-19T10:00:00.000Z' "$lim,""apiErrorStatus"":529")) $one
     & $scan 'the reset, the cwd and the uuid' @((& $chat 1 30 '2026-10-19T10:00:00.000Z' "$lim,""quotaLimits"":{""resetsAt"":1790000000}" $null 'E:\\elsewhere')) $one
+    # a cd leaves the shell's folder on the records after it
+    & $scan 'a limit in a subfolder keeps the folder the chat is filed under' @((New-NvCutoffFile (& $cid 1) @((& $U 'ask 1' 'D:\\work\\proj'), (& $U 'went in' 'D:\\work\\proj\\sub'), (& $M $hit "$lim,""cwd"":""D:\\work\\proj\\sub""" 'lim-1')) (& $mins 30) $null)) $one
+    & $scan 'a limit in a subfolder, the own folder named only after it' @((New-NvCutoffFile (& $cid 1) @((& $U 'ask 1' 'D:\\work\\proj\\sub'), (& $M $hit "$lim,""cwd"":""D:\\work\\proj\\sub""" 'lim-1'), '{"type":"system","cwd":"d:\\work\\proj"}') (& $mins 30) $null)) $one
     & $scan 'a skip id, in other case' @((& $chat 1 30), (& $chat 2 31)) @(& $pass $now0 ([ordered]@{ skip = @((& $cid 1).ToUpperInvariant(), '') }))
     & $scan 'the window is 168 hours: a file at its edge is out' @((& $chat 1 (168 * 60 - 1)), (& $chat 2 (168 * 60 + 1)), (New-NvCutoffFile (& $cid 3) @((& $M $hit $lim 'lim-3')) (& $secs (-168 * 3600)) $null)) $one
     & $scan 'hours 12' @((& $chat 1 (11 * 60)), (& $chat 2 (13 * 60))) $one ([ordered]@{ hours = 12 })

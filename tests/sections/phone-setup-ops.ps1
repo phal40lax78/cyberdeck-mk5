@@ -47,7 +47,7 @@ Check 'P-read-has-no-secret: the Join key, the ntfy topic and token, and the pai
 & $poFresh
 $poR = & $poOp @{ op = 'read' }
 $poF = $poR.form
-Check 'P-read-defaults-match-the-wpf-form: no config at all - ask on, replies fresh, every event, the extras'' defaults, nothing saved, no secret' ($poR.ok -and $poF.ask -eq $true -and $poF.permit -eq $false -and $poF.replyFresh -eq $true -and
+Check 'P-read-defaults-match-the-wpf-form: no config at all - ask and approvals in chats on, replies fresh, every event, the extras'' defaults, nothing saved, no secret' ($poR.ok -and $poF.ask -eq $true -and $poF.permit -eq $false -and $poF.permitChats -eq $true -and $poF.replyFresh -eq $true -and
     $poF.replyOn -eq $false -and $poF.live -eq $true -and $poF.toast -eq $true -and $poF.present -eq $false -and @($poF.events).Count -eq @($poF.allEvents).Count -and (@($poF.allEvents) -join ',') -eq (@($script:ChatqPhoneEvents) -join ',') -and
     $poF.from -eq '00:00' -and $poF.to -eq '07:00' -and (@($poF.urgent) -join ',') -eq 'failed' -and $poF.hasKey -eq $false -and $poF.device -eq '' -and @($poF.devices).Count -eq 3 -and
     $poF.quiet -eq [string][int](Get-ChatqQuietMinutes (Get-ChatqConfig)) -and $poF.listen -eq $false -and $poF.tunnel -eq '' -and $poR.reply.paired -eq $false -and $poR.reply.status) "$($poR.error) $(& $poJson $poF)"
@@ -168,6 +168,9 @@ $poCases = @(
     (& $poCase 'command links off' { param($f, $w) $w.commandLinks = $true; $f.commandLinks = $false } @{ CommandLinks = 'off' })
     (& $poCase 'permit on' { param($f, $w) $f.permit = $true; $w.permit = $false } @{ Permit = 'on' })
     (& $poCase 'permit off' { param($f, $w) $f.permit = $false; $w.permit = $true } @{ Permit = 'off' })
+    (& $poCase 'approvals in chats on' { param($f, $w) $f.permitChats = $true; $w.permitChats = $false } @{ PermitChats = 'on' })
+    (& $poCase 'approvals in chats off' { param($f, $w) $f.permitChats = $false; $w.permitChats = $true } @{ PermitChats = 'off' })
+    (& $poCase 'a window that sends no permitChats leaves it' { param($f, $w) $f.Remove('permitChats'); $w.permitChats = $true } @{})
     (& $poCase 'ask on' { param($f, $w) $f.ask = $true; $w.ask = $false } @{ Ask = 'on' })
     (& $poCase 'ask off' { param($f, $w) $f.ask = $false; $w.ask = $true } @{ Ask = 'off' })
     (& $poCase 'toast off' { param($f, $w) $f.toast = $false; $w.toast = $true } @{ Toast = 'off' })
@@ -198,7 +201,7 @@ $poCases = @(
     (& $poCase 'extras: say' { param($f, $w) $f.say = @('done'); $w.say = @() } @{ Say = 'done' })
 )
 $poBad = @($poCases | Where-Object { $_.Diff.Count -or $_.Error })
-Check 'P-save-change-set: each key from a form and a was - the devices both ways and its empty names, the typed secrets, ntfy, command, switches, events, replies, board and extras' (@($poCases).Count -eq 46 -and -not $poBad.Count) (($poBad | ForEach-Object { "$($_.Name): got [$($_.Got)] off at [$($_.Diff -join ',')] $($_.Error)" }) -join ' | ')
+Check 'P-save-change-set: each key from a form and a was - the devices both ways and its empty names, the typed secrets, ntfy, command, switches, events, replies, board and extras' (@($poCases).Count -eq 49 -and -not $poBad.Count) (($poBad | ForEach-Object { "$($_.Name): got [$($_.Got)] off at [$($_.Diff -join ',')] $($_.Error)" }) -join ' | ')
 $poPr = & $poCase 'replies on, no phone paired: a pairing, not a setting' { param($f, $w) $f.replyOn = $true; $w.replyOn = $false } @{}
 Check 'P-save-change-set: replies on with no phone paired saves no Reply, it is a pairing' ($poPr.Pair -eq $true -and -not $poPr.Diff.Count) "$($poPr.Got) pair $($poPr.Pair)"
 

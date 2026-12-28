@@ -55,6 +55,8 @@ pub const MASKS: &[&str] = &[
     // live usage
     "header.usageWhy",
     "header.liveHold",
+    // the Rust host's own: what holds a Mac's Keychain asks
+    "header.keychainHeld",
     // the panel's clicks on unread
     "counts.unread",
     "rows[*].unread",
@@ -62,9 +64,12 @@ pub const MASKS: &[&str] = &[
     "rows[*].stoppedByHand",
     // ... and lists nothing a chat has out
     "rows[*].daemons",
-    // ... nor a chat's context and branch
+    // ... nor a chat's context, branch and mode in words
     "rows[*].ctx",
     "rows[*].branch",
+    // ... nor says a chat at work went quiet: it reads no open calls
+    "rows[*].quiet",
+    "rows[*].modeSaid",
     // ... has no sys
     "header.sys",
     // ... and no snoozed chats

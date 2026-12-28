@@ -2,10 +2,10 @@
     "name": "chat-session-agent-mk5",
     "displayName": "Cyberdeck Mk.5 - Command Every AI Agent",
     "description": "Usage meters, prompt queue and one live board for your AI chats: Claude Code, Codex, Copilot and more. On your desktop and your phone.",
-    "version": "1.6.47",
+    "version": "1.6.48",
     "publisher": "redaechan",
     "license": "MIT",
-    "icon": "store-icon.png",
+    "icon": "icon.png",
     "repository": {
         "type": "git",
         "url": "https://github.com/phal40lax78/cyberdeck-mk5"
@@ -77,6 +77,11 @@
             {
                 "command": "chatManager.openChat",
                 "title": "Open chat...",
+                "category": "Chat Manager"
+            },
+            {
+                "command": "chatManager.overlayOpen",
+                "title": "Overlay: open",
                 "category": "Chat Manager"
             },
             {

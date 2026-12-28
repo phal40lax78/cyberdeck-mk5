@@ -11,8 +11,7 @@ version (src/watcher.ps1 Get-ChatqNativeStablePath), one path for every
 release, so one firewall rule by path lasts across them; the panel's the
 exe the token saver's hook runs (docs/maintenance-spec.md 4.6, 8.3), a
 path the plugin names that no release moves. native/SPEC.md 3.1, 4.2
-and 4.7; TESTING.md S55. Windows only: a Mac build is staged by hand.
-Deferred: DEFERRED.md "The stable copy staged on a Mac"
+and 4.7; TESTING.md S55. Windows only: native/stage-mac.sh stages a Mac build.
 
     powershell -NoProfile -File native\stage.ps1 [-Root <R>] [-TargetDir <dir>] [-NoBuild] [-NoOverlay] [-CargoAbout <exe>]
 
@@ -79,7 +78,7 @@ trap { [Console]::Error.WriteLine("stage: $($_.Exception.Message)"); exit 1 }
 $target = 'x86_64-pc-windows-msvc'
 $notices = 'THIRD-PARTY-NOTICES.html'
 
-if ([Environment]::OSVersion.Platform -ne 'Win32NT') { throw 'Windows only: a Mac build is staged by hand (native/SPEC.md 4.7)' }
+if ([Environment]::OSVersion.Platform -ne 'Win32NT') { throw 'Windows only: a Mac build is staged by native/stage-mac.sh (native/SPEC.md 4.7)' }
 # absolute, as cargo runs from the checkout and not from here
 $here = (Get-Location).ProviderPath
 $Root = [IO.Path]::GetFullPath([IO.Path]::Combine($here, $Root))

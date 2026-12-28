@@ -1,10 +1,11 @@
 //! Every OS call the collector makes, and the crate's only `unsafe`. All of
-//! them read but [spawn]'s and [front]'s grant: none takes a lock, raises a
-//! window or touches another process. [procs] lists the processes, [front]
+//! them read but [spawn]'s, [front]'s grant and [trash]'s delete: none takes
+//! a lock, raises a window or touches another process. [procs] lists the
+//! processes, [front]
 //! names the window in front and lets the host's console come forward,
 //! [mem] reads Windows' memory, [spawn] starts a PowerShell step (SPEC 3.9)
-//! and waits for it, or ends it past its time; the small ones every area
-//! may need are here.
+//! and waits for it, or ends it past its time, [trash] fills the Recycle
+//! Bin; the small ones every area may need are here.
 
 #![allow(unsafe_code)]
 
@@ -13,6 +14,8 @@ pub mod http;
 pub mod mem;
 pub mod procs;
 pub mod spawn;
+#[cfg(windows)]
+pub mod trash;
 
 /// `[Environment]::MachineName`: the NetBIOS name ([Test-ChatqSessionAlive](src/live-chats.ps1)'s
 /// pidDomain test).
@@ -30,7 +33,23 @@ pub fn machine_name() -> String {
     }
 }
 
-#[cfg(not(windows))]
+/// `gethostname` up to its first `.`, as .NET cuts it; a GUI process has
+/// no HOSTNAME in its environment.
+#[cfg(target_os = "macos")]
+pub fn machine_name() -> String {
+    let mut buf = [0u8; 256];
+    // SAFETY: buf is writable for the length given.
+    if unsafe { libc::gethostname(buf.as_mut_ptr().cast(), buf.len()) } != 0 {
+        return String::new();
+    }
+    let end = buf
+        .iter()
+        .position(|&c| c == 0 || c == b'.')
+        .unwrap_or(buf.len());
+    String::from_utf8_lossy(&buf[..end]).into_owned()
+}
+
+#[cfg(not(any(windows, target_os = "macos")))]
 pub fn machine_name() -> String {
     std::env::var("HOSTNAME").unwrap_or_default()
 }
@@ -58,52 +77,15 @@ pub fn is_network_drive(_letter: char) -> bool {
     false
 }
 
-/// A drive Windows answers a folder test on at once: `GetDriveTypeW` says
-/// fixed. A mapped drive whose server is gone (or a card reader, a disc) can
-/// hold a `Path::is_dir` for the network's timeout, and the console's write
-/// thread has no bound of its own (a step has 120 s): the console leaves such
-/// a folder to the step.
-#[cfg(windows)]
-pub fn is_fixed_drive(letter: char) -> bool {
-    use windows::Win32::Storage::FileSystem::GetDriveTypeW;
-    use windows::Win32::System::WindowsProgramming::DRIVE_FIXED;
-    use windows::core::PCWSTR;
-    if !letter.is_ascii_alphabetic() {
-        return false;
-    }
-    let root: Vec<u16> = format!("{}:\\", letter.to_ascii_uppercase())
-        .encode_utf16()
-        .chain(std::iter::once(0))
-        .collect();
-    // SAFETY: root is a NUL-terminated UTF-16 string that outlives the call.
-    unsafe { GetDriveTypeW(PCWSTR(root.as_ptr())) == DRIVE_FIXED }
-}
+/// chatq-core's, which chatqd asks too: the console leaves a folder on any
+/// other drive to the step.
+pub use chatq_core::fsx::is_fixed_drive;
 
-#[cfg(not(windows))]
-pub fn is_fixed_drive(_letter: char) -> bool {
-    true
-}
-
-/// [Get-ChatqIdleSeconds](src/alerts.ps1)'s figure, which a PowerShell
-/// step is fed so that it compiles nothing: seconds since the last key or
-/// mouse input in the session (GetLastInputInfo against GetTickCount, both
-/// the 32-bit tick, so the wrap subtracts away). None where Windows will
-/// not say.
+/// [chatq_core::idle::seconds], which a PowerShell step is fed so that it
+/// compiles nothing. Off Windows None: the Mac overlay keeps no idle time.
 #[cfg(windows)]
 pub fn idle_seconds() -> Option<f64> {
-    use windows::Win32::System::SystemInformation::GetTickCount;
-    use windows::Win32::UI::Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO};
-    let mut li = LASTINPUTINFO {
-        cbSize: size_of::<LASTINPUTINFO>() as u32,
-        dwTime: 0,
-    };
-    // SAFETY: li is a LASTINPUTINFO whose cbSize is its size.
-    if !unsafe { GetLastInputInfo(&mut li) }.as_bool() {
-        return None;
-    }
-    // SAFETY: no arguments.
-    let now = unsafe { GetTickCount() };
-    Some(f64::from(now.wrapping_sub(li.dwTime)) / 1000.0)
+    chatq_core::idle::seconds(chatq_core::time::Flavour::Desktop)
 }
 
 #[cfg(not(windows))]
@@ -136,7 +118,21 @@ pub fn own_private_bytes() -> Option<u64> {
     Some(c.PrivateUsage as u64)
 }
 
-#[cfg(not(windows))]
+/// The physical footprint (`ri_phys_footprint`), Activity Monitor's
+/// Memory column: not Windows' private bytes, so it is logged and no
+/// memory restart is taken on it (host/due.rs).
+#[cfg(target_os = "macos")]
+pub fn own_private_bytes() -> Option<u64> {
+    let mut u = std::mem::MaybeUninit::<libc::rusage_info_v0>::zeroed();
+    // SAFETY: u is the struct the V0 flavor fills; it is plain integers, so
+    // zeroed is valid and it is read only after a 0 return.
+    unsafe {
+        let r = libc::proc_pid_rusage(libc::getpid(), libc::RUSAGE_INFO_V0, u.as_mut_ptr().cast());
+        (r == 0).then(|| u.assume_init().ri_phys_footprint)
+    }
+}
+
+#[cfg(not(any(windows, target_os = "macos")))]
 pub fn own_private_bytes() -> Option<u64> {
     None
 }
@@ -331,7 +327,14 @@ pub fn alive(pid: u32) -> bool {
     }
 }
 
-#[cfg(not(windows))]
+/// Through the process table, which lists no zombie as `kill(pid, 0)`
+/// would.
+#[cfg(target_os = "macos")]
+pub fn alive(pid: u32) -> bool {
+    chatq_core::live::procs::alive(pid)
+}
+
+#[cfg(not(any(windows, target_os = "macos")))]
 pub fn alive(_pid: u32) -> bool {
     false
 }
@@ -370,7 +373,13 @@ pub fn is_chatqd(pid: u32) -> bool {
         && alive(pid)
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "macos")]
+pub fn is_chatqd(pid: u32) -> bool {
+    chatq_core::live::procs::image_path(pid).is_some_and(|p| p.rsplit('/').next() == Some("chatqd"))
+        && alive(pid)
+}
+
+#[cfg(not(any(windows, target_os = "macos")))]
 pub fn is_chatqd(_pid: u32) -> bool {
     false
 }
@@ -387,5 +396,19 @@ mod tests {
         assert_eq!(group_sizes("0"), [0]);
         assert_eq!(group_sizes("0;0"), [0]);
         assert_eq!(group_sizes(""), [3]);
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn a_macs_own_figures_read() {
+        let name = super::machine_name();
+        assert!(!name.is_empty() && !name.contains('.'), "{name}");
+        let mine = super::own_private_bytes().unwrap();
+        assert!((1 << 20..1 << 30).contains(&mine), "{mine}");
+        let me = std::process::id();
+        assert!(super::alive(me));
+        assert!(!super::is_chatqd(me));
+        let (free, total) = super::mem::disk(std::path::Path::new("/")).unwrap();
+        assert!(free > 0.0 && free <= total, "{free} of {total}");
     }
 }

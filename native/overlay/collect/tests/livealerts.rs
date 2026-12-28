@@ -152,6 +152,79 @@ fn run(case: &Case, i: usize, fl: Flavour) -> Value {
     Value::Array(out)
 }
 
+/// A chat whose permission request waits has its hook to say so: no `needs
+/// input` for it, one for the chat beside it, and one for it too once it
+/// still waits 20 s after the request is over (native/SPEC.md 5.5.9).
+#[test]
+#[cfg(windows)]
+fn a_chat_with_a_request_of_its_own_gets_no_needs_input() {
+    let root = std::env::temp_dir().join(format!("chatq-livealerts-asking-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    let data = root.join("data");
+    let dir = data.join("permit-live");
+    std::fs::create_dir_all(&dir).unwrap();
+    let paths = OverlayPaths::from_data(&data.to_string_lossy());
+    let cfg = json!({ "ntfy": { "topic": "t" }, "phoneWhilePresent": true });
+    std::fs::write(paths.core.config(), cfg.to_string()).unwrap();
+    let (rid, raw) = ("aaaaaaaaaa", "{}");
+    let until = chatq_core::time::stamp_utc(base() + TimeDelta::hours(1));
+    let req = json!({ "v": 1, "rid": rid, "state": "open", "session": "s1", "lock": true,
+        "tool": "Bash", "inputRaw": raw, "until": until,
+        "digest": chatq_core::permitbridge::digest(rid, "Bash", raw) });
+    std::fs::write(dir.join(format!("{rid}.req.json")), req.to_string()).unwrap();
+    let held = chatq_core::fsx::try_lock(&dir.join(format!("{rid}.lock"))).unwrap();
+    let mut env = Env::real(Flavour::Desktop);
+    env.zone = zone();
+    let mut st = State::default();
+    let mono = std::time::Instant::now();
+    let live: Vec<Entry> = ["s1", "s2"]
+        .iter()
+        .map(|s| Entry {
+            session_id: s.to_string(),
+            status: "waiting".into(),
+            ..Entry::default()
+        })
+        .collect();
+    let mut pass = |live: &[Entry], sec: i64| -> Vec<String> {
+        let mut got: Vec<String> = alerts::update(
+            &mut st,
+            live,
+            &CiMap::new(),
+            &CiMap::new(),
+            &CiMap::new(),
+            &[],
+            &paths,
+            zone().wall(base() + TimeDelta::seconds(sec)),
+            mono + Duration::from_secs(sec as u64),
+            &|| None,
+            &env,
+            &mut Vec::new(),
+        )
+        .into_iter()
+        .map(|c| c.sid)
+        .collect();
+        got.sort();
+        got
+    };
+    let busy: Vec<Entry> = live
+        .iter()
+        .map(|e| Entry {
+            status: "busy".into(),
+            ..e.clone()
+        })
+        .collect();
+    assert!(pass(&busy, 0).is_empty());
+    assert!(pass(&live, 1).is_empty());
+    assert_eq!(pass(&live, 25), ["s2"]);
+    assert!(pass(&live, 40).is_empty());
+    drop(held);
+    // answered from the phone: the chat reads as waiting a moment longer
+    assert!(pass(&live, 46).is_empty());
+    assert!(pass(&live, 59).is_empty());
+    assert_eq!(pass(&live, 60), ["s1"]);
+    let _ = std::fs::remove_dir_all(&root);
+}
+
 #[test]
 fn overlay_livealerts_vectors() {
     let mut rep = common::Report::new("overlay-livealerts");

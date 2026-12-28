@@ -1,0 +1,4728 @@
+{
+  "about": "The phone setup window's read op: Get-ChatqPhoneSetupRead (src/phone-setup.ps1) of data/config.json and data/replies.json at the clock, in the zone and the culture - the whole { form, reply } (docs/phone-setup-slint-spec.md 4.4), reply.status being Get-ChatqPhoneStatusText (src/phone.ps1) with Get-ChatqBoardStatusParts (src/phone-board.ps1). Secrets are made up, {value, protected: false}; no key, token or topic is in an answer.",
+  "cases": [
+    {
+      "name": "no config.json",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "culture": "en-US",
+        "timeSep": ":"
+      },
+      "expect": {
+        "form": {
+          "hasKey": false,
+          "device": "",
+          "deviceName": "",
+          "devices": [
+            {"id": "group.phone", "name": "all phones", "model": "", "type": "group"},
+            {"id": "group.android", "name": "all Android", "model": "", "type": "group"},
+            {"id": "group.all", "name": "every device", "model": "", "type": "group"}
+          ],
+          "allEvents": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "events": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "quiet": "5",
+          "present": false,
+          "live": true,
+          "toast": true,
+          "replyOn": false,
+          "replyFresh": true,
+          "trustJoin": false,
+          "permit": false,
+          "permitWait": 10,
+          "permitChats": true,
+          "ask": true,
+          "full": true,
+          "compose": true,
+          "listen": false,
+          "tunnel": "",
+          "relay": "",
+          "hasTopic": false,
+          "hasToken": false,
+          "server": "",
+          "command": "",
+          "commandLinks": false,
+          "usage": true,
+          "usageAt": "90",
+          "reset": true,
+          "tasks": true,
+          "taskMin": "30",
+          "quietHours": false,
+          "from": "00:00",
+          "to": "07:00",
+          "urgent": ["failed"],
+          "say": [],
+          "sayEvents": [
+            "started",
+            "needs input",
+            "done",
+            "failed",
+            "limited",
+            "overloaded",
+            "waiting",
+            "usage",
+            "test"
+          ]
+        },
+        "reply": {
+          "linkChannel": false,
+          "phoneChannel": false,
+          "paired": false,
+          "pairId": null,
+          "until": null,
+          "trusted": false,
+          "qr": false,
+          "status": "off",
+          "candidates": []
+        }
+      }
+    },
+    {
+      "name": "an empty config",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "culture": "en-US",
+        "timeSep": ":",
+        "config": {}
+      },
+      "expect": {
+        "form": {
+          "hasKey": false,
+          "device": "",
+          "deviceName": "",
+          "devices": [
+            {"id": "group.phone", "name": "all phones", "model": "", "type": "group"},
+            {"id": "group.android", "name": "all Android", "model": "", "type": "group"},
+            {"id": "group.all", "name": "every device", "model": "", "type": "group"}
+          ],
+          "allEvents": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "events": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "quiet": "5",
+          "present": false,
+          "live": true,
+          "toast": true,
+          "replyOn": false,
+          "replyFresh": true,
+          "trustJoin": false,
+          "permit": false,
+          "permitWait": 10,
+          "permitChats": true,
+          "ask": true,
+          "full": true,
+          "compose": true,
+          "listen": false,
+          "tunnel": "",
+          "relay": "",
+          "hasTopic": false,
+          "hasToken": false,
+          "server": "",
+          "command": "",
+          "commandLinks": false,
+          "usage": true,
+          "usageAt": "90",
+          "reset": true,
+          "tasks": true,
+          "taskMin": "30",
+          "quietHours": false,
+          "from": "00:00",
+          "to": "07:00",
+          "urgent": ["failed"],
+          "say": [],
+          "sayEvents": [
+            "started",
+            "needs input",
+            "done",
+            "failed",
+            "limited",
+            "overloaded",
+            "waiting",
+            "usage",
+            "test"
+          ]
+        },
+        "reply": {
+          "linkChannel": false,
+          "phoneChannel": false,
+          "paired": false,
+          "pairId": null,
+          "until": null,
+          "trusted": false,
+          "qr": false,
+          "status": "off",
+          "candidates": []
+        }
+      }
+    },
+    {
+      "name": "every setting",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "culture": "en-US",
+        "timeSep": ":",
+        "config": {
+          "join": {
+            "apiKey": {"value": "apikey-invented", "protected": false},
+            "device": "dev1,dev2",
+            "deviceName": "Pixel,Tab",
+            "say": ["done", "test", "nothing"]
+          },
+          "ntfy": {
+            "topic": {"value": "ntfy-topic-invented", "protected": false},
+            "token": {"value": "ntfy-token-invented", "protected": false},
+            "server": "https://ntfy.example/"
+          },
+          "command": "notify.cmd",
+          "commandLinks": true,
+          "phoneEvents": ["failed", "DONE", "usage"],
+          "quietMinutes": 10,
+          "phoneWhilePresent": true,
+          "liveAlerts": false,
+          "toast": false,
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-invented", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "full": false,
+            "compose": false,
+            "listen": "Always",
+            "tunnel": "my-tunnel",
+            "relay": "https://relay.example/",
+            "trustJoin": true,
+            "phone": "Pixel 9",
+            "pairedAt": "2026-10-14T07:30:00.0000000Z"
+          },
+          "permit": {"on": true, "waitMinutes": 40, "chats": false},
+          "ask": {"on": true},
+          "usage": {"alerts": false, "reset": false, "at": "90, 75"},
+          "tasks": {"alerts": false, "minSeconds": "60"},
+          "quietHours": {"from": "22:00", "to": "06:30", "urgent": ["done", "failed"]}
+        }
+      },
+      "expect": {
+        "form": {
+          "hasKey": true,
+          "device": "dev1,dev2",
+          "deviceName": "Pixel,Tab",
+          "devices": [
+            {"id": "dev1", "name": "Pixel", "model": "", "type": ""},
+            {"id": "dev2", "name": "Tab", "model": "", "type": ""},
+            {"id": "group.phone", "name": "all phones", "model": "", "type": "group"},
+            {"id": "group.android", "name": "all Android", "model": "", "type": "group"},
+            {"id": "group.all", "name": "every device", "model": "", "type": "group"}
+          ],
+          "allEvents": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "events": ["done", "failed", "usage"],
+          "quiet": "10",
+          "present": true,
+          "live": false,
+          "toast": false,
+          "replyOn": true,
+          "replyFresh": false,
+          "trustJoin": true,
+          "permit": true,
+          "permitWait": 25,
+          "permitChats": false,
+          "ask": true,
+          "full": false,
+          "compose": false,
+          "listen": true,
+          "tunnel": "my-tunnel",
+          "relay": "https://relay.example",
+          "hasTopic": true,
+          "hasToken": true,
+          "server": "https://ntfy.example",
+          "command": "notify.cmd",
+          "commandLinks": true,
+          "usage": false,
+          "usageAt": "75, 90",
+          "reset": false,
+          "tasks": false,
+          "taskMin": "60",
+          "quietHours": true,
+          "from": "22:00",
+          "to": "06:30",
+          "urgent": ["done", "failed"],
+          "say": ["done", "test"],
+          "sayEvents": [
+            "started",
+            "needs input",
+            "done",
+            "failed",
+            "limited",
+            "overloaded",
+            "waiting",
+            "usage",
+            "test"
+          ]
+        },
+        "reply": {
+          "linkChannel": true,
+          "phoneChannel": true,
+          "paired": true,
+          "pairId": null,
+          "until": null,
+          "trusted": false,
+          "qr": false,
+          "status": "paired - Pixel 9 - since Wed 07:30 - listens all the time from the next shell (a stop ended it) - whole answers off",
+          "candidates": []
+        }
+      }
+    },
+    {
+      "name": "every setting, a zone east of UTC",
+      "input": {
+        "zone": "India Standard Time",
+        "utcOffsetMinutes": 330,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "culture": "en-US",
+        "timeSep": ":",
+        "config": {
+          "join": {
+            "apiKey": {"value": "apikey-invented", "protected": false},
+            "device": "dev1,dev2",
+            "deviceName": "Pixel,Tab",
+            "say": ["done", "test", "nothing"]
+          },
+          "ntfy": {
+            "topic": {"value": "ntfy-topic-invented", "protected": false},
+            "token": {"value": "ntfy-token-invented", "protected": false},
+            "server": "https://ntfy.example/"
+          },
+          "command": "notify.cmd",
+          "commandLinks": true,
+          "phoneEvents": ["failed", "DONE", "usage"],
+          "quietMinutes": 10,
+          "phoneWhilePresent": true,
+          "liveAlerts": false,
+          "toast": false,
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-invented", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "full": false,
+            "compose": false,
+            "listen": "Always",
+            "tunnel": "my-tunnel",
+            "relay": "https://relay.example/",
+            "trustJoin": true,
+            "phone": "Pixel 9",
+            "pairedAt": "2026-10-14T07:30:00.0000000Z"
+          },
+          "permit": {"on": true, "waitMinutes": 40, "chats": false},
+          "ask": {"on": true},
+          "usage": {"alerts": false, "reset": false, "at": "90, 75"},
+          "tasks": {"alerts": false, "minSeconds": "60"},
+          "quietHours": {"from": "22:00", "to": "06:30", "urgent": ["done", "failed"]}
+        }
+      },
+      "expect": {
+        "form": {
+          "hasKey": true,
+          "device": "dev1,dev2",
+          "deviceName": "Pixel,Tab",
+          "devices": [
+            {"id": "dev1", "name": "Pixel", "model": "", "type": ""},
+            {"id": "dev2", "name": "Tab", "model": "", "type": ""},
+            {"id": "group.phone", "name": "all phones", "model": "", "type": "group"},
+            {"id": "group.android", "name": "all Android", "model": "", "type": "group"},
+            {"id": "group.all", "name": "every device", "model": "", "type": "group"}
+          ],
+          "allEvents": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "events": ["done", "failed", "usage"],
+          "quiet": "10",
+          "present": true,
+          "live": false,
+          "toast": false,
+          "replyOn": true,
+          "replyFresh": false,
+          "trustJoin": true,
+          "permit": true,
+          "permitWait": 25,
+          "permitChats": false,
+          "ask": true,
+          "full": false,
+          "compose": false,
+          "listen": true,
+          "tunnel": "my-tunnel",
+          "relay": "https://relay.example",
+          "hasTopic": true,
+          "hasToken": true,
+          "server": "https://ntfy.example",
+          "command": "notify.cmd",
+          "commandLinks": true,
+          "usage": false,
+          "usageAt": "75, 90",
+          "reset": false,
+          "tasks": false,
+          "taskMin": "60",
+          "quietHours": true,
+          "from": "22:00",
+          "to": "06:30",
+          "urgent": ["done", "failed"],
+          "say": ["done", "test"],
+          "sayEvents": [
+            "started",
+            "needs input",
+            "done",
+            "failed",
+            "limited",
+            "overloaded",
+            "waiting",
+            "usage",
+            "test"
+          ]
+        },
+        "reply": {
+          "linkChannel": true,
+          "phoneChannel": true,
+          "paired": true,
+          "pairId": null,
+          "until": null,
+          "trusted": false,
+          "qr": false,
+          "status": "paired - Pixel 9 - since Wed 13:00 - listens all the time from the next shell (a stop ended it) - whole answers off",
+          "candidates": []
+        }
+      }
+    },
+    {
+      "name": "devices, one name for two ids",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "culture": "en-US",
+        "timeSep": ":",
+        "config": {"join": {"device": "dev1,dev2", "deviceName": "Pixel"}}
+      },
+      "expect": {
+        "form": {
+          "hasKey": false,
+          "device": "dev1,dev2",
+          "deviceName": "Pixel",
+          "devices": [
+            {"id": "dev1", "name": "", "model": "", "type": ""},
+            {"id": "dev2", "name": "", "model": "", "type": ""},
+            {"id": "group.phone", "name": "all phones", "model": "", "type": "group"},
+            {"id": "group.android", "name": "all Android", "model": "", "type": "group"},
+            {"id": "group.all", "name": "every device", "model": "", "type": "group"}
+          ],
+          "allEvents": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "events": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "quiet": "5",
+          "present": false,
+          "live": true,
+          "toast": true,
+          "replyOn": false,
+          "replyFresh": true,
+          "trustJoin": false,
+          "permit": false,
+          "permitWait": 10,
+          "permitChats": true,
+          "ask": true,
+          "full": true,
+          "compose": true,
+          "listen": false,
+          "tunnel": "",
+          "relay": "",
+          "hasTopic": false,
+          "hasToken": false,
+          "server": "",
+          "command": "",
+          "commandLinks": false,
+          "usage": true,
+          "usageAt": "90",
+          "reset": true,
+          "tasks": true,
+          "taskMin": "30",
+          "quietHours": false,
+          "from": "00:00",
+          "to": "07:00",
+          "urgent": ["failed"],
+          "say": [],
+          "sayEvents": [
+            "started",
+            "needs input",
+            "done",
+            "failed",
+            "limited",
+            "overloaded",
+            "waiting",
+            "usage",
+            "test"
+          ]
+        },
+        "reply": {
+          "linkChannel": false,
+          "phoneChannel": true,
+          "paired": false,
+          "pairId": null,
+          "until": null,
+          "trusted": false,
+          "qr": false,
+          "status": "off",
+          "candidates": []
+        }
+      }
+    },
+    {
+      "name": "devices, a group and an id",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "culture": "en-US",
+        "timeSep": ":",
+        "config": {
+          "join": {"apiKey": {"value": "apikey-invented", "protected": false}, "device": "group.android"}
+        }
+      },
+      "expect": {
+        "form": {
+          "hasKey": true,
+          "device": "group.android",
+          "deviceName": "",
+          "devices": [
+            {"id": "group.phone", "name": "all phones", "model": "", "type": "group"},
+            {"id": "group.android", "name": "all Android", "model": "", "type": "group"},
+            {"id": "group.all", "name": "every device", "model": "", "type": "group"}
+          ],
+          "allEvents": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "events": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "quiet": "5",
+          "present": false,
+          "live": true,
+          "toast": true,
+          "replyOn": false,
+          "replyFresh": true,
+          "trustJoin": false,
+          "permit": false,
+          "permitWait": 10,
+          "permitChats": true,
+          "ask": true,
+          "full": true,
+          "compose": true,
+          "listen": false,
+          "tunnel": "",
+          "relay": "",
+          "hasTopic": false,
+          "hasToken": false,
+          "server": "",
+          "command": "",
+          "commandLinks": false,
+          "usage": true,
+          "usageAt": "90",
+          "reset": true,
+          "tasks": true,
+          "taskMin": "30",
+          "quietHours": false,
+          "from": "00:00",
+          "to": "07:00",
+          "urgent": ["failed"],
+          "say": [],
+          "sayEvents": [
+            "started",
+            "needs input",
+            "done",
+            "failed",
+            "limited",
+            "overloaded",
+            "waiting",
+            "usage",
+            "test"
+          ]
+        },
+        "reply": {
+          "linkChannel": true,
+          "phoneChannel": true,
+          "paired": false,
+          "pairId": null,
+          "until": null,
+          "trusted": false,
+          "qr": false,
+          "status": "off",
+          "candidates": []
+        }
+      }
+    },
+    {
+      "name": "join with say as one word",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "culture": "en-US",
+        "timeSep": ":",
+        "config": {"join": {"device": "dev1", "say": "done"}}
+      },
+      "expect": {
+        "form": {
+          "hasKey": false,
+          "device": "dev1",
+          "deviceName": "",
+          "devices": [
+            {"id": "dev1", "name": "", "model": "", "type": ""},
+            {"id": "group.phone", "name": "all phones", "model": "", "type": "group"},
+            {"id": "group.android", "name": "all Android", "model": "", "type": "group"},
+            {"id": "group.all", "name": "every device", "model": "", "type": "group"}
+          ],
+          "allEvents": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "events": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "quiet": "5",
+          "present": false,
+          "live": true,
+          "toast": true,
+          "replyOn": false,
+          "replyFresh": true,
+          "trustJoin": false,
+          "permit": false,
+          "permitWait": 10,
+          "permitChats": true,
+          "ask": true,
+          "full": true,
+          "compose": true,
+          "listen": false,
+          "tunnel": "",
+          "relay": "",
+          "hasTopic": false,
+          "hasToken": false,
+          "server": "",
+          "command": "",
+          "commandLinks": false,
+          "usage": true,
+          "usageAt": "90",
+          "reset": true,
+          "tasks": true,
+          "taskMin": "30",
+          "quietHours": false,
+          "from": "00:00",
+          "to": "07:00",
+          "urgent": ["failed"],
+          "say": ["done"],
+          "sayEvents": [
+            "started",
+            "needs input",
+            "done",
+            "failed",
+            "limited",
+            "overloaded",
+            "waiting",
+            "usage",
+            "test"
+          ]
+        },
+        "reply": {
+          "linkChannel": false,
+          "phoneChannel": true,
+          "paired": false,
+          "pairId": null,
+          "until": null,
+          "trusted": false,
+          "qr": false,
+          "status": "off",
+          "candidates": []
+        }
+      }
+    },
+    {
+      "name": "join with an empty key and device",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "culture": "en-US",
+        "timeSep": ":",
+        "config": {"join": {"apiKey": {"value": "", "protected": false}, "device": ""}}
+      },
+      "expect": {
+        "form": {
+          "hasKey": false,
+          "device": "",
+          "deviceName": "",
+          "devices": [
+            {"id": "group.phone", "name": "all phones", "model": "", "type": "group"},
+            {"id": "group.android", "name": "all Android", "model": "", "type": "group"},
+            {"id": "group.all", "name": "every device", "model": "", "type": "group"}
+          ],
+          "allEvents": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "events": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "quiet": "5",
+          "present": false,
+          "live": true,
+          "toast": true,
+          "replyOn": false,
+          "replyFresh": true,
+          "trustJoin": false,
+          "permit": false,
+          "permitWait": 10,
+          "permitChats": true,
+          "ask": true,
+          "full": true,
+          "compose": true,
+          "listen": false,
+          "tunnel": "",
+          "relay": "",
+          "hasTopic": false,
+          "hasToken": false,
+          "server": "",
+          "command": "",
+          "commandLinks": false,
+          "usage": true,
+          "usageAt": "90",
+          "reset": true,
+          "tasks": true,
+          "taskMin": "30",
+          "quietHours": false,
+          "from": "00:00",
+          "to": "07:00",
+          "urgent": ["failed"],
+          "say": [],
+          "sayEvents": [
+            "started",
+            "needs input",
+            "done",
+            "failed",
+            "limited",
+            "overloaded",
+            "waiting",
+            "usage",
+            "test"
+          ]
+        },
+        "reply": {
+          "linkChannel": false,
+          "phoneChannel": true,
+          "paired": false,
+          "pairId": null,
+          "until": null,
+          "trusted": false,
+          "qr": false,
+          "status": "off",
+          "candidates": []
+        }
+      }
+    },
+    {
+      "name": "permit, no chats",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "culture": "en-US",
+        "timeSep": ":",
+        "config": {"permit": {"on": true}}
+      },
+      "expect": {
+        "form": {
+          "hasKey": false,
+          "device": "",
+          "deviceName": "",
+          "devices": [
+            {"id": "group.phone", "name": "all phones", "model": "", "type": "group"},
+            {"id": "group.android", "name": "all Android", "model": "", "type": "group"},
+            {"id": "group.all", "name": "every device", "model": "", "type": "group"}
+          ],
+          "allEvents": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "events": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "quiet": "5",
+          "present": false,
+          "live": true,
+          "toast": true,
+          "replyOn": false,
+          "replyFresh": true,
+          "trustJoin": false,
+          "permit": true,
+          "permitWait": 10,
+          "permitChats": true,
+          "ask": true,
+          "full": true,
+          "compose": true,
+          "listen": false,
+          "tunnel": "",
+          "relay": "",
+          "hasTopic": false,
+          "hasToken": false,
+          "server": "",
+          "command": "",
+          "commandLinks": false,
+          "usage": true,
+          "usageAt": "90",
+          "reset": true,
+          "tasks": true,
+          "taskMin": "30",
+          "quietHours": false,
+          "from": "00:00",
+          "to": "07:00",
+          "urgent": ["failed"],
+          "say": [],
+          "sayEvents": [
+            "started",
+            "needs input",
+            "done",
+            "failed",
+            "limited",
+            "overloaded",
+            "waiting",
+            "usage",
+            "test"
+          ]
+        },
+        "reply": {
+          "linkChannel": false,
+          "phoneChannel": false,
+          "paired": false,
+          "pairId": null,
+          "until": null,
+          "trusted": false,
+          "qr": false,
+          "status": "off",
+          "candidates": []
+        }
+      }
+    },
+    {
+      "name": "permit, chats null",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "culture": "en-US",
+        "timeSep": ":",
+        "config": {"permit": {"on": true, "chats": null}}
+      },
+      "expect": {
+        "form": {
+          "hasKey": false,
+          "device": "",
+          "deviceName": "",
+          "devices": [
+            {"id": "group.phone", "name": "all phones", "model": "", "type": "group"},
+            {"id": "group.android", "name": "all Android", "model": "", "type": "group"},
+            {"id": "group.all", "name": "every device", "model": "", "type": "group"}
+          ],
+          "allEvents": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "events": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "quiet": "5",
+          "present": false,
+          "live": true,
+          "toast": true,
+          "replyOn": false,
+          "replyFresh": true,
+          "trustJoin": false,
+          "permit": true,
+          "permitWait": 10,
+          "permitChats": true,
+          "ask": true,
+          "full": true,
+          "compose": true,
+          "listen": false,
+          "tunnel": "",
+          "relay": "",
+          "hasTopic": false,
+          "hasToken": false,
+          "server": "",
+          "command": "",
+          "commandLinks": false,
+          "usage": true,
+          "usageAt": "90",
+          "reset": true,
+          "tasks": true,
+          "taskMin": "30",
+          "quietHours": false,
+          "from": "00:00",
+          "to": "07:00",
+          "urgent": ["failed"],
+          "say": [],
+          "sayEvents": [
+            "started",
+            "needs input",
+            "done",
+            "failed",
+            "limited",
+            "overloaded",
+            "waiting",
+            "usage",
+            "test"
+          ]
+        },
+        "reply": {
+          "linkChannel": false,
+          "phoneChannel": false,
+          "paired": false,
+          "pairId": null,
+          "until": null,
+          "trusted": false,
+          "qr": false,
+          "status": "off",
+          "candidates": []
+        }
+      }
+    },
+    {
+      "name": "permit, chats Boolean True",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "culture": "en-US",
+        "timeSep": ":",
+        "config": {"permit": {"on": true, "chats": true}}
+      },
+      "expect": {
+        "form": {
+          "hasKey": false,
+          "device": "",
+          "deviceName": "",
+          "devices": [
+            {"id": "group.phone", "name": "all phones", "model": "", "type": "group"},
+            {"id": "group.android", "name": "all Android", "model": "", "type": "group"},
+            {"id": "group.all", "name": "every device", "model": "", "type": "group"}
+          ],
+          "allEvents": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "events": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "quiet": "5",
+          "present": false,
+          "live": true,
+          "toast": true,
+          "replyOn": false,
+          "replyFresh": true,
+          "trustJoin": false,
+          "permit": true,
+          "permitWait": 10,
+          "permitChats": true,
+          "ask": true,
+          "full": true,
+          "compose": true,
+          "listen": false,
+          "tunnel": "",
+          "relay": "",
+          "hasTopic": false,
+          "hasToken": false,
+          "server": "",
+          "command": "",
+          "commandLinks": false,
+          "usage": true,
+          "usageAt": "90",
+          "reset": true,
+          "tasks": true,
+          "taskMin": "30",
+          "quietHours": false,
+          "from": "00:00",
+          "to": "07:00",
+          "urgent": ["failed"],
+          "say": [],
+          "sayEvents": [
+            "started",
+            "needs input",
+            "done",
+            "failed",
+            "limited",
+            "overloaded",
+            "waiting",
+            "usage",
+            "test"
+          ]
+        },
+        "reply": {
+          "linkChannel": false,
+          "phoneChannel": false,
+          "paired": false,
+          "pairId": null,
+          "until": null,
+          "trusted": false,
+          "qr": false,
+          "status": "off",
+          "candidates": []
+        }
+      }
+    },
+    {
+      "name": "permit, chats Boolean False",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "culture": "en-US",
+        "timeSep": ":",
+        "config": {"permit": {"on": true, "chats": false}}
+      },
+      "expect": {
+        "form": {
+          "hasKey": false,
+          "device": "",
+          "deviceName": "",
+          "devices": [
+            {"id": "group.phone", "name": "all phones", "model": "", "type": "group"},
+            {"id": "group.android", "name": "all Android", "model": "", "type": "group"},
+            {"id": "group.all", "name": "every device", "model": "", "type": "group"}
+          ],
+          "allEvents": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "events": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "quiet": "5",
+          "present": false,
+          "live": true,
+          "toast": true,
+          "replyOn": false,
+          "replyFresh": true,
+          "trustJoin": false,
+          "permit": true,
+          "permitWait": 10,
+          "permitChats": false,
+          "ask": true,
+          "full": true,
+          "compose": true,
+          "listen": false,
+          "tunnel": "",
+          "relay": "",
+          "hasTopic": false,
+          "hasToken": false,
+          "server": "",
+          "command": "",
+          "commandLinks": false,
+          "usage": true,
+          "usageAt": "90",
+          "reset": true,
+          "tasks": true,
+          "taskMin": "30",
+          "quietHours": false,
+          "from": "00:00",
+          "to": "07:00",
+          "urgent": ["failed"],
+          "say": [],
+          "sayEvents": [
+            "started",
+            "needs input",
+            "done",
+            "failed",
+            "limited",
+            "overloaded",
+            "waiting",
+            "usage",
+            "test"
+          ]
+        },
+        "reply": {
+          "linkChannel": false,
+          "phoneChannel": false,
+          "paired": false,
+          "pairId": null,
+          "until": null,
+          "trusted": false,
+          "qr": false,
+          "status": "off",
+          "candidates": []
+        }
+      }
+    },
+    {
+      "name": "permit, chats String true",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "culture": "en-US",
+        "timeSep": ":",
+        "config": {"permit": {"on": true, "chats": "true"}}
+      },
+      "expect": {
+        "form": {
+          "hasKey": false,
+          "device": "",
+          "deviceName": "",
+          "devices": [
+            {"id": "group.phone", "name": "all phones", "model": "", "type": "group"},
+            {"id": "group.android", "name": "all Android", "model": "", "type": "group"},
+            {"id": "group.all", "name": "every device", "model": "", "type": "group"}
+          ],
+          "allEvents": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "events": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "quiet": "5",
+          "present": false,
+          "live": true,
+          "toast": true,
+          "replyOn": false,
+          "replyFresh": true,
+          "trustJoin": false,
+          "permit": true,
+          "permitWait": 10,
+          "permitChats": false,
+          "ask": true,
+          "full": true,
+          "compose": true,
+          "listen": false,
+          "tunnel": "",
+          "relay": "",
+          "hasTopic": false,
+          "hasToken": false,
+          "server": "",
+          "command": "",
+          "commandLinks": false,
+          "usage": true,
+          "usageAt": "90",
+          "reset": true,
+          "tasks": true,
+          "taskMin": "30",
+          "quietHours": false,
+          "from": "00:00",
+          "to": "07:00",
+          "urgent": ["failed"],
+          "say": [],
+          "sayEvents": [
+            "started",
+            "needs input",
+            "done",
+            "failed",
+            "limited",
+            "overloaded",
+            "waiting",
+            "usage",
+            "test"
+          ]
+        },
+        "reply": {
+          "linkChannel": false,
+          "phoneChannel": false,
+          "paired": false,
+          "pairId": null,
+          "until": null,
+          "trusted": false,
+          "qr": false,
+          "status": "off",
+          "candidates": []
+        }
+      }
+    },
+    {
+      "name": "permit, chats Int32 1",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "culture": "en-US",
+        "timeSep": ":",
+        "config": {"permit": {"on": true, "chats": 1}}
+      },
+      "expect": {
+        "form": {
+          "hasKey": false,
+          "device": "",
+          "deviceName": "",
+          "devices": [
+            {"id": "group.phone", "name": "all phones", "model": "", "type": "group"},
+            {"id": "group.android", "name": "all Android", "model": "", "type": "group"},
+            {"id": "group.all", "name": "every device", "model": "", "type": "group"}
+          ],
+          "allEvents": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "events": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "quiet": "5",
+          "present": false,
+          "live": true,
+          "toast": true,
+          "replyOn": false,
+          "replyFresh": true,
+          "trustJoin": false,
+          "permit": true,
+          "permitWait": 10,
+          "permitChats": false,
+          "ask": true,
+          "full": true,
+          "compose": true,
+          "listen": false,
+          "tunnel": "",
+          "relay": "",
+          "hasTopic": false,
+          "hasToken": false,
+          "server": "",
+          "command": "",
+          "commandLinks": false,
+          "usage": true,
+          "usageAt": "90",
+          "reset": true,
+          "tasks": true,
+          "taskMin": "30",
+          "quietHours": false,
+          "from": "00:00",
+          "to": "07:00",
+          "urgent": ["failed"],
+          "say": [],
+          "sayEvents": [
+            "started",
+            "needs input",
+            "done",
+            "failed",
+            "limited",
+            "overloaded",
+            "waiting",
+            "usage",
+            "test"
+          ]
+        },
+        "reply": {
+          "linkChannel": false,
+          "phoneChannel": false,
+          "paired": false,
+          "pairId": null,
+          "until": null,
+          "trusted": false,
+          "qr": false,
+          "status": "off",
+          "candidates": []
+        }
+      }
+    },
+    {
+      "name": "phone events, an empty list",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "culture": "en-US",
+        "timeSep": ":",
+        "config": {"phoneEvents": []}
+      },
+      "expect": {
+        "form": {
+          "hasKey": false,
+          "device": "",
+          "deviceName": "",
+          "devices": [
+            {"id": "group.phone", "name": "all phones", "model": "", "type": "group"},
+            {"id": "group.android", "name": "all Android", "model": "", "type": "group"},
+            {"id": "group.all", "name": "every device", "model": "", "type": "group"}
+          ],
+          "allEvents": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "events": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "quiet": "5",
+          "present": false,
+          "live": true,
+          "toast": true,
+          "replyOn": false,
+          "replyFresh": true,
+          "trustJoin": false,
+          "permit": false,
+          "permitWait": 10,
+          "permitChats": true,
+          "ask": true,
+          "full": true,
+          "compose": true,
+          "listen": false,
+          "tunnel": "",
+          "relay": "",
+          "hasTopic": false,
+          "hasToken": false,
+          "server": "",
+          "command": "",
+          "commandLinks": false,
+          "usage": true,
+          "usageAt": "90",
+          "reset": true,
+          "tasks": true,
+          "taskMin": "30",
+          "quietHours": false,
+          "from": "00:00",
+          "to": "07:00",
+          "urgent": ["failed"],
+          "say": [],
+          "sayEvents": [
+            "started",
+            "needs input",
+            "done",
+            "failed",
+            "limited",
+            "overloaded",
+            "waiting",
+            "usage",
+            "test"
+          ]
+        },
+        "reply": {
+          "linkChannel": false,
+          "phoneChannel": false,
+          "paired": false,
+          "pairId": null,
+          "until": null,
+          "trusted": false,
+          "qr": false,
+          "status": "off",
+          "candidates": []
+        }
+      }
+    },
+    {
+      "name": "phone events, one",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "culture": "en-US",
+        "timeSep": ":",
+        "config": {"phoneEvents": ["done"]}
+      },
+      "expect": {
+        "form": {
+          "hasKey": false,
+          "device": "",
+          "deviceName": "",
+          "devices": [
+            {"id": "group.phone", "name": "all phones", "model": "", "type": "group"},
+            {"id": "group.android", "name": "all Android", "model": "", "type": "group"},
+            {"id": "group.all", "name": "every device", "model": "", "type": "group"}
+          ],
+          "allEvents": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "events": ["done"],
+          "quiet": "5",
+          "present": false,
+          "live": true,
+          "toast": true,
+          "replyOn": false,
+          "replyFresh": true,
+          "trustJoin": false,
+          "permit": false,
+          "permitWait": 10,
+          "permitChats": true,
+          "ask": true,
+          "full": true,
+          "compose": true,
+          "listen": false,
+          "tunnel": "",
+          "relay": "",
+          "hasTopic": false,
+          "hasToken": false,
+          "server": "",
+          "command": "",
+          "commandLinks": false,
+          "usage": true,
+          "usageAt": "90",
+          "reset": true,
+          "tasks": true,
+          "taskMin": "30",
+          "quietHours": false,
+          "from": "00:00",
+          "to": "07:00",
+          "urgent": ["failed"],
+          "say": [],
+          "sayEvents": [
+            "started",
+            "needs input",
+            "done",
+            "failed",
+            "limited",
+            "overloaded",
+            "waiting",
+            "usage",
+            "test"
+          ]
+        },
+        "reply": {
+          "linkChannel": false,
+          "phoneChannel": false,
+          "paired": false,
+          "pairId": null,
+          "until": null,
+          "trusted": false,
+          "qr": false,
+          "status": "off",
+          "candidates": []
+        }
+      }
+    },
+    {
+      "name": "phone events, a lone word",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "culture": "en-US",
+        "timeSep": ":",
+        "config": {"phoneEvents": "needs input"}
+      },
+      "expect": {
+        "form": {
+          "hasKey": false,
+          "device": "",
+          "deviceName": "",
+          "devices": [
+            {"id": "group.phone", "name": "all phones", "model": "", "type": "group"},
+            {"id": "group.android", "name": "all Android", "model": "", "type": "group"},
+            {"id": "group.all", "name": "every device", "model": "", "type": "group"}
+          ],
+          "allEvents": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "events": ["needs input"],
+          "quiet": "5",
+          "present": false,
+          "live": true,
+          "toast": true,
+          "replyOn": false,
+          "replyFresh": true,
+          "trustJoin": false,
+          "permit": false,
+          "permitWait": 10,
+          "permitChats": true,
+          "ask": true,
+          "full": true,
+          "compose": true,
+          "listen": false,
+          "tunnel": "",
+          "relay": "",
+          "hasTopic": false,
+          "hasToken": false,
+          "server": "",
+          "command": "",
+          "commandLinks": false,
+          "usage": true,
+          "usageAt": "90",
+          "reset": true,
+          "tasks": true,
+          "taskMin": "30",
+          "quietHours": false,
+          "from": "00:00",
+          "to": "07:00",
+          "urgent": ["failed"],
+          "say": [],
+          "sayEvents": [
+            "started",
+            "needs input",
+            "done",
+            "failed",
+            "limited",
+            "overloaded",
+            "waiting",
+            "usage",
+            "test"
+          ]
+        },
+        "reply": {
+          "linkChannel": false,
+          "phoneChannel": false,
+          "paired": false,
+          "pairId": null,
+          "until": null,
+          "trusted": false,
+          "qr": false,
+          "status": "off",
+          "candidates": []
+        }
+      }
+    },
+    {
+      "name": "quiet hours, no urgent",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "culture": "en-US",
+        "timeSep": ":",
+        "config": {"quietHours": {"from": "23:00", "to": "07:00"}}
+      },
+      "expect": {
+        "form": {
+          "hasKey": false,
+          "device": "",
+          "deviceName": "",
+          "devices": [
+            {"id": "group.phone", "name": "all phones", "model": "", "type": "group"},
+            {"id": "group.android", "name": "all Android", "model": "", "type": "group"},
+            {"id": "group.all", "name": "every device", "model": "", "type": "group"}
+          ],
+          "allEvents": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "events": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "quiet": "5",
+          "present": false,
+          "live": true,
+          "toast": true,
+          "replyOn": false,
+          "replyFresh": true,
+          "trustJoin": false,
+          "permit": false,
+          "permitWait": 10,
+          "permitChats": true,
+          "ask": true,
+          "full": true,
+          "compose": true,
+          "listen": false,
+          "tunnel": "",
+          "relay": "",
+          "hasTopic": false,
+          "hasToken": false,
+          "server": "",
+          "command": "",
+          "commandLinks": false,
+          "usage": true,
+          "usageAt": "90",
+          "reset": true,
+          "tasks": true,
+          "taskMin": "30",
+          "quietHours": true,
+          "from": "23:00",
+          "to": "07:00",
+          "urgent": ["failed"],
+          "say": [],
+          "sayEvents": [
+            "started",
+            "needs input",
+            "done",
+            "failed",
+            "limited",
+            "overloaded",
+            "waiting",
+            "usage",
+            "test"
+          ]
+        },
+        "reply": {
+          "linkChannel": false,
+          "phoneChannel": false,
+          "paired": false,
+          "pairId": null,
+          "until": null,
+          "trusted": false,
+          "qr": false,
+          "status": "off",
+          "candidates": []
+        }
+      }
+    },
+    {
+      "name": "quiet hours, an empty urgent",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "culture": "en-US",
+        "timeSep": ":",
+        "config": {"quietHours": {"from": "23:00", "to": "07:00", "urgent": []}}
+      },
+      "expect": {
+        "form": {
+          "hasKey": false,
+          "device": "",
+          "deviceName": "",
+          "devices": [
+            {"id": "group.phone", "name": "all phones", "model": "", "type": "group"},
+            {"id": "group.android", "name": "all Android", "model": "", "type": "group"},
+            {"id": "group.all", "name": "every device", "model": "", "type": "group"}
+          ],
+          "allEvents": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "events": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "quiet": "5",
+          "present": false,
+          "live": true,
+          "toast": true,
+          "replyOn": false,
+          "replyFresh": true,
+          "trustJoin": false,
+          "permit": false,
+          "permitWait": 10,
+          "permitChats": true,
+          "ask": true,
+          "full": true,
+          "compose": true,
+          "listen": false,
+          "tunnel": "",
+          "relay": "",
+          "hasTopic": false,
+          "hasToken": false,
+          "server": "",
+          "command": "",
+          "commandLinks": false,
+          "usage": true,
+          "usageAt": "90",
+          "reset": true,
+          "tasks": true,
+          "taskMin": "30",
+          "quietHours": true,
+          "from": "23:00",
+          "to": "07:00",
+          "urgent": [],
+          "say": [],
+          "sayEvents": [
+            "started",
+            "needs input",
+            "done",
+            "failed",
+            "limited",
+            "overloaded",
+            "waiting",
+            "usage",
+            "test"
+          ]
+        },
+        "reply": {
+          "linkChannel": false,
+          "phoneChannel": false,
+          "paired": false,
+          "pairId": null,
+          "until": null,
+          "trusted": false,
+          "qr": false,
+          "status": "off",
+          "candidates": []
+        }
+      }
+    },
+    {
+      "name": "quiet hours, one urgent",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "culture": "en-US",
+        "timeSep": ":",
+        "config": {"quietHours": {"from": "23:00", "to": "07:00", "urgent": "needs input"}}
+      },
+      "expect": {
+        "form": {
+          "hasKey": false,
+          "device": "",
+          "deviceName": "",
+          "devices": [
+            {"id": "group.phone", "name": "all phones", "model": "", "type": "group"},
+            {"id": "group.android", "name": "all Android", "model": "", "type": "group"},
+            {"id": "group.all", "name": "every device", "model": "", "type": "group"}
+          ],
+          "allEvents": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "events": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "quiet": "5",
+          "present": false,
+          "live": true,
+          "toast": true,
+          "replyOn": false,
+          "replyFresh": true,
+          "trustJoin": false,
+          "permit": false,
+          "permitWait": 10,
+          "permitChats": true,
+          "ask": true,
+          "full": true,
+          "compose": true,
+          "listen": false,
+          "tunnel": "",
+          "relay": "",
+          "hasTopic": false,
+          "hasToken": false,
+          "server": "",
+          "command": "",
+          "commandLinks": false,
+          "usage": true,
+          "usageAt": "90",
+          "reset": true,
+          "tasks": true,
+          "taskMin": "30",
+          "quietHours": true,
+          "from": "23:00",
+          "to": "07:00",
+          "urgent": ["needs input"],
+          "say": [],
+          "sayEvents": [
+            "started",
+            "needs input",
+            "done",
+            "failed",
+            "limited",
+            "overloaded",
+            "waiting",
+            "usage",
+            "test"
+          ]
+        },
+        "reply": {
+          "linkChannel": false,
+          "phoneChannel": false,
+          "paired": false,
+          "pairId": null,
+          "until": null,
+          "trusted": false,
+          "qr": false,
+          "status": "off",
+          "candidates": []
+        }
+      }
+    },
+    {
+      "name": "quiet hours of no length",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "culture": "en-US",
+        "timeSep": ":",
+        "config": {"quietHours": {"from": "07:00", "to": "07:00", "urgent": ["done"]}}
+      },
+      "expect": {
+        "form": {
+          "hasKey": false,
+          "device": "",
+          "deviceName": "",
+          "devices": [
+            {"id": "group.phone", "name": "all phones", "model": "", "type": "group"},
+            {"id": "group.android", "name": "all Android", "model": "", "type": "group"},
+            {"id": "group.all", "name": "every device", "model": "", "type": "group"}
+          ],
+          "allEvents": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "events": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "quiet": "5",
+          "present": false,
+          "live": true,
+          "toast": true,
+          "replyOn": false,
+          "replyFresh": true,
+          "trustJoin": false,
+          "permit": false,
+          "permitWait": 10,
+          "permitChats": true,
+          "ask": true,
+          "full": true,
+          "compose": true,
+          "listen": false,
+          "tunnel": "",
+          "relay": "",
+          "hasTopic": false,
+          "hasToken": false,
+          "server": "",
+          "command": "",
+          "commandLinks": false,
+          "usage": true,
+          "usageAt": "90",
+          "reset": true,
+          "tasks": true,
+          "taskMin": "30",
+          "quietHours": false,
+          "from": "00:00",
+          "to": "07:00",
+          "urgent": ["done"],
+          "say": [],
+          "sayEvents": [
+            "started",
+            "needs input",
+            "done",
+            "failed",
+            "limited",
+            "overloaded",
+            "waiting",
+            "usage",
+            "test"
+          ]
+        },
+        "reply": {
+          "linkChannel": false,
+          "phoneChannel": false,
+          "paired": false,
+          "pairId": null,
+          "until": null,
+          "trusted": false,
+          "qr": false,
+          "status": "off",
+          "candidates": []
+        }
+      }
+    },
+    {
+      "name": "quietMinutes null",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "culture": "en-US",
+        "timeSep": ":",
+        "config": {"quietMinutes": null}
+      },
+      "expect": {
+        "form": {
+          "hasKey": false,
+          "device": "",
+          "deviceName": "",
+          "devices": [
+            {"id": "group.phone", "name": "all phones", "model": "", "type": "group"},
+            {"id": "group.android", "name": "all Android", "model": "", "type": "group"},
+            {"id": "group.all", "name": "every device", "model": "", "type": "group"}
+          ],
+          "allEvents": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "events": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "quiet": "0",
+          "present": false,
+          "live": true,
+          "toast": true,
+          "replyOn": false,
+          "replyFresh": true,
+          "trustJoin": false,
+          "permit": false,
+          "permitWait": 10,
+          "permitChats": true,
+          "ask": true,
+          "full": true,
+          "compose": true,
+          "listen": false,
+          "tunnel": "",
+          "relay": "",
+          "hasTopic": false,
+          "hasToken": false,
+          "server": "",
+          "command": "",
+          "commandLinks": false,
+          "usage": true,
+          "usageAt": "90",
+          "reset": true,
+          "tasks": true,
+          "taskMin": "30",
+          "quietHours": false,
+          "from": "00:00",
+          "to": "07:00",
+          "urgent": ["failed"],
+          "say": [],
+          "sayEvents": [
+            "started",
+            "needs input",
+            "done",
+            "failed",
+            "limited",
+            "overloaded",
+            "waiting",
+            "usage",
+            "test"
+          ]
+        },
+        "reply": {
+          "linkChannel": false,
+          "phoneChannel": false,
+          "paired": false,
+          "pairId": null,
+          "until": null,
+          "trusted": false,
+          "qr": false,
+          "status": "off",
+          "candidates": []
+        }
+      }
+    },
+    {
+      "name": "quietMinutes String ''",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "culture": "en-US",
+        "timeSep": ":",
+        "config": {"quietMinutes": ""}
+      },
+      "expect": {
+        "form": {
+          "hasKey": false,
+          "device": "",
+          "deviceName": "",
+          "devices": [
+            {"id": "group.phone", "name": "all phones", "model": "", "type": "group"},
+            {"id": "group.android", "name": "all Android", "model": "", "type": "group"},
+            {"id": "group.all", "name": "every device", "model": "", "type": "group"}
+          ],
+          "allEvents": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "events": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "quiet": "0",
+          "present": false,
+          "live": true,
+          "toast": true,
+          "replyOn": false,
+          "replyFresh": true,
+          "trustJoin": false,
+          "permit": false,
+          "permitWait": 10,
+          "permitChats": true,
+          "ask": true,
+          "full": true,
+          "compose": true,
+          "listen": false,
+          "tunnel": "",
+          "relay": "",
+          "hasTopic": false,
+          "hasToken": false,
+          "server": "",
+          "command": "",
+          "commandLinks": false,
+          "usage": true,
+          "usageAt": "90",
+          "reset": true,
+          "tasks": true,
+          "taskMin": "30",
+          "quietHours": false,
+          "from": "00:00",
+          "to": "07:00",
+          "urgent": ["failed"],
+          "say": [],
+          "sayEvents": [
+            "started",
+            "needs input",
+            "done",
+            "failed",
+            "limited",
+            "overloaded",
+            "waiting",
+            "usage",
+            "test"
+          ]
+        },
+        "reply": {
+          "linkChannel": false,
+          "phoneChannel": false,
+          "paired": false,
+          "pairId": null,
+          "until": null,
+          "trusted": false,
+          "qr": false,
+          "status": "off",
+          "candidates": []
+        }
+      }
+    },
+    {
+      "name": "quietMinutes String ' 3.5 '",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "culture": "en-US",
+        "timeSep": ":",
+        "config": {"quietMinutes": " 3.5 "}
+      },
+      "expect": {
+        "form": {
+          "hasKey": false,
+          "device": "",
+          "deviceName": "",
+          "devices": [
+            {"id": "group.phone", "name": "all phones", "model": "", "type": "group"},
+            {"id": "group.android", "name": "all Android", "model": "", "type": "group"},
+            {"id": "group.all", "name": "every device", "model": "", "type": "group"}
+          ],
+          "allEvents": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "events": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "quiet": "4",
+          "present": false,
+          "live": true,
+          "toast": true,
+          "replyOn": false,
+          "replyFresh": true,
+          "trustJoin": false,
+          "permit": false,
+          "permitWait": 10,
+          "permitChats": true,
+          "ask": true,
+          "full": true,
+          "compose": true,
+          "listen": false,
+          "tunnel": "",
+          "relay": "",
+          "hasTopic": false,
+          "hasToken": false,
+          "server": "",
+          "command": "",
+          "commandLinks": false,
+          "usage": true,
+          "usageAt": "90",
+          "reset": true,
+          "tasks": true,
+          "taskMin": "30",
+          "quietHours": false,
+          "from": "00:00",
+          "to": "07:00",
+          "urgent": ["failed"],
+          "say": [],
+          "sayEvents": [
+            "started",
+            "needs input",
+            "done",
+            "failed",
+            "limited",
+            "overloaded",
+            "waiting",
+            "usage",
+            "test"
+          ]
+        },
+        "reply": {
+          "linkChannel": false,
+          "phoneChannel": false,
+          "paired": false,
+          "pairId": null,
+          "until": null,
+          "trusted": false,
+          "qr": false,
+          "status": "off",
+          "candidates": []
+        }
+      }
+    },
+    {
+      "name": "quietMinutes Double '2.5'",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "culture": "en-US",
+        "timeSep": ":",
+        "config": {"quietMinutes": 2.5}
+      },
+      "expect": {
+        "form": {
+          "hasKey": false,
+          "device": "",
+          "deviceName": "",
+          "devices": [
+            {"id": "group.phone", "name": "all phones", "model": "", "type": "group"},
+            {"id": "group.android", "name": "all Android", "model": "", "type": "group"},
+            {"id": "group.all", "name": "every device", "model": "", "type": "group"}
+          ],
+          "allEvents": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "events": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "quiet": "2",
+          "present": false,
+          "live": true,
+          "toast": true,
+          "replyOn": false,
+          "replyFresh": true,
+          "trustJoin": false,
+          "permit": false,
+          "permitWait": 10,
+          "permitChats": true,
+          "ask": true,
+          "full": true,
+          "compose": true,
+          "listen": false,
+          "tunnel": "",
+          "relay": "",
+          "hasTopic": false,
+          "hasToken": false,
+          "server": "",
+          "command": "",
+          "commandLinks": false,
+          "usage": true,
+          "usageAt": "90",
+          "reset": true,
+          "tasks": true,
+          "taskMin": "30",
+          "quietHours": false,
+          "from": "00:00",
+          "to": "07:00",
+          "urgent": ["failed"],
+          "say": [],
+          "sayEvents": [
+            "started",
+            "needs input",
+            "done",
+            "failed",
+            "limited",
+            "overloaded",
+            "waiting",
+            "usage",
+            "test"
+          ]
+        },
+        "reply": {
+          "linkChannel": false,
+          "phoneChannel": false,
+          "paired": false,
+          "pairId": null,
+          "until": null,
+          "trusted": false,
+          "qr": false,
+          "status": "off",
+          "candidates": []
+        }
+      }
+    },
+    {
+      "name": "quietMinutes Boolean 'True'",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "culture": "en-US",
+        "timeSep": ":",
+        "config": {"quietMinutes": true}
+      },
+      "expect": {
+        "form": {
+          "hasKey": false,
+          "device": "",
+          "deviceName": "",
+          "devices": [
+            {"id": "group.phone", "name": "all phones", "model": "", "type": "group"},
+            {"id": "group.android", "name": "all Android", "model": "", "type": "group"},
+            {"id": "group.all", "name": "every device", "model": "", "type": "group"}
+          ],
+          "allEvents": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "events": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "quiet": "1",
+          "present": false,
+          "live": true,
+          "toast": true,
+          "replyOn": false,
+          "replyFresh": true,
+          "trustJoin": false,
+          "permit": false,
+          "permitWait": 10,
+          "permitChats": true,
+          "ask": true,
+          "full": true,
+          "compose": true,
+          "listen": false,
+          "tunnel": "",
+          "relay": "",
+          "hasTopic": false,
+          "hasToken": false,
+          "server": "",
+          "command": "",
+          "commandLinks": false,
+          "usage": true,
+          "usageAt": "90",
+          "reset": true,
+          "tasks": true,
+          "taskMin": "30",
+          "quietHours": false,
+          "from": "00:00",
+          "to": "07:00",
+          "urgent": ["failed"],
+          "say": [],
+          "sayEvents": [
+            "started",
+            "needs input",
+            "done",
+            "failed",
+            "limited",
+            "overloaded",
+            "waiting",
+            "usage",
+            "test"
+          ]
+        },
+        "reply": {
+          "linkChannel": false,
+          "phoneChannel": false,
+          "paired": false,
+          "pairId": null,
+          "until": null,
+          "trusted": false,
+          "qr": false,
+          "status": "off",
+          "candidates": []
+        }
+      }
+    },
+    {
+      "name": "quietMinutes Int32 '0'",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "culture": "en-US",
+        "timeSep": ":",
+        "config": {"quietMinutes": 0}
+      },
+      "expect": {
+        "form": {
+          "hasKey": false,
+          "device": "",
+          "deviceName": "",
+          "devices": [
+            {"id": "group.phone", "name": "all phones", "model": "", "type": "group"},
+            {"id": "group.android", "name": "all Android", "model": "", "type": "group"},
+            {"id": "group.all", "name": "every device", "model": "", "type": "group"}
+          ],
+          "allEvents": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "events": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "quiet": "0",
+          "present": false,
+          "live": true,
+          "toast": true,
+          "replyOn": false,
+          "replyFresh": true,
+          "trustJoin": false,
+          "permit": false,
+          "permitWait": 10,
+          "permitChats": true,
+          "ask": true,
+          "full": true,
+          "compose": true,
+          "listen": false,
+          "tunnel": "",
+          "relay": "",
+          "hasTopic": false,
+          "hasToken": false,
+          "server": "",
+          "command": "",
+          "commandLinks": false,
+          "usage": true,
+          "usageAt": "90",
+          "reset": true,
+          "tasks": true,
+          "taskMin": "30",
+          "quietHours": false,
+          "from": "00:00",
+          "to": "07:00",
+          "urgent": ["failed"],
+          "say": [],
+          "sayEvents": [
+            "started",
+            "needs input",
+            "done",
+            "failed",
+            "limited",
+            "overloaded",
+            "waiting",
+            "usage",
+            "test"
+          ]
+        },
+        "reply": {
+          "linkChannel": false,
+          "phoneChannel": false,
+          "paired": false,
+          "pairId": null,
+          "until": null,
+          "trusted": false,
+          "qr": false,
+          "status": "off",
+          "candidates": []
+        }
+      }
+    },
+    {
+      "name": "liveAlerts and toast String 'False'",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "culture": "en-US",
+        "timeSep": ":",
+        "config": {"liveAlerts": "False", "toast": "False", "phoneWhilePresent": "False"}
+      },
+      "expect": {
+        "form": {
+          "hasKey": false,
+          "device": "",
+          "deviceName": "",
+          "devices": [
+            {"id": "group.phone", "name": "all phones", "model": "", "type": "group"},
+            {"id": "group.android", "name": "all Android", "model": "", "type": "group"},
+            {"id": "group.all", "name": "every device", "model": "", "type": "group"}
+          ],
+          "allEvents": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "events": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "quiet": "5",
+          "present": true,
+          "live": false,
+          "toast": false,
+          "replyOn": false,
+          "replyFresh": true,
+          "trustJoin": false,
+          "permit": false,
+          "permitWait": 10,
+          "permitChats": true,
+          "ask": true,
+          "full": true,
+          "compose": true,
+          "listen": false,
+          "tunnel": "",
+          "relay": "",
+          "hasTopic": false,
+          "hasToken": false,
+          "server": "",
+          "command": "",
+          "commandLinks": false,
+          "usage": true,
+          "usageAt": "90",
+          "reset": true,
+          "tasks": true,
+          "taskMin": "30",
+          "quietHours": false,
+          "from": "00:00",
+          "to": "07:00",
+          "urgent": ["failed"],
+          "say": [],
+          "sayEvents": [
+            "started",
+            "needs input",
+            "done",
+            "failed",
+            "limited",
+            "overloaded",
+            "waiting",
+            "usage",
+            "test"
+          ]
+        },
+        "reply": {
+          "linkChannel": false,
+          "phoneChannel": false,
+          "paired": false,
+          "pairId": null,
+          "until": null,
+          "trusted": false,
+          "qr": false,
+          "status": "off",
+          "candidates": []
+        }
+      }
+    },
+    {
+      "name": "liveAlerts and toast Int32 '0'",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "culture": "en-US",
+        "timeSep": ":",
+        "config": {"liveAlerts": 0, "toast": 0, "phoneWhilePresent": 0}
+      },
+      "expect": {
+        "form": {
+          "hasKey": false,
+          "device": "",
+          "deviceName": "",
+          "devices": [
+            {"id": "group.phone", "name": "all phones", "model": "", "type": "group"},
+            {"id": "group.android", "name": "all Android", "model": "", "type": "group"},
+            {"id": "group.all", "name": "every device", "model": "", "type": "group"}
+          ],
+          "allEvents": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "events": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "quiet": "5",
+          "present": false,
+          "live": false,
+          "toast": false,
+          "replyOn": false,
+          "replyFresh": true,
+          "trustJoin": false,
+          "permit": false,
+          "permitWait": 10,
+          "permitChats": true,
+          "ask": true,
+          "full": true,
+          "compose": true,
+          "listen": false,
+          "tunnel": "",
+          "relay": "",
+          "hasTopic": false,
+          "hasToken": false,
+          "server": "",
+          "command": "",
+          "commandLinks": false,
+          "usage": true,
+          "usageAt": "90",
+          "reset": true,
+          "tasks": true,
+          "taskMin": "30",
+          "quietHours": false,
+          "from": "00:00",
+          "to": "07:00",
+          "urgent": ["failed"],
+          "say": [],
+          "sayEvents": [
+            "started",
+            "needs input",
+            "done",
+            "failed",
+            "limited",
+            "overloaded",
+            "waiting",
+            "usage",
+            "test"
+          ]
+        },
+        "reply": {
+          "linkChannel": false,
+          "phoneChannel": false,
+          "paired": false,
+          "pairId": null,
+          "until": null,
+          "trusted": false,
+          "qr": false,
+          "status": "off",
+          "candidates": []
+        }
+      }
+    },
+    {
+      "name": "liveAlerts and toast String 'no'",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "culture": "en-US",
+        "timeSep": ":",
+        "config": {"liveAlerts": "no", "toast": "no", "phoneWhilePresent": "no"}
+      },
+      "expect": {
+        "form": {
+          "hasKey": false,
+          "device": "",
+          "deviceName": "",
+          "devices": [
+            {"id": "group.phone", "name": "all phones", "model": "", "type": "group"},
+            {"id": "group.android", "name": "all Android", "model": "", "type": "group"},
+            {"id": "group.all", "name": "every device", "model": "", "type": "group"}
+          ],
+          "allEvents": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "events": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "quiet": "5",
+          "present": true,
+          "live": true,
+          "toast": true,
+          "replyOn": false,
+          "replyFresh": true,
+          "trustJoin": false,
+          "permit": false,
+          "permitWait": 10,
+          "permitChats": true,
+          "ask": true,
+          "full": true,
+          "compose": true,
+          "listen": false,
+          "tunnel": "",
+          "relay": "",
+          "hasTopic": false,
+          "hasToken": false,
+          "server": "",
+          "command": "",
+          "commandLinks": false,
+          "usage": true,
+          "usageAt": "90",
+          "reset": true,
+          "tasks": true,
+          "taskMin": "30",
+          "quietHours": false,
+          "from": "00:00",
+          "to": "07:00",
+          "urgent": ["failed"],
+          "say": [],
+          "sayEvents": [
+            "started",
+            "needs input",
+            "done",
+            "failed",
+            "limited",
+            "overloaded",
+            "waiting",
+            "usage",
+            "test"
+          ]
+        },
+        "reply": {
+          "linkChannel": false,
+          "phoneChannel": false,
+          "paired": false,
+          "pairId": null,
+          "until": null,
+          "trusted": false,
+          "qr": false,
+          "status": "off",
+          "candidates": []
+        }
+      }
+    },
+    {
+      "name": "commandLinks String 'true'",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "culture": "en-US",
+        "timeSep": ":",
+        "config": {"command": "x", "commandLinks": "true"}
+      },
+      "expect": {
+        "form": {
+          "hasKey": false,
+          "device": "",
+          "deviceName": "",
+          "devices": [
+            {"id": "group.phone", "name": "all phones", "model": "", "type": "group"},
+            {"id": "group.android", "name": "all Android", "model": "", "type": "group"},
+            {"id": "group.all", "name": "every device", "model": "", "type": "group"}
+          ],
+          "allEvents": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "events": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "quiet": "5",
+          "present": false,
+          "live": true,
+          "toast": true,
+          "replyOn": false,
+          "replyFresh": true,
+          "trustJoin": false,
+          "permit": false,
+          "permitWait": 10,
+          "permitChats": true,
+          "ask": true,
+          "full": true,
+          "compose": true,
+          "listen": false,
+          "tunnel": "",
+          "relay": "",
+          "hasTopic": false,
+          "hasToken": false,
+          "server": "",
+          "command": "x",
+          "commandLinks": true,
+          "usage": true,
+          "usageAt": "90",
+          "reset": true,
+          "tasks": true,
+          "taskMin": "30",
+          "quietHours": false,
+          "from": "00:00",
+          "to": "07:00",
+          "urgent": ["failed"],
+          "say": [],
+          "sayEvents": [
+            "started",
+            "needs input",
+            "done",
+            "failed",
+            "limited",
+            "overloaded",
+            "waiting",
+            "usage",
+            "test"
+          ]
+        },
+        "reply": {
+          "linkChannel": true,
+          "phoneChannel": true,
+          "paired": false,
+          "pairId": null,
+          "until": null,
+          "trusted": false,
+          "qr": false,
+          "status": "off",
+          "candidates": []
+        }
+      }
+    },
+    {
+      "name": "commandLinks Int32 '1'",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "culture": "en-US",
+        "timeSep": ":",
+        "config": {"command": "x", "commandLinks": 1}
+      },
+      "expect": {
+        "form": {
+          "hasKey": false,
+          "device": "",
+          "deviceName": "",
+          "devices": [
+            {"id": "group.phone", "name": "all phones", "model": "", "type": "group"},
+            {"id": "group.android", "name": "all Android", "model": "", "type": "group"},
+            {"id": "group.all", "name": "every device", "model": "", "type": "group"}
+          ],
+          "allEvents": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "events": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "quiet": "5",
+          "present": false,
+          "live": true,
+          "toast": true,
+          "replyOn": false,
+          "replyFresh": true,
+          "trustJoin": false,
+          "permit": false,
+          "permitWait": 10,
+          "permitChats": true,
+          "ask": true,
+          "full": true,
+          "compose": true,
+          "listen": false,
+          "tunnel": "",
+          "relay": "",
+          "hasTopic": false,
+          "hasToken": false,
+          "server": "",
+          "command": "x",
+          "commandLinks": true,
+          "usage": true,
+          "usageAt": "90",
+          "reset": true,
+          "tasks": true,
+          "taskMin": "30",
+          "quietHours": false,
+          "from": "00:00",
+          "to": "07:00",
+          "urgent": ["failed"],
+          "say": [],
+          "sayEvents": [
+            "started",
+            "needs input",
+            "done",
+            "failed",
+            "limited",
+            "overloaded",
+            "waiting",
+            "usage",
+            "test"
+          ]
+        },
+        "reply": {
+          "linkChannel": true,
+          "phoneChannel": true,
+          "paired": false,
+          "pairId": null,
+          "until": null,
+          "trusted": false,
+          "qr": false,
+          "status": "off",
+          "candidates": []
+        }
+      }
+    },
+    {
+      "name": "commandLinks String 'yes'",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "culture": "en-US",
+        "timeSep": ":",
+        "config": {"command": "x", "commandLinks": "yes"}
+      },
+      "expect": {
+        "form": {
+          "hasKey": false,
+          "device": "",
+          "deviceName": "",
+          "devices": [
+            {"id": "group.phone", "name": "all phones", "model": "", "type": "group"},
+            {"id": "group.android", "name": "all Android", "model": "", "type": "group"},
+            {"id": "group.all", "name": "every device", "model": "", "type": "group"}
+          ],
+          "allEvents": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "events": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "quiet": "5",
+          "present": false,
+          "live": true,
+          "toast": true,
+          "replyOn": false,
+          "replyFresh": true,
+          "trustJoin": false,
+          "permit": false,
+          "permitWait": 10,
+          "permitChats": true,
+          "ask": true,
+          "full": true,
+          "compose": true,
+          "listen": false,
+          "tunnel": "",
+          "relay": "",
+          "hasTopic": false,
+          "hasToken": false,
+          "server": "",
+          "command": "x",
+          "commandLinks": false,
+          "usage": true,
+          "usageAt": "90",
+          "reset": true,
+          "tasks": true,
+          "taskMin": "30",
+          "quietHours": false,
+          "from": "00:00",
+          "to": "07:00",
+          "urgent": ["failed"],
+          "say": [],
+          "sayEvents": [
+            "started",
+            "needs input",
+            "done",
+            "failed",
+            "limited",
+            "overloaded",
+            "waiting",
+            "usage",
+            "test"
+          ]
+        },
+        "reply": {
+          "linkChannel": false,
+          "phoneChannel": false,
+          "paired": false,
+          "pairId": null,
+          "until": null,
+          "trusted": false,
+          "qr": false,
+          "status": "off",
+          "candidates": []
+        }
+      }
+    },
+    {
+      "name": "usage and tasks that are not booleans",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "culture": "en-US",
+        "timeSep": ":",
+        "config": {
+          "usage": {"alerts": "false", "reset": 0, "at": [50, 80, 95]},
+          "tasks": {"alerts": "false", "minSeconds": 0}
+        }
+      },
+      "expect": {
+        "form": {
+          "hasKey": false,
+          "device": "",
+          "deviceName": "",
+          "devices": [
+            {"id": "group.phone", "name": "all phones", "model": "", "type": "group"},
+            {"id": "group.android", "name": "all Android", "model": "", "type": "group"},
+            {"id": "group.all", "name": "every device", "model": "", "type": "group"}
+          ],
+          "allEvents": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "events": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "quiet": "5",
+          "present": false,
+          "live": true,
+          "toast": true,
+          "replyOn": false,
+          "replyFresh": true,
+          "trustJoin": false,
+          "permit": false,
+          "permitWait": 10,
+          "permitChats": true,
+          "ask": true,
+          "full": true,
+          "compose": true,
+          "listen": false,
+          "tunnel": "",
+          "relay": "",
+          "hasTopic": false,
+          "hasToken": false,
+          "server": "",
+          "command": "",
+          "commandLinks": false,
+          "usage": true,
+          "usageAt": "50, 80, 95",
+          "reset": true,
+          "tasks": true,
+          "taskMin": "0",
+          "quietHours": false,
+          "from": "00:00",
+          "to": "07:00",
+          "urgent": ["failed"],
+          "say": [],
+          "sayEvents": [
+            "started",
+            "needs input",
+            "done",
+            "failed",
+            "limited",
+            "overloaded",
+            "waiting",
+            "usage",
+            "test"
+          ]
+        },
+        "reply": {
+          "linkChannel": false,
+          "phoneChannel": false,
+          "paired": false,
+          "pairId": null,
+          "until": null,
+          "trusted": false,
+          "qr": false,
+          "status": "off",
+          "candidates": []
+        }
+      }
+    },
+    {
+      "name": "usage and tasks out of range",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "culture": "en-US",
+        "timeSep": ":",
+        "config": {"usage": {"at": [1, 2, 3, 4]}, "tasks": {"minSeconds": 100000}}
+      },
+      "expect": {
+        "form": {
+          "hasKey": false,
+          "device": "",
+          "deviceName": "",
+          "devices": [
+            {"id": "group.phone", "name": "all phones", "model": "", "type": "group"},
+            {"id": "group.android", "name": "all Android", "model": "", "type": "group"},
+            {"id": "group.all", "name": "every device", "model": "", "type": "group"}
+          ],
+          "allEvents": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "events": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "quiet": "5",
+          "present": false,
+          "live": true,
+          "toast": true,
+          "replyOn": false,
+          "replyFresh": true,
+          "trustJoin": false,
+          "permit": false,
+          "permitWait": 10,
+          "permitChats": true,
+          "ask": true,
+          "full": true,
+          "compose": true,
+          "listen": false,
+          "tunnel": "",
+          "relay": "",
+          "hasTopic": false,
+          "hasToken": false,
+          "server": "",
+          "command": "",
+          "commandLinks": false,
+          "usage": true,
+          "usageAt": "90",
+          "reset": true,
+          "tasks": true,
+          "taskMin": "30",
+          "quietHours": false,
+          "from": "00:00",
+          "to": "07:00",
+          "urgent": ["failed"],
+          "say": [],
+          "sayEvents": [
+            "started",
+            "needs input",
+            "done",
+            "failed",
+            "limited",
+            "overloaded",
+            "waiting",
+            "usage",
+            "test"
+          ]
+        },
+        "reply": {
+          "linkChannel": false,
+          "phoneChannel": false,
+          "paired": false,
+          "pairId": null,
+          "until": null,
+          "trusted": false,
+          "qr": false,
+          "status": "off",
+          "candidates": []
+        }
+      }
+    },
+    {
+      "name": "a tunnel and a relay that are none",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "culture": "en-US",
+        "timeSep": ":",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-invented", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "tunnel": "-x",
+            "relay": "http://relay.example",
+            "listen": "sometimes"
+          }
+        }
+      },
+      "expect": {
+        "form": {
+          "hasKey": false,
+          "device": "",
+          "deviceName": "",
+          "devices": [
+            {"id": "group.phone", "name": "all phones", "model": "", "type": "group"},
+            {"id": "group.android", "name": "all Android", "model": "", "type": "group"},
+            {"id": "group.all", "name": "every device", "model": "", "type": "group"}
+          ],
+          "allEvents": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "events": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "quiet": "5",
+          "present": false,
+          "live": true,
+          "toast": true,
+          "replyOn": true,
+          "replyFresh": false,
+          "trustJoin": false,
+          "permit": false,
+          "permitWait": 10,
+          "permitChats": true,
+          "ask": true,
+          "full": true,
+          "compose": true,
+          "listen": false,
+          "tunnel": "",
+          "relay": "",
+          "hasTopic": false,
+          "hasToken": false,
+          "server": "",
+          "command": "",
+          "commandLinks": false,
+          "usage": true,
+          "usageAt": "90",
+          "reset": true,
+          "tasks": true,
+          "taskMin": "30",
+          "quietHours": false,
+          "from": "00:00",
+          "to": "07:00",
+          "urgent": ["failed"],
+          "say": [],
+          "sayEvents": [
+            "started",
+            "needs input",
+            "done",
+            "failed",
+            "limited",
+            "overloaded",
+            "waiting",
+            "usage",
+            "test"
+          ]
+        },
+        "reply": {
+          "linkChannel": false,
+          "phoneChannel": false,
+          "paired": true,
+          "pairId": null,
+          "until": null,
+          "trusted": false,
+          "qr": false,
+          "status": "paired - whole answers on",
+          "candidates": []
+        }
+      }
+    },
+    {
+      "name": "replies switched off",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "culture": "en-US",
+        "timeSep": ":",
+        "config": {"reply": {"on": false}}
+      },
+      "expect": {
+        "form": {
+          "hasKey": false,
+          "device": "",
+          "deviceName": "",
+          "devices": [
+            {"id": "group.phone", "name": "all phones", "model": "", "type": "group"},
+            {"id": "group.android", "name": "all Android", "model": "", "type": "group"},
+            {"id": "group.all", "name": "every device", "model": "", "type": "group"}
+          ],
+          "allEvents": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "events": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "quiet": "5",
+          "present": false,
+          "live": true,
+          "toast": true,
+          "replyOn": false,
+          "replyFresh": false,
+          "trustJoin": false,
+          "permit": false,
+          "permitWait": 10,
+          "permitChats": true,
+          "ask": true,
+          "full": true,
+          "compose": true,
+          "listen": false,
+          "tunnel": "",
+          "relay": "",
+          "hasTopic": false,
+          "hasToken": false,
+          "server": "",
+          "command": "",
+          "commandLinks": false,
+          "usage": true,
+          "usageAt": "90",
+          "reset": true,
+          "tasks": true,
+          "taskMin": "30",
+          "quietHours": false,
+          "from": "00:00",
+          "to": "07:00",
+          "urgent": ["failed"],
+          "say": [],
+          "sayEvents": [
+            "started",
+            "needs input",
+            "done",
+            "failed",
+            "limited",
+            "overloaded",
+            "waiting",
+            "usage",
+            "test"
+          ]
+        },
+        "reply": {
+          "linkChannel": false,
+          "phoneChannel": false,
+          "paired": false,
+          "pairId": null,
+          "until": null,
+          "trusted": false,
+          "qr": false,
+          "status": "off",
+          "candidates": []
+        }
+      }
+    },
+    {
+      "name": "on, not paired",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "culture": "en-US",
+        "timeSep": ":",
+        "config": {"reply": {"on": true}}
+      },
+      "expect": {
+        "form": {
+          "hasKey": false,
+          "device": "",
+          "deviceName": "",
+          "devices": [
+            {"id": "group.phone", "name": "all phones", "model": "", "type": "group"},
+            {"id": "group.android", "name": "all Android", "model": "", "type": "group"},
+            {"id": "group.all", "name": "every device", "model": "", "type": "group"}
+          ],
+          "allEvents": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "events": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "quiet": "5",
+          "present": false,
+          "live": true,
+          "toast": true,
+          "replyOn": true,
+          "replyFresh": false,
+          "trustJoin": false,
+          "permit": false,
+          "permitWait": 10,
+          "permitChats": true,
+          "ask": true,
+          "full": true,
+          "compose": true,
+          "listen": false,
+          "tunnel": "",
+          "relay": "",
+          "hasTopic": false,
+          "hasToken": false,
+          "server": "",
+          "command": "",
+          "commandLinks": false,
+          "usage": true,
+          "usageAt": "90",
+          "reset": true,
+          "tasks": true,
+          "taskMin": "30",
+          "quietHours": false,
+          "from": "00:00",
+          "to": "07:00",
+          "urgent": ["failed"],
+          "say": [],
+          "sayEvents": [
+            "started",
+            "needs input",
+            "done",
+            "failed",
+            "limited",
+            "overloaded",
+            "waiting",
+            "usage",
+            "test"
+          ]
+        },
+        "reply": {
+          "linkChannel": false,
+          "phoneChannel": false,
+          "paired": false,
+          "pairId": null,
+          "until": null,
+          "trusted": false,
+          "qr": false,
+          "status": "not paired",
+          "candidates": []
+        }
+      }
+    },
+    {
+      "name": "paired, no replies.json",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "culture": "en-US",
+        "timeSep": ":",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-invented", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "phone": "Pixel",
+            "pairedAt": "2026-10-15T08:00:00.0000000Z"
+          }
+        }
+      },
+      "expect": {
+        "form": {
+          "hasKey": false,
+          "device": "",
+          "deviceName": "",
+          "devices": [
+            {"id": "group.phone", "name": "all phones", "model": "", "type": "group"},
+            {"id": "group.android", "name": "all Android", "model": "", "type": "group"},
+            {"id": "group.all", "name": "every device", "model": "", "type": "group"}
+          ],
+          "allEvents": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "events": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "quiet": "5",
+          "present": false,
+          "live": true,
+          "toast": true,
+          "replyOn": true,
+          "replyFresh": false,
+          "trustJoin": false,
+          "permit": false,
+          "permitWait": 10,
+          "permitChats": true,
+          "ask": true,
+          "full": true,
+          "compose": true,
+          "listen": false,
+          "tunnel": "",
+          "relay": "",
+          "hasTopic": false,
+          "hasToken": false,
+          "server": "",
+          "command": "",
+          "commandLinks": false,
+          "usage": true,
+          "usageAt": "90",
+          "reset": true,
+          "tasks": true,
+          "taskMin": "30",
+          "quietHours": false,
+          "from": "00:00",
+          "to": "07:00",
+          "urgent": ["failed"],
+          "say": [],
+          "sayEvents": [
+            "started",
+            "needs input",
+            "done",
+            "failed",
+            "limited",
+            "overloaded",
+            "waiting",
+            "usage",
+            "test"
+          ]
+        },
+        "reply": {
+          "linkChannel": false,
+          "phoneChannel": false,
+          "paired": true,
+          "pairId": null,
+          "until": null,
+          "trusted": false,
+          "qr": false,
+          "status": "paired - Pixel - since 08:00 - whole answers on",
+          "candidates": []
+        }
+      }
+    },
+    {
+      "name": "paired, listening and a reply yesterday",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "culture": "en-US",
+        "timeSep": ":",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-invented", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "phone": "Pixel",
+            "pairedAt": "2026-10-15T08:00:00.0000000Z"
+          }
+        },
+        "replies": {"openUntil": "2026-10-15T11:00:00.0000000Z", "lastReplyAt": "2026-10-14T23:15:00.0000000Z"}
+      },
+      "expect": {
+        "form": {
+          "hasKey": false,
+          "device": "",
+          "deviceName": "",
+          "devices": [
+            {"id": "group.phone", "name": "all phones", "model": "", "type": "group"},
+            {"id": "group.android", "name": "all Android", "model": "", "type": "group"},
+            {"id": "group.all", "name": "every device", "model": "", "type": "group"}
+          ],
+          "allEvents": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "events": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "quiet": "5",
+          "present": false,
+          "live": true,
+          "toast": true,
+          "replyOn": true,
+          "replyFresh": false,
+          "trustJoin": false,
+          "permit": false,
+          "permitWait": 10,
+          "permitChats": true,
+          "ask": true,
+          "full": true,
+          "compose": true,
+          "listen": false,
+          "tunnel": "",
+          "relay": "",
+          "hasTopic": false,
+          "hasToken": false,
+          "server": "",
+          "command": "",
+          "commandLinks": false,
+          "usage": true,
+          "usageAt": "90",
+          "reset": true,
+          "tasks": true,
+          "taskMin": "30",
+          "quietHours": false,
+          "from": "00:00",
+          "to": "07:00",
+          "urgent": ["failed"],
+          "say": [],
+          "sayEvents": [
+            "started",
+            "needs input",
+            "done",
+            "failed",
+            "limited",
+            "overloaded",
+            "waiting",
+            "usage",
+            "test"
+          ]
+        },
+        "reply": {
+          "linkChannel": false,
+          "phoneChannel": false,
+          "paired": true,
+          "pairId": null,
+          "until": null,
+          "trusted": false,
+          "qr": false,
+          "status": "paired - Pixel - since 08:00 - listening until 11:00 - last reply Wed 23:15 - whole answers on",
+          "candidates": []
+        }
+      }
+    },
+    {
+      "name": "paired, another time separator",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "culture": "fi-FI",
+        "timeSep": ".",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-invented", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "phone": "Pixel",
+            "pairedAt": "2026-10-15T08:00:00.0000000Z"
+          }
+        },
+        "replies": {"openUntil": "2026-10-15T11:00:00.0000000Z", "lastReplyAt": "2026-10-14T23:15:00.0000000Z"}
+      },
+      "expect": {
+        "form": {
+          "hasKey": false,
+          "device": "",
+          "deviceName": "",
+          "devices": [
+            {"id": "group.phone", "name": "all phones", "model": "", "type": "group"},
+            {"id": "group.android", "name": "all Android", "model": "", "type": "group"},
+            {"id": "group.all", "name": "every device", "model": "", "type": "group"}
+          ],
+          "allEvents": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "events": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "quiet": "5",
+          "present": false,
+          "live": true,
+          "toast": true,
+          "replyOn": true,
+          "replyFresh": false,
+          "trustJoin": false,
+          "permit": false,
+          "permitWait": 10,
+          "permitChats": true,
+          "ask": true,
+          "full": true,
+          "compose": true,
+          "listen": false,
+          "tunnel": "",
+          "relay": "",
+          "hasTopic": false,
+          "hasToken": false,
+          "server": "",
+          "command": "",
+          "commandLinks": false,
+          "usage": true,
+          "usageAt": "90",
+          "reset": true,
+          "tasks": true,
+          "taskMin": "30",
+          "quietHours": false,
+          "from": "00:00",
+          "to": "07:00",
+          "urgent": ["failed"],
+          "say": [],
+          "sayEvents": [
+            "started",
+            "needs input",
+            "done",
+            "failed",
+            "limited",
+            "overloaded",
+            "waiting",
+            "usage",
+            "test"
+          ]
+        },
+        "reply": {
+          "linkChannel": false,
+          "phoneChannel": false,
+          "paired": true,
+          "pairId": null,
+          "until": null,
+          "trusted": false,
+          "qr": false,
+          "status": "paired - Pixel - since 08.00 - listening until 11.00 - last reply Wed 23:15 - whole answers on",
+          "candidates": []
+        }
+      }
+    },
+    {
+      "name": "paired, the listening over",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "culture": "en-US",
+        "timeSep": ":",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-invented", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "phone": "Pixel",
+            "pairedAt": "2026-10-15T08:00:00.0000000Z"
+          }
+        },
+        "replies": {"openUntil": "2026-10-15T08:00:00.0000000Z"}
+      },
+      "expect": {
+        "form": {
+          "hasKey": false,
+          "device": "",
+          "deviceName": "",
+          "devices": [
+            {"id": "group.phone", "name": "all phones", "model": "", "type": "group"},
+            {"id": "group.android", "name": "all Android", "model": "", "type": "group"},
+            {"id": "group.all", "name": "every device", "model": "", "type": "group"}
+          ],
+          "allEvents": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "events": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "quiet": "5",
+          "present": false,
+          "live": true,
+          "toast": true,
+          "replyOn": true,
+          "replyFresh": false,
+          "trustJoin": false,
+          "permit": false,
+          "permitWait": 10,
+          "permitChats": true,
+          "ask": true,
+          "full": true,
+          "compose": true,
+          "listen": false,
+          "tunnel": "",
+          "relay": "",
+          "hasTopic": false,
+          "hasToken": false,
+          "server": "",
+          "command": "",
+          "commandLinks": false,
+          "usage": true,
+          "usageAt": "90",
+          "reset": true,
+          "tasks": true,
+          "taskMin": "30",
+          "quietHours": false,
+          "from": "00:00",
+          "to": "07:00",
+          "urgent": ["failed"],
+          "say": [],
+          "sayEvents": [
+            "started",
+            "needs input",
+            "done",
+            "failed",
+            "limited",
+            "overloaded",
+            "waiting",
+            "usage",
+            "test"
+          ]
+        },
+        "reply": {
+          "linkChannel": false,
+          "phoneChannel": false,
+          "paired": true,
+          "pairId": null,
+          "until": null,
+          "trusted": false,
+          "qr": false,
+          "status": "paired - Pixel - since 08:00 - whole answers on",
+          "candidates": []
+        }
+      }
+    },
+    {
+      "name": "paired yesterday",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "culture": "en-US",
+        "timeSep": ":",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-invented", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "pairedAt": "2026-10-12T08:00:00.0000000Z"
+          }
+        }
+      },
+      "expect": {
+        "form": {
+          "hasKey": false,
+          "device": "",
+          "deviceName": "",
+          "devices": [
+            {"id": "group.phone", "name": "all phones", "model": "", "type": "group"},
+            {"id": "group.android", "name": "all Android", "model": "", "type": "group"},
+            {"id": "group.all", "name": "every device", "model": "", "type": "group"}
+          ],
+          "allEvents": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "events": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "quiet": "5",
+          "present": false,
+          "live": true,
+          "toast": true,
+          "replyOn": true,
+          "replyFresh": false,
+          "trustJoin": false,
+          "permit": false,
+          "permitWait": 10,
+          "permitChats": true,
+          "ask": true,
+          "full": true,
+          "compose": true,
+          "listen": false,
+          "tunnel": "",
+          "relay": "",
+          "hasTopic": false,
+          "hasToken": false,
+          "server": "",
+          "command": "",
+          "commandLinks": false,
+          "usage": true,
+          "usageAt": "90",
+          "reset": true,
+          "tasks": true,
+          "taskMin": "30",
+          "quietHours": false,
+          "from": "00:00",
+          "to": "07:00",
+          "urgent": ["failed"],
+          "say": [],
+          "sayEvents": [
+            "started",
+            "needs input",
+            "done",
+            "failed",
+            "limited",
+            "overloaded",
+            "waiting",
+            "usage",
+            "test"
+          ]
+        },
+        "reply": {
+          "linkChannel": false,
+          "phoneChannel": false,
+          "paired": true,
+          "pairId": null,
+          "until": null,
+          "trusted": false,
+          "qr": false,
+          "status": "paired - since Mon 08:00 - whole answers on",
+          "candidates": []
+        }
+      }
+    },
+    {
+      "name": "listening always, standing",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "culture": "en-US",
+        "timeSep": ":",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-invented", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "listen": "always"
+          }
+        },
+        "replies": {"standing": true}
+      },
+      "expect": {
+        "form": {
+          "hasKey": false,
+          "device": "",
+          "deviceName": "",
+          "devices": [
+            {"id": "group.phone", "name": "all phones", "model": "", "type": "group"},
+            {"id": "group.android", "name": "all Android", "model": "", "type": "group"},
+            {"id": "group.all", "name": "every device", "model": "", "type": "group"}
+          ],
+          "allEvents": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "events": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "quiet": "5",
+          "present": false,
+          "live": true,
+          "toast": true,
+          "replyOn": true,
+          "replyFresh": false,
+          "trustJoin": false,
+          "permit": false,
+          "permitWait": 10,
+          "permitChats": true,
+          "ask": true,
+          "full": true,
+          "compose": true,
+          "listen": true,
+          "tunnel": "",
+          "relay": "",
+          "hasTopic": false,
+          "hasToken": false,
+          "server": "",
+          "command": "",
+          "commandLinks": false,
+          "usage": true,
+          "usageAt": "90",
+          "reset": true,
+          "tasks": true,
+          "taskMin": "30",
+          "quietHours": false,
+          "from": "00:00",
+          "to": "07:00",
+          "urgent": ["failed"],
+          "say": [],
+          "sayEvents": [
+            "started",
+            "needs input",
+            "done",
+            "failed",
+            "limited",
+            "overloaded",
+            "waiting",
+            "usage",
+            "test"
+          ]
+        },
+        "reply": {
+          "linkChannel": false,
+          "phoneChannel": false,
+          "paired": true,
+          "pairId": null,
+          "until": null,
+          "trusted": false,
+          "qr": false,
+          "status": "paired - listening all the time - whole answers on",
+          "candidates": []
+        }
+      }
+    },
+    {
+      "name": "listening always, stopped",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "culture": "en-US",
+        "timeSep": ":",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-invented", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "listen": "always"
+          }
+        },
+        "replies": {"standing": false}
+      },
+      "expect": {
+        "form": {
+          "hasKey": false,
+          "device": "",
+          "deviceName": "",
+          "devices": [
+            {"id": "group.phone", "name": "all phones", "model": "", "type": "group"},
+            {"id": "group.android", "name": "all Android", "model": "", "type": "group"},
+            {"id": "group.all", "name": "every device", "model": "", "type": "group"}
+          ],
+          "allEvents": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "events": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "quiet": "5",
+          "present": false,
+          "live": true,
+          "toast": true,
+          "replyOn": true,
+          "replyFresh": false,
+          "trustJoin": false,
+          "permit": false,
+          "permitWait": 10,
+          "permitChats": true,
+          "ask": true,
+          "full": true,
+          "compose": true,
+          "listen": true,
+          "tunnel": "",
+          "relay": "",
+          "hasTopic": false,
+          "hasToken": false,
+          "server": "",
+          "command": "",
+          "commandLinks": false,
+          "usage": true,
+          "usageAt": "90",
+          "reset": true,
+          "tasks": true,
+          "taskMin": "30",
+          "quietHours": false,
+          "from": "00:00",
+          "to": "07:00",
+          "urgent": ["failed"],
+          "say": [],
+          "sayEvents": [
+            "started",
+            "needs input",
+            "done",
+            "failed",
+            "limited",
+            "overloaded",
+            "waiting",
+            "usage",
+            "test"
+          ]
+        },
+        "reply": {
+          "linkChannel": false,
+          "phoneChannel": false,
+          "paired": true,
+          "pairId": null,
+          "until": null,
+          "trusted": false,
+          "qr": false,
+          "status": "paired - listens all the time from the next shell (a stop ended it) - whole answers on",
+          "candidates": []
+        }
+      }
+    },
+    {
+      "name": "listening always, replies.json unreadable",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "culture": "en-US",
+        "timeSep": ":",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-invented", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "listen": "always"
+          }
+        },
+        "repliesText": "{"
+      },
+      "expect": {
+        "form": {
+          "hasKey": false,
+          "device": "",
+          "deviceName": "",
+          "devices": [
+            {"id": "group.phone", "name": "all phones", "model": "", "type": "group"},
+            {"id": "group.android", "name": "all Android", "model": "", "type": "group"},
+            {"id": "group.all", "name": "every device", "model": "", "type": "group"}
+          ],
+          "allEvents": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "events": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "quiet": "5",
+          "present": false,
+          "live": true,
+          "toast": true,
+          "replyOn": true,
+          "replyFresh": false,
+          "trustJoin": false,
+          "permit": false,
+          "permitWait": 10,
+          "permitChats": true,
+          "ask": true,
+          "full": true,
+          "compose": true,
+          "listen": true,
+          "tunnel": "",
+          "relay": "",
+          "hasTopic": false,
+          "hasToken": false,
+          "server": "",
+          "command": "",
+          "commandLinks": false,
+          "usage": true,
+          "usageAt": "90",
+          "reset": true,
+          "tasks": true,
+          "taskMin": "30",
+          "quietHours": false,
+          "from": "00:00",
+          "to": "07:00",
+          "urgent": ["failed"],
+          "say": [],
+          "sayEvents": [
+            "started",
+            "needs input",
+            "done",
+            "failed",
+            "limited",
+            "overloaded",
+            "waiting",
+            "usage",
+            "test"
+          ]
+        },
+        "reply": {
+          "linkChannel": false,
+          "phoneChannel": false,
+          "paired": true,
+          "pairId": null,
+          "until": null,
+          "trusted": false,
+          "qr": false,
+          "status": "paired - listens all the time from the next shell (a stop ended it) - whole answers on",
+          "candidates": []
+        }
+      }
+    },
+    {
+      "name": "paired, replies.json unreadable",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "culture": "en-US",
+        "timeSep": ":",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-invented", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "phone": "Pixel",
+            "pairedAt": "2026-10-15T08:00:00.0000000Z"
+          }
+        },
+        "repliesText": "not json"
+      },
+      "expect": {
+        "form": {
+          "hasKey": false,
+          "device": "",
+          "deviceName": "",
+          "devices": [
+            {"id": "group.phone", "name": "all phones", "model": "", "type": "group"},
+            {"id": "group.android", "name": "all Android", "model": "", "type": "group"},
+            {"id": "group.all", "name": "every device", "model": "", "type": "group"}
+          ],
+          "allEvents": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "events": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "quiet": "5",
+          "present": false,
+          "live": true,
+          "toast": true,
+          "replyOn": true,
+          "replyFresh": false,
+          "trustJoin": false,
+          "permit": false,
+          "permitWait": 10,
+          "permitChats": true,
+          "ask": true,
+          "full": true,
+          "compose": true,
+          "listen": false,
+          "tunnel": "",
+          "relay": "",
+          "hasTopic": false,
+          "hasToken": false,
+          "server": "",
+          "command": "",
+          "commandLinks": false,
+          "usage": true,
+          "usageAt": "90",
+          "reset": true,
+          "tasks": true,
+          "taskMin": "30",
+          "quietHours": false,
+          "from": "00:00",
+          "to": "07:00",
+          "urgent": ["failed"],
+          "say": [],
+          "sayEvents": [
+            "started",
+            "needs input",
+            "done",
+            "failed",
+            "limited",
+            "overloaded",
+            "waiting",
+            "usage",
+            "test"
+          ]
+        },
+        "reply": {
+          "linkChannel": false,
+          "phoneChannel": false,
+          "paired": true,
+          "pairId": null,
+          "until": null,
+          "trusted": false,
+          "qr": false,
+          "status": "paired - Pixel - since 08:00 - whole answers on",
+          "candidates": []
+        }
+      }
+    },
+    {
+      "name": "a pairing waiting, no answer",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "culture": "en-US",
+        "timeSep": ":",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-invented", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "pairing": {
+              "id": "pairidabcd",
+              "expires": "2026-10-15T09:05:00.0000000Z",
+              "key": {"value": "pair-key-invented", "protected": false}
+            }
+          }
+        }
+      },
+      "expect": {
+        "form": {
+          "hasKey": false,
+          "device": "",
+          "deviceName": "",
+          "devices": [
+            {"id": "group.phone", "name": "all phones", "model": "", "type": "group"},
+            {"id": "group.android", "name": "all Android", "model": "", "type": "group"},
+            {"id": "group.all", "name": "every device", "model": "", "type": "group"}
+          ],
+          "allEvents": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "events": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "quiet": "5",
+          "present": false,
+          "live": true,
+          "toast": true,
+          "replyOn": true,
+          "replyFresh": false,
+          "trustJoin": false,
+          "permit": false,
+          "permitWait": 10,
+          "permitChats": true,
+          "ask": true,
+          "full": true,
+          "compose": true,
+          "listen": false,
+          "tunnel": "",
+          "relay": "",
+          "hasTopic": false,
+          "hasToken": false,
+          "server": "",
+          "command": "",
+          "commandLinks": false,
+          "usage": true,
+          "usageAt": "90",
+          "reset": true,
+          "tasks": true,
+          "taskMin": "30",
+          "quietHours": false,
+          "from": "00:00",
+          "to": "07:00",
+          "urgent": ["failed"],
+          "say": [],
+          "sayEvents": [
+            "started",
+            "needs input",
+            "done",
+            "failed",
+            "limited",
+            "overloaded",
+            "waiting",
+            "usage",
+            "test"
+          ]
+        },
+        "reply": {
+          "linkChannel": false,
+          "phoneChannel": false,
+          "paired": true,
+          "pairId": "pairidabcd",
+          "until": "2026-10-15T09:05:00.0000000+00:00",
+          "trusted": false,
+          "qr": false,
+          "status": "waiting for the phone - tap the pairing alert (until 09:05)",
+          "candidates": []
+        }
+      }
+    },
+    {
+      "name": "a pairing waiting, one answer",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "culture": "en-US",
+        "timeSep": ":",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-invented", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "pairing": {
+              "id": "pairidabcd",
+              "expires": "2026-10-15T09:05:00.0000000Z",
+              "key": {"value": "pair-key-invented", "protected": false}
+            }
+          }
+        },
+        "replies": {
+          "pairCandidates": [
+            {
+              "pid": "pairidabcd",
+              "id": "answer1",
+              "label": "Pixel",
+              "code": "123456",
+              "at": "2026-10-15T08:51:00.0000000Z",
+              "d": {"value": "device-key-invented", "protected": false},
+              "expires": "2026-10-15T09:05:00.0000000Z"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "form": {
+          "hasKey": false,
+          "device": "",
+          "deviceName": "",
+          "devices": [
+            {"id": "group.phone", "name": "all phones", "model": "", "type": "group"},
+            {"id": "group.android", "name": "all Android", "model": "", "type": "group"},
+            {"id": "group.all", "name": "every device", "model": "", "type": "group"}
+          ],
+          "allEvents": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "events": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "quiet": "5",
+          "present": false,
+          "live": true,
+          "toast": true,
+          "replyOn": true,
+          "replyFresh": false,
+          "trustJoin": false,
+          "permit": false,
+          "permitWait": 10,
+          "permitChats": true,
+          "ask": true,
+          "full": true,
+          "compose": true,
+          "listen": false,
+          "tunnel": "",
+          "relay": "",
+          "hasTopic": false,
+          "hasToken": false,
+          "server": "",
+          "command": "",
+          "commandLinks": false,
+          "usage": true,
+          "usageAt": "90",
+          "reset": true,
+          "tasks": true,
+          "taskMin": "30",
+          "quietHours": false,
+          "from": "00:00",
+          "to": "07:00",
+          "urgent": ["failed"],
+          "say": [],
+          "sayEvents": [
+            "started",
+            "needs input",
+            "done",
+            "failed",
+            "limited",
+            "overloaded",
+            "waiting",
+            "usage",
+            "test"
+          ]
+        },
+        "reply": {
+          "linkChannel": false,
+          "phoneChannel": false,
+          "paired": true,
+          "pairId": "pairidabcd",
+          "until": "2026-10-15T09:05:00.0000000+00:00",
+          "trusted": false,
+          "qr": false,
+          "status": "waiting for the phone - tap the pairing alert (until 09:05) - 1 answer to confirm by code",
+          "candidates": [
+            {
+              "id": "answer1",
+              "label": "Pixel",
+              "code": "123 456",
+              "at": "2026-10-15T08:51:00.0000000+00:00"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a pairing waiting, answers of all kinds",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "culture": "en-US",
+        "timeSep": ":",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-invented", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "pairing": {
+              "id": "pairidabcd",
+              "expires": "2026-10-15T09:05:00.0000000Z",
+              "key": {"value": "pair-key-invented", "protected": false}
+            }
+          }
+        },
+        "replies": {
+          "pairCandidates": [
+            {
+              "pid": "pairidabcd",
+              "id": "answer1",
+              "label": "",
+              "code": "654 321",
+              "at": "2026-10-15T08:51:00.0000000Z",
+              "d": {"value": "device-key-invented", "protected": false},
+              "expires": "2026-10-15T09:05:00.0000000Z"
+            },
+            {
+              "pid": "otherpairi",
+              "id": "answer2",
+              "label": "Pixel",
+              "code": "123456",
+              "at": "2026-10-15T08:52:00.0000000Z",
+              "d": {"value": "device-key-invented", "protected": false},
+              "expires": "2026-10-15T09:05:00.0000000Z"
+            },
+            {
+              "pid": "pairidabcd",
+              "id": "answer3",
+              "label": "Pixel",
+              "code": "123456",
+              "at": "2026-10-15T08:53:00.0000000Z",
+              "d": {"value": "device-key-invented", "protected": false},
+              "expires": "2026-10-15T08:59:00.0000000Z"
+            },
+            {
+              "pid": "pairidabcd",
+              "id": "answer4",
+              "label": "Pixel",
+              "code": "abc",
+              "at": "2026-10-15T08:54:00.0000000Z",
+              "d": {"value": "device-key-invented", "protected": false},
+              "expires": "2026-10-15T09:05:00.0000000Z"
+            },
+            {
+              "pid": "pairidabcd",
+              "id": "answer5",
+              "label": "Pixel",
+              "code": "123456",
+              "at": "2026-10-15T08:55:00.0000000Z",
+              "d": {"value": "device-key-invented", "protected": false},
+              "expires": "2026-10-15T09:05:00.0000000Z"
+            },
+            {
+              "pid": "pairidabcd",
+              "id": "answer6",
+              "label": "Pixel",
+              "code": "123456",
+              "at": "2026-10-15T08:56:00.0000000Z",
+              "d": {"value": "device-key-invented", "protected": false},
+              "expires": "2026-10-15T09:05:00.0000000Z"
+            },
+            {
+              "pid": "pairidabcd",
+              "id": "answer7",
+              "label": "Pixel",
+              "code": "123456",
+              "at": "2026-10-15T08:57:00.0000000Z",
+              "d": {"value": "device-key-invented", "protected": false},
+              "expires": "2026-10-15T09:05:00.0000000Z"
+            },
+            {
+              "pid": "pairidabcd",
+              "id": "answer8",
+              "label": "Pixel",
+              "code": "123456",
+              "at": "2026-10-15T08:58:00.0000000Z",
+              "d": {"value": "device-key-invented", "protected": false},
+              "expires": "2026-10-15T09:05:00.0000000Z"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "form": {
+          "hasKey": false,
+          "device": "",
+          "deviceName": "",
+          "devices": [
+            {"id": "group.phone", "name": "all phones", "model": "", "type": "group"},
+            {"id": "group.android", "name": "all Android", "model": "", "type": "group"},
+            {"id": "group.all", "name": "every device", "model": "", "type": "group"}
+          ],
+          "allEvents": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "events": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "quiet": "5",
+          "present": false,
+          "live": true,
+          "toast": true,
+          "replyOn": true,
+          "replyFresh": false,
+          "trustJoin": false,
+          "permit": false,
+          "permitWait": 10,
+          "permitChats": true,
+          "ask": true,
+          "full": true,
+          "compose": true,
+          "listen": false,
+          "tunnel": "",
+          "relay": "",
+          "hasTopic": false,
+          "hasToken": false,
+          "server": "",
+          "command": "",
+          "commandLinks": false,
+          "usage": true,
+          "usageAt": "90",
+          "reset": true,
+          "tasks": true,
+          "taskMin": "30",
+          "quietHours": false,
+          "from": "00:00",
+          "to": "07:00",
+          "urgent": ["failed"],
+          "say": [],
+          "sayEvents": [
+            "started",
+            "needs input",
+            "done",
+            "failed",
+            "limited",
+            "overloaded",
+            "waiting",
+            "usage",
+            "test"
+          ]
+        },
+        "reply": {
+          "linkChannel": false,
+          "phoneChannel": false,
+          "paired": true,
+          "pairId": "pairidabcd",
+          "until": "2026-10-15T09:05:00.0000000+00:00",
+          "trusted": false,
+          "qr": false,
+          "status": "waiting for the phone - tap the pairing alert (until 09:05) - 7 answers to confirm by code",
+          "candidates": [
+            {
+              "id": "answer1",
+              "label": "a phone",
+              "code": "654 321",
+              "at": "2026-10-15T08:51:00.0000000+00:00"
+            },
+            {
+              "id": "answer3",
+              "label": "Pixel",
+              "code": "123 456",
+              "at": "2026-10-15T08:53:00.0000000+00:00"
+            },
+            {
+              "id": "answer4",
+              "label": "Pixel",
+              "code": "abc",
+              "at": "2026-10-15T08:54:00.0000000+00:00"
+            },
+            {
+              "id": "answer5",
+              "label": "Pixel",
+              "code": "123 456",
+              "at": "2026-10-15T08:55:00.0000000+00:00"
+            },
+            {
+              "id": "answer6",
+              "label": "Pixel",
+              "code": "123 456",
+              "at": "2026-10-15T08:56:00.0000000+00:00"
+            },
+            {
+              "id": "answer7",
+              "label": "Pixel",
+              "code": "123 456",
+              "at": "2026-10-15T08:57:00.0000000+00:00"
+            },
+            {
+              "id": "answer8",
+              "label": "Pixel",
+              "code": "123 456",
+              "at": "2026-10-15T08:58:00.0000000+00:00"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a pairing waiting, replies.json unreadable",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "culture": "en-US",
+        "timeSep": ":",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-invented", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "pairing": {
+              "id": "pairidabcd",
+              "expires": "2026-10-15T09:05:00.0000000Z",
+              "key": {"value": "pair-key-invented", "protected": false}
+            }
+          }
+        },
+        "repliesText": "{"
+      },
+      "expect": {
+        "form": {
+          "hasKey": false,
+          "device": "",
+          "deviceName": "",
+          "devices": [
+            {"id": "group.phone", "name": "all phones", "model": "", "type": "group"},
+            {"id": "group.android", "name": "all Android", "model": "", "type": "group"},
+            {"id": "group.all", "name": "every device", "model": "", "type": "group"}
+          ],
+          "allEvents": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "events": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "quiet": "5",
+          "present": false,
+          "live": true,
+          "toast": true,
+          "replyOn": true,
+          "replyFresh": false,
+          "trustJoin": false,
+          "permit": false,
+          "permitWait": 10,
+          "permitChats": true,
+          "ask": true,
+          "full": true,
+          "compose": true,
+          "listen": false,
+          "tunnel": "",
+          "relay": "",
+          "hasTopic": false,
+          "hasToken": false,
+          "server": "",
+          "command": "",
+          "commandLinks": false,
+          "usage": true,
+          "usageAt": "90",
+          "reset": true,
+          "tasks": true,
+          "taskMin": "30",
+          "quietHours": false,
+          "from": "00:00",
+          "to": "07:00",
+          "urgent": ["failed"],
+          "say": [],
+          "sayEvents": [
+            "started",
+            "needs input",
+            "done",
+            "failed",
+            "limited",
+            "overloaded",
+            "waiting",
+            "usage",
+            "test"
+          ]
+        },
+        "reply": {
+          "linkChannel": false,
+          "phoneChannel": false,
+          "paired": true,
+          "pairId": "pairidabcd",
+          "until": "2026-10-15T09:05:00.0000000+00:00",
+          "trusted": false,
+          "qr": false,
+          "status": "waiting for the phone - tap the pairing alert (until 09:05)",
+          "candidates": []
+        }
+      }
+    },
+    {
+      "name": "a pairing waiting, east of UTC",
+      "input": {
+        "zone": "India Standard Time",
+        "utcOffsetMinutes": 330,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "culture": "en-US",
+        "timeSep": ":",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-invented", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "pairing": {
+              "id": "pairidabcd",
+              "expires": "2026-10-15T09:05:00.0000000Z",
+              "key": {"value": "pair-key-invented", "protected": false}
+            }
+          }
+        },
+        "replies": {
+          "pairCandidates": [
+            {
+              "pid": "pairidabcd",
+              "id": "answer1",
+              "label": "Pixel",
+              "code": "123456",
+              "at": "2026-10-15T08:51:00.0000000Z",
+              "d": {"value": "device-key-invented", "protected": false},
+              "expires": "2026-10-15T09:05:00.0000000Z"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "form": {
+          "hasKey": false,
+          "device": "",
+          "deviceName": "",
+          "devices": [
+            {"id": "group.phone", "name": "all phones", "model": "", "type": "group"},
+            {"id": "group.android", "name": "all Android", "model": "", "type": "group"},
+            {"id": "group.all", "name": "every device", "model": "", "type": "group"}
+          ],
+          "allEvents": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "events": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "quiet": "5",
+          "present": false,
+          "live": true,
+          "toast": true,
+          "replyOn": true,
+          "replyFresh": false,
+          "trustJoin": false,
+          "permit": false,
+          "permitWait": 10,
+          "permitChats": true,
+          "ask": true,
+          "full": true,
+          "compose": true,
+          "listen": false,
+          "tunnel": "",
+          "relay": "",
+          "hasTopic": false,
+          "hasToken": false,
+          "server": "",
+          "command": "",
+          "commandLinks": false,
+          "usage": true,
+          "usageAt": "90",
+          "reset": true,
+          "tasks": true,
+          "taskMin": "30",
+          "quietHours": false,
+          "from": "00:00",
+          "to": "07:00",
+          "urgent": ["failed"],
+          "say": [],
+          "sayEvents": [
+            "started",
+            "needs input",
+            "done",
+            "failed",
+            "limited",
+            "overloaded",
+            "waiting",
+            "usage",
+            "test"
+          ]
+        },
+        "reply": {
+          "linkChannel": false,
+          "phoneChannel": false,
+          "paired": true,
+          "pairId": "pairidabcd",
+          "until": "2026-10-15T14:35:00.0000000+05:30",
+          "trusted": false,
+          "qr": false,
+          "status": "waiting for the phone - tap the pairing alert (until 14:35) - 1 answer to confirm by code",
+          "candidates": [
+            {
+              "id": "answer1",
+              "label": "Pixel",
+              "code": "123 456",
+              "at": "2026-10-15T14:21:00.0000000+05:30"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a pairing by Join alone, trusted",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "culture": "en-US",
+        "timeSep": ":",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-invented", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "trustJoin": true,
+            "pairing": {
+              "id": "pairidabcd",
+              "expires": "2026-10-15T09:05:00.0000000Z",
+              "key": {"value": "pair-key-invented", "protected": false},
+              "joinOnly": true
+            }
+          }
+        }
+      },
+      "expect": {
+        "form": {
+          "hasKey": false,
+          "device": "",
+          "deviceName": "",
+          "devices": [
+            {"id": "group.phone", "name": "all phones", "model": "", "type": "group"},
+            {"id": "group.android", "name": "all Android", "model": "", "type": "group"},
+            {"id": "group.all", "name": "every device", "model": "", "type": "group"}
+          ],
+          "allEvents": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "events": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "quiet": "5",
+          "present": false,
+          "live": true,
+          "toast": true,
+          "replyOn": true,
+          "replyFresh": false,
+          "trustJoin": true,
+          "permit": false,
+          "permitWait": 10,
+          "permitChats": true,
+          "ask": true,
+          "full": true,
+          "compose": true,
+          "listen": false,
+          "tunnel": "",
+          "relay": "",
+          "hasTopic": false,
+          "hasToken": false,
+          "server": "",
+          "command": "",
+          "commandLinks": false,
+          "usage": true,
+          "usageAt": "90",
+          "reset": true,
+          "tasks": true,
+          "taskMin": "30",
+          "quietHours": false,
+          "from": "00:00",
+          "to": "07:00",
+          "urgent": ["failed"],
+          "say": [],
+          "sayEvents": [
+            "started",
+            "needs input",
+            "done",
+            "failed",
+            "limited",
+            "overloaded",
+            "waiting",
+            "usage",
+            "test"
+          ]
+        },
+        "reply": {
+          "linkChannel": false,
+          "phoneChannel": false,
+          "paired": true,
+          "pairId": "pairidabcd",
+          "until": "2026-10-15T09:05:00.0000000+00:00",
+          "trusted": true,
+          "qr": false,
+          "status": "waiting for the phone - tap the pairing alert (until 09:05) - the first answer pairs (Join alone carried it)",
+          "candidates": []
+        }
+      }
+    },
+    {
+      "name": "a pairing shown as a QR code",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "culture": "en-US",
+        "timeSep": ":",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-invented", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "pairing": {
+              "id": "pairidabcd",
+              "expires": "2026-10-15T09:05:00.0000000Z",
+              "key": {"value": "pair-key-invented", "protected": false},
+              "qr": true
+            }
+          }
+        }
+      },
+      "expect": {
+        "form": {
+          "hasKey": false,
+          "device": "",
+          "deviceName": "",
+          "devices": [
+            {"id": "group.phone", "name": "all phones", "model": "", "type": "group"},
+            {"id": "group.android", "name": "all Android", "model": "", "type": "group"},
+            {"id": "group.all", "name": "every device", "model": "", "type": "group"}
+          ],
+          "allEvents": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "events": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "quiet": "5",
+          "present": false,
+          "live": true,
+          "toast": true,
+          "replyOn": true,
+          "replyFresh": false,
+          "trustJoin": false,
+          "permit": false,
+          "permitWait": 10,
+          "permitChats": true,
+          "ask": true,
+          "full": true,
+          "compose": true,
+          "listen": false,
+          "tunnel": "",
+          "relay": "",
+          "hasTopic": false,
+          "hasToken": false,
+          "server": "",
+          "command": "",
+          "commandLinks": false,
+          "usage": true,
+          "usageAt": "90",
+          "reset": true,
+          "tasks": true,
+          "taskMin": "30",
+          "quietHours": false,
+          "from": "00:00",
+          "to": "07:00",
+          "urgent": ["failed"],
+          "say": [],
+          "sayEvents": [
+            "started",
+            "needs input",
+            "done",
+            "failed",
+            "limited",
+            "overloaded",
+            "waiting",
+            "usage",
+            "test"
+          ]
+        },
+        "reply": {
+          "linkChannel": false,
+          "phoneChannel": false,
+          "paired": true,
+          "pairId": "pairidabcd",
+          "until": "2026-10-15T09:05:00.0000000+00:00",
+          "trusted": false,
+          "qr": true,
+          "status": "waiting for the phone - scan the QR code (until 09:05)",
+          "candidates": []
+        }
+      }
+    },
+    {
+      "name": "a pairing run out",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "culture": "en-US",
+        "timeSep": ":",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-invented", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "pairing": {
+              "id": "pairidabcd",
+              "expires": "2026-10-15T08:00:00.0000000Z",
+              "key": {"value": "pair-key-invented", "protected": false}
+            }
+          }
+        },
+        "replies": {
+          "pairCandidates": [
+            {
+              "pid": "pairidabcd",
+              "id": "answer1",
+              "label": "Pixel",
+              "code": "123456",
+              "at": "2026-10-15T08:51:00.0000000Z",
+              "d": {"value": "device-key-invented", "protected": false},
+              "expires": "2026-10-15T09:05:00.0000000Z"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "form": {
+          "hasKey": false,
+          "device": "",
+          "deviceName": "",
+          "devices": [
+            {"id": "group.phone", "name": "all phones", "model": "", "type": "group"},
+            {"id": "group.android", "name": "all Android", "model": "", "type": "group"},
+            {"id": "group.all", "name": "every device", "model": "", "type": "group"}
+          ],
+          "allEvents": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "events": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "quiet": "5",
+          "present": false,
+          "live": true,
+          "toast": true,
+          "replyOn": true,
+          "replyFresh": false,
+          "trustJoin": false,
+          "permit": false,
+          "permitWait": 10,
+          "permitChats": true,
+          "ask": true,
+          "full": true,
+          "compose": true,
+          "listen": false,
+          "tunnel": "",
+          "relay": "",
+          "hasTopic": false,
+          "hasToken": false,
+          "server": "",
+          "command": "",
+          "commandLinks": false,
+          "usage": true,
+          "usageAt": "90",
+          "reset": true,
+          "tasks": true,
+          "taskMin": "30",
+          "quietHours": false,
+          "from": "00:00",
+          "to": "07:00",
+          "urgent": ["failed"],
+          "say": [],
+          "sayEvents": [
+            "started",
+            "needs input",
+            "done",
+            "failed",
+            "limited",
+            "overloaded",
+            "waiting",
+            "usage",
+            "test"
+          ]
+        },
+        "reply": {
+          "linkChannel": false,
+          "phoneChannel": false,
+          "paired": true,
+          "pairId": null,
+          "until": null,
+          "trusted": false,
+          "qr": false,
+          "status": "paired - whole answers on",
+          "candidates": []
+        }
+      }
+    }
+  ]
+}

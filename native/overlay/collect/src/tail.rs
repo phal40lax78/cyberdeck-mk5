@@ -15,7 +15,7 @@ use std::path::Path;
 
 pub(crate) use chatq_core::autoscan::read::{like_starts, wide_bom_text};
 pub(crate) use chatq_core::transcript::{
-    Rec, invariant_date, lf_fwd, like_has, member, net_trim, squash, step, utc, zoned_dates,
+    Rec, invariant_date, like_has, member, net_trim, squash, step, utc, zoned_dates,
 };
 
 // moved to chatq-core ([chatq_core::live::tail]), which chatqd reads with too
@@ -75,7 +75,7 @@ pub use chatq_core::autoscan::read::{json_lines_back_in, json_lines_in};
 #[cfg(test)]
 mod tests {
     use super::*;
-    use chatq_core::transcript::lf_back;
+    use chatq_core::transcript::{lf_back, lf_fwd};
 
     #[test]
     fn crlf_line_ends_are_found() {

@@ -4,9 +4,9 @@
 use crate::cutoff::get_json_string;
 use crate::tail::read_chunk_in;
 use chatq_core::fsx;
+use chatq_core::fsx::list_dir;
 use chatq_core::json::{get, ieq};
 use chatq_core::time::Flavour;
-use std::fs;
 use std::path::{Path, PathBuf};
 
 /// The chat's own folder (subagents, tool results) and its files in the
@@ -58,8 +58,8 @@ pub fn of(file: &Path, home: &Path, fl: Flavour) -> Vec<PathBuf> {
     }
     // a background job's folder is named by an 8-character prefix, so its
     // own state.json says whose it is
-    if let Ok(list) = fs::read_dir(home.join("jobs")) {
-        for d in list.flatten() {
+    if let Ok(list) = list_dir(&home.join("jobs")) {
+        for d in list {
             if !d.file_type().is_ok_and(|t| t.is_dir()) {
                 continue;
             }
@@ -79,13 +79,12 @@ pub fn of(file: &Path, home: &Path, fl: Flavour) -> Vec<PathBuf> {
     out
 }
 
-/// The regular files of a folder, in the order it lists them (NTFS: by
-/// name, as Get-ChildItem's).
+/// The regular files of a folder, in Get-ChildItem's order ([list_dir]).
 fn files_in(dir: &Path) -> Vec<PathBuf> {
-    let Ok(list) = fs::read_dir(dir) else {
+    let Ok(list) = list_dir(dir) else {
         return Vec::new();
     };
-    list.flatten()
+    list.into_iter()
         .filter(|e| e.path().is_file())
         .map(|e| e.path())
         .collect()

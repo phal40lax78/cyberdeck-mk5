@@ -465,14 +465,30 @@ mod tests {
         assert_eq!(got, [Step::Judged(0), Step::Done(1)]);
     }
 
-    /// The real seams, with CHATQ_CODE at a stub `.cmd` that exits as told.
+    /// A stand-in for `code` that exits with `exit`: a batch file, or off
+    /// Windows, where the program is started itself, a script marked to run.
+    fn code_stub(dir: &std::path::Path, exit: i32) -> std::path::PathBuf {
+        #[cfg(windows)]
+        let (name, body) = ("code.cmd", format!("@echo off\r\nexit /b {exit}\r\n"));
+        #[cfg(not(windows))]
+        let (name, body) = ("code", format!("#!/bin/sh\nexit {exit}\n"));
+        let stub = dir.join(name);
+        std::fs::write(&stub, body).unwrap();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&stub, std::fs::Permissions::from_mode(0o755)).unwrap();
+        }
+        stub
+    }
+
+    /// The real seams, with CHATQ_CODE at a stub that exits as told.
     /// One test holds the variable, so no other one reads it meanwhile.
     #[test]
     fn a_stub_code_cmd_gives_the_real_seams_their_exit() {
         for (exit, done) in [(0, 0), (3, 41)] {
             let i = rig(&format!("open-native-stub-{exit}"));
-            let stub = i.data.join("code.cmd");
-            std::fs::write(&stub, format!("@echo off\r\nexit /b {exit}\r\n")).unwrap();
+            let stub = code_stub(&i.data, exit);
             let mut s = ChipSeams::real(Arc::new(|_| true), i.data.join("logs"));
             s.procs = Arc::new(|| Some(Vec::new()));
             let d = i.data.clone();
@@ -490,8 +506,7 @@ mod tests {
         // and no window does, so `code`'s own end stays (41)
         for (exit, answers, done) in [(0, true, 0), (3, false, 41)] {
             let i = rig_new(&format!("open-native-new-stub-{exit}"));
-            let stub = i.data.join("code.cmd");
-            std::fs::write(&stub, format!("@echo off\r\nexit /b {exit}\r\n")).unwrap();
+            let stub = code_stub(&i.data, exit);
             let mut s = ChipSeams::real(Arc::new(|_| true), i.data.join("logs"));
             s.new_wait = Duration::from_secs(8);
             s.new_open_wait = Duration::from_secs(4);

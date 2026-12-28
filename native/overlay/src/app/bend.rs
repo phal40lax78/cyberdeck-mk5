@@ -263,6 +263,53 @@ mod tests {
         a
     }
 
+    /// One gauge at rest, the one nearest its limit; the pointer on it opens
+    /// the others under it, and off it they go. The one at rest does not
+    /// move, nor does the stage.
+    #[test]
+    fn the_pointer_on_the_gauge_opens_the_others() {
+        let mut a = hud_app("gauges-open", (700, 400));
+        let mut s = snap();
+        s["header"]["usage"].as_array_mut().unwrap().insert(
+            0,
+            json!({ "provider": "codex", "status": "1m ago", "spentAt": NOW, "windows": [
+                { "label": "5h", "percent": 12, "severity": "normal", "resetsAt": NOW + 7_200_000 }] }),
+        );
+        a.snap = s.into();
+        a.redraw_hud(NOW);
+        a.visible[GAUGE] = true;
+        // a test's app has no window for App::redraw to draw in
+        let look = |a: &mut App, at| {
+            a.gauges_check(Some(at));
+            a.redraw_hud(NOW);
+        };
+        let usage = |a: &App| -> Vec<(String, Rect)> {
+            a.gauge_items
+                .iter()
+                .filter(|i| i.key.starts_with("usage:"))
+                .map(|i| (i.key.clone(), a.gauge_rect(i.rect)))
+                .collect()
+        };
+        let rest = usage(&a);
+        assert_eq!(rest.len(), 1);
+        assert_eq!(rest[0].0, "usage:claude");
+        let stage = a.pos[PANEL];
+        let r = rest[0].1;
+        look(&mut a, (r.x + r.w / 2, r.y + r.h / 2));
+        let open = usage(&a);
+        assert_eq!(open.len(), 2);
+        assert_eq!(open[0], rest[0], "the one at rest holds still");
+        assert_eq!(open[1].0, "usage:codex");
+        assert!(open[1].1.y >= r.y + r.h, "under it");
+        assert_eq!(a.pos[PANEL], stage);
+        // onto the lower one: kept
+        let r = open[1].1;
+        look(&mut a, (r.x + r.w / 2, r.y + r.h / 2));
+        assert_eq!(usage(&a).len(), 2);
+        look(&mut a, (-5000, -5000));
+        assert_eq!(usage(&a), rest);
+    }
+
     fn prims_of(a: &App, win: usize) -> Vec<Prim> {
         a.scenes[win].get_prims().iter().collect()
     }
@@ -465,6 +512,7 @@ mod tests {
                 opacity: 1.0,
                 fx: &crate::bars::Fx::default(),
                 scale: 1.0,
+                open: false,
             },
             &a.m,
         );

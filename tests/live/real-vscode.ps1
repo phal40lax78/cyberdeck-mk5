@@ -1021,9 +1021,9 @@ $S['vsix.4'] = @{ What = 'S60.4: no exe says "no overlay for <v>" once; an exe t
         [void](Assert-RealCheck $id (@($o.missLines).Count -eq 1 -and @($o.missLines)[0] -match "no overlay for $([regex]::Escape($o.ver)) - .*chatq-overlay\.exe is not there - install the VS Code extension, or put chatq-overlay\.exe at " -and $o.saidFile -eq $true) "overlay.log has the line once for the version, however often it is tried: $(@($o.missLines)[0])")
         [void](Assert-RealCheck $id ($o.found -eq $true -and $o.procIsText -eq $true -and $o.watch1 -eq $false) 'a text file for the exe: Start-ChatOverlayRustExe returns the failure, the watch says it did not start')
         [void](Assert-RealCheck $id ($o.procIsProc -eq $true -and $o.watch2 -eq $false) 'an exe that exits before it takes the lock is the same - no relaunch from here')
-        [void](Assert-RealCheck $id (@($o.hostLines).Count -eq 2 -and @($o.hostLines)[0] -match 'it would not start' -and @($o.hostLines)[1] -match 'it exited \(3\) before it took the lock' -and @($o.hostLines)[0] -match 'chatoverlay tries again') "one 'the Rust host did not start (...)' line each: $(@($o.hostLines) -join ' | ')")
+        [void](Assert-RealCheck $id (@($o.hostLines).Count -eq 2 -and @($o.hostLines)[0] -match 'it would not start' -and @($o.hostLines)[1] -match 'it exited \(3\) before it took the lock' -and @($o.hostLines)[0] -match 'cyberdeck tries again') "one 'the Rust host did not start (...)' line each: $(@($o.hostLines) -join ' | ')")
         [void](Assert-RealCheck $id ($o.noExeBack -eq $false -and [string]$o.back -like '*chatq-overlay.exe') 'the exe back in its place, the launch goes to it')
-        Out-VsHand $id 'the real Rust overlay exe starting (or not) in its own window; nothing drawing with no exe; the real exe back and chatoverlay starting it'
+        Out-VsHand $id 'the real Rust overlay exe starting (or not) in its own window; nothing drawing with no exe; the real exe back and cyberdeck starting it'
     } }
 
 # --- background node, and the setUp / old-extension harnesses -----------------------------------------

@@ -27,15 +27,18 @@ Stands in for these TESTING.md steps (by the id of each scenario):
                         leak look on and with leakGB 0 - a real host, the setting changed
                         with `reload`, the two halves of -Minutes compared by cycles.
   overlay-cost-soak.3   0.11.41 motion (docs/testing-by-hand.md "Character view with
-                        animations off"): Animation effects off, no boot-in (the unfold's
-                        brightness against rest, and
+                        animations off"): Animation effects off, no boot-in (the brightness
+                        of a HUD shown again against rest, and
                         with them on it boots in from dark), idle CPU after 10 s as the
                         loops' gate, the menu's Cut-off toggle (what Auto is now) leaving
                         the stage window and rows as they were. Frames over time and the
                         glitch are by eye (HAND).
   overlay-self-restart.1  S23 item 19: new code restarts the host: held while the panel has a
-                        popup open, then "restarting on it", the sandbox's launcher run, a
-                        new host, the panel back in the same place.
+                        popup open, then "restarting on it", no exe of the new version so the
+                        sandbox's PowerShell launcher run, a new host, the panel back in
+                        the same place.
+  overlay-self-restart.2  the same with the new version's exe staged under bin: the host's
+                        own launcher starts it, and no PowerShell does.
   overlay-leak-detector.1  S56 step 1: Windows' real process listing sees a real process grow
                         and names its pid; the panel's LEAK marker, its card and the
                         balloon, and the marker gone; from -Minutes 13 the real host finds a
@@ -539,8 +542,8 @@ $sc['overlay-cost-soak.3'] = @{ What = 'Character view with Animations off: no b
             $st = Get-LivePixelStats $bm
             [Math]::Round(($st.MeanR + $st.MeanG + $st.MeanB) / 3, 2)
         }
-        # the boot-in on demand: fold the HUD and unfold it (App::fold_hud's boot_start, "unfolded, the HUD flickers in"),
-        # the first frame taken as soon as the unfold is. Returns the rest brightness and the first frames' after it.
+        # the boot-in on demand: hide the HUD and show it again (App::sync_shown's boot_start, "the HUD flickers in"),
+        # the first frame taken as soon as it is shown. Returns the rest brightness and the first frames' after it.
         $bootIn = {
             param($ov, [string]$Tag, [switch]$Expect)
             # past the startup loading screen (at least 2.4 s with Animations on) and the first boot-in
@@ -552,34 +555,34 @@ $sc['overlay-cost-soak.3'] = @{ What = 'Character view with Animations off: no b
                 $rest += (& $bright $bm); $bm.Dispose()
                 Wait-LiveMs $ov 700
             }
-            # the host's fold and unfold commands (the snapshot's commands[]), each taken once by id. The boot-in is a
+            # the host's hide and show commands (the snapshot's commands[]), each taken once by id. The boot-in is a
             # transient and a loaded PC can land the first capture after it: where the caller expects a dark frame
-            # ($Expect), the fold and unfold go again (up to 4 tries) until one is caught; with none expected, one try
-            $folded = $false
+            # ($Expect), the hide and show go again (up to 4 tries) until one is caught; with none expected, one try
+            $away = $false
             $first = @()
             $cmdId = 9100
             for ($try = 0; $try -lt $(if ($Expect) { 4 } else { 1 }); $try++) {
                 $now = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
-                Write-LiveSnap $ov.Sandbox -Commands @(@{ id = (++$cmdId); at = $now; verb = 'collapse' })
-                $null = Wait-LiveUi $ov { param($u) $u.drawn.collapsed } -Timeout 5000
+                Write-LiveSnap $ov.Sandbox -Commands @(@{ id = (++$cmdId); at = $now; verb = 'hide' })
+                $null = Wait-LiveUi $ov { param($u) $u.drawn.hidden } -Timeout 5000
                 Wait-LiveMs $ov 1500
-                $folded = (Get-LiveUi $ov).drawn.collapsed
+                $away = (Get-LiveUi $ov).drawn.hidden
                 $now = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
-                Write-LiveSnap $ov.Sandbox -Commands @(@{ id = (++$cmdId); at = $now; verb = 'expand' })
+                Write-LiveSnap $ov.Sandbox -Commands @(@{ id = (++$cmdId); at = $now; verb = 'show' })
                 $t0 = [Diagnostics.Stopwatch]::StartNew()
-                while ((Get-LiveUi $ov).drawn.collapsed -and $t0.ElapsedMilliseconds -lt 3000) { Start-Sleep -Milliseconds 10 }
+                while ((Get-LiveUi $ov).drawn.hidden -and $t0.ElapsedMilliseconds -lt 3000) { Start-Sleep -Milliseconds 10 }
                 $first = @()
                 for ($i = 0; $i -lt 3; $i++) {
                     $w = & $stageOf $ov
                     if ($w) {
-                        $bm = Save-LiveCapture $w[0].Hwnd (Join-Path $ov.Sandbox.Shots "$Tag-unfold$try-$i.png")
+                        $bm = Save-LiveCapture $w[0].Hwnd (Join-Path $ov.Sandbox.Shots "$Tag-shown$try-$i.png")
                         $first += (& $bright $bm); $bm.Dispose()
                     }
                 }
                 Wait-LiveMs $ov 1500
                 if ($Expect -and $first.Count -ge 2 -and (($first | Measure-Object -Minimum).Minimum -lt 0.9 * (($rest | Measure-Object -Average).Average))) { break }
             }
-            @{ Rest = $rest; Folded = $folded; First = $first; Tries = $try + 1 }
+            @{ Rest = $rest; Away = $away; First = $first; Tries = $try + 1 }
         }
         # off
         $ov = & $run 'motion-off' 'off'
@@ -588,7 +591,7 @@ $sc['overlay-cost-soak.3'] = @{ What = 'Character view with Animations off: no b
         $r = & $bootIn $ov 'off'
         $restMean = ($r.Rest | Measure-Object -Average).Average
         $low = ($r.First | Measure-Object -Minimum).Minimum
-        Check $id ($r.Folded -eq $true -and $r.First.Count -ge 2 -and $low -ge 0.85 * $restMean) "Animations off: the HUD folded, then unfolded - no boot-in: the first frames' brightness $($r.First -join ', ') against its rest $([Math]::Round($restMean, 2)) (a boot-in starts from black)"
+        Check $id ($r.Away -eq $true -and $r.First.Count -ge 2 -and $low -ge 0.85 * $restMean) "Animations off: the HUD hidden, then shown - no boot-in: the first frames' brightness $($r.First -join ', ') against its rest $([Math]::Round($restMean, 2)) (a boot-in starts from black)"
         # idle CPU after 10 s: the least of three 5 s windows (a burst of another job in one window does not fail it;
         # a loop that never stops, the regression, shows in all three)
         Wait-LiveMs $ov 6000
@@ -625,12 +628,12 @@ $sc['overlay-cost-soak.3'] = @{ What = 'Character view with Animations off: no b
         $brightAfter = if ($afterB.Count) { $afterB[-1] } else { 0 }
         Check $id ($took -ge 2 -and $sameStage -and $brightAfter -ge 0.85 * $restMean -and (ConvertTo-Json $rowsBefore -Compress) -eq (ConvertTo-Json $ua.drawn.rows -Compress) -and $ua.drawn.hud) "the menu's Cut-off toggle taken twice ($took picks): the stage window kept its place and size ($(if ($stageAfter.Count) { "$($stageAfter[0].X),$($stageAfter[0].Y) $($stageAfter[0].W)x$($stageAfter[0].H)" })), as bright as at rest ($brightAfter against $([Math]::Round($restMean, 2))), the rows and the HUD as they were (a glitch's jitter is not read: HAND)"
         $null = Stop-LiveOverlay $ov
-        # on: the control - the same fold and unfold boots in; idle, with its loops
+        # on: the control - the same hide and show boots in; idle, with its loops
         $ov = & $run 'motion-on' 'on'
         $r = & $bootIn $ov 'on' -Expect
         $restMean = ($r.Rest | Measure-Object -Average).Average
         $low = ($r.First | Measure-Object -Minimum).Minimum
-        Check $id ($r.Folded -eq $true -and $r.First.Count -ge 2 -and $low -lt 0.9 * $restMean) "the control, Animations on: the same unfold boots in from dark: the first frames' brightness $($r.First -join ', ') against its rest $([Math]::Round($restMean, 2)) (caught on try $($r.Tries) of 4)"
+        Check $id ($r.Away -eq $true -and $r.First.Count -ge 2 -and $low -lt 0.9 * $restMean) "the control, Animations on: the same show boots in from dark: the first frames' brightness $($r.First -join ', ') against its rest $([Math]::Round($restMean, 2)) (caught on try $($r.Tries) of 4)"
         Wait-LiveMs $ov 4000
         $s0 = Get-SoakSample $ov.Pid
         Wait-LiveMs $ov 10000
@@ -683,7 +686,7 @@ $sc['overlay-self-restart.1'] = @{ What = 'a real host: the loader on disk names
             $mark = Join-Path $tool.Root 'relaunched.txt'
             $t = [Diagnostics.Stopwatch]::StartNew()
             while (-not (Test-Path -LiteralPath $mark) -and $t.ElapsedMilliseconds -lt 30000) { Start-Sleep -Milliseconds 300 }
-            Check $id (Test-Path -LiteralPath $mark) "the launcher ran the loader on disk and its Start-ChatOverlayProcess ($((Read-LiveFile $mark).Trim()))"
+            Check $id (Test-Path -LiteralPath $mark) "no exe of 9.9.9, so PowerShell ran the loader on disk and its Start-ChatOverlayProcess ($((Read-LiveFile $mark).Trim()))"
             # the new host: another pid, the panel drawn again, where it was
             $t.Restart()
             $newPid = 0
@@ -698,6 +701,39 @@ $sc['overlay-self-restart.1'] = @{ What = 'a real host: the loader on disk names
             Check $id ($u2 -and $pos1[0] -eq $pos0[0] -and $pos1[1] -eq $pos0[1]) "the panel is back (pid $(Get-SoakPanelPid $h), was $panelPid0) at $($pos1 -join ',') - it was at $($pos0 -join ',')"
             Check $id ((Read-LiveFile $tool.Loader) -match "ChatVersion = '$([regex]::Escape($tool.ExeVersion))'") 'the sandbox launcher put the loader back to the exe''s version, so the new host does not restart again'
             Hand $id 'a real git pull or a changed file under the tool folder''s src (only the loader''s version line is read, which this stub changes); a slider or an edge held, or the console open, are the same wait (one list of what is under way, covered by the life.rs and host/mod.rs tests, memory-restart.1 runs them); the 10 minute bound (restarting anyway) is the same tests'' fake clock - only a real 10 minutes shows it live'
+        } finally { Stop-SoakHost $h }
+    } }
+
+# A restart onto a staged version: the old host's own launcher starts that exe.
+$sc['overlay-self-restart.2'] = @{ What = 'a real host: the new version''s exe staged under bin - restarted on it by the exe''s own launcher, no PowerShell'; Run = {
+        $id = 'overlay-self-restart.2'
+        $exe = Get-LiveOverlayExe -Exe $script:Exe
+        $tool = New-SoakTool 'restart-staged' $exe @{} -Restart
+        $new = Join-Path $tool.Root 'bin\9.9.9\x86_64-pc-windows-msvc\chatq-overlay.exe'
+        New-Item -ItemType Directory -Force (Split-Path $new) | Out-Null
+        Copy-Item -LiteralPath $exe -Destination $new
+        $h = $null
+        try {
+            $h = Start-SoakHost $tool -State @{ disguise = $true }
+            $u = Wait-SoakUi $h { param($u) $u.drawn -and $u.drawn.shown } 30000
+            Check $id ([bool]$u) "the host (pid $($h.Pid)) and its panel are up"
+            if (-not $u) { return }
+            $hostPid0 = Get-SoakHostPid $h
+            Set-SoakLoaderVersion $tool '9.9.9'
+            $go = Wait-LiveLog $h.HostLog 'the code on disk is 9\.9\.9 - restarting on it' -Timeout 120000
+            Check $id ([bool]$go) 'the host restarts on the new version'
+            $t = [Diagnostics.Stopwatch]::StartNew()
+            $newPid = 0
+            while ($t.ElapsedMilliseconds -lt 40000) {
+                $newPid = Get-SoakHostPid $h
+                if ($newPid -and $newPid -ne $hostPid0) { break }
+                Start-Sleep -Milliseconds 300
+            }
+            # the copy says the old version: put the loader back before it looks, or it restarts again
+            Set-SoakLoaderVersion $tool $tool.ExeVersion
+            $path = if ($newPid) { (Get-Process -Id $newPid -ErrorAction SilentlyContinue).Path } else { '' }
+            Check $id ($newPid -and $newPid -ne $hostPid0 -and $path -eq $new) "the new host (pid $newPid) is the staged exe: $path"
+            Check $id (-not (Test-Path -LiteralPath (Join-Path $tool.Root 'relaunched.txt'))) 'no PowerShell launcher ran'
         } finally { Stop-SoakHost $h }
     } }
 

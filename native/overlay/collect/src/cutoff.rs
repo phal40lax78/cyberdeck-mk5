@@ -192,7 +192,7 @@ pub fn scan(
                     why: if l.limit { "limit" } else { "overloaded" }.into(),
                     resets_at: l.resets_at.map(|t| t.timestamp_millis()),
                     at: l.at.map(|t| t.timestamp_millis()),
-                    cwd: l.cwd.unwrap_or_default(),
+                    cwd: chatq_core::autoscan::cutoff::own_folder(full, group, l.cwd, env.fl),
                     path: key.to_string(),
                     cause: String::new(),
                     group: group.to_string(),

@@ -136,7 +136,7 @@ pub const ADOPTED: &[(&str, &str)] = &[
 /// The masked fields the shadow makes but cannot see changed: the
 /// snapshot's own, unread, which a click on the panel clears in the
 /// PowerShell host alone, and stoppedByHand, daemons, sys and
-/// snoozed, which PowerShell does not write.
+/// snoozed and quiet, which PowerShell does not write.
 pub const HOST_OWN: &[&str] = &[
     "pid",
     "at",
@@ -148,8 +148,11 @@ pub const HOST_OWN: &[&str] = &[
     "rows[*].daemons",
     "rows[*].ctx",
     "rows[*].branch",
+    "rows[*].quiet",
+    "rows[*].modeSaid",
     "header.sys",
     "header.snoozed",
+    "header.keychainHeld",
 ];
 
 fn ms(v: Option<&Value>) -> Option<i64> {
@@ -912,13 +915,16 @@ pub fn pass(
     // Codex's and Antigravity's too ([crate::codex_live], [crate::agy_live])
     crate::codex_live::refresh(&mut ctx.codex, pass, seams, env);
     crate::agy_live::refresh(&mut ctx.agy, pass, seams, env, &paths.data());
+    // the other providers' open chats, listed once for the feed and for
+    // [crate::quiet]
+    let mut others = ctx.copilot.live(env.zone);
+    others.extend(ctx.codex.live(env.zone, &q.jobs));
+    others.extend(ctx.agy.live(env.zone));
     // what the running chats did since, for the host to stamp; read only
     // where the host has set its start ([crate::actions_feed])
     if ctx.feed.start.is_some() {
         let mut live = crate::live_chats::claude(&wr.live, &ctx.text, seams, env);
-        live.extend(ctx.copilot.live(env.zone));
-        live.extend(ctx.codex.live(env.zone, &q.jobs));
-        live.extend(ctx.agy.live(env.zone));
+        live.extend(others.iter().cloned());
         // Copilot Chat's, which get no row ([crate::copilot_chat]); a sid
         // already in the list is read as that one
         crate::copilot_chat::refresh(&mut ctx.copilot_chat, pass);
@@ -1021,10 +1027,25 @@ pub fn pass(
             r.insert("daemons".into(), serde_json::json!(list));
         }
     }
-    // ... and how full each chat's context is, and its folder's branch
+    // ... and how full each chat's context is, its folder's branch and its mode
     // ([crate::context]); the Rust host's own too
+    ctx.context.sidebar = ctx.codex.in_vscode();
     ctx.context
         .fill(&mut rs, &ctx.text, &q.jobs, env, &paths.core.queue_dir());
+    // ... and which of those at work have gone quiet ([crate::quiet])
+    ctx.quiet.fill(
+        &mut rs,
+        &crate::quiet::QuietIn {
+            live: &others,
+            texts: &ctx.text,
+            jobs: &q.jobs,
+            logs: std::path::Path::new(&paths.core.logs),
+            permit: &paths.core.permit_dir(),
+            permit_live: &paths.core.permit_live_dir(),
+        },
+        pass.now.timestamp_millis(),
+        env,
+    );
     // 19b. the VS Code tasks' rows, the Rust host's own, put among those of
     // rows(), whose list is PowerShell's
     if seams.is_windows {
@@ -1155,6 +1176,10 @@ pub fn pass(
         crate::reloads::reload_json_seen(&ctx.reloads.shown, &ctx.reloads.seen, env.zone),
     );
     header.insert("liveHold".into(), ps.take("liveHold", Value::Null));
+    // the Rust host's alone, and only while a Mac's Keychain is held
+    if let Some(k) = ps.header.get("keychainHeld").filter(|k| !k.is_null()) {
+        header.insert("keychainHeld".into(), k.clone());
+    }
     header.insert(
         "next".into(),
         q.next.clone().map_or(Value::Null, Value::from),
@@ -1204,6 +1229,17 @@ pub fn pass(
     header.insert("ask".into(), ask);
     header.insert("autoContinue".into(), auto_continue.clone().into());
     header.insert("autoOn".into(), ieq(&auto_continue, "on").into());
+    // the live chats whose status word this version does not know, for the
+    // notes; no field where there is none
+    let odd: Vec<Value> = wr
+        .alive
+        .iter()
+        .filter(|e| !e.status_word.is_empty())
+        .map(|e| json!({ "word": e.status_word, "version": e.version }))
+        .collect();
+    if !odd.is_empty() {
+        header.insert("unknownState".into(), Value::Array(odd));
+    }
     let notes = crate::notes::notes(&header, (seams.clock)(), env);
     header.insert("notes".into(), Value::Array(notes));
 

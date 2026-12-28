@@ -29,7 +29,6 @@
 use super::Ctx;
 use super::spawn::home;
 use crate::seams::Seams;
-use crate::sys;
 use chatq_core::config::read_config;
 use chatq_core::fresh::{Fresh, FreshAsk, FreshSeams, after_run};
 use chatq_core::fsx::read_json;
@@ -112,7 +111,7 @@ pub struct RunLive<'a> {
 }
 
 /// `$env:COMPUTERNAME`
-fn machine_name() -> String {
+pub(super) fn machine_name() -> String {
     let var = if cfg!(windows) {
         "COMPUTERNAME"
     } else {
@@ -486,12 +485,12 @@ impl<'a> RunLive<'a> {
     // ------------------------------------------- the post-run's leaves
 
     /// Get-ChatqIdleSeconds: the seconds since the last keyboard or mouse
-    /// input, the seam's (`idleSeconds`) or [sys::idle_seconds]. None where
-    /// it cannot be told.
+    /// input, the seam's (`idleSeconds`) or [chatq_core::idle::seconds]. None
+    /// where it cannot be told.
     pub fn idle_seconds(&self) -> Option<f64> {
         match &self.seams.idle {
             Some(f) => f(),
-            None => sys::idle_seconds(self.fl),
+            None => chatq_core::idle::seconds(self.fl),
         }
     }
 

@@ -9,9 +9,9 @@
 # (CHATQ_ENGINE_HOOKS=ps), true is native at the binary input.exe, which the
 # binary choice (Select-ChatqNativeBinary, pinned by the launch vectors) is
 # stubbed to name. Read by native/crates/chatq-core/tests/ask_plugin_vectors.rs.
-# -> {want {ask, checkpoint, saver}, psLine, askCommand, checkpointCommand,
-# checkpointCommandPs (the same under CHATQ_ENGINE_HOOKS=ps: the native text is
-# the PowerShell case's, byte for byte), manualCommand (the -Manual block's
+# -> {want {ask, checkpoint, saver, permits}, psLine, askCommand, checkpointCommand,
+# checkpointCommandPs (the same under CHATQ_ENGINE_HOOKS=ps, which the native
+# text is with chatqd checkpoint-hook put before the launcher), manualCommand (the -Manual block's
 # question hook, whatever the decision), saverCommand, hash, files}:
 # hash is the version after "<ChatVersion>-", which no machine's version
 # moves; files is what the plugin's marketplace.json, plugin.json (at version
@@ -23,7 +23,7 @@ function New-NvAkPlCase {
     return [ordered]@{ name = $Name; input = [ordered]@{ config = $Config; saver = $Saver; root = $Root; data = $Data; systemRoot = $SystemRoot; native = $Native; exe = $Exe } }
 }
 
-Register-NvVector -Name 'ask-plugin' -About 'The plugin chatq-ask''s hook commands and version (src/ask.ps1): Get-ChatqAskHookPsLine, Get-ChatqAskHookCommand (the wrapper when input.native, with the binary choice stubbed to input.exe), Get-ChatqCheckpointHookCommand, Get-ChatqSaverHookCommand, Get-ChatqPluginWant, Get-ChatqAskPluginVersion and Write-ChatqAskPlugin of input.config and input.saver, with input.root as the root, input.data as the data folder and input.systemRoot as SystemRoot (null: unset). -> {want {ask, checkpoint, saver}, psLine, askCommand, checkpointCommand, saverCommand, hash (the version after "<ChatVersion>-"), files}. Rust: chatq_core::askplugin' -Cases {
+Register-NvVector -Name 'ask-plugin' -About 'The plugin chatq-ask''s hook commands and version (src/ask.ps1): Get-ChatqAskHookPsLine, Get-ChatqAskHookCommand (the wrapper when input.native, with the binary choice stubbed to input.exe), Get-ChatqCheckpointHookCommand (chatqd checkpoint-hook before the launcher when input.native), Get-ChatqSaverHookCommand, Get-ChatqPluginWant, Get-ChatqAskPluginVersion and Write-ChatqAskPlugin of input.config and input.saver, with input.root as the root, input.data as the data folder and input.systemRoot as SystemRoot (null: unset). -> {want {ask, checkpoint, saver, permits}, psLine, askCommand, checkpointCommand, saverCommand, hash (the version after "<ChatVersion>-"), files}. Rust: chatq_core::askplugin' -Cases {
     $cp = [ordered]@{ usage = [ordered]@{ checkpoint = 90 } }
     New-NvAkPlCase 'powershell, an empty config'
     New-NvAkPlCase 'native, an empty config' -Native $true
@@ -74,6 +74,29 @@ Register-NvVector -Name 'ask-plugin' -About 'The plugin chatq-ask''s hook comman
     New-NvAkPlCase 'a binary with a space, the stable copy' -Native $true -Exe 'C:\Program Files\Chat\bin\current\x86_64-pc-windows-msvc\chatqd.exe'
     New-NvAkPlCase 'a binary with a quote' -Native $true -Exe "C:\a'b\chatqd.exe"
     New-NvAkPlCase 'a binary named by CHATQ_CHATQD in another place' $cp -Native $true -Exe 'E:\tools\chatqd.exe'
+    # approvals in your own chats (native/SPEC.md 5.5.9): permit.chats, JSON
+    # true alone once set and by default once a phone is paired, and a native
+    # decision
+    $pc = [ordered]@{ permit = [ordered]@{ chats = $true } }
+    $pcOnly = [ordered]@{ ask = [ordered]@{ on = $false }; permit = [ordered]@{ chats = $true } }
+    New-NvAkPlCase 'permits alone, native' $pcOnly -Native $true
+    New-NvAkPlCase 'permits alone, powershell wants nothing' $pcOnly
+    New-NvAkPlCase 'ask and permits, native' $pc -Native $true
+    New-NvAkPlCase 'ask and permits, powershell has the question alone' $pc
+    New-NvAkPlCase 'permits with ask manual, native' ([ordered]@{ ask = [ordered]@{ manual = $true }; permit = [ordered]@{ chats = $true } }) -Native $true
+    New-NvAkPlCase 'permits for runs, permits for your chats not set, no phone' ([ordered]@{ permit = [ordered]@{ on = $true } }) -Native $true
+    $pair = { param([bool]$On = $true) [ordered]@{ on = $On; topic = [ordered]@{ value = 'chatq-t'; protected = $false }; key = [ordered]@{ value = ('A' * 43); protected = $false } } }
+    New-NvAkPlCase 'permits not set, a phone paired' ([ordered]@{ reply = (& $pair) }) -Native $true
+    New-NvAkPlCase 'permits not set, a phone paired, powershell' ([ordered]@{ reply = (& $pair) })
+    New-NvAkPlCase 'permits null, a phone paired' ([ordered]@{ reply = (& $pair); permit = [ordered]@{ chats = $null } }) -Native $true
+    New-NvAkPlCase 'permits not set, a phone paired, replies off' ([ordered]@{ reply = (& $pair $false) }) -Native $true
+    New-NvAkPlCase 'permits off, a phone paired' ([ordered]@{ reply = (& $pair); permit = [ordered]@{ chats = $false } }) -Native $true
+    New-NvAkPlCase 'permits in text are off' ([ordered]@{ permit = [ordered]@{ chats = 'true' } }) -Native $true
+    New-NvAkPlCase 'permits as a one are off' ([ordered]@{ permit = [ordered]@{ chats = 1 } }) -Native $true
+    New-NvAkPlCase 'permits and the checkpoint, ask off, native' ([ordered]@{ ask = [ordered]@{ on = $false }; usage = [ordered]@{ checkpoint = 90 }; permit = [ordered]@{ chats = $true } }) -Native $true
+    New-NvAkPlCase 'permits and the token saver, ask off, native' $pcOnly -Saver $true -Native $true
+    New-NvAkPlCase 'all four, native' ([ordered]@{ usage = [ordered]@{ checkpoint = 90 }; permit = [ordered]@{ chats = $true } }) -Saver $true -Native $true
+    New-NvAkPlCase 'permits, a root with a quote' $pc -Root "C:\Users\it's me\Chat" -Native $true -Exe "C:\Users\it's me\Chat\bin\chatqd.exe"
 } -Expect {
     param($In, $Name)
     $aside = @{ Hooks = $env:CHATQ_ENGINE_HOOKS; Chatqd = $env:CHATQ_CHATQD; Sys = $env:SystemRoot; Root = $script:ChatRoot; Data = $script:ChatqData }
@@ -96,7 +119,7 @@ Register-NvVector -Name 'ask-plugin' -About 'The plugin chatq-ask''s hook comman
         $v = Get-ChatqAskPluginVersion $want
         $pre = "$($script:ChatVersion)-"
         return [ordered]@{
-            want = [ordered]@{ ask = [bool]$want.Ask; checkpoint = [bool]$want.Checkpoint; saver = [bool]$want.Saver }
+            want = [ordered]@{ ask = [bool]$want.Ask; checkpoint = [bool]$want.Checkpoint; saver = [bool]$want.Saver; permits = [bool]$want.Permits }
             psLine = (Get-ChatqAskHookPsLine)
             askCommand = (Get-ChatqAskHookCommand)
             checkpointCommand = (Get-ChatqCheckpointHookCommand)

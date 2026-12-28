@@ -5,8 +5,9 @@
 //
 // A round tries each candidate address once: the one test address alone under
 // CHATQ_DEVICE_ADDR; otherwise the address the last proven session reported,
-// then config.json's `addr` (an address, or what its name answers in
-// Tailscale's range), then what the `.local` name answers. With
+// then those of config.json's `addr` (an address, or what a name answers in
+// Tailscale's range), then what the `.local` name answers. Where none has the
+// device, each computer of `addr` is gone through by its SSH ([over_ssh]). With
 // `carrier: auto` a round that WiFi did not settle listens for the device over
 // Bluetooth, and a session there is left as soon as WiFi proves itself again
 // ([Ctx::wifi_back]). Between rounds the link waits at
@@ -30,6 +31,7 @@
 // rounds. After a `forget` nothing is dialled again: the host stops the link
 // when the op has taken the block away.
 
+use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::net::{Ipv4Addr, SocketAddr, SocketAddrV4};
 use std::path::PathBuf;
@@ -48,6 +50,7 @@ use super::addr::{self, DialFail, Lookup, OtherAddr, Pace, Resolver};
 use super::config::{Carrier, DeviceCfg};
 use super::conn::Conn;
 use super::frame::{End, STALL};
+use super::relay::{self, Why};
 use super::snap::Fresh;
 use super::state::{LinkState, State};
 use super::talk::Lines;
@@ -65,6 +68,13 @@ const UP_AT_LEAST: Duration = Duration::from_millis(500);
 const LEFT_ALONE: Duration = Duration::from_secs(300);
 const LEFT_A_WHILE: Duration = Duration::from_secs(20);
 
+/// A computer whose SSH failed is left alone for this long where only a person
+/// can mend it ([Why::lasts]; a `set` ends the wait), and for the shorter once
+/// the search is older than the pace's first part: each try is a sign-in in
+/// that computer's log.
+const SSH_MENDED: Duration = Duration::from_secs(300);
+const SSH_AGAIN: Duration = Duration::from_secs(60);
+
 /// Every wait of the link, so a test can shorten the ones it is about.
 #[derive(Clone)]
 pub struct Timing {
@@ -78,6 +88,8 @@ pub struct Timing {
     /// and this long through a computer that forwards, which first has to
     /// find the device by its name
     pub forwarded_deadline: Duration,
+    /// and this long through its SSH, which first signs in
+    pub ssh_deadline: Duration,
     /// bytes stop coming inside a frame for this long
     pub stall: Duration,
     /// a quiet line is pinged after this
@@ -114,6 +126,7 @@ impl Timing {
         resolve: Duration::from_secs(2),
         deadline: Duration::from_secs(3),
         forwarded_deadline: Duration::from_secs(8),
+        ssh_deadline: Duration::from_secs(10),
         stall: STALL,
         ping: Duration::from_secs(5),
         silence: Duration::from_secs(15),
@@ -146,6 +159,8 @@ pub struct Opts {
     pub cfg: DeviceCfg,
     /// CHATQ_DEVICE_ADDR: the one address dialled, and nothing else
     pub test_addr: Option<SocketAddr>,
+    /// goes through a computer's SSH; None never does
+    pub ssh: Option<relay::Caller>,
     pub timing: Timing,
     /// this PC's name, as `cfg.host` says it
     pub host: String,
@@ -164,12 +179,15 @@ pub struct Ctx<'a> {
     pub fresh: Fresh,
     pub state: State,
     pub rate: Rate,
-    /// `carrier`, `skin` as set, `rest` and `addr`, which a `set` request
-    /// changes
+    /// `carrier`, `skin` as set, `rest`, `addr` and `logins`, which a `set`
+    /// request changes
     pub carrier: Carrier,
     pub setting: String,
     pub rest: u32,
-    pub addr: Option<OtherAddr>,
+    pub addr: Vec<OtherAddr>,
+    pub logins: HashMap<String, String>,
+    /// the computers whose SSH failed: why, and when
+    left: HashMap<String, (Why, Instant)>,
     /// the pack the device is to wear ([config::worn])
     pub skin: String,
     /// the packs `cfg` lists, `(id, name)` ([config::choices])
@@ -195,8 +213,9 @@ pub struct Ctx<'a> {
     pub seek: Seek,
 }
 
-/// A connection that has proved itself, its keys, and where it is.
-type Proven = (Conn, Keys, String);
+/// A connection that has proved itself, its keys, where it is, and the computer
+/// it goes through, empty for none.
+type Proven = (Conn, Keys, String, String);
 
 /// WiFi tried again beside a Bluetooth session.
 #[derive(Default)]
@@ -296,7 +315,7 @@ impl Ctx<'_> {
         } else if self.carrier == Carrier::Auto && now >= *self.seek.due.get_or_insert(now + every)
         {
             self.seek.due = Some(now + every);
-            self.seek.rx = seek(self.opts, self.state.ip(), self.addr.as_ref());
+            self.seek.rx = seek(self.opts, self.state.ip(), &self.addr);
         }
         self.seek.found.is_some()
     }
@@ -311,7 +330,10 @@ impl Ctx<'_> {
         let rested = new.rest != self.rest;
         self.lines.set_chatter(new.chatter);
         (self.carrier, self.setting, self.rest) = (new.carrier, new.skin, new.rest);
-        self.addr = new.addr;
+        (self.addr, self.logins) = (new.addr, new.logins);
+        // what kept a computer from being tried may be what was changed
+        self.left.clear();
+        self.state.set_tried(Vec::new());
         let worn = self.rewear();
         self.rechoose() || worn || rested
     }
@@ -402,6 +424,8 @@ pub fn run(opts: Opts, stop: &Stop) -> State {
         setting: opts.cfg.skin.clone(),
         rest: opts.cfg.rest,
         addr: opts.cfg.addr.clone(),
+        logins: opts.cfg.logins.clone(),
+        left: HashMap::new(),
         skin: skin::DEFAULT.to_string(),
         skins: Vec::new(),
         shown: String::new(),
@@ -454,16 +478,16 @@ pub fn run(opts: Opts, stop: &Stop) -> State {
             continue;
         }
 
-        let cands = if ctx.misplaced(false) {
-            Vec::new()
+        let round = if ctx.misplaced(false) {
+            Round::default()
         } else {
-            candidates(&opts, ctx.state.ip(), ctx.addr.as_ref(), &resolvers)
+            candidates(&opts, ctx.state.ip(), &ctx.addr, &resolvers)
         };
         let mut fails: Vec<DialFail> = Vec::new();
         let mut outcome = None;
         let mut held = false;
         let mut proof_failed = false;
-        for addr in &cands {
+        for (addr, by) in &round.dials {
             if stop.fired() {
                 break;
             }
@@ -477,7 +501,7 @@ pub fn run(opts: Opts, stop: &Stop) -> State {
             match tcp::handshake(&mut s, key, &opts.timing) {
                 Ok(keys) => {
                     said.clear();
-                    let (end, up) = hold((s, keys, addr.to_string()), &mut ctx, stop);
+                    let (end, up) = hold((s, keys, addr.to_string(), by.clone()), &mut ctx, stop);
                     (outcome, held) = (Some(end), up);
                     break;
                 }
@@ -502,8 +526,20 @@ pub fn run(opts: Opts, stop: &Stop) -> State {
             }
         }
 
+        let searching = searching_since.elapsed();
         if outcome.is_none() && !stop.fired() {
-            let searching = searching_since.elapsed();
+            let mut log = |line| log_once(&mut said, line);
+            match over_ssh(&mut ctx, &round.computers, key, searching, stop, &mut log) {
+                Some(Ok((end, up))) => {
+                    said.clear();
+                    (outcome, held) = (Some(end), up);
+                }
+                Some(Err(_)) => proof_failed = true,
+                None => {}
+            }
+        }
+
+        if outcome.is_none() && !stop.fired() {
             match over_ble(&mut ctx, &mut radio, key, searching, stop) {
                 Some(Ok((end, up))) => {
                     said.clear();
@@ -541,10 +577,10 @@ pub fn run(opts: Opts, stop: &Stop) -> State {
                         "device: every dial was refused by Windows (a firewall that denies outbound?)"
                             .into(),
                     );
-                } else if !fails.is_empty() && !cands.is_empty() {
+                } else if !fails.is_empty() {
                     log_once(
                         &mut said,
-                        format!("device: not answering ({} tried)", cands.len()),
+                        format!("device: not answering ({} tried)", round.dials.len()),
                     );
                 }
                 ctx.state.set(
@@ -560,12 +596,14 @@ pub fn run(opts: Opts, stop: &Stop) -> State {
 
 /// A proven connection's session, to its end: why it ended, and whether it was
 /// up for long enough to be dialled again at once.
-fn hold((conn, keys, at): Proven, ctx: &mut Ctx, stop: &Stop) -> (End, bool) {
+fn hold((conn, keys, at, via): Proven, ctx: &mut Ctx, stop: &Stop) -> (End, bool) {
     crate::selflog::line(&format!("device: proven at {at}"));
+    ctx.left.clear();
+    ctx.state.set_tried(Vec::new());
     ctx.on_ble = conn.is_ble();
     ctx.state
         .set_carrier(if ctx.on_ble { "ble" } else { "wifi" });
-    ctx.state.set_via(forwarded(&at));
+    ctx.state.set_via(&via);
     ctx.seek.due = None;
     let began = Instant::now();
     let end = session::run(conn, keys, ctx, stop);
@@ -573,11 +611,76 @@ fn hold((conn, keys, at): Proven, ctx: &mut Ctx, stop: &Stop) -> (End, bool) {
     (end, began.elapsed() >= UP_AT_LEAST)
 }
 
-/// Whether a session proven at `at` ([Proven]'s third) goes through a computer
-/// that forwards it to the device.
-fn forwarded(at: &str) -> bool {
-    at.parse::<SocketAddr>()
-        .is_ok_and(|a| addr::tailnet_v4(&a.ip()))
+/// Each computer of the user's gone through by its SSH in turn, for one that has
+/// no forward set. None: none is due, or none brought the device, which
+/// device.json then says of each. The error is a proof that failed, as for a
+/// dial: what is there is not this PC's device.
+fn over_ssh(
+    ctx: &mut Ctx,
+    computers: &[(String, Option<Ipv4Addr>)],
+    key: &[u8; 32],
+    searching: Duration,
+    stop: &Stop,
+    log: &mut dyn FnMut(String),
+) -> Option<Result<(End, bool), End>> {
+    let opts = ctx.opts;
+    let open = opts.ssh.as_ref()?;
+    let mut t = opts.timing.clone();
+    t.deadline = t.ssh_deadline;
+    let mut tried = Vec::new();
+    let mut proof = false;
+    for (computer, ip) in computers {
+        if stop.fired() {
+            return None;
+        }
+        if let Some((why, at)) = ctx.left.get(computer) {
+            let wait = if why.lasts() {
+                SSH_MENDED
+            } else if searching >= t.pace.first_for {
+                SSH_AGAIN
+            } else {
+                Duration::ZERO
+            };
+            if at.elapsed() < wait {
+                tried.push((computer.clone(), why.word()));
+                continue;
+            }
+        }
+        let through = match ip {
+            None => Err((Why::Name, String::new())),
+            Some(ip) => open(&relay::Call {
+                computer: computer.clone(),
+                ip: *ip,
+                login: ctx.logins.get(computer).cloned(),
+                device: addr::name(&opts.cfg.id),
+                hosts: opts.paths.data().join("device-ssh-hosts"),
+            })
+            .map_err(|why| (why, String::new())),
+        };
+        let (why, last) = match through {
+            Err(e) => e,
+            Ok(mut r) => match tcp::handshake(&mut r.conn, key, &t) {
+                Ok(keys) => {
+                    let at = format!("the SSH of {computer}");
+                    return Some(Ok(hold((r.conn, keys, at, computer.clone()), ctx, stop)));
+                }
+                Err(End::Proof) => {
+                    log(format!(
+                        "device: ssh: what {computer} reaches failed its proof: the keys differ"
+                    ));
+                    r.conn.shut();
+                    proof = true;
+                    continue;
+                }
+                Err(_) => r.failed(),
+            },
+        };
+        log(format!("device: ssh: {computer}: {} {last}", why.word()));
+        ctx.left.insert(computer.clone(), (why, Instant::now()));
+        tried.push((computer.clone(), why.word()));
+    }
+    ctx.state.set_tried(tried);
+    proof.then_some(Err(End::Proof))
 }
 
 /// What the rounds remember of Bluetooth.
@@ -631,7 +734,7 @@ fn over_ble(
     let proven = ble::connect(found).map_err(io).and_then(|c| {
         let mut conn = Conn::Ble(c);
         let keys = tcp::handshake(&mut conn, key, t).inspect_err(|_| conn.shut())?;
-        Ok((conn, keys, "bluetooth".to_string()))
+        Ok((conn, keys, "bluetooth".to_string(), String::new()))
     });
     let proven = match proven {
         Ok(p) => p,
@@ -659,22 +762,24 @@ fn over_ble(
 }
 
 /// One try of WiFi on a thread of its own: the first address that proves itself
-/// is sent.
-fn seek(opts: &Opts, remembered: &str, other: Option<&OtherAddr>) -> Option<Receiver<Proven>> {
+/// is sent. SSH is no part of it: a device heard over Bluetooth is beside this
+/// PC, not beside another.
+fn seek(opts: &Opts, remembered: &str, others: &[OtherAddr]) -> Option<Receiver<Proven>> {
     let key = opts.cfg.key.clone()?;
     let (id, ip) = (opts.cfg.id.clone(), remembered.to_string());
-    let other = other.cloned();
+    let others = others.to_vec();
     let t = opts.timing.clone();
     let (tx, rx) = channel();
     std::thread::Builder::new()
         .name("device-seek".into())
         .spawn(move || {
-            for addr in private(&id, &ip, other.as_ref(), &Resolvers::default(), t.resolve) {
+            let round = private(&id, &ip, &others, &Resolvers::default(), t.resolve);
+            for (addr, by) in round.dials {
                 let Ok(mut s) = tcp::dial(addr, t.connect) else {
                     continue;
                 };
                 if let Ok(keys) = tcp::handshake(&mut s, &key, &t) {
-                    let _ = tx.send((s, keys, addr.to_string()));
+                    let _ = tx.send((s, keys, addr.to_string(), by));
                     return;
                 }
             }
@@ -683,64 +788,102 @@ fn seek(opts: &Opts, remembered: &str, other: Option<&OtherAddr>) -> Option<Rece
     Some(rx)
 }
 
-/// The two names' lookups, apart so that a hung one does not starve the other.
+/// The names' lookups, each apart so that a hung one does not starve another.
 #[derive(Default)]
 struct Resolvers {
     local: Resolver,
-    other: Resolver,
+    others: RefCell<HashMap<String, Resolver>>,
 }
 
-/// The addresses to try this round, once each.
-fn candidates(
-    opts: &Opts,
-    remembered: &str,
-    other: Option<&OtherAddr>,
-    resolvers: &Resolvers,
-) -> Vec<SocketAddr> {
-    match opts.test_addr {
-        Some(a) => vec![a],
-        None => private(
+/// What a round tries.
+#[derive(Default)]
+struct Round {
+    /// the addresses, once each, and the computer an address is of where it is
+    /// not the device's own (else empty)
+    dials: Vec<(SocketAddr, String)>,
+    /// the computers of `addr` that are on Tailscale, and their address there;
+    /// None for a name it does not know
+    computers: Vec<(String, Option<Ipv4Addr>)>,
+}
+
+/// The addresses to try this round.
+fn candidates(opts: &Opts, remembered: &str, others: &[OtherAddr], resolvers: &Resolvers) -> Round {
+    let Some(a) = opts.test_addr else {
+        return private(
             &opts.cfg.id,
             remembered,
-            other,
+            others,
             resolvers,
             opts.timing.resolve,
-        ),
+        );
+    };
+    let ip = |o: &OtherAddr| match o {
+        OtherAddr::Ip(ip) if addr::tailnet_v4(&(*ip).into()) => Some((o.to_string(), Some(*ip))),
+        _ => None,
+    };
+    Round {
+        dials: vec![(a, String::new())],
+        computers: others.iter().filter_map(ip).collect(),
     }
 }
 
-/// The address kept, `addr` of config.json, then what the name answers.
+/// The address kept, those of `addr` in config.json, then what the name answers.
 fn private(
     id: &str,
     remembered: &str,
-    other: Option<&OtherAddr>,
+    others: &[OtherAddr],
     resolvers: &Resolvers,
     limit: Duration,
-) -> Vec<SocketAddr> {
-    let (ip, asked) = match other {
-        Some(OtherAddr::Ip(ip)) => (Some(*ip), None),
-        Some(OtherAddr::Name(n)) => (None, Some(resolvers.other.start_tailnet(n, limit))),
-        None => (None, None),
-    };
-    // both names are asked before either is waited for
-    let named = resolvers.local.start(&addr::name(id), limit);
-    let other = ip
-        .into_iter()
-        .chain(asked.into_iter().flat_map(Lookup::answers))
+) -> Round {
+    // every name is asked before any is waited for
+    let asked: Vec<Result<Ipv4Addr, Lookup>> = others
+        .iter()
+        .map(|o| match o {
+            OtherAddr::Ip(ip) => Ok(*ip),
+            OtherAddr::Name(n) => {
+                let mut all = resolvers.others.borrow_mut();
+                Err(all.entry(n.clone()).or_default().start_tailnet(n, limit))
+            }
+        })
         .collect();
-    in_order(remembered, other, named.answers())
+    let named = resolvers.local.start(&addr::name(id), limit);
+    let mut computers = Vec::new();
+    let mut dials = Vec::new();
+    for (other, asked) in others.iter().zip(asked) {
+        let ips = asked.map_or_else(Lookup::answers, |ip| vec![ip]);
+        // an address of a home or office network is the device's own
+        let far = ips.iter().all(|ip| addr::tailnet_v4(&(*ip).into()));
+        let by = if far {
+            other.to_string()
+        } else {
+            String::new()
+        };
+        if far {
+            computers.push((by.clone(), ips.first().copied()));
+        }
+        dials.extend(ips.into_iter().map(|ip| (ip, by.clone())));
+    }
+    Round {
+        dials: in_order(remembered, dials, named.answers()),
+        computers,
+    }
 }
 
 /// The three in that order, each address once.
-fn in_order(remembered: &str, other: Vec<Ipv4Addr>, named: Vec<Ipv4Addr>) -> Vec<SocketAddr> {
-    let mut ips: Vec<Ipv4Addr> = addr::kept_ip(remembered).into_iter().collect();
-    for ip in other.into_iter().chain(named) {
-        if !ips.contains(&ip) {
-            ips.push(ip);
+fn in_order(
+    remembered: &str,
+    others: Vec<(Ipv4Addr, String)>,
+    named: Vec<Ipv4Addr>,
+) -> Vec<(SocketAddr, String)> {
+    let own = |ip| (ip, String::new());
+    let mut all: Vec<(Ipv4Addr, String)> = addr::kept_ip(remembered).map(own).into_iter().collect();
+    for (ip, by) in others.into_iter().chain(named.into_iter().map(own)) {
+        if !all.iter().any(|(have, _)| *have == ip) {
+            all.push((ip, by));
         }
     }
-    ips.into_iter()
-        .map(|ip| SocketAddr::V4(SocketAddrV4::new(ip, addr::PORT)))
+    all.into_iter()
+        .map(|(ip, by)| (SocketAddr::V4(SocketAddrV4::new(ip, addr::PORT)), by))
         .collect()
 }
 
@@ -752,9 +895,9 @@ mod tests {
     fn the_kept_address_then_addr_then_the_names_each_once() {
         let ip = |n| Ipv4Addr::new(192, 168, 0, n);
         let got = |kept: &str, other: Option<Ipv4Addr>, named| -> Vec<String> {
-            let other = other.into_iter().collect();
+            let other = other.map(|ip| (ip, String::new())).into_iter().collect();
             let all = in_order(kept, other, named);
-            all.iter().map(|a| a.ip().to_string()).collect()
+            all.iter().map(|(a, _)| a.ip().to_string()).collect()
         };
         assert_eq!(
             got("192.168.0.31", Some(ip(32)), vec![ip(33)]),
@@ -777,11 +920,18 @@ mod tests {
     }
 
     #[test]
-    fn only_a_tailscale_address_is_a_forwarded_one() {
-        assert!(forwarded("100.64.0.7:47216"));
-        for near in ["192.168.0.31:47216", "127.0.0.1:9", "bluetooth"] {
-            assert!(!forwarded(near), "{near}");
-        }
+    fn only_a_tailscale_address_is_another_computers() {
+        let others = OtherAddr::list("192.168.0.31, 100.64.0.7").unwrap();
+        // the lookup of the `.local` name is under way: it asks nothing
+        let resolvers = Resolvers::default();
+        let _busy = resolvers.local.start("127.0.0.1", Duration::ZERO);
+        let round = private("abcdefghij", "", &others, &resolvers, Duration::ZERO);
+        let by: Vec<_> = round.dials.iter().map(|(_, by)| by.as_str()).collect();
+        assert_eq!(by[..2], ["", "100.64.0.7"]);
+        assert_eq!(
+            round.computers,
+            [("100.64.0.7".into(), Some(Ipv4Addr::new(100, 64, 0, 7)))]
+        );
         let t = Timing::REAL;
         let to = |a: &str| t.deadline_to(Some(a.parse().unwrap()));
         assert_eq!(to("100.64.0.7:47216"), Duration::from_secs(8));

@@ -2,7 +2,7 @@
 //! what each provider's recorded raw reply becomes in the answer the host
 //! takes in (src/usage_fetch/), against PowerShell's own fetch reading the
 //! same reply, under both flavours. Only the reading of a reply is pinned:
-//! the network, gh, codex app-server and agy are never asked.
+//! the network, gh, codex app-server, agy and the Keychain are never asked.
 
 mod common;
 
@@ -37,6 +37,13 @@ fn text(v: &Value) -> &str {
     v.as_str().unwrap_or_default()
 }
 
+fn token(raw: &str) -> Value {
+    match claude::token_of(raw, now().timestamp_millis()) {
+        Ok(t) => json!({ "token": t, "why": null, "auth": false }),
+        Err((why, auth)) => json!({ "token": null, "why": why, "auth": auth }),
+    }
+}
+
 fn answer(case: &Case, fl: Flavour) -> Value {
     let i = &case.input;
     match text(&i["do"]) {
@@ -47,10 +54,15 @@ fn answer(case: &Case, fl: Flavour) -> Value {
             now(),
             &env(fl),
         ),
-        "token" => match claude::token_of(text(&i["raw"]), now().timestamp_millis()) {
-            Ok(t) => json!({ "token": t, "why": null, "auth": false }),
-            Err((why, auth)) => json!({ "token": null, "why": why, "auth": auth }),
-        },
+        "token" => token(text(&i["raw"])),
+        "keychain" => {
+            let exit = i["exit"].as_i64().expect("an exit code") as i32;
+            match claude::keychain_said(Some(exit), text(&i["raw"]).to_string()) {
+                claude::Login::Text(t) => token(&t),
+                claude::Login::None => token(""),
+                _ => panic!("a refusal has no vector"),
+            }
+        }
         "copilot" => copilot::answer(
             i["exit"].as_i64().expect("an exit code") as i32,
             text(&i["out"]),

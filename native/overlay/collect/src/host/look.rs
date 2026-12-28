@@ -7,7 +7,7 @@
 //! look: the ask's timer ([AskTimer],
 //! [Update-ChatOverlayAskTimer](src/overlay-data.ps1)), the keys whose phone
 //! alert waits for you to be away ([AskPhone]), the ask the pass last made
-//! (for a bare `ask-go`, and the answer step's `args.ask`), the news held
+//! (for a bare `ask-go`, and the answer job's `args.ask`), the news held
 //! while a close by hand is on its way, and whether an answer is out.
 
 use super::lookscan::Scanner;
@@ -216,17 +216,17 @@ pub struct Look {
     pub errors: Vec<String>,
     /// the keys the last pass's ask carried (`AskSavedKeys`)
     pub saved_keys: Vec<String>,
-    /// the last pass's ask in the shape the answer steps take
+    /// the last pass's ask in the shape the answer jobs take
     /// ([crate::ask::Ask::to_step_json]), null with none
     pub ask_step: Value,
     /// a look's and an answer's news held while a close by hand is on its
     /// way, said once it is taken back - the PowerShell host says the ask
     /// only once no close is (Update-ChatOverlayAsk after its pass)
     pub held_say: Vec<Map<String, Value>>,
-    /// an answer's step ended, whether the ask had changed under it: for
+    /// an answer's job ended, whether the ask had changed under it: for
     /// the loop to follow as the headless host follows `$ctx.AskAnswer`
     pub answered: Option<bool>,
-    /// an answer's step is out: the ask kept out of `header.ask` meanwhile,
+    /// an answer's job is out: the ask kept out of `header.ask` meanwhile,
     /// so a second click finds nothing to answer
     pub answering: bool,
     /// an answer was given and the scan after it has not landed: the ask
@@ -311,14 +311,14 @@ impl Look {
         self.answering || self.settle
     }
 
-    /// An answer's step queued: the ask kept out of the header meanwhile.
-    /// The ask in the step's shape is spent.
+    /// An answer's job queued: the ask kept out of the header meanwhile.
+    /// The ask in the job's shape is spent.
     pub fn answer_out(&mut self) -> Value {
         self.answering = true;
         std::mem::take(&mut self.ask_step)
     }
 
-    /// An answer's step ended: a stale one leaves the ask as it is, its
+    /// An answer's job ended: a stale one leaves the ask as it is, its
     /// timer still counting - but the timer's own, which would come due
     /// again at once, starts it again; one not stale is done with it, and
     /// the ask stays out until a scan that began after `at` has landed.
@@ -464,7 +464,7 @@ mod tests {
         let mut t = AskTimer::default();
         let k = vec!["k1".to_string()];
         assert_eq!(t.step(Some((&k, 0)), 30, 1000), Some(31_000));
-        // the answer's step out: the ask spent, kept out
+        // the answer's job out: the ask spent, kept out
         assert_eq!(l.answer_out()["keys"], json!(["k1"]));
         assert!(l.ask_out() && l.ask_step.is_null());
         // a stale answer: nothing to wait for, the timer's own starts again

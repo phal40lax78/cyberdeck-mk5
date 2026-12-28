@@ -68,6 +68,8 @@ pub struct FakeOpts {
     pub hold: bool,
     /// the time each kind 2 frame takes it
     pub slow: Duration,
+    /// once, after this many kind 2 frames, it reads nothing for this long
+    pub nap: Option<(usize, Duration)>,
     /// answers `ping` with `pong`
     pub pong: bool,
     /// holds each `pong` until the first `rm`, and sends them then behind a
@@ -103,6 +105,7 @@ impl FakeOpts {
             spoil: false,
             hold: false,
             slow: Duration::ZERO,
+            nap: None,
             pong: true,
             crossed: false,
             unpaired: false,
@@ -132,6 +135,8 @@ struct Shared {
     readies: usize,
     refused: usize,
     silent: usize,
+    /// kind 2 frames taken, over all sessions
+    chunks: usize,
     /// a `ready` read that ended any other way than the PC closing: bytes
     /// came, or the wait ran out. Nothing may be written after a failed proof.
     stray: usize,
@@ -443,7 +448,22 @@ fn run(id: u64, s: &TcpStream, o: &FakeOpts, sh: &Mutex<Shared>) -> Result<(), E
                 return Err(End::Limit);
             }
             thread::sleep(o.slow);
-            lock(sh).received.push(json!({"t": "chunk"}));
+            let chunks = {
+                let mut g = lock(sh);
+                g.received.push(json!({"t": "chunk"}));
+                g.chunks += 1;
+                g.chunks
+            };
+            if let Some((at, long)) = o.nap
+                && chunks == at
+            {
+                let began = Instant::now();
+                // cut short by the session's end: a newer one takes its place
+                while began.elapsed() < long && lock(sh).proven.as_ref().is_some_and(|p| p.0 == id)
+                {
+                    thread::sleep(Duration::from_millis(20));
+                }
+            }
             continue;
         }
         let body = seal::body(&plain)?;

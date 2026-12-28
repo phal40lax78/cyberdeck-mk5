@@ -1,6 +1,6 @@
 # Cyberdeck Mk.5 - Command Every AI Agent
 
-![A blank grey mannequin taps its temple and holds a red data shard in a dock up to the camera. The quickhack SH*T YOUR PANTS is locked: insufficient tokens available, 5h usage left 0%. It is queued to run at the reset, with MAKE NO MISTAKES and SAY THANK YOU behind it.](https://raw.githubusercontent.com/phal40lax78/cyberdeck-mk5/main/docs/hero.png)
+![A blank grey mannequin taps its temple and holds a cyan data shard in a dock up to the camera. The quickhack SH*T YOUR PANTS is locked: insufficient tokens available, 5h usage left 0%. It is queued to run at the reset, with MAKE NO MISTAKES and SAY THANK YOU behind it.](https://raw.githubusercontent.com/phal40lax78/cyberdeck-mk5/main/docs/hero.png)
 
 Every AI agent you run, on one board that stays on top of your desktop.
 Usage meters for Claude Code, Codex and Copilot fill as you spend, and each
@@ -23,12 +23,12 @@ this extension installs those commands and keeps them up to date.
 - **Delete one chat** and everything it leaves on disk - a Claude chat's tab here closes too, where it can be told for sure - or **archive** it (`chatarchive`) and bring it back later (`chatrestore`).
 - **Queue prompts while the usage limit is hit.** At the reset each chat is resumed in turn, sent its prompt, and run to the end - with VS Code closed, too.
 - **Tells you how it went:** a desktop toast, your phone through Join or ntfy, or a command of your own.
-- **Shows every running chat at a glance:** `chatoverlay` keeps a small panel above every app, started with VS Code on Windows. Click a chat there to open it as a tab.
+- **Shows every running chat at a glance:** `cyberdeck` keeps a small panel above every app, started with VS Code on Windows. Click a chat there to open it as a tab.
 - **The panel is native on Windows:** this extension carries `chatq-overlay.exe`, the panel drawn in Rust and [Slint](https://slint.dev), with its licence notices beside it; the same file is the native watcher, installed as `chatqd.exe` too. It is the only overlay on Windows since 0.12.0: a panel that will not start, or keeps exiting, stops the overlay and `overlay.log` says why, and without the extension the one-line installer downloads the same exe. With it, `chatconsole` opens the console in a PowerShell process of its own, in about 2 s, and that process ends when the console closes, so the overlay does not keep the console's memory. The exe is not code-signed yet.
 - **Open chat...** in the command palette lists this window's Claude chats, newest first, with what runs each - open, working, a terminal, or a queued prompt - and opens the one you pick in a tab. A chat working elsewhere, in a terminal, or taking a queued prompt is never opened a second time - for a queued prompt, its live view opens instead. On Windows it tells which window holds a chat, and a chat in another window is handed to that window, which brings its tab forward. A chat Claude Code's own list hides after a `claude -p` run is listed again first, or offered in a terminal where it cannot be - never opened as a blank chat.
-- **The queue in the status bar:** `chatq 3 queued · 16:05` - how many prompts wait and when the next one sends, as the board says it; a click opens the board.
+- **The queue in the status bar:** a clock and `3 · 16:05` - how many prompts wait and when the next one sends, as the board says it; a click opens the board.
 - **A queued run takes the chat's tab's place.** A prompt going into a chat open idle in a tab here closes that tab - Claude Code ends its process itself - and opens the run's **live view** there; when the run ends, the view turns back into the chat, loaded from disk and up to date. The tab in front of you is taken too (a draft in it is lost); only a chat mid-turn makes the prompt wait for the turn's end. A tab that cannot be told apart is left, and you are told its view is stale until the run ends.
-- **The live view** follows the run as it goes: Claude's text, each tool and how long it has run, results, subagents, edits, the todo being done, a permission waiting on your phone, and the end - with **Cancel**, **Log** and **Open chat**. Open it from the status bar item (`chatq #15 running`), **Watch the running queued prompt** in the command palette, the overlay's chip, or **Open chat...**. It follows your theme and survives a window reload.
+- **The live view** follows the run as it goes: Claude's text, each tool and how long it has run, results, subagents, edits, the todo being done, a permission waiting on your phone, and the end - with **Cancel**, **Log** and **Open chat**. Open it from the status bar item (a play mark and `#15`), **Watch the running queued prompt** in the command palette, the overlay's chip, or **Open chat...**. It follows your theme and survives a window reload.
 - **Show it closes before it ends anything.** After a run that went in beside the chat's tab, **Show it** closes that tab, ends its process only if it outlived the close, and opens the chat again up to date. A tab it cannot be sure of is left alone, never left on a dead process. A chat that had Ultracode on, or an effort level for the session only, keeps it: Claude Code holds either only in the chat's process, so chatq hands both to the new tab's process as it starts. Where they did not go in within a minute - a tab only revealed, not started again, say - the notice names the `/effort` to type. In a remote window, where claude starts on the other machine, or with `chatManager.keepSessionSettings` off, the new tab's input box holds `/effort ultracode` (or the level) to send at once, as before.
 - **Phone alerts...** in the command palette opens the overlay's Settings window on its Phone alerts pages, which set up alerts on your phone through Join - and answering them from the phone, with the phone paired once - with no terminal needed (Windows).
 - **Continues what the usage limit cut off:** once the limit is over the overlay asks, and continues the chats it cut off on a click - the default - or, chosen, a chat the limit stopped gets "Continue from where you left off." by itself a minute after the reset. **Auto-continue cut-off chats...** in the command palette picks Continue, Ask or Leave, the same switch as `chatq -AutoContinue on|ask|off` and **Cut-off chats** in the overlay's Settings window, kept in `data/config.json` rather than a VS Code setting. After an automatic run the window offers to show the chat in words of its own.
@@ -68,7 +68,7 @@ are optional and need Join or ntfy.
    itself...** in the command palette turns that On, VS Code only (with
    a VS Code window, never with a shell) or Off - Off also closes a
    running overlay - with no terminal needed.
-   `chatoverlay -AutoStart off` in a terminal sets the same switch,
+   `cyberdeck -AutoStart off` in a terminal sets the same switch,
    `overlay.autoStart` in `data/config.json`, and leaves a running one
    up.
 
@@ -123,6 +123,7 @@ ones, token saver and chat history backup are Windows only.
 | Install terminal commands | adds the profile line again, or for the first time |
 | Show log | opens this extension's log, the first place to look when setup or the overlay fails |
 | Open chat... | lists this window's Claude chats and opens the one you pick |
+| Overlay: open | starts the overlay after you closed it, or shows it |
 | Overlay: start by itself... | On, VS Code only or Off |
 | Phone alerts... | sets up alerts, and answers from the phone (Windows) |
 | Auto-continue cut-off chats... | Continue, Ask or Leave |

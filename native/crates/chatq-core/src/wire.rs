@@ -331,16 +331,26 @@ fn pairing(message: &str, rc: &TriageConfig) -> Verdict {
     if pair_id.is_some() && !rc.pair_key {
         return junk("the pairing key cannot be read here");
     }
+    match pair_sealed(message, pair_id) {
+        Ok(_) => Verdict::Candidate(Kind::Pair),
+        Err(error) => junk(error),
+    }
+}
+
+/// [Unprotect-ChatqPairMessage](src/phone.ps1)'s checks before RSA, in its
+/// order: the sealed bytes of an answer to the pairing `pair_id`, or its
+/// refusal.
+pub(crate) fn pair_sealed(message: &str, pair_id: Option<&str>) -> Result<Vec<u8>, &'static str> {
     let p: Vec<&str> = message.trim().split('.').collect();
     if p.len() != 3 || p[0] != "chatq2p" || !is_sealed_id(p[1]) {
-        return junk("not a pairing message");
+        return Err("not a pairing message");
     }
     if pair_id != Some(p[1]) {
-        return junk("for no pairing in progress");
+        return Err("for no pairing in progress");
     }
     match b64url_decode(p[2]) {
-        Some(ct) if (64..=1024).contains(&ct.len()) => Verdict::Candidate(Kind::Pair),
-        _ => junk("bad encoding"),
+        Some(ct) if (64..=1024).contains(&ct.len()) => Ok(ct),
+        _ => Err("bad encoding"),
     }
 }
 
@@ -644,8 +654,9 @@ pub fn poll_batch(
 
 /// [Write-ChatqReplyJunk](src/phone.ps1): a stage's line at most every 5
 /// minutes, with how many went unlogged since the last. The line to log, or
-/// None when it was only counted.
-fn write_junk(
+/// None when it was only counted. A pairing answer's refusals past triage
+/// come here from chatqd's poll.
+pub fn write_junk(
     junk_log: &mut BTreeMap<String, JunkEntry>,
     stage: &str,
     text: &str,

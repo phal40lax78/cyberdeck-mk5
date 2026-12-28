@@ -55,7 +55,7 @@ pub struct Controls {
 /// The close's tooltip with no tray icon (CHATQ_NOTRAY, or Windows gave it
 /// none): nothing could bring a hidden panel back, so the × closes.
 pub const CLOSE_TIP_NO_TRAY: &str =
-    "Close the overlay - it stays closed until you next sign in, or until chatoverlay starts it";
+    "Close the overlay - it stays closed until you next sign in, or until cyberdeck starts it";
 
 /// The tooltip a hit has, if any (the WPF ToolTips): the bar's and each
 /// button's.
@@ -63,7 +63,7 @@ pub fn tip(id: &str, collapsed: bool, queue_open: bool) -> Option<&'static str> 
     Some(match id {
         "bar" => "Grab to drag",
         "fold" if collapsed => "Expand",
-        "fold" => "Collapse to one line",
+        "fold" => "Collapse",
         // the menu's own order (trayicon::menu_of): Settings... opens the
         // window that holds the rest, and Exit is last
         "gear" if crate::app::PANEL_ONLY => "Menu - settings and Exit",
@@ -439,7 +439,7 @@ mod tests {
     #[test]
     fn the_tips_are_the_wpf_ones() {
         assert_eq!(tip("fold", true, false), Some("Expand"));
-        assert_eq!(tip("fold", false, false), Some("Collapse to one line"));
+        assert_eq!(tip("fold", false, false), Some("Collapse"));
         // the gear's tip names what the menu holds: Settings, and Exit, the
         // last item
         let gear = tip("gear", false, false).unwrap();

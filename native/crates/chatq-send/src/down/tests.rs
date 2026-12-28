@@ -1183,7 +1183,7 @@ fn replies_off_or_whole_answers_off_each_have_their_words() {
 
 #[test]
 fn a_question_goes_alone_when_whole_answers_are_off() {
-    // D9: Env::ask_view answers None for chatqd; the overlay's answers here
+    // D9: the Env reads the question; this one is handed its answer
     let mut fix = Fix::new("ask", json!({}));
     let job = chat(&fix);
     fix.rc.full = false;

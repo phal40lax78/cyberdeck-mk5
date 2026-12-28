@@ -592,15 +592,11 @@ mod tests {
 
     #[test]
     fn a_phone_tab_with_a_change_shows_a_dot_on_itself_and_on_the_entry() {
-        use crate::phone::model::{Flag, Msg, update};
+        use crate::phone::model::{Msg, update};
         let st = state("phone-dot", None);
         // a form that is read, then one box changed on the Alerts tab
         let mut phone = crate::phone::testkit::read_state();
-        update(
-            &mut phone,
-            Msg::Flag(Flag::Present, true),
-            chrono::Utc::now(),
-        );
+        update(&mut phone, Msg::AtPc(None), chrono::Utc::now());
         // from a page of another group too: the entry says there is a change
         let dots = |ph: &Phone| -> Vec<String> {
             sidebar(PageId::Check, &st, ph, false)

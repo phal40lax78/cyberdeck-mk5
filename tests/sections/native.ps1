@@ -876,6 +876,8 @@ else {
         $t = $t -replace '\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?(Z|[+-]\d\d:\d\d)?', '<at>' -replace '\b\d\d?:\d\d(:\d\d)?\b', '<hh:mm>'
         # a run's length in a done alert ("<1m, 2 turns"): a loaded PC makes one engine's run a minute
         $t = $t -replace '(?<= )(<1m|\d+[mhd]( \d+m)?)(?=, \d+ turns?\b)', '<dur>'
+        # the footer's time left until a limit resets ("5h 100% (1h35m)"): the engines run one after the other, and a minute may pass between
+        $t = $t -replace '(?<=%|limited) \((\d+d\d+h|\d+h\d+m|\d+m)\)', ' (<left>)'
         # the footer's chat counts: chatqd shows them only from a fresh overlay.json (the registry rebuild is the overlay's, and slow), PowerShell always
         $t = $t -replace " $([char]0xB7) \d+ working(, \d+ waiting)?", ''
         if ($WPid) { $t = $t -replace "\b$WPid\b", '<pid>' }
@@ -1024,8 +1026,11 @@ else {
         $bad = @()
         if (-not $a.Exited -or -not $b.Exited) { $bad += "exited: ps $($a.Exited), native $($b.Exited)" }
         foreach ($n in 'watcher.log', 'jobs.log', 'alerts.log', 'replies.log') {
-            $x = @($a.Logs[$n] -split "`n")
-            $y = @($b.Logs[$n] -split "`n")
+            # why a job waits is said at the next pass over the queue: whether one
+            # comes before the stop, or before a retry is due, is the engine's
+            # speed. The words themselves are held alike by timers.json
+            $x = @($a.Logs[$n] -split "`n" | Where-Object { $_ -notmatch '^<at>  #\d+ waits: ' })
+            $y = @($b.Logs[$n] -split "`n" | Where-Object { $_ -notmatch '^<at>  #\d+ waits: ' })
             for ($i = 0; $i -lt [Math]::Max($x.Count, $y.Count); $i++) {
                 if ($x[$i] -cne $y[$i]) { $bad += "$n line $($i + 1): ps '$($x[$i])', native '$($y[$i])'"; break }
             }
@@ -1431,6 +1436,35 @@ else {
     if ($nvLq.native.Logs['watcher.log'] -notlike '*queue empty*' -or $nvLq.native.Logs['watcher.log'] -like '*listening*' -or $nvLq.native.Polls) { $nvLqBad += "native: polls $($nvLq.native.Polls) | $($nvLq.native.Logs['watcher.log'])" }
     Check 'the twin run, a pairing pending: an open window listened to alike by both engines, and with no window both find the queue empty and poll nothing' (
         -not $nvLpBad -and -not $nvLqBad) (($nvLpBad + $nvLqBad) -join ' || ')
+    # the phone's answer to a pairing, sealed here as the page seals it:
+    # chatqd opens it in its own poll, no reply step (native/SPEC.md 3.7)
+    $nvPaRsa = New-ChatqRsa 2048
+    try { $nvPaKp = $nvPaRsa.ExportParameters($true) } finally { $nvPaRsa.Dispose() }
+    $nvPaPriv = [ordered]@{}
+    foreach ($n in 'Modulus', 'Exponent', 'D', 'P', 'Q', 'DP', 'DQ', 'InverseQ') { $nvPaPriv[$n] = [Convert]::ToBase64String($nvPaKp.$n) }
+    $nvPaD = [byte[]](33..64)
+    $nvPaPlain = [ordered]@{ v = 2; d = (ConvertTo-ChatqB64Url $nvPaD); label = 'Twin phone'; ts = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() } | ConvertTo-Json -Compress
+    $nvPaPub = New-Object System.Security.Cryptography.RSAParameters
+    $nvPaPub.Modulus = $nvPaKp.Modulus
+    $nvPaPub.Exponent = $nvPaKp.Exponent
+    $nvPaRsa = New-ChatqRsa
+    try { $nvPaRsa.ImportParameters($nvPaPub); $nvPaCt = $nvPaRsa.Encrypt($utf8.GetBytes($nvPaPlain), [System.Security.Cryptography.RSAEncryptionPadding]::OaepSHA256) }
+    finally { $nvPaRsa.Dispose() }
+    $nvPaCfg = [ordered]@{ toast = $false; handover = $false
+        reply = [ordered]@{ on = $true; topic = (Protect-ChatqSecret $nvLsTopic)
+            pairing = [ordered]@{ id = 'nvpairingq'; expires = (& $nvLsAt 0.2); key = (Protect-ChatqSecret ($nvPaPriv | ConvertTo-Json -Compress)) }
+        }
+    }
+    $nvPaFeed = & $nvLsLine 'nvlpans001' ('chatq2p.nvpairingq.' + (ConvertTo-ChatqB64Url $nvPaCt))
+    $nvPa = Invoke-NvListenTwin 'twin-pairing-answer' $nvPaCfg ([ordered]@{ openUntil = (& $nvLsAt 0.5) }) $nvPaFeed
+    $nvPaBad = @(Compare-NvListenTwin $nvPa)
+    $nvPaN = $nvPa.native
+    $nvPaWant = "*pairing answer from Twin phone, code $(Get-ChatqPairCode $nvPaD -Spaced)*"
+    if ($nvPaN.Logs['replies.log'] -notlike $nvPaWant -or $nvPaN.Polls -lt 1 -or $nvPaN.Logs['chatqd.log'] -like '* reply exited *') {
+        $nvPaBad += "native: polls $($nvPaN.Polls) | $($nvPaN.Logs['replies.log'])"
+    }
+    Check 'the twin run, a pairing answer: logged alike by both engines with the same code, and chatqd takes it with no reply step' (
+        -not $nvPaBad) ($nvPaBad -join ' || ')
     # --- the twin run: the lane gate --------------
     # One queued job and a scenario for the probe's CLI, under each engine:
     # the gate's own lines in watcher.log, the job as it is left, alerts.log,
@@ -1948,7 +1982,8 @@ else {
     # its kind, title, text and the card the phone would open (tool, command, words, chat).
     $nvPmCfg = [ordered]@{ toast = $false; handover = $false; join = $nvLsJoin
         reply = [ordered]@{ on = $true; topic = (Protect-ChatqSecret $nvLsTopic); key = (Protect-ChatqSecret $nvLsKey); phone = 'Test phone' }
-        permit = [ordered]@{ on = $true }
+        # approvals in your own chats off: on by default with a phone paired, they put the plugin in place first
+        permit = [ordered]@{ on = $true; chats = $false }
     }
     $nvPmCall = '[{"tool_name":"Bash","input":{"command":"git push origin main","description":"Push the release"},"id":"toolu_nv1"}]'
     # the hooks' decision is native (native/SPEC.md 5.5.3): the bridge in mcp.json is `chatqd permit`, the
@@ -2024,7 +2059,14 @@ else {
     # nobody answers: the bridge's own deadline (permitWait 15 s), the call denied, the job needs input
     $nvM19 = New-NvJob 'plugin' 'twin run: a permission, no answer'
     $nvTm19 = Invoke-NvTwin 'twin-permit-timeout' @($nvM19) -Now -Runs -Cfg $nvPmCfg -Env $nvPmEnv -Phone @{} -Seams @{ permitWait = 15 } -StopOn $nvPmStop -Secs 600
+    # the one difference: chatqd tells the phone's page that the request ended, PowerShell's watcher does not
+    # (native/SPEC.md 5.5.9). One `down` more, taken out before the two are compared
+    $nvTm19Down = @{}
+    foreach ($e in 'ps', 'native') { $nvTm19Down[$e] = @($nvTm19[$e].Captures -split ',' | Where-Object { $_ -like 'down-*' }) }
+    $nvTm19Told = $nvTm19Down.native.Count -eq $nvTm19Down.ps.Count + 1
+    if ($nvTm19Told) { $nvTm19.native.Captures = @($nvTm19.native.Captures -split ',' | Where-Object { $_ -cne $nvTm19Down.native[-1] }) -join ',' }
     $nvTm19Bad = @(& $nvPmGate $nvTm19 '*' 'needs-input' 1 "*Bash: asked, alert <aid>, until <hh:mm>*Bash: timeout*")
+    if (-not $nvTm19Told) { $nvTm19Bad += "the page told that it ended: $($nvTm19Down.native.Count) down by chatqd, $($nvTm19Down.ps.Count) by PowerShell" }
     foreach ($e in 'ps', 'native') {
         $x = $nvTm19[$e]
         if (@($x.Permit).Count -ne 1 -or $x.Permit[0] -notlike '*Nobody approved this within*') { $nvTm19Bad += "$e`: the bridge's record $(@($x.Permit) -join ' // ')" }
@@ -2122,15 +2164,17 @@ ${function:Invoke-ChatqReplyPoll} = {
         $c.Done = $true
     }
     $script:nvAskText = $nvAskText
-    # one reply to an expired alert, refused in the reply step, is what makes chatqd run that step at all: the
-    # stand-in takes the step's poll, as it takes the PS loop's own (junk is refused by chatqd itself)
-    $nvAskFiles['feed.txt'] = (& $nvLsLine 'nvaskexp001' (Protect-ChatqReplyMessage -Key $nvLsKey -Aid 'nvexpiredq' -Act status)) + "`n"
+    # a prompt to an expired alert that names no chat is what makes chatqd run the reply step at all: it has no
+    # plan for it, so the step takes it and refuses it, and the stand-in takes the step's poll, as it takes the
+    # PS loop's own. Junk, and a status to an expired alert, chatqd refuses itself and runs no step.
+    $nvAskFiles['feed.txt'] = (& $nvLsLine 'nvaskexp001' (Protect-ChatqReplyMessage -Key $nvLsKey -Aid 'nvexpiredq' -Act prompt -Text 'one more')) + "`n"
     $nvTm23 = Invoke-NvTwin 'twin-ask-landed' @() -Cfg $nvLsCfg -Files $nvAskFiles -During $nvAskDuring -Phone @{} -Secs 300
     $script:nvAskText = $null
     # (a hashtable of entries is looked at in the order its engine keeps it: lines sorted by their text, the Join texts too)
     $nvSorted = { param($t) (@($t -split "`n" | Where-Object { $_ } | Sort-Object { $_ -replace '^\S+ ', '' }) -join "`n") }
     foreach ($e in 'ps', 'native') { foreach ($n in 'replies.log', 'watcher.log', 'alerts.log') { $nvTm23[$e].Logs[$n] = (& $nvSorted $nvTm23[$e].Logs[$n]) } }
     $nvTm23Bad = @(Compare-NvTwin $nvTm23 -Kinds)
+    if ($nvTm23.native.Logs['chatqd.log'] -notlike '* reply exited 0 after *') { $nvTm23Bad += 'native: ran no reply step, so the stand-in never put the asks' }
     foreach ($e in 'ps', 'native') {
         $x = $nvTm23[$e]
         foreach ($nvAskWant in 'nvask1aaaaa Chat 1: landed', 'nvask2aaaaa Chat 2: not taken', 'nvask3aaaaa Chat 3: dropped', 'nvask4aaaaa Chat 4: pc first', 'nvask6aaaaa Chat 6: held back (timeout)') {

@@ -1,5 +1,5 @@
 {
-  "about": "The reply block as the poll reads it: Get-ChatqReplyConfig (src/phone.ps1) of data/config.json at the clock - on, wanted, paired, topic and key as opened, master in hex, server, relay (reply.relay as ConvertTo-ChatqRelayUrl takes it, else null), keep (relay, unless reply.pairedRelay differs), pairId, pairUntil, hours, page, links, full, fullMax, downPerDay and downTopic (Get-ChatqDownSettings, src/phone-down.ps1) - and Get-ChatqPairKey (src/phone.ps1) of its answer as pairKey. A secret is {value, protected: false}, a protected text that is no DPAPI blob (it never opens), or {seal: <text>}, which each side seals by DPAPI for this user before it writes config.json: the vector holds no blob. A file is read as the tool reads it, so a zoneless stamp is UTC to 5.1 and the zone's wall clock to pwsh 7.",
+  "about": "The reply block as the poll reads it: Get-ChatqReplyConfig (src/phone.ps1) of data/config.json at the clock - on, wanted, paired, topic and key as opened, master in hex, server, relay (reply.relay as ConvertTo-ChatqRelayUrl takes it, else null), keep (relay, unless reply.pairedRelay differs), pairId, pairUntil, hours, page, links, compose, full, fullMax, downPerDay, newMode and downTopic (Get-ChatqDownSettings, src/phone-down.ps1) - and Get-ChatqPairKey (src/phone.ps1) of its answer as pairKey. A secret is {value, protected: false}, a protected text that is no DPAPI blob (it never opens), or {seal: <text>}, which each side seals by DPAPI for this user before it writes config.json: the vector holds no blob. A file is read as the tool reads it, so a zoneless stamp is UTC to 5.1 and the zone's wall clock to pwsh 7.",
   "cases": [
     {
       "name": "no reply block",
@@ -20,9 +20,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": false,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": null
       }
     },
@@ -56,9 +58,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -92,9 +96,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": false,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -127,9 +133,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": false,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -163,9 +171,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -199,9 +209,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -235,9 +247,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": false,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -265,9 +279,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": false,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": null
       }
     },
@@ -304,9 +320,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -341,9 +359,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -377,9 +397,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -413,9 +435,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": false,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": null
       }
     },
@@ -449,9 +473,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": false,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": null
       }
     },
@@ -490,9 +516,11 @@
         "pairKey": "{\"Modulus\":\"AQAB\"}",
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": false,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": null
       }
     },
@@ -526,9 +554,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": false,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -562,9 +592,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": false,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": null
       }
     },
@@ -597,9 +629,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": false,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -633,9 +667,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": false,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -669,9 +705,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": false,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -705,9 +743,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": false,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -735,9 +775,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": false,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": null
       }
     },
@@ -771,9 +813,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": false,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": null
       }
     },
@@ -807,9 +851,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": false,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": null
       }
     },
@@ -843,9 +889,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": false,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": null
       }
     },
@@ -879,9 +927,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": false,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": null
       }
     },
@@ -915,9 +965,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": false,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": null
       }
     },
@@ -951,9 +1003,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": false,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": null
       }
     },
@@ -987,9 +1041,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": false,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": null
       }
     },
@@ -1024,9 +1080,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -1061,9 +1119,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -1098,9 +1158,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -1135,9 +1197,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -1172,9 +1236,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -1209,9 +1275,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -1246,9 +1314,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -1283,9 +1353,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -1320,9 +1392,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -1357,9 +1431,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -1394,9 +1470,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -1431,9 +1509,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -1468,9 +1548,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -1505,9 +1587,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -1542,9 +1626,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -1579,9 +1665,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -1616,9 +1704,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -1653,9 +1743,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -1690,9 +1782,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -1727,9 +1821,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -1764,9 +1860,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -1802,9 +1900,11 @@
           "pairKey": null,
           "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
           "links": true,
+          "compose": true,
           "full": true,
           "fullMax": 30000,
           "downPerDay": 150,
+          "newMode": "default",
           "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
         },
         "Core": {
@@ -1823,9 +1923,11 @@
           "pairKey": null,
           "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
           "links": true,
+          "compose": true,
           "full": true,
           "fullMax": 30000,
           "downPerDay": 150,
+          "newMode": "default",
           "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
         }
       }
@@ -1861,9 +1963,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -1898,9 +2002,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -1935,9 +2041,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -1972,9 +2080,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -2009,9 +2119,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -2046,9 +2158,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -2083,9 +2197,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -2120,9 +2236,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -2157,9 +2275,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -2194,9 +2314,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -2231,9 +2353,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -2268,9 +2392,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -2305,9 +2431,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -2342,9 +2470,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -2380,9 +2510,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -2418,9 +2550,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -2456,9 +2590,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -2494,9 +2630,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -2532,9 +2670,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -2569,9 +2709,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -2606,9 +2748,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -2643,9 +2787,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -2680,9 +2826,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -2717,9 +2865,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -2754,9 +2904,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -2791,9 +2943,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -2828,9 +2982,11 @@
         "pairKey": null,
         "page": "https://pages.example/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -2865,9 +3021,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -2902,9 +3060,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -2939,9 +3099,11 @@
         "pairKey": null,
         "page": "7",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -2975,9 +3137,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": false,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -3015,9 +3179,11 @@
         "pairKey": "{\"Modulus\":\"AQAB\"}",
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": false,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": null
       }
     },
@@ -3051,9 +3217,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": false,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": null
       }
     },
@@ -3088,9 +3256,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": false,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -3125,9 +3295,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": false,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -3162,9 +3334,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": false,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -3199,9 +3373,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": false,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -3236,9 +3412,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -3273,9 +3451,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -3310,9 +3490,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -3347,9 +3529,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -3384,9 +3568,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -3421,9 +3607,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -3458,9 +3646,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -3495,9 +3685,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -3532,9 +3724,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -3569,9 +3763,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -3606,9 +3802,401 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "compose as Boolean 'False'",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "compose": false
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "compose": false,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "newMode": "default",
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "compose as String 'false'",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "compose": "false"
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "compose": false,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "newMode": "default",
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "compose as Int32 '0'",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "compose": 0
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "compose": false,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "newMode": "default",
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "compose as String '0'",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "compose": "0"
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "compose": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "newMode": "default",
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "compose as Boolean 'True'",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "compose": true
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "compose": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "newMode": "default",
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "compose as String 'no'",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "compose": "no"
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "compose": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "newMode": "default",
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "compose as String ''",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "compose": ""
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "compose": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "newMode": "default",
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "compose as [False]",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "compose": [false]
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "compose": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "newMode": "default",
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "compose as [True,False]",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "compose": [true, false]
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "compose": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "newMode": "default",
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "compose of null",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "compose": null
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "compose": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -3643,9 +4231,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -3680,9 +4270,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 2000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -3717,9 +4309,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 2001,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -3754,9 +4348,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 199999,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -3791,9 +4387,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 200000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -3828,9 +4426,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -3865,9 +4465,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -3902,9 +4504,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -3939,9 +4543,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 5000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -3976,9 +4582,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 5000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -4013,9 +4621,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 10000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -4050,9 +4660,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 5000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -4087,9 +4699,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 2000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -4124,9 +4738,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 2500,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -4161,9 +4777,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 3500,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -4198,9 +4816,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 12346,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -4235,9 +4855,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -4272,9 +4894,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -4309,9 +4933,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -4346,9 +4972,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -4383,9 +5011,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -4420,9 +5050,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -4457,9 +5089,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -4494,9 +5128,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 1,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -4531,9 +5167,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 2,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -4568,9 +5206,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 149,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -4605,9 +5245,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -4642,9 +5284,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 151,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -4679,9 +5323,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 199,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -4716,9 +5362,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 200,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -4753,9 +5401,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 200,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -4790,9 +5440,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 200,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -4827,9 +5479,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -4864,9 +5518,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 50,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -4901,9 +5557,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 200,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -4938,9 +5596,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 7,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -4975,9 +5635,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 100,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -5012,9 +5674,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 32,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -5049,9 +5713,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -5086,9 +5752,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 2,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -5123,9 +5791,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 4,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -5160,9 +5830,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -5197,9 +5869,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 1,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -5234,9 +5908,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 1,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -5271,9 +5947,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -5308,9 +5986,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -5345,9 +6025,713 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "newMode as String 'plan'",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "newMode": "plan"
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "compose": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "newMode": "plan",
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "newMode as String 'default'",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "newMode": "default"
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "compose": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "newMode": "default",
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "newMode as String 'manual'",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "newMode": "manual"
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "compose": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "newMode": "manual",
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "newMode as String 'acceptEdits'",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "newMode": "acceptEdits"
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "compose": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "newMode": "acceptEdits",
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "newMode as String 'auto'",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "newMode": "auto"
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "compose": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "newMode": "auto",
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "newMode as String 'dontAsk'",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "newMode": "dontAsk"
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "compose": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "newMode": "dontAsk",
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "newMode as String 'bypassPermissions'",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "newMode": "bypassPermissions"
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "compose": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "newMode": "bypassPermissions",
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "newMode as String 'yolo'",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "newMode": "yolo"
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "compose": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "newMode": "default",
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "newMode as String 'keep'",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "newMode": "keep"
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "compose": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "newMode": "default",
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "newMode as String 'Plan'",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "newMode": "Plan"
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "compose": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "newMode": "default",
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "newMode as String 'ACCEPTEDITS'",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "newMode": "ACCEPTEDITS"
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "compose": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "newMode": "default",
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "newMode as String ' plan'",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "newMode": " plan"
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "compose": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "newMode": "default",
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "newMode as String ''",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "newMode": ""
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "compose": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "newMode": "default",
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "newMode as Int32 '7'",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "newMode": 7
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "compose": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "newMode": "default",
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "newMode as Boolean 'True'",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "newMode": true
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "compose": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "newMode": "default",
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "newMode as [plan]",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "newMode": ["plan"]
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "compose": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "newMode": "plan",
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "newMode as [plan,auto]",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "newMode": ["plan", "auto"]
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "compose": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "newMode": "default",
+        "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
+      }
+    },
+    {
+      "name": "newMode of null",
+      "input": {
+        "zone": "UTC",
+        "utcOffsetMinutes": 0,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "topic-one", "protected": false},
+            "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
+            "newMode": null
+          }
+        }
+      },
+      "expect": {
+        "on": true,
+        "wanted": true,
+        "paired": true,
+        "topic": "topic-one",
+        "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "master": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "keep": null,
+        "pairId": null,
+        "pairUntil": null,
+        "hours": 12,
+        "pairKey": null,
+        "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
+        "links": true,
+        "compose": true,
+        "full": true,
+        "fullMax": 30000,
+        "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -5365,6 +6749,7 @@
             "FULL": false,
             "FULLMAX": 5000,
             "DOWNPERDAY": 20,
+            "COMPOSE": false,
             "PAGE": "https://pages.example/"
           }
         }
@@ -5385,9 +6770,11 @@
         "pairKey": null,
         "page": "https://pages.example/",
         "links": true,
+        "compose": false,
         "full": false,
         "fullMax": 5000,
         "downPerDay": 20,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -5425,9 +6812,11 @@
         "pairKey": "{\"Modulus\":\"AQAB\"}",
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": false,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": null
       }
     },
@@ -5466,9 +6855,11 @@
         "pairKey": "pair-key-json",
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     },
@@ -5506,9 +6897,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": false,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": null
       }
     },
@@ -5546,9 +6939,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": false,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": null
       }
     },
@@ -5585,9 +6980,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": false,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": null
       }
     },
@@ -5625,9 +7022,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": false,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": null
       }
     },
@@ -5661,9 +7060,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": false,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": null
       }
     },
@@ -5701,9 +7102,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": false,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": null
       }
     },
@@ -5741,9 +7144,11 @@
         "pairKey": "pair-key-json",
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": false,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": null
       }
     },
@@ -5781,9 +7186,11 @@
         "pairKey": "pair-key-json",
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": false,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": null
       }
     },
@@ -5821,9 +7228,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": false,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": null
       }
     },
@@ -5857,9 +7266,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": false,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": null
       }
     },
@@ -5893,9 +7304,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": false,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": null
       }
     },
@@ -5925,9 +7338,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": false,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": null
       }
     },
@@ -5965,9 +7380,11 @@
         "pairKey": "{\"Modulus\":\"AQAB\"}",
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": false,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": null
       }
     },
@@ -6004,9 +7421,11 @@
         "pairKey": "{\"Modulus\":\"AQAB\"}",
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": false,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": null
       }
     },
@@ -6045,9 +7464,11 @@
           "pairKey": "pair-key-json",
           "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
           "links": false,
+          "compose": true,
           "full": true,
           "fullMax": 30000,
           "downPerDay": 150,
+          "newMode": "default",
           "downTopic": null
         },
         "Core": {
@@ -6066,9 +7487,11 @@
           "pairKey": null,
           "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
           "links": false,
+          "compose": true,
           "full": true,
           "fullMax": 30000,
           "downPerDay": 150,
+          "newMode": "default",
           "downTopic": null
         }
       }
@@ -6098,9 +7521,11 @@
           "pairKey": null,
           "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
           "links": false,
+          "compose": true,
           "full": true,
           "fullMax": 30000,
           "downPerDay": 150,
+          "newMode": "default",
           "downTopic": null
         },
         "Core": {
@@ -6119,9 +7544,11 @@
           "pairKey": null,
           "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
           "links": true,
+          "compose": true,
           "full": true,
           "fullMax": 30000,
           "downPerDay": 150,
+          "newMode": "default",
           "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
         }
       }
@@ -6150,9 +7577,11 @@
         "pairKey": null,
         "page": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html",
         "links": true,
+        "compose": true,
         "full": true,
         "fullMax": 30000,
         "downPerDay": 150,
+        "newMode": "default",
         "downTopic": "chatq-qjrnxowjr2b54tknenolq3tt"
       }
     }

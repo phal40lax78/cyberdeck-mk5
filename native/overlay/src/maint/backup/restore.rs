@@ -670,6 +670,11 @@ fn run_restore(env: &Env, runner: &dyn Runner, stamp: &Stamp, list: &[Item], sin
             &Homes {
                 claude: env.claude.clone(),
                 codex: env.codex.clone(),
+                // no chat of theirs is listed here: the tombstone step alone
+                // matches paths against them. A home GEMINI_CLI_HOME or
+                // COPILOT_HOME moved has its lines left for the shell's sync
+                gemini: env.home.join(".gemini"),
+                copilot: env.home.join(".copilot"),
             },
             Flavour::Desktop,
         );

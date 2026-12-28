@@ -192,6 +192,9 @@ pub struct Seams {
     /// None is the machine's own, `%APPDATA%\Code\logs` and `Code - Insiders`
     /// on Windows, and none elsewhere.
     pub code_logs: Option<Vec<PathBuf>>,
+    /// how the outbox's sender is started ([crate::outbox::kick]):
+    /// `$script:ChatqLiveSendSeam`
+    pub sender: std::sync::Arc<crate::respawn::SpawnFn>,
 }
 
 impl Seams {
@@ -210,6 +213,7 @@ impl Seams {
             sums: Box::new(sys::mem::walk),
             sys: Box::new(sys::mem::read_sys),
             code_logs: None,
+            sender: crate::respawn::Respawn::real(String::new()).spawn,
         }
     }
 }
@@ -484,6 +488,9 @@ pub struct Ctx {
     /// each chat's context and branch, the Rust host's own
     /// ([crate::context])
     pub context: crate::context::ContextCache,
+    /// which chats at work have gone quiet, the Rust host's own
+    /// ([crate::quiet])
+    pub quiet: crate::quiet::QuietState,
     /// the pickup log and the same-file mark's reader, the Rust host's own
     /// ([crate::actions_feed])
     pub feed: crate::actions_feed::Feed,

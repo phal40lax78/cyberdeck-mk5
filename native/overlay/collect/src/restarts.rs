@@ -1395,6 +1395,32 @@ mod tests {
     }
 
     #[test]
+    fn a_chat_waiting_on_its_next_reply_is_offered() {
+        let mut r = Rig::new("request-in-flight");
+        let f = r.chat("c1");
+        // Claude Code writes the request it sends, its messages again, after
+        // the tool's result: longer than the reader's first window
+        let blob = json!({
+            "type": "api-request-blob", "sessionId": "s1", "hash": "h",
+            "message": { "role": "user", "content": [
+                { "type": "text", "text": "y".repeat(100_000) }] },
+        });
+        write_lines(
+            &f,
+            &[
+                assistant_at("tool_use", "2026-10-20T01:00:00.000Z"),
+                user_at("a result", "2026-10-20T01:01:00.000Z"),
+                blob,
+            ],
+        );
+        r.note(HOST, 101, AT, vec![Rig::chat_ref("c1", &f)], json!({}));
+        let found = r.gone(now());
+        assert_eq!(found.rows.len(), 1);
+        assert!(found.rows[0].mid);
+        assert_eq!(found.rows[0].limit_uuid, "u-1");
+    }
+
+    #[test]
     fn a_stop_beside_the_hosts_exit_is_the_restarts_own_interrupt() {
         let exit_log = "2026-10-20 02:55:02.100 [info] Extension host with pid 101 exited with code: 0, signal: unknown.\n";
         let tool = "[Request interrupted by user for tool use]";

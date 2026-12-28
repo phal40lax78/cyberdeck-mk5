@@ -9,9 +9,13 @@
 use super::Env;
 use super::read::{EPOCH_TICKS, instant_of_ticks, is_transcript_name, ps_sort, ticks_of};
 use crate::autostreak;
+use crate::fsx::list_dir;
+use crate::json::ieq;
+use crate::live::tail::read_chunk_in;
+use crate::live::transcript::slug_in;
 use crate::live::types::{CiMap, CiSet};
 use crate::time::{Flavour, Instant, Zone};
-use crate::transcript::last_turn;
+use crate::transcript::{cwds, last_turn};
 use chrono::{DateTime, Duration, NaiveDateTime, Utc};
 use serde::Deserialize;
 use std::path::Path;
@@ -126,14 +130,14 @@ pub fn scan(
         hours,
         skip,
         cache,
-        &mut |full, base, _group, key| {
+        &mut |full, base, group, key| {
             let last = last_turn(full, env.fl, env.zone)?;
             Ok(last.filter(|l| l.limit || l.overloaded).map(|l| CutOff {
                 id: base.to_string(),
                 why: if l.limit { "limit" } else { "overloaded" }.into(),
                 resets_at: l.resets_at.map(|t| t.timestamp_millis()),
                 at: l.at.map(|t| t.timestamp_millis()),
-                cwd: l.cwd.unwrap_or_default(),
+                cwd: own_folder(full, group, l.cwd, env.fl),
                 path: key.to_string(),
                 cause: String::new(),
                 limit_uuid: l.uuid,
@@ -142,6 +146,26 @@ pub fn scan(
             }))
         },
     )
+}
+
+/// [Get-ChatqOwnFolder](src/queue.ps1): the folder a chat is filed under,
+/// where the record that cut it off names another. Claude Code writes the
+/// shell's folder on each record, so one written after a `cd` names a
+/// subfolder. Of the `cwd`s at the transcript's ends, the first whose slug is
+/// the project folder's name `group`; `cwd` itself where none is.
+pub fn own_folder(path: &Path, group: &str, cwd: Option<String>, fl: Flavour) -> String {
+    let cwd = cwd.unwrap_or_default();
+    let own = |c: &str| ieq(&slug_in(c, fl), group);
+    if cwd.is_empty() || own(&cwd) {
+        return cwd;
+    }
+    read_chunk_in(path, 262_144, fl)
+        .and_then(|c| {
+            cwds(&format!("{}\n{}", c.head, c.tail), fl)
+                .into_iter()
+                .find(|c| own(c))
+        })
+        .unwrap_or(cwd)
 }
 
 /// What [scan_with] asks of its caller for a transcript it must read again:
@@ -169,19 +193,17 @@ pub fn scan_with(
     let since = ticks_of_instant(env.zone.instant_of(&(now - Duration::hours(hours))));
     let mut seen = CiSet::new();
     let mut out: Vec<CutOff> = Vec::new();
-    let dirs: Vec<std::fs::DirEntry> = std::fs::read_dir(&root)
-        .map(|d| d.flatten().collect())
-        .unwrap_or_default();
+    let dirs = list_dir(&root).unwrap_or_default();
     for d in dirs {
         let Ok(ft) = d.file_type() else { continue };
         if !(ft.is_dir() || (ft.is_symlink() && d.path().is_dir())) {
             continue;
         }
         let group = d.file_name().to_string_lossy().into_owned();
-        let Ok(files) = std::fs::read_dir(d.path()) else {
+        let Ok(files) = list_dir(&d.path()) else {
             continue;
         };
-        for f in files.flatten() {
+        for f in files {
             let Ok(ft) = f.file_type() else { continue };
             if ft.is_dir() {
                 continue;

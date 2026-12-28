@@ -326,8 +326,8 @@ line goes by itself 30 s after it came, as **Later** would, the
 notice still waiting in VS Code. VS Code cannot take a
 notice down, so one answered from the overlay stays up; its button still
 does what it says. Answered in VS Code, the
-line goes at the next look. Collapsed, the panel counts it (`1 reload
-asked`), and so does the tray's tooltip; `chatoverlay -Print` and the
+line goes at the next look. Folded in Panel view, it counts it (`1 reload
+asked`), and so does the tray's tooltip; `cyberdeck -Print` and the
 macOS panel show it as a line, with no chip. The window lists its
 questions in `data/reload-pending/<its extension host's pid>.json` and
 reads the answer from `data/reload-answer/`; a file a crashed window
@@ -565,9 +565,9 @@ rest, and the pinned todo stays the latest however far back it came; a
 log over 2 MB is read from its last 2 MB, and the header says so.
 
 It opens from: the handover; a status bar item in every window on the
-job's folder, `chatq #15 running` (`chatq #9 #11 running` where two of this
-window's go side by side) - `chatq #15 waits for your answer`, in
-the warning colour, while the phone is asked; **Chat Manager: Watch the
+job's folder, a play mark and `#15` (`#9 #11` where two of this window's
+go side by side) - a bell and `#15`, in the warning colour, while the
+phone is asked, and its tooltip has the words; **Chat Manager: Watch the
 running queued prompt** in the command palette; the overlay's chip on the
 chat's row, which reads **watch** then; the console's **Watch in VS
 Code**; **Chat Manager: Open chat...** on that chat; and **Show it** on a

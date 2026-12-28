@@ -19,6 +19,7 @@ use chatq_core::jobs::{self, INTERRUPTED, Written, files_with_id};
 use chatq_core::jobstore::new_guid;
 use chatq_core::json;
 use chatq_core::launch::hooks_exe;
+use chatq_core::permitlive;
 use chatq_core::repair::permit_leftovers;
 use chatq_core::repeat;
 use chatq_core::runenv::{block, child_env};
@@ -61,6 +62,7 @@ pub fn repair(h: &mut dyn Host, ctx: &Ctx) {
         h.dlog(&format!("repair: replies.json was not saved: {e}"));
     }
     leftovers::sweep(&p.ask_dir(), Utc::now(), fl, Zone::Local);
+    permitlive::sweep(&p.permit_live_dir(), Utc::now(), fl, Zone::Local);
     if let Some(said) = sync_plugin(ctx) {
         h.wlog(&said);
     }
@@ -139,8 +141,10 @@ fn sync_plugin(ctx: &Ctx) -> Option<String> {
     if !want.any() {
         return None;
     }
-    // only the question hook's command takes the binary
-    let exe = want.ask.then(|| hooks_exe(p, VERSION, now, &cfg)).flatten();
+    // only the question hook's and the approval's commands take the binary
+    let exe = (want.ask || want.permits)
+        .then(|| hooks_exe(p, VERSION, now, &cfg))
+        .flatten();
     let ps = if cfg!(windows) {
         askplugin::windows_ps(&std::env::var("SystemRoot").unwrap_or_default())
     } else {

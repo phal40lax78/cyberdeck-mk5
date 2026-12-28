@@ -1,22 +1,29 @@
 //! The chat index's writer in Rust: [Sync-ChatIndex](src/core.ps1) for the
-//! claude and codex providers ([src/providers.ps1](src/providers.ps1)), byte
-//! for byte what Windows PowerShell 5.1 leaves in data/chat-index.csv.
+//! claude, codex, copilotcli and gemini providers
+//! ([src/providers.ps1](src/providers.ps1)), byte for byte what Windows
+//! PowerShell 5.1 leaves in data/chat-index.csv. An [Ask] names which of them,
+//! their order, and -Force; its default is claude and codex. The shell reaches
+//! it through `--index-sync` (native/overlay/src/indexcli.rs).
 //!
 //! [sync]: Discover each provider's transcripts, keep the row of one whose
 //! size and write time did not move ([plan]), Describe the rest ([claude],
-//! [codex]; [scan] is what both read with), keep every other provider's rows
-//! as they lie, clear the tombstones ([tomb]) and save the file whole
-//! ([csv]; the swap is [chatq_core::fsx::save_text]'s). A failed save is the
-//! [Outcome]'s to say, not an error: the index stays as it was and the next
-//! sync rebuilds.
+//! [codex], [copilotcli], [gemini]; [scan] is what they read with), keep
+//! every other provider's rows as they lie, clear the tombstones ([tomb]) and
+//! save the file whole ([csv]; the swap is [chatq_core::fsx::save_text]'s). A
+//! failed save is the [Outcome]'s to say, not an error: the index stays as it
+//! was and the next sync rebuilds.
 //!
-//! No lock, as Sync-ChatIndex has none: the index is read once and written
-//! from that read, so the last writer wins and the next sync heals
-//! (DEFERRED.md "Index writers share no lock").
+//! data/index.lock is held from a second read of the index to the write, as
+//! Sync-ChatIndexPs holds it ([Open-ChatIndexLock](src/core.ps1)): what another
+//! writer saved during the scan is not written over.
 
 mod claude;
 mod codex;
+mod copilotcli;
 mod csv;
+#[cfg(test)]
+mod describe_vectors;
+mod gemini;
 mod plan;
 mod scan;
 mod tomb;
@@ -25,6 +32,7 @@ use crate::types::Env;
 use chatq_core::culture::Culture;
 use chatq_core::fsx;
 use chatq_core::live::index::{IndexRow, read_index};
+use chatq_core::live::signals::LOCK_FOR;
 use chatq_core::time::{Flavour, Instant, Zone, stamp_in};
 pub(crate) use codex::{
     read_prompt as read_codex_prompt, rollouts as codex_rollouts, thread_names as codex_names,
@@ -35,8 +43,8 @@ use std::path::{Path, PathBuf};
 /// Save-ChatIndex's file, and the tombstones'.
 const INDEX: &str = "chat-index.csv";
 const TOMB: &str = "rewritten.txt";
-/// The providers this sync reads, in the order it reads them.
-const NAMES: [&str; 2] = ["claude", "codex"];
+/// The lock every writer of the index takes, PowerShell's two among them.
+pub(crate) const LOCK: &str = "index.lock";
 
 /// The folders the providers keep their chats under.
 #[derive(Clone, Debug)]
@@ -45,6 +53,65 @@ pub struct Homes {
     pub claude: PathBuf,
     /// `$script:ChatCodexHome`: `sessions/**/*.jsonl` and `session_index.jsonl`
     pub codex: PathBuf,
+    /// `$script:ChatGeminiHome`, the `.gemini` folder:
+    /// `tmp/<project>/chats/session-*.jsonl` and `projects.json`
+    pub gemini: PathBuf,
+    /// `$script:ChatCopilotCliHome`, Copilot CLI's:
+    /// `session-state/<id>/events.jsonl` and `workspace.yaml`
+    pub copilot: PathBuf,
+}
+
+/// A provider this writer reads.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Provider {
+    Claude,
+    Codex,
+    CopilotCli,
+    Gemini,
+}
+
+impl Provider {
+    /// Its name in `$script:ChatProviders` and in a row's Provider.
+    fn name(self) -> &'static str {
+        match self {
+            Provider::Claude => "claude",
+            Provider::Codex => "codex",
+            Provider::CopilotCli => "copilotcli",
+            Provider::Gemini => "gemini",
+        }
+    }
+
+    /// The one of that name, as `$script:ChatProviders` spells it: what
+    /// `--index-sync` takes.
+    pub fn parse(name: &str) -> Option<Provider> {
+        match name {
+            "claude" => Some(Provider::Claude),
+            "codex" => Some(Provider::Codex),
+            "copilotcli" => Some(Provider::CopilotCli),
+            "gemini" => Some(Provider::Gemini),
+            _ => None,
+        }
+    }
+}
+
+/// [Sync-ChatIndex](src/core.ps1)'s -Provider and -Force.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Ask {
+    /// what to sync, each once: their rows are saved, and were read, in
+    /// this order, after the other providers' rows
+    pub names: Vec<Provider>,
+    /// every chat of those read again, whatever the index holds of it
+    pub force: bool,
+}
+
+impl Default for Ask {
+    /// claude and codex, unforced: the console's sync and the restore's.
+    fn default() -> Ask {
+        Ask {
+            names: vec![Provider::Claude, Provider::Codex],
+            force: false,
+        }
+    }
 }
 
 /// What a [sync] did.
@@ -56,6 +123,9 @@ pub struct Outcome {
     pub wrote: bool,
     /// chats the window had written back that were deleted again
     pub took: usize,
+    /// the rows of the providers asked, as the index now has them: what the
+    /// shell holds its read of the file to
+    pub rows: usize,
     /// why the save failed, where it did: "the chat index was not saved: ..."
     pub save_error: Option<String>,
 }
@@ -75,21 +145,26 @@ pub(crate) struct Rec {
     pub last: Vec<String>,
 }
 
-/// [Sync-ChatIndex](src/core.ps1) for claude and codex, as `fl` (the
+/// [Sync-ChatIndex](src/core.ps1) for [Ask::default]'s providers, as `fl` (the
 /// PowerShell edition whose reads of JSON and of bad bytes to follow) runs
 /// it, in this machine's time zone; `data` is the folder holding
 /// chat-index.csv and rewritten.txt.
 pub fn sync(data: &Path, homes: &Homes, fl: Flavour) -> Outcome {
+    sync_named(data, homes, fl, &Ask::default())
+}
+
+/// [sync] for the providers `ask` names.
+pub fn sync_named(data: &Path, homes: &Homes, fl: Flavour, ask: &Ask) -> Outcome {
     let env = Env {
         fl,
         zone: Zone::Local,
         culture: Culture::invariant(),
         claude_home: homes.claude.clone(),
         codex_home: homes.codex.clone(),
-        copilot_home: PathBuf::new(),
+        copilot_home: homes.copilot.clone(),
         user_home: crate::paths::user_home(),
     };
-    sync_in(data, homes, &env, chrono::Utc::now())
+    sync_ask(data, homes, &env, chrono::Utc::now(), ask)
 }
 
 /// [Remove-ChatTombstone](src/chatrm.ps1): the lines of `data`'s tombstone
@@ -105,16 +180,17 @@ pub fn forget_tomb(data: &Path, path: &Path) -> usize {
 /// resolved), its case as given, so that a row's `Path` is the string
 /// PowerShell's `Get-ChildItem` gives.
 fn full(home: &Path) -> PathBuf {
-    std::path::absolute(home).unwrap_or_else(|_| home.to_path_buf())
+    let full = std::path::absolute(home).unwrap_or_else(|_| home.to_path_buf());
+    #[cfg(not(windows))]
+    let full = fsx::drop_dots(&full);
+    full
 }
 
-/// The index's rows as Get-ChatIndex reads them: none for no file or one
-/// that does not read (which includes a Size or an Mtime that is no number).
-fn read(index: &Path, fl: Flavour) -> Vec<IndexRow> {
-    std::fs::read(index)
-        .ok()
-        .and_then(|b| read_index(&b, fl))
-        .unwrap_or_default()
+/// The rows of the index's bytes as Get-ChatIndex reads them: none for no
+/// file or one that does not read (which includes a Size or an Mtime that is
+/// no number).
+fn rows_in(bytes: Option<&[u8]>, fl: Flavour) -> Vec<IndexRow> {
+    bytes.and_then(|b| read_index(b, fl)).unwrap_or_default()
 }
 
 /// The row a fresh Describe makes.
@@ -132,7 +208,8 @@ fn row_of(provider: &str, f: &Found, r: Rec, zone: Zone) -> IndexRow {
         no_cwd: provider == "codex" && r.cwd.as_deref().is_none_or(str::is_empty),
         // a Codex record has a Cwd member, null where the rollout names none,
         // and Export-Csv writes that as `""`; a Claude record has none, and
-        // its null is the bare field (native/vectors/index-sync.json)
+        // its null is the bare field, as is that of a Gemini or Copilot CLI
+        // chat no folder is named for (native/vectors/index-sync.json)
         cwd: if provider == "codex" {
             Some(r.cwd.unwrap_or_default())
         } else {
@@ -148,60 +225,122 @@ fn row_of(provider: &str, f: &Found, r: Rec, zone: Zone) -> IndexRow {
 /// [sync] with its clock and what it reads the world by given (the vectors'
 /// zone, clock and homes: native/vectors/index-sync.json).
 ///
-/// Deferred: DEFERRED.md "Index writers share no lock"
+/// Deferred: DEFERRED.md "The chat index's lock is a best effort"
 pub fn sync_in(data: &Path, homes: &Homes, env: &Env, now: Instant) -> Outcome {
+    sync_ask(data, homes, env, now, &Ask::default())
+}
+
+/// [sync_in] for the providers `ask` names.
+pub fn sync_ask(data: &Path, homes: &Homes, env: &Env, now: Instant, ask: &Ask) -> Outcome {
+    sync_hooked(data, homes, env, now, ask, || {})
+}
+
+/// [sync_ask] with `scanned` run where another writer can come in: the scan
+/// done, the save due and not begun (the tests').
+fn sync_hooked(
+    data: &Path,
+    homes: &Homes,
+    env: &Env,
+    now: Instant,
+    ask: &Ask,
+    scanned: impl FnOnce(),
+) -> Outcome {
     let (fl, zone) = (env.fl, env.zone);
     let (claude_home, codex_home) = (full(&homes.claude), full(&homes.codex));
+    let (gemini_home, copilot_home) = (full(&homes.gemini), full(&homes.copilot));
     let index = data.join(INDEX);
     // before indexing, so a chat the window wrote back never gets indexed
     let took = tomb::clear(
         &data.join(TOMB),
         &claude_home.join("projects"),
         &codex_home.join("sessions"),
+        [
+            &gemini_home.join("tmp"),
+            &copilot_home.join("session-state"),
+        ],
         now,
         zone,
         fl,
     );
-    let cached = read(&index, fl);
-    let old = plan::Old::new(&cached);
+    // the bytes are kept, to tell at the save whether another writer came in
+    let seen = std::fs::read(&index).ok();
+    let cached = rows_in(seen.as_deref(), fl);
+    let names: Vec<&str> = ask.names.iter().map(|p| p.name()).collect();
+    // -Force leaves the named providers' rows out of what may be reused;
+    // `cached` counts them all the same for the stale test
+    let old = plan::Old::new(
+        cached
+            .iter()
+            .filter(|r| !(ask.force && plan::named(&r.provider, &names))),
+    );
     let mut thread_names: Option<codex::Names> = None;
-    let mut rows: Vec<IndexRow> = Vec::new();
+    let mut gemini_roots: Option<gemini::Roots> = None;
+    // each row with whether this pass described it
+    let mut rows: Vec<(bool, IndexRow)> = Vec::new();
     let (mut fresh, mut reused) = (0, 0);
-    for provider in NAMES {
-        let files = if provider == "claude" {
-            claude::discover(&claude_home)
-        } else {
-            codex::discover(&codex_home)
+    for &provider in &ask.names {
+        let files = match provider {
+            Provider::Claude => claude::discover(&claude_home),
+            Provider::Codex => codex::discover(&codex_home),
+            Provider::CopilotCli => copilotcli::discover(&copilot_home),
+            Provider::Gemini => gemini::discover(&gemini_home),
         };
         for f in files {
-            if let Some(hit) = old.reuse(&f) {
+            if let Some(hit) = old.reuse(&f, &gemini_home, fl) {
                 // unchanged since last time, its row as it was, its path too
-                rows.push(hit.clone());
+                rows.push((false, hit.clone()));
                 reused += 1;
                 continue;
             }
-            let rec = if provider == "claude" {
-                claude::describe(&f, env)
-            } else {
-                let names =
-                    thread_names.get_or_insert_with(|| codex::thread_names(&codex_home, fl));
-                codex::describe(&f, env, names)
+            let rec = match provider {
+                Provider::Claude => claude::describe(&f, env),
+                Provider::Codex => {
+                    let threads =
+                        thread_names.get_or_insert_with(|| codex::thread_names(&codex_home, fl));
+                    codex::describe(&f, env, threads)
+                }
+                Provider::CopilotCli => copilotcli::describe(&f, env),
+                Provider::Gemini => {
+                    let roots =
+                        gemini_roots.get_or_insert_with(|| gemini::project_roots(&gemini_home, fl));
+                    gemini::describe(&f, env, roots)
+                }
             };
             let Some(rec) = rec else { continue };
             fresh += 1;
-            rows.push(row_of(provider, &f, rec, zone));
+            rows.push((true, row_of(provider.name(), &f, rec, zone)));
         }
     }
     // only rewrite when something actually moved: the write is the costly part
-    let mut all = plan::others(&cached, &NAMES);
-    let others = all.len();
+    let mut all = plan::others(&cached, &names);
     let mut out = Outcome {
         fresh,
         took,
+        rows: rows.len(),
         ..Outcome::default()
     };
-    if fresh > 0 || plan::stale(reused, others, cached.len()) {
-        all.extend(rows);
+    if fresh > 0 || plan::stale(reused, all.len(), cached.len()) {
+        scanned();
+        // not taken while describing: a scan can outlast the 3 s the other
+        // writers wait. Not had in 3 s, the save goes on without it
+        let _lock = fsx::lock_for(&data.join(LOCK), LOCK_FOR);
+        let now_there = std::fs::read(&index).ok();
+        let changed = now_there != seen;
+        if changed {
+            let again = rows_in(now_there.as_deref(), fl);
+            // nothing read of a file that is there is a read that failed:
+            // the first read's rows of the other providers stand
+            if !again.is_empty() || !index.exists() {
+                all = plan::others(&again, &names);
+            }
+        }
+        // a chat deleted during the scan has had its row taken out, or had
+        // none yet: neither may be written. A row of these providers that
+        // another sync added after this scan listed the files is dropped
+        // here; the next sync finds it again
+        rows.retain(|(made, r)| !(changed || *made) || Path::new(&r.path).is_file());
+        out.rows = rows.len();
+        all.extend(rows.into_iter().map(|(_, r)| r));
         match fsx::save_text(&index, &csv::to_csv(&all)) {
             Ok(()) => out.wrote = true,
             Err(e) => out.save_error = Some(e.to_string()),
@@ -211,7 +350,8 @@ pub fn sync_in(data: &Path, homes: &Homes, env: &Env, now: Instant) -> Outcome {
 }
 
 /// What the tests of this module and its children build on: a folder of
-/// their own with a claude home and a codex home in it, removed after.
+/// their own with a claude home and a codex home in it, removed after. Its
+/// gemini and copilot homes are not made.
 #[cfg(test)]
 pub(crate) mod testkit {
     use super::*;
@@ -251,6 +391,8 @@ pub(crate) mod testkit {
             Homes {
                 claude: self.claude.clone(),
                 codex: self.codex.clone(),
+                gemini: self.root.join("gemini"),
+                copilot: self.root.join("copilot"),
             }
         }
 
@@ -282,6 +424,7 @@ mod tests {
     use super::testkit::{Sandbox, env};
     use super::*;
     use crate::cutoff::ticks_of_instant;
+    use crate::remove::store::drop_index_row;
     use chrono::{TimeZone, Utc};
 
     const ID: &str = "11111111-2222-3333-4444-555555555555";
@@ -344,6 +487,7 @@ mod tests {
                 fresh: 2,
                 wrote: true,
                 took: 0,
+                rows: 2,
                 save_error: None
             }
         );
@@ -380,7 +524,13 @@ mod tests {
         assert!(!b.no_cwd);
         // nothing moved: nothing read, nothing written
         let before = std::fs::read(sb.data().join(INDEX)).expect("the index");
-        assert_eq!(sync_it(&sb), Outcome::default());
+        assert_eq!(
+            sync_it(&sb),
+            Outcome {
+                rows: 2,
+                ..Outcome::default()
+            }
+        );
         assert_eq!(
             std::fs::read(sb.data().join(INDEX)).expect("the index"),
             before
@@ -492,7 +642,13 @@ mod tests {
         if !Path::new(&upper).exists() {
             return;
         }
-        assert_eq!(sync_it(&sb), Outcome::default());
+        assert_eq!(
+            sync_it(&sb),
+            Outcome {
+                rows: 1,
+                ..Outcome::default()
+            }
+        );
         assert_eq!(
             std::fs::read(sb.data().join(INDEX)).expect("the index"),
             before
@@ -519,7 +675,7 @@ mod tests {
         // `..` and `/` in the home: the row's path is FullName's
         let homes = Homes {
             claude: sb.claude.join("..").join("claude"),
-            codex: sb.codex.clone(),
+            ..sb.homes()
         };
         let out = sync_in(&sb.data(), &homes, &env(&sb), now());
         assert_eq!(out.fresh, 1);
@@ -551,6 +707,118 @@ mod tests {
         assert_eq!(out.fresh, 0);
         assert!(!sb.data().join(INDEX).exists());
         assert!(sb.data().join(TOMB).exists());
+    }
+
+    /// [sync_it] with another writer's work done between the scan and the save.
+    fn sync_between(sb: &Sandbox, between: impl FnOnce()) -> Outcome {
+        let ask = Ask::default();
+        sync_hooked(&sb.data(), &sb.homes(), &env(sb), now(), &ask, between)
+    }
+
+    fn gemini_row() -> IndexRow {
+        IndexRow {
+            provider: "gemini".into(),
+            path: r"C:\g\a.jsonl".into(),
+            title: "Gemini one".into(),
+            no_cwd: true,
+            ..IndexRow::default()
+        }
+    }
+
+    fn titles(sb: &Sandbox) -> Vec<String> {
+        rows_of(sb).into_iter().map(|r| r.title).collect()
+    }
+
+    #[test]
+    fn lock_a_row_removed_during_the_scan_stays_removed() {
+        let sb = Sandbox::new("lock-removed");
+        let a = claude_chat(&sb, ID, "to be deleted");
+        sync_it(&sb);
+        // a second chat makes a save due
+        claude_chat(&sb, ID2, "the new one");
+        let out = sync_between(&sb, || {
+            std::fs::remove_file(&a).expect("rm");
+            drop_index_row(&sb.data().join(INDEX), &a);
+        });
+        assert!(out.wrote);
+        assert_eq!(titles(&sb), ["the new one"]);
+    }
+
+    #[test]
+    fn lock_a_chat_deleted_before_its_first_save_gets_no_row() {
+        let sb = Sandbox::new("lock-fresh-gone");
+        claude_chat(&sb, ID, "stays");
+        let b = claude_chat(&sb, ID2, "gone before the save");
+        // in no index yet, so its deleter writes nothing
+        let out = sync_between(&sb, || std::fs::remove_file(&b).expect("rm"));
+        assert!(out.wrote);
+        assert_eq!(titles(&sb), ["stays"]);
+    }
+
+    #[test]
+    fn lock_another_providers_row_added_during_the_scan_is_kept() {
+        let sb = Sandbox::new("lock-added");
+        claude_chat(&sb, ID, "mine");
+        let out = sync_between(&sb, || {
+            sb.put(&sb.data().join(INDEX), &csv::to_csv(&[gemini_row()]));
+        });
+        assert!(out.wrote);
+        assert_eq!(titles(&sb), ["Gemini one", "mine"]);
+    }
+
+    #[test]
+    fn lock_a_read_again_that_fails_keeps_the_other_providers_rows() {
+        let sb = Sandbox::new("lock-unread");
+        sb.put(&sb.data().join(INDEX), &csv::to_csv(&[gemini_row()]));
+        claude_chat(&sb, ID, "mine");
+        // a Size that is no number: the whole index reads as nothing
+        let out = sync_between(&sb, || {
+            sb.put(
+                &sb.data().join(INDEX),
+                "\"Provider\",\"Path\",\"Size\",\"Mtime\"\r\n\"gemini\",\"x\",\"x\",\"1\"\r\n",
+            );
+        });
+        assert!(out.wrote);
+        assert_eq!(titles(&sb), ["Gemini one", "mine"]);
+    }
+
+    #[test]
+    fn lock_one_held_elsewhere_delays_the_save_and_does_not_stop_it() {
+        let sb = Sandbox::new("lock-held");
+        claude_chat(&sb, ID, "mine");
+        std::fs::create_dir_all(sb.data()).expect("data");
+        let lock = sb.data().join("index.lock");
+        let held = fsx::try_lock(&lock).expect("the lock");
+        let t = std::time::Instant::now();
+        assert!(sync_it(&sb).wrote);
+        assert!(t.elapsed() >= std::time::Duration::from_secs(3));
+        assert_eq!(titles(&sb), ["mine"]);
+        drop(held);
+        // and the next sync leaves it free
+        claude_chat(&sb, ID2, "second");
+        assert!(sync_it(&sb).wrote);
+        assert!(fsx::try_lock(&lock).is_ok());
+    }
+
+    #[test]
+    fn lock_the_index_is_read_again_only_once_the_lock_is_had() {
+        let sb = Sandbox::new("lock-reread");
+        claude_chat(&sb, ID, "mine");
+        std::fs::create_dir_all(sb.data()).expect("data");
+        let held = fsx::try_lock(&sb.data().join("index.lock")).expect("the lock");
+        let index = sb.data().join(INDEX);
+        let (scanned, heard) = std::sync::mpsc::channel();
+        let other = std::thread::spawn(move || {
+            heard.recv().expect("the scan");
+            // time enough for a read made ahead of the lock to have been made
+            std::thread::sleep(std::time::Duration::from_millis(500));
+            std::fs::write(index, csv::to_csv(&[gemini_row()])).expect("its save");
+            drop(held);
+        });
+        let out = sync_between(&sb, || scanned.send(()).expect("the writer"));
+        other.join().expect("the writer");
+        assert!(out.wrote);
+        assert_eq!(titles(&sb), ["Gemini one", "mine"]);
     }
 
     #[test]

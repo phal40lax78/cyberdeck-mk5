@@ -306,14 +306,20 @@ impl Check {
 /// and what is wanted.
 fn cells(id: &str, words: &str, read: Option<&Value>, on: bool) -> Row {
     let of = |key: &str| read.map_or("", |i| s(i, key));
-    Row {
+    let row = Row {
         id: format!("chk:{id}"),
         on,
         value: of("now").to_string(),
         ..Row::new(Kind::Cells, words)
     }
     .detail(of("wanted"))
-    .tone(tone_of(of("state")))
+    .tone(tone_of(of("state")));
+    // under *Now* a mark says these two; the value keeps the word
+    match of("now") {
+        "installed" => row.sign("done", tone_of(of("state")), "installed"),
+        "not installed" => row.sign("failed", Tone::Dim, "not installed"),
+        _ => row,
+    }
 }
 
 /// The plan of an Apply: what each row would do, UAC when it is asked, and
@@ -375,7 +381,7 @@ fn result_rows(done: &Value) -> Vec<Row> {
     for i in list(done, "items") {
         let id = s(i, "id");
         if i["ok"].as_bool().unwrap_or(false) {
-            r.push(Row::text(&format!("{id}: done")).tone(Tone::Ok));
+            r.push(Row::text(id).icon("done").icon_tip("done").tone(Tone::Ok));
         } else {
             r.push(Row::text(&format!("{id}: {}", s(i, "why"))).tone(Tone::Error));
         }

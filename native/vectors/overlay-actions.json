@@ -5035,6 +5035,544 @@
       }
     },
     {
+      "name": "startup standing: no replies.json, no watcher: started",
+      "input": {
+        "kind": "ask",
+        "op": "startup",
+        "config": "{\"reply\":{\"on\":true,\"topic\":\"t\",\"key\":\"k\",\"listen\":\"always\"}}",
+        "spawn": ["ok"],
+        "ps": "C:\\fake\\ps\\powershell.exe"
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": {"standing": true},
+        "config": {"reply": {"on": true, "topic": "t", "key": "k", "listen": "always"}},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "replies": {
+          "openUntil": null,
+          "since": "<now-60>",
+          "lastId": null,
+          "lastPolledAt": null,
+          "lastReplyAt": null,
+          "alerts": {},
+          "seen": {},
+          "refused": {},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": true,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        },
+        "wake": "poke",
+        "spawns": [
+          {
+            "engine": "ps",
+            "exe": "C:/fake/ps/powershell.exe",
+            "args": [
+              "-NoProfile",
+              "-NonInteractive",
+              "-ExecutionPolicy",
+              "Bypass",
+              "-EncodedCommand",
+              "<encoded command>"
+            ],
+            "command": "$env:CHATQ_WATCHER='1'; try { . '<R>/Chat-Session-Agent-Mk5.ps1' } catch { try { [void][IO.Directory]::CreateDirectory('<D>/logs'); [IO.File]::AppendAllText('<D>/logs/watcher.log', (Get-Date).ToString('o') + '  the watcher did not load: ' + $_.Exception.Message + [char]10) } catch {}; exit 1 }; Remove-Item -LiteralPath 'env:PSExecutionPolicyPreference' -EA SilentlyContinue; Invoke-ChatqWatchLoop"
+          }
+        ],
+        "log": []
+      }
+    },
+    {
+      "name": "startup standing: the watcher does not start, standing all the same",
+      "input": {
+        "kind": "ask",
+        "op": "startup",
+        "config": "{\"reply\":{\"on\":true,\"topic\":\"t\",\"key\":\"k\",\"listen\":\"always\"}}",
+        "spawn": ["false"],
+        "ps": "C:\\fake\\ps\\powershell.exe"
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": {"standing": true},
+        "config": {"reply": {"on": true, "topic": "t", "key": "k", "listen": "always"}},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "replies": {
+          "openUntil": null,
+          "since": "<now-60>",
+          "lastId": null,
+          "lastPolledAt": null,
+          "lastReplyAt": null,
+          "alerts": {},
+          "seen": {},
+          "refused": {},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": true,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        },
+        "wake": "poke",
+        "spawns": [
+          {
+            "engine": "ps",
+            "exe": "C:/fake/ps/powershell.exe",
+            "args": [
+              "-NoProfile",
+              "-NonInteractive",
+              "-ExecutionPolicy",
+              "Bypass",
+              "-EncodedCommand",
+              "<encoded command>"
+            ],
+            "command": "$env:CHATQ_WATCHER='1'; try { . '<R>/Chat-Session-Agent-Mk5.ps1' } catch { try { [void][IO.Directory]::CreateDirectory('<D>/logs'); [IO.File]::AppendAllText('<D>/logs/watcher.log', (Get-Date).ToString('o') + '  the watcher did not load: ' + $_.Exception.Message + [char]10) } catch {}; exit 1 }; Remove-Item -LiteralPath 'env:PSExecutionPolicyPreference' -EA SilentlyContinue; Invoke-ChatqWatchLoop"
+          }
+        ],
+        "log": []
+      }
+    },
+    {
+      "name": "startup standing: a watcher up, the poke alone",
+      "input": {
+        "kind": "ask",
+        "op": "startup",
+        "config": "{\"reply\":{\"on\":true,\"topic\":\"t\",\"key\":\"k\",\"listen\":\"always\"}}",
+        "lock": "watcher.lock",
+        "real": true
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": {"standing": true},
+        "config": {"reply": {"on": true, "topic": "t", "key": "k", "listen": "always"}},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "replies": {
+          "openUntil": null,
+          "since": "<now-60>",
+          "lastId": null,
+          "lastPolledAt": null,
+          "lastReplyAt": null,
+          "alerts": {},
+          "seen": {},
+          "refused": {},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": true,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        },
+        "wake": "poke",
+        "log": []
+      }
+    },
+    {
+      "name": "startup standing: standing already",
+      "input": {
+        "kind": "ask",
+        "op": "startup",
+        "config": "{\"reply\":{\"on\":true,\"topic\":\"t\",\"key\":\"k\",\"listen\":\"always\"}}",
+        "lock": "watcher.lock",
+        "real": true,
+        "files": [
+          {
+            "path": "replies.json",
+            "text": "{\"standing\":true,\"since\":100,\"lastId\":\"abc\",\"openUntil\":null}"
+          }
+        ]
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": {"standing": true},
+        "config": {"reply": {"on": true, "topic": "t", "key": "k", "listen": "always"}},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "replies": {"standing": true, "since": 100, "lastId": "abc", "openUntil": null},
+        "wake": "poke",
+        "log": []
+      }
+    },
+    {
+      "name": "startup standing: not standing, the window past",
+      "input": {
+        "kind": "ask",
+        "op": "startup",
+        "config": "{\"reply\":{\"on\":true,\"topic\":\"t\",\"key\":\"k\",\"listen\":\"always\"}}",
+        "lock": "watcher.lock",
+        "real": true,
+        "files": [
+          {
+            "path": "replies.json",
+            "text": "{\"standing\":false,\"since\":100,\"lastId\":\"abc\",\"openUntil\":\"2020-01-01T00:00:00.0000000Z\"}"
+          }
+        ]
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": {"standing": true},
+        "config": {"reply": {"on": true, "topic": "t", "key": "k", "listen": "always"}},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "replies": {
+          "openUntil": "<t:1577836800000>",
+          "since": "<now-60>",
+          "lastId": null,
+          "lastPolledAt": null,
+          "lastReplyAt": null,
+          "alerts": {},
+          "seen": {},
+          "refused": {},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": true,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        },
+        "wake": "poke",
+        "log": []
+      }
+    },
+    {
+      "name": "startup standing: not standing, a window still open",
+      "input": {
+        "kind": "ask",
+        "op": "startup",
+        "config": "{\"reply\":{\"on\":true,\"topic\":\"t\",\"key\":\"k\",\"listen\":\"always\"}}",
+        "lock": "watcher.lock",
+        "real": true,
+        "files": [
+          {
+            "path": "replies.json",
+            "text": "{\"standing\":false,\"since\":100,\"lastId\":\"abc\",\"openUntil\":\"2099-01-01T00:00:00.0000000Z\"}"
+          }
+        ]
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": {"standing": true},
+        "config": {"reply": {"on": true, "topic": "t", "key": "k", "listen": "always"}},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "replies": {
+          "openUntil": "<t:4070908800000>",
+          "since": 100,
+          "lastId": "abc",
+          "lastPolledAt": null,
+          "lastReplyAt": null,
+          "alerts": {},
+          "seen": {},
+          "refused": {},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": true,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        },
+        "wake": "poke",
+        "log": []
+      }
+    },
+    {
+      "name": "startup standing: listen in another case",
+      "input": {
+        "kind": "ask",
+        "op": "startup",
+        "config": "{\"reply\":{\"on\":true,\"topic\":\"t\",\"key\":\"k\",\"listen\":\"ALWAYS\"}}",
+        "lock": "watcher.lock",
+        "real": true
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": {"standing": true},
+        "config": {"reply": {"on": true, "topic": "t", "key": "k", "listen": "ALWAYS"}},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "replies": {
+          "openUntil": null,
+          "since": "<now-60>",
+          "lastId": null,
+          "lastPolledAt": null,
+          "lastReplyAt": null,
+          "alerts": {},
+          "seen": {},
+          "refused": {},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": true,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        },
+        "wake": "poke",
+        "log": []
+      }
+    },
+    {
+      "name": "startup standing: on is 1",
+      "input": {
+        "kind": "ask",
+        "op": "startup",
+        "config": "{\"reply\":{\"on\":1,\"topic\":\"t\",\"key\":\"k\",\"listen\":\"always\"}}",
+        "lock": "watcher.lock",
+        "real": true
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": {"standing": true},
+        "config": {"reply": {"on": 1, "topic": "t", "key": "k", "listen": "always"}},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "replies": {
+          "openUntil": null,
+          "since": "<now-60>",
+          "lastId": null,
+          "lastPolledAt": null,
+          "lastReplyAt": null,
+          "alerts": {},
+          "seen": {},
+          "refused": {},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": true,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        },
+        "wake": "poke",
+        "log": []
+      }
+    },
+    {
+      "name": "startup standing: on is \"true\"",
+      "input": {
+        "kind": "ask",
+        "op": "startup",
+        "config": "{\"reply\":{\"on\":\"true\",\"topic\":\"t\",\"key\":\"k\",\"listen\":\"always\"}}",
+        "lock": "watcher.lock",
+        "real": true
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": {"standing": true},
+        "config": {"reply": {"on": "true", "topic": "t", "key": "k", "listen": "always"}},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "replies": {
+          "openUntil": null,
+          "since": "<now-60>",
+          "lastId": null,
+          "lastPolledAt": null,
+          "lastReplyAt": null,
+          "alerts": {},
+          "seen": {},
+          "refused": {},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": true,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        },
+        "wake": "poke",
+        "log": []
+      }
+    },
+    {
+      "name": "startup standing: on is \"TRUE\"",
+      "input": {
+        "kind": "ask",
+        "op": "startup",
+        "config": "{\"reply\":{\"on\":\"TRUE\",\"topic\":\"t\",\"key\":\"k\",\"listen\":\"always\"}}",
+        "lock": "watcher.lock",
+        "real": true
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": {"standing": true},
+        "config": {"reply": {"on": "TRUE", "topic": "t", "key": "k", "listen": "always"}},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "replies": {
+          "openUntil": null,
+          "since": "<now-60>",
+          "lastId": null,
+          "lastPolledAt": null,
+          "lastReplyAt": null,
+          "alerts": {},
+          "seen": {},
+          "refused": {},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": true,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        },
+        "wake": "poke",
+        "log": []
+      }
+    },
+    {
+      "name": "startup standing: on is 2",
+      "input": {
+        "kind": "ask",
+        "op": "startup",
+        "config": "{\"reply\":{\"on\":2,\"topic\":\"t\",\"key\":\"k\",\"listen\":\"always\"}}",
+        "lock": "watcher.lock",
+        "real": true
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": {"standing": false},
+        "config": {"reply": {"on": 2, "topic": "t", "key": "k", "listen": "always"}},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": []
+      }
+    },
+    {
+      "name": "startup standing: on is \"yes\"",
+      "input": {
+        "kind": "ask",
+        "op": "startup",
+        "config": "{\"reply\":{\"on\":\"yes\",\"topic\":\"t\",\"key\":\"k\",\"listen\":\"always\"}}",
+        "lock": "watcher.lock",
+        "real": true
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": {"standing": false},
+        "config": {"reply": {"on": "yes", "topic": "t", "key": "k", "listen": "always"}},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": []
+      }
+    },
+    {
+      "name": "startup standing: on is false",
+      "input": {
+        "kind": "ask",
+        "op": "startup",
+        "config": "{\"reply\":{\"on\":false,\"topic\":\"t\",\"key\":\"k\",\"listen\":\"always\"}}",
+        "lock": "watcher.lock",
+        "real": true
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": {"standing": false},
+        "config": {"reply": {"on": false, "topic": "t", "key": "k", "listen": "always"}},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": []
+      }
+    },
+    {
+      "name": "startup standing: replies.json that will not read",
+      "input": {
+        "kind": "ask",
+        "op": "startup",
+        "config": "{\"reply\":{\"on\":true,\"topic\":\"t\",\"key\":\"k\",\"listen\":\"always\"}}",
+        "lock": "watcher.lock",
+        "real": true,
+        "files": [{"path": "replies.json", "text": "{not json"}]
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": {"standing": false},
+        "config": {"reply": {"on": true, "topic": "t", "key": "k", "listen": "always"}},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "replies": "{not json",
+        "log": []
+      }
+    },
+    {
+      "name": "startup standing: replies.lock held",
+      "input": {
+        "kind": "ask",
+        "op": "startup",
+        "config": "{\"reply\":{\"on\":true,\"topic\":\"t\",\"key\":\"k\",\"listen\":\"always\"}}",
+        "lock": "replies.lock",
+        "real": true
+      },
+      "expect": {
+        "done": true,
+        "say": [],
+        "request": {"standing": false},
+        "config": {"reply": {"on": true, "topic": "t", "key": "k", "listen": "always"}},
+        "auto": null,
+        "reload": {},
+        "jobs": {},
+        "jobsLog": [],
+        "log": []
+      }
+    },
+    {
       "name": "ask-watch: gone with a job queued, the PowerShell watcher is started",
       "input": {
         "kind": "ask",

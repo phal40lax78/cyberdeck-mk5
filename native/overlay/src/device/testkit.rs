@@ -122,6 +122,31 @@ pub fn permit(data: &std::path::Path) {
     );
 }
 
+pub const LIVE_RID: &str = "livelivel1";
+pub const LIVE_AID: &str = "uvwxyzabcd";
+
+/// A chat of the user's own asking for another hour (native/SPEC.md 5.5.9).
+/// Its hook lives as long as the lock returned is held.
+pub fn live(data: &std::path::Path) -> std::fs::File {
+    let until = chatq_core::time::stamp_utc(chrono::Utc::now() + chrono::Duration::hours(1));
+    let (tool, raw) = ("Bash", r#"{"command":"git push"}"#);
+    let dir = data.join("permit-live");
+    put(
+        dir.join(format!("{LIVE_RID}.req.json")),
+        &serde_json::json!({
+            "v": 1, "rid": LIVE_RID, "state": "open", "session": "abc", "lock": true,
+            "cwd": "C:\\work\\api", "title": "Tidy the notes", "tool": tool, "inputRaw": raw,
+            "digest": chatq_core::permitbridge::digest(LIVE_RID, tool, raw),
+            "until": until, "deviceKey": true,
+        }),
+    );
+    put(
+        dir.join(format!("{LIVE_RID}.sent.json")),
+        &serde_json::json!({"v": 1, "rid": LIVE_RID, "aid": LIVE_AID, "until": until}),
+    );
+    chatq_core::fsx::try_lock(&dir.join(format!("{LIVE_RID}.lock"))).expect("the lock")
+}
+
 /// A question open for another hour. Its hook lives as long as the lock
 /// returned is held.
 pub fn ask(data: &std::path::Path) -> std::fs::File {

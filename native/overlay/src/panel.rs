@@ -308,8 +308,20 @@ enum What {
         group: String,
         /// a folder with no chat: its "+" always shows
         bare: bool,
+        /// a chat of the folder needs the user: a hand on the title, whose
+        /// click is the next of them
+        needs: bool,
     },
+    /// The folded panel's counts: a mark and a figure each, SUMMARY_COLS to
+    /// a line (model::compact_marks).
+    Marks(Vec<(&'static str, &'static str, i64)>),
 }
+
+/// The folded panel's marks: how many to a line, a line's height, and a
+/// mark's size.
+const SUMMARY_COLS: usize = 3;
+const SUMMARY_LINE: f64 = 16.0;
+const SUMMARY_MARK: f64 = 11.0;
 
 struct Block {
     what: What,
@@ -373,6 +385,27 @@ const TIME_H: f64 = 2.0;
 fn bars_h(n: usize, time: bool) -> f64 {
     let h = 6.0 * n as f64 + if time { TIME_H + 2.0 } else { 0.0 };
     (h - 2.0).max(0.0)
+}
+
+/// The one gauge the panel shows: of the provider nearest its limit
+/// (`all`, in model::usage_order), as the desk device shows one. The others
+/// are on its card alone, which its row takes them to (`others`). It is as
+/// tall as the tallest of them, so another provider's coming first moves no
+/// tile. None with no usage.
+fn one_gauge(all: &[&Value], now: i64, m: &dyn Measure) -> Option<Block> {
+    let letter = all.len() > 1;
+    let (first, rest) = all.split_first()?;
+    let mut b = gauge(first, letter, now, m);
+    if let What::Gauge { usage, .. } = &mut b.what
+        && !rest.is_empty()
+    {
+        usage["others"] = json!(rest);
+    }
+    b.h = rest
+        .iter()
+        .map(|u| gauge(u, letter, now, m).h)
+        .fold(b.h, f64::max);
+    Some(b)
 }
 
 fn gauge(u: &Value, letter: bool, now: i64, m: &dyn Measure) -> Block {
@@ -448,7 +481,7 @@ fn faint(text: &str, wrap: bool, m: &dyn Measure) -> Block {
 /// under, as the "Recent" header has it. The name is cut to the stack's width
 /// less a stub of hairline. `bare`: the folder has no chat, and its "+" shows
 /// with no pointer on it.
-fn divider(name: &str, group: &str, bare: bool, m: &dyn Measure) -> Block {
+fn divider(name: &str, group: &str, bare: bool, needs: bool, m: &dyn Measure) -> Block {
     let (tw, th) = m.size(name, FAINT, None, 0);
     Block {
         what: What::Divider {
@@ -456,6 +489,7 @@ fn divider(name: &str, group: &str, bare: bool, m: &dyn Measure) -> Block {
             tw: tw.min(content_width() - DIVIDER_STUB - DIVIDER_GAP),
             group: group.into(),
             bare,
+            needs,
         },
         top: 6.0,
         h: th,
@@ -481,30 +515,35 @@ pub fn build(inp: &Input, m: &dyn Measure) -> Built {
         blocks: Vec::new(),
         cap: inp.cap.filter(|c| c.is_finite() && *c > 0.0),
     };
-    let usage = model::active_usage(snap);
-    let letters = usage.len() > 1;
+    let gauge = one_gauge(&model::usage_order(snap), inp.now_ms, m);
     let line = line_height(m);
     if inp.collapsed {
-        let (dot, text) = model::compact(snap);
-        let th = m
-            .size(&text, Font::new(12.0), Some(content_width() - 15.0), 0)
-            .1;
-        let bottom = if usage.is_empty() { 0.0 } else { 3.0 };
+        let marks = model::compact_marks(snap);
+        // nothing to count: the words, `no chats open`, as before
+        let (what, h) = if marks.is_empty() {
+            let (dot, text) = model::compact(snap);
+            let th = m
+                .size(&text, Font::new(12.0), Some(content_width() - 15.0), 0)
+                .1;
+            (What::Dot { dot, text, th }, th.max(13.0))
+        } else {
+            let lines = marks.len().div_ceil(SUMMARY_COLS);
+            (What::Marks(marks), lines as f64 * SUMMARY_LINE)
+        };
+        let bottom = if gauge.is_none() { 0.0 } else { 3.0 };
         st.push(Block {
-            what: What::Dot { dot, text, th },
+            what,
             top: 0.0,
-            h: th.max(13.0),
+            h,
             bottom,
         });
-        for u in &usage {
-            st.push(gauge(u, letters, inp.now_ms, m));
+        if let Some(g) = gauge {
+            st.push(g);
         }
         return draw(inp, &st, line);
     }
-    for u in &usage {
-        st.push(gauge(u, letters, inp.now_ms, m));
-    }
-    if !usage.is_empty() {
+    if let Some(g) = gauge {
+        st.push(g);
         st.push(Block {
             what: What::Rule,
             top: 6.0,
@@ -529,7 +568,9 @@ pub fn build(inp: &Input, m: &dyn Measure) -> Built {
                 .filter(|r| hud::kept(&rows[..shown], r))
                 .peekable();
             if take.peek().is_some() {
-                st.push(divider(&g.name, &hud::new_key(&g.key), false, m));
+                // of all the folder's chats, those cut here too
+                let needs = model::most_urgent(&g.rows).is_some();
+                st.push(divider(&g.name, &hud::new_key(&g.key), false, needs, m));
             }
             for r in take {
                 st.push(row(r, m));
@@ -549,7 +590,7 @@ pub fn build(inp: &Input, m: &dyn Measure) -> Built {
     // a folder with a window and no chat is a divider alone, a header with
     // nothing under it; it shows when it fits, so it never crowds a chat out
     for g in groups.iter().filter(|g| g.rows.is_empty()) {
-        let d = divider(&g.name, &hud::new_key(&g.key), true, m);
+        let d = divider(&g.name, &hud::new_key(&g.key), true, false, m);
         if st.fits(d.tall()) {
             st.push(d);
         }
@@ -867,9 +908,12 @@ fn draw(inp: &Input, st: &Stack, line: f64) -> Built {
                 tw,
                 group,
                 bare,
+                needs,
             } => {
                 // a press on it begins a pull (App::panel_hit), the margins
-                // too, a hairline being little to hit
+                // too, a hairline being little to hit; let go unmoved, a
+                // title with a chat that needs the user opens the next one
+                let cursor = if *needs { scene::HAND } else { scene::ARROW };
                 d.add(scene::hit(
                     &format!("div:{group}"),
                     X0,
@@ -877,7 +921,7 @@ fn draw(inp: &Input, st: &Stack, line: f64) -> Built {
                     content_width(),
                     b.tall(),
                     0.0,
-                    scene::ARROW,
+                    cursor,
                     0,
                 ));
                 d.add(scene::text(
@@ -922,6 +966,41 @@ fn draw(inp: &Input, st: &Stack, line: f64) -> Built {
                         0.0,
                     ));
                 }
+            }
+            What::Marks(marks) => {
+                let cell = (content_width() / SUMMARY_COLS as f64).floor();
+                let inset = SUMMARY_MARK + 3.0;
+                for (at, (mark, color, n)) in marks.iter().enumerate() {
+                    let x = X0 + (at % SUMMARY_COLS) as f64 * cell;
+                    let y = top + (at / SUMMARY_COLS) as f64 * SUMMARY_LINE;
+                    let c = look.argb(color);
+                    let dy = ((SUMMARY_LINE - SUMMARY_MARK) / 2.0).floor();
+                    d.add_opt(scene::mark(mark, x, y + dy, SUMMARY_MARK, c));
+                    d.add(scene::text(
+                        x + inset,
+                        y,
+                        cell - inset,
+                        SUMMARY_LINE,
+                        &n.to_string(),
+                        c,
+                        Font::new(12.0),
+                        false,
+                        0,
+                        0,
+                    ));
+                }
+                // the marks' words are its tooltip, and a still click is the
+                // next chat that needs you (App::panel_hit)
+                d.add(scene::hit(
+                    "summary",
+                    X0,
+                    top,
+                    content_width(),
+                    b.h,
+                    0.0,
+                    scene::HAND,
+                    0,
+                ));
             }
             What::Dot { dot, text, th } => {
                 d.add(scene::rect(
@@ -1223,18 +1302,16 @@ fn draw_tile(
         true,
     ));
     d.add_opt(scene::path(&seg.lit(&text).xf(at), c, 0, 0.0, false, true));
-    if model::t(row, "unread") {
+    // the corner's one place: a chat gone quiet takes a hollow ring in it,
+    // and the unread dot waits
+    let corner = if model::quiet(row).is_some() {
+        Some((look.argb("frame"), look.argb("warn"), 2.5))
+    } else {
+        model::t(row, "unread").then(|| (look.argb("accent"), look.argb("frame"), 2.0))
+    };
+    if let Some((fill, stroke, sw)) = corner {
         let (ux, uy) = (x + w - 13.0 + 4.5, top - 4.5);
-        d.add(scene::rect(
-            ux,
-            uy,
-            13.0,
-            13.0,
-            6.5,
-            look.argb("accent"),
-            look.argb("frame"),
-            2.0,
-        ));
+        d.add(scene::rect(ux, uy, 13.0, 13.0, 6.5, fill, stroke, sw));
     }
 }
 
@@ -2377,19 +2454,70 @@ mod tests {
     }
 
     #[test]
-    fn folded_keeps_its_line_and_its_gauges() {
+    fn folded_keeps_its_marks_and_its_gauges() {
         let mut s = snap(vec![chat("a", "busy", "vscode")]);
         s["counts"] = json!({ "busy": 1 });
         s["header"] = json!({ "notes": [{ "kind": "x", "tone": "error", "text": "e1" }] });
         let mut inp = input(&s);
         inp.collapsed = true;
         let b = build(&inp, &Fixed);
-        assert_eq!(texts(&b), ["1 working"]);
+        assert_eq!(texts(&b), ["1"]);
         assert!(keys(&b).is_empty());
         assert_eq!(b.height, 36.0 + 16.0);
         inp.cap = Some(10.0);
         let b = build(&inp, &Fixed);
         assert_eq!(b.height, 10.0, "the window is cut at its cap");
+    }
+
+    /// Folded, the counts are three to a line and the whole block takes the
+    /// click for the next chat; with no chat open it is words and takes none.
+    #[test]
+    fn folded_marks_go_three_to_a_line_and_take_the_click() {
+        let mut s = snap(vec![chat("a", "busy", "vscode")]);
+        s["counts"] = json!({ "waiting": 3, "unread": 4, "busy": 2, "idle": 5 });
+        let mut inp = input(&s);
+        inp.collapsed = true;
+        let b = build(&inp, &Fixed);
+        assert_eq!(texts(&b), ["3", "4", "2", "5"]);
+        assert_eq!(b.height, 36.0 + 32.0);
+        let figures: Vec<_> = b.prims.iter().filter(|p| p.kind == 1).collect();
+        assert!(figures[0].y == figures[2].y && figures[3].y > figures[0].y);
+        assert_eq!(figures[3].x, figures[0].x);
+        let hit = b.prims.iter().find(|p| p.id == "summary").unwrap();
+        assert_eq!((hit.h, hit.cursor), (32.0, scene::HAND));
+
+        s["counts"] = json!({});
+        let mut inp = input(&s);
+        inp.collapsed = true;
+        let b = build(&inp, &Fixed);
+        assert_eq!(texts(&b), ["no chats open"]);
+        assert!(!b.prims.iter().any(|p| p.id == "summary"));
+    }
+
+    /// A title whose folder has a chat that needs the user: a hand on it, and
+    /// nothing else to tell it from the others - no mark, no count, the name
+    /// as faint.
+    #[test]
+    fn a_title_that_needs_the_user_only_takes_the_hand() {
+        let s = snap(vec![
+            chat_in("a", "waiting", "C:/w/forge"),
+            chat_in("b", "waiting", "C:/w/forge"),
+            chat_in("c", "idle", "C:/w/web"),
+        ]);
+        let inp = input(&s);
+        let b = build(&inp, &Fixed);
+        let faint = slint::Color::from_argb_encoded(inp.look.argb("faint"));
+        for name in ["FORGE", "WEB"] {
+            let found = b.prims.iter().find(|p| p.kind == 1 && p.text == name);
+            assert_eq!(found.expect(name).fill, faint, "{name}");
+        }
+        assert!(!texts(&b).iter().any(|t| t == "2"), "{:?}", texts(&b));
+        let cursor = |key: &str| {
+            let id = format!("div:{}", hud::new_key(key));
+            b.prims.iter().find(|p| p.id == id.as_str()).unwrap().cursor
+        };
+        assert_eq!(cursor("c:/w/forge"), scene::HAND);
+        assert_eq!(cursor("c:/w/web"), scene::ARROW);
     }
 
     /// The panel draws no character, opened out or folded: no image prim,
@@ -2607,7 +2735,7 @@ mod tests {
                     { "provider": "claude", "windows": [
                         { "label": "5h", "percent": 42, "severity": "normal" },
                         { "label": "week", "percent": 81, "severity": "warning" }] },
-                    { "provider": "codex", "stale": true, "windows": [{ "label": "5h", "percent": 100, "limited": true }] }
+                    { "provider": "codex", "stale": true, "windows": [{ "label": "5h", "percent": 64 }] }
                 ],
                 "notes": [{ "kind": "memory", "tone": "warn", "text": "memory" }, { "kind": "x", "tone": "error", "text": "e" }],
                 "ask": { "count": 2, "keys": ["e"], "titles": ["Fix the build"], "at": NOW - 600_000 },
@@ -2800,6 +2928,74 @@ mod tests {
         });
     }
 
+    fn quiet_chat(key: &str, unread: bool) -> Value {
+        let mut c = chat(key, "busy", "window");
+        c["quiet"] = json!({ "since": NOW - 14 * 60_000, "call": "", "at": null });
+        c["unread"] = json!(unread);
+        c
+    }
+
+    /// The corner's one place: a quiet chat's hollow ring, in the unread
+    /// dot's own box, and the dot waits.
+    #[test]
+    fn a_quiet_tile_has_a_ring_where_the_unread_dot_goes() {
+        let col = |c: u32| slint::Color::from_argb_encoded(c);
+        let corner = |c: Value| {
+            let s = snap(vec![c]);
+            let b = build(&input(&s), &Fixed);
+            let found: Vec<_> = b
+                .prims
+                .iter()
+                .filter(|p| p.kind == 0 && p.w == 13.0 && p.h == 13.0)
+                .map(|p| ((p.x, p.y, p.radius), p.fill, p.stroke, p.sw))
+                .collect();
+            let tile = b.items[0].tile.unwrap();
+            (found, tile_box(&b, tile[1]))
+        };
+        let lk = look("dark");
+        let mut read = chat("a", "busy", "window");
+        assert!(corner(read.clone()).0.is_empty());
+        read["unread"] = json!(true);
+        let (dot, plain) = corner(read);
+        for unread in [false, true] {
+            let (ring, tile) = corner(quiet_chat("a", unread));
+            assert_eq!(ring.len(), 1, "unread {unread}");
+            assert_eq!(ring[0].0, dot[0].0, "the dot's own box");
+            assert_eq!(ring[0].1, col(lk.argb("frame")));
+            assert_eq!(ring[0].2, col(lk.argb("warn")));
+            assert_eq!(ring[0].3, 2.5);
+            assert_eq!(tile, plain, "the tile is as it was");
+        }
+    }
+
+    /// The ring is read by its colour against the frame it is filled with.
+    #[test]
+    fn the_quiet_ring_stands_out_of_the_frame() {
+        use crate::vstheme::tests::{HC, MONOKAI, SOLARIZED_LIGHT, look_of};
+        for (name, lk) in [
+            ("dark", look("dark")),
+            ("light", look("light")),
+            ("hc", look_of(&HC)),
+            ("monokai", look_of(&MONOKAI)),
+            ("solarized", look_of(&SOLARIZED_LIGHT)),
+        ] {
+            let (warn, frame) = (lk.argb("warn"), lk.argb("frame"));
+            let c = crate::vstheme::contrast(warn, frame);
+            assert!(c >= 3.0, "{name}: {c:.2} ({warn:08X} on {frame:08X})");
+        }
+    }
+
+    #[test]
+    fn golden_panel_quiet() {
+        use crate::vstheme::tests::{SOLARIZED_LIGHT, look_of};
+        let s = snap(vec![quiet_chat("a", true), chat("b", "busy", "window")]);
+        golden_of("panel-quiet", &s, |_| {});
+        golden_of("panel-quiet-light", &s, |i| i.look = look("light"));
+        golden_of("panel-quiet-vscode-solarized", &s, |i| {
+            i.look = look_of(&SOLARIZED_LIGHT)
+        });
+    }
+
     #[test]
     fn golden_panel_dark() {
         golden("panel-dark", |_| {});
@@ -2829,6 +3025,41 @@ mod tests {
             { "label": "5h", "percent": 62, "severity": "normal", "resetsAt": NOW + 3 * 3_600_000 },
             { "label": "week", "percent": 66, "severity": "normal", "resetsAt": NOW + 2 * 86_400_000 }]);
         s
+    }
+
+    /// One gauge, of the provider nearest its limit, with the others in its
+    /// row for its card; the tiles stay where they are when another comes
+    /// first, though it has fewer windows. Folded too.
+    #[test]
+    fn one_gauge_shows_and_no_tile_moves_when_another_comes_first() {
+        let mut far = rich();
+        far["header"]["usage"][1]["windows"][0]["percent"] = json!(95);
+        for collapsed in [false, true] {
+            let of = |s: &Value| {
+                let mut i = input(s);
+                i.collapsed = collapsed;
+                build(&i, &Fixed)
+            };
+            let (a, b) = (of(&rich()), of(&far));
+            let usage = |b: &Built| -> Vec<(String, usize)> {
+                b.items
+                    .iter()
+                    .filter(|i| i.key.starts_with("usage:"))
+                    .map(|i| (i.key.clone(), model::list(&i.row, "others").len()))
+                    .collect()
+            };
+            assert_eq!(usage(&a), [("usage:claude".to_string(), 1)]);
+            assert_eq!(usage(&b), [("usage:codex".to_string(), 1)]);
+            let rest = |b: &Built| -> Vec<(String, [f64; 4])> {
+                b.items
+                    .iter()
+                    .filter(|i| !i.key.starts_with("usage:"))
+                    .map(|i| (i.key.clone(), i.rect))
+                    .collect()
+            };
+            assert_eq!(rest(&a), rest(&b));
+            assert_eq!(a.height, b.height);
+        }
     }
 
     #[test]

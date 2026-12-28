@@ -466,8 +466,8 @@ try {
     Send-Drive 'key ctrl+s'
     $n = Get-Note 'Status'
     Check 'L-ctrl-s-saves: Ctrl+S on a clean form is not gated: Status says nothing to save (dim)' ($n.Text -eq 'nothing to save' -and $n.Tone -eq 'dim' -and (Get-CallOps) -join ',' -eq 'read') "status $($n.Text) ops $((Get-CallOps) -join ',')"
-    Send-Drive @('click TabAlerts', 'tick PresentBox on')
-    Check 'L-ctrl-s-saves: a tick makes the form dirty: Save on' ((Get-First 'SaveBtn') -eq 'enabled' -and (Get-First 'PresentBox') -eq 'on') ''
+    Send-Drive @('click TabAlerts', 'tick AtPcPanel:0 on')
+    Check 'L-ctrl-s-saves: a tick makes the form dirty: Save on' ((Get-First 'SaveBtn') -eq 'enabled' -and (Get-First 'AtPcPanel:0') -eq 'on') ''
     Send-Drive 'key ctrl+s'
     $st = Wait-Note 'Status' { param($x) $x.Text -match '^saved \d\d:\d\d$' }
     Check 'L-ctrl-s-saves: Ctrl+S saves (with no click in the window first), the form is clean after' (
@@ -482,7 +482,7 @@ try {
     Set-FakeSave $cleanSaved $pairedReply
     $p = Start-Phone
     $null = Wait-Ready $p
-    Send-Drive @('click TabAlerts', 'tick PresentBox on')
+    Send-Drive @('click TabAlerts', 'tick AtPcPanel:0 on')
     Send-Drive 'key esc'
     $bar1 = Get-Text 'Bar'
     Send-Drive 'key esc'
@@ -505,7 +505,7 @@ try {
     Set-FakeSave $cleanSaved $pairedReply
     $p = Start-Phone
     $null = Wait-Ready $p
-    Send-Drive @('click TabAlerts', 'tick PresentBox on')
+    Send-Drive @('click TabAlerts', 'tick AtPcPanel:0 on')
     Send-Drive 'close'
     Check 'L-bar-save-closes: the drive close asks like the X: the bar is up' ((Get-Text 'Bar') -eq 'shown') ''
     Send-Drive 'click BarSave'
@@ -769,7 +769,7 @@ try {
     Set-FakeSave $cleanSaved $pairedReply @{} $null 'save' 300000
     $p = Start-Phone
     $null = Wait-Ready $p
-    Send-Drive @('click TabAlerts', 'tick PresentBox on', 'key ctrl+s')
+    Send-Drive @('click TabAlerts', 'tick AtPcPanel:0 on', 'key ctrl+s')
     $null = Wait-For { (Get-CallOps) -contains 'save' } 8000
     # the form is dirty while the save runs, so a close asks first (the bar);
     # Discard is what reaches the save's 60 s rule

@@ -53,7 +53,7 @@ character-click-through.1 the window regions pass what is not drawn,
 character-lock-removed.1 old `locked`/`stageLocked` keys dropped, no
               lock item in the tray, the character drags at once
 hud-quests-gauges.1 gauge cards, quest list, swipe delete, IN USE,
-              visibility in Panel view, folded and hidden
+              visibility in Panel view and hidden, the list folded
 visor-bend.1  windows at the screen's left, centre and right: the bent
               windows drawn and hit where they are shown
 loading-screen.1 the BREACHING screen at start: placement, sequence
@@ -1060,10 +1060,10 @@ $sc['character-lock-removed.1'] = @{ What = 'old locked/stageLocked keys ignored
         $u = Get-LiveUi $ov
         $f1 = Get-CharWin $ov $u 0
         Check $id ([bool]$u.drawn.collapsed -and ($f1.X - $f0.X) -eq 12 -and ($f1.Y - $f0.Y) -eq 8) "the fold strip drags: $(Format-CharRect $f0) -> $(Format-CharRect $f1)"
-        Hand $id 'the move cursor over the character and the no-padlock look; chatoverlay -Unlock / -Lock change nothing (tests\sections\overlay.ps1 "not running: -Unlock and -Lock", Tier 0) - the real command is not run here, it would touch the real data'
+        Hand $id 'the move cursor over the character and the no-padlock look; cyberdeck -Unlock / -Lock change nothing (tests\sections\overlay.ps1 "not running: -Unlock and -Lock", Tier 0) - the real command is not run here, it would touch the real data'
         $null = Stop-LiveOverlay $ov } }
 
-$sc['hud-quests-gauges.1'] = @{ What = 'gauge cards and quest list in Character view, ASK, swipe delete and IN USE, gone in Panel view / folded / hidden'; Run = {
+$sc['hud-quests-gauges.1'] = @{ What = 'gauge cards and quest list in Character view, ASK, swipe delete and IN USE, the list folded to titles, gone in Panel view / hidden'; Run = {
         $id = 'hud-quests-gauges.1'
         $sb = New-LiveSandbox 'quests1'
         $idle = New-LiveRow -Title 'throwaway idle' -Status 'idle' -Project 'alpha'
@@ -1118,10 +1118,10 @@ $sc['hud-quests-gauges.1'] = @{ What = 'gauge cards and quest list in Character 
         # visibility: folded, hidden, Panel view
         $null = Send-LiveDrive $ov 'click fold' -SettleMs 1000
         $u = Get-LiveUi $ov
-        Check $id ([bool]$u.drawn.collapsed -and -not [bool]$u.drawn.visible[6] -and -not [bool]$u.drawn.visible[7]) 'folded: both windows gone'
+        Check $id ([bool]$u.drawn.collapsed -and [bool]$u.drawn.visible[6] -and [bool]$u.drawn.visible[7] -and @($u.drawn.quests).Count -eq 0) 'folded: the gauges stay, the quest list is its titles alone'
         $null = Send-LiveDrive $ov 'click fold' -SettleMs 1000
         $u = Get-LiveUi $ov
-        Check $id ([bool]$u.drawn.visible[6] -and [bool]$u.drawn.visible[7]) 'opened again: both back'
+        Check $id ([bool]$u.drawn.visible[6] -and [bool]$u.drawn.visible[7] -and @($u.drawn.quests).Count -gt 0) 'opened again: the rows back'
         $null = Send-LiveDrive $ov 'hotkey' -SettleMs 1200
         $u = Get-LiveUi $ov
         Check $id ([bool]$u.drawn.hidden -and -not [bool]$u.drawn.visible[6] -and -not [bool]$u.drawn.visible[7]) 'hidden: both windows gone'
@@ -1245,7 +1245,7 @@ $sc['loading-screen.1'] = @{ What = 'the loading screen at start in Character vi
             }
             $null = Stop-LiveOverlay $ov
         }
-        Hand $id 'the second monitor''s bottom centre, the stage flickering in by eye, and Quit from the real tray then `chatoverlay` (the tray Quit and the launcher)'
+        Hand $id 'the second monitor''s bottom centre, the stage flickering in by eye, and Quit from the real tray then `cyberdeck` (the tray Quit and the launcher)'
     } }
 
 $sc['hud-flatline.1'] = @{ What = 'a 5 h window run out brings the full screen (not for one first seen empty), the setting kept when it closes at 60 s; a usage ask and a usage drop in the gauges'; Run = {
@@ -1406,7 +1406,7 @@ $sc['host-supervisor.1'] = @{ What = 'the real host in a throwaway root: the che
             Check $id ((& $count $log 'started \(') -eq 3) 'no fourth started line, no panel for it'
             $j = try { [IO.File]::ReadAllText($starts) | ConvertFrom-Json } catch { $null }
             Check $id ($j -and @($j.starts).Count -eq 3) 'the give-up writes nothing to host-starts.json'
-            # ---- chatoverlay by name deletes host-starts.json: the host starts again at once
+            # ---- cyberdeck by name deletes host-starts.json: the host starts again at once
             Remove-Item -LiteralPath $starts -Force
             $h = Start-CharHost $sb $exe
             $null = $mine.Add($h.Id)
@@ -1426,7 +1426,7 @@ $sc['host-supervisor.1'] = @{ What = 'the real host in a throwaway root: the che
         } finally {
             foreach ($p in $mine) { if (Test-CharAlive $p) { Stop-Process -Id $p -Force -ErrorAction SilentlyContinue } }
         }
-        Hand $id 'a real day on live data beside the PowerShell checker (the agree lines of overlay-check.log, the hourly sample memory bounds over 20 h) and the real `chatoverlay -Stop` / `chatoverlay` by name; the vector parity checks are Tier 0 (tests/vectors.ps1 under both PowerShells, run by check.ps1''s native section)'
+        Hand $id 'a real day on live data beside the PowerShell checker (the agree lines of overlay-check.log, the hourly sample memory bounds over 20 h) and the real `cyberdeck -Stop` / `cyberdeck` by name; the vector parity checks are Tier 0 (tests/vectors.ps1 under both PowerShells, run by check.ps1''s native section)'
     } }
 
 $sc['host-supervisor.2'] = @{ What = 'a look that hangs or panics is given up, a step that fails is logged, the host runs on (cargo Tier 0, end to end by hand)'; Run = {

@@ -26,7 +26,8 @@ use chatq_core::culture::Culture;
 use chatq_core::fsx::read_json;
 use chatq_core::jobs::get_jobs;
 use chatq_core::json::{eq_str, get, ps_return, to_ps_string, truthy};
-use chatq_core::paths::{folder_key, join};
+use chatq_core::paths::{Paths, folder_key, join};
+use chatq_core::phoneboard::overlay_fresh;
 use chatq_core::time::{Flavour, Instant, Zone};
 use chatq_core::usage::{codex_snapshot, from_utilization, utilization_block};
 use chrono::Duration;
@@ -97,8 +98,8 @@ type Snapshot = (Vec<Window>, Option<Instant>);
 /// What the footer reads the world by. The environment's two variables are
 /// data, so a test or another caller need not set them.
 pub struct Footer<'a> {
-    /// `$script:ChatqData`: `overlay.json`, `state.json` and `queue` live here.
-    pub data: &'a Path,
+    /// Where `overlay.json`, `state.json` and the queue are.
+    pub paths: &'a Paths,
     /// `$HOME`
     pub user_home: &'a Path,
     /// `$env:CLAUDE_CONFIG_DIR`: where `.claude.json` is when set
@@ -205,7 +206,7 @@ impl Footer<'_> {
 
     /// `Read-ChatqJson $script:ChatOverlayPath`
     fn overlay(&self) -> Option<Value> {
-        ps_return(read_json(&self.data.join("overlay.json"), self.fl), self.fl)
+        ps_return(read_json(&self.paths.overlay(), self.fl), self.fl)
     }
 
     /// Get-ChatqUsage's Claude block over the cache `.claude.json` keeps,
@@ -398,16 +399,8 @@ impl Footer<'_> {
         let s = self.overlay()?;
         let null = Value::Null;
         let int = |v: Option<&Value>| ps_int32(v.unwrap_or(&null)).ok();
-        if int(get(Some(&s), "schema"))? != 1 {
-            return None;
-        }
-        let at_v = get(Some(&s), "at");
         let c = get(Some(&s), "counts");
-        if !truthy(at_v) || !truthy(c) {
-            return None;
-        }
-        let at = from_ms(ps_int64(at_v).ok()?).ok()?;
-        if (self.now - at).abs() >= Duration::minutes(2) {
+        if !overlay_fresh(&s, self.now).ok()? || !truthy(c) {
             return None;
         }
         Some((int(get(c, "busy"))?, int(get(c, "waiting"))?))
@@ -418,11 +411,11 @@ impl Footer<'_> {
     /// about limits. Whether a watcher runs is not asked: only one sends
     /// through here.
     fn blocks(&self) -> Vec<(String, Block)> {
-        let state = read_json(&self.data.join("state.json"), self.fl);
+        let state = read_json(&self.paths.state(), self.fl);
         if !truthy(get(state.as_ref(), "listening")) {
             return board::blocks(state.as_ref(), self.now, self.fl, self.zone);
         }
-        let jobs = get_jobs(&self.data.join("queue"), self.fl, self.zone);
+        let jobs = get_jobs(&self.paths.queue_dir(), self.fl, self.zone);
         let env = blockscan::Env {
             fl: self.fl,
             zone: self.zone,
@@ -460,6 +453,19 @@ impl Footer<'_> {
             _ => String::new(),
         };
         format!("{} {}{old}", u.provider, windows.join(", "))
+    }
+
+    /// The usage line of [Get-ChatqPhoneStatusReport](src/phone.ps1): every
+    /// provider's [Footer::entry], one at 0% everywhere too, held by
+    /// `blocks`, the lanes the report's status line was made of. None where
+    /// there is no figure.
+    pub fn status_usage(&self, blocks: &[(String, Block)]) -> Option<String> {
+        let all: Vec<String> = self
+            .usage()
+            .iter()
+            .map(|u| self.entry(u, &limited_labels(blocks, u.provider)))
+            .collect();
+        (!all.is_empty()).then(|| all.join(" \u{00B7} "))
     }
 
     /// [Get-ChatqAlertFooter](src/alerts.ps1) after its seam: the usage of
@@ -541,8 +547,13 @@ mod tests {
     }
 
     fn footer<'a>(home: &'a Dir, data: &'a Path, c: &'a Culture) -> Footer<'a> {
+        // one folder as data and home, as these tests write their files
+        let mut paths = Paths::new("");
+        paths.data = data.to_string_lossy().into_owned();
+        paths.queue = join(&paths.data, "queue");
         Footer {
-            data,
+            // leaked: a few in one test run
+            paths: Box::leak(Box::new(paths)),
             user_home: &home.0,
             claude_config_dir: None,
             codex_home: None,

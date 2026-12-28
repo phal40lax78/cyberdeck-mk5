@@ -10,22 +10,25 @@ use crate::gate;
 use crate::held::{self, Hold};
 use crate::join::{JoinPush, send_join};
 use crate::look::{self, Look};
+use crate::push;
 use crate::reply::{self, NewReply};
 use crate::transport::Transport;
 use crate::usage;
 use crate::{alertlog, command, down, ntfy};
+use chatq_core::board::Block;
 use chatq_core::config::read_config;
 use chatq_core::culture::Culture;
 use chatq_core::gates::{self, BlockedLane};
 use chatq_core::json::{get, ieq, to_ps_string, truthy};
 use chatq_core::log::add_log_line_in;
 use chatq_core::paths::Paths;
+use chatq_core::pushconf;
 use chatq_core::replyconfig::{self, ReplyConfig};
 use chatq_core::replystate::Permit;
 use chatq_core::time::{Flavour, Instant};
 use serde_json::Value;
 use std::cell::Cell;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 /// Send-ChatqAlert's parameters, all of them.
 #[derive(Clone, Debug, Default)]
@@ -91,6 +94,8 @@ impl Alert {
 pub struct Outcome {
     /// The return value
     pub sent: bool,
+    /// The Web Push channel took it: at least one browser's push service did
+    pub pushed: bool,
     /// `$script:ChatqAlertReport`, in order
     pub report: Vec<String>,
     /// `$script:ChatqLastAlertError`. PowerShell does not reset it at the top,
@@ -184,7 +189,23 @@ impl Sender<'_> {
 
     /// Send-ChatqHeldSummary [-Force]: true when a summary went.
     pub fn held_summary(&self, carry: &mut Carry, force: bool) -> bool {
-        self.held_summary_in(carry, force, &Cell::new(false))
+        self.held_summary_in(carry, force, &Cell::new(false), &mut None)
+    }
+
+    /// The summary [Complete-ChatqNotifyExtras](src/phone-extras.ps1) sends
+    /// once quiet hours go off: None with nothing held, else Ok where it went
+    /// and Err with `$script:ChatqLastAlertError` where it did not.
+    pub fn held_summary_said(&self, carry: &mut Carry) -> Option<Result<(), String>> {
+        if !self.held_waiting() {
+            return None;
+        }
+        let mut why = None;
+        let went = self.held_summary_in(carry, true, &Cell::new(false), &mut why);
+        Some(if went {
+            Ok(())
+        } else {
+            Err(why.unwrap_or_default())
+        })
     }
 
     /// Send-ChatqUsageSoon's send half, for one due key from
@@ -257,7 +278,13 @@ impl Sender<'_> {
     /// [Send-ChatqHeldSummary](src/phone-extras.ps1) over the held module's
     /// flag, `$script:ChatqSendingSummary`, which the summary's own send
     /// raises so that it does not go looking for a summary.
-    fn held_summary_in(&self, carry: &mut Carry, force: bool, sending: &Cell<bool>) -> bool {
+    fn held_summary_in(
+        &self,
+        carry: &mut Carry,
+        force: bool,
+        sending: &Cell<bool>,
+        why: &mut Option<String>,
+    ) -> bool {
         let cfg = self.config();
         let random = |b: &mut [u8]| self.env.random(b);
         let cx = held::Ctx {
@@ -272,6 +299,7 @@ impl Sender<'_> {
         let mut tried = carry.summary_tried_at;
         let went = held::held_summary(&cx, &cfg, force, &mut tried, sending, &mut |text| {
             let o = self.send_in(carry, &Alert::new("summary", text, 1), sending);
+            why.clone_from(&o.last_error);
             held::Pushed {
                 sent: o.sent,
                 last_error: o.last_error,
@@ -301,11 +329,21 @@ impl Sender<'_> {
         if let Some(f) = self.env.footer() {
             return f;
         }
+        self.with_footer(|f| f.text())
+    }
+
+    /// [Footer::status_usage] of this machine, as the phone's Status has it.
+    pub fn status_usage(&self, blocks: &[(String, Block)]) -> Option<String> {
+        self.with_footer(|f| f.status_usage(blocks))
+    }
+
+    /// What `read` finds of the world as the footer reads it.
+    fn with_footer<T>(&self, read: impl FnOnce(&Footer) -> T) -> T {
         let home = user_home();
         let claude = std::env::var("CLAUDE_CONFIG_DIR").ok();
         let codex = std::env::var("CODEX_HOME").ok();
-        Footer {
-            data: Path::new(&self.paths.data),
+        read(&Footer {
+            paths: self.paths,
             user_home: &home,
             claude_config_dir: claude.as_deref(),
             codex_home: codex.as_deref(),
@@ -313,8 +351,7 @@ impl Sender<'_> {
             zone: self.env.zone(),
             fl: self.fl,
             culture: self.culture,
-        }
-        .text()
+        })
     }
 
     /// Invoke-ChatqAlertCommand's return: None when no command is set or it
@@ -429,7 +466,7 @@ impl Sender<'_> {
         // 2: what quiet hours held goes first, ahead of this one and not
         // ahead of a quick one
         if !a.quick && !sending.get() && self.held_waiting() {
-            self.held_summary_in(carry, false, sending);
+            self.held_summary_in(carry, false, sending, &mut None);
         }
         // 3
         let toast_text = a.toast_text.as_deref().unwrap_or("");
@@ -445,7 +482,7 @@ impl Sender<'_> {
         if gate::not_false(get(Some(&cfg), "toast")) {
             let view = self.env.character_view().unwrap_or_else(|| {
                 gate::character_view_file(
-                    Path::new(&self.paths.data),
+                    &self.paths.overlay_ui(),
                     self.env.now().timestamp_millis(),
                     self.fl,
                 )
@@ -500,6 +537,10 @@ impl Sender<'_> {
         }
         if truthy(get(Some(&cfg), "ntfy")) {
             phones.push("ntfy");
+        }
+        // never the pairing push: pairing drops the subscriptions
+        if pushconf::ready(&cfg) && a.pair_link.as_deref().is_none_or(str::is_empty) {
+            phones.push("push");
         }
         if cmd_links {
             phones.push("command");
@@ -673,6 +714,19 @@ impl Sender<'_> {
                         },
                     )
                     .map(|e| e.strip_prefix("command: ").unwrap_or(&e).to_string()),
+                "push" => {
+                    let tag = push::tag_of(&cfg, a.tag.as_deref(), job, out.last_aid.as_deref());
+                    let note = push::Note {
+                        title: &lk.title,
+                        text: &phone_text,
+                        url: link,
+                        tag: &tag,
+                        event,
+                        quiet: quiet_in,
+                        loud: a.loud,
+                    };
+                    self.push_note(&cfg, &note, a.quick)
+                }
                 _ => {
                     // buttons only open the reply page with an answer marked:
                     // none for the pairing push or a refusal (no aid)
@@ -710,6 +764,7 @@ impl Sender<'_> {
                 None => {
                     out.report.push(format!("{ch}: sent"));
                     sent = true;
+                    out.pushed |= ch == "push";
                 }
             }
         }

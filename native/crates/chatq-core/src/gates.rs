@@ -41,6 +41,31 @@ pub fn lane(job: &Value) -> String {
     }
 }
 
+/// [Test-ChatqPhoneEvent](src/phone.ps1): `test`, `reply`, `pair`, `summary`
+/// and `permission` always reach the phone; with `phoneEvents` absent or
+/// null every event does; else `$Event -in @($Cfg.phoneEvents)`, which
+/// compares each item `-eq` the event, the item's type first. A lone value
+/// is a list of one.
+pub fn phone_event(cfg: &Value, ev: &str) -> bool {
+    if ["test", "reply", "pair", "summary", "permission"]
+        .iter()
+        .any(|e| ieq(e, ev))
+    {
+        return true;
+    }
+    let list = match json::get(Some(cfg), "phoneEvents") {
+        None | Some(Value::Null) => return true,
+        Some(Value::Array(a)) => a.as_slice(),
+        Some(v) => std::slice::from_ref(v),
+    };
+    list.iter().any(|x| match x {
+        Value::String(s) => ieq(s, ev),
+        // a non-empty string is $true
+        Value::Bool(b) => *b == !ev.is_empty(),
+        _ => false,
+    })
+}
+
 /// [ConvertTo-ChatqDate](src/queue.ps1) on a job's field, a zoneless stamp
 /// read in `zone` as pwsh 7 reads it.
 fn date_in(v: Option<&Value>, fl: Flavour, zone: Zone) -> Option<Instant> {
@@ -50,7 +75,7 @@ fn date_in(v: Option<&Value>, fl: Flavour, zone: Zone) -> Option<Instant> {
 /// A value as PowerShell passes it on out of a function, a scriptblock or an
 /// `if`: a list is unrolled, so a list of one is its element and an empty
 /// list is $null. [Read-ChatqJson](src/queue.ps1) does it to a whole file.
-pub(crate) fn unroll(v: Option<&Value>) -> Option<&Value> {
+pub fn unroll(v: Option<&Value>) -> Option<&Value> {
     match v {
         Some(Value::Array(a)) if a.len() <= 1 => a.first(),
         v => v,

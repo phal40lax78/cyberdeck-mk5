@@ -3,13 +3,16 @@
 # (src/commands.ps1) over the job found by its id (Find-ChatqJob -Exact), with
 # Read-ChatqPrompt and Test-ChatqPromptLanded (src/queue.ps1) reading the chat's
 # transcript, and Set-ChatqJobState's history entry and jobs.log line.
-# Rust: chatq-overlay-collect's requeue::reset_job, read by
-# native/overlay/collect/tests/jobs_reset.rs.
+# Rust: chatq-core's requeue::reset_job, read by
+# native/crates/chatq-core/tests/jobs_reset.rs; the console's wrapper of it,
+# chatq-overlay-collect's requeue::reset_job, by
+# native/overlay/collect/tests/jobs_reset.rs, over the cases with no mode.
 #
 # An input is one call: the data/ it starts with - files {path, text | hex}, a
 # path under data/ with "/" between its names, its content as UTF-8 text or as
 # bytes in hex; {D} in the text of a .json file is that data/'s own path, JSON
-# escaped (a job's `path` to its transcript) - and the job's id. The clock is
+# escaped (a job's `path` to its transcript) - and the job's id, and, where the
+# case is a phone's requeue, Reset-ChatqJob's -Mode as input.mode. The clock is
 # input.now, which Get-ChatqStamp and the jobs.log lines read.
 # viaStep: the call is one the console leaves to the step - a chat with a line
 # that is a list of two records, a Codex chat with a `payload` that is a list or
@@ -113,8 +116,9 @@ function New-NvJobsResetChat {
 }
 
 function New-NvJobsResetCase {
-    param([Parameter(Mandatory)][string]$Name, $Files = @(), [string]$Id = $script:NvJobsResetId, [switch]$ViaStep)
+    param([Parameter(Mandatory)][string]$Name, $Files = @(), [string]$Id = $script:NvJobsResetId, [switch]$ViaStep, [string]$Mode)
     $in = [ordered]@{ now = $script:NvJobsResetNow; op = 'reset'; id = $Id; files = @($Files) }
+    if ($Mode) { $in['mode'] = $Mode }
     if ($ViaStep) { $in['viaStep'] = $true }
     return [ordered]@{ name = $Name; input = $in }
 }
@@ -124,7 +128,7 @@ function Get-NvJobsResetAnswer {
     param($In)
     $j = Find-ChatqJob ([string]$In.id) -Exact
     if (-not $j) { return [ordered]@{ result = 'gone'; error = ''; landed = $false } }
-    try { $r = Reset-ChatqJob $j }
+    try { $r = Reset-ChatqJob $j ([string]$In.mode) }
     catch { return [ordered]@{ result = 'threw'; error = ''; landed = $false } }
     if ($r.Error) { return [ordered]@{ result = 'refused'; error = [string]$r.Error; landed = [bool]$r.Landed } }
     return [ordered]@{ result = 'queued'; error = ''; landed = [bool]$r.Landed }
@@ -420,6 +424,21 @@ Register-NvVector -Name 'jobs-reset' -About 'a finished job queued again, as the
     & $mk 'codex: a prompt file that is a folder' @(@(Get-NvJobsResetStock (New-NvJobsResetJob -Path $path -Extra $cx) -NoPrompt) + @(New-NvJobsResetFile 'queue/#4 Fix the build.md/x.txt' 'x') + @(New-NvJobsResetChat @($chit)))
     & $mk 'codex: the head of the prompt file is not asked for' (& $cprompt $words @($chit))
     & $mk 'codex: a prompt edited since it was queued' (& $cprompt 'Something I wrote later.' @($chit))
+
+    # --- a mode, as a phone's retry or allow passes one ----------------------------------------------------------
+    $md = { param($name, $mode, $state, $extra) $s = if ($state) { $state } else { 'failed' }; New-NvJobsResetCase -Name "mode: $name" -Files (& $stock $s $extra) -Mode $mode }
+    & $md 'set on a job that has one' 'acceptEdits' 'needs-input' ([ordered]@{ mode = 'plan' })
+    & $md 'set on a job that has none, at the end' 'plan'
+    & $md 'set on a property in another case, its spelling kept' 'default' 'failed' ([ordered]@{ Mode = 'bypassPermissions' })
+    & $md 'a Codex sandbox word on a Codex job' 'workspace-write' 'failed' ([ordered]@{ provider = 'codex'; sandbox = 'danger-full-access' })
+    & $md 'a Claude mode on a Codex job is refused' 'plan' 'failed' ([ordered]@{ provider = 'codex' })
+    & $md 'a sandbox word on an Antigravity job is refused' 'read-only' 'failed' ([ordered]@{ provider = 'antigravity' })
+    & $md 'a mode Antigravity does not take is refused' 'bypassPermissions' 'failed' ([ordered]@{ provider = 'antigravity' })
+    & $md 'a mode Antigravity takes' 'acceptEdits' 'failed' ([ordered]@{ provider = 'antigravity' })
+    & $md 'a mode Copilot CLI does not take is refused' 'acceptEdits' 'failed' ([ordered]@{ provider = 'copilotcli' })
+    & $md 'a mode Copilot CLI takes' 'default' 'failed' ([ordered]@{ provider = 'copilotcli' })
+    & $md 'the state is refused before the mode' 'plan' 'running' ([ordered]@{ provider = 'codex' })
+    New-NvJobsResetCase -Name 'mode: refused on a job with no history, before the throw' -Files @((New-NvJobsResetJobFile "$id.json" ([ordered]@{ id = $id; seq = 4; state = 'failed'; title = 'T'; provider = 'codex' }))) -Mode 'plan'
 
     # --- the job is gone, or no one job -------------------------------------------------------------------------
     $twin = New-NvJobsResetJobFile 'copy of the job.json' (New-NvJobsResetJob)

@@ -1,6 +1,8 @@
-//! How full each chat's context is and the branch its folder is on, for the
-//! row keys `ctx` (`{used, ceiling, compacts}`) and `branch` (the words).
-//! The Rust host's own: PowerShell reads neither.
+//! How full each chat's context is, the branch its folder is on and the mode
+//! it is in, for the row keys `ctx` (`{used, ceiling, compacts}`), `branch`
+//! (the words) and `modeSaid` (`{word, loose}`).
+//! The Rust host's own: PowerShell reads neither, and its `mode` key is the
+//! transcript's word as written.
 //!
 //! Claude Code's transcript names no window size, so it is known only by the
 //! model's id or by the chat itself having passed 200k; else the tokens are
@@ -9,12 +11,16 @@
 use crate::card::CardEnv;
 use crate::card::source::{SourceIn, cli_path};
 use crate::daemons::{CALL_BACK, answer_of, find_back};
-use crate::types::{Env, JobView, Row, TextState};
-use chatq_core::provider::Cli;
+use crate::types::{CiSet, Env, JobView, Row, TextState};
+use chatq_core::codexinfo::turn_rights;
+use chatq_core::live::procs::start_of;
+use chatq_core::provider::{Cli, ModeSaid};
+use chatq_core::runlaunch::{codex_run_sandbox, is_image};
+use chatq_core::runpre::{agy_hub, agy_store, app_data_dir};
 use serde_json::{Value, json};
 use std::collections::{HashMap, HashSet};
 use std::fs;
-use std::io::{Read, Seek, SeekFrom};
+use std::io::{BufRead, BufReader, Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
@@ -38,6 +44,8 @@ struct Reading {
     proven: bool,
     /// Codex's own word for its window
     window: Option<i64>,
+    /// Codex's last turn's sandbox and approval, as said
+    mode: Option<ModeSaid>,
 }
 
 struct Chat {
@@ -56,7 +64,11 @@ pub struct ContextCache {
     rollouts: HashMap<String, Option<PathBuf>>,
     heads: Kept<String>,
     settings: Kept<i64>,
+    /// whether a job has an image attached, by its folder's write time
+    images: HashMap<String, (Option<SystemTime>, bool)>,
     turn: u64,
+    /// the Codex chats open in VS Code, whose sidebar may take a job
+    pub sidebar: CiSet,
 }
 
 fn word<'a>(row: &'a Row, key: &str) -> &'a str {
@@ -64,7 +76,8 @@ fn word<'a>(row: &'a Row, key: &str) -> &'a str {
 }
 
 impl ContextCache {
-    /// Puts `branch` and `ctx` on the chats' rows, each only where known.
+    /// Puts `branch`, `ctx` and `modeSaid` on the chats' rows, each only
+    /// where known.
     pub fn fill(
         &mut self,
         rows: &mut [Row],
@@ -95,10 +108,7 @@ impl ContextCache {
             if sid.is_empty() || !read || seen.contains(&sid) {
                 continue;
             }
-            let job = word(row, "key")
-                .strip_prefix("j:")
-                .and_then(|id| jobs.iter().find(|j| j.job["id"] == id))
-                .map(|j| &j.job);
+            let job = job_of(row, jobs);
             let path = if cli == Cli::Codex {
                 listed.insert(sid.clone());
                 self.rollout(&sid, row, job, env, queue_dir)
@@ -123,6 +133,8 @@ impl ContextCache {
         }
         self.chats.retain(|sid, _| seen.contains(sid));
         self.rollouts.retain(|sid, _| listed.contains(sid));
+        self.images
+            .retain(|id, _| jobs.iter().any(|j| j.job["id"] == id.as_str()));
         // stable: of those never read, the rows' own order, the urgent first
         stale.sort_by_key(|s| s.0);
         for (_, sid, path, len, codex) in stale.into_iter().take(READS) {
@@ -132,7 +144,7 @@ impl ContextCache {
                 .filter(|c| c.path == path && c.len <= len)
                 .map(|c| (&c.read, c.len));
             let read = if codex {
-                read_codex(&path)
+                read_codex(&path, last)
             } else {
                 read_claude(&path, last)
             };
@@ -146,6 +158,11 @@ impl ContextCache {
                     read,
                 },
             );
+        }
+        for row in rows.iter_mut().filter(|r| chat(r)) {
+            if let Some(m) = self.mode_of(row, jobs, queue_dir) {
+                row.insert("modeSaid".into(), json!({"word": m.word, "loose": m.loose}));
+            }
         }
         let mut autos: HashMap<String, Option<i64>> = HashMap::new();
         for row in rows.iter_mut().filter(|r| chat(r)) {
@@ -175,6 +192,92 @@ impl ContextCache {
                 json!({"used": used, "ceiling": ceiling, "compacts": compacts}),
             );
         }
+    }
+
+    /// The mode a row says: an open chat's own, a queued or running job's
+    /// where the run takes it. A chat's row a run rides on (`running`) says
+    /// the run's. None where nothing records it: an open Antigravity or
+    /// Copilot chat, and a cut-off chat that is not open.
+    fn mode_of(&mut self, row: &Row, jobs: &[JobView], queue_dir: &Path) -> Option<ModeSaid> {
+        let provider = word(row, "provider");
+        let sid = word(row, "sessionId");
+        match word(row, "kind") {
+            "session" => {
+                let cli = Cli::of(provider);
+                let run = jobs.iter().map(|j| &j.job).find(|j| {
+                    word(row, "status") == "running"
+                        && j["state"] == "running"
+                        && Cli::of(j["provider"].as_str().unwrap_or_default()) == cli
+                        && j["sessionId"]
+                            .as_str()
+                            .is_some_and(|s| s.eq_ignore_ascii_case(sid))
+                });
+                match (run, provider) {
+                    (Some(job), _) => self.job_mode(job, cli, sid, queue_dir),
+                    (None, "claude") => Cli::Claude.mode_said(word(row, "mode"), false),
+                    (None, "codex") => self.chats.get(sid)?.read.mode.clone(),
+                    (None, _) => None,
+                }
+            }
+            "job" => {
+                let job = job_of(row, jobs)?;
+                if !matches!(job["state"].as_str(), Some("queued" | "running")) {
+                    return None;
+                }
+                self.job_mode(job, Cli::of(provider), sid, queue_dir)
+            }
+            _ => None,
+        }
+    }
+
+    /// The mode `job`'s run is in.
+    fn job_mode(&mut self, job: &Value, cli: Cli, sid: &str, queue_dir: &Path) -> Option<ModeSaid> {
+        let text = |k: &str| job[k].as_str().unwrap_or_default();
+        if cli != Cli::Codex {
+            // a hub's run goes in the chat's own mode, not the job's
+            if cli == Cli::Antigravity && hub_holds(text("path")) {
+                return None;
+            }
+            let own = text("mode");
+            let held = if own.is_empty() {
+                text("modeAtQueue")
+            } else {
+                own
+            };
+            return cli.mode_said(held, false);
+        }
+        // `codex exec` asks for nothing: its approval is `never`
+        let sb = codex_run_sandbox(job);
+        if !sb.picked {
+            // the VS Code sidebar runs the thread on its own settings
+            // ([chatq_core::runlaunch]), and a sandbox codex does not take
+            // is no fallback to say
+            let sidebar = text("runModel").is_empty()
+                && self.sidebar.contains_key(sid)
+                && !self.has_image(text("id"), queue_dir);
+            if sidebar || sb.unknown.is_some() {
+                return None;
+            }
+        }
+        cli.mode_said(sb.sandbox, true)
+    }
+
+    /// Whether the job `id` has an image attached.
+    fn has_image(&mut self, id: &str, queue_dir: &Path) -> bool {
+        let dir = queue_dir.join(id);
+        let at = fs::metadata(&dir).and_then(|m| m.modified()).ok();
+        if let Some(&(seen, has)) = self.images.get(id)
+            && seen == at
+        {
+            return has;
+        }
+        let has = fs::read_dir(&dir)
+            .into_iter()
+            .flatten()
+            .flatten()
+            .any(|e| is_image(&e.file_name().to_string_lossy()));
+        self.images.insert(id.to_string(), (at, has));
+        has
     }
 
     /// A Codex row's rollout: an open chat's row names its own; else its
@@ -241,6 +344,64 @@ impl ContextCache {
             branch_words(&String::from_utf8_lossy(b))
         })
     }
+}
+
+/// The job a job's row is for.
+fn job_of<'a>(row: &Row, jobs: &'a [JobView]) -> Option<&'a Value> {
+    let id = word(row, "key").strip_prefix("j:")?;
+    jobs.iter().find(|j| j.job["id"] == id).map(|j| &j.job)
+}
+
+/// Whether a running Antigravity hub holds the chat `path` is of
+/// ([chatq_core::runpre]'s rule for a hub run).
+fn hub_holds(path: &str) -> bool {
+    agy_store(path)
+        .filter(|s| app_data_dir(s).is_some())
+        .is_some_and(|s| agy_hub(&s.home, &start_of).is_some())
+}
+
+/// The sandbox and approval a rollout line says, when it is a `turn_context`
+/// with a sandbox: none for a sandbox word not known.
+fn turn_of(line: &str) -> Option<Option<ModeSaid>> {
+    let o: Value = serde_json::from_str(line).ok()?;
+    if o["type"] != "turn_context" {
+        return None;
+    }
+    let (sandbox, approval) = turn_rights(o.get("payload"));
+    let never = approval.and_then(Value::as_str) == Some("never");
+    Some(Cli::Codex.mode_said(sandbox?, never))
+}
+
+/// The sandbox and approval of a rollout's last `turn_context`, as said.
+fn codex_mode(path: &Path) -> Option<ModeSaid> {
+    let needles = ["\"turn_context\"".to_string()];
+    let mut end = u64::MAX;
+    for _ in 0..64 {
+        let (start, line) = find_back(path, end, &needles, CALL_BACK)?;
+        end = start;
+        if let Some(mode) = turn_of(&line) {
+            return mode;
+        }
+    }
+    None
+}
+
+/// The last `turn_context` written since the rollout was `from` long; None
+/// for none. A little before `from` is read too, for a line that read cut.
+fn codex_mode_since(path: &Path, from: u64) -> Option<Option<ModeSaid>> {
+    let mut f = fs::File::open(path).ok()?;
+    f.seek(SeekFrom::Start(from.saturating_sub(65_536))).ok()?;
+    let mut f = BufReader::new(f);
+    let mut line = Vec::new();
+    let mut last = None;
+    while f.read_until(b'\n', &mut line).is_ok_and(|n| n > 0) {
+        let t = String::from_utf8_lossy(&line);
+        if t.contains("\"turn_context\"") {
+            last = turn_of(&t).or(last);
+        }
+        line.clear();
+    }
+    last
 }
 
 /// `read` of `path`, done again only once the file is written.
@@ -361,6 +522,7 @@ fn read_claude(path: &Path, last: Option<(&Reading, u64)>) -> Reading {
             model,
             proven,
             window: None,
+            mode: None,
         };
     }
     Reading::default()
@@ -405,8 +567,13 @@ fn compacted_past(path: &Path, end: u64, model: &str) -> bool {
 }
 
 /// The newest `token_count` with `info`: its last turn's total, never the
-/// running total, and the window it names.
-fn read_codex(path: &Path) -> Reading {
+/// running total, and the window it names. `last` as [read_claude]'s: the
+/// mode is looked for in what was written since, else it is the last one.
+fn read_codex(path: &Path, last: Option<(&Reading, u64)>) -> Reading {
+    let mode = match last {
+        Some((read, len)) => codex_mode_since(path, len).unwrap_or_else(|| read.mode.clone()),
+        None => codex_mode(path),
+    };
     let needles = ["\"token_count\"".to_string()];
     let mut end = u64::MAX;
     for _ in 0..64 {
@@ -425,10 +592,14 @@ fn read_codex(path: &Path) -> Reading {
         return Reading {
             used: Some(used),
             window: info["model_context_window"].as_i64().filter(|&w| w > 0),
+            mode,
             ..Reading::default()
         };
     }
-    Reading::default()
+    Reading {
+        mode,
+        ..Reading::default()
+    }
 }
 
 #[cfg(test)]
@@ -613,7 +784,7 @@ mod tests {
                 count(Value::Null),
             ],
         );
-        let r = read_codex(&p);
+        let r = read_codex(&p, None);
         assert_eq!((r.used, r.window), (Some(12_632), Some(258_400)));
     }
 
@@ -711,6 +882,324 @@ mod tests {
         assert_eq!(known(&rows), READS);
         cache.fill(&mut rows, &texts, &[], &e, &home);
         assert_eq!(known(&rows), READS + 3);
+    }
+
+    fn said(word: &str, loose: bool) -> Value {
+        json!({"word": word, "loose": loose})
+    }
+
+    /// The rows' `modeSaid` after one pass, `Null` where there is none.
+    fn modes(home: &Path, cache: &mut ContextCache, rows: &[Value], jobs: &[Value]) -> Vec<Value> {
+        let mut rows: Vec<Row> = rows
+            .iter()
+            .map(|r| r.as_object().unwrap().clone())
+            .collect();
+        let jobs: Vec<JobView> = jobs
+            .iter()
+            .map(|j| JobView {
+                job: j.clone(),
+                first: String::new(),
+            })
+            .collect();
+        cache.fill(&mut rows, &TextState::default(), &jobs, &env(home), home);
+        rows.iter_mut()
+            .map(|r| r.remove("modeSaid").unwrap_or(Value::Null))
+            .collect()
+    }
+
+    #[test]
+    fn an_open_claude_chat_says_its_rows_mode() {
+        let home = dir("context-mode-claude");
+        let row = |provider: &str, mode: Value| {
+            json!({"kind": "session", "provider": provider, "sessionId": "s1", "mode": mode,
+                "where": "terminal"})
+        };
+        let rows = [
+            row("claude", json!("acceptEdits")),
+            row("claude", json!("bypassPermissions")),
+            row("claude", Value::Null),
+            // nothing records an Antigravity or a Copilot chat's mode
+            row("antigravity", json!("plan")),
+            row("copilotcli", json!("plan")),
+            row("copilot", json!("plan")),
+            json!({"kind": "cutoff", "provider": "claude", "sessionId": "s1", "mode": "plan"}),
+        ];
+        let none = Value::Null;
+        assert_eq!(
+            modes(&home, &mut ContextCache::default(), &rows, &[]),
+            [
+                said("Accept edits", false),
+                said("Bypass", true),
+                none.clone(),
+                none.clone(),
+                none.clone(),
+                none.clone(),
+                none,
+            ]
+        );
+    }
+
+    #[test]
+    fn an_open_codex_chat_says_its_last_turns_sandbox() {
+        let home = dir("context-mode-codex");
+        let turn = |sandbox: &str, approval: Value| {
+            json!({"type": "turn_context", "payload":
+                {"approval_policy": approval, "sandbox_policy": {"type": sandbox}}})
+        };
+        let chat = |name: &str, lines: &[Value]| {
+            let p = home.join(format!("{name}.jsonl"));
+            put(&p, lines);
+            json!({"kind": "session", "provider": "codex", "sessionId": name, "mode": null,
+                "path": p.to_string_lossy()})
+        };
+        let never = || json!("never");
+        let rows = [
+            chat(
+                "last",
+                &[
+                    turn("danger-full-access", never()),
+                    turn("read-only", never()),
+                ],
+            ),
+            chat("loose", &[turn("danger-full-access", never())]),
+            chat("asks", &[turn("danger-full-access", json!("on-request"))]),
+            chat(
+                "granular",
+                &[turn("workspace-write", json!({"granular": {}}))],
+            ),
+            chat("unknown", &[turn("external-sandbox", never())]),
+            chat("none", &[json!({"type": "event_msg", "payload": {}})]),
+        ];
+        assert_eq!(
+            modes(&home, &mut ContextCache::default(), &rows, &[]),
+            [
+                said("Read only", false),
+                said("Full access", true),
+                said("Full access", false),
+                said("Workspace write", false),
+                Value::Null,
+                Value::Null,
+            ]
+        );
+    }
+
+    #[test]
+    fn a_queued_or_running_job_says_the_mode_it_runs_in() {
+        let home = dir("context-mode-jobs");
+        let mut cache = ContextCache::default();
+        cache.sidebar.insert("open".to_string(), ());
+        let mut jobs = Vec::new();
+        let mut rows = Vec::new();
+        let mut want = Vec::new();
+        let mut add = |provider: &str, sid: &str, mut job: Value, say: Value| {
+            let id = format!("{}", jobs.len());
+            job["id"] = json!(id);
+            if job.get("state").is_none() {
+                job["state"] = json!("queued");
+            }
+            jobs.push(job);
+            rows.push(
+                json!({"key": format!("j:{id}"), "kind": "job", "provider": provider,
+                "sessionId": sid}),
+            );
+            want.push(say);
+        };
+        let none = || Value::Null;
+        // the job's own pick, else the chat's as it was queued
+        add(
+            "claude",
+            "a",
+            json!({"mode": "plan", "modeAtQueue": "auto"}),
+            said("Plan", false),
+        );
+        add(
+            "claude",
+            "a",
+            json!({"mode": null, "modeAtQueue": "auto", "state": "running"}),
+            said("Auto", false),
+        );
+        add("claude", "a", json!({}), none());
+        add(
+            "claude",
+            "a",
+            json!({"mode": "plan", "state": "needs-input"}),
+            none(),
+        );
+        // codex exec asks for nothing
+        add(
+            "codex",
+            "shut",
+            json!({"sandbox": "danger-full-access"}),
+            said("Full access", true),
+        );
+        add(
+            "codex",
+            "shut",
+            json!({"mode": "read-only", "sandbox": "danger-full-access"}),
+            said("Read only", false),
+        );
+        add(
+            "codex",
+            "shut",
+            json!({"sandbox": "workspace-write", "sandboxUnknown": "managed"}),
+            none(),
+        );
+        // the sidebar runs it on the thread's own settings ...
+        add("codex", "open", json!({"sandbox": "read-only"}), none());
+        // ... unless a sandbox or a model was picked
+        add(
+            "codex",
+            "open",
+            json!({"mode": "read-only"}),
+            said("Read only", false),
+        );
+        add(
+            "codex",
+            "open",
+            json!({"sandbox": "read-only", "runModel": "m"}),
+            said("Read only", false),
+        );
+        add(
+            "antigravity",
+            "g",
+            json!({"modeAtQueue": "default"}),
+            none(),
+        );
+        add(
+            "antigravity",
+            "g",
+            json!({"mode": "acceptEdits"}),
+            said("Accept edits", false),
+        );
+        add(
+            "copilotcli",
+            "p",
+            json!({"mode": "bypassPermissions"}),
+            said("Bypass", true),
+        );
+        add(
+            "copilotcli",
+            "p",
+            json!({"modeAtQueue": "default"}),
+            said("Default", false),
+        );
+        assert_eq!(modes(&home, &mut cache, &rows, &jobs), want);
+    }
+
+    /// A turn's sandbox stays the chat's however much is written after it,
+    /// and what was read is not read again.
+    #[test]
+    fn a_codex_mode_is_kept_and_only_the_growth_is_read() {
+        let p = dir("context-mode-growth").join("r.jsonl");
+        let turn = |sandbox: &str| {
+            json!({"type": "turn_context", "payload":
+                {"approval_policy": "never", "sandbox_policy": {"type": sandbox}}})
+        };
+        let filler = |n: usize| json!({"type": "x", "pad": "p".repeat(n)});
+        put(&p, &[turn("read-only")]);
+        let first = read_codex(&p, None);
+        let len = fs::metadata(&p).unwrap().len();
+        let word = |r: &Reading| r.mode.as_ref().map(|m| m.word.clone());
+        // past what a first read looks back
+        put(&p, &[turn("read-only"), filler(9_000_000)]);
+        let grown = read_codex(&p, Some((&first, len)));
+        assert_eq!(word(&grown).as_deref(), Some("Read only"));
+        // the old part changed under the same length: not looked at
+        put(&p, &[turn("elsewhere"), filler(100_000)]);
+        let again = read_codex(&p, Some((&first, len + 90_000)));
+        assert_eq!(word(&again).as_deref(), Some("Read only"));
+        // a newer turn in the growth is the chat's
+        put(&p, &[turn("read-only"), turn("workspace-write")]);
+        let newer = read_codex(&p, Some((&first, len)));
+        assert_eq!(word(&newer).as_deref(), Some("Workspace write"));
+    }
+
+    #[test]
+    fn a_job_with_an_image_goes_headless_and_says_its_sandbox() {
+        let home = dir("context-mode-image");
+        let mut cache = ContextCache::default();
+        cache.sidebar.insert("open".to_string(), ());
+        let row = |id: &str| {
+            json!({"key": format!("j:{id}"), "kind": "job", "provider": "codex",
+                "sessionId": "open"})
+        };
+        let job = |id: &str| {
+            json!({"id": id, "state": "queued", "provider": "codex", "sessionId": "open",
+                "sandbox": "read-only"})
+        };
+        put(&home.join("with/shot.PNG"), &[]);
+        put(&home.join("without/notes.txt"), &[]);
+        assert_eq!(
+            modes(
+                &home,
+                &mut cache,
+                &[row("with"), row("without")],
+                &[job("with"), job("without")]
+            ),
+            [said("Read only", false), Value::Null]
+        );
+    }
+
+    #[test]
+    fn a_job_a_running_hub_holds_says_no_mode() {
+        let home = dir("context-mode-hub");
+        let store = home.join("antigravity");
+        let path = store.join("brain/c1/.system_generated/logs/transcript.jsonl");
+        put(&path, &[]);
+        let row = json!({"key": "j:1", "kind": "job", "provider": "antigravity",
+            "sessionId": "c1"});
+        let job = json!({"id": "1", "state": "queued", "provider": "antigravity",
+            "mode": "acceptEdits", "path": path.to_string_lossy()});
+        let run = || {
+            modes(
+                &home,
+                &mut ContextCache::default(),
+                std::slice::from_ref(&row),
+                std::slice::from_ref(&job),
+            )
+        };
+        assert_eq!(run(), [said("Accept edits", false)]);
+        put(
+            &store.join("daemon/hub_1.json"),
+            &[json!({"subclientType": "hub", "pid": std::process::id(), "httpPort": 1})],
+        );
+        assert_eq!(run(), [Value::Null]);
+    }
+
+    #[test]
+    fn a_chats_row_a_run_rides_on_says_the_runs_mode() {
+        let home = dir("context-mode-riding");
+        let row = |provider: &str, status: &str| {
+            json!({"kind": "session", "provider": provider, "sessionId": "s1",
+                "status": status, "mode": "plan"})
+        };
+        let job = |provider: &str, state: &str| {
+            json!({"id": provider, "state": state, "provider": provider, "sessionId": "s1",
+                "mode": "bypassPermissions"})
+        };
+        let mut cache = ContextCache::default();
+        let jobs = [
+            job("claude", "running"),
+            job("copilotcli", "running"),
+            json!({"id": "cx", "state": "running", "provider": "codex", "sessionId": "s1"}),
+        ];
+        let rows = [
+            row("claude", "running"),
+            row("copilotcli", "running"),
+            // no sandbox recorded: what the run uses
+            row("codex", "running"),
+            // one that waits changes nothing
+            row("claude", "busy"),
+        ];
+        assert_eq!(
+            modes(&home, &mut cache, &rows, &jobs),
+            [
+                said("Bypass", true),
+                said("Bypass", true),
+                said("Workspace write", false),
+                said("Plan", false),
+            ]
+        );
     }
 
     #[test]

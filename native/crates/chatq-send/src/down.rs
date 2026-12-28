@@ -5,7 +5,10 @@
 //! them. Vector: native/vectors/send-down.json (the replies.json counts, the
 //! replies.log lines and the sealed body another reader opens); what a person
 //! reads (the `Why` texts, the rounds of a cut on Rust's own sizes) is pinned
-//! by the unit tests below, written from the PowerShell.
+//! by the unit tests below, written from the PowerShell. The ack of a board
+//! send, continue or new chat, and of an alert's read that was not sent, is
+//! [Sender::compose_ack]
+//! (native/vectors/compose-receive.json).
 //!
 //! The caller's clock, zone, random bytes, transport and logs are the [Ctx]'s:
 //! the Env trait comes with the sender, which hands these over. The
@@ -17,24 +20,33 @@
 //! already answer for themselves (Send-ChatqDown's own catch, the counted and
 //! the recorded writes).
 
+use crate::alert::{Carry, Sender};
 use crate::seal::{down_topic, seal_down};
 use crate::transport::{Method, Request, Transport};
+use chatq_core::autoscan;
 use chatq_core::autoscan::read::is_noise_in;
+use chatq_core::autoscan::row::row_by_id;
 use chatq_core::checkpoint::real_prompt;
+use chatq_core::config::read_config;
 use chatq_core::culture::Culture;
 use chatq_core::joblog::{self, Kind};
 use chatq_core::jobs::ps_int;
+use chatq_core::jobstore::NewRow;
 use chatq_core::json::{eq_str, eq_true, get, ieq, parse_tolerant_in, to_ps_string, truthy};
-use chatq_core::live::index::read_tail;
+use chatq_core::live::tail::{get_string, open_read};
 use chatq_core::log::add_log_line_in;
 use chatq_core::paths::Paths;
-use chatq_core::replyconfig::ReplyConfig;
-use chatq_core::replystate::{self, DownKind};
+use chatq_core::replyacts::{compose_unanswered, dated};
+use chatq_core::replyconfig::{self, ReplyConfig};
+use chatq_core::replystate::{self, DownKind, Pick};
+use chatq_core::tailscan::read_slash_command_in;
 use chatq_core::time::{Flavour, Instant, Zone, date_of_in, stamp_utc};
+use chatq_core::title::format_title;
 use chatq_core::transcript::{Rec, agy_text, codex_prompt, squash};
 use chrono::TimeDelta;
 use serde_json::{Map, Value, json};
-use std::fs;
+use std::fs::{self, File};
+use std::io::{Read, Seek, SeekFrom};
 use std::path::Path;
 use std::time::Duration;
 
@@ -60,8 +72,7 @@ const ERROR_EVERY: TimeDelta = TimeDelta::minutes(10);
 /// data folder, the phone's config, the one door out, the clock, the edition
 /// whose JSON grammar reads files and the zone a zoneless time is read in, the
 /// culture's `HH:mm`, the random bytes of a seal, the watcher's log, and the
-/// question a chat of your own waiting on you makes (D9: `Env::ask_view`,
-/// which answers None for chatqd).
+/// question a chat of your own waiting on you makes (D9: `Env::ask_view`).
 pub struct Ctx<'a> {
     pub paths: &'a Paths,
     pub rc: &'a ReplyConfig,
@@ -490,6 +501,158 @@ pub fn turn_text(path: &Path, max: i64, fl: Flavour, zone: Zone) -> Option<Turn>
     turn_text_of(path, max, "claude", fl, zone)
 }
 
+/// [Get-ChatqAssistantParts](src/phone-down.ps1): what an assistant record's
+/// `message` says, in order: its text (a note where Claude Code wrote it) and
+/// a line for each tool it called.
+fn assistant_parts(msg: Option<&Value>) -> Vec<Part> {
+    let synthetic = ieq(&to_ps_string(get(msg, "model")), "<synthetic>");
+    let blocks: Vec<&Value> = match get(msg, "content") {
+        Some(Value::Array(a)) => a.iter().collect(),
+        Some(one) => vec![one],
+        None => Vec::new(),
+    };
+    let mut parts = Vec::new();
+    for b in blocks.into_iter().filter(|b| truthy(Some(b))) {
+        let kind = get(Some(b), "type");
+        if eq_str(kind, "text") && !to_ps_string(get(Some(b), "text")).trim().is_empty() {
+            parts.push(Part {
+                t: if synthetic { "note" } else { "text" }.into(),
+                s: to_ps_string(get(Some(b), "text")),
+            });
+        } else if eq_str(kind, "tool_use") {
+            parts.push(tool(tool_line(b)));
+        }
+    }
+    parts
+}
+
+/// A Claude assistant line's record and its `message`, where it is one the
+/// phone is told about: not a side chat's.
+fn assistant_record(line: &str, fl: Flavour) -> Option<Value> {
+    let o = parse(line, fl)?;
+    let said = ieq(&to_ps_string(get(Some(&o), "type")), "assistant")
+        && !eq_true(get(Some(&o), "isSidechain"))
+        && truthy(get(Some(&o), "message"));
+    said.then_some(o)
+}
+
+/// Whether pwsh 7 may read `line` otherwise than this does: it makes a
+/// DateTime of a date-shaped string, so a text, a prompt or a tool's argument
+/// that is one is not guessed at. Only the records' own times are read as
+/// times. Antigravity's first tool argument as a list or an object is written
+/// back as JSON by ConvertTo-Json, which is not guessed at either.
+fn read_otherwise(line: &str, who: Who, fl: Flavour) -> bool {
+    fn dated_text(v: &Value, fl: Flavour) -> bool {
+        match v {
+            // JSON inside a string is parsed again where it is read
+            Value::String(s) if s.starts_with(['{', '[', '"']) => {
+                parse_tolerant_in(s.as_bytes(), fl)
+                    .value
+                    .is_some_and(|v| dated_text(&v, fl))
+            }
+            Value::String(_) => dated(v, fl),
+            Value::Array(a) => a.iter().any(|v| dated_text(v, fl)),
+            Value::Object(m) => m
+                .iter()
+                .any(|(k, v)| !ieq(k, "timestamp") && !ieq(k, "created_at") && dated_text(v, fl)),
+            _ => false,
+        }
+    }
+    let structured = who == Who::Antigravity
+        && parse(line, fl).is_some_and(|o| {
+            let calls = match get(Some(&o), "tool_calls") {
+                Some(Value::Array(a)) => a.clone(),
+                Some(one) => vec![one.clone()],
+                None => Vec::new(),
+            };
+            calls.iter().any(|c| {
+                matches!(get(Some(c), "args"), Some(Value::Object(m))
+                    if matches!(m.values().next(), Some(Value::Array(_) | Value::Object(_))))
+            })
+        });
+    structured || (fl == Flavour::Core && parse(line, fl).is_some_and(|o| dated_text(&o, fl)))
+}
+
+/// [Read-ChatqBytesAt](src/phone-down.ps1): `count` bytes of an open file from
+/// `at`, fewer where the file ends first.
+fn read_at(f: &mut File, at: u64, count: u64) -> Option<Vec<u8>> {
+    f.seek(SeekFrom::Start(at)).ok()?;
+    let mut buf = Vec::new();
+    f.take(count).read_to_end(&mut buf).ok()?;
+    Some(buf)
+}
+
+/// [Get-ChatqLineIndex](src/phone-down.ps1): where each whole line of `buf`
+/// starts and ends, the `\n` not in it. `drop_first`: the first piece is part
+/// of a line. `keep_tail`: a last piece with no `\n` counts.
+fn line_index(buf: &[u8], drop_first: bool, keep_tail: bool) -> Vec<(usize, usize)> {
+    let mut lines = Vec::new();
+    let mut pos = 0;
+    let mut first = true;
+    while pos < buf.len() {
+        let skip = first && drop_first;
+        let Some(n) = buf[pos..].iter().position(|b| *b == b'\n') else {
+            if keep_tail && !skip {
+                lines.push((pos, buf.len()));
+            }
+            break;
+        };
+        if !skip {
+            lines.push((pos, pos + n));
+        }
+        first = false;
+        pos += n + 1;
+    }
+    lines
+}
+
+/// The lines of a window of a transcript, each decoded on its own
+/// ([Get-ChatqLineText](src/phone-down.ps1)): offsets never come from a
+/// decoded string.
+struct Window {
+    buf: Vec<u8>,
+    start: u64,
+    lines: Vec<(usize, usize)>,
+}
+
+impl Window {
+    fn len(&self) -> usize {
+        self.lines.len()
+    }
+
+    fn text(&self, i: usize, fl: Flavour) -> String {
+        let (s, e) = self.lines[i];
+        get_string(&self.buf[s..e], fl)
+    }
+
+    /// The byte offset of line `i` in the file.
+    fn at(&self, i: usize) -> i64 {
+        (self.start + self.lines[i].0 as u64) as i64
+    }
+
+    /// Whether it holds the file's BOM, which the readers may not take
+    /// alike.
+    fn marked(&self) -> bool {
+        self.start == 0 && self.buf.starts_with(b"\xEF\xBB\xBF")
+    }
+}
+
+/// [Get-ChatqTurnText](src/phone-down.ps1)'s switches: `-SkipSummary` and
+/// `-End` (0 or less is the file as it is).
+#[derive(Clone, Copy, Default)]
+pub struct TurnOpts {
+    pub skip_summary: bool,
+    pub end: i64,
+}
+
+/// A turn with `-From`, and whether PowerShell may read it otherwise.
+pub struct LastTurn {
+    pub turn: Turn,
+    /// the byte offset of the line the turn's earliest part came from
+    pub from: i64,
+    pub otherwise: bool,
+}
+
 /// [turn_text] of `provider`'s transcript, in any case: Codex's and
 /// Antigravity's lines are read by [talk_line] (the prompt is its prompt, the
 /// parts after it its parts, the time the last line that showed something
@@ -501,92 +664,470 @@ pub fn turn_text_of(
     fl: Flavour,
     zone: Zone,
 ) -> Option<Turn> {
+    last_turn(path, max, provider, TurnOpts::default(), fl, zone).map(|t| t.turn)
+}
+
+/// [Get-ChatqTurnText](src/phone-down.ps1) whole: [turn_text_of] with its
+/// switches, and `From`.
+pub fn last_turn(
+    path: &Path,
+    max: i64,
+    provider: &str,
+    opts: TurnOpts,
+    fl: Flavour,
+    zone: Zone,
+) -> Option<LastTurn> {
     if path.as_os_str().is_empty() || !path.exists() {
         return None;
     }
     let who = Who::of(provider);
-    let len = fs::metadata(path).ok()?.len();
+    let mut f = open_read(path).ok()?;
+    // the length once, from the handle the bytes are read through
+    let mut len = f.metadata().ok()?.len();
+    if opts.end > 0 {
+        if opts.end as u64 > len {
+            return None;
+        }
+        len = opts.end as u64;
+    }
+    if len == 0 {
+        return None;
+    }
     for size in TAILS {
-        // `if (-not $t)`: an empty tail is none either
-        let t = read_tail(path, size, fl).filter(|t| !t.is_empty())?;
-        let lines: Vec<&str> = t.split('\n').collect();
+        let start = len.saturating_sub(size);
+        let buf = read_at(&mut f, start, len - start)?;
         // the first line of a tail is cut in two
-        let start = usize::from(size < len);
-        let prompt = (start..lines.len()).rev().find(|&i| match who {
-            Who::Claude => real_prompt(lines[i], fl),
-            _ => talk_line(who, lines[i], fl, zone).prompt,
+        let lines = line_index(&buf, start > 0, true);
+        let w = Window { buf, start, lines };
+        let n = w.len();
+        let prompt = (0..n).rev().find(|&i| {
+            let l = w.text(i, fl);
+            match who {
+                Who::Claude => {
+                    !(opts.skip_summary && l.contains("\"isCompactSummary\":true"))
+                        && real_prompt(&l, fl)
+                }
+                _ => talk_line(who, &l, fl, zone).prompt,
+            }
         });
-        if prompt.is_none() && size < len {
+        if prompt.is_none() && start > 0 {
             continue;
         }
+        let mut otherwise =
+            w.marked() || prompt.is_some_and(|i| read_otherwise(&w.text(i, fl), who, fl));
         let mut parts: Vec<Part> = Vec::new();
+        let mut part_at: Vec<i64> = Vec::new();
         let mut at: Option<Value> = None;
         let mut talk_at: Option<Instant> = None;
-        for l in &lines[prompt.map_or(start, |p| p + 1)..] {
+        for i in prompt.map_or(0, |p| p + 1)..n {
+            let l = w.text(i, fl);
+            let had = parts.len();
             if who != Who::Claude {
-                let tl = talk_line(who, l, fl, zone);
+                let tl = talk_line(who, &l, fl, zone);
                 if !tl.parts.is_empty() {
                     parts.extend(tl.parts);
                     if tl.at.is_some() {
                         talk_at = tl.at;
                     }
                 }
-                continue;
-            }
-            if !l.contains("\"type\":\"assistant\"") {
-                if let Some(s) = ask_answer_text(l, fl) {
+            } else if !l.contains("\"type\":\"assistant\"") {
+                if let Some(s) = ask_answer_text(&l, fl) {
                     parts.push(Part { t: "you".into(), s });
                 }
-                continue;
-            }
-            let Some(o) = parse(l, fl) else { continue };
-            let msg = get(Some(&o), "message");
-            if !ieq(&to_ps_string(get(Some(&o), "type")), "assistant")
-                || eq_true(get(Some(&o), "isSidechain"))
-                || !truthy(msg)
-            {
-                continue;
-            }
-            if truthy(get(Some(&o), "timestamp")) {
-                at = get(Some(&o), "timestamp").cloned();
-            }
-            let synthetic = ieq(&to_ps_string(get(msg, "model")), "<synthetic>");
-            let content = get(msg, "content");
-            let blocks: Vec<&Value> = match content {
-                Some(Value::Array(a)) => a.iter().collect(),
-                Some(one) => vec![one],
-                None => Vec::new(),
-            };
-            for b in blocks {
-                if !truthy(Some(b)) {
-                    continue;
+            } else if let Some(o) = assistant_record(&l, fl) {
+                if truthy(get(Some(&o), "timestamp")) {
+                    at = get(Some(&o), "timestamp").cloned();
                 }
-                let kind = get(Some(b), "type");
-                if eq_str(kind, "text") && !to_ps_string(get(Some(b), "text")).trim().is_empty() {
-                    parts.push(Part {
-                        t: if synthetic { "note" } else { "text" }.into(),
-                        s: to_ps_string(get(Some(b), "text")),
-                    });
-                } else if eq_str(kind, "tool_use") {
-                    parts.push(Part {
-                        t: "tool".into(),
-                        s: tool_line(b),
-                    });
-                }
+                parts.extend(assistant_parts(get(Some(&o), "message")));
+            }
+            part_at.resize(parts.len(), w.at(i));
+            if parts.len() > had {
+                otherwise |= read_otherwise(&l, who, fl);
             }
         }
         let sel = select_parts_tail(&parts, max);
-        return Some(Turn {
-            parts: sel.parts,
-            cut: sel.cut,
-            at: if who == Who::Claude {
-                date_of_in(at.as_ref(), fl, zone)
-            } else {
-                talk_at
+        let from = if sel.cut > 0 {
+            part_at
+                .get(parts.len() - sel.parts.len())
+                .copied()
+                .unwrap_or(0)
+        } else if let Some(p) = prompt {
+            w.at(p)
+        } else if n > 0 {
+            w.at(0)
+        } else {
+            start as i64
+        };
+        return Some(LastTurn {
+            turn: Turn {
+                parts: sel.parts,
+                cut: sel.cut,
+                at: if who == Who::Claude {
+                    date_of_in(at.as_ref(), fl, zone)
+                } else {
+                    talk_at
+                },
             },
+            from,
+            otherwise,
         });
     }
     None
+}
+
+/// [Get-ChatqEarlierText](src/phone-down.ps1)'s window and its cap.
+const EARLIER: (u64, u64) = (8 << 20, 16 << 20);
+
+/// What one Claude line shows as earlier talk,
+/// [Get-ChatqEarlierLineParts](src/phone-down.ps1): a compaction's boundary
+/// (`cmp`), a typed prompt or a slash command or an answered question (`you`),
+/// and Claude's text, tools and notes. A compaction's summary is never a
+/// `you`.
+fn claude_earlier_parts(line: &str, fl: Flavour, zone: Zone) -> Vec<Part> {
+    let you = |s: String| vec![Part { t: "you".into(), s }];
+    if line.contains("\"subtype\":\"compact_boundary\"") {
+        let Some(o) = parse(line, fl) else {
+            return Vec::new();
+        };
+        let Some(Value::String(content)) = get(Some(&o), "content") else {
+            return Vec::new();
+        };
+        if !ieq(&to_ps_string(get(Some(&o), "type")), "system")
+            || !ieq(&to_ps_string(get(Some(&o), "subtype")), "compact_boundary")
+            || eq_true(get(Some(&o), "isSidechain"))
+        {
+            return Vec::new();
+        }
+        let mut s = content.clone();
+        if let Some(when) = date_of_in(get(Some(&o), "timestamp"), fl, zone) {
+            s.push_str(&format!(" \u{b7} {}", zone.wall(when).format("%H:%M")));
+        }
+        return vec![Part { t: "cmp".into(), s }];
+    }
+    if line.contains("\"type\":\"user\"") {
+        if line.contains("\"isCompactSummary\":true") {
+            return Vec::new();
+        }
+        if let Some(s) = ask_answer_text(line, fl) {
+            return you(s);
+        }
+        if !real_prompt(line, fl) {
+            return Vec::new();
+        }
+        if let Some(slash) = read_slash_command_in(line, fl, zone).filter(|s| !s.is_empty()) {
+            return you(slash);
+        }
+        let Some(o) = parse(line, fl) else {
+            return Vec::new();
+        };
+        let say = match get(get(Some(&o), "message"), "content") {
+            Some(Value::String(c)) => c.trim().to_string(),
+            content => {
+                let blocks: Vec<&Value> = match content {
+                    Some(Value::Array(a)) => a.iter().collect(),
+                    Some(one) => vec![one],
+                    None => Vec::new(),
+                };
+                blocks
+                    .into_iter()
+                    .filter(|b| truthy(Some(b)) && eq_str(get(Some(b), "type"), "text"))
+                    .map(|b| to_ps_string(get(Some(b), "text")))
+                    .filter(|t| !t.trim().is_empty() && !t.trim_start().starts_with('<'))
+                    .map(|t| t.trim().to_string())
+                    .collect::<Vec<_>>()
+                    .join("\n\n")
+            }
+        };
+        if say.is_empty() || say.starts_with('<') {
+            return Vec::new();
+        }
+        return you(say);
+    }
+    if line.contains("\"type\":\"assistant\"")
+        && let Some(o) = assistant_record(line, fl)
+    {
+        return assistant_parts(get(Some(&o), "message"));
+    }
+    Vec::new()
+}
+
+/// What [Get-ChatqEarlierText](src/phone-down.ps1) returns, `@{ Parts; Cut;
+/// From; Top }`, and whether PowerShell may read it otherwise.
+pub struct Earlier {
+    pub parts: Vec<Part>,
+    pub cut: i64,
+    pub from: i64,
+    pub top: bool,
+    pub otherwise: bool,
+}
+
+/// [Get-ChatqEarlierText](src/phone-down.ps1): whole lines back from the line
+/// start `before` until their text reaches `max` characters or the window's
+/// lines are used up. None for no file or a `before` that is no line start of
+/// it.
+pub fn earlier_text(
+    path: &Path,
+    before: i64,
+    max: i64,
+    provider: &str,
+    fl: Flavour,
+    zone: Zone,
+) -> Option<Earlier> {
+    earlier_within(path, before, max, provider, EARLIER, fl, zone)
+}
+
+/// [earlier_text] with its window and the cap it grows to.
+pub fn earlier_within(
+    path: &Path,
+    before: i64,
+    max: i64,
+    provider: &str,
+    (window, cap): (u64, u64),
+    fl: Flavour,
+    zone: Zone,
+) -> Option<Earlier> {
+    if path.as_os_str().is_empty() || before < 1 {
+        return None;
+    }
+    let before = before as u64;
+    let who = Who::of(provider);
+    let mut f = open_read(path).ok()?;
+    if before > f.metadata().ok()?.len() || read_at(&mut f, before - 1, 1)? != b"\n" {
+        return None;
+    }
+    let mut size = window.max(1);
+    let cap = cap.max(size);
+    let w = loop {
+        let start = before.saturating_sub(size);
+        let buf = read_at(&mut f, start, before - start)?;
+        let lines = line_index(&buf, start > 0, false);
+        if !lines.is_empty() || start == 0 {
+            break Window { buf, start, lines };
+        }
+        if size >= cap {
+            // one line longer than the cap: past it, unread
+            let mut at = start;
+            let mut edge = 0;
+            while at > 0 {
+                let n = at.min(1 << 20);
+                at -= n;
+                let chunk = read_at(&mut f, at, n)?;
+                if let Some(k) = chunk.iter().rposition(|b| *b == b'\n') {
+                    edge = at + k as u64 + 1;
+                    break;
+                }
+            }
+            return Some(Earlier {
+                parts: vec![Part {
+                    t: "note".into(),
+                    s: "a line too long to read was left out".into(),
+                }],
+                cut: 0,
+                from: edge as i64,
+                top: edge == 0,
+                otherwise: false,
+            });
+        }
+        size = (size * 4).min(cap);
+    };
+    let mut groups: Vec<Vec<Part>> = Vec::new();
+    let mut total = 0;
+    let mut edge = before as i64;
+    let mut otherwise = w.marked();
+    for i in (0..w.len()).rev() {
+        edge = w.at(i);
+        let l = w.text(i, fl);
+        let parts = match who {
+            Who::Claude => claude_earlier_parts(&l, fl, zone),
+            _ => talk_line(who, &l, fl, zone).parts,
+        };
+        if !parts.is_empty() {
+            otherwise |= read_otherwise(&l, who, fl);
+            total += parts.iter().map(|p| units(&p.s)).sum::<i64>();
+            groups.push(parts);
+        }
+        if total >= max {
+            break;
+        }
+    }
+    let parts: Vec<Part> = groups.into_iter().rev().flatten().collect();
+    let sel = select_parts_tail(&parts, max);
+    Some(Earlier {
+        parts: sel.parts,
+        cut: sel.cut,
+        from: edge,
+        top: edge == 0,
+        otherwise,
+    })
+}
+
+/// The chat a board's `read` or `earlier` names, the handle's record as
+/// [Get-ChatqRowById](src/commands.ps1) finds it. None where it finds none,
+/// which it says; Err where the index's row is one only PowerShell makes.
+fn looked_up(p: &Paths, env: &autoscan::Env, pick: &Pick) -> Result<Option<NewRow>, ()> {
+    let held = |v: &Option<String>| v.clone().unwrap_or_default();
+    let (provider, path) = (held(&pick.provider), held(&pick.path));
+    let row = row_by_id(
+        p,
+        env,
+        &held(&pick.session_id),
+        &provider,
+        &path,
+        &held(&pick.cwd),
+    );
+    // [row_by_id] describes no Codex chat the index lacks, nor an Antigravity
+    // one only its prompts can title
+    if row.is_none()
+        && !provider.is_empty()
+        && !ieq(&provider, "claude")
+        && Path::new(&path).is_file()
+    {
+        return Err(());
+    }
+    Ok(row)
+}
+
+/// What a board's `read` or `earlier` is answered with, read before anything
+/// is saved.
+pub enum Look {
+    /// refused, in these words
+    Refused(&'static str),
+    /// `read`: the chat's last turn; `path` and `len` are what the handle
+    /// keeps once it has gone
+    Read {
+        title: String,
+        turn: Turn,
+        from: i64,
+        path: String,
+        len: Option<i64>,
+    },
+    /// `earlier`: a page of the talk before what the phone has
+    Earlier(Earlier),
+}
+
+const FULL_OFF: &str = "whole answers are off on the PC - chatnotify -FullText on";
+const GONE: &str = "that chat is gone";
+
+/// The `read` of [Invoke-ChatqCompose](src/phone-board.ps1) up to its send:
+/// reply.full on, the row, the transcript's length noted before it is read,
+/// the last turn. None where only PowerShell reads it.
+pub fn plan_read(
+    p: &Paths,
+    env: &autoscan::Env,
+    pick: &Pick,
+    full: bool,
+    max: i64,
+) -> Option<Look> {
+    if !full {
+        return Some(Look::Refused(FULL_OFF));
+    }
+    let Some(row) = looked_up(p, env, pick).ok()? else {
+        return Some(Look::Refused(GONE));
+    };
+    let len = fs::metadata(&row.path)
+        .ok()
+        .filter(|m| m.is_file())
+        .map(|m| m.len() as i64);
+    let opts = TurnOpts {
+        skip_summary: true,
+        end: 0,
+    };
+    let path = Path::new(&row.path);
+    let turn = last_turn(path, max, &row.provider, opts, env.fl, env.zone);
+    if turn.as_ref().is_some_and(|t| t.otherwise) {
+        return None;
+    }
+    let Some(t) = turn.filter(|t| !t.turn.parts.is_empty()) else {
+        return Some(Look::Refused("that chat has no answer yet"));
+    };
+    Some(Look::Read {
+        title: format_title(&row.title, 60),
+        turn: t.turn,
+        from: t.from,
+        path: row.path,
+        len,
+    })
+}
+
+/// The `earlier` of [Invoke-ChatqCompose](src/phone-board.ps1) up to its
+/// send. `from` is the payload's; `alert` is whether the handle was an alert's
+/// id, whose first page (`from` -1) ends where the alert's turn began. None
+/// where only PowerShell reads it.
+pub fn plan_earlier(
+    p: &Paths,
+    env: &autoscan::Env,
+    (pick, alert): (&Pick, bool),
+    from: Option<&Value>,
+    full: bool,
+    max: i64,
+) -> Option<Look> {
+    if !full {
+        return Some(Look::Refused(FULL_OFF));
+    }
+    let Some(row) = looked_up(p, env, pick).ok()? else {
+        return Some(Look::Refused(GONE));
+    };
+    // `$fromAt -is [int] ... -and $fromAt -eq [Math]::Floor($fromAt) -and
+    // [Math]::Abs($fromAt) -lt 9e15`
+    let before = match from {
+        Some(Value::Number(n)) => n
+            .as_f64()
+            .filter(|x| x.fract() == 0.0 && x.abs() < 9e15)
+            .map(|x| x as i64),
+        _ => None,
+    };
+    let (path, provider) = (Path::new(&row.path), row.provider.as_str());
+    let page = match before {
+        Some(-1) if alert => {
+            // Get-ChatqTurnText -From -End ([int64]$Pick.len), with no
+            // -SkipSummary: the alert's own answer starts after a mid-turn
+            // summary, so this page ends there
+            let opts = TurnOpts {
+                skip_summary: false,
+                end: pick.len.unwrap_or(0),
+            };
+            match last_turn(path, max, provider, opts, env.fl, env.zone) {
+                Some(t) if t.otherwise => return None,
+                // the alert's turn is the chat's first: nothing above it
+                Some(t) if t.from == 0 => Some(Earlier {
+                    parts: Vec::new(),
+                    cut: 0,
+                    from: 0,
+                    top: true,
+                    otherwise: false,
+                }),
+                Some(t) => earlier_text(path, t.from, max, provider, env.fl, env.zone),
+                None => None,
+            }
+        }
+        Some(before) => earlier_text(path, before, max, provider, env.fl, env.zone),
+        None => None,
+    };
+    Some(match page {
+        Some(page) if page.otherwise => return None,
+        Some(page) => Look::Earlier(page),
+        None => Look::Refused("that chat's transcript changed - open it again"),
+    })
+}
+
+impl Look {
+    /// The body of it under the request's `cid`, and None for a refusal,
+    /// which goes as an ack.
+    pub fn body(&self, cid: &str, ts: i64) -> Option<Value> {
+        let parts = |p: &[Part]| Value::Array(p.iter().map(Part::to_json).collect());
+        match self {
+            Look::Refused(_) => None,
+            Look::Read {
+                title, turn, from, ..
+            } => Some(
+                json!({"v": 3, "kind": "reply", "ref": cid, "ts": ts, "event": "",
+                "title": title, "at": turn.at.map(stamp_utc), "cut": turn.cut,
+                "parts": parts(&turn.parts), "from": from}),
+            ),
+            Look::Earlier(e) => Some(json!({"v": 3, "kind": "earlier", "ref": cid, "ts": ts,
+                "from": e.from, "top": e.top, "cut": e.cut, "parts": parts(&e.parts)})),
+        }
+    }
 }
 
 /// [Get-ChatqJobTurnText](src/phone-down.ps1): the last turn of a job chatq
@@ -781,13 +1322,25 @@ pub fn send_down(
     mut body: Value,
     fallback: Option<DownKind>,
 ) -> Sent {
+    send_down_in_place(cx, err_at, did, &mut body, fallback)
+}
+
+/// [send_down] over the caller's body, which keeps any cut made to it, as
+/// PowerShell's does.
+fn send_down_in_place(
+    cx: &Ctx,
+    err_at: &mut Option<Instant>,
+    did: &str,
+    body: &mut Value,
+    fallback: Option<DownKind>,
+) -> Sent {
     let mut out = Sent::default();
     let master: &[u8] = cx.rc.master.as_deref().map_or(&[], |m| m.as_slice());
     let Some(topic) = down_topic(master) else {
         out.error = Some("no phone paired".into());
         return out;
     };
-    match send_inner(cx, err_at, did, &mut body, &topic, fallback, &mut out) {
+    match send_inner(cx, err_at, did, body, &topic, fallback, &mut out) {
         Ok(()) => out,
         Err(e) => {
             down_error(cx, err_at, &format!("{did} not sent - {e}"));
@@ -796,6 +1349,15 @@ pub fn send_down(
             out
         }
     }
+}
+
+/// `settled` (native/SPEC.md 5.5.9): the prompt behind the alert `aid` ended
+/// as `state` by something other than the phone's answer, so the page stops
+/// offering its buttons.
+pub fn send_settled(cx: &Ctx, aid: &str, state: &str) -> Sent {
+    let body =
+        json!({"v": 1, "kind": "settled", "aid": aid, "state": state, "at": stamp_utc(cx.now)});
+    send_down(cx, &mut None, aid, body, Some(DownKind::Other))
 }
 
 /// [send_down]'s `try`: Err is what it throws.
@@ -963,6 +1525,158 @@ pub fn add_down_count(cx: &Ctx, kind: DownKind) -> bool {
     .unwrap_or(false)
 }
 
+impl Sender<'_> {
+    /// The down channel as `cfg`, config.json, has it now, for what answers
+    /// one message of the phone's.
+    pub(crate) fn on_down<T>(&self, cfg: &Value, f: impl FnOnce(&Ctx) -> T) -> T {
+        let now = self.env.now();
+        let zone = self.env.zone();
+        let mut rc = replyconfig::read_in(cfg, now, self.fl, zone);
+        if rc.server_default
+            && let Some(s) = self.env.reply_server()
+        {
+            rc.server = s;
+        }
+        let random = |b: &mut [u8]| self.env.random(b);
+        let ask = |j: &Value| self.env.ask_view(j);
+        f(&Ctx {
+            paths: self.paths,
+            rc: &rc,
+            transport: self.transport,
+            now,
+            fl: self.fl,
+            zone,
+            culture: self.culture,
+            random: &random,
+            log: self.log,
+            ask: &ask,
+        })
+    }
+
+    /// [Send-ChatqComposeAck](src/phone-board.ps1): the PC's word on a compose
+    /// act, `{v:3, kind:'ack', ref, ts, act, ok, say, seq}` on the down topic
+    /// under the request's `cid`; `seq` 0 is left out. [Sender::read_act] uses
+    /// it too, for an alert's `read` that was not sent: the ref is then the
+    /// alert's id and the act `read` (native/vectors/reply-receive.json). With
+    /// a relay a day's
+    /// message is counted only if it falls back on ntfy.sh, without one the
+    /// caller took it already. Returns the line for replies.log when the
+    /// day's are used up.
+    pub fn compose_ack(
+        &self,
+        carry: &mut Carry,
+        cid: &str,
+        act: &str,
+        ok: bool,
+        say: &str,
+        seq: i64,
+    ) -> Option<String> {
+        let cfg = read_config(&self.paths.config(), self.fl);
+        let sent = self.on_down(&cfg, |cx| {
+            let ts = cx.now.timestamp_millis();
+            let mut body = json!({"v": 3, "kind": "ack", "ref": cid, "ts": ts,
+                "act": act, "ok": ok, "say": say});
+            if seq != 0 {
+                body["seq"] = seq.into();
+            }
+            send_down(
+                cx,
+                &mut carry.down_error_at,
+                cid,
+                body,
+                Some(DownKind::Other),
+            )
+        });
+        sent.spent.then(|| compose_unanswered(cid))
+    }
+
+    /// The send of a board's `read` or `earlier`
+    /// ([Send-ChatqComposeDown](src/phone-board.ps1), counted as a whole
+    /// answer): whether it went, and the line for replies.log where the day's
+    /// are used up. A refusal is not sent here.
+    pub fn compose_look(
+        &self,
+        carry: &mut Carry,
+        cid: &str,
+        look: &Look,
+    ) -> (bool, Option<String>) {
+        let cfg = read_config(&self.paths.config(), self.fl);
+        let sent = self.on_down(&cfg, |cx| {
+            let body = look.body(cid, cx.now.timestamp_millis())?;
+            let full = Some(DownKind::Full);
+            Some(send_down(cx, &mut carry.down_error_at, cid, body, full))
+        });
+        match sent {
+            Some(s) => (s.ok, s.spent.then(|| compose_unanswered(cid))),
+            None => (false, None),
+        }
+    }
+
+    /// [Send-ChatqComposeDown](src/phone-board.ps1) of a board built by the
+    /// caller: `head` fills it in from the context it is sent by, and `body`
+    /// is left as it went, with any rows a cut took. Returns
+    /// [Sender::compose_ack]'s line.
+    pub fn compose_body(
+        &self,
+        carry: &mut Carry,
+        cid: &str,
+        body: &mut Value,
+        head: impl FnOnce(&Value, &mut Value),
+    ) -> Option<String> {
+        let cfg = read_config(&self.paths.config(), self.fl);
+        let sent = self.on_down(&cfg, |cx| {
+            head(&cfg, body);
+            send_down_in_place(
+                cx,
+                &mut carry.down_error_at,
+                cid,
+                body,
+                Some(DownKind::Other),
+            )
+        });
+        sent.spent.then(|| compose_unanswered(cid))
+    }
+
+    /// [Invoke-ChatqReadAct](src/phone-board.ps1): the whole answer of the
+    /// alert `aid`'s chat sent again, with no push: the page is open and
+    /// waiting. What was not sent is an ack under the alert's id. Every
+    /// request here is [down_request]'s, one try of 8 s as PowerShell's, in a
+    /// run's quick poll too: `quick` shortens the alert channels only. Returns
+    /// [Sender::compose_ack]'s line.
+    pub fn read_act(
+        &self,
+        carry: &mut Carry,
+        aid: &str,
+        event: &str,
+        job: Option<&Value>,
+    ) -> Option<String> {
+        let cfg = read_config(&self.paths.config(), self.fl);
+        let (say, ack) = self.on_down(&cfg, |cx| {
+            let done = send_reply_text(cx, &mut carry.down_error_at, aid, event, job, true);
+            read_end(cx, done)
+        });
+        if !ack {
+            return None;
+        }
+        self.compose_ack(carry, aid, "read", false, &say, 0)
+    }
+}
+
+/// What a `read` says once [send_reply_text] is through, logged before any
+/// ack, and whether the ack goes: only for what was not sent, and without a
+/// relay only with one of the day's messages left for it (with one, the ack
+/// counts itself, on its way to ntfy.sh).
+pub fn read_end(cx: &Ctx, done: ReplyText) -> (String, bool) {
+    let say = match done {
+        ReplyText { sent: true, .. } => "the whole answer sent again".to_string(),
+        ReplyText { why: Some(why), .. } if !why.is_empty() => why,
+        _ => "the whole answer could not be sent".to_string(),
+    };
+    reply_log(cx, &format!("-> read: {say}"));
+    let ack = !done.sent && (cx.rc.keep.is_some() || add_down_count(cx, DownKind::Other));
+    (say, ack)
+}
+
 /// [Get-ChatqDownSent](src/phone-down.ps1): the whole answer already sent for
 /// an alert, `(At, Attached)`, or None.
 fn down_sent(cx: &Ctx, aid: &str) -> Option<(Option<Instant>, bool)> {
@@ -994,7 +1708,8 @@ fn refused(why: impl Into<String>) -> ReplyText {
 /// chat you run yourself. `again`: the
 /// phone asked (act read); within 3 hours of the first send it is sent again
 /// only when that one went as an attachment, which ntfy.sh keeps 3 hours where
-/// it keeps an inline one 12 (chatqd never passes it). A chat you run yourself
+/// it keeps an inline one 12 (chatqd passes it for a phone's `read`,
+/// [Sender::read_act]). A chat you run yourself
 /// that waits on a question gets the question along as `ask`, with whole
 /// answers off too, alone then (parts empty, counted with the boards). With a
 /// relay to keep it, `again` sends it whatever the first send did.

@@ -1,5 +1,7 @@
 // A queued run's permission request, answered at the PC (docs/guide-alerts.md,
-// "Approve a tool call from the phone"). The bridge believes an allow only on
+// "Approve a tool call from the phone"), and one of a chat the user runs
+// (native/SPEC.md 5.5.9), whose hook takes the same answer from
+// data/permit-live. The bridge believes an allow only on
 // the phone's MAC, since anything can write into data/. This PC holds the
 // phone's key, sealed for its user, so the console seals the same `chatq1`
 // answer the phone would and leaves it where the watcher leaves the phone's.
@@ -14,13 +16,16 @@
 // panel therefore only opens the console at the job. See the test
 // `no_file_reaches_an_answer`.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use aes::Aes256;
 use cbc::cipher::block_padding::Pkcs7;
 use cbc::cipher::{BlockModeEncrypt, KeyIvInit};
 use chatq_core::json::get;
 use chatq_core::permitbridge::digest;
+use chatq_core::permitlive::{self, LIVE};
+use chatq_core::provider::Cli;
+use chatq_core::risk::{self, risk};
 use chatq_core::time::{Flavour, Instant, Zone};
 use chatq_core::wire::{Sealed, b64url_encode, hmac_sha256, label_keys};
 use chatq_core::{config, fsx, replyacts, replyconfig};
@@ -29,7 +34,7 @@ use chatq_overlay_collect::recent::is_network_path;
 use chatq_overlay_collect::types::Seams;
 use serde_json::{Value, json};
 
-use crate::device::cards::{ANSWERED, Open, Pending, age, field, safe, young};
+use crate::device::cards::{ANSWERED, LIVE_DIR, Open, Pending, age, field, safe, young};
 use crate::device::seal::nonce;
 
 /// The most of a call's text that is shown, so the pane stays one to scroll.
@@ -42,10 +47,14 @@ pub struct Ask {
     pub job: String,
     pub rid: String,
     aid: String,
-    /// the job's number and its chat's title
+    /// the job's number, 0 for a chat of the user's own, and the chat's title
     pub seq: i64,
     pub title: String,
+    /// where the call would run
+    pub cwd: String,
     pub tool: String,
+    /// why it is risky, the letters of [risk::LABELS]; "" says nothing
+    pub risk: String,
     /// what a `Write` does to its file, "" for any other call
     pub about: String,
     /// the whole call, a field after another, its control characters written out
@@ -77,6 +86,21 @@ impl Ask {
     /// Which request of which call: an Allow clicked once is of this.
     pub fn key(&self) -> String {
         format!("{}:{}", self.rid, self.h)
+    }
+
+    /// Whether a chat the user runs asks, not a queued run.
+    pub fn live(&self) -> bool {
+        self.job == LIVE
+    }
+
+    /// The line of the Queue window it is answered at: its job's, or one of
+    /// its own, `live:<rid>`, which no job's id can be.
+    pub fn row(&self) -> String {
+        if self.live() {
+            format!("{LIVE}:{}", self.rid)
+        } else {
+            self.job.clone()
+        }
     }
 }
 
@@ -120,13 +144,19 @@ fn ask_of(o: &Open, data: &Path, fl: Flavour) -> Option<Ask> {
         String::new()
     };
     let (call, cut) = whole(input.as_ref(), &raw);
+    let risk = labels(&o.req, &o.q, &tool, input.as_ref());
     Some(Ask {
         job: o.job.clone(),
         rid: o.rid.clone(),
         aid: o.aid.clone(),
         seq: get(Some(&o.q), "seq").and_then(Value::as_i64).unwrap_or(0),
-        title: shown(&field(&o.q, "title")),
+        title: match shown(&field(&o.q, "title")) {
+            t if t.is_empty() && o.job == LIVE => "a chat".into(),
+            t => t,
+        },
+        cwd: shown(&field(&o.q, "cwd")),
         tool: shown(&tool),
+        risk,
         about: shown(&about),
         call,
         cut,
@@ -136,10 +166,28 @@ fn ask_of(o: &Open, data: &Path, fl: Flavour) -> Option<Ask> {
     })
 }
 
-fn answer_path(data: &Path, job: &str, rid: &str) -> std::path::PathBuf {
-    data.join("permit")
-        .join(job)
-        .join(format!("{rid}.ans.json"))
+/// The labels of a request's call: a chat's own names its provider and
+/// folder, a run's job does.
+pub(crate) fn labels(req: &Value, q: &Value, tool: &str, input: Option<&Value>) -> String {
+    let provider = [req, q]
+        .iter()
+        .map(|v| field(v, "provider"))
+        .find(|p| !p.is_empty())
+        .unwrap_or_default();
+    let seams = Seams::real();
+    let network = |p: &str| is_network_path(p, &seams);
+    let cwd = field(q, "cwd");
+    let places = risk::places();
+    risk(Cli::of(&provider), tool, input, &cwd, &places, &network).letters()
+}
+
+fn answer_path(data: &Path, job: &str, rid: &str) -> PathBuf {
+    let dir = if job == LIVE {
+        data.join(LIVE_DIR)
+    } else {
+        data.join("permit").join(job)
+    };
+    permitlive::answer_file(&dir, rid)
 }
 
 /// The call's fields in lines, and whether there is more of it than that.
@@ -287,11 +335,21 @@ pub fn answer(
 }
 
 impl End {
-    /// What the status line says of an answer to job `seq`'s `tool`.
-    pub fn words(self, seq: i64, tool: &str, allow: bool) -> String {
+    /// What the status line says of an answer to `ask`. A chat of the user's
+    /// own has its prompt up too, which may have been first: its answer is
+    /// only sent, as the phone's is.
+    pub fn words(self, ask: &Ask, allow: bool) -> String {
+        let Ask {
+            seq, tool, title, ..
+        } = ask;
         match self {
+            End::Sent if ask.live() => {
+                let act = if allow { "Allow once" } else { "Deny" };
+                format!("sent - {act} for {tool} in {title}")
+            }
             End::Sent if allow => format!("allowed {tool} once for #{seq}"),
             End::Sent => format!("denied {tool} for #{seq} - Claude is told"),
+            End::Gone if ask.live() => format!("{title} no longer asks that"),
             End::Gone => format!("#{seq} no longer asks that"),
             End::Answered => ANSWERED.to_string(),
             End::NoKey => "not answered - no phone is paired here".into(),
@@ -324,6 +382,24 @@ mod tests {
         };
         fsx::save_text(&config, &cfg.to_string()).unwrap();
         (data, config)
+    }
+
+    /// The Queue window's request and the panel's header say why a call is
+    /// risky, from the call itself.
+    #[test]
+    fn a_request_says_why_its_call_is_risky() {
+        let (data, _) = data("permit-risk", false);
+        assert_eq!(first(&data).risk, "");
+        let raw = json!({"command": "git push -f && rm -rf ../old"}).to_string();
+        let path = data
+            .join("permit")
+            .join(JOB)
+            .join(format!("{PERMIT_RID}.req.json"));
+        let mut req: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+        req["inputRaw"] = json!(raw);
+        req["digest"] = json!(digest(PERMIT_RID, "Bash", &raw));
+        fsx::save_text(&path, &req.to_string()).unwrap();
+        assert_eq!(first(&data).risk, "dfo");
     }
 
     fn first(data: &Path) -> Ask {
@@ -413,6 +489,55 @@ mod tests {
             End::Gone
         );
         assert!(!answer_path(&data, JOB, PERMIT_RID).exists());
+    }
+
+    /// A chat of the user's own: the same sealed answer, its own folder, and
+    /// only said to be sent.
+    #[test]
+    #[cfg(windows)]
+    fn a_chats_own_request_takes_the_same_answer_in_its_folder() {
+        use crate::device::testkit::{LIVE_AID, LIVE_RID};
+        let (data, config) = data("permit-live", true);
+        let held = testkit::live(&data);
+        let all = open(&mut Pending::default(), &data, FL, Utc::now());
+        let ask = all.iter().find(|a| a.live()).expect("the live one").clone();
+        assert_eq!(
+            (ask.row(), ask.seq, ask.title.as_str(), ask.cwd.as_str()),
+            (
+                format!("live:{LIVE_RID}"),
+                0,
+                "Tidy the notes",
+                "C:\\work\\api"
+            )
+        );
+        let end = answer(&data, &config, &ask, true, FL, Utc::now());
+        assert_eq!(end, End::Sent);
+        assert_eq!(
+            end.words(&ask, true),
+            "sent - Allow once for Bash in Tidy the notes"
+        );
+        let file = data
+            .join("permit-live")
+            .join(format!("{LIVE_RID}.ans.json"));
+        let ans = fsx::read_json(&file, FL).expect("an answer file");
+        assert_eq!(field(&ans, "aid"), LIVE_AID);
+        let now = Utc::now().timestamp_millis();
+        let req = PermitReq {
+            aid: Some(LIVE_AID),
+            digest: &ask.h,
+            at_ms: now - 1000,
+            until_ms: now + 60_000,
+        };
+        let got = permit(&req, &ans, Some(&KEY), &mut Used::default(), FL).verdict;
+        assert_eq!(got, Verdict::Allow);
+        let again = answer(&data, &config, &ask, false, FL, Utc::now());
+        assert_eq!(again, End::Answered);
+        // its hook gone: nothing to answer
+        drop(held);
+        std::fs::remove_file(&file).unwrap();
+        let end = answer(&data, &config, &ask, true, FL, Utc::now());
+        assert_eq!(end, End::Gone);
+        assert!(!file.exists());
     }
 
     /// The panel, its drive and its verbs only open the console: an answer is

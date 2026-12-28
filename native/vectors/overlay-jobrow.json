@@ -2475,6 +2475,70 @@
       }
     },
     {
+      "name": "title: a first prompt of white space gives way to the next",
+      "input": {
+        "kind": "row",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "id": "0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001",
+            "dir": "{G}",
+            "lines": [
+              "{\"type\":\"user\",\"timestamp\":\"2026-10-19T09:00:00.000Z\",\"cwd\":\"{D}\\\\proj\",\"message\":{\"role\":\"user\",\"content\":\"   \"}}",
+              "{\"type\":\"user\",\"timestamp\":\"2026-10-19T09:00:00.000Z\",\"cwd\":\"{D}\\\\proj\",\"message\":{\"role\":\"user\",\"content\":\"The real one\"}}"
+            ],
+            "mtime": "2026-10-19T10:00:00Z"
+          }
+        ],
+        "call": {"id": "0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001", "provider": "claude", "path": "", "cwd": ""}
+      },
+      "expect": {
+        "row": {
+          "provider": "claude",
+          "id": "0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001",
+          "title": "The real one",
+          "titled": "first message",
+          "group": "{G}",
+          "path": "{D}\\claude\\projects\\{G}\\0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001.jsonl",
+          "whenMs": 1792400400000
+        }
+      }
+    },
+    {
+      "name": "when: a stamp after the write time but before it on the clock stands",
+      "input": {
+        "kind": "row",
+        "zone": {
+          "id": "Pacific Standard Time",
+          "change": "2026-11-01T09:00:00Z",
+          "before": -420,
+          "after": -480
+        },
+        "files": [
+          {
+            "id": "0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001",
+            "dir": "{G}",
+            "lines": [
+              "{\"type\":\"user\",\"timestamp\":\"2026-11-01T09:10:00.000Z\",\"cwd\":\"{D}\\\\proj\",\"message\":{\"role\":\"user\",\"content\":\"a\"}}"
+            ],
+            "mtime": "2026-11-01T08:30:00Z"
+          }
+        ],
+        "call": {"id": "0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001", "provider": "claude", "path": "", "cwd": ""}
+      },
+      "expect": {
+        "row": {
+          "provider": "claude",
+          "id": "0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001",
+          "title": "a",
+          "titled": "first message",
+          "group": "{G}",
+          "path": "{D}\\claude\\projects\\{G}\\0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001.jsonl",
+          "whenMs": 1793524200000
+        }
+      }
+    },
+    {
       "name": "info: cwd, mode and model",
       "input": {
         "kind": "info",

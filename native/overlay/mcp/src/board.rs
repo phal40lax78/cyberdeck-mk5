@@ -45,9 +45,7 @@ fn load(paths: &Paths, now: Instant, alive: &dyn Fn(u32) -> bool) -> Result<Load
         return Ok(Loaded {
             doc: None,
             snapshot: json!({ "at": null, "ageSeconds": null, "overlayRunning": false, "version": null }),
-            note: Some(
-                "No board yet: the overlay has never run. Start it with chatoverlay.".into(),
-            ),
+            note: Some("No board yet: the overlay has never run. Start it with cyberdeck.".into()),
         });
     }
     let doc = match read_json(&file, Flavour::Desktop) {
@@ -75,7 +73,7 @@ fn load(paths: &Paths, now: Instant, alive: &dyn Fn(u32) -> bool) -> Result<Load
     if !running {
         let when = at.as_str().unwrap_or("an unknown time");
         notes.push(format!(
-            "The overlay is not running; this board is from {when}. Start it with chatoverlay."
+            "The overlay is not running; this board is from {when}. Start it with cyberdeck."
         ));
     }
     Ok(Loaded {

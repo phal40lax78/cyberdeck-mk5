@@ -9,6 +9,7 @@
 
 use super::{INNER, KEY_CYAN, KEY_INK, MSG_EDGE, MSG_FILL, MSG_INK, QUEST_RED, fold_mark, width};
 use crate::art::{self, Shape};
+use crate::brief;
 use crate::hud::alpha;
 use crate::look::Look;
 use crate::scene::{self, Draw, Font, Measure};
@@ -17,6 +18,25 @@ use crate::scene::{self, Draw, Font, Measure};
 pub const BOX: &str = "compose:box";
 /// The line over the box that counts what is queued for the chat.
 pub const QUEUED: &str = "compose:queued";
+// between the queued line's two marked parts
+const QUEUED_APART: f64 = 8.0;
+
+/// The queued line that marks can say: "N queued · next sends 14:05" (or
+/// "1 queued · sends Sat 08:53"), its count and its time. None for every
+/// other line app::compose makes - "after #13", "next", a time with its why,
+/// "auto-continues ...", a hold's words - which keeps them.
+pub fn queued_time(line: &str) -> Option<(&str, &str)> {
+    let (n, says) = line.split_once(" queued \u{B7} ")?;
+    let time = says.strip_prefix("next ").unwrap_or(says);
+    let time = time.strip_prefix("sends ")?;
+    let (day, clock) = time.split_once(' ').unwrap_or(("", time));
+    let digits = |s: &str| s.len() == 2 && s.bytes().all(|b| b.is_ascii_digit());
+    let named = day.is_empty() || day.len() == 3 && day.bytes().all(|b| b.is_ascii_alphabetic());
+    let clock = clock
+        .split_once(':')
+        .is_some_and(|(h, m)| digits(h) && digits(m));
+    (named && clock).then_some((n, time))
+}
 /// The words' font, the input's own too.
 pub const TEXT: Font = Font::new(12.0);
 /// The words' inset in the box.
@@ -250,6 +270,80 @@ fn note(d: &mut Draw, m: &dyn Measure, (x, y, w): (f64, f64, f64), text: &str, i
     let f = Font::new(11.0);
     let h = m.size(text, f, Some(w), 3).1;
     d.add(scene::text(x, y, w, h, text, ink, f, true, 3, 0));
+    h
+}
+
+/// The line after a send as marks: the hourglass while it is under way, the
+/// queued mark and the job's number after, and how many files went. None for
+/// every other words, and for any warning.
+fn said_marks(text: &str, warn: bool, sending: bool) -> Option<Vec<(&'static str, String)>> {
+    if sending {
+        return Some(vec![("hold", String::new())]);
+    }
+    if warn {
+        return None;
+    }
+    let brief::Brief::Queued { seq, files, .. } = brief::take_apart(text)? else {
+        return None;
+    };
+    let mut parts = vec![("queued", format!("#{seq}"))];
+    parts.extend(files.map(|n| ("page", n.to_string())));
+    Some(parts)
+}
+
+/// How wide [marks_line] draws `parts`.
+fn marks_w(m: &dyn Measure, parts: &[(&str, String)]) -> f64 {
+    let f = Font::new(11.0);
+    let one = |t: &str| {
+        let words = if t.is_empty() {
+            0.0
+        } else {
+            super::SAID_GAP + m.size(t, f, None, 0).0.ceil()
+        };
+        super::META_MARK + words
+    };
+    let apart = QUEUED_APART * parts.len().saturating_sub(1) as f64;
+    parts.iter().map(|(_, t)| one(t)).sum::<f64>() + apart
+}
+
+/// [said_marks]' parts in a row from (x, y), the words they stand for as
+/// Panel view's tooltip. The line's height.
+fn marks_line(
+    d: &mut Draw,
+    m: &dyn Measure,
+    ink: &Ink,
+    (x, y): (f64, f64),
+    parts: &[(&str, String)],
+    words: &str,
+) -> f64 {
+    let f = Font::new(11.0);
+    let h = m.size("Ag", f, None, 0).1;
+    let mut px = x;
+    for (mark, text) in parts {
+        let top = y + (h - super::META_MARK) / 2.0;
+        super::view_mark(d, ink.hud, mark, px, top, super::META_MARK, ink.dim);
+        px += super::META_MARK;
+        if !text.is_empty() {
+            px += super::SAID_GAP;
+            let w = m.size(text, f, None, 0).0.ceil();
+            d.add(scene::text(px, y, w, h, text, ink.dim, f, false, 1, 0));
+            px += w;
+        }
+        px += QUEUED_APART;
+    }
+    if !ink.hud {
+        let id = format!("{}{words}", super::META_SAY);
+        d.add(scene::hit(
+            &id,
+            x,
+            y,
+            px - QUEUED_APART - x,
+            h,
+            0.0,
+            scene::HAND,
+            0,
+        ));
+    }
     h
 }
 
@@ -553,16 +647,59 @@ pub(super) fn draw(
         at += h + TRAY_GAP;
     }
     let bx = DISC + DISC_GAP;
+    let said = if c.sending {
+        Some(("sending\u{2026}", false))
+    } else {
+        c.said.as_ref().map(|(t, w)| (t.as_str(), *w))
+    };
+    // the line after a send, where it is marks: over the box, at its right;
+    // at its left where the line of what is queued stands there
+    let sent = said.and_then(|(t, warn)| Some((said_marks(t, warn, c.sending)?, t)));
+    let mut queued_w = BOX_W;
+    if let Some((parts, words)) = &sent {
+        let w = marks_w(m, parts);
+        if c.queued.is_empty() {
+            at += marks_line(d, m, &ink, (bx + BOX_W - w, at), parts, words) + 2.0;
+        } else {
+            marks_line(d, m, &ink, (bx, at), parts, words);
+            queued_w -= w + QUEUED_APART;
+        }
+    }
     // ending where the box ends, and no wider than its words: the hand
     // cursor is over nothing else
     if !c.queued.is_empty() {
         let f = Font::new(11.0);
-        let (tw, th) = m.size(&c.queued, f, None, 0);
-        let w = tw.ceil().min(BOX_W);
+        // "3 queued - next sends 14:05" is the queued mark and the count, the
+        // run mark and the time; every other line keeps its words
+        let marked = queued_time(&c.queued).map(|(n, time)| {
+            let lead = super::META_MARK + super::SAID_GAP;
+            let part = |mark, text: &str| {
+                let (w, h) = m.size(text, f, None, 0);
+                (mark, text.to_string(), lead + w.ceil(), h)
+            };
+            [part("queued", n), part("run", time)]
+        });
+        let (tw, th) = match &marked {
+            Some([a, b]) => (a.2 + QUEUED_APART + b.2, a.3),
+            None => m.size(&c.queued, f, None, 0),
+        };
+        let w = tw.ceil().min(queued_w);
         let x = bx + BOX_W - w;
-        d.add(scene::text(
-            x, at, w, th, &c.queued, ink.dim, f, false, 1, 2,
-        ));
+        if let Some(parts) = marked {
+            let mut px = x;
+            for (mark, text, pw, _) in parts {
+                let top = at + (th - super::META_MARK) / 2.0;
+                super::view_mark(d, ink.hud, mark, px, top, super::META_MARK, ink.dim);
+                let tx = px + super::META_MARK + super::SAID_GAP;
+                let tw = pw - (tx - px);
+                d.add(scene::text(tx, at, tw, th, &text, ink.dim, f, false, 1, 0));
+                px += pw + QUEUED_APART;
+            }
+        } else {
+            d.add(scene::text(
+                x, at, w, th, &c.queued, ink.dim, f, false, 1, 2,
+            ));
+        }
         d.add(scene::hit(
             QUEUED,
             x,
@@ -609,12 +746,7 @@ pub(super) fn draw(
         full,
     );
     at += bh;
-    let said = if c.sending {
-        Some(("sending\u{2026}", false))
-    } else {
-        c.said.as_ref().map(|(t, w)| (t.as_str(), *w))
-    };
-    if let Some((text, warn)) = said {
+    if let Some((text, warn)) = said.filter(|_| sent.is_none()) {
         at += 4.0;
         let color = if warn { ink.warn } else { ink.dim };
         at += note(d, m, (bx, at, INNER - bx), text, color);
@@ -722,11 +854,62 @@ mod tests {
                 "hud {hud}"
             );
             assert!(chip.y + chip.h <= line.y && line.y + line.h <= over.y);
-            let words = p.iter().find(|q| q.kind == 1 && q.text.contains("queued"));
+            // the count and the time behind their marks, all inside the hit
+            let of_text = |t: &str| p.iter().find(|q| q.kind == 1 && q.text == t);
+            let (n, time) = (of_text("3").unwrap(), of_text("14:05").unwrap());
+            assert!(n.x > line.x && n.x + n.w <= time.x);
+            assert!(
+                (time.x + time.w - line.x - line.w).abs() <= 1.0,
+                "hud {hud}"
+            );
+            assert!(p.iter().all(|q| !q.text.contains("queued")), "hud {hud}");
+            // two marks on the line, solid in Character view
+            let marks: Vec<&Prim> = p
+                .iter()
+                .filter(|q| q.kind == 2 && q.y >= line.y && q.y + q.h <= line.y + line.h + 1.0)
+                .collect();
+            assert_eq!(marks.len(), 2, "hud {hud}");
+            assert!(marks.iter().all(|q| (q.stroke.alpha() == 0) == hud));
+            assert!(h > bare);
+            // a line that says more than a time keeps its words
+            let held = Compose {
+                queued: "3 queued \u{B7} next after #12".into(),
+                ..none.clone()
+            };
+            let (p, _) = drawn(&held, hud);
+            let words = p.iter().find(|q| q.kind == 1 && q.text == held.queued);
+            let line = p.iter().find(|q| q.id == QUEUED).unwrap();
             let words = words.unwrap();
             assert_eq!((words.x, words.w), (line.x, line.w), "the whole line is it");
-            assert!(h > bare);
         }
+    }
+
+    #[test]
+    fn only_a_queued_line_with_a_time_is_drawn_as_marks() {
+        for (line, marked) in [
+            ("3 queued \u{B7} next sends 14:05", ("3", "14:05")),
+            ("1 queued \u{B7} sends 14:05", ("1", "14:05")),
+            ("12 queued \u{B7} next sends Sat 08:53", ("12", "Sat 08:53")),
+        ] {
+            assert_eq!(queued_time(line), Some(marked), "{line}");
+        }
+        for says in [
+            "queued",
+            "sends 14:05 (retry)",
+            "sends Sat 08:53 (chat busy)",
+            "after #12",
+            "after #12 (chat busy)",
+            "next",
+            "when Claude is back",
+            "auto-continues after the reset",
+            "auto-continues 14:05",
+            "held by VS Code's Codex extension - reload its window",
+        ] {
+            for head in ["1 queued \u{B7} ", "3 queued \u{B7} next "] {
+                assert_eq!(queued_time(&format!("{head}{says}")), None, "{head}{says}");
+            }
+        }
+        assert_eq!(queued_time(""), None);
     }
 
     #[test]
@@ -813,7 +996,80 @@ mod tests {
         assert_eq!(hits(&p)[..2], ["compose:unfile:0", "compose:unfile:1"]);
         assert!(said(&p, "queued #4"));
         let c = Compose { sending: true, ..c };
-        let (p, _) = drawn(&c, false);
-        assert!(said(&p, "sending") && !said(&p, "queued #4"));
+        // a send under way is the hourglass, its word Panel view's tooltip
+        for hud in [false, true] {
+            let (p, _) = drawn(&c, hud);
+            assert!(!said(&p, "sending") && !said(&p, "queued #4"));
+            assert_eq!(tips(&p).len(), usize::from(!hud), "hud {hud}");
+        }
+    }
+
+    fn tips(p: &[Prim]) -> Vec<String> {
+        p.iter()
+            .filter_map(|q| q.id.strip_prefix(super::super::META_SAY))
+            .map(str::to_string)
+            .collect()
+    }
+
+    /// Those marks stand over the box and end where it ends; with a line of
+    /// what is queued they share it, at its other end.
+    #[test]
+    fn the_marks_after_a_send_stand_over_the_box() {
+        for (queued, hud) in [
+            ("", false),
+            ("", true),
+            ("4 queued", false),
+            ("4 queued", true),
+        ] {
+            let c = Compose {
+                said: Some(("queued #12 for 'Fix it'".into(), false)),
+                queued: queued.into(),
+                ..Default::default()
+            };
+            let (p, _) = drawn(&c, hud);
+            let at = |id: &str| p.iter().find(|q| q.id == id).unwrap();
+            let num = p.iter().find(|q| q.text == "#12").unwrap();
+            let edit = at(BOX);
+            assert!(num.y + num.h <= edit.y, "{queued} {hud}");
+            if queued.is_empty() {
+                let (end, right) = (num.x + num.w, edit.x + edit.w);
+                assert!((end - right).abs() < 0.5, "{hud}: {end} {right}");
+            } else {
+                let line = at(QUEUED);
+                assert!(num.y == line.y && num.x + num.w < line.x, "{hud}");
+            }
+        }
+    }
+
+    /// The line after a send: marks and figures for a queued job, the whole
+    /// words Panel view's tooltip; every other line keeps its words.
+    #[test]
+    fn the_line_after_a_send_is_marks_only_for_a_job_queued_whole() {
+        let line = |t: &str, warn: bool, hud: bool| {
+            let c = Compose {
+                said: Some((t.into(), warn)),
+                ..Default::default()
+            };
+            drawn(&c, hud).0
+        };
+        let whole = "queued #12 for 'Fix it' with 2 files (1 KB): a.png, b.png";
+        for hud in [false, true] {
+            let p = line(whole, false, hud);
+            assert!(said(&p, "#12") && said(&p, "2"), "hud {hud}");
+            assert!(!said(&p, "queued"), "hud {hud}");
+            let want = if hud { vec![] } else { vec![whole.to_string()] };
+            assert_eq!(tips(&p), want);
+            for (t, warn) in [
+                (
+                    "queued #12 for 'Fix it' - could not take in 1 file(s)",
+                    true,
+                ),
+                (whole, true),
+                ("another message is still being sent - a moment", false),
+            ] {
+                let p = line(t, warn, hud);
+                assert!(said(&p, t) && tips(&p).is_empty(), "{t}");
+            }
+        }
     }
 }

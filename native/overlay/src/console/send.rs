@@ -7,28 +7,31 @@
 //                  chat there is from the hover card's box ([send_whole],
 //                  app/compose.rs), by the same route:
 //                  native, [jobstore::create_job_with], for a Claude,
-//                  Codex or Antigravity chat whose row and info the index and
-//                  its transcript (a Codex chat's rollout; for an Antigravity
-//                  chat agy's summaries, [chatq_core::agysums]) give, with the staged files (moved
-//                  in) and the prompt's links ([chatq_core::attachsync],
-//                  [Sync-ChatqAttachments](src/queue.ps1)), and
+//                  Codex, Antigravity or Copilot CLI chat whose row and info
+//                  the index and its transcript (a Codex chat's rollout; for
+//                  an Antigravity chat agy's summaries,
+//                  [chatq_core::agysums]) give, and
 //                  [jobstore::create_new_chat_job] for + New chat (the folder
-//                  made absolute against the home the step would run in; the
-//                  same words and job as the step's; no files and no link),
-//                  on a thread of its own: it copies files and waits on a
-//                  lock; else the step `console-send`
+//                  made absolute against the home the step would run in),
+//                  each with the staged files (moved in) and the links of the
+//                  prompt file ([chatq_core::attachsync],
+//                  [Sync-ChatqAttachments](src/queue.ps1)), and the step's
+//                  words and job, on a thread of its own: it copies files and
+//                  waits on a lock. The refusals it is sure of are said here
+//                  too, a chat with no row among them; else the step
+//                  `console-send`
 //                  ([Invoke-ChatOverlayConsoleSend](src/overlay-host.ps1)): a
-//                  new chat with files or a link (in its prompt or its
-//                  name), a chat of another provider, a Codex rollout
-//                  [codexinfo::codex_info] leaves to it, an Antigravity chat
-//                  whose summaries will not read or name no folder, a file or
-//                  link
+//                  chat picked with no provider, a Codex, Antigravity or
+//                  Copilot CLI chat not in the index whose transcript is
+//                  there and that [row_by_id] does not describe, a Codex rollout [codexinfo::codex_info] leaves to
+//                  it, an Antigravity chat whose summaries will not read or
+//                  name no folder, a file or link
 //                  [chatq_core::attachsync::leave_to_step] does not take
 //                  (a folder, a path past 259 characters, a reserved name...),
 //                  a copy that fails for a reason with no PowerShell words
 //                  pinned, a new chat's folder on a drive that is not fixed
-//                  (its test could wait out a network's timeout) or a
-//                  held-titles.json Rust does not read as PowerShell does
+//                  (its test could wait out a network's timeout) or one
+//                  Rust does not read as PowerShell does
 //                  ([jobstore::NewChatErr::Step]), and any doubt, so
 //                  PowerShell gives the words and the order of its refusals
 //                  itself
@@ -60,7 +63,9 @@ use std::time::{Duration, Instant};
 use chatq_core::attach;
 use chatq_core::attachsync::{Attach, Stop};
 use chatq_core::fsx;
+use chatq_core::jobs::get_jobs;
 use chatq_core::jobstore::{self, Created, Info, Kind, NewChat, NewChatErr, NewJob, NewRow};
+use chatq_core::json::ieq;
 use chatq_core::paths::Paths;
 use chatq_core::provider::Cli;
 use chatq_core::step::Answer;
@@ -144,24 +149,11 @@ fn job_home(provider: &str) -> Option<String> {
 /// The 4.3 decision, before the index is asked: what no native write takes.
 /// Files and links go native: the kinds PowerShell and Rust might not agree
 /// on are told by [native_send], which looks at the disk
-/// ([chatq_core::attachsync::leave_to_step]) and leaves them to the step.
+/// ([chatq_core::attachsync::leave_to_step]) and leaves them to the step. A
+/// new chat is Claude's by its kind. A chat picked with no provider is one
+/// the step finds the row of; one of another provider [native_send] refuses.
 pub(super) fn route(req: &SendReq) -> Route {
-    if req.new_chat {
-        // a new chat is Claude's by its kind; files and a link are the step's
-        // as for a picked chat: [write_new_chat] takes neither
-        if !req.files.is_empty() {
-            Route::Step("files")
-        } else if req.prompt.contains("](") {
-            Route::Step("a link in the prompt")
-        } else if req.title.contains("](") {
-            // the name goes into the prompt file's header, whose links the
-            // sync reads too, and [write_new_chat] has no step to leave a
-            // doubtful one to
-            Route::Step("a link in the name")
-        } else {
-            Route::Native
-        }
-    } else if !can_queue(&req.provider) {
+    if !req.new_chat && req.provider.is_empty() {
         Route::Step("not a chat a job can go into")
     } else {
         Route::Native
@@ -308,7 +300,7 @@ pub(super) fn write_native(
 /// (so `new`), the When fields as [write_native] puts them, `-Cwd` and
 /// `-Title` as typed. A relative folder is made absolute against the home
 /// the step runs in (`env.user_home`). The jobs-create vector's `newChat`
-/// cases hold the record. It takes neither files nor links ([route]).
+/// cases hold the record, the files and links among them.
 pub(super) fn write_new_chat(c: &Ctx, env: &Env, req: &SendReq) -> Result<Created, NewChatErr> {
     // the same three keys [write_native] sets, which a new chat's record has
     // in the same places
@@ -351,7 +343,12 @@ pub(super) fn write_new_chat(c: &Ctx, env: &Env, req: &SendReq) -> Result<Create
         base: &env.user_home,
         claude_home: &claude_home,
     };
-    jobstore::create_new_chat_job(c.paths, &nc, &job, c.fl, c.zone, c.now)
+    let att = Attach {
+        files: &req.files,
+        moved: true,
+        step: true,
+    };
+    jobstore::create_new_chat_job(c.paths, &nc, &job, &att, c.fl, c.zone, c.now)
 }
 
 /// The drive letter a new chat's `cwd` is on once made absolute: its own
@@ -372,9 +369,11 @@ fn folder_drive(cwd: &str, base: &Path) -> Option<char> {
     letter(cwd).or_else(|| letter(&base.to_string_lossy()))
 }
 
-/// A new chat's Send [route] says is native: its words are the step's. None
-/// where the step is to answer instead (a folder on a drive that is not
-/// fixed, or a held-titles.json Rust does not read as PowerShell does).
+/// A new chat's Send: its words are the step's. None where the step is to
+/// answer instead - a folder on a drive that is not fixed, a folder or first
+/// line [NewChatErr::Step] names, a file or link
+/// [chatq_core::attachsync::leave_to_step] does not take, a copy that failed
+/// for no reason pinned (taken back first).
 ///
 /// Deferred: DEFERRED.md "What the console still leaves to steps"
 fn native_new_chat(c: &Ctx, env: &Env, req: &SendReq) -> Option<Outcome> {
@@ -433,26 +432,81 @@ fn queued(c: &Created, env: &Env) -> Outcome {
     }
 }
 
+/// What a Send into a chat with no row says, as
+/// [Invoke-ChatOverlayConsoleSend](src/overlay-host.ps1) says it: when a new
+/// chat of that id is made, or that the index has not seen it. None for a
+/// Codex, Antigravity or Copilot CLI chat whose `-Path` is there:
+/// [Get-ChatqRowById](src/commands.ps1) describes it from that file, which
+/// [row_by_id] does not for each of them.
+fn no_row(c: &Ctx, req: &SendReq) -> Option<Outcome> {
+    let by_path = ["codex", "antigravity", "copilotcli"]
+        .iter()
+        .any(|p| ieq(&req.provider, p));
+    if by_path && !req.path.is_empty() && Path::new(&req.path).exists() {
+        return None;
+    }
+    let jobs = get_jobs(&c.paths.queue_dir(), c.fl, c.zone);
+    let first = jobs.iter().find(|j| {
+        !req.id.is_empty()
+            && ieq(&s(j, "kind"), "new")
+            && ieq(&s(j, "sessionId"), &req.id)
+            && ["queued", "running"]
+                .iter()
+                .any(|st| ieq(&s(j, "state"), st))
+    });
+    Some(Outcome::refused(match first {
+        Some(j) => format!(
+            "this chat is made when #{} runs - write to it after that",
+            s(j, "seq")
+        ),
+        None => "that chat is not in the index yet - chatindex in a shell, or wait for the \
+                 console's own sync"
+            .into(),
+    }))
+}
+
 /// A Send [route] says is native: the chat's row from the index (else, for a
 /// Claude chat, its transcript, and for an Antigravity one agy's summaries)
-/// and its info, then the write. None where the
-/// step is to answer instead - a chat the index has not seen, a transcript
-/// gone, a folder no longer there (a Codex chat's rollout naming none), a
-/// Codex rollout or an Antigravity store [chat_info] leaves to it, a file or link
-/// [chatq_core::attachsync::leave_to_step] names, a copy that failed for no
-/// reason pinned (taken back first) - so it gives the words
-/// (the WPF console's `Get-ChatConsoleMissingSay`, Get-ChatqJobInfo's error).
+/// and its info, then the write. A chat with no row ([no_row]), one of a
+/// provider no job can go into and one whose info is an error are refused
+/// here, in New-ChatqJob's order. None where the step is to answer instead -
+/// a Codex rollout or an Antigravity store [chat_info] leaves to it, a file or
+/// link [chatq_core::attachsync::leave_to_step] names, a copy that failed for
+/// no reason pinned (taken back first) - so it gives the words.
 ///
 /// Deferred: DEFERRED.md "What the console still leaves to steps"
 pub(super) fn native_send(c: &Ctx, env: &Env, req: &SendReq) -> Option<Outcome> {
     if req.new_chat {
         return native_new_chat(c, env, req);
     }
-    let row = row_by_id(c.paths, env, &req.id, &req.provider, &req.path, &req.cwd)?;
+    let Some(row) = row_by_id(c.paths, env, &req.id, &req.provider, &req.path, &req.cwd) else {
+        return no_row(c, req);
+    };
+    // New-ChatqJob's refusals of the chat and the words, which it makes before
+    // the one of the info
+    let refusal = || {
+        jobstore::refusal(&NewJob {
+            row: &row,
+            info: &Info::default(),
+            kind: Kind::Prompt,
+            prompt: &req.prompt,
+            rule: "picked",
+            no_links: false,
+            set: Vec::new(),
+            log_note: None,
+            home: None,
+            mode: Some(&req.mode),
+            model: Some(&req.model),
+        })
+    };
+    // a row of no provider a job can go into: its info is not asked
     if !can_queue(&row.provider) {
-        return None;
+        return refusal().map(Outcome::refused);
     }
-    let info = chat_info(c.paths, &row, env)?.ok()?;
+    let info = match chat_info(c.paths, &row, env)? {
+        Ok(info) => info,
+        Err(words) => return Some(Outcome::refused(refusal().unwrap_or(words))),
+    };
     match write_native(c, &row, &info, req) {
         Ok(made) => Some(queued(&made, env)),
         // New-ChatqJob's own refusals, and a copy that failed, in its words
@@ -1254,7 +1308,7 @@ mod tests {
     }
 
     #[test]
-    fn a_new_chat_is_native_too_but_not_with_files_or_a_link() {
+    fn a_new_chat_is_native_too_with_files_and_links() {
         let new = SendReq {
             new_chat: true,
             provider: "claude".into(),
@@ -1267,17 +1321,17 @@ mod tests {
             files: vec![r"C:\stage\a.png".into()],
             ..new.clone()
         };
-        assert_eq!(route(&files), Route::Step("files"));
+        assert_eq!(route(&files), Route::Native);
         let link = SendReq {
             prompt: "see [the doc](a.md)".into(),
             ..new.clone()
         };
-        assert_eq!(route(&link), Route::Step("a link in the prompt"));
+        assert_eq!(route(&link), Route::Native);
         let named = SendReq {
             title: "see [the doc](a.md)".into(),
             ..new.clone()
         };
-        assert_eq!(route(&named), Route::Step("a link in the name"));
+        assert_eq!(route(&named), Route::Native);
         // the new chat is Claude's whatever the list line says
         let blank = SendReq {
             provider: String::new(),
@@ -1289,18 +1343,13 @@ mod tests {
     #[test]
     fn send_is_a_step_for_each_thing_the_native_write_does_not_take() {
         // a chat of no provider is one the step finds the row of; of another,
-        // one it refuses
-        for provider in ["", "gemini"] {
-            let other = SendReq {
-                provider: provider.into(),
-                ..req()
-            };
-            assert_eq!(
-                route(&other),
-                Route::Step("not a chat a job can go into"),
-                "{provider}"
-            );
-        }
+        // one [native_send] refuses
+        let of = |provider: &str| SendReq {
+            provider: provider.into(),
+            ..req()
+        };
+        assert_eq!(route(&of("")), Route::Step("not a chat a job can go into"));
+        assert_eq!(route(&of("gemini")), Route::Native);
         // a bracket and a paren apart are no link
         let apart = SendReq {
             prompt: "a [b] (c)".into(),
@@ -1755,11 +1804,20 @@ mod tests {
     }
 
     #[test]
-    fn a_codex_chat_whose_rollout_names_no_folder_is_left_to_the_step_for_its_words() {
+    fn a_codex_chat_whose_rollout_names_no_folder_is_refused_in_get_chatqjobinfos_words() {
         let (st, p, r) = codex_stage("native-codex-nowhere", |_| {
             vec![json!({ "type": "turn_context", "payload": { "model": "m" } })]
         });
-        assert!(native_send(&ctx(&p, &st.env), &st.env, &r).is_none());
+        let o = native_send(&ctx(&p, &st.env), &st.env, &r).expect("refused here");
+        assert_eq!(
+            (o.text.as_str(), o.tone, o.done),
+            (
+                "can't tell which folder this Codex chat ran in",
+                "warn",
+                false
+            )
+        );
+        assert!(names(&p.queue_dir()).is_empty());
         // a Codex chat's mode is a sandbox word: a Claude mode is
         // New-ChatqJob's refusal, said here once the folder is known
         let (st, p, r) = codex_stage("native-codex-refused", |w| {
@@ -1810,30 +1868,156 @@ mod tests {
         assert!(names(&p.queue_dir()).is_empty());
     }
 
+    const NO_ROW: &str = "that chat is not in the index yet - chatindex in a shell, or wait for \
+                          the console's own sync";
+    const UNSEEN: &str = "ffffffff-0000-4000-8000-000000000000";
+
+    /// The index with one row, of `provider` at `path`, for [UNSEEN].
+    fn index_of(p: &Paths, provider: &str, path: &Path) {
+        put(
+            &Path::new(&p.data).join("chat-index.csv"),
+            &format!(
+                "\"Provider\",\"Path\",\"Id\",\"Title\",\"Group\"\n\"{provider}\",\"{}\",\"{UNSEEN}\",\"A chat\",\"work\"\n",
+                path.display()
+            ),
+        );
+    }
+
     #[test]
-    fn a_chat_the_index_has_not_seen_is_left_to_the_step_for_its_words() {
-        let st = stage("native-step");
+    fn a_chat_with_no_row_is_answered_with_the_steps_two_sentences() {
+        let st = stage("native-no-row");
         let p = Paths::new(st.root.join("data-root").to_str().unwrap());
-        let gone = SendReq {
-            id: "ffffffff-0000-4000-8000-000000000000".into(),
-            provider: "claude".into(),
-            path: st.root.join("none.jsonl").to_string_lossy().into_owned(),
+        let none = st.root.join("none.jsonl").to_string_lossy().into_owned();
+        let unseen = |provider: &str, id: &str| SendReq {
+            id: id.into(),
+            provider: provider.into(),
+            path: none.clone(),
             cwd: st.work.to_string_lossy().into_owned(),
             prompt: "x".into(),
             ..SendReq::default()
         };
-        assert!(native_send(&ctx(&p, &st.env), &st.env, &gone).is_none());
-        // a chat whose folder is gone too: Get-ChatqJobInfo's error is the step's
-        let nowhere = SendReq {
-            id: CHAT.into(),
-            provider: "claude".into(),
-            path: st.transcript.to_string_lossy().into_owned(),
-            prompt: "x".into(),
+        let go = |r: &SendReq| native_send(&ctx(&p, &st.env), &st.env, r);
+        // no transcript to read it from, whatever its provider
+        for provider in ["claude", "codex", "antigravity", "copilotcli", "gemini"] {
+            let o = go(&unseen(provider, UNSEEN)).expect("said here");
+            assert_eq!(
+                (o.text.as_str(), o.tone, o.done),
+                (NO_ROW, "warn", false),
+                "{provider}"
+            );
+            assert_eq!((o.wake, o.job), (None, Value::Null));
+        }
+        // a new chat queued and not run yet
+        let new = go(&SendReq {
+            prompt: "Start here.".into(),
+            ..new_req(&st.work.to_string_lossy(), "")
+        });
+        // a new chat is written here only under a lettered drive: a Mac's
+        // folder is the step's
+        if !cfg!(windows) {
+            assert!(new.is_none());
+            return;
+        }
+        let new = new.expect("written here");
+        let sid = new.job["sessionId"].as_str().unwrap().to_string();
+        assert_eq!(
+            go(&unseen("claude", &sid)).unwrap().text,
+            "this chat is made when #1 runs - write to it after that"
+        );
+        assert_eq!(go(&unseen("claude", UNSEEN)).unwrap().text, NO_ROW);
+    }
+
+    /// Get-ChatqRowById reads such a chat off its `-Path`, which the step does.
+    #[test]
+    fn a_codex_chat_the_index_has_not_seen_is_the_steps_while_its_rollout_is_there() {
+        let (st, p, r) = codex_stage("native-codex-unseen", |w| {
+            rollout(w, json!({ "type": "read-only" }))
+        });
+        let unseen = SendReq {
+            id: UNSEEN.into(),
+            ..r
+        };
+        for provider in ["codex", "Antigravity", "copilotcli"] {
+            let there = SendReq {
+                provider: provider.into(),
+                ..unseen.clone()
+            };
+            assert!(
+                native_send(&ctx(&p, &st.env), &st.env, &there).is_none(),
+                "{provider}"
+            );
+        }
+        std::fs::remove_file(&unseen.path).unwrap();
+        let o = native_send(&ctx(&p, &st.env), &st.env, &unseen).expect("said here");
+        assert_eq!(o.text, NO_ROW);
+        assert!(names(&p.queue_dir()).is_empty());
+    }
+
+    /// New-ChatqJob refuses the provider and the words before it gives the
+    /// error of the chat's info.
+    #[test]
+    fn a_chat_whose_folder_or_transcript_is_gone_is_refused_in_powershells_order() {
+        let st = stage("native-gone");
+        let p = Paths::new(st.root.join("data-root").to_str().unwrap());
+        let of = |id: &str, provider: &str, prompt: &str| SendReq {
+            id: id.into(),
+            provider: provider.into(),
+            cwd: st.work.to_string_lossy().into_owned(),
+            prompt: prompt.into(),
             ..SendReq::default()
         };
+        let say = |r: SendReq| {
+            let o = native_send(&ctx(&p, &st.env), &st.env, &r).expect("said here");
+            assert_eq!(
+                (o.tone, o.done, o.wake, o.job),
+                ("warn", false, None, Value::Null)
+            );
+            o.text
+        };
+        // the index's row, its transcript gone and none found by folder and id
+        index_of(&p, "claude", &st.root.join("moved.jsonl"));
+        assert_eq!(
+            say(of(UNSEEN, "claude", "x")),
+            "that chat's transcript is gone"
+        );
+        assert_eq!(
+            say(of(UNSEEN, "claude", "  ")),
+            "empty prompt - nothing queued"
+        );
+        // a row of a provider no job can go into
+        index_of(&p, "gemini", &st.transcript);
+        assert_eq!(
+            say(of(UNSEEN, "gemini", "x")),
+            "only a Claude, Codex, Antigravity or Copilot CLI chat can take a prompt - nothing can resume a gemini chat"
+        );
+        // the folder the chat ran in gone
         std::fs::remove_dir_all(&st.work).unwrap();
-        assert!(native_send(&ctx(&p, &st.env), &st.env, &nowhere).is_none());
+        let nowhere = |prompt: &str| SendReq {
+            path: st.transcript.to_string_lossy().into_owned(),
+            ..of(CHAT, "claude", prompt)
+        };
+        assert_eq!(
+            say(nowhere("x")),
+            "can't tell which folder this chat ran in - its recorded folder no longer exists"
+        );
+        assert_eq!(say(nowhere(" ")), "empty prompt - nothing queued");
         assert!(names(&p.queue_dir()).is_empty());
+    }
+
+    /// The hover card's box, which has no Shell.
+    #[test]
+    fn a_send_with_a_file_from_the_hover_card_is_written_here() {
+        let st = stage("card-file");
+        let data = st.root.join("data-root").join("data");
+        let staged = st.root.join("staged").join("a.png");
+        put(&staged, "one");
+        let paths = OverlayPaths::from_data(data.to_str().unwrap());
+        let o = send_whole(&paths, &picked(&st, "Look.", vec![&staged]));
+        assert_eq!(
+            o.text,
+            "queued #1 for 'a prompt of the chat' with 1 file (1 KB): a.png"
+        );
+        assert!(o.done && !staged.exists());
     }
 
     // ---- files and links: native/vectors/jobs-attach-sync.json holds the rest
@@ -1986,14 +2170,14 @@ mod tests {
     #[test]
     fn a_new_chat_is_written_here_as_the_jobs_create_vectors_new_chat_cases_hold() {
         let file = vectors();
-        let (mut made, mut refused, mut stepped) = (0, 0, 0);
+        let (mut made, mut refused, mut with_files) = (0, 0, 0);
         for (n, case) in file["cases"].as_array().unwrap().iter().enumerate() {
             let (name, input) = (case["name"].as_str().unwrap(), &case["input"]);
             let nc = &input["newChat"];
             // what a Send cannot say: a rule, keys set, a log note, no links
             let own = input["set"].is_null()
                 && input["logNote"].is_null()
-                && (input["noLinks"] != true || text(input, "prompt").contains("]("))
+                && input["noLinks"] != true
                 && matches!(input["rule"].as_str(), None | Some("new"));
             if !nc.is_object() || !own {
                 continue;
@@ -2029,6 +2213,17 @@ mod tests {
                 let base = PathBuf::from(text(nc, "base").replace("<root>", r));
                 std::fs::create_dir_all(&base).unwrap();
                 sr.cwd = text(nc, "cwd").replace("<root>", r);
+                // the console's staged files, where the case made them
+                let sources: Vec<PathBuf> = nc["sources"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .map(|s| root.join(s.as_str().unwrap()))
+                    .collect();
+                sr.files = sources
+                    .iter()
+                    .map(|s| s.to_string_lossy().into_owned())
+                    .collect();
                 let env = Env {
                     fl,
                     zone,
@@ -2043,11 +2238,7 @@ mod tests {
                     now: stamp(&input["now"]).unwrap(),
                     home: input["home"].as_str(),
                 };
-                if let Route::Step(why) = route(&sr) {
-                    assert_eq!(why, "a link in the prompt", "{name}");
-                    stepped += 1;
-                    continue;
-                }
+                assert_eq!(route(&sr), Route::Native, "{name}");
                 let o = native_send(&c, &env, &sr)
                     .unwrap_or_else(|| panic!("{name} ({fl:?}): left to the step"));
                 let want = case.get("expect").unwrap_or(
@@ -2065,7 +2256,19 @@ mod tests {
                         "<rootslug>".to_string(),
                     ),
                 ];
-                let mut queue = names(&q);
+                // a job's folder with a "/" after it, as the vector has it
+                let mut queue: Vec<String> = names(&q)
+                    .into_iter()
+                    .map(|n| if q.join(&n).is_dir() { n + "/" } else { n })
+                    .collect();
+                // every staged file is where the case says: moved, or left
+                for (at, s) in sources
+                    .iter()
+                    .zip(nc["sources"].as_array().into_iter().flatten())
+                {
+                    let left = want["left"].as_array().unwrap().contains(s);
+                    assert_eq!(at.is_file(), left, "{name} ({fl:?}): {s}");
+                }
                 if want["err"].is_null() {
                     assert!(o.done, "{name} ({fl:?}): {}", o.text);
                     let id = text(&o.job, "id");
@@ -2083,12 +2286,32 @@ mod tests {
                     );
                     let prompt =
                         std::fs::read_to_string(q.join(text(&read, "promptFile"))).unwrap();
-                    assert_eq!(prompt, want["prompt"].as_str().unwrap(), "{name}");
+                    assert_eq!(
+                        masked(&json!(prompt), &masks),
+                        want["prompt"],
+                        "{name} ({fl:?}): the prompt"
+                    );
                     // the words and the job the step answers with
+                    let files: Vec<&str> = want["files"]
+                        .as_array()
+                        .into_iter()
+                        .flatten()
+                        .map(|f| text(f, "name"))
+                        .collect();
+                    with_files += usize::from(!files.is_empty());
+                    let with = match files.len() {
+                        0 => String::new(),
+                        1 => format!(" with 1 file (1 KB): {}", files[0]),
+                        n => format!(" with {n} files (1 KB): {}", files.join(", ")),
+                    };
                     assert_eq!(
                         o.text,
-                        format!("queued #{} for '{}'", read["seq"], text(&read, "title")),
-                        "{name}"
+                        format!(
+                            "queued #{} for '{}'{with}",
+                            read["seq"],
+                            text(&read, "title")
+                        ),
+                        "{name} ({fl:?})"
                     );
                     assert_eq!(o.wake.as_deref(), Some("poke"), "{name}");
                     assert_eq!(o.job["cwd"], read["cwd"], "{name}");
@@ -2121,7 +2344,10 @@ mod tests {
         }
         assert!(made >= 40, "new chats written here: {made}");
         assert!(refused >= 8, "new chats refused here: {refused}");
-        assert!(stepped >= 2, "new chats left to the step: {stepped}");
+        assert!(
+            with_files >= 7,
+            "new chats with files written here: {with_files}"
+        );
     }
 
     /// A stage whose home is the folder a relative path is made absolute
@@ -2205,6 +2431,88 @@ mod tests {
             .join(format!("{}.json", o.job["id"].as_str().unwrap()));
         let job: Value = serde_json::from_str(&std::fs::read_to_string(file).unwrap()).unwrap();
         assert_eq!(job["home"], "D:\\other-claude");
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_new_chat_takes_its_files_and_the_links_of_its_name_and_prompt() {
+        let (st, env) = new_stage("new-files");
+        let p = Paths::new(st.root.join("data-root").to_str().unwrap());
+        let staged = st.root.join("staged").join("a.png");
+        put(&staged, "one");
+        put(&p.queue_dir().join("b.png"), "named");
+        put(&p.queue_dir().join("c.png"), "linked");
+        let r = SendReq {
+            title: "see [b](b.png)".into(),
+            files: vec![staged.to_string_lossy().into_owned()],
+            ..new_req(&st.work.to_string_lossy(), "and ![c](c.png)")
+        };
+        let o = native_send(&ctx(&p, &env), &env, &r).expect("written here");
+        assert_eq!(
+            o.text,
+            "queued #1 for 'see [b](b.png)' with 3 files (1 KB): a.png, b.png, c.png"
+        );
+        let dir = job_dir(&p, &o);
+        for name in ["a.png", "b.png", "c.png"] {
+            assert!(dir.join(name).is_file(), "{name}");
+        }
+        assert!(!staged.exists() && !p.queue_dir().join("c.png").exists());
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_new_chats_staged_file_that_is_gone_refuses_and_puts_back_what_went_in() {
+        let (st, env) = new_stage("new-copy-fails");
+        let p = Paths::new(st.root.join("data-root").to_str().unwrap());
+        let (a, gone) = (st.root.join("a.png"), st.root.join("gone.png"));
+        put(&a, "one");
+        let r = SendReq {
+            files: [&a, &gone]
+                .map(|f| f.to_string_lossy().into_owned())
+                .to_vec(),
+            ..new_req(&st.work.to_string_lossy(), "x")
+        };
+        let o = native_send(&ctx(&p, &env), &env, &r).expect("said here");
+        assert_eq!((o.tone, o.done, o.wake.clone()), ("warn", false, None));
+        assert_eq!(
+            o.text,
+            format!(
+                "a file could not be copied - nothing queued: Cannot move item because the item at '{}' does not exist.",
+                gone.display()
+            )
+        );
+        assert_eq!(std::fs::read_to_string(&a).unwrap(), "one");
+        assert!(names(&p.queue_dir()).is_empty());
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_new_chats_hidden_file_is_left_to_the_step_and_stays_where_it_is() {
+        use std::io::Write;
+        use std::os::windows::fs::OpenOptionsExt;
+        const HIDDEN: u32 = 2;
+        let (st, env) = new_stage("new-hidden");
+        let p = Paths::new(st.root.join("data-root").to_str().unwrap());
+        let shown = st.root.join("a.png");
+        put(&shown, "one");
+        let hidden = st.root.join("h.png");
+        std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .attributes(HIDDEN)
+            .open(&hidden)
+            .unwrap()
+            .write_all(b"two")
+            .unwrap();
+        let r = SendReq {
+            files: [&shown, &hidden]
+                .map(|f| f.to_string_lossy().into_owned())
+                .to_vec(),
+            ..new_req(&st.work.to_string_lossy(), "x")
+        };
+        assert!(native_send(&ctx(&p, &env), &env, &r).is_none());
+        assert!(shown.is_file() && hidden.is_file());
+        assert!(names(&p.queue_dir()).is_empty());
     }
 
     #[cfg(windows)]
@@ -2357,7 +2665,15 @@ mod tests {
         assert_eq!(folder_drive(r"\\server\share", home), None);
         assert_eq!(folder_drive(r"\\?\C:\x", home), None);
         assert_eq!(folder_drive("proj", Path::new(r"\\server\home")), None);
-        // a drive that is not there is not fixed, so not tested here
+        // the rest is drive letters, which Windows alone has
+        #[cfg(windows)]
+        not_tested_on_a_drive_that_is_not_there();
+    }
+
+    /// A drive that is not there is not fixed, so a new chat's folder on it
+    /// is not tested on the write thread.
+    #[cfg(windows)]
+    fn not_tested_on_a_drive_that_is_not_there() {
         let free = ('D'..='Z')
             .find(|l| !Path::new(&format!("{l}:\\")).exists())
             .expect("a drive letter is free");

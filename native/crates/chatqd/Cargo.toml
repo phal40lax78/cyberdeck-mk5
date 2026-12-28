@@ -28,11 +28,13 @@ windows = { workspace = true, features = [
     "Win32_System_Pipes",
     "Win32_System_ProcessStatus",
     "Win32_System_Power",
-    "Win32_System_SystemInformation",
-    "Win32_UI_Input_KeyboardAndMouse",
     "Win32_UI_WindowsAndMessaging",
     "Win32_Networking_WinHttp",
 ] }
+
+# the tests seal a pairing answer as the phone would
+[target.'cfg(windows)'.dev-dependencies]
+windows = { workspace = true, features = ["Win32_Security_Cryptography"] }
 
 [target.'cfg(unix)'.dependencies]
 libc.workspace = true

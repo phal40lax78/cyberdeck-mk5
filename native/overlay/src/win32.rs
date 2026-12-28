@@ -542,6 +542,22 @@ pub fn layered_opaque(hwnd: HWND) {
     unsafe { SetLayeredWindowAttributes(hwnd, COLORREF(0), 255, LWA_ALPHA).unwrap() };
 }
 
+/// A window made click-through by winit (set_cursor_hittest(false)) taking
+/// the pointer for a while, `on`, and letting it through again: the one bit,
+/// the layer it is drawn on kept. winit puts the bit back whenever it
+/// rewrites the styles, a show included.
+pub fn take_pointer(hwnd: HWND, on: bool) {
+    let ex = exstyle(hwnd);
+    let want = if on {
+        ex & !WS_EX_TRANSPARENT.0
+    } else {
+        ex | WS_EX_TRANSPARENT.0
+    };
+    if want != ex {
+        unsafe { SetWindowLongPtrW(hwnd, GWL_EXSTYLE, want as isize) };
+    }
+}
+
 pub fn contains(r: &RECT, x: i32, y: i32) -> bool {
     x >= r.left && x < r.right && y >= r.top && y < r.bottom
 }

@@ -8,6 +8,7 @@
 //! overlay has no PowerShell to ask.
 
 use chatq_core::argline::arg_line;
+use chatq_core::fsx::list_dir;
 use std::path::{Path, PathBuf};
 
 /// The names a child that starts code must not inherit: VS Code's own
@@ -168,10 +169,10 @@ fn on_path(path: &str, pathext: &str) -> Option<String> {
 /// `name` as `dir` spells it, a file system that ignores case keeping the
 /// case it was made with.
 fn on_disk(dir: &Path, name: &str) -> String {
-    std::fs::read_dir(dir)
+    list_dir(dir)
         .ok()
         .and_then(|rd| {
-            rd.filter_map(Result::ok)
+            rd.into_iter()
                 .map(|e| e.file_name().to_string_lossy().into_owned())
                 .find(|f| f.eq_ignore_ascii_case(name))
         })

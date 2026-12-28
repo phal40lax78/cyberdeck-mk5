@@ -13,8 +13,10 @@
 use crate::culture::Culture;
 use crate::jobs::ps_int;
 use crate::json::{get, ieq, to_ps_string, truthy};
+use crate::permitcli;
 use crate::permitrun::json_compact;
 use crate::redact::hide_secrets;
+use crate::risk::Risk;
 use crate::time::{Flavour, Instant, Zone};
 use serde_json::{Map, Value};
 use std::path::Path;
@@ -24,8 +26,11 @@ const ELLIPSIS: char = '\u{2026}';
 /// `$script:ChatqDot`
 const DOT: char = '\u{00B7}';
 
-/// The most bytes of UTF-8 a card's plaintext may be: the sealed card then
-/// stays under some 950 characters and Join's URL under 1900.
+/// The most bytes of UTF-8 a card's plaintext may be, its labels aside: the
+/// sealed card then stays under some 950 characters and Join's URL under
+/// 1900. The labels, 11 bytes at most, come after the budget, so they cut
+/// nothing of a card that fits without them; sealed that is one AES block
+/// more.
 const CARD_MAX: usize = 600;
 
 /// `@{ What; Detail; Hidden }`. `hidden`: `what` is not the whole call - it was
@@ -147,10 +152,18 @@ pub fn permit_excerpt(
     let text = |name: &str| to_ps_string(field(name));
     let mut detail = String::new();
     let mut hidden = false;
-    let what = if is("Bash") || is("PowerShell") {
+    // Codex's patch is its `command` too
+    let what = if is("Bash") || is("PowerShell") || is("apply_patch") {
         let cmd = text("command");
+        let head = if is("apply_patch") {
+            patch_head(&cmd, cwd)
+        } else if truthy(field("dangerouslyDisableSandbox")) {
+            "(outside the sandbox)\n".to_string()
+        } else {
+            String::new()
+        };
         let all = split(&cmd);
-        let mut what = all[..all.len().min(8)].join("\n");
+        let mut what = format!("{head}{}", all[..all.len().min(8)].join("\n"));
         if all.len() > 8 {
             what = format!("{what}\n{ELLIPSIS}");
             hidden = true;
@@ -178,10 +191,12 @@ pub fn permit_excerpt(
             .map_or(String::new(), |e| to_ps_string(get(*e, "new_string")));
         // only the first edit's start is in `what`
         hidden = edits.len() > 1 || past_start(&first);
+        let all = edits.iter().any(|e| truthy(get(*e, "replace_all")));
         format!(
-            "{}\nreplaces {old} line{} with {new}\n{}",
+            "{}\nreplaces {old} line{} with {new}{}\n{}",
             rel(&text("file_path"), cwd),
             plural(old),
+            if all { ", everywhere it appears" } else { "" },
             cut(&first, START)
         )
     } else if is("Write") {
@@ -245,6 +260,31 @@ pub fn permit_excerpt(
     }
 }
 
+/// The start of a patch's excerpt: what it does to each file, a line each; ""
+/// for one that does not read.
+fn patch_head(patch: &str, cwd: &str) -> String {
+    permitcli::patch_files(patch)
+        .unwrap_or_default()
+        .iter()
+        .map(|(does, p)| format!("{does} {}\n", rel(p, cwd)))
+        .collect()
+}
+
+/// Does the call's `card` show what an answer from it has to be judged by:
+/// every file of a patch, and all of an MCP call, whose parts chatq cannot
+/// weigh. Of any other tool the card says itself that it is cut (`x`).
+pub fn shown(tool: &str, input: &Value, cwd: &str, card: &str) -> bool {
+    let card: Value = serde_json::from_str(card).unwrap_or_default();
+    if permitcli::is_mcp(tool) {
+        return card.is_object() && get(Some(&card), "x").is_none();
+    }
+    if ieq(tool, "apply_patch") {
+        let head = patch_head(&to_ps_string(get(Some(input), "command")), cwd);
+        return !head.is_empty() && to_ps_string(get(Some(&card), "w")).starts_with(&head);
+    }
+    true
+}
+
 /// `$shrink`: `s` cut to `by` of its length, and at least a unit shorter
 /// than it was with its ellipsis.
 fn shrink(s: &str, by: f64) -> String {
@@ -273,10 +313,12 @@ fn leaf(cwd: &str) -> &str {
 /// `w` is not the whole call - redacted or cut. The call is what there is to
 /// judge, so it gives way last: `w` down to 120 first, then Claude's words
 /// and the chat's title to a few, then `w` again - a Hangul command keeps its
-/// start that way.
+/// start that way. `r` is the labels' letters ([crate::risk]), where there is
+/// one, added once the rest is cut; New-ChatqPermitCardJson sends none.
 pub fn card_json(
     tool: &str,
     excerpt: &Excerpt,
+    risk: Risk,
     job: &Value,
     digest: &str,
     until: Instant,
@@ -307,9 +349,16 @@ pub fn card_json(
         if excerpt.hidden || w != excerpt.what {
             o.insert("x".into(), 1.into());
         }
-        let json = json_compact(&Value::Object(o), fl);
+        let json = json_compact(&Value::Object(o.clone()), fl);
+        let done = |mut o: Map<String, Value>, json: String| {
+            if risk.is_empty() {
+                return json;
+            }
+            o.insert("r".into(), risk.letters().into());
+            json_compact(&Value::Object(o), fl)
+        };
         if json.len() <= CARD_MAX {
-            return json;
+            return done(o, json);
         }
         // each cut is at least a unit shorter, so this ends
         if units(&w) > 120 {
@@ -325,18 +374,20 @@ pub fn card_json(
         } else if units(&c) > 2 {
             c = shrink(&c, 0.7);
         } else {
-            return json;
+            return done(o, json);
         }
     }
 }
 
 /// Get-ChatqPermitPushText: the chat and the kind of call, never the command:
 /// Join logs its GETs, and an ntfy alert topic may be read by others.
+/// A chat the user runs (`job.live`, [crate::permitlive]) has no queue
+/// number: its title alone names it.
 pub fn push_text(tool: &str, job: &Value, until: Instant, zone: Zone, culture: &Culture) -> String {
     let is = |names: &[&str]| names.iter().any(|n| ieq(tool, n));
     let what = if is(&["Bash", "PowerShell"]) {
         "asks to run a command".to_string()
-    } else if is(&["Edit", "MultiEdit"]) {
+    } else if is(&["Edit", "MultiEdit", "apply_patch"]) {
         "asks to edit a file".to_string()
     } else if is(&["Write"]) {
         "asks to write a file".to_string()
@@ -345,10 +396,116 @@ pub fn push_text(tool: &str, job: &Value, until: Instant, zone: Zone, culture: &
     } else {
         format!("asks to use {tool}")
     };
+    let number = if truthy(get(Some(job), "live")) {
+        String::new()
+    } else {
+        format!("#{} ", to_ps_string(get(Some(job), "seq")))
+    };
     format!(
-        "{} {DOT} #{} {what} - tap to see it and answer by {}",
+        "{} {DOT} {number}{what} - tap to see it and answer by {}",
         to_ps_string(get(Some(job), "title")),
-        to_ps_string(get(Some(job), "seq")),
         culture.hh_mm(&zone.wall(until))
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    /// A chat of the user's own has no number in the queue: its title names it.
+    #[test]
+    fn a_live_chats_push_has_no_number() {
+        let say = |job| {
+            push_text(
+                "Bash",
+                &job,
+                chrono::Utc::now(),
+                Zone::Local,
+                &Culture::invariant(),
+            )
+        };
+        let live = say(serde_json::json!({"title": "t", "live": true, "seq": null}));
+        assert!(!live.contains('#') && live.starts_with("t "), "{live}");
+        let run = say(serde_json::json!({"title": "t", "seq": 3}));
+        assert!(run.contains("#3 asks to run a command"), "{run}");
+    }
+
+    /// The labels come after the budget: they take nothing from a card.
+    #[test]
+    fn the_labels_are_added_after_the_cut() {
+        let input = json!({"command": format!("git push -f {}", "x ".repeat(600))});
+        let e = permit_excerpt("Bash", Some(&input), "C:\\w", Flavour::Desktop, &|_| false);
+        let job = json!({"title": "the chat ".repeat(9), "cwd": "C:\\w", "seq": 12});
+        let until = "2026-12-25T12:00:00Z".parse().unwrap();
+        let card = |risk| {
+            let dig = "a".repeat(22);
+            card_json("Bash", &e, risk, &job, &dig, until, Flavour::Desktop)
+        };
+        let plain = card(Risk::default());
+        let all = card(Risk {
+            deletes: true,
+            force_push: true,
+            installs: true,
+            outside: true,
+        });
+        assert!(
+            plain.len() <= CARD_MAX && !plain.contains("\"r\""),
+            "{plain}"
+        );
+        assert_eq!(
+            all,
+            format!("{},\"r\":\"dfio\"}}", &plain[..plain.len() - 1])
+        );
+    }
+
+    #[test]
+    fn a_patch_shows_every_file_and_an_mcp_call_all_of_itself() {
+        let card = |tool: &str, input: &Value| {
+            let e = permit_excerpt(tool, Some(input), "C:\\w", Flavour::Desktop, &|_| false);
+            let job = json!({"title": "the chat", "cwd": "C:\\w"});
+            let until = "2026-12-25T12:00:00Z".parse().unwrap();
+            let risk = Risk::default();
+            card_json(
+                tool,
+                &e,
+                risk,
+                &job,
+                &"a".repeat(64),
+                until,
+                Flavour::Desktop,
+            )
+        };
+        let is_shown = |tool: &str, input: Value| shown(tool, &input, "C:\\w", &card(tool, &input));
+        let patch =
+            |body: &str| json!({"command": format!("*** Begin Patch\n{body}*** End Patch")});
+        let long = format!(
+            "*** Add File: a.rs\n{}*** Delete File: b.rs\n",
+            "+x\n".repeat(500)
+        );
+        assert!(is_shown("apply_patch", patch(&long)));
+        let input = patch(&long);
+        assert!(card("apply_patch", &input).contains("\"w\":\"adds a.rs\\ndeletes b.rs\\n"));
+        let many: String = (0..30)
+            .map(|i| format!("*** Delete File: src/folder/file-{i}.rs\n"))
+            .collect();
+        assert!(!is_shown("apply_patch", patch(&many)));
+        assert!(!is_shown("apply_patch", json!({"command": "no patch"})));
+        assert!(is_shown(
+            "mcp__fs__write",
+            json!({"path": "a", "text": "b"})
+        ));
+        assert!(!is_shown(
+            "mcp__fs__write",
+            json!({"path": "a", "text": "b ".repeat(300)})
+        ));
+        assert!(!is_shown(
+            "mcp__fs__write",
+            json!({"text": "token abc123def"})
+        ));
+        assert!(
+            is_shown("Bash", json!({"command": "ls ".repeat(300)})),
+            "x says so"
+        );
+    }
 }

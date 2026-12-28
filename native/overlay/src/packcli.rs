@@ -10,7 +10,7 @@
 // once more ([packzip::clean]) before they are printed.
 
 use std::ffi::OsString;
-use std::path::{Path, PathBuf};
+use std::path::{MAIN_SEPARATOR, Path, PathBuf};
 
 use chrono::{DateTime, Utc};
 use serde_json::{Value, json};
@@ -121,7 +121,7 @@ pub fn main(argv: &[OsString]) -> i32 {
     code
 }
 
-/// A path as the texts show it, `\` between folders.
+/// A path as the texts show it, this system's separator between folders.
 fn shown(p: &Path) -> String {
     let text = p.display().to_string();
     if cfg!(windows) {
@@ -173,7 +173,7 @@ fn replace_text(e: &Exists, skins: &str) -> String {
         ""
     };
     format!(
-        "A skin pack with the id \"{}\" is there already. Replace it?\n\nNow: \"{}\" {}\nZip: \"{}\" {}{}\n\nThe one there now is kept in {skins}\\.replaced\\.",
+        "A skin pack with the id \"{}\" is there already. Replace it?\n\nNow: \"{}\" {}\nZip: \"{}\" {}{}\n\nThe one there now is kept in {skins}{MAIN_SEPARATOR}.replaced{MAIN_SEPARATOR}.",
         clean(&e.id, 120),
         clean(&e.old_name, 120),
         version(&e.old_version),
@@ -299,7 +299,7 @@ fn remove(data: &Path, id: &str, ui: &mut dyn Ui, now: DateTime<Utc>) -> (Value,
     // one that is not there is refused below, with nothing asked
     if let Some(name) = &name {
         let kept = shown(&data.join("skins").join(".replaced"));
-        let text = format!("Remove \"{name}\"?\n\nIts folder moves to {kept}\\.");
+        let text = format!("Remove \"{name}\"?\n\nIts folder moves to {kept}{MAIN_SEPARATOR}.");
         if !ui.ask(REMOVE_TITLE, &text) {
             return cancelled("remove");
         }
@@ -670,6 +670,8 @@ mod tests {
         assert!(!wants(&[]));
     }
 
+    // a pack is encoded on Windows alone (device/pack.rs, wic)
+    #[cfg(windows)]
     #[test]
     fn skin_device_writes_the_cqs_or_says_why_not() {
         let data = scratch("device").join("data");
@@ -1097,7 +1099,9 @@ mod tests {
         };
         assert_eq!(
             replace_text(&e, r"C:\d\skins"),
-            "A skin pack with the id \"my-pack\" is there already. Replace it?\n\nNow: \"Old?One\" 1.0\nZip: \"New\" (no version)\n\nThe one there now is kept in C:\\d\\skins\\.replaced\\."
+            format!(
+                "A skin pack with the id \"my-pack\" is there already. Replace it?\n\nNow: \"Old?One\" 1.0\nZip: \"New\" (no version)\n\nThe one there now is kept in C:\\d\\skins{MAIN_SEPARATOR}.replaced{MAIN_SEPARATOR}."
+            )
         );
     }
 }

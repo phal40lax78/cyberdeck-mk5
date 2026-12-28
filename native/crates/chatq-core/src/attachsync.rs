@@ -22,7 +22,9 @@
 //!   the queue folder, made full as `GetFullPath` makes it (`.` and `..`, a
 //!   trailing dot, `/` as `\`), and is a link only if it is inside the queue
 //!   folder and a file there; nothing is touched on disk before those string
-//!   checks;
+//!   checks. Off Windows a path from the root (`/x`, not `//x`) is taken as it
+//!   is too, not decoded. What the stray sweep keeps there is wider than what
+//!   is brought in ([unix_readings]);
 //! - the same file linked twice is brought in once (by its lower-cased path)
 //!   and every link to it is rewritten, from the end backwards, to
 //!   `<job id>/<name>`; a link already in the job's own folder, and one to a
@@ -55,7 +57,9 @@
 //!   from the queue is taken in and listed as missed, as PowerShell does
 //!   (its `Get-Item` cannot find it), and its link is left;
 //! - a name Windows reserves (`CON`, `NUL`, `COM1`) in a source or a link;
-//! - a `:` inside a link's path (a stream: 5.1 throws on it, 7 does not);
+//! - a link to a stream that is there: a `:` in the path of a file inside the
+//!   queue folder (5.1 throws on it, 7 does not). A `:` in a path that names
+//!   no file, as a line number after a name does, is no link in either;
 //! - a linked path with a letter whose lower case is more than one
 //!   (`ToLowerInvariant`'s one-for-one is what the dedupe key relies on);
 //! - a failure of the move or copy other than a file that is gone before it
@@ -76,7 +80,7 @@ use regex::Regex;
 use std::collections::HashMap;
 use std::fs;
 use std::io;
-use std::path::{Path, PathBuf};
+use std::path::{MAIN_SEPARATOR, Path, PathBuf};
 use std::sync::LazyLock;
 
 /// A path of this many UTF-16 units or more is where Windows PowerShell 5.1's
@@ -162,9 +166,31 @@ fn units(s: &str) -> usize {
 
 /// `[System.IO.Path]::GetFullPath`, where it does not throw.
 fn full(p: impl AsRef<Path>) -> Option<String> {
-    std::path::absolute(p)
-        .ok()
-        .map(|p| p.to_string_lossy().into_owned())
+    let p = std::path::absolute(p).ok()?.to_string_lossy().into_owned();
+    // Windows's absolute works `..` out, the other systems' keeps it: left
+    // in, `<queue>/../x` would pass for a file of the queue, and be moved
+    Some(if cfg!(windows) { p } else { lexical(&p) })
+}
+
+/// A rooted `/` path with its `.`, `..` and doubled slashes worked out by
+/// its text, nothing asked of the disk, as GetFullPath does it there.
+fn lexical(p: &str) -> String {
+    let mut parts: Vec<&str> = Vec::new();
+    for part in p.split('/') {
+        match part {
+            "" | "." => {}
+            ".." => {
+                parts.pop();
+            }
+            _ => parts.push(part),
+        }
+    }
+    let mut out = format!("/{}", parts.join("/"));
+    // a file named with a slash after it stays no file
+    if p.ends_with('/') && !parts.is_empty() {
+        out.push('/');
+    }
+    out
 }
 
 /// `-eq 'a' -in` and `StartsWith(.., OrdinalIgnoreCase)`, char by char.
@@ -273,12 +299,19 @@ pub(crate) struct Link {
 /// What [scan] found, and what it was not sure of.
 pub(crate) struct Scan {
     pub(crate) links: Vec<Link>,
+    /// every path a link names, inside the queue folder or not, as joined and
+    /// as made full, and off Windows each of [unix_readings]: there
+    /// [crate::stray] asks which files these open
+    pub(crate) named: Vec<String>,
     pub(crate) unsure: Option<&'static str>,
+    /// a link that may mean a file and cannot be read: the sweep's alone, as
+    /// nothing is brought in by it either way
+    pub(crate) unread: Option<&'static str>,
 }
 
 /// `$queue` of [Get-ChatqPromptLinks](src/queue.ps1) before its separator.
 fn queue_root(paths: &Paths) -> Option<String> {
-    full(paths.queue_dir()).map(|q| q.trim_end_matches(['\\', '/']).to_string())
+    full(paths.queue_dir()).map(|q| q.trim_end_matches(std::path::is_separator).to_string())
 }
 
 /// [Get-ChatqPromptLinks](src/queue.ps1): every link of `text` that names a
@@ -295,25 +328,48 @@ pub(crate) fn scan(paths: &Paths, text: &str) -> Scan {
     });
     let mut scan = Scan {
         links: Vec::new(),
+        named: Vec::new(),
         unsure: None,
+        unread: None,
     };
     let Some(root) = queue_root(paths) else {
         scan.unsure = Some("a queue folder path Windows would not make full");
         return scan;
     };
-    let prefix = format!("{root}\\");
+    let prefix = format!("{root}{MAIN_SEPARATOR}");
     for m in LINK.captures_iter(text) {
         let Some(g) = m.get(1) else { continue };
         let p = g.as_str().trim_matches(['<', '>']).trim();
+        // ahead of the skips below: a `file:` link is brought in nowhere and
+        // still keeps its file
+        if !cfg!(windows) {
+            match unix_readings(p) {
+                Ok(all) => {
+                    for mut r in all {
+                        if !r.starts_with('/') {
+                            r = format!("{}/{r}", paths.queue_dir().to_string_lossy());
+                        }
+                        if let Some(f) = full(&r) {
+                            scan.named.extend([r, f]);
+                        }
+                    }
+                }
+                Err(why) => scan.unread = Some(why),
+            }
+        }
         let pb = p.as_bytes();
         let sep = |i: usize| matches!(pb.get(i), Some(b'\\' | b'/'));
         let drive =
             pb.first().is_some_and(u8::is_ascii_alphabetic) && pb.get(1) == Some(&b':') && sep(2);
-        let cand = if drive {
-            if p[2..].contains(':') {
-                scan.unsure = Some("a ':' inside a link's path");
-            }
-            if reserved_in(&p[2..]) {
+        // doubted below, and only where it names a file in the queue: `:42`
+        // after a project file's name is a line number, no link to anyone
+        let colon;
+        // off Windows a path from the root is as whole as a drive's there
+        let rooted = !cfg!(windows) && p.starts_with('/') && !p.starts_with("//");
+        let cand = if drive || rooted {
+            let after = if drive { &p[2..] } else { p };
+            colon = after.contains(':');
+            if reserved_in(after) {
                 scan.unsure = Some("a name Windows reserves in a link's path");
             }
             p.to_string()
@@ -321,15 +377,15 @@ pub(crate) fn scan(paths: &Paths, text: &str) -> Scan {
             continue;
         } else {
             let rel = unescape(p);
-            if rel.contains(':') {
-                scan.unsure = Some("a ':' inside a link's path");
-            }
+            colon = rel.contains(':');
             if reserved_in(&rel) {
                 scan.unsure = Some("a name Windows reserves in a link's path");
             }
-            format!("{}\\{rel}", paths.queue_dir().to_string_lossy())
+            let queue = paths.queue_dir();
+            format!("{}{MAIN_SEPARATOR}{rel}", queue.to_string_lossy())
         };
         let Some(path) = full(&cand) else { continue };
+        scan.named.extend([cand, path.clone()]);
         if !starts_with_ci(&path, &prefix) {
             continue;
         }
@@ -338,6 +394,9 @@ pub(crate) fn scan(paths: &Paths, text: &str) -> Scan {
         };
         if !meta.is_file() {
             continue;
+        }
+        if colon {
+            scan.unsure = Some("a ':' inside a link's path");
         }
         if units(&path) >= MAX_PATH {
             scan.unsure = Some("a link's path of 260 characters or more");
@@ -355,6 +414,44 @@ pub(crate) fn scan(paths: &Paths, text: &str) -> Scan {
         });
     }
     scan
+}
+
+/// Every path a link may mean where paths start with `/`, for the stray sweep
+/// alone, which keeps each file one of them opens: a path or a `file:` link as
+/// written and percent-decoded, each with and without its `?` or `#` tail. A
+/// relative one is left for the caller to join. None for another URL. Err: a
+/// `file:` link that names no path of this computer.
+/// [Get-ChatqUnixReadings](src/queue.ps1)
+fn unix_readings(target: &str) -> Result<Vec<String>, &'static str> {
+    let url = target
+        .get(..5)
+        .filter(|s| s.eq_ignore_ascii_case("file:"))
+        .map(|_| &target[5..]);
+    let path = match url {
+        Some(rest) => {
+            let path = rest.strip_prefix("//").map_or(rest, |r| match r.get(..9) {
+                Some(h) if h.eq_ignore_ascii_case("localhost") => &r[9..],
+                _ => r,
+            });
+            if !path.starts_with('/') {
+                return Err("a file: link that cannot be read");
+            }
+            path
+        }
+        None if target.is_empty() || is_url(target) => return Ok(Vec::new()),
+        None => target,
+    };
+    let mut all = vec![path.to_string()];
+    if let Some(i) = path.find(['?', '#']).filter(|i| *i > 0) {
+        all.push(path[..i].to_string());
+    }
+    let decoded: Vec<String> = all
+        .iter()
+        .map(|p| unescape(p))
+        .filter(|d| !all.contains(d))
+        .collect();
+    all.extend(decoded);
+    Ok(all)
 }
 
 /// `^[a-zA-Z][\w+.-]*:`
@@ -419,10 +516,10 @@ pub fn leave_to_step(
 }
 
 /// `Move-Item`: a rename, and across volumes a copy and a delete.
-fn move_file(from: &str, to: &Path) -> io::Result<()> {
+fn move_file(from: impl AsRef<Path>, to: &Path) -> io::Result<()> {
+    let from = from.as_ref();
     match fs::rename(from, to) {
-        // ERROR_NOT_SAME_DEVICE
-        Err(e) if e.raw_os_error() == Some(17) => {
+        Err(e) if crosses_volumes(&e) => {
             fs::copy(from, to)?;
             fs::remove_file(from).inspect_err(|_| {
                 let _ = fs::remove_file(to);
@@ -432,8 +529,15 @@ fn move_file(from: &str, to: &Path) -> io::Result<()> {
     }
 }
 
+/// The rename's refusal to leave its volume: ERROR_NOT_SAME_DEVICE (17) on
+/// Windows, EXDEV (18) on a Mac, where 17 is "file exists".
+fn crosses_volumes(e: &io::Error) -> bool {
+    e.kind() == io::ErrorKind::CrossesDevices
+}
+
 /// `$f.CreationTimeUtc = [datetime]::UtcNow`: a copy keeps its original's
-/// times, and the order goes by when it came in. Failing is no matter.
+/// times, a moved file its own on a Mac, and the order goes by when it came
+/// in. Failing is no matter.
 #[cfg(windows)]
 fn stamp_created(path: &Path) {
     use std::os::windows::fs::{FileTimesExt, OpenOptionsExt};
@@ -444,7 +548,17 @@ fn stamp_created(path: &Path) {
         .and_then(|f| f.set_times(fs::FileTimes::new().set_created(std::time::SystemTime::now())));
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "macos")]
+fn stamp_created(path: &Path) {
+    use std::os::macos::fs::FileTimesExt;
+    let _ = fs::OpenOptions::new()
+        .write(true)
+        .open(path)
+        .and_then(|f| f.set_times(fs::FileTimes::new().set_created(std::time::SystemTime::now())));
+}
+
+/// Elsewhere no call sets it.
+#[cfg(not(any(windows, target_os = "macos")))]
 fn stamp_created(_: &Path) {}
 
 /// The words PowerShell's `-ErrorAction Stop` gives, for the two reasons the
@@ -519,24 +633,53 @@ pub type Taken = Vec<(PathBuf, Option<String>)>;
 
 /// [Save-ChatqAttachSources](src/queue.ps1)'s `catch`: what was taken in put
 /// back - a moved file moved back, a copy removed - and the folder `dir` if
-/// it is then empty.
-pub fn put_back(dir: &Path, taken: &Taken) {
+/// it is then empty. A moved one goes back as [move_file] took it: the
+/// console's staged files may be on another volume than the queue, where a
+/// rename alone would leave them here. False where one would not go.
+pub fn put_back(dir: &Path, taken: &Taken) -> bool {
+    let mut back = true;
     for (to, from) in taken {
-        let _ = match from {
-            Some(from) => fs::rename(to, from),
+        back &= match from {
+            Some(from) => move_file(to, Path::new(from)),
             None => fs::remove_file(to),
-        };
+        }
+        .is_ok();
     }
     if !fs::read_dir(dir).is_ok_and(|mut d| d.next().is_some()) {
         let _ = fs::remove_dir(dir);
+    }
+    back
+}
+
+/// `words`, and where the files are when [put_back] could not return each:
+/// PowerShell says nothing of them, and nothing sweeps a job's folder.
+pub fn say_left(dir: &Path, words: String, back: bool) -> String {
+    if back {
+        return words;
+    }
+    format!(
+        "{words} (a file could not be put back: it is in {})",
+        dir.display()
+    )
+}
+
+/// Why [save_sources] stopped: Stop::Said with PowerShell's words, Stop::Step
+/// for a failure it has none for - but only with what was taken back, else it
+/// is said too: the step would be given paths that are gone. (A moved file
+/// that turned hidden after [leave_to_step] looked is not counted as taken;
+/// PowerShell leaves that one too.)
+fn stopped(dir: &Path, why: Option<String>, back: bool) -> Stop {
+    const ODD: &str = "a file that Windows would not copy or move";
+    match why {
+        None if back => Stop::Step(ODD),
+        why => Stop::Said(say_left(dir, why.unwrap_or_else(|| ODD.into()), back)),
     }
 }
 
 /// [Save-ChatqAttachSources](src/queue.ps1): the files into `dir`, in order;
 /// one that cannot go stops it, having put back what it took
-/// ([put_back]). Stop::Said holds PowerShell's words for it, Stop::Step a
-/// failure it has none for. What went in is given back, for a caller whose
-/// next write fails: PowerShell's `New-ChatqJob` leaves the files in the
+/// ([put_back]). Why is [stopped]'s. What went in is given back, for a caller
+/// whose next write fails: PowerShell's `New-ChatqJob` leaves the files in the
 /// job's folder then, and the console's chips name paths that are gone; here
 /// they are put back.
 pub fn save_sources(dir: &Path, att: &Attach) -> Result<Taken, Stop> {
@@ -545,15 +688,28 @@ pub fn save_sources(dir: &Path, att: &Attach) -> Result<Taken, Stop> {
         match put(dir, s, att.moved) {
             Ok((to, _)) => added.push((to, att.moved.then(|| s.clone()))),
             Err(why) => {
-                put_back(dir, &added);
-                return Err(match why {
-                    Some(words) => Stop::Said(words),
-                    None => Stop::Step("a file that Windows would not copy or move"),
-                });
+                let back = put_back(dir, &added);
+                return Err(stopped(dir, why, back));
             }
         }
     }
     Ok(added)
+}
+
+/// Which file `path` opens, as the volume tells it: a volume folds names by
+/// rules of its own (a Mac's takes a final sigma for a small one), which no
+/// lower-casing repeats. None on Windows, whose answers are PowerShell's, and
+/// for a file with a second name, where two names are not one link's.
+#[cfg(unix)]
+fn file_id(path: &str) -> Option<String> {
+    use std::os::unix::fs::MetadataExt;
+    let m = fs::symlink_metadata(path).ok()?;
+    (m.nlink() == 1).then(|| format!("{}:{}", m.dev(), m.ino()))
+}
+
+#[cfg(not(unix))]
+fn file_id(_: &str) -> Option<String> {
+    None
 }
 
 /// [Sync-ChatqAttachments](src/queue.ps1) of the job `id` whose prompt file
@@ -576,16 +732,25 @@ pub fn sync(paths: &Paths, id: &str, prompt: &Path) -> Vec<String> {
     // char by char: `str::to_lowercase` turns a capital sigma at the end of a
     // word into the final sigma, which `ToLowerInvariant` never does
     let key = |p: &str| p.chars().flat_map(char::to_lowercase).collect::<String>();
-    let mut new: HashMap<String, String> = HashMap::new();
+    // taken before any file moves: a moved one answers to its old names no more
+    let keys: Vec<String> = links
+        .iter()
+        .map(|l| file_id(&l.path).unwrap_or_else(|| key(&l.path)))
+        .collect();
+    let mut new: HashMap<&str, String> = HashMap::new();
     let mut failed = Vec::new();
-    for l in &links {
-        let k = key(&l.path);
-        if new.contains_key(&k) || starts_with_ci(&l.path, &format!("{dir}\\")) {
+    for (l, k) in links.iter().zip(&keys) {
+        if new.contains_key(k.as_str())
+            || starts_with_ci(&l.path, &format!("{dir}{MAIN_SEPARATOR}"))
+        {
             continue;
         }
         let rel: String = l.path.chars().skip(queue.chars().count() + 1).collect();
-        let top = rel.split(['\\', '/']).next().unwrap_or_default();
-        let at_root = !rel.contains(['\\', '/']);
+        let top = rel
+            .split(std::path::is_separator)
+            .next()
+            .unwrap_or_default();
+        let at_root = !rel.contains(std::path::is_separator);
         if at_root
             && [".md", ".json", ".cancel"]
                 .iter()
@@ -610,8 +775,8 @@ pub fn sync(paths: &Paths, id: &str, prompt: &Path) -> Vec<String> {
     if !new.is_empty() {
         // from the end backwards, so each rewrite leaves the earlier
         // positions true
-        for l in links.iter().rev() {
-            if let Some(to) = new.get(&key(&l.path)) {
+        for (l, k) in links.iter().zip(&keys).rev() {
+            if let Some(to) = new.get(k.as_str()) {
                 text.replace_range(l.index..l.index + l.length, to);
             }
         }
@@ -622,7 +787,46 @@ pub fn sync(paths: &Paths, id: &str, prompt: &Path) -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_move_across_volumes_is_known_by_this_systems_code() {
+        let (other_volume, not_it) = if cfg!(windows) { (17, 18) } else { (18, 17) };
+        let os = std::io::Error::from_raw_os_error;
+        assert!(super::crosses_volumes(&os(other_volume)));
+        assert!(!super::crosses_volumes(&os(not_it)));
+    }
+
     use super::*;
+
+    #[test]
+    fn each_way_a_link_may_name_a_unix_path_is_tried() {
+        let of = |t: &str| unix_readings(t).unwrap();
+        assert_eq!(of("/u/My%20T/a.png"), ["/u/My%20T/a.png", "/u/My T/a.png"]);
+        assert_eq!(of("//u/a.png"), ["//u/a.png"]);
+        for url in [
+            "file:///u/a%20b.png",
+            "FILE://LocalHost/u/a%20b.png",
+            "file:/u/a%20b.png",
+        ] {
+            assert_eq!(of(url), ["/u/a%20b.png", "/u/a b.png"], "{url}");
+        }
+        assert_eq!(of("file:///u/a.png#top"), ["/u/a.png#top", "/u/a.png"]);
+        // a `#` may be part of the name, or start an anchor
+        assert_eq!(of("/u/#1.png"), ["/u/#1.png", "/u/"]);
+        assert_eq!(of("/u/a.png#top"), ["/u/a.png#top", "/u/a.png"]);
+        assert_eq!(of("a%20b.png"), ["a%20b.png", "a b.png"]);
+        assert_eq!(of("#top"), ["#top"]);
+        for other in ["https://x/a.png", "C:/a.png", ""] {
+            assert!(of(other).is_empty(), "{other}");
+        }
+        for unread in [
+            "file://nas/u/a.png",
+            "file:a.png",
+            "file://localhostx/a",
+            "file://",
+        ] {
+            assert!(unix_readings(unread).is_err(), "{unread}");
+        }
+    }
 
     #[test]
     fn a_percent_escape_is_read_as_dot_net_reads_it() {
@@ -679,6 +883,122 @@ mod tests {
         for r in ["conn", "com10", "shot.png", "nul-1", "com"] {
             assert!(!reserved(r), "{r}");
         }
+    }
+
+    /// A folder of one test's own, emptied first.
+    fn scratch(name: &str) -> PathBuf {
+        let dir = std::path::absolute(
+            Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("../../target/test-data/attachsync_unit")
+                .join(name),
+        )
+        .unwrap();
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_colon_is_doubted_only_where_it_names_a_stream_that_is_there() {
+        let p = Paths::new(scratch("colon").join("root").to_str().unwrap());
+        let q = p.queue_dir();
+        fs::create_dir_all(&q).unwrap();
+        fs::write(q.join("shot.png"), "pic").unwrap();
+        let text = |link: &str| format!("see [x](<{link}>)");
+        for link in ["src/main.rs:42", "./shot.png:42"] {
+            let found = scan(&p, &text(link));
+            assert!(found.unsure.is_none() && found.links.is_empty(), "{link}");
+        }
+        fs::write(q.join("shot.png:note"), "x").unwrap();
+        let full_path = format!(r"{}\shot.png:note", q.display());
+        for link in ["./shot.png:note", &full_path] {
+            assert_eq!(
+                scan(&p, &text(link)).unsure,
+                Some("a ':' inside a link's path"),
+                "{link}"
+            );
+        }
+    }
+
+    // there is no seam to have [move_file] cross volumes in a test: this holds
+    // that what was taken goes back, and that one which cannot is told
+    #[cfg(windows)]
+    #[test]
+    fn what_was_taken_is_put_back_and_where_it_cannot_be_that_is_told() {
+        let root = scratch("put-back");
+        let (dir, staged) = (root.join("job"), root.join("staged"));
+        fs::create_dir_all(&dir).unwrap();
+        fs::create_dir_all(&staged).unwrap();
+        fs::write(dir.join("a.png"), "one").unwrap();
+        fs::write(dir.join("b.png"), "two").unwrap();
+        let from = |p: PathBuf| Some(p.to_str().unwrap().to_string());
+        let taken = vec![
+            (dir.join("a.png"), from(staged.join("a.png"))),
+            (dir.join("b.png"), None),
+        ];
+        assert!(put_back(&dir, &taken));
+        assert_eq!(fs::read_to_string(staged.join("a.png")).unwrap(), "one");
+        assert!(!dir.exists());
+        // nowhere to go back to: it stays in the job's folder
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(dir.join("a.png"), "one").unwrap();
+        let taken = vec![(
+            dir.join("a.png"),
+            from(root.join("no-folder").join("a.png")),
+        )];
+        assert!(!put_back(&dir, &taken));
+        assert!(dir.join("a.png").is_file());
+    }
+
+    #[test]
+    fn the_step_is_asked_only_with_every_file_back_and_a_file_left_is_named() {
+        let dir = Path::new("job1");
+        let said = |why: Option<&str>, back| match stopped(dir, why.map(String::from), back) {
+            Stop::Said(m) => m,
+            Stop::Step(why) => format!("step: {why}"),
+        };
+        let odd = "a file that Windows would not copy or move";
+        let left = " (a file could not be put back: it is in job1)";
+        assert_eq!(said(None, true), format!("step: {odd}"));
+        assert_eq!(said(None, false), format!("{odd}{left}"));
+        assert_eq!(said(Some("gone"), true), "gone");
+        assert_eq!(said(Some("gone"), false), format!("gone{left}"));
+    }
+
+    #[test]
+    fn dots_are_worked_out_of_a_rooted_path() {
+        for (p, out) in [
+            ("/q/../../x.png", "/x.png"),
+            ("/a/q/./b/../shot.png", "/a/q/shot.png"),
+            ("/a//q/shot.png", "/a/q/shot.png"),
+            ("/a/q/shot.png/", "/a/q/shot.png/"),
+            ("/..", "/"),
+        ] {
+            assert_eq!(lexical(p), out, "{p}");
+        }
+    }
+
+    /// A link into the queue is brought in, whatever the system's separator;
+    /// one that climbs out of it is left where it is.
+    #[test]
+    fn a_link_in_the_queue_comes_in_and_one_that_climbs_out_stays() {
+        let root = scratch("in-and-out");
+        let p = Paths::new(root.join("root").to_str().unwrap());
+        let q = p.queue_dir();
+        fs::create_dir_all(q.join("sub")).unwrap();
+        fs::write(q.join("sub").join("in.png"), "in").unwrap();
+        let outside = q.parent().unwrap().join("out.png");
+        fs::write(&outside, "out").unwrap();
+        let prompt = q.join("#1 x.md");
+        fs::write(&prompt, "![a](sub/in.png) ![b](sub/../../out.png)").unwrap();
+        assert!(sync(&p, "job1", &prompt).is_empty());
+        assert_eq!(
+            fs::read_to_string(&prompt).unwrap(),
+            "![a](job1/in.png) ![b](sub/../../out.png)"
+        );
+        assert!(q.join("job1").join("in.png").is_file());
+        assert!(outside.is_file());
     }
 
     #[test]

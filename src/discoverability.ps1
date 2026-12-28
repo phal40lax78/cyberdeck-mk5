@@ -314,8 +314,19 @@ function Get-ChatDoctorChecks {
             else { & $add 'ok' "no chatq-overlay.exe for $pv (auto-start is off)" $null }
         }
         elseif (Test-ChatOverlayAlive) { & $add 'ok' 'the overlay is running' $null }
-        elseif (Test-ChatOverlayAutoStart) { & $add 'warn' 'the overlay is not running' 'chatoverlay' }
+        elseif (Test-ChatOverlayAutoStart) { & $add 'warn' 'the overlay is not running' 'cyberdeck' }
         else { & $add 'ok' 'the overlay is not running (auto-start is off)' $null }
+    }
+
+    # a live chat whose status word this version does not know
+    & $try 'what the chats say they do' {
+        $odd = @(Read-ChatqSessionRegistry (Join-Path $script:ChatClaudeHome 'sessions') |
+                Where-Object { (Get-ChatField $_ 'StatusWord') -and (Test-ChatqSessionAlive $_) } |
+                ForEach-Object { [pscustomobject]@{ word = $_.StatusWord; version = $_.Version } })
+        if ($odd.Count) {
+            $head, $rest = Get-ChatqUnknownStatusText $odd
+            & $add 'warn' $head $rest
+        }
     }
 
     # What the overlay last wrote of the providers' status pages
@@ -325,18 +336,18 @@ function Get-ChatDoctorChecks {
         $at = if ($sv.CheckedAt) { ", checked $($sv.CheckedAt.ToString('HH:mm'))" } else { '' }
         switch ($sv.State) {
             'notwatched' { & $add 'ok' 'service status: not watched here (no overlay runs, or this one does not check)' $null }
-            'off' { & $add 'ok' 'service status: off (chatoverlay -ServiceStatus on turns it on)' $null }
+            'off' { & $add 'ok' 'service status: off (cyberdeck -ServiceStatus on turns it on)' $null }
             'unread' { & $add 'ok' 'service status: not read yet (the overlay asks about every 2 minutes)' $null }
-            'unreadable' { & $add 'warn' "service status: could not be read - $($sv.Why)" 'data/logs/overlay.log says why; chatoverlay -ServiceStatus off stops the asking' }
+            'unreadable' { & $add 'warn' "service status: could not be read - $($sv.Why)" 'data/logs/overlay.log says why; cyberdeck -ServiceStatus off stops the asking' }
             'ok' {
                 # a fresh reading of one page and a failed other: not "all"
-                if ($sv.Why) { & $add 'warn' "service status: all operational for what was read, but $($sv.Why)" 'data/logs/overlay.log says why; chatoverlay -ServiceStatus off stops the asking' }
+                if ($sv.Why) { & $add 'warn' "service status: all operational for what was read, but $($sv.Why)" 'data/logs/overlay.log says why; cyberdeck -ServiceStatus off stops the asking' }
                 else { & $add 'ok' "service status: all operational$at" $null }
             }
             default {
                 foreach ($it in $sv.Items) {
                     if ($it.Tone -eq 'dim') { & $add 'ok' "service status: $($it.Line)" $null }
-                    else { & $add 'warn' "service status: $($it.Line)" $(if ($it.Link) { $it.Link } else { 'chatoverlay -ServiceStatus off stops the asking' }) }
+                    else { & $add 'warn' "service status: $($it.Line)" $(if ($it.Link) { $it.Link } else { 'cyberdeck -ServiceStatus off stops the asking' }) }
                 }
             }
         }
@@ -544,6 +555,31 @@ function Get-ChatUninstallProfiles {
     }
 }
 
+function Remove-ChatStartMenu {
+    <#
+    The Start menu's Cyberdeck Mk.5, which the overlay made
+    (native/overlay/src/startmenu.rs): deleted where it opens this copy, and
+    left where it opens another folder's. What remembers it goes too, so a
+    chatinstall after this has one again.
+    #>
+    $made = Get-ChatqNativeFile 'start-menu.json'
+    if (-not (Test-Path -LiteralPath $made)) { return }
+    $link = Join-Path "$env:APPDATA" 'Microsoft\Windows\Start Menu\Programs\Cyberdeck Mk.5.lnk'
+    if (Test-Path -LiteralPath $link) {
+        # its words are UTF-16, at an odd offset or an even one
+        $raw = [System.IO.File]::ReadAllBytes($link)
+        $want = '--start "' + (Join-Path $script:ChatRoot 'data') + '"'
+        $mine = @(0, 1 | Where-Object {
+                [System.Text.Encoding]::Unicode.GetString($raw, $_, $raw.Length - $_).IndexOf($want, [StringComparison]::OrdinalIgnoreCase) -ge 0
+            })
+        if ($mine) {
+            Remove-Item -LiteralPath $link -Force -EA Stop
+            Write-Host '  removed Cyberdeck Mk.5 from the Start menu' -ForegroundColor DarkGray
+        }
+    }
+    Remove-Item -LiteralPath $made -Force -EA SilentlyContinue
+}
+
 function chatuninstall {
     <#
     .SYNOPSIS
@@ -626,9 +662,14 @@ function chatuninstall {
     $plugged = Test-Path -LiteralPath (Get-ChatqAskPluginDir)
     # the token saver's hook is in the same plugin (docs/maintenance-spec.md 8.4,
     # D23): when it is on, the words name the plugin, not the question hook
-    $saverOn = [bool](Get-ChatqPluginWant).Saver
-    $hookName = if ($saverOn) { 'the Claude Code plugin chatq-ask' } else { 'the question hook' }
-    $hookOff = if ($saverOn) { 'chatnotify -Ask off and Token saver Off in Settings > Setup view' } else { 'chatnotify -Ask off' }
+    $plugWant = Get-ChatqPluginWant
+    $saverOn = [bool]$plugWant.Saver
+    # approvals in the user's own chats are in it too (native/SPEC.md 5.5.9)
+    $permitsOn = [bool]$plugWant.Permits
+    $hookName = if ($saverOn -or $permitsOn) { 'the Claude Code plugin chatq-ask' } else { 'the question hook' }
+    $offs = @('chatnotify -Ask off'; if ($permitsOn) { 'chatnotify -PermitChats off' })
+    $hookOff = $offs -join ' and '
+    if ($saverOn) { $hookOff = "$($offs -join ', ') and Token saver Off in Settings > Setup view" }
     if (($ask.On -or $plugged) -and $All) {
         if ($ask.Manual -and $ask.On) {
             Write-Host '  take the PermissionRequest hook naming ask-hook.ps1 out of your Claude settings first - it runs a file in this folder' -ForegroundColor Yellow
@@ -650,11 +691,25 @@ function chatuninstall {
                 Write-Host "  $hookName could not be removed ($($un.Say)) - nothing deleted; $hookOff, then chatuninstall -All again" -ForegroundColor Yellow
                 return
             }
-            Write-Host $(if ($saverOn) { '  removed the Claude Code plugin chatq-ask, the token saver hook with it' } else { '  removed the question hook (the Claude Code plugin chatq-ask)' }) -ForegroundColor DarkGray
+            $with = @(if ($saverOn) { 'the token saver hook' }; if ($permitsOn) { 'the approval hook' }) -join ' and '
+            Write-Host $(if ($with) { "  removed the Claude Code plugin chatq-ask, $with with it" } else { '  removed the question hook (the Claude Code plugin chatq-ask)' }) -ForegroundColor DarkGray
         }
     }
     elseif ($ask.On) { Write-Host '  the question hook stays - chatnotify -Ask off removes it' -ForegroundColor DarkGray }
+    if ($permitsOn -and -not $All) { Write-Host '  approvals in your own chats stay - chatnotify -PermitChats off removes them' -ForegroundColor DarkGray }
     if ($saverOn -and -not $All) { Write-Host '  the token saver stays - turn it Off in Settings > Setup view to remove it' -ForegroundColor DarkGray }
+    # approvals in Codex's and Copilot CLI's chats: a hook in their own files
+    if (-not $Preflight) {
+        foreach ($cli in 'codex', 'copilotcli') {
+            $name = Get-ChatqPermitCliName $cli
+            if ($All) {
+                $un = Set-ChatqPermitCliHook $cli
+                if (-not $un.Ok) { Write-Host "  chatq's hook for $name may remain, doing nothing - $($un.Why)" -ForegroundColor Yellow }
+                elseif ($un.Changed) { Write-Host "  removed chatq's hook from $($un.Path)" -ForegroundColor DarkGray }
+            }
+            elseif (@(Get-ChatqPermitChatsIn) -contains $cli) { Write-Host "  approvals in $name chats stay - chatnotify -PermitIn none removes them" -ForegroundColor DarkGray }
+        }
+    }
     if ($Preflight) { Write-Output 'preflight ok'; return }
 
     # a live watcher outlasts the file it was started for, so stop it first -
@@ -685,6 +740,7 @@ function chatuninstall {
     # chatinstall after it, in this same sign-in, would leave every new
     # shell and VS Code window saying off with nothing to say why.
     try { Clear-ChatOverlayClosed } catch {}
+    try { Remove-ChatStartMenu } catch { Write-Host "  Cyberdeck Mk.5 stays in the Start menu - $($_.Exception.Message)" -ForegroundColor Yellow }
 
     $removed = 0
     foreach ($prof in @(Get-ChatUninstallProfiles)) {
@@ -748,7 +804,7 @@ function chat {
     Write-Host '  chatchanges ["title"] [-Turns 5]  the files each turn of a chat changed' -ForegroundColor Cyan
     Write-Host '  chatusage [-Days 7] [-ByProject]  tokens and turns per day, from the transcripts' -ForegroundColor Cyan
     Write-Host '  chatcache [-AllProjects]  which chats'' prompt cache is still warm, and for how long' -ForegroundColor Cyan
-    Write-Host '  chatrm <id> | "title"  delete a chat, permanently' -ForegroundColor Cyan
+    Write-Host '  chatrm <id> | "title"  delete a chat' -ForegroundColor Cyan
     Write-Host '  chatarchive ...        put it away instead; chatrestore brings it back' -ForegroundColor Cyan
     Write-Host '  chatarchive -OlderThan 25   archive chats before Claude Code''s 30-day cleanup' -ForegroundColor Cyan
     Write-Host '  chatclean              delete ghost chats, list hidden ones again' -ForegroundColor Cyan
@@ -771,14 +827,14 @@ function chat {
     Write-Host ''
     Write-Host '  see what is running' -ForegroundColor DarkGray
     Write-Host '  chatrun "cmd" [-Name n]  a long command that outlives the chat; chatruns lists, -Wait n / -Stop n (not chatqrun, which starts the queue)' -ForegroundColor Cyan
-    Write-Host '  chatoverlay                every open chat and live usage, always on top' -ForegroundColor Cyan
-    Write-Host '  chatoverlay -Print         the same, once, in this console' -ForegroundColor Cyan
-    Write-Host '  chatoverlay -Theme         dark, light, system or vscode; -Opacity 85' -ForegroundColor Cyan
-    Write-Host '  chatoverlay -Rows          1 to 30 chats shown' -ForegroundColor Cyan
-    Write-Host '  chatoverlay -UsageView     lines, or bars with reset countdowns (macOS, -Print)' -ForegroundColor Cyan
-    Write-Host '  chatoverlay -Compact       on: no prompt lines (macOS, -Print); -ChipDelay 400 ms' -ForegroundColor Cyan
-    Write-Host '  chatoverlay -Recent        0 to 20 chats not open listed under them' -ForegroundColor Cyan
-    Write-Host '  chatoverlay -ServiceStatus on|off  a badge when Claude Code or Codex is down on its status page' -ForegroundColor Cyan
+    Write-Host '  cyberdeck                  every open chat and live usage, always on top' -ForegroundColor Cyan
+    Write-Host '  cyberdeck -Print           the same, once, in this console' -ForegroundColor Cyan
+    Write-Host '  cyberdeck -Theme           dark, light, system or vscode; -Opacity 85' -ForegroundColor Cyan
+    Write-Host '  cyberdeck -Rows            1 to 30 chats shown' -ForegroundColor Cyan
+    Write-Host '  cyberdeck -UsageView       lines, or bars with reset countdowns (macOS, -Print)' -ForegroundColor Cyan
+    Write-Host '  cyberdeck -Compact         on: no prompt lines (macOS, -Print); -ChipDelay 400 ms' -ForegroundColor Cyan
+    Write-Host '  cyberdeck -Recent          0 to 20 chats not open listed under them' -ForegroundColor Cyan
+    Write-Host '  cyberdeck -ServiceStatus on|off  a badge when Claude Code or Codex is down on its status page' -ForegroundColor Cyan
     Write-Host '  chatconsole            write, queue and continue chats in a window' -ForegroundColor Cyan
     Write-Host ''
     Write-Host '  chatinstall            load these in every new shell (once)' -ForegroundColor DarkGray
@@ -951,7 +1007,7 @@ $script:ChatTitleCompleter = {
             'No index yet - run chatindex once (~30s), or any chatfind')
     }
 
-    # hex looks like an id - and ids are never scoped, one id is one chat. A
+    # hex looks like an id - and ids are never scoped: a whole one is one chat. A
     # title can start with hex letters too ('add', 'cafe'), so no id match
     # falls through to titles rather than completing nothing.
     if ($w -match '^[0-9a-fA-F]{2,}$') {
@@ -1117,7 +1173,8 @@ function Test-ChatPartialTarget {
         if ($arg -match '(^|\s)-\w') { return $false }
         $arg = $arg.Trim("'", '"').Trim()
         if (-not $arg) { return $false }
-        # an id is exact by definition, and never scoped to a project
+        # an id runs as typed - chatrm asks itself where part of one names
+        # several - and is never scoped to a project
         if ($arg -match '^[0-9a-fA-F]{6,}(-[0-9a-fA-F-]*)?$') { return $false }
         if (-not (Test-Path -LiteralPath $script:ChatIndexPath)) { return $false }
 

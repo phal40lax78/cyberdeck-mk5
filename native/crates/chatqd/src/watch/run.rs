@@ -524,8 +524,10 @@ impl Picked {
 pub struct Cell {
     picked: Picked,
     plan: Plan,
-    proc: Box<dyn RunProc>,
+    // before `proc`: fields drop in this order, and the guard's kill has to
+    // come before the drop that reaps the child
     guard: RunGuard,
+    proc: Box<dyn RunProc>,
     /// the run's own settings file, which the CLI reads as it starts: it
     /// is here, not in [start], so that it outlives it
     own: Remove,
@@ -727,6 +729,7 @@ impl Cell {
         }
         self.jsonl_to = line.end;
         self.lines += 1;
+        self.tick.line(&line.text);
         if self.st.init && !self.st.started {
             self.st.started = true;
             // a new Antigravity chat: its id is known now, and kept on the
@@ -827,11 +830,13 @@ impl Cell {
         self.tick.by_stop = true;
     }
 
-    /// The look's per-run cancel and deadline. Some stops the run: it is cut
-    /// and killed here, and [Cell::finish] comes in its turn.
-    pub fn check(&mut self, now: Instant) -> Option<Stopped> {
+    /// The look's per-run cancel and deadline, and the quiet alert of a run
+    /// that goes on. Some stops the run: it is cut and killed here, and
+    /// [Cell::finish] comes in its turn.
+    pub fn check(&mut self, io: &mut dyn RunIo, now: Instant) -> Option<Stopped> {
         let plan = TickPlan::of(&self.plan);
-        let stopped = self.tick.stops(&plan, now);
+        let a = self.picked.as_pick();
+        let stopped = self.tick.judge(io.host(), &a, &plan, now);
         self.stop(stopped)
     }
 
@@ -1084,9 +1089,24 @@ fn started_alert(h: &mut dyn Host, a: &Pick, plan: &Plan, st: &St) {
     send_about(h, a.id, a.seq, &[started]);
 }
 
-/// What a tick reads of the plan: the permit run, the cancel file and the
-/// deadline.
+/// [Send-ChatqRunQuiet](src/watcher.ps1): no progress for
+/// [timers::RUN_QUIET_MINUTES], and the run goes on.
+fn quiet_alert(h: &mut dyn Host, a: &Pick, job: &Value) {
+    let said = format!("quiet for {} min, still running", timers::RUN_QUIET_MINUTES);
+    let quiet = PreAlert {
+        event: "waiting",
+        text: format!("{} {DOT} {said}", text_of(job, "title")),
+        priority: 1,
+        loud: false,
+    };
+    send_about(h, a.id, a.seq, &[quiet]);
+    h.wlog(&format!("#{} {said}", a.seq));
+}
+
+/// What a tick reads of the plan: the job, the permit run, the cancel file
+/// and the deadline.
 struct TickPlan<'a> {
+    job: &'a Value,
     permit: Option<&'a PermitPlan>,
     cancel: &'a Path,
     timeout: Duration,
@@ -1095,6 +1115,7 @@ struct TickPlan<'a> {
 impl<'a> TickPlan<'a> {
     fn of(plan: &'a Plan) -> TickPlan<'a> {
         TickPlan {
+            job: &plan.job,
             permit: plan.permit.as_ref(),
             cancel: &plan.cancel,
             timeout: plan.launch.timeout,
@@ -1191,6 +1212,12 @@ struct Tick {
     seen: BTreeMap<String, Seen>,
     open: BTreeMap<String, Open>,
     by_stop: bool,
+    /// a line of progress came since the last look ([Tick::line])
+    moved: bool,
+    /// the last look that found progress
+    progress_at: Instant,
+    /// this quiet spell was said
+    quiet_told: bool,
 }
 
 impl Tick {
@@ -1202,13 +1229,24 @@ impl Tick {
             seen: BTreeMap::new(),
             open: BTreeMap::new(),
             by_stop: false,
+            moved: false,
+            progress_at: started,
+            quiet_told: false,
+        }
+    }
+
+    /// A line of the CLI's stdout. Claude Code says every 30 s that a tool
+    /// still runs (`tool_progress`), hung or not: that is no progress.
+    fn line(&mut self, text: &str) {
+        if !text.contains(r#""type":"tool_progress""#) {
+            self.moved = true;
         }
     }
 
     /// `tick()`, in PowerShell's order: the heartbeat, the permission gate,
     /// the reply poll, the ask that landed, the stop, then the cancel and the
-    /// deadline. Some stops the run. The loop makes its pieces itself; this is
-    /// their composition for one run, [Cell::tick]'s.
+    /// deadline, and the quiet alert. Some stops the run. The loop makes its
+    /// pieces itself; this is their composition for one run, [Cell::tick]'s.
     #[cfg(test)]
     #[allow(clippy::too_many_arguments)]
     fn run(
@@ -1231,7 +1269,29 @@ impl Tick {
         if h.stop_waiting() {
             self.by_stop = true;
         }
-        self.stops(plan, now)
+        self.judge(h, a, plan, now)
+    }
+
+    /// [Tick::stops], then the quiet alert, for a run that goes on: once per
+    /// quiet spell. A phone's open permission request is a run waiting on
+    /// you, which its own alert has said.
+    fn judge(
+        &mut self,
+        h: &mut dyn Host,
+        a: &Pick,
+        plan: &TickPlan,
+        now: Instant,
+    ) -> Option<Stopped> {
+        if std::mem::take(&mut self.moved) || self.asking {
+            self.progress_at = now;
+            self.quiet_told = false;
+        }
+        let stopped = self.stops(plan, now);
+        if stopped.is_none() && !self.quiet_told && timers::run_quiet_due(self.progress_at, now) {
+            self.quiet_told = true;
+            quiet_alert(h, a, plan.job);
+        }
+        stopped
     }
 
     /// 3. the permission gate
@@ -1251,13 +1311,13 @@ impl Tick {
         }
     }
 
-    /// 7. cancel, 8. the deadline
+    /// 7. cancel, 8. the deadline, where the run has one
     fn stops(&self, plan: &TickPlan, now: Instant) -> Option<Stopped> {
         if plan.cancel.exists() || self.by_stop {
             return Some(Stopped::Cancelled);
         }
         let limit = TimeDelta::from_std(plan.timeout).unwrap_or(TimeDelta::MAX);
-        (now - self.started > limit).then_some(Stopped::Timeout)
+        (!plan.timeout.is_zero() && now - self.started > limit).then_some(Stopped::Timeout)
     }
 
     #[allow(clippy::too_many_arguments)]

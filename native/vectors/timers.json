@@ -1,5 +1,5 @@
 {
-  "about": "Invoke-ChatqWatchLoop (src/watcher.ps1) on a scripted clock: which of its timers fire on which pass. Every action the loop takes is stubbed by a recorder, so each pass answers with the recorders that fired in order - auto scan (5 min), stray sweep (6 h), a lane's block rescan (10 min per lane), the ask-landed check (20 s), the board and state writes (at most every 30 s while listening), keep-awake, the run, and how long each wait asked for. The pass marker is the Test-ChatqHeldWaiting stub, which moves the clock and writes data/stop on the last scripted pass. A case with input.kind inrun is the run's tick instead (the $onTick of Invoke-ChatqJobProcess, called on a scripted clock by a stub of Invoke-ChatqProcess): input {ticks (seconds from start), permit, askingTicks, hotTicks (counted from 1), asks, stopTick, cancelTick} -> {ticks: [{at, fired, end}]}, the recorders state, permit, poll <min seconds> and ask in the order the tick calls them, and whether it ended the run.",
+  "about": "Invoke-ChatqWatchLoop (src/watcher.ps1) on a scripted clock: which of its timers fire on which pass. Every action the loop takes is stubbed by a recorder, so each pass answers with the recorders that fired in order - auto scan (5 min), stray sweep (6 h), a lane's block rescan (10 min per lane), the ask-landed check (20 s), the board and state writes (at most every 30 s while listening), keep-awake, the run, and how long each wait asked for. The pass marker is the Test-ChatqHeldWaiting stub, which moves the clock and writes data/stop on the last scripted pass. A case with input.kind inrun is the run's tick instead (the $onTick of Invoke-ChatqJobProcess, called on a scripted clock by a stub of Invoke-ChatqProcess): input {ticks (seconds from start), permit, askingTicks, hotTicks (counted from 1), asks, stopTick, cancelTick, lineTicks and heartbeatTicks where it has them (the ticks just before which the CLI said a line of progress, or tool_progress)} -> {ticks: [{at, fired, end}]}, the recorders state, permit, poll <min seconds>, ask and quiet (45 min with no progress) in the order the tick calls them, and whether it ended the run.",
   "cases": [
     {
       "name": "pass 1 runs the auto scan and the stray sweep",
@@ -1304,6 +1304,121 @@
           {"at": 120, "fired": ["state"], "end": false}
         ]
       }
+    },
+    {
+      "name": "in-run: no progress for 45 min is said once, and the run goes on",
+      "input": {
+        "kind": "inrun",
+        "start": "2026-10-15T09:00:00.0000000Z",
+        "utcOffsetMinutes": 0,
+        "ticks": [2699, 2700, 2705, 5400, 90000],
+        "permit": false,
+        "askingTicks": [],
+        "hotTicks": [],
+        "asks": false,
+        "stopTick": null,
+        "cancelTick": null
+      },
+      "expect": {
+        "ticks": [
+          {"at": 2699, "fired": ["state", "poll 30"], "end": false},
+          {"at": 2700, "fired": ["quiet"], "end": false},
+          {"at": 2705, "fired": [], "end": false},
+          {"at": 5400, "fired": ["state", "poll 30"], "end": false},
+          {"at": 90000, "fired": ["state", "poll 30"], "end": false}
+        ]
+      }
+    },
+    {
+      "name": "in-run: a line of progress starts the 45 min again",
+      "input": {
+        "kind": "inrun",
+        "start": "2026-10-15T09:00:00.0000000Z",
+        "utcOffsetMinutes": 0,
+        "ticks": [2695, 2700, 5390, 5395, 5400, 5405, 8105],
+        "permit": false,
+        "askingTicks": [],
+        "hotTicks": [],
+        "asks": false,
+        "stopTick": null,
+        "cancelTick": null,
+        "lineTicks": [1, 6]
+      },
+      "expect": {
+        "ticks": [
+          {"at": 2695, "fired": ["state", "poll 30"], "end": false},
+          {"at": 2700, "fired": [], "end": false},
+          {"at": 5390, "fired": ["state", "poll 30"], "end": false},
+          {"at": 5395, "fired": ["quiet"], "end": false},
+          {"at": 5400, "fired": [], "end": false},
+          {"at": 5405, "fired": [], "end": false},
+          {"at": 8105, "fired": ["state", "poll 30", "quiet"], "end": false}
+        ]
+      }
+    },
+    {
+      "name": "in-run: the lines that say a tool still runs are no progress",
+      "input": {
+        "kind": "inrun",
+        "start": "2026-10-15T09:00:00.0000000Z",
+        "utcOffsetMinutes": 0,
+        "ticks": [30, 1500, 2700, 2730],
+        "permit": false,
+        "askingTicks": [],
+        "hotTicks": [],
+        "asks": false,
+        "stopTick": null,
+        "cancelTick": null,
+        "heartbeatTicks": [1, 2, 3, 4]
+      },
+      "expect": {
+        "ticks": [
+          {"at": 30, "fired": ["poll 30"], "end": false},
+          {"at": 1500, "fired": ["state", "poll 30"], "end": false},
+          {"at": 2700, "fired": ["state", "poll 30", "quiet"], "end": false},
+          {"at": 2730, "fired": ["poll 30"], "end": false}
+        ]
+      }
+    },
+    {
+      "name": "in-run: a request open is no quiet run",
+      "input": {
+        "kind": "inrun",
+        "start": "2026-10-15T09:00:00.0000000Z",
+        "utcOffsetMinutes": 0,
+        "ticks": [5, 2700, 2705, 5400, 5405],
+        "permit": true,
+        "askingTicks": [2, 3],
+        "hotTicks": [],
+        "asks": false,
+        "stopTick": null,
+        "cancelTick": null
+      },
+      "expect": {
+        "ticks": [
+          {"at": 5, "fired": ["permit"], "end": false},
+          {"at": 2700, "fired": ["state", "permit", "poll 5"], "end": false},
+          {"at": 2705, "fired": ["permit", "poll 5"], "end": false},
+          {"at": 5400, "fired": ["state", "permit", "poll 30"], "end": false},
+          {"at": 5405, "fired": ["permit", "quiet"], "end": false}
+        ]
+      }
+    },
+    {
+      "name": "in-run: a run that ends at its tick is not said to go on",
+      "input": {
+        "kind": "inrun",
+        "start": "2026-10-15T09:00:00.0000000Z",
+        "utcOffsetMinutes": 0,
+        "ticks": [2700],
+        "permit": false,
+        "askingTicks": [],
+        "hotTicks": [],
+        "asks": false,
+        "stopTick": null,
+        "cancelTick": 1
+      },
+      "expect": {"ticks": [{"at": 2700, "fired": ["state", "poll 30"], "end": true}]}
     }
   ]
 }

@@ -1,6 +1,32 @@
-# Cyberdeck Mk.5 - Command Every AI Agent
+<h1 align="center">
+  <img src="docs/icon-192.png" alt="" width="72" valign="middle"> Cyberdeck Mk.5 - Command Every AI Agent
+</h1>
 
-![A blank grey mannequin taps its temple and holds a red data shard in a dock up to the camera. The quickhack SH*T YOUR PANTS is locked: insufficient tokens available, 5h usage left 0%. It is queued to run at the reset, with MAKE NO MISTAKES and SAY THANK YOU behind it.](docs/hero.png)
+<p align="center">
+  <b>Keep VS Code and your terminals. Add one board over all of them.</b><br>
+  Claude Code &middot; Codex &middot; GitHub Copilot &middot; Gemini CLI &middot; Antigravity
+</p>
+
+<p align="center">
+  <a href="#quick-start"><b>Install</b></a> &middot;
+  <a href="docs/guide-overlay.md">Overlay</a> &middot;
+  <a href="docs/guide-queue.md">Queue</a> &middot;
+  <a href="docs/guide-alerts.md">Phone</a> &middot;
+  <a href="#commands">Commands</a> &middot;
+  <a href="#privacy">Privacy</a> &middot;
+  <a href="CHANGELOG.md">Changelog</a>
+</p>
+
+<p align="center">
+  <a href="https://marketplace.visualstudio.com/items?itemName=redaechan.chat-session-agent-mk5"><img src="https://vsmarketplacebadges.dev/version-short/redaechan.chat-session-agent-mk5.svg" alt="Marketplace version"></a>
+  <a href="https://github.com/phal40lax78/cyberdeck-mk5/releases"><img src="https://img.shields.io/github/v/release/phal40lax78/cyberdeck-mk5" alt="Latest release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/phal40lax78/cyberdeck-mk5" alt="Licence: MIT"></a>
+  <a href="#requirements"><img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4" alt="Windows 10 or 11"></a>
+  <a href="#requirements"><img src="https://img.shields.io/badge/PowerShell-5.1%20%7C%207-5391FE?logo=powershell&logoColor=white" alt="PowerShell 5.1 or 7"></a>
+  <a href="https://slint.dev"><img src="https://raw.githubusercontent.com/slint-ui/slint/master/logo/MadeWithSlint-logo-whitebg.png" alt="Made with Slint" height="20"></a>
+</p>
+
+![A blank grey mannequin taps its temple and holds a cyan data shard in a dock up to the camera. The quickhack SH*T YOUR PANTS is locked: insufficient tokens available, 5h usage left 0%. It is queued to run at the reset, with MAKE NO MISTAKES and SAY THANK YOU behind it.](docs/hero.png)
 
 Every AI agent you run, on one board that stays on top of your desktop.
 Usage meters for Claude Code, Codex and Copilot fill as you spend, and each
@@ -13,30 +39,100 @@ Codex, Copilot, Gemini CLI or Antigravity chat from PowerShell.
 The overlay needs Windows 10 or 11 on x64, and the commands run under
 PowerShell 5.1 or 7. macOS and Linux are untested so far.
 
-[![marketplace](https://vsmarketplacebadges.dev/version-short/redaechan.chat-session-agent-mk5.svg)](https://marketplace.visualstudio.com/items?itemName=redaechan.chat-session-agent-mk5)
-[![release](https://img.shields.io/github/v/release/phal40lax78/cyberdeck-mk5)](https://github.com/phal40lax78/cyberdeck-mk5/releases)
-[![licence](https://img.shields.io/github/license/phal40lax78/cyberdeck-mk5)](LICENSE)
-[![PowerShell 5.1 | 7](https://img.shields.io/badge/PowerShell-5.1%20%7C%207-5391FE?logo=powershell&logoColor=white)](#requirements)
-<a href="https://slint.dev"><img src="https://raw.githubusercontent.com/slint-ui/slint/master/logo/MadeWithSlint-logo-whitebg.png" alt="Made with Slint" height="20"></a>
+<table>
+<tr>
+<td width="50%" valign="middle">
 
-![The overlay's panel: usage gauges for Claude and Codex at the top, then a tile for each chat with a seven-segment clock in its state's colour. Beside it, the card of the chat that waits: its last messages and what it asks](docs/demo-overlay.png)
+### Every running chat at a glance
 
-![Character view: the usage gauges as health bars at the top left, the chats as a quest log at the right, and the character asking a chat's question with two replies to pick from](docs/demo-character.png)
+A small panel stays on top. Each open chat is a tile in its state's
+colour, and its big clock says how long it has worked, waited on you or sat
+idle. Usage is live at the top. It starts by itself, and a click opens the
+chat as a tab in VS Code.
 
-![The Queue view, the column beside the panel: the queue under its projects, a chat the limit cut off at its top, and the box of the job that runs at the foot](docs/demo-console.png)
+[The overlay →](docs/guide-overlay.md)
 
-![chatq queueing a prompt for a chat picked by its title, to be sent a minute after the five-hour limit resets](docs/demo-queue.svg)
+</td>
+<td width="50%">
+  <img src="docs/demo-overlay.png" alt="The overlay's panel: the usage gauge of the provider nearest its limit at the top, then a tile for each chat with a seven-segment clock in its state's colour. Beside it, the card of the chat that waits: its last messages and what it asks" width="100%">
+</td>
+</tr>
+<tr>
+<td width="50%" valign="middle">
 
-![chatqlist: two queued prompts, a long one folded to its first line, the usage and when the limit resets](docs/demo-list.svg)
+### Prompts that wait for the reset
 
-- **Find any chat by part of its title** and Tab-complete it: `chatfind`, `chatrm`, `chatq`.
-- **Delete one chat** and everything it leaves on disk - its VS Code tab closes too - or **archive** it (`chatarchive`) and bring it back later.
-- **Queue prompts while the usage limit is hit.** At the reset each chat is resumed in turn, sent its prompt, and run to the end. A chat open in a VS Code tab has the run [take the tab's place](docs/guide-vscode.md#a-queued-run-takes-the-tabs-place), live, and comes back up to date as it ends.
-- **Picks up what the limit cut off:** once it is over, the panel asks and continues those chats on a click - or, chosen, [continues each by itself](docs/guide-queue.md#auto-continue) a minute after the reset.
+Queue them while the usage limit is hit. At the reset each chat is resumed
+in turn, sent its prompt, and run to the end, with VS Code closed too. A
+chat open in a VS Code tab has the run
+[take the tab's place](docs/guide-vscode.md#a-queued-run-takes-the-tabs-place),
+live.
+
+[The queue →](docs/guide-queue.md)
+
+</td>
+<td width="50%">
+  <img src="docs/demo-queue.svg" alt="chatq queueing a prompt for a chat picked by its title, to be sent a minute after the five-hour limit resets" width="100%">
+</td>
+</tr>
+<tr>
+<td width="50%" valign="middle">
+
+### The whole queue beside the panel
+
+Run the queue, continue the chats the limit cut off, search every chat and
+start new ones. Write to a chat from its card, files and all, sent next or in
+turn.
+
+[The console →](docs/guide-console.md)
+
+</td>
+<td width="50%">
+  <img src="docs/demo-console.png" alt="The Queue view, the column beside the panel: the queue under its projects, a chat the limit cut off at its top, and the box of the job that runs at the foot" width="100%">
+</td>
+</tr>
+<tr>
+<td width="50%" valign="middle">
+
+### Or let a character say it
+
+The gauges become health bars, the chats a quest log, and a character asks
+the chat's question with the replies to pick from. Its look is a skin pack:
+import one, or make your own.
+
+[Skin packs →](docs/skin-pack.md)
+
+</td>
+<td width="50%">
+  <img src="docs/demo-character.png" alt="Character view: the usage gauge as health bars at the top left, the chats as a quest log at the right, and the character asking a chat's question with two replies to pick from" width="100%">
+</td>
+</tr>
+<tr>
+<td width="50%" valign="middle">
+
+### Find it, delete it, bring it back
+
+Any part of a title finds the chat, and Tab completes it. Delete one chat
+and everything it leaves on disk, and its VS Code tab closes too. Or archive
+it and restore it later.
+
+[Find and delete →](docs/guide-find-delete.md)
+
+</td>
+<td width="50%">
+  <img src="docs/demo-2-tab.svg" alt="chatrm after Tab: the whole title filled in, quoted, with its age and match count, beside the chat panel" width="100%">
+</td>
+</tr>
+</table>
+
+**Also in the box:**
+
+- **[Answer from your phone](docs/guide-alerts.md#reply-from-the-phone):** Claude's questions, a reply to a chat, or a new prompt, from the alert.
+- **[Alerts](docs/guide-alerts.md):** a desktop toast, your phone through Join or ntfy, or a command of your own.
+- **[Picks up what the limit cut off](docs/guide-queue.md#auto-continue):** once it is over, the panel asks and continues those chats on a click, or, chosen, continues each by itself a minute after the reset.
 - **Waits out `API Error: 529 Overloaded`** by watching status.claude.com, and resumes as soon as Claude Code is back.
-- **Tells you how it went:** a desktop toast, your phone through Join or ntfy, or a command of your own.
-- **Shows every running chat at a glance:** `chatoverlay` keeps a small panel on top — each open chat's project, title and whether it waits on you, on Windows by a tile in its state's colour whose big clock says how long it has worked, waited or sat idle, with usage live at the top. On Windows it starts by itself, and a click on a chat opens it as a tab in VS Code.
-- **Does all of it from the panel:** write to a chat from its card, files and all, sent next or in turn; `chatconsole` opens the queue as a column beside it — run the queue, continue the chats the limit cut off, search every chat, start new ones.
+- **[A git worktree for a chat](docs/guide-queue.md#a-chat-in-a-worktree)**, on a branch of its own, when two chats work in one repo.
+- **[A desk device](#the-desk-device)** that shows the chats and the usage.
 
 One PowerShell script and the `src/` folder it loads: no modules, nothing to
 build, and everything it writes stays in one `data/` folder beside it.
@@ -170,7 +266,8 @@ The network is used in these places:
 - **Phone alerts, if you set them up.** Join or ntfy gets the alert's title
   and text, the chat's title and an excerpt of the reply. Answers from the
   phone go back sealed through ntfy.sh, and the reply page is served from
-  GitHub Pages.
+  GitHub Pages. With Web Push turned on from that page, the browser's push
+  service gets each alert encrypted to the browser.
 - **Your own relay, if you deploy one.** It is a Cloudflare Worker of yours; it
   holds no secret. With a database bound to it, it keeps what the PC and the
   phone send each other, sealed, for up to 12 hours.
@@ -180,7 +277,7 @@ The network is used in these places:
   `codex`, `agy` and `gh`.
 - **The service badge** (Windows, on unless you turn it off) asks
   status.claude.com, and status.openai.com while Codex's home folder
-  exists, about every 2 minutes. `chatoverlay -ServiceStatus off` stops it.
+  exists, about every 2 minutes. `cyberdeck -ServiceStatus off` stops it.
 - **A queued run** reads status.claude.com before it retries after an
   overload error, and runs through your own `claude`, `codex` or `agy`.
 - **The desk device, if you pair one.** The overlay sends your chats' titles,
@@ -222,7 +319,7 @@ what each server sees.
 | `chatcache [-AllProjects]` | which chats' prompt cache is still warm, the time left and the tokens in it ([the prompt cache's clock](docs/guide-queue.md#the-prompt-caches-clock)) |
 | `chatdoctor` | check the install, one line per check, and the command that mends each warn or fail ([checking the install](#checking-the-install)) |
 | `chatprompts [-Save <name> [text]] [-Remove <name>] [<name>]` | keep prompts by name: list them, print one, save one (no text: the editor), drop one ([saved prompts](docs/guide-queue.md#saved-prompts)) |
-| `chatrm <id>` / `chatrm "title"` | delete a chat, permanently |
+| `chatrm <id>` / `chatrm "title"` | delete a chat (on Windows, into the Recycle Bin) |
 | `chatarchive <id>` / `chatarchive "title"` / `chatrestore [<title>]` | put a chat away / list the archive, bring one back |
 | `chatarchive -OlderThan <days> [-WhatIf]` | put away the Claude chats idle that long, before Claude Code's own cleanup deletes them |
 | `chatclean [-Provider claude\|copilot\|codex] [-Force]` | delete ghost chats left behind by the VS Code list (`-Force`: no checkbox list, delete every ghost found); list again chats Claude Code hid |
@@ -249,7 +346,7 @@ what each server sees.
 | `chatrun -Wait <ref>` / `-Stop <ref>` | say nothing until a run ends, then how it ended, with its own exit code / end it and the processes it started |
 | `chatruns [-All] [-Json]` | the runs that are open and those that ended in the last day; `-All` every one still kept |
 | `chatnotify [-Setup] [-Pair] [-Test]` | desktop, phone and command alerts, and replies from the phone; `-Setup` has all of it in a window (Windows) |
-| `chatoverlay [-Stop] [-Collapse] [-Refresh] [-Console] [-Theme dark\|light\|system\|vscode] [-Print]` | every open chat, the queue and live usage in a panel that stays on top; `-Console` opens the queue's column; every other flag (`-Unlock`/`-Lock`, `-Reset`, `-AutoStart`, `-Opacity`, `-Rows`, `-Recent` ...) is in [the overlay's guide](docs/guide-overlay.md) |
+| `cyberdeck [-Stop] [-Collapse] [-Refresh] [-Console] [-Theme dark\|light\|system\|vscode] [-Print]` | every open chat, the queue and live usage in a panel that stays on top; `-Console` opens the queue's column; every other flag (`-Unlock`/`-Lock`, `-Reset`, `-AutoStart`, `-Opacity`, `-Rows`, `-Recent` ...) is in [the overlay's guide](docs/guide-overlay.md) |
 | `chatconsole` | the console, a column beside the panel: the queue, cut-off chats to continue, search, new chats (Windows) |
 | `chatproviders` / `chatindex [-Provider claude\|copilot\|codex\|gemini\|antigravity] [-Force]` | which tools were found, and the `claude` / `codex` / `agy` each runs with: its path, version, and whether it came off PATH or is the VS Code extension's copy / rebuild the index; `-Force` discards the cache and re-reads every transcript |
 | `chatinstall [-Force] [-NoRestart]` / `chatuninstall [-All [-Force]]` | add to, or drop from, your profile; `-Force` rewrites the line anyway / with `-All`, deletes the archive too; `-NoRestart` leaves a running watcher and overlay alone |
@@ -295,7 +392,7 @@ Type any part of a title — no quotes, no id, no exact spelling — then press 
 The full guide is [docs/guide-find-delete.md](docs/guide-find-delete.md). In it:
 
 - [Tab](docs/guide-find-delete.md#tab)
-- [Deleting is permanent](docs/guide-find-delete.md#deleting-is-permanent)
+- [Deleting a chat](docs/guide-find-delete.md#deleting-a-chat)
 - [Scope](docs/guide-find-delete.md#scope)
 - [Gemini CLI chats](docs/guide-find-delete.md#gemini-cli-chats)
 - [Antigravity chats](docs/guide-find-delete.md#antigravity-chats)
@@ -482,7 +579,7 @@ Things to know:
 
 Cyberdeck tells you how a queued prompt went - and, while you are away, how
 the chats you run yourself are doing - with a desktop toast, a push to your
-phone through Join or ntfy, or a command of your own. With a phone paired,
+phone through Join, ntfy or the browser's Web Push, or a command of your own. With a phone paired,
 you can answer an alert from the phone.
 
 `chatnotify -Setup` opens all of it on the **Phone alerts** pages of the
@@ -494,12 +591,14 @@ see [What passes through whose servers](docs/guide-alerts.md#what-passes-through
 
 The full guide is [docs/guide-alerts.md](docs/guide-alerts.md). In it:
 
+- [Web Push](docs/guide-alerts.md#web-push)
 - [Reply from the phone](docs/guide-alerts.md#reply-from-the-phone)
   - [Buttons on the notification](docs/guide-alerts.md#buttons-on-the-notification)
   - [The whole answer](docs/guide-alerts.md#the-whole-answer)
   - [The board: any chat, from the phone](docs/guide-alerts.md#the-board-any-chat-from-the-phone)
 - [The whole PC in VS Code, through a tunnel](docs/guide-alerts.md#the-whole-pc-in-vs-code-through-a-tunnel)
 - [Approve a tool call from the phone](docs/guide-alerts.md#approve-a-tool-call-from-the-phone)
+  - [In a chat you run yourself](docs/guide-alerts.md#in-a-chat-you-run-yourself)
 - [Answer Claude's questions from the phone](docs/guide-alerts.md#answer-claudes-questions-from-the-phone)
 - [Pairing](docs/guide-alerts.md#pairing)
   - [By QR code](docs/guide-alerts.md#by-qr-code)
@@ -516,10 +615,10 @@ The full guide is [docs/guide-alerts.md](docs/guide-alerts.md). In it:
 ## The overlay
 
 ```powershell
-chatoverlay                 # start it (or show it again)
-chatoverlay -Stop           # closed until you next sign in (Windows)
-chatoverlay -AutoStart off  # not with every shell and VS Code window (on Windows it is)
-chatoverlay -Print          # the same, once, in this console
+cyberdeck                 # start it (or show it again)
+cyberdeck -Stop           # closed until you next sign in (Windows)
+cyberdeck -AutoStart off  # not with every shell and VS Code window (on Windows it is)
+cyberdeck -Print          # the same, once, in this console
 ```
 
 A small panel in the top-right corner that stays above other windows:
@@ -778,18 +877,11 @@ in the overlay's Settings window, is the way to take the saver out first.
 
 ## Code signing policy
 
-The exe is not signed yet. The project is applying to the SignPath
-Foundation, and this is the policy its signed releases will follow:
-
-- Free code signing provided by [SignPath.io](https://signpath.io), certificate
-  by [SignPath Foundation](https://signpath.org).
-- Only `chatq-overlay.exe` is signed (`chatqd.exe` is the same file), and only
-  as [the build workflow](.github/workflows/build.yml) made it from this repo's
-  source.
-- Author, reviewer and approver:
-  [phal40lax78](https://github.com/phal40lax78), who approves each signing by
-  hand.
-- Privacy: [what the tool sends, and where](#privacy).
+The exe is not signed, so Windows Smart App Control, where it is on, can block
+it. Each release has a `SHA256SUMS` file to check the download against, and
+[the build workflow](.github/workflows/build.yml) builds the exe from this
+repo's source in public. What the tool sends, and where, is under
+[Privacy](#privacy).
 
 ## Licence
 

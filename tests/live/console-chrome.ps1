@@ -569,7 +569,7 @@ Add-ConsoleScenario 'console-theme.2' 'a draft in the making (a new chat''s fold
     $staged0 = Get-ConsoleText 'staged'
     $draft0 = Get-ConsoleText 'draft'
     Assert-Console $id ((Get-ConsoleText 'compose') -like "new`t*" -and $staged0 -like '*attach.txt*') "the draft is made: compose [$((Get-ConsoleText 'compose') -replace "`t", ' / ')], staged [$($staged0 -replace "`n", ' | ')]"
-    # chatoverlay -Theme light, as the host puts it in the config
+    # cyberdeck -Theme light, as the host puts it in the config
     Set-ChromeConfig @{ characterSize = 100; theme = 'light' }
     $light = Wait-ConsoleFor { (Get-ConsoleText 'palette') -eq 'light' } 8000
     Assert-Console $id ($light -and (Get-ConsoleText 'prompt') -eq 'half a prompt, the theme changes under it' -and (Get-ConsoleText 'folder') -eq $script:CS.Data -and (Get-ConsoleText 'staged') -eq $staged0 -and (Get-ConsoleText 'draft') -eq $draft0) "light from the config: palette $(Get-ConsoleText 'palette'), prompt [$(Get-ConsoleText 'prompt')], folder [$(Get-ConsoleText 'folder')], staged kept $((Get-ConsoleText 'staged') -eq $staged0), draft kept $((Get-ConsoleText 'draft') -eq $draft0)"
@@ -581,11 +581,11 @@ Add-ConsoleScenario 'console-theme.2' 'a draft in the making (a new chat''s fold
     $dark = Wait-ConsoleFor { (Get-ConsoleText 'palette') -eq 'dark' } 9000
     Assert-Console $id ($dark -and (Get-ConsoleText 'prompt') -eq 'half a prompt, the theme changes under it' -and (Get-ConsoleText 'folder') -eq $script:CS.Data -and (Get-ConsoleText 'staged') -eq $staged0) "the Windows word dark: palette $(Get-ConsoleText 'palette'), prompt kept $((Get-ConsoleText 'prompt').Length) chars, staged kept $((Get-ConsoleText 'staged') -eq $staged0)"
     $null = Close-ChromeBack $p
-    Write-ConsoleHand $id 'the host verb chatoverlay -Theme light (a PowerShell command) is stood in for by the config word it writes; how the redrawn console looks is the cargo golden_console_layout_* and golden_console_compose_* tests'
+    Write-ConsoleHand $id 'the host verb cyberdeck -Theme light (a PowerShell command) is stood in for by the config word it writes; how the redrawn console looks is the cargo golden_console_layout_* and golden_console_compose_* tests'
 }
 
 # --- console-keys: the Tab ring, Enter and Space on a stop, the lists' cursors, Esc from every stop; the ring with a chat and with a new chat, When and Send
-Add-ConsoleScenario 'console-keys.1' 'Tab and Shift+Tab go round the ring, Up Down Enter and Space in the chats and the queue (a pick asks for the card and the console stays), Delete on a cut-off row asks sure?, a search swaps the queue for the chats in the ring, Esc from every stop shuts the sheet, else clears the search, else does nothing' {
+Add-ConsoleScenario 'console-keys.1' 'Tab and Shift+Tab go round the ring, Up Down Enter and Space in the chats and the queue (a pick asks for the card and the console stays), Delete on a cut-off row does nothing, a search swaps the queue for the chats in the ring, Esc from every stop shuts the sheet, else clears the search, else does nothing' {
     $id = 'console-keys.1'
     $null = New-ChromeBox 'keys' 0
     # with no search the cut-off chats are the queue's first rows; the chat list is there only for a search
@@ -685,7 +685,7 @@ Add-ConsoleScenario 'console-keys.1' 'Tab and Shift+Tab go round the ring, Up Do
         Assert-Console $id ($stayed -and $first -like 'cutoff:*' -and ($how -eq 'click' -or $cur -eq $first) -and $asked -eq ($first -split ':', 2)[1] -and (Get-ConsoleVerbs 'write') -eq $n) "$how on a cut-off row of the queue ($first, cursor [$cur]) asks for that chat's card and the console stays: asked [$asked], write verbs $(Get-ConsoleVerbs 'write'), up $stayed"
         $null = Close-ChromeBack $p
     }
-    # the queue: its own cursor goes over the cut-off rows and the jobs, Delete asks on a cut-off one, Enter picks a job
+    # the queue: its own cursor goes over the cut-off rows and the jobs, Delete does nothing on a cut-off one, Enter picks a job
     $p = Open-Chrome
     $null = Wait-ConsoleFor $ready 12000
     $rowIds = @(Get-ConsoleRows 'jobs' | ForEach-Object { $_[0] })
@@ -700,9 +700,9 @@ Add-ConsoleScenario 'console-keys.1' 'Tab and Shift+Tab go round the ring, Up Do
     $q3 = Get-ConsoleText 'queue-cursor'
     Assert-Console $id ($onQueue -and $rowIds.Count -eq 10 -and $rowIds[5] -like 'cutoff:*' -and $rowIds[6] -eq $jobAt[0] -and $q0 -eq '' -and $q1 -eq $rowIds[0] -and $q2 -eq $rowIds[1] -and $q3 -eq $rowIds[0] -and (Get-ConsoleText 'job') -eq '') "Down and Up in the queue: [$q0] [$q1] [$q2] [$q3] of $($rowIds.Count) rows (6 cut off first), none picked"
     Send-ConsoleDrive 'key delete'
-    $arm = Get-ConsoleText 'delete-arm'
+    $arm = Get-ConsoleText 'job-arm'
     $label = [string](@(Get-ConsoleRows 'jobs' | Where-Object { $_[0] -eq $rowIds[0] })[0])[7]
-    Assert-Console $id ($arm -eq $rowIds[0] -and $label -eq 'sure?') "Delete on a cut-off row is its Delete: armed [$arm], the row says [$label]"
+    Assert-Console $id ($arm -eq '' -and $label -eq '') "Delete on a cut-off row does nothing, and the row has no bin: armed [$arm], the row says [$label]"
     foreach ($i in 1..6) { Send-ConsoleDrive 'key down' }
     $on = Get-ConsoleText 'queue-cursor'
     Send-ConsoleDrive 'key enter'
@@ -848,8 +848,8 @@ Add-ConsoleScenario 'console-tips.1' 'the 9 tips of the window have words, a lin
     $rt = @{}
     foreach ($l in ((Get-ConsoleText 'row-tips') -split "`n" | Where-Object { $_ })) { $f = @($l -split "`t"); $rt[$f[0]] = $f }
     $cut = @($rt.Keys | Where-Object { $_ -like 'cutoff:*' })
-    $okRow = $cut.Count -ge 1 -and $rt[$cut[0]][1] -like 'Queue "Continue from where you left off."*' -and $rt[$cut[0]][2] -like 'Open this chat as a tab in its VS Code window*' -and $rt[$cut[0]][3] -like 'Delete this chat for good*'
-    Assert-Console $id $okRow "a cut-off line's Continue, Open and Delete have the panel's words ($($cut.Count) cut-off line, $($rt.Count) lines with tips)"
+    $okRow = $cut.Count -ge 1 -and $rt[$cut[0]][1] -like 'Queue "Continue from where you left off."*' -and $rt[$cut[0]][2] -like 'Open this chat as a tab in its VS Code window*' -and (Get-ConsoleText 'row-tips') -notlike '*Delete*'
+    Assert-Console $id $okRow "a cut-off line's Continue and Open have the panel's words ($($cut.Count) cut-off line, $($rt.Count) lines with tips)"
     # the hover: the pointer rests, a tip is drawn after a moment inside the window, it goes when the pointer leaves
     # every control with a tip of the window's own, in the state that shows it: the tip is drawn, it goes, and the words the window
     # holds for it are those of tips.rs (the source the WPF words were taken into; the zone's name is the tip's id)
@@ -927,8 +927,8 @@ Add-ConsoleScenario 'console-focus-tooltip.1' 'a console shown has the search bo
     Write-ConsoleHand $id 'a real Focused(true) from the OS after a real show (the stand-in puts the keys in the search box; the real foreground grant is not made under CHATQ_NOFRONT) stays by hand'
 }
 
-# --- console-open-delete: Open on a chat with a folder, Delete asks and a second click inside the window deletes
-Add-ConsoleScenario 'console-open-delete.1' 'Open on a chat starts the VS Code tab open (the seam gets the command with the chat and its folder, the host is told), Delete asks sure?, an ask runs out in a few seconds, and a second click inside it deletes the transcript' {
+# --- console-open-delete: Open on a chat with a folder; nothing in the window deletes a chat
+Add-ConsoleScenario 'console-open-delete.1' 'Open on a chat starts the VS Code tab open (the seam gets the command with the chat and its folder, the host is told), and nothing here deletes a chat: no line has a Delete, and the act of one, sent twice, leaves the transcript' {
     $id = 'console-open-delete.1'
     $c = New-ChromeBox 'opendel' 3
     $p = Open-Chrome
@@ -939,26 +939,20 @@ Add-ConsoleScenario 'console-open-delete.1' 'Open on a chat starts the VS Code t
     $null = Wait-ConsoleFor { (Get-ConsoleText 'row-acts') -match "session:$cid" } 8000
     $acts = @{}
     foreach ($l in @((Get-ConsoleText 'row-acts') -split "`n" | Where-Object { $_ })) { $f = @($l -split "`t"); $acts[$f[0]] = $f }
-    Assert-Console $id ($acts["session:$cid"][2] -eq 'Open' -and $acts["session:$cid"][3] -eq 'Delete') "the chat's line has Open and Delete: $($acts["session:$cid"] -join ' / ')"
+    Assert-Console $id ($acts["session:$cid"][2] -eq 'Open' -and (Get-ConsoleText 'row-acts') -notlike '*Delete*') "the chat's line has Open and no Delete: $($acts["session:$cid"] -join ' / ')"
     # Open: the VS Code tab. The seam stands in for the child process that brings it forward (CHATQ_CONSOLE_OPEN); nothing starts
     Send-ConsoleDrive "click open:session:$cid"
     $null = Wait-ConsoleFor { [IO.File]::Exists($script:CS.OpenSeam) -and (Get-ConsoleVerbs "opened s:$cid 0") -eq 1 } 6000
     $seam = if ([IO.File]::Exists($script:CS.OpenSeam)) { [IO.File]::ReadAllText($script:CS.OpenSeam) } else { '' }
     Assert-Console $id ($seam -like "*Show-ChatFresh -Via chip -SessionId '$cid' -Cwd '$($script:CS.Data)'*" -and $seam -like "*-ConfigDir '$(Join-Path $script:CS.Data 'claude')'*" -and (Get-ConsoleVerbs "opened s:$cid 0") -eq 1 -and (Get-ConsoleText 'status') -like "now tracking*") "Open: the seam has the chat's id and folder and the claude home, the host is told opened, status [$(Get-ConsoleText 'status')]"
-    # Delete: the first click asks; a second at once is the double-click's other half and is no answer; the ask runs out
+    # a chat is deleted on the panel, never here
     $file = $c[0].Path
-    Send-ConsoleDrive "click delete:session:$cid`nclick delete:session:$cid"
-    $asked = (Get-ConsoleText 'delete-arm') -eq "session:$cid" -and [IO.File]::Exists($file) -and ((Get-ConsoleText 'row-acts') -match "session:$cid`t`t[^`t]*`tsure\?`t")
-    $t = [Diagnostics.Stopwatch]::StartNew()
-    $ran = Wait-ConsoleFor { (Get-ConsoleText 'delete-arm') -eq '' } 9000
-    $secs = $t.Elapsed.TotalSeconds
-    Assert-Console $id ($asked -and $ran -and $secs -gt 1.5 -and $secs -lt 7 -and [IO.File]::Exists($file) -and ((Get-ConsoleText 'row-acts') -match "session:$cid`t`t[^`t]*`tDelete`t")) "Delete asked (sure? on the line), the double-click's second half deleted nothing, the ask ran out after about $([int]$secs) s and the line has Delete again"
-    # inside the window: the second click deletes
+    $was = Get-ConsoleText 'status'
     Send-ConsoleDrive "click delete:session:$cid"
     Start-Sleep -Milliseconds 700
     Send-ConsoleDrive "click delete:session:$cid"
-    $gone = Wait-ConsoleFor { -not [IO.File]::Exists($file) } 8000
-    Assert-Console $id ($gone -and (Get-ConsoleText 'delete-arm') -eq '' -and (Get-ConsoleText 'status') -like 'Deleted "*"*') "the second click inside the window deletes the transcript ($gone): status [$(Get-ConsoleText 'status')]"
+    Start-Sleep -Milliseconds 700
+    Assert-Console $id ([IO.File]::Exists($file) -and (Get-ConsoleText 'status') -eq $was) "a delete sent twice does nothing: the transcript stays, status [$(Get-ConsoleText 'status')]"
     $null = Close-ChromeBack $p
     Write-ConsoleHand $id 'the real VS Code tab coming forward (the seam is what the open would have started, and CHATQ_CODE is not used) stays by hand'
 }
@@ -1061,7 +1055,7 @@ Add-ConsoleScenario 'console-soak.1' 'twenty opens in a row, each by a different
 }
 
 # --- console-goldens: the console_chats_* goldens are kept, not left mismatched
-Add-ConsoleScenario 'console-goldens.1' 'cargo test golden_console passes (each render matches its kept PNG), every golden_console_* name the tests check is a kept PNG, the chats ones the by-hand step names (the two empty states, cut-off and open chats, Recent, a line''s buttons, sure? and the bin in dark and light) are real pictures of the size the test cuts, none has an .actual.png left by a mismatch' {
+Add-ConsoleScenario 'console-goldens.1' 'cargo test golden_console passes (each render matches its kept PNG), every golden_console_* name the tests check is a kept PNG, the chats ones the by-hand step names (the two empty states, cut-off and open chats, Recent, a line''s buttons) are real pictures of the size the test cuts, none has an .actual.png left by a mismatch' {
     $id = 'console-goldens.1'
     $dir = Join-Path $script:ConsoleRoot 'native\overlay\goldens'
     $src = [IO.File]::ReadAllText((Join-Path $script:ConsoleRoot 'native\overlay\src\console\view.rs'))
@@ -1084,7 +1078,7 @@ Add-ConsoleScenario 'console-goldens.1' 'cargo test golden_console passes (each 
     Assert-Console $id ($code -eq 0 -and $m.Success -and $m.Groups[2].Value -eq '0' -and $passed -ge $names.Count) "cargo test golden_console: exit $code, $passed passed, $($m.Groups[2].Value) failed, against $($names.Count) goldens named in view.rs (log $tlog)"
     $left = @(Get-ChildItem -LiteralPath $dir -Filter 'console_*.actual.png' -ErrorAction SilentlyContinue | ForEach-Object { $_.Name } | Where-Object { $before -notcontains $_ })
     Assert-Console $id ($left.Count -eq 0 -and $before.Count -eq 0) "no .actual.png beside a console golden (a mismatch run leaves one): before [$($before -join ',')], new [$($left -join ',')]"
-    $step = @('console_chats_loading_dark', 'console_chats_nomatch_dark', 'console_chats_sessions_dark', 'console_chats_recent_dark', 'console_chats_buttons_dark', 'console_chats_sure_dark', 'console_chats_sure_light', 'console_chats_bin_light')
+    $step = @('console_chats_loading_dark', 'console_chats_nomatch_dark', 'console_chats_sessions_dark', 'console_chats_recent_dark', 'console_chats_buttons_dark')
     $bad = @()
     foreach ($nm in $step) {
         $f = Join-Path $dir "$nm.png"
@@ -1096,8 +1090,8 @@ Add-ConsoleScenario 'console-goldens.1' 'cargo test golden_console passes (each 
             elseif ($st.Distinct -lt 8) { $bad += "$nm has $($st.Distinct) colours" }
         } finally { $bm.Dispose() }
     }
-    $dark = [Drawing.Bitmap]::new((Join-Path $dir 'console_chats_sure_dark.png'))
-    $light = [Drawing.Bitmap]::new((Join-Path $dir 'console_chats_sure_light.png'))
+    $dark = [Drawing.Bitmap]::new((Join-Path $dir 'console_queue_sure_dark.png'))
+    $light = [Drawing.Bitmap]::new((Join-Path $dir 'console_queue_sure_light.png'))
     $md = Get-LivePixelStats $dark
     $ml = Get-LivePixelStats $light
     $dark.Dispose()

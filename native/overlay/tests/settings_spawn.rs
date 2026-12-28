@@ -6,6 +6,10 @@
 // `parse_args`'s panic. The windows the other tests open are cloaked and never
 // ask for the front (CHATQ_CLOAK, CHATQ_NOFRONT), are driven by
 // CHATQ_SETTINGS_DRIVE, and their phone pages have the fake helper.
+//
+// The window is Windows's alone, so what needs it is too; that the old command
+// lines open nothing holds everywhere.
+#![cfg_attr(not(windows), allow(dead_code))]
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -181,6 +185,7 @@ fn second(r: &Rig, args: &[&str]) {
     assert_eq!(open(&log()), before + 1, "{}", log());
 }
 
+#[cfg(windows)]
 #[test]
 fn general_opens_one_window_and_a_second_start_brings_it_back() {
     let r = rig("one-general");
@@ -211,6 +216,7 @@ fn general_opens_one_window_and_a_second_start_brings_it_back() {
     assert!(!r.root.join("data/logs/phone-setup.log").exists());
 }
 
+#[cfg(windows)]
 #[test]
 fn phone_opens_one_window_and_a_second_start_brings_back_the_tab_last_shown() {
     let r = rig("one-phone");
@@ -225,6 +231,7 @@ fn phone_opens_one_window_and_a_second_start_brings_back_the_tab_last_shown() {
     w.close(&r);
 }
 
+#[cfg(windows)]
 #[test]
 fn check_opens_one_window_and_a_second_start_brings_it_back() {
     let r = rig("one-check");
@@ -238,6 +245,7 @@ fn check_opens_one_window_and_a_second_start_brings_it_back() {
     assert!(!r.root.join("data/logs/phone-setup.log").exists());
 }
 
+#[cfg(windows)]
 #[test]
 fn a_start_that_can_make_no_window_ends_with_69_and_takes_no_lock() {
     let r = rig("no-window");
@@ -263,6 +271,7 @@ fn a_start_that_can_make_no_window_ends_with_69_and_takes_no_lock() {
     assert!(!r.root.join("data/logs/phone-setup.log").exists());
 }
 
+#[cfg(windows)]
 #[test]
 fn a_root_with_no_loader_is_refused_with_64_in_the_log_of_the_exes_folder() {
     let r = rig("no-loader");

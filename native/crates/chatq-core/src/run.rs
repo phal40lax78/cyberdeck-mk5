@@ -14,9 +14,11 @@ use serde_json::Value;
 use std::path::PathBuf;
 use std::time::{Duration, SystemTime};
 
-/// A run's deadline: [$script:ChatqRunTimeoutSec](src/queue.ps1), which
-/// Invoke-ChatqRun hands Invoke-ChatqProcess.
-pub const RUN_TIMEOUT: Duration = Duration::from_secs(14_400);
+/// A run's deadline, zero for none: [$script:ChatqRunTimeoutSec](src/queue.ps1),
+/// which Invoke-ChatqRun hands Invoke-ChatqProcess. A run that goes quiet is
+/// said ([crate::timers::RUN_QUIET_MINUTES]), not ended; only the
+/// `runTimeout` seam gives one a deadline.
+pub const RUN_TIMEOUT: Duration = Duration::ZERO;
 
 /// Everything a run is started with and nothing of it started:
 /// [New-ChatqRunLaunch](src/queue.ps1)'s object, made by
@@ -55,6 +57,7 @@ pub struct Launch {
     /// PowerShell's `RunAt`, taken after the refusals and just before the
     /// process; None where the run was refused
     pub run_at: Option<Instant>,
+    /// zero for none
     pub timeout: Duration,
 }
 

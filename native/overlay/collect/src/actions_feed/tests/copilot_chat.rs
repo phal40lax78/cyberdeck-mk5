@@ -11,7 +11,27 @@ const SESSIONS: &str = include_str!("copilot-chat-sessions.jsonl");
 const TRANSCRIPT: &str = include_str!("copilot-chat.jsonl");
 
 const SID: &str = "11111111-2222-3333-4444-555555555555";
-const SHOP: &str = "C:\\w\\shop";
+/// The workspace's folder and its URI, as this platform's VS Code writes them.
+const SHOP: &str = if cfg!(windows) {
+    "C:\\w\\shop"
+} else {
+    "/Users/x/shop"
+};
+const SHOP_URI: &str = if cfg!(windows) {
+    "file:///c%3A/w/shop"
+} else {
+    "file:///Users/x/shop"
+};
+
+/// The samples' paths moved under [SHOP]: they are written as Windows has
+/// them, and off it they would be outside the chat's folder.
+fn moved(text: &str) -> String {
+    if cfg!(windows) {
+        return text.to_string();
+    }
+    text.replace(r"c:\\w\\shop\\", "/Users/x/shop/")
+        .replace("/c:/w/shop", "/Users/x/shop")
+}
 
 /// A rig whose clock stands just after the records were written.
 fn rig(name: &str) -> (Rig, CopilotChatState) {
@@ -28,12 +48,12 @@ fn store(r: &Rig, transcript: &str, sessions: &str) -> (PathBuf, PathBuf) {
     let ws = r.dir.join("User/workspaceStorage/0a1b");
     append(
         &ws.join("workspace.json"),
-        r#"{"folder":"file:///c%3A/w/shop"}"#,
+        &format!(r#"{{"folder":"{SHOP_URI}"}}"#),
     );
     let t = ws.join(format!("GitHub.copilot-chat/transcripts/{SID}.jsonl"));
     let s = ws.join(format!("chatSessions/{SID}.jsonl"));
     for (path, text) in [(&t, transcript), (&s, sessions)] {
-        append(path, text);
+        append(path, &moved(text));
         aged(r, path, 1);
     }
     (t, s)
@@ -58,7 +78,8 @@ fn pass(r: &mut Rig, st: &mut CopilotChatState) -> Value {
 
 /// The sample's push, exited 0, as a later line gives the part again.
 fn pushed() -> String {
-    let line = SESSIONS.lines().nth(8).unwrap();
+    let sample = moved(SESSIONS);
+    let line = sample.lines().nth(8).unwrap();
     assert!(line.contains("\"exitCode\":1"));
     line.replace("\"exitCode\":1", "\"exitCode\":0").replace(
         " ! [rejected]        main -> main (fetch first)",
@@ -179,19 +200,20 @@ fn a_window_with_no_folder_has_its_chat_listed_too() {
     let told = r.dir.join(format!(
         "User/workspaceStorage/2c3d/GitHub.copilot-chat/transcripts/{SID}.jsonl"
     ));
-    append(&told, TRANSCRIPT);
+    append(&told, &moved(TRANSCRIPT));
     aged(&r, &told, 1);
     let dir = r.dir.join("User/globalStorage/emptyWindowChatSessions");
     let sessions = dir.join(format!("{SID}.jsonl"));
-    append(&sessions, SESSIONS);
+    append(&sessions, &moved(SESSIONS));
     aged(&r, &sessions, 1);
     let snap = pass(&mut r, &mut st);
+    let shop = if cfg!(windows) { "c:/w/shop" } else { SHOP };
     assert_eq!(
         verbs(&snap),
         [
-            "created c:/w/shop/hello.txt",
-            "deleted c:/w/shop/old.txt",
-            "committed add hello"
+            format!("created {shop}/hello.txt"),
+            format!("deleted {shop}/old.txt"),
+            "committed add hello".to_string()
         ]
     );
     let chat = &st.live()[0];
@@ -211,7 +233,12 @@ fn with_no_code_folder_nothing_is_listed() {
 fn a_chat_with_no_row_marks_anothers_row_by_its_title_and_gets_none() {
     let (mut r, mut st) = rig("cc-mark");
     let t = r.chat("c", SHOP, 30);
-    append(&t, &edit("e1", r.ago(1), "c:\\w\\shop\\Hello.txt"));
+    let hello = if cfg!(windows) {
+        "c:\\w\\shop\\Hello.txt"
+    } else {
+        "/Users/x/shop/Hello.txt"
+    };
+    append(&t, &edit("e1", r.ago(1), hello));
     // the prompt alone of `chatSessions`: its commit would end the warning
     let asked: String = SESSIONS.lines().take(2).map(|l| format!("{l}\n")).collect();
     store(&r, TRANSCRIPT, &asked);

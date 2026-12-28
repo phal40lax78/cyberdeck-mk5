@@ -78,9 +78,14 @@ fn hold(p: &Path, share: u32, write: bool) -> fs::File {
         use std::os::windows::fs::OpenOptionsExt;
         o.share_mode(share);
     }
-    #[cfg(not(windows))]
-    let _ = share;
-    o.open(p).expect("the held file")
+    let f = o.open(p).expect("the held file");
+    // no sharing at all is the lock, and the product's off Windows is flock:
+    // take it, or nothing holds the product off
+    #[cfg(unix)]
+    if share == 0 {
+        f.try_lock().expect("the lock");
+    }
+    f
 }
 
 /// Names of a folder's entries, sorted ordinally (UTF-16): its files only,
@@ -245,6 +250,10 @@ fn run(case: &common::Case, i: usize, fl: Flavour, rep: &mut Report) {
 fn overlay_autochat_matches_powershell() {
     let mut rep = Report::new("overlay-autochat");
     for (i, case) in load("overlay-autochat").iter().enumerate() {
+        // a file held open stops a write or a delete on Windows alone
+        if cfg!(not(windows)) && case.input["hold"].is_string() {
+            continue;
+        }
         for fl in case.flavours() {
             run(case, i, fl, &mut rep);
         }

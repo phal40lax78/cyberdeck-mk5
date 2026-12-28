@@ -26,6 +26,11 @@ $script:ChatqPermitDir = Join-Path $script:ChatqData 'permit'
 # a run whose bridge never came up says so here, for chatnotify, until one does
 $script:ChatqPermitFailPath = Join-Path $script:ChatqPermitDir 'bridge-failed.json'
 $script:ChatqPermitTool = 'mcp__chatqpermit__decide'
+# A permission prompt of a chat the user runs, held by `chatqd permit-hook`
+# (native/SPEC.md 5.5.9, permitlive.rs): its files, and the word that stands
+# where a queued run has its job - a registry entry's permit.run too
+$script:ChatqPermitLiveDir = Join-Path $script:ChatqData 'permit-live'
+$script:ChatqPermitLive = 'live'
 $script:ChatqPermitDefaultTools = @('Bash', 'PowerShell', 'Edit', 'Write', 'MultiEdit', 'NotebookEdit', 'WebFetch')
 # the modes that prompt at all: dontAsk and bypassPermissions never do, and
 # plan has no ExitPlanMode in a run to prompt for (it ends done)
@@ -43,7 +48,9 @@ $script:ChatqPermitDirForms = @{}
 function Get-ChatqPermitConfig {
     # config.json's permit block with its defaults: On (off unless true),
     # WaitMinutes (1-25, 10), Tools (the names and mcp__ patterns the phone
-    # may approve), MaxPerRun (10)
+    # may approve), MaxPerRun (10), Chats (approvals in the user's own chats:
+    # on by default, and once set for JSON true alone, since a phone's Allow
+    # runs a command here), ChatsSet (it was set, on or off)
     param($Cfg)
     if (-not $Cfg) { $Cfg = Get-ChatqConfig }
     $p = if ($Cfg.PSObject.Properties['permit'] -and $Cfg.permit) { $Cfg.permit } else { [pscustomobject]@{} }
@@ -54,7 +61,9 @@ function Get-ChatqPermitConfig {
     if ((& $has 'tools') -and @($p.tools).Count) { $tools = @(@($p.tools) | ForEach-Object { [string]$_ } | Where-Object { $_ }) }
     $max = 10
     if ((& $has 'maxPerRun') -and ($p.maxPerRun -as [int]) -ge 1) { $max = [int]$p.maxPerRun }
-    [pscustomobject]@{ On = [bool]((& $has 'on') -and $p.on -eq $true); WaitMinutes = $wait; Tools = $tools; MaxPerRun = $max }
+    $chatsSet = & $has 'chats'
+    $chats = [bool](-not $chatsSet -or ($p.chats -is [bool] -and $p.chats))
+    [pscustomobject]@{ On = [bool]((& $has 'on') -and $p.on -eq $true); WaitMinutes = $wait; Tools = $tools; MaxPerRun = $max; Chats = $chats; ChatsSet = $chatsSet }
 }
 
 function Get-ChatqPermitMode {
@@ -168,7 +177,6 @@ function Get-ChatqPermitLaunch {
     return [pscustomobject]@{ Exe = $exe; Args = $argv; Env = $envs; Command = $cmd }
 }
 
-# Deferred: DEFERRED.md "Permission prompts in chats chatq does not run"
 function New-ChatqPermitRun {
     <#
     Ready a run to ask the phone: a run id kept on the job (a late answer
@@ -882,10 +890,28 @@ function Get-ChatqPermitCut {
     return (Limit-ChatqText $Text $Max) + $script:ChatqEllipsis
 }
 
+function Get-ChatqPatchFiles {
+    # the files a patch in Codex's apply_patch form names, @{ Does; Path }
+    # each; nothing for one with a *** line this does not know
+    param([string]$Patch)
+    $does = @{ 'Add File' = 'adds'; 'Update File' = 'edits'; 'Delete File' = 'deletes'; 'Move to' = 'moves it to' }
+    $out = New-Object System.Collections.Generic.List[object]
+    foreach ($line in ($Patch -split "`r?`n")) {
+        $l = $line.Trim()
+        if (-not $l.StartsWith('*** ', [StringComparison]::Ordinal)) { continue }
+        if ($l -cmatch '^\*\*\* (Add File|Update File|Delete File|Move to): (.+)$') {
+            $out.Add([pscustomobject]@{ Does = $does[$Matches[1]]; Path = $Matches[2].Trim() })
+        }
+        elseif ($l -cnotin '*** Begin Patch', '*** End Patch', '*** End of File') { return }
+    }
+    return $out
+}
+
 function Get-ChatqPermitExcerpt {
     <#
     What the phone shows of a request: @{ What; Detail; Hidden }. The
-    command, its first 8 lines and 400 characters; for an edit the path
+    command, its first 8 lines and 400 characters, after a line for one
+    outside the sandbox and, of a patch, a line per file; for an edit the path
     within the chat's folder, how many lines it replaces and the new text's
     start; for a write whether it is new, its size and its start; a URL;
     else the input as compact JSON. Redacted (Hide-ChatqSecrets) either
@@ -911,10 +937,14 @@ function Get-ChatqPermitExcerpt {
     $detail = ''
     $cut = $false
     switch -Exact ($Tool) {
-        { $_ -in 'Bash', 'PowerShell' } {
+        # Codex's patch is its command too
+        { $_ -in 'Bash', 'PowerShell', 'apply_patch' } {
             $cmd = [string](& $g 'command')
+            $head = ''
+            if ($Tool -eq 'apply_patch') { foreach ($f in @(Get-ChatqPatchFiles $cmd)) { $head += "$($f.Does) $(& $rel $f.Path)`n" } }
+            elseif (& $g 'dangerouslyDisableSandbox') { $head = "(outside the sandbox)`n" }
             $ls = @($cmd -split "`r?`n")
-            $what = ($ls | Select-Object -First 8) -join "`n"
+            $what = $head + (($ls | Select-Object -First 8) -join "`n")
             if ($ls.Count -gt 8) { $what += "`n" + $script:ChatqEllipsis; $cut = $true }
             if ($what.Length -gt 400) { $cut = $true }
             $what = Get-ChatqPermitCut $what 400
@@ -923,13 +953,14 @@ function Get-ChatqPermitExcerpt {
         }
         { $_ -in 'Edit', 'MultiEdit' } {
             $edits = if ($Tool -eq 'MultiEdit') { @(& $g 'edits') } else { @($ToolInput) }
-            $old = 0; $new = 0; $first = $null
+            $old = 0; $new = 0; $first = $null; $all = ''
             foreach ($e in $edits) {
                 $old += & $lines (Get-ChatField $e 'old_string')
                 $new += & $lines (Get-ChatField $e 'new_string')
                 if ($null -eq $first) { $first = [string](Get-ChatField $e 'new_string') }
+                if (Get-ChatField $e 'replace_all') { $all = ', everywhere it appears' }
             }
-            $what = "$(& $rel (& $g 'file_path'))`nreplaces $old line$(if ($old -ne 1) { 's' }) with $new`n$(Get-ChatqPermitCut $first 200)"
+            $what = "$(& $rel (& $g 'file_path'))`nreplaces $old line$(if ($old -ne 1) { 's' }) with $new$all`n$(Get-ChatqPermitCut $first 200)"
             # only the first edit's start is in What
             $cut = $edits.Count -gt 1 -or ([string]$first).Length -gt 200
             break
@@ -1064,6 +1095,7 @@ function Get-ChatqPermitPushText {
         'PowerShell' { 'asks to run a command'; break }
         'Edit' { 'asks to edit a file'; break }
         'MultiEdit' { 'asks to edit a file'; break }
+        'apply_patch' { 'asks to edit a file'; break }
         'Write' { 'asks to write a file'; break }
         'WebFetch' { 'asks to fetch a web page'; break }
         default { "asks to use $Tool" }
@@ -1303,18 +1335,90 @@ function Remove-ChatqPermitLeftovers {
             param($st)
             foreach ($k in @($st.alerts.Keys)) {
                 $pe = $st.alerts[$k]['permit']
-                if ($pe -and $pe.state -eq 'open' -and -not ($running.Values -contains [string]$pe.run)) { $pe.state = 'gone' }
+                # a live chat's request has no run here: its hook ends it
+                if ($pe -and $pe.state -eq 'open' -and [string]$pe.run -cne $script:ChatqPermitLive -and -not ($running.Values -contains [string]$pe.run)) { $pe.state = 'gone' }
             }
         }
     }
     catch {}
 }
 
+function Test-ChatqPermitLiveOpen {
+    # Can a live chat's request still be answered, all but sent.json's aid:
+    # open, in time, its digest that of its call, its hook holding the lock
+    # (native/SPEC.md 5.5.9; permitlive::is_open is the Rust twin)
+    param($Req, [datetime]$Now = (Get-Date))
+    if (-not $Req -or [string](Get-ChatField $Req 'state') -ne 'open' -or (Get-ChatField $Req 'lock') -ne $true) { return $false }
+    $rid = [string](Get-ChatField $Req 'rid')
+    $until = ConvertTo-ChatqDate (Get-ChatField $Req 'until')
+    return [bool]($until -and $until -gt $Now -and
+        [string](Get-ChatField $Req 'digest') -ceq (Get-ChatqPermitDigest $rid ([string](Get-ChatField $Req 'tool')) ([string](Get-ChatField $Req 'inputRaw'))) -and
+        (Test-ChatqLockHeld (Join-Path $script:ChatqPermitLiveDir "$rid.lock")))
+}
+
+function Test-ChatqPermitLiveWaits {
+    # Does the chat have a request that waits: its needs input alert is then
+    # the hook's push to send, but where that was held or failed (noPush).
+    # No folder, no read.
+    param([string]$SessionId, [datetime]$Now = (Get-Date))
+    if (-not $SessionId -or -not [System.IO.Directory]::Exists($script:ChatqPermitLiveDir)) { return $false }
+    foreach ($f in @(Get-ChildItem -LiteralPath $script:ChatqPermitLiveDir -Filter '*.req.json' -File -EA SilentlyContinue)) {
+        $r = Read-ChatqJson $f.FullName
+        if ($r -and [string](Get-ChatField $r 'session') -eq $SessionId -and -not (Get-ChatField $r 'noPush') -and (Test-ChatqPermitLiveOpen $r $Now)) { return $true }
+    }
+    return $false
+}
+
+function Remove-ChatqPermitLiveLeftovers {
+    # data/permit-live/ as a watcher's start tidies it, by the questions' own
+    # rules (Remove-ChatqAskLeftovers): an open request past its deadline
+    # becomes timeout, one whose hook let go of its lock gone; an ended one
+    # goes, with its answer and a stale lock, an hour past both its deadline
+    # and its last change; then every sent.json whose request is not there.
+    # One that is over keeps no call: its hook may have died with it there
+    param([datetime]$Now = (Get-Date))
+    $dir = $script:ChatqPermitLiveDir
+    if (-not [System.IO.Directory]::Exists($dir)) { return }
+    foreach ($f in @(Get-ChildItem -LiteralPath $dir -Filter '*.req.json' -File -EA SilentlyContinue)) {
+        try {
+            $q = Read-ChatqJson $f.FullName
+            if (-not $q -or -not (Get-ChatField $q 'rid')) { continue }
+            $rid = [string]$q.rid
+            $lock = Join-Path $dir "$rid.lock"
+            $until = ConvertTo-ChatqDate (Get-ChatField $q 'until')
+            if ([string](Get-ChatField $q 'state') -eq 'open') {
+                $to = if ($until -and $until -le $Now) { 'timeout' } elseif (-not (Test-ChatqLockHeld $lock)) { 'gone' }
+                # as the file has it now: the hook may have ended it since
+                $o = if ($to) { Read-ChatqJson $f.FullName }
+                if ($o -and [string]$o.state -eq 'open') {
+                    Set-ChatqProp $o 'state' $to
+                    Set-ChatqProp $o 'changedAt' (Get-ChatqStamp)
+                    Set-ChatqProp $o 'inputRaw' ''
+                    Save-ChatqJson $f.FullName $o
+                }
+                continue
+            }
+            $changed = ConvertTo-ChatqDate (Get-ChatField $q 'changedAt')
+            $last = @($until, $changed, (ConvertTo-ChatqDate (Get-ChatField $q 'at'))) | Where-Object { $_ } | Sort-Object -Descending | Select-Object -First 1
+            if (-not $last -or $last.AddHours(1) -lt $Now) {
+                foreach ($p in $f.FullName, (Join-Path $dir "$rid.ans.json"), $lock) { Remove-Item -LiteralPath $p -Force -EA SilentlyContinue }
+            }
+        }
+        catch {}
+    }
+    foreach ($f in @(Get-ChildItem -LiteralPath $dir -Filter '*.sent.json' -File -EA SilentlyContinue)) {
+        $rid = $f.Name.Substring(0, $f.Name.Length - '.sent.json'.Length)
+        if (-not (Test-Path -LiteralPath (Join-Path $dir "$rid.req.json"))) { Remove-Item -LiteralPath $f.FullName -Force -EA SilentlyContinue }
+    }
+}
+
 function Write-ChatqPermitAnswer {
-    # the phone's answer handed to the bridge, as it was posted: the bridge
-    # opens it again itself, so this file proves nothing on its own
+    # the phone's answer handed to the bridge, or to a live chat's hook, as it
+    # was posted: they open it again themselves, so this file proves nothing
+    # on its own
     param([string]$JobId, [string]$Rid, [string]$Aid, [string]$Act, [string]$Raw)
-    $p = Join-Path (Join-Path $script:ChatqPermitDir $JobId) "$Rid.ans.json"
+    $dir = if ($JobId -ceq $script:ChatqPermitLive) { $script:ChatqPermitLiveDir } else { Join-Path $script:ChatqPermitDir $JobId }
+    $p = Join-Path $dir "$Rid.ans.json"
     Save-ChatqJson $p ([ordered]@{ v = 1; rid = $Rid; aid = $Aid; act = $Act; raw = $Raw; at = (Get-ChatqStamp) })
 }
 
@@ -1326,7 +1430,10 @@ function Invoke-ChatqPermitReply {
     job still running this very run whose request is still there, and a
     permit must name the request as it was shown (h). Then the answer goes
     to the bridge, the entry is closed - the first answer wins - and the
-    words for the push come back.
+    words for the push come back. A chat the user runs has no job
+    (permit.run live, native/SPEC.md 5.5.9): its request in data/permit-live/
+    must wait, and the answer goes to the hook there. Its words say sent, not
+    allowed: only the hook knows whether the PC answered first.
     #>
     param([string]$Act, $Payload, $Entry, [string]$Aid, [string]$Raw)
     $verb = if ($Act -eq 'permit') { 'allow' } else { 'deny' }
@@ -1336,25 +1443,68 @@ function Invoke-ChatqPermitReply {
     $h = [string](Get-ChatField $Payload 'h')
     $note = [bool]([string](Get-ChatField $Payload 'text')).Trim()
     $hhmm = { param($s) $x = ConvertTo-ChatqDate $s; if ($x) { $x.ToLocalTime().ToString('HH:mm') } else { '?' } }
+    $title = [string](Get-ChatField $Entry 'title')
+    if (-not $title) { $title = 'the chat' }
+    $late = 'too late - the PC''s prompt is still open'
+    $back = 'you came back first - the prompt is on the PC'
+    $ended = "that chat has ended - nothing to $verb"
     try {
         $res = Use-ChatqReplyState {
             param($st)
             $e = $st.alerts[$Aid]
             $pe = if ($e) { $e['permit'] } else { $null }
             if (-not $pe) { return @{ Say = "that alert asks for no permission - nothing to $verb" } }
+            $live = [string]$pe.run -ceq $script:ChatqPermitLive
             switch ($pe.state) {
                 'allowed' { return @{ Say = "already answered - allowed at $(& $hhmm $pe.answeredAt)" } }
                 'refused' { return @{ Say = "already answered - denied at $(& $hhmm $pe.answeredAt)" } }
-                'timeout' { return @{ Say = "too late - at $(& $hhmm $pe.until) nobody had answered, so Claude was told no" } }
-                'gone' { return @{ Say = "that run is over - nothing to $verb" } }
+                'timeout' { return @{ Say = $(if ($live) { $late } else { "too late - at $(& $hhmm $pe.until) nobody had answered, so Claude was told no" }) } }
+                'gone' { return @{ Say = $(if ($live) { $ended } else { "that run is over - nothing to $verb" }) } }
+                'pc' { return @{ Say = 'answered at the PC first' } }
+                'back' { return @{ Say = $back } }
+                'off' { return @{ Say = $ended } }
             }
             $u = ConvertTo-ChatqDate $pe.until
             if (-not $u -or $u -lt (Get-Date)) {
                 $pe.state = 'timeout'
-                return @{ Say = "too late - at $(& $hhmm $pe.until) nobody had answered, so Claude was told no"; Log = 'timeout' }
+                return @{ Say = $(if ($live) { $late } else { "too late - at $(& $hhmm $pe.until) nobody had answered, so Claude was told no" }); Log = 'timeout' }
             }
             if ($Act -eq 'permit' -and $h -cne [string]$pe.digest) {
                 return @{ Say = 'the request changed after it was shown - nothing allowed'; Log = 'declined the answer names another request' }
+            }
+            if ($live) {
+                $rid = [string]$pe.rid
+                $rq = Read-ChatqJson (Join-Path $script:ChatqPermitLiveDir "$rid.req.json")
+                $rs = if ($rq) { [string](Get-ChatField $rq 'state') } else { '' }
+                # ended by the hook, or by an answer elsewhere, since the push
+                if ($rs -in 'allowed', 'refused') {
+                    $pe.state = $rs
+                    $pe.answeredAt = Get-ChatqStamp
+                    return @{ Say = "already answered - $(if ($rs -eq 'allowed') { 'allowed' } else { 'denied' }) at $(& $hhmm $pe.answeredAt)"; Log = $rs }
+                }
+                $ru = if ($rq) { ConvertTo-ChatqDate (Get-ChatField $rq 'until') }
+                if ($rs -eq 'timeout' -or ($rs -eq 'open' -and $ru -and $ru -le (Get-Date))) {
+                    $pe.state = 'timeout'
+                    return @{ Say = $late; Log = 'timeout' }
+                }
+                if ($rs -eq 'pc') {
+                    $pe.state = 'pc'
+                    return @{ Say = 'answered at the PC first'; Log = 'pc' }
+                }
+                if ($rs -eq 'back') {
+                    $pe.state = 'back'
+                    return @{ Say = $back; Log = 'back' }
+                }
+                $sent = Read-ChatqJson (Join-Path $script:ChatqPermitLiveDir "$rid.sent.json")
+                if (-not (Test-ChatqPermitLiveOpen $rq) -or -not ($sent -and (Get-ChatField $sent 'aid'))) {
+                    $pe.state = if ($rs -eq 'off') { 'off' } else { 'gone' }
+                    return @{ Say = $ended; Log = $pe.state }
+                }
+                Write-ChatqPermitAnswer $script:ChatqPermitLive $rid $Aid $Act $Raw
+                $pe.state = if ($Act -eq 'permit') { 'allowed' } else { 'refused' }
+                $pe.answeredAt = Get-ChatqStamp
+                $say = if ($Act -eq 'permit') { "sent - Allow once for $($pe.tool) in $title" } else { "sent - Deny for $($pe.tool) in $title$(if ($note) { ' (with your note)' })" }
+                return @{ Say = $say; Log = $pe.state }
             }
             $job = if ($jobId) { Find-ChatqJob $jobId -Exact } else { $null }
             $req = Join-Path (Join-Path $script:ChatqPermitDir $jobId) "$($pe.rid).req.json"
@@ -1385,7 +1535,8 @@ function Invoke-ChatqPermitReply {
         Write-ChatqReplyLog "permit: the answer could not be saved - $($_.Exception.Message)"
         return 'that answer could not be handed on - try again'
     }
-    if ($res.Log) { Write-ChatqReplyLog "permit $($p.rid) #$($Entry.seq) $($p.tool): $($res.Log)" }
+    $about = if ([string](Get-ChatField $p 'run') -ceq $script:ChatqPermitLive) { $script:ChatqPermitLive } else { "#$($Entry.seq)" }
+    if ($res.Log) { Write-ChatqReplyLog "permit $($p.rid) $about $($p.tool): $($res.Log)" }
     return $res.Say
 }
 
@@ -1478,17 +1629,35 @@ function ConvertTo-ChatqPermitEntry {
 
 function Read-ChatqPermitChanges {
     <#
-    Set-ChatqNotifyConfig's Permit, PermitWait and PermitTools, checked
-    before anything is saved: @{ Error; Any; On; Wait; Tools }. Tools is
-    @() for 'default' - the key goes, and the usual list is back.
+    Set-ChatqNotifyConfig's Permit, PermitWait, PermitTools, PermitChats and
+    PermitIn, checked before anything is saved:
+    @{ Error; Any; On; Wait; Tools; Chats; In }.
+    Tools is @() for 'default' - the key goes, and the usual list is back;
+    In is @() for 'none'.
+    Chats is apart from Any: it is saved by Set-ChatqPermitChats (src/ask.ps1),
+    with the plugin.
     #>
     param([hashtable]$Changes)
-    $r = [pscustomobject]@{ Error = $null; Any = $false; On = $null; Wait = $null; Tools = $null }
+    $r = [pscustomobject]@{ Error = $null; Any = $false; On = $null; Wait = $null; Tools = $null; Chats = $null; In = $null }
     $given = { param($n) $Changes.ContainsKey($n) -and $null -ne $Changes[$n] -and '' -ne $Changes[$n] }
     if (& $given 'Permit') {
         $v = $Changes['Permit']
         $r.On = ConvertFrom-ChatqOnOff $v
         if ($null -eq $r.On) { $r.Error = "-Permit takes on or off, not '$v'"; return $r }
+        $r.Any = $true
+    }
+    if (& $given 'PermitChats') {
+        $v = $Changes['PermitChats']
+        $r.Chats = ConvertFrom-ChatqOnOff $v
+        if ($null -eq $r.Chats) { $r.Error = "-PermitChats takes on or off, not '$v'"; return $r }
+    }
+    if ($Changes.ContainsKey('PermitIn') -and $null -ne $Changes['PermitIn']) {
+        $names = @(@($Changes['PermitIn']) | ForEach-Object { [string]$_ -split '[,\s]+' } | ForEach-Object { $_.Trim().ToLowerInvariant() } | Where-Object { $_ })
+        if (-not $names.Count -or @($names | Where-Object { $_ -notin 'codex', 'copilotcli', 'none' }).Count -or ($names.Count -gt 1 -and $names -contains 'none')) {
+            $r.Error = "-PermitIn takes codex, copilotcli or both, or none - not '$($names -join ',')'"
+            return $r
+        }
+        $r.In = @('codex', 'copilotcli' | Where-Object { $names -contains $_ })
         $r.Any = $true
     }
     if (& $given 'PermitWait') {
@@ -1527,6 +1696,10 @@ function Set-ChatqPermitChanges {
         if (@($R.Tools).Count) { Set-ChatqProp $p 'tools' @($R.Tools) }
         elseif ($p.PSObject.Properties['tools']) { $p.PSObject.Properties.Remove('tools') }
     }
+    if ($null -ne $R.In) {
+        if (@($R.In).Count) { Set-ChatqProp $p 'chatsIn' @($R.In) }
+        elseif ($p.PSObject.Properties['chatsIn']) { $p.PSObject.Properties.Remove('chatsIn') }
+    }
     Set-ChatqProp $Cfg 'permit' $p
     $pc = Get-ChatqPermitConfig $Cfg
     $add = { param($t, $c, $k) $said.Add([pscustomobject]@{ Text = $t; Color = $c; Code = $k }) }
@@ -1540,6 +1713,298 @@ function Set-ChatqPermitChanges {
     elseif ($R.Wait) { & $add "permissions from the phone: $($pc.WaitMinutes) min to answer" 'Green' }
     if ($null -ne $R.Tools) { & $add "permissions from the phone: $(@($pc.Tools) -join ', ') can be approved" 'Green' }
     return $said.ToArray()
+}
+
+#endregion
+
+#region permit: the hook in Codex's and Copilot CLI's own files (native/SPEC.md 5.5.9) ---
+# Only chatnotify and chatuninstall write here. Every other entry of the file
+# and its layout stay: the text is cut and pasted, never written from a parse.
+
+function Get-ChatqPermitChatsIn {
+    # permit.chatsIn: a list naming codex and copilotcli, else nothing
+    param($Cfg)
+    if (-not $Cfg) { $Cfg = Get-ChatqConfig }
+    $p = if ($Cfg.PSObject.Properties['permit']) { $Cfg.permit } else { $null }
+    # assigned inside the if: the value of an if unrolls a list of one
+    $v = $null
+    if ($p -and $p.PSObject.Properties['chatsIn']) { $v = $p.chatsIn }
+    if ($v -isnot [array]) { return @() }
+    return @('codex', 'copilotcli' | Where-Object { $v -contains $_ })
+}
+
+function Get-ChatqPermitCliName {
+    param([string]$Cli)
+    if ($Cli -eq 'codex') { 'Codex' } else { 'Copilot CLI' }
+}
+
+function Get-ChatqPermitCliFile {
+    # Codex's one hooks.json; for Copilot CLI, which reads every file of its
+    # hooks folder, one of chatq's own
+    param([string]$Cli)
+    if ($Cli -eq 'codex') { return (Join-Path $script:ChatCodexHome 'hooks.json') }
+    return (Join-Path (Join-Path $script:ChatCopilotCliHome 'hooks') 'chatq-permit.json')
+}
+
+function Get-ChatqPermitCliEntry {
+    <#
+    The entry as the CLI's file holds it, or $null for a path no command line
+    can carry. Codex runs a command in the session's shell, PowerShell or
+    cmd: `cmd.exe /d /c call` reads the same in both. Copilot CLI takes the
+    exe and its arguments with no shell (exec), and its matcher keeps the
+    hook to the two tools chatq knows.
+    #>
+    param([string]$Cli, [string]$Exe)
+    $root = ([string]$script:ChatRoot).TrimEnd('\', '/')
+    if ($Cli -eq 'codex') {
+        if ("$Exe$root" -match '[%$`!^&",;=]') { return $null }
+        $cmd = "cmd.exe /d /c call `"$($Exe.Replace('/', '\'))`" permit-hook --root `"$($root.Replace('/', '\'))`" --provider codex"
+        return [ordered]@{ matcher = '*'; hooks = @([ordered]@{ type = 'command'; command = $cmd; timeout = 43260 }) }
+    }
+    return [ordered]@{ type = 'command'; matcher = 'bash|powershell'; exec = $Exe
+        args = @('permit-hook', '--root', $root, '--provider', 'copilotcli'); timeoutSec = 43260 }
+}
+
+function Test-ChatqPermitCliOurs {
+    # is one handler, parsed, chatq's for that CLI
+    param($Handler, [string]$Cli)
+    if (-not $Handler) { return $false }
+    $line = @([string](Get-ChatField $Handler 'command'); [string](Get-ChatField $Handler 'exec')
+        @(Get-ChatField $Handler 'args') | ForEach-Object { [string]$_ }) -join ' '
+    return ($line -match "chatqd.*\bpermit-hook\b.*--provider $Cli\b")
+}
+
+function Get-ChatqJsonParts {
+    # the members of the object, or the items of the array, that opens at $At:
+    # @{ Key; Start; Value; End } each; $Close is the closing bracket's index
+    param([string]$Json, [int]$At, [ref]$Close)
+    $ws = { param($i) while ($i -lt $Json.Length -and [char]::IsWhiteSpace($Json[$i])) { $i++ }; $i }
+    $isObj = $Json[$At] -eq '{'
+    $parts = [System.Collections.Generic.List[object]]::new()
+    $i = & $ws ($At + 1)
+    while ($i -lt $Json.Length -and $Json[$i] -ne '}' -and $Json[$i] -ne ']') {
+        $start = $i; $key = $null
+        if ($isObj) {
+            $ke = Get-ChatqJsonStringEnd $Json $i
+            if ($ke -lt 0) { throw 'not JSON' }
+            $key = $Json.Substring($i + 1, $ke - $i - 2)
+            $i = & $ws ((& $ws $ke) + 1)
+        }
+        $end = Skip-ChatqJsonValue $Json $i
+        if ($end -le $i) { throw 'not JSON' }
+        $parts.Add([pscustomobject]@{ Key = $key; Start = $start; Value = $i; End = $end })
+        $i = & $ws $end
+        if ($i -lt $Json.Length -and $Json[$i] -eq ',') { $i = & $ws ($i + 1) }
+    }
+    $Close.Value = $i
+    return , $parts.ToArray()
+}
+
+function ConvertTo-ChatqIndentedJson {
+    # $Value laid out under $Pad by $Unit; on one line when $Unit is ''
+    param($Value, [string]$Pad, [string]$Unit, [string]$Eol)
+    $deep = $Pad + $Unit
+    $items = $null; $open = '['; $shut = ']'
+    if ($Value -is [System.Collections.IDictionary]) {
+        $open = '{'; $shut = '}'
+        $colon = if ($Unit) { ': ' } else { ':' }
+        $items = @(foreach ($k in $Value.Keys) { "`"$k`"$colon$(ConvertTo-ChatqIndentedJson $Value[$k] $deep $Unit $Eol)" })
+    }
+    elseif ($Value -is [array]) { $items = @(foreach ($v in $Value) { ConvertTo-ChatqIndentedJson $v $deep $Unit $Eol }) }
+    else { return (ConvertTo-Json -InputObject $Value -Compress) }
+    if (-not $Unit) { return "$open$($items -join ',')$shut" }
+    return "$open$Eol$deep$($items -join ",$Eol$deep")$Eol$Pad$shut"
+}
+
+function Add-ChatqJsonPart {
+    # $Json with one more member ($Key) or item at the end of the container at
+    # $At, spaced as the one before it
+    param([string]$Json, [int]$At, $Value, [string]$Key, [string]$Unit, [string]$Eol)
+    $close = 0
+    $parts = Get-ChatqJsonParts $Json $At ([ref]$close)
+    $lineStart = $Json.LastIndexOf("`n", $At) + 1
+    $outer = [regex]::Match($Json.Substring($lineStart, $At - $lineStart), '^[ \t]*').Value
+    if ($parts.Count) {
+        $last = $parts[$parts.Count - 1]
+        $k = $last.Start - 1
+        while ($k -gt $At -and [char]::IsWhiteSpace($Json[$k])) { $k-- }
+        $gap = $Json.Substring($k + 1, $last.Start - $k - 1)
+        if ($gap.Contains("`n")) { $pad = $gap.Substring($gap.LastIndexOf("`n") + 1) }
+        else { $pad = ''; $Unit = '' }
+    }
+    else {
+        $pad = $outer + $Unit
+        $gap = if ($Unit) { $Eol + $pad } else { '' }
+    }
+    $text = ConvertTo-ChatqIndentedJson $Value $pad $Unit $Eol
+    if ($Key) { $text = "`"$Key`"$(if ($Unit) { ': ' } else { ':' })$text" }
+    if ($parts.Count) { return $Json.Insert($parts[$parts.Count - 1].End, ",$gap$text") }
+    $after = if ($Unit) { $Eol + $outer } else { '' }
+    return $Json.Substring(0, $At + 1) + $gap + $text + $after + $Json.Substring($close)
+}
+
+function Remove-ChatqJsonPart {
+    # $Json without part $Index of the container at $At; what Add- put is
+    # taken back to the byte
+    param([string]$Json, [int]$At, [int]$Index)
+    $close = 0
+    $parts = Get-ChatqJsonParts $Json $At ([ref]$close)
+    if ($parts.Count -eq 1) { $from = $At + 1; $to = $close }
+    elseif ($Index -eq $parts.Count - 1) { $from = $parts[$Index - 1].End; $to = $parts[$Index].End }
+    else { $from = $parts[$Index].Start; $to = $parts[$Index + 1].Start }
+    return $Json.Remove($from, $to - $from)
+}
+
+function Edit-ChatqPermitCliText {
+    <#
+    $Json, a hooks file's text, with chatq's handlers for $Cli taken out and,
+    given $Entry, that one added at the end of the event's list. A group of
+    Codex's that held chatq's handler alone goes with it, and a list or a
+    hooks object left empty by that goes too. Throws for a file whose hooks
+    are not the shape the CLI reads.
+    #>
+    param([string]$Json, [string]$Cli, $Entry)
+    $ev = if ($Cli -eq 'codex') { 'PermissionRequest' } else { 'permissionRequest' }
+    $eol = if ($Json.Contains("`r`n")) { "`r`n" } else { "`n" }
+    $m = [regex]::Match($Json, '\n([ \t]+)\S')
+    $unit = if ($m.Success) { $m.Groups[1].Value } elseif ($Json.TrimEnd().Contains("`n")) { '  ' } else { '' }
+    if ($unit.Length -gt 4) { $unit = '  ' }
+    $close = 0
+    $find = {
+        # the value of member $k of the object at $at, -1 for none
+        param($at, $k)
+        $i = 0
+        foreach ($p in (Get-ChatqJsonParts $Json $at ([ref]$close))) {
+            if ($p.Key -ceq $k) { return @{ At = $p.Value; Index = $i } }
+            $i++
+        }
+        return @{ At = -1; Index = -1 }
+    }
+    $root = $Json.IndexOf('{')
+    if ($root -lt 0 -or $Json.Substring(0, $root).Trim([char]0xFEFF, ' ', "`t", "`r", "`n")) { throw 'it is not a JSON object' }
+    $hooks = & $find $root 'hooks'
+    if ($hooks.At -ge 0 -and $Json[$hooks.At] -ne '{') { throw 'its hooks are no object' }
+    $list = if ($hooks.At -ge 0) { & $find $hooks.At $ev } else { @{ At = -1; Index = -1 } }
+    if ($list.At -ge 0 -and $Json[$list.At] -ne '[') { throw "its $ev is no list" }
+
+    $removed = $false
+    if ($list.At -ge 0) {
+        $items = Get-ChatqJsonParts $Json $list.At ([ref]$close)
+        for ($i = $items.Count - 1; $i -ge 0; $i--) {
+            $o = $Json.Substring($items[$i].Value, $items[$i].End - $items[$i].Value) | ConvertFrom-Json
+            if (Test-ChatqPermitCliOurs $o $Cli) { $Json = Remove-ChatqJsonPart $Json $list.At $i; $removed = $true; continue }
+            $inner = @(Get-ChatField $o 'hooks')
+            $mine = @(for ($j = 0; $j -lt $inner.Count; $j++) { if (Test-ChatqPermitCliOurs $inner[$j] $Cli) { $j } })
+            if (-not $mine.Count) { continue }
+            $removed = $true
+            if ($mine.Count -eq $inner.Count) { $Json = Remove-ChatqJsonPart $Json $list.At $i; continue }
+            $at = (& $find $items[$i].Value 'hooks').At
+            for ($j = $mine.Count - 1; $j -ge 0; $j--) { $Json = Remove-ChatqJsonPart $Json $at $mine[$j] }
+        }
+    }
+    if ($Entry) {
+        if ($hooks.At -lt 0) { return (Add-ChatqJsonPart $Json $root ([ordered]@{ $ev = @($Entry) }) 'hooks' $unit $eol) }
+        if ($list.At -lt 0) { return (Add-ChatqJsonPart $Json $hooks.At @($Entry) $ev $unit $eol) }
+        return (Add-ChatqJsonPart $Json $list.At $Entry '' $unit $eol)
+    }
+    if ($removed) {
+        if (-not (Get-ChatqJsonParts $Json $list.At ([ref]$close)).Count) {
+            $Json = Remove-ChatqJsonPart $Json $hooks.At $list.Index
+            if (-not (Get-ChatqJsonParts $Json $hooks.At ([ref]$close)).Count) { $Json = Remove-ChatqJsonPart $Json $root $hooks.Index }
+        }
+    }
+    return $Json
+}
+
+function Set-ChatqPermitCliHook {
+    <#
+    chatq's entry in $Cli's hook file: added or renewed with -Exe, removed
+    without. The file as it was is copied beside it as .bak first. One that
+    does not read is left alone. @{ Ok; Changed; Why }
+    #>
+    param([string]$Cli, [string]$Exe)
+    $path = Get-ChatqPermitCliFile $Cli
+    $r = [pscustomobject]@{ Ok = $true; Changed = $false; Why = $null; Path = $path }
+    try {
+        $there = Test-Path -LiteralPath $path
+        if (-not $there -and -not $Exe) { return $r }
+        $entry = $null
+        if ($Exe) {
+            $entry = Get-ChatqPermitCliEntry $Cli $Exe
+            if (-not $entry) { throw "chatq's folder has a character no command line carries" }
+        }
+        $bom = $false
+        $old = if ($Cli -eq 'codex') { '{}' } else { "{`n  `"version`": 1`n}`n" }
+        if ($there) {
+            $bytes = [System.IO.File]::ReadAllBytes($path)
+            $bom = $bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF
+            $skip = if ($bom) { 3 } else { 0 }
+            $old = (New-Object System.Text.UTF8Encoding $false, $true).GetString($bytes, $skip, $bytes.Length - $skip)
+            # off, and nothing of chatq's in it: not read any further
+            if (-not $Exe -and $old -notmatch 'permit-hook') { return $r }
+            if (-not $old.Trim()) { $old = '{}' }
+            $null = $old | ConvertFrom-Json -ErrorAction Stop
+        }
+        elseif ($Cli -eq 'codex') { $old = "{`n}`n" }
+        $new = Edit-ChatqPermitCliText $old $Cli $entry
+        $null = $new | ConvertFrom-Json -ErrorAction Stop
+        if ($there -and $new -ceq $old) { return $r }
+        if ($there) { Copy-Item -LiteralPath $path -Destination "$path.bak" -Force }
+        # a file left holding nothing is one chatq made
+        $left = $new -replace '\s', ''
+        if (-not $entry -and ($left -ceq '{}' -or ($Cli -ne 'codex' -and $left -ceq '{"version":1}'))) { Remove-Item -LiteralPath $path -Force }
+        else {
+            New-ChatqDir (Split-Path $path -Parent)
+            [System.IO.File]::WriteAllText($path, $new, (New-Object System.Text.UTF8Encoding $bom))
+        }
+        $r.Changed = $true
+    }
+    catch { $r.Ok = $false; $r.Why = "$path was left alone: $($_.Exception.Message)" }
+    return $r
+}
+
+function Sync-ChatqPermitCliHooks {
+    <#
+    Each CLI's hook as the config has it: added where permit.chats is on,
+    permit.chatsIn names it and chatqd is in use, removed otherwise. Returns
+    @{ Text; Color; Code } lines.
+    #>
+    $msgs = [System.Collections.Generic.List[object]]::new()
+    $add = { param($t, $c, $k) $msgs.Add([pscustomobject]@{ Text = $t; Color = $c; Code = $k }) }
+    $cfg = Get-ChatqConfig
+    $chats = (Get-ChatqPermitConfig $cfg).Chats
+    $in = @(Get-ChatqPermitChatsIn $cfg)
+    $eng = if ($script:ChatqIsWindows) { Get-ChatqHookEngine $cfg } else { $null }
+    $native = [bool]($eng -and $eng.Engine -eq 'native')
+    if ($in.Count -and -not $chats) { & $add "approvals in $(@($in | ForEach-Object { Get-ChatqPermitCliName $_ }) -join ' and ') chats start with chatnotify -PermitChats on" 'Yellow' 'permit-in-off' }
+    elseif ($in.Count -and -not $native) { & $add 'approvals in Codex and Copilot CLI chats need chatqd, which is not in use here - no hook added' 'Yellow' 'permit-in-no-chatqd' }
+    foreach ($cli in 'codex', 'copilotcli') {
+        $name = Get-ChatqPermitCliName $cli
+        $want = $chats -and $native -and $in -contains $cli
+        $r = Set-ChatqPermitCliHook $cli $(if ($want) { $eng.Exe })
+        if (-not $r.Ok) { & $add "approvals in $name chats: $($r.Why)" 'Yellow' 'permit-in-kept'; continue }
+        if (-not $r.Changed) { continue }
+        if (-not $want) { & $add "approvals in $name chats off - chatq's hook taken out of $($r.Path)" 'DarkGray'; continue }
+        if ($cli -eq 'codex') { & $add 'approvals in Codex chats on, only while you are away from the PC - Codex runs no new hook until you trust it: start codex and pick it under /hooks' 'Green' }
+        else { & $add 'approvals in Copilot CLI chats on, only while you are away - restart copilot. Its hook runs before its own rules: a command it would have run or refused unasked is held and sent to the phone too, and an Allow there goes past a deny rule of yours' 'Yellow' 'permit-in-copilot' }
+    }
+    return $msgs.ToArray()
+}
+
+function Get-ChatqPermitCliStatusText {
+    # one line for chatnotify
+    param($Cfg)
+    if (-not $Cfg) { $Cfg = Get-ChatqConfig }
+    $in = @(Get-ChatqPermitChatsIn $Cfg)
+    if (-not $in.Count) { return 'off - you answer at the PC' }
+    $names = @($in | ForEach-Object { Get-ChatqPermitCliName $_ }) -join ' and '
+    if (-not (Get-ChatqPermitConfig $Cfg).Chats) { return "set for $names, off with -PermitChats - you answer at the PC" }
+    $missing = @($in | Where-Object {
+            $f = Get-ChatqPermitCliFile $_
+            -not ((Test-Path -LiteralPath $f) -and ([System.IO.File]::ReadAllText($f) -match 'permit-hook'))
+        })
+    if ($missing.Count) { return "set for $names, but the hook is not in place - chatnotify -PermitIn $($in -join ',')" }
+    return "on for $names while you are away"
 }
 
 #endregion

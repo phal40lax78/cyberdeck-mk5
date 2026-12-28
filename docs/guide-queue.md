@@ -157,7 +157,8 @@ taken like any other.
   Workflow)`, or `(the project settings deny Workflow)` for a deny or an
   ask rule, which hold it back in every mode. Plan mode leaves it off
   whatever allows it. The job's history, `watcher.log`, the console
-  (`running since 12:04, with Ultracode, at effort max`) and the live
+  (`running since 12:04, with Ultracode, at effort max`, the tooltip of
+  the running job's sign) and the live
   view say what the run was started with; as it ends, Cyberdeck reads what it
   took from the run's own records - an `ultra_effort_exit` it wrote, the
   effort on its first turn - and puts the job right: its end in the
@@ -173,12 +174,16 @@ taken like any other.
   an hour and `BASH_DEFAULT_TIMEOUT_MS` 30 minutes, so a long suite fits,
   and `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS` an hour, how long print mode
   waits for a workflow or agent the run started (10 minutes by default).
-  A run still waiting on such work at the tool's own 4-hour limit, after a
-  turn that ended well, counts as done, its alert saying the background
-  work was cut off at the deadline. Work print mode stopped waiting for
-  at its own hour is cut off the same way, and the alert names it: `cut
-  off as the run ended: workflow away-run (run wf_8bfbfccc-95e)` - the
-  run id resumes it from its cache.
+  Work print mode stopped waiting for at that hour is cut off, and the
+  alert names it: `cut off as the run ended: workflow away-run (run
+  wf_8bfbfccc-95e)` - the run id resumes it from its cache.
+- **A run has no time limit**, as a chat of your own has none. One that
+  makes no progress for 45 minutes sends the `waiting` alert, `quiet for 45
+  min, still running`, once each time it goes quiet, and goes on: a long
+  command says nothing until it ends, and whether it hangs is yours to
+  judge. `chatqcancel <n>` ends one that does. The line Claude Code writes
+  every 30 seconds while a tool runs is no progress; a permission request
+  open on the phone is no quiet run.
 - **A hook's deny is no question.** A call one of your own PreToolUse
   hooks blocked - in the turn, or in an agent of a workflow it started -
   waits on nobody: the turn reads the hook's words and goes on. The run
@@ -198,7 +203,8 @@ taken like any other.
   for a background command at all: it goes in beside the chat at once, and
   waits only for a turn, an agent or a workflow. `chatqlist`, the overlay, the console and the
   phone's board say `waits for a background command (since 14:02)`, in
-  the same words everywhere. The job's history says each change of what
+  the same words everywhere (the console behind its hourglass, as a
+  tooltip, the command's name beside it). The job's history says each change of what
   it waits for - the command done and the chat busy with a turn instead
   too. `watcher.log` says why each waiting job waits, `#3 waits: for its
   chat, which is busy`, once until the reason changes and again after a
@@ -214,9 +220,15 @@ taken like any other.
   list: a job whose chat you went on in is skipped before it is shown.
 - **A run that asks** does not stop at once where
   [permissions from the phone](guide-alerts.md#approve-a-tool-call-from-the-phone)
-  are on: it waits, and its job says `needs you - Bash, until 10:17` in the
-  Queue window. Its box there shows the whole call with **Allow once** and
+  are on: it waits, and its job shows the speech-box sign and
+  `Bash, until 10:17` in the Queue window. Its box there shows the whole call with **Allow once** and
   **Deny**, so it can be answered at the PC as well as on the phone.
+- **Your chats ask.** With [approvals in your own
+  chats](guide-alerts.md#in-a-chat-you-run-yourself) on, a permission prompt
+  of a Claude Code chat you run yourself has a row under **Your chats ask**
+  in the Queue window, with the same box, **Allow once** and **Deny**. These
+  are not queued jobs. The prompt in the chat stays, and the first answer
+  wins.
 - **A limit hit again mid-run** puts the job back; if its prompt had reached the
   chat, the retry is a "continue", never the prompt twice.
 - **`API Error: 529 Overloaded`** (any 5xx) is Anthropic's side. The job goes back
@@ -420,8 +432,9 @@ It goes through a PostToolUse hook in the Claude Code plugin chatq-ask,
 there only while the checkpoint is on, so nothing is paid for it when
 off. New chats have the hook; a VS Code window needs a reload for the
 chats open in it. A small bash check in front takes about 100 ms and
-starts PowerShell only to read the usage figure, at most every 5
-minutes, or once for a chat in a window that is armed. The figure is the
+starts chatqd, or PowerShell where there is none, only to read the
+usage figure, at most every 5 minutes, or once for a chat in a window
+that is armed. The figure is the
 overlay's: with the overlay closed, or its figure stale or over 30
 minutes old, no chat is told. A subagent is never told, and nor is a
 turn with no tool call, or one long call that runs into the limit. If a
@@ -552,7 +565,7 @@ Left out, and why:
 chat is only marked red. **Continue** there, or
 `chatq -AutoContinue on`, is [auto-continue](#auto-continue): nothing is
 asked, each is continued by itself. Nothing asks while no overlay runs,
-and `chatoverlay -Print` shows the ask but never acts on it.
+and `cyberdeck -Print` shows the ask but never acts on it.
 
 **What gets written:** one file per cut-off in `data/auto/` - named after
 the chat's id and its limit record - holding the answer (`continue` or
@@ -722,7 +735,9 @@ chat failed. Each cut-off is queued once: a marker in `data/auto/` - the
 same file the ask's answer is - made with an exclusive create before the
 job, so the overlay and the watcher never both queue one, and a continue
 you removed never comes back for that reset - the next time the limit cuts
-that chat off, it is continued again.
+that chat off, it is continued again. That holds for any continue still
+waiting when you remove it: one auto-continue queued, one you queued, and a
+prompt the limit or a 529 stopped mid-run, which waits as one.
 
 **Who looks:** the overlay, once a minute (Windows and macOS), and the
 watcher every 5 minutes while it runs. With neither running nothing is
@@ -815,8 +830,8 @@ card, **Don't continue** in the console, **Don't continue** on the phone, or
 - **`chatqlist -Board`** opens `data/queue.md`: **Ctrl+Shift+V** there for VS
   Code's preview, which follows every change the watcher writes.
 - **In VS Code's status bar**, every window with the extension says how many
-  prompts are queued and when the next one sends, in the board's words:
-  `chatq 3 queued · next`, `· after #15` (a run going now), `· 16:05`,
+  prompts are queued and when the next one sends, in the board's words,
+  after a clock: `3 · next`, `· after #15` (a run going now), `· 16:05`,
   `· Fri 09:00`, or `· when Claude is back` while every one waits on an
   overload. A wait is the job's own - its time, a retry, a hold - or its
   lane's limit and a minute, as the watcher saw it last. A job put off for

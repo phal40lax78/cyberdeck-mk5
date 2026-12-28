@@ -60,7 +60,8 @@ struct Ask {
 /// heartbeat, the permission function while the plan has a permit run, the
 /// reply poll (every 5 s while a request is open, else every 30 s or 10 after
 /// the phone asked for the board), the answers waiting, then the end by data/stop
-/// or the cancel file. What the permission function and the poll say is the
+/// or the cancel file, and for a run that goes on the quiet alert, once per
+/// quiet spell. What the permission function, the poll and the CLI say is the
 /// case's.
 fn in_run(input: &Value, fl: Flavour) -> Value {
     let zone = zone_of(input);
@@ -68,6 +69,7 @@ fn in_run(input: &Value, fl: Flavour) -> Value {
         parse_stamp_in(input["start"].as_str().expect("a start"), fl, zone).expect("a start stamp");
     let asking_on = seconds(input, "askingTicks");
     let hot_on = seconds(input, "hotTicks");
+    let lines_on = seconds(input, "lineTicks");
     let permit = input["permit"].as_bool().unwrap_or(false);
     let asks = input["asks"].as_bool().unwrap_or(false);
     let from = |field: &str| input.get(field).and_then(Value::as_i64);
@@ -75,6 +77,7 @@ fn in_run(input: &Value, fl: Flavour) -> Value {
     let mut beat_at = start;
     let mut beat_poll = start;
     let mut beat_every: u32 = 30;
+    let (mut progress_at, mut quiet_told) = (start, false);
     let mut out: Vec<Value> = Vec::new();
     for (i, s) in seconds(input, "ticks").iter().enumerate() {
         let tick = i as i64 + 1;
@@ -103,6 +106,14 @@ fn in_run(input: &Value, fl: Flavour) -> Value {
             fired.push("ask".into());
         }
         let end = stop_tick.is_some_and(|t| tick >= t) || cancel_tick.is_some_and(|t| tick >= t);
+        // heartbeatTicks are not read: a tool that still runs is no progress
+        if asking || lines_on.contains(&tick) {
+            (progress_at, quiet_told) = (now, false);
+        }
+        if !end && !quiet_told && timers::run_quiet_due(progress_at, now) {
+            quiet_told = true;
+            fired.push("quiet".into());
+        }
         out.push(json!({ "at": *s, "fired": fired, "end": end }));
         if end {
             break;

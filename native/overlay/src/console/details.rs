@@ -23,8 +23,8 @@ use chatq_core::jobs::{is_continue, state_in};
 use chrono::{NaiveDateTime, TimeZone};
 use serde_json::Value;
 
-use super::compose::{MODELS, MODES, SANDBOXES};
-use super::model::job_status::{Status, date, deferral};
+use super::compose::{MODELS, MODES, SANDBOXES, leaf};
+use super::model::job_status::{Short, Status, date, deferral, job_status};
 use crate::model::{get, row_openable, s};
 use crate::permit::{self, Ask};
 use chatq_core::whyheld::WhyHeld;
@@ -35,7 +35,7 @@ pub const WIDTH: usize = 84;
 
 /// What a window spends of its width beside the pane's lines: the box's inset,
 /// its padding and the list's scroll bar (view.rs).
-const AROUND: f32 = 72.0;
+pub(super) const AROUND: f32 = 72.0;
 /// The logical pixels a column takes, on the generous side of the 12 px text.
 const COL: f32 = 6.0;
 
@@ -44,9 +44,6 @@ const COL: f32 = 6.0;
 pub fn columns(window: f32) -> usize {
     (((window - AROUND) / COL) as usize).clamp(20, WIDTH)
 }
-
-/// `$script:ChatqDot`
-const DOT: char = '\u{b7}';
 
 /// The most history rows shown, `Select-Object -Last 6`.
 const HISTORY: usize = 6;
@@ -61,6 +58,8 @@ pub struct Btn {
     pub off: bool,
     pub on: bool,
     pub tip: String,
+    /// the mark that stands for the label (`Icons`), "" for its words
+    pub icon: &'static str,
 }
 
 /// One line of the pane: text in a tone, or, when `btns` is not empty, a line
@@ -78,6 +77,15 @@ pub struct Line {
     pub chips: bool,
     /// no end of it may be left out: drawn smaller where it has no room
     pub whole: bool,
+    /// the mark before the text, "" for none; a dropdown's stands for its label
+    pub mark: &'static str,
+    /// the tone of a dot before the text, "" for none: a history row's state
+    pub dot: &'static str,
+    /// words at the line's right end, and the mark before them
+    pub right: String,
+    pub right_mark: &'static str,
+    /// what the line shortens or leaves out, on the pointer's rest
+    pub tip: String,
 }
 
 impl Line {
@@ -90,6 +98,11 @@ impl Line {
             whole: false,
             btns: Vec::new(),
             chips: false,
+            mark: "",
+            dot: "",
+            right: String::new(),
+            right_mark: "",
+            tip: String::new(),
         }
     }
 }
@@ -102,6 +115,8 @@ pub struct Head {
     pub title: String,
     pub words: String,
     pub tone: &'static str,
+    /// `words` as a mark and a figure, `words` their tooltip
+    pub short: Short,
     /// the bin: its words, the id it presses and its tip; an empty id, none
     pub bin: Btn,
 }
@@ -124,6 +139,9 @@ pub struct Facts {
     pub dont_tip: String,
     /// `Format-ChatqAttachSummary`, "" for no files
     pub files: String,
+    /// its names and their size, which the line draws apart
+    pub file_names: String,
+    pub file_size: String,
     /// the job's `path`, its chat's transcript, is a file: there is a chat to
     /// open (a new chat's first run makes it)
     pub chat_there: bool,
@@ -252,25 +270,53 @@ pub(super) fn until<Tz: TimeZone>(a: &Ask, zone: &Tz) -> String {
         .unwrap_or_default()
 }
 
-/// A run's permission request: what it asks, Allow once and Deny, and the
-/// whole call under them, so the buttons are there however long it is. `sure`
-/// is an Allow clicked once.
+/// Where a request stands as a mark and a figure, for a row's end and a box's
+/// head: what is asked and until when, or that its answer was sent.
+pub(super) fn ask_short<Tz: TimeZone>(a: &Ask, zone: &Tz) -> Short {
+    if a.answered {
+        return Short {
+            mark: "",
+            text: "sent".into(),
+        };
+    }
+    Short {
+        mark: "waiting",
+        text: format!("{}, until {}", a.tool, until(a, zone)),
+    }
+}
+
+/// A run's or a chat's permission request: what it asks, Allow once and Deny,
+/// and the whole call under them, so the buttons are there however long it is.
+/// `sure` is an Allow clicked once.
 fn ask_lines<Tz: TimeZone>(a: &Ask, sure: bool, cols: usize, zone: &Tz, out: &mut Vec<Line>) {
     let Ask { tool, rid, job, .. } = a;
     if a.answered {
-        out.push(Line::text(
-            format!("{tool}: answered - the run goes on in a moment"),
-            "dim",
-            11.0,
-        ));
+        // the chat's own prompt may have been first: sent is all that is known
+        let said = if a.live() {
+            "sent - the prompt in the chat may have been first"
+        } else {
+            "answered - the run goes on in a moment"
+        };
+        out.push(Line::text(format!("{tool}: {said}"), "dim", 11.0));
         return;
     }
+    let too = if a.live() {
+        ". The prompt in the chat works too."
+    } else {
+        ""
+    };
     let (at, head) = (
         out.len(),
-        format!("Asks to run {tool}, until {}", until(a, zone)),
+        format!("Asks to run {tool}, until {}{too}", until(a, zone)),
     );
     whole(&head, "waiting", 12.0, cols * 9 / 10, out);
     out[at..].iter_mut().for_each(|l| l.bold = true);
+    let why = chatq_core::risk::words(&a.risk);
+    if !why.is_empty() {
+        let at = out.len();
+        whole(&why, "error", 11.0, cols, out);
+        out[at..].iter_mut().for_each(|l| l.bold = true);
+    }
     if !a.about.is_empty() {
         whole(&a.about, "warn", 11.0, cols, out);
     }
@@ -288,17 +334,49 @@ fn ask_lines<Tz: TimeZone>(a: &Ask, sure: bool, cols: usize, zone: &Tz, out: &mu
             // no narrower once it asks, so Deny does not come under the pointer
             if sure { "Allow - sure?" } else { "Allow once" },
             format!("permit:allow={rid}:{job}"),
-            super::tips::ALLOW,
+            if a.live() {
+                super::tips::ALLOW_LIVE
+            } else {
+                super::tips::ALLOW
+            },
         ),
         btn(
             "Deny",
             format!("permit:deny={rid}:{job}"),
-            super::tips::DENY,
+            if a.live() {
+                super::tips::DENY_LIVE
+            } else {
+                super::tips::DENY
+            },
         ),
     ]));
     for l in &a.call {
         whole(l, "text", 11.0, cols, out);
     }
+}
+
+/// The box of a chat's own request, which has no job: the chat and where it
+/// stands, the folder, and the same ask a run's has. No bin: there is nothing
+/// to remove.
+pub fn live<Tz: TimeZone>(a: &Ask, sure: bool, cols: usize, zone: &Tz) -> (Head, Vec<Line>) {
+    let (mut words, tone, short) = super::queue::ask_says(a, zone);
+    if !a.answered {
+        words = format!("needs you - {words}");
+    }
+    let head = Head {
+        title: a.title.clone(),
+        words,
+        tone,
+        short,
+        ..Head::default()
+    };
+    let mut out = vec![Line::text(
+        format!("your chat \u{b7} {}", a.cwd),
+        "faint",
+        11.0,
+    )];
+    ask_lines(a, sure, cols, zone, &mut out);
+    (head, out)
 }
 
 /// `text` as wrapped lines of `cols` columns in one tone and size.
@@ -315,6 +393,7 @@ pub(super) fn btn(label: &str, id: String, tip: &str) -> Btn {
         off: false,
         on: false,
         tip: tip.into(),
+        icon: "",
     }
 }
 
@@ -349,7 +428,7 @@ pub fn words(job: &Value) -> Option<Words> {
 /// own time, not the queue's ETA. The bin cancels a run, takes back the
 /// continue auto-continue queued, and removes any other job; `asking` is a bin
 /// clicked once.
-pub fn head(job: &Value, status: &Status, f: &Facts, asking: bool) -> Head {
+pub fn head(job: &Value, status: &Status, short: Short, f: &Facts, asking: bool) -> Head {
     let id = s(job, "id");
     let auto = state_in(job, &["queued"]) && get(job, "auto").is_some_and(truthy);
     let mut bin = if auto {
@@ -367,6 +446,7 @@ pub fn head(job: &Value, status: &Status, f: &Facts, asking: bool) -> Head {
         title: s(job, "title"),
         words: status.text.clone(),
         tone: status.tone,
+        short,
         bin,
     }
 }
@@ -401,13 +481,14 @@ fn sandbox_word(v: &str) -> &str {
 fn chips_line(label: &str, btns: Vec<Btn>) -> Line {
     // one line a choice: its list is a dropdown's, so it does not wrap
     Line {
-        text: label.into(),
-        tone: "dim",
-        size: 11.5,
-        bold: false,
-        whole: false,
         btns,
         chips: true,
+        mark: match label {
+            "When" => "queued",
+            "Model" => "chip",
+            _ => "shield",
+        },
+        ..Line::text(label, "dim", 11.5)
     }
 }
 
@@ -523,13 +604,8 @@ fn run_as(job: &Value) -> Vec<Line> {
 
 pub(super) fn row(btns: Vec<Btn>) -> Line {
     Line {
-        text: String::new(),
-        tone: "text",
-        size: 11.0,
-        bold: false,
-        whole: false,
         btns,
-        chips: false,
+        ..Line::text("", "text", 11.0)
     }
 }
 
@@ -545,27 +621,36 @@ fn buttons<Tz: TimeZone>(job: &Value, f: &Facts, now: NaiveDateTime, zone: &Tz) 
         // a Claude chat's run, as the panel's watch chip has it
         "running" => {
             if row_openable(job) {
-                acts.push(btn(
-                    "Watch in VS Code",
-                    format!("jobopen:{id}"),
-                    "Watch the run live in its VS Code window",
-                ));
+                acts.push(Btn {
+                    icon: "monitor",
+                    ..btn(
+                        "Watch in VS Code",
+                        format!("jobopen:{id}"),
+                        "Watch the run live in its VS Code window",
+                    )
+                });
             }
         }
-        _ => acts.push(step_btn(
-            "Requeue",
-            "requeue",
-            &id,
-            "Send it again - as \"continue\" if its prompt already reached the chat",
-        )),
+        _ => acts.push(Btn {
+            icon: "refresh",
+            ..step_btn(
+                "Requeue",
+                "requeue",
+                &id,
+                "Send it again - as \"continue\" if its prompt already reached the chat",
+            )
+        }),
     }
     // its chat in VS Code, once there is a transcript to open
     if state != "running" && row_openable(job) && f.chat_there {
-        acts.push(btn(
-            "Open in VS Code",
-            format!("jobopen:{id}"),
-            "Open this chat in its VS Code window",
-        ));
+        acts.push(Btn {
+            icon: "open",
+            ..btn(
+                "Open in VS Code",
+                format!("jobopen:{id}"),
+                "Open this chat in its VS Code window",
+            )
+        });
     }
     let mut out = Vec::new();
     if !acts.is_empty() {
@@ -590,8 +675,9 @@ fn truthy(v: &Value) -> bool {
     }
 }
 
-/// The history's last rows as `MM-dd HH:mm  state  why`.
-fn history<Tz: TimeZone>(job: &Value, zone: &Tz) -> Vec<String> {
+/// The history's last rows: a dot in the state's tone, `MM-dd HH:mm`, and
+/// why, else the state's word, which the dot's tooltip says too.
+fn history<Tz: TimeZone>(job: &Value, now: NaiveDateTime, zone: &Tz) -> Vec<Line> {
     let all: Vec<&Value> = match get(job, "history") {
         Some(Value::Array(a)) => a.iter().collect(),
         Some(o @ Value::Object(_)) => vec![o],
@@ -603,7 +689,13 @@ fn history<Tz: TimeZone>(job: &Value, zone: &Tz) -> Vec<String> {
             let at = date(get(h, "at"), zone)
                 .map(|d| d.format("%m-%d %H:%M").to_string())
                 .unwrap_or_default();
-            format!("{at}  {}  {}", s(h, "state"), s(h, "why"))
+            let (state, why) = (s(h, "state"), s(h, "why"));
+            let said = if why.is_empty() { &state } else { &why };
+            Line {
+                dot: job_status(h, "", now, zone).tone,
+                tip: state.clone(),
+                ..Line::text(format!("{at}  {said}"), "faint", 10.5)
+            }
         })
         .collect()
 }
@@ -626,6 +718,31 @@ fn waits_for<Tz: TimeZone>(
     (held && s(job, "deferWhy").eq_ignore_ascii_case("busy")).then(|| WhyHeld::Busy.words())
 }
 
+/// What runs it and where: the provider, and at the right the folder's name,
+/// its whole path in the tooltip. A waiting job's mode is its dropdown's; a
+/// job with no such dropdown says it in the tooltip.
+fn where_line(job: &Value) -> Line {
+    let (mode, cwd) = (s(job, "mode"), s(job, "cwd"));
+    let mut tip = cwd.clone();
+    let dropdown = state_in(job, &["queued"])
+        && ["claude", "codex"]
+            .iter()
+            .any(|p| s(job, "provider").eq_ignore_ascii_case(p));
+    if !mode.is_empty() && !dropdown {
+        if !tip.is_empty() {
+            tip.push('\n');
+        }
+        tip += &format!("mode: {mode}");
+    }
+    let name = leaf(&cwd);
+    Line {
+        right_mark: if name.is_empty() { "" } else { "folder" },
+        right: name,
+        tip,
+        ..Line::text(s(job, "provider"), "faint", 11.0)
+    }
+}
+
 /// The lines under the box's text for `job`: what runs it and where, its
 /// buttons and dropdowns, the attachments, the run's reply (in full from its
 /// log, else the excerpt the job kept), and the last six rows of its history. Wrapped text takes
@@ -637,23 +754,7 @@ pub fn build<Tz: TimeZone>(
     now: NaiveDateTime,
     zone: &Tz,
 ) -> Vec<Line> {
-    let mut out = Vec::new();
-    let mode = s(job, "mode");
-    out.push(Line::text(
-        format!(
-            "{} {DOT} {}{} {DOT} {}",
-            s(job, "provider"),
-            s(job, "kind"),
-            if mode.is_empty() {
-                String::new()
-            } else {
-                format!(" {DOT} {mode}")
-            },
-            s(job, "cwd")
-        ),
-        "faint",
-        11.0,
-    ));
+    let mut out = vec![where_line(job)];
     for a in &f.asks {
         ask_lines(a, a.key() == f.sure, cols, zone, &mut out);
     }
@@ -677,7 +778,12 @@ pub fn build<Tz: TimeZone>(
     }
     out.extend(buttons(job, f, now, zone));
     if !f.files.is_empty() {
-        out.push(Line::text(f.files.as_str(), "faint", 11.0));
+        out.push(Line {
+            mark: "clip",
+            right: f.file_size.clone(),
+            tip: f.files.clone(),
+            ..Line::text(f.file_names.as_str(), "faint", 11.0)
+        });
     }
     if let Some(result) = get(job, "result").filter(|r| truthy(r)) {
         let kept = get(result, "excerpt").and_then(Value::as_str);
@@ -695,9 +801,7 @@ pub fn build<Tz: TimeZone>(
             );
         }
     }
-    for h in history(job, zone) {
-        out.push(Line::text(h, "faint", 10.5));
-    }
+    out.extend(history(job, now, zone));
     out
 }
 
@@ -803,6 +907,70 @@ mod tests {
         );
     }
 
+    /// Why it is risky: a line in the error colour between what it asks and
+    /// the answers, and none where nothing is said.
+    #[test]
+    fn a_risky_call_says_why_before_the_answers() {
+        let until = 1_795_914_000_000 + 17 * 60_000;
+        let mut ask = crate::permit::drawn("j1", "r1", &["git push -f"], until);
+        ask.risk = "fo".into();
+        let f = Facts {
+            asks: vec![ask],
+            ..Facts::default()
+        };
+        let l = built(&job("running"), &f);
+        assert_eq!(
+            texts(&l)[2..4],
+            ["FORCE PUSH, OUTSIDE PROJECT", "Allow once | Deny"]
+        );
+        assert_eq!((l[2].tone, l[2].bold), ("error", true));
+    }
+
+    /// A chat's own request: no job, the same ask, and only said to be sent.
+    #[test]
+    fn a_chats_request_says_the_chats_prompt_works_too() {
+        let until = 1_795_914_000_000 + 17 * 60_000;
+        let mut ask = crate::permit::drawn("live", "r1", &["git push"], until);
+        (ask.title, ask.cwd) = ("Tidy the notes".into(), "C:\\work".into());
+        let (h, l) = live(&ask, false, WIDTH, &kst());
+        assert_eq!(
+            (h.seq.as_str(), h.title.as_str(), h.words.as_str()),
+            ("", "Tidy the notes", "needs you - Bash, until 10:17")
+        );
+        assert_eq!(
+            (h.short.mark, h.short.text.as_str()),
+            ("waiting", "Bash, until 10:17")
+        );
+        // risky: red and named, as its row in the list and a run's head are
+        ask.risk = "d".into();
+        let (r, _) = live(&ask, false, WIDTH, &kst());
+        assert_eq!(
+            (r.words.as_str(), r.tone, r.short.text.as_str()),
+            (
+                "needs you - Bash, until 10:17 - DELETES FILES",
+                "error",
+                "DELETES FILES"
+            )
+        );
+        assert!(h.bin.id.is_empty());
+        let all = texts(&l).join("\n");
+        assert!(all.starts_with("your chat \u{b7} C:\\work\n"), "{all}");
+        assert!(all.contains("The prompt in the chat"), "{all}");
+        assert!(all.contains("Allow once | Deny\ngit push"), "{all}");
+        let ids: Vec<&str> = (l.iter())
+            .flat_map(|l| &l.btns)
+            .map(|b| b.id.as_str())
+            .collect();
+        assert_eq!(ids, ["permit:allow=r1:live", "permit:deny=r1:live"]);
+        ask.answered = true;
+        let (h, l) = live(&ask, false, WIDTH, &kst());
+        assert_eq!((h.words.as_str(), h.short.text.as_str()), ("sent", "sent"));
+        assert_eq!(
+            texts(&l)[1],
+            "Bash: sent - the prompt in the chat may have been first"
+        );
+    }
+
     /// Every space of a call is there, and a line cut here is not taken for one
     /// the call ends.
     #[test]
@@ -840,18 +1008,34 @@ mod tests {
     fn the_top_line_has_the_title_and_the_words_and_the_lines_start_at_the_provider() {
         let mut j = job("queued");
         j["mode"] = json!("acceptEdits");
-        let h = head(&j, &status("queued", "queued"), &Facts::default(), false);
+        let h = head(
+            &j,
+            &status("queued", "queued"),
+            Short::default(),
+            &Facts::default(),
+            false,
+        );
         assert_eq!(
             (h.seq.as_str(), h.title.as_str(), h.words.as_str(), h.tone),
             ("#12", "write the notes", "queued", "queued")
         );
-        // neither is said again under it
-        let l = texts(&built(&j, &Facts::default()));
+        // neither is said again under it: the provider, and at the right the
+        // folder's name, its path on the pointer's rest
+        let l = built(&j, &Facts::default());
+        let first = &l[0];
         assert_eq!(
-            l[0],
-            "claude \u{b7} followup \u{b7} acceptEdits \u{b7} C:\\work"
+            (first.text.as_str(), first.right_mark, first.right.as_str()),
+            ("claude", "folder", "work")
         );
-        assert!(!l.iter().any(|t| t.contains("write the notes")));
+        // the mode is the Mode dropdown's
+        assert_eq!(first.tip, "C:\\work");
+        assert!(!texts(&l).iter().any(|t| t.contains("write the notes")));
+        // a job with no dropdown says it on the pointer's rest
+        j["state"] = json!("done");
+        assert_eq!(
+            built(&j, &Facts::default())[0].tip,
+            "C:\\work\nmode: acceptEdits"
+        );
     }
 
     /// The box's bin by the job's state: a run is cancelled, a continue that
@@ -864,7 +1048,7 @@ mod tests {
             ..Facts::default()
         };
         let bin = |j: &Value, asking: bool| {
-            let b = head(j, &status("", ""), &f, asking).bin;
+            let b = head(j, &status("", ""), Short::default(), &f, asking).bin;
             (b.label, b.id, b.tip)
         };
         let s3 = |a: &str, b: &str, c: &str| (a.to_string(), b.to_string(), c.to_string());
@@ -1288,13 +1472,18 @@ mod tests {
             .collect();
         j["history"] = json!(h);
         let l = texts(&built(&j, &Facts::default()));
-        let tail: Vec<&String> = l.iter().filter(|t| t.contains("  queued  ")).collect();
+        let tail: Vec<&String> = l.iter().filter(|t| t.contains("10:30  ")).collect();
         assert_eq!(tail.len(), 6);
-        assert_eq!(tail[0], "11-23 10:30  queued  w3");
-        assert_eq!(tail[5], "11-28 10:30  queued  w8");
-        // no stamp: the two spaces stay
-        j["history"] = json!([{ "state": "done", "why": "ok" }]);
-        assert!(texts(&built(&j, &Facts::default())).contains(&"  done  ok".to_string()));
+        assert_eq!(tail[0], "11-23 10:30  w3");
+        assert_eq!(tail[5], "11-28 10:30  w8");
+        // the state is the dot's: its tone, and its word on the pointer's rest
+        let of = |j: &Value| built(j, &Facts::default()).pop().unwrap();
+        let row = of(&j);
+        assert_eq!((row.dot, row.tip.as_str()), ("queued", "queued"));
+        // no stamp: the two spaces stay. No why: the state's word
+        j["history"] = json!([{ "state": "failed" }]);
+        let row = of(&j);
+        assert_eq!((row.text.as_str(), row.dot), ("  failed", "error"));
     }
 
     #[test]
@@ -1303,10 +1492,21 @@ mod tests {
         j["result"] = json!({ "stale": true });
         let f = Facts {
             files: "2 files (3 KB): a.png, b.pdf".into(),
+            file_names: "a.png, b.pdf".into(),
+            file_size: "3 KB".into(),
             ..Facts::default()
         };
-        let l = texts(&built(&j, &f));
-        assert!(l.contains(&"2 files (3 KB): a.png, b.pdf".to_string()));
+        let built = built(&j, &f);
+        let files = built.iter().find(|l| l.mark == "clip").unwrap();
+        assert_eq!(
+            (
+                files.text.as_str(),
+                files.right.as_str(),
+                files.tip.as_str()
+            ),
+            ("a.png, b.pdf", "3 KB", "2 files (3 KB): a.png, b.pdf")
+        );
+        let l = texts(&built);
         assert!(
             l.iter()
                 .any(|t| t.starts_with("the chat is open in VS Code"))

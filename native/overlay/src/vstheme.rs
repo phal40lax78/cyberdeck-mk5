@@ -276,7 +276,7 @@ fn over(c: u32, ground: u32) -> u32 {
 }
 
 /// WCAG's contrast of two opaque colours, by their relative luminance.
-fn contrast(a: u32, b: u32) -> f64 {
+pub(crate) fn contrast(a: u32, b: u32) -> f64 {
     let luminance = |c: u32| {
         let channel = |shift: u32| {
             let v = f64::from((c >> shift) & 0xFF) / 255.0;

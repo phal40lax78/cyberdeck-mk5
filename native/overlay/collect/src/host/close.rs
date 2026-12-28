@@ -91,7 +91,7 @@ impl Close {
             ms: 4000,
             kind: "close".into(),
             ..Balloon::new(
-                "Closed until you next sign in. Type chatoverlay to bring it back sooner.",
+                "Closed until you next sign in. Cyberdeck Mk.5 in the Start menu brings it back sooner.",
             )
         };
         events.balloon(&b, now_ms, log);
@@ -159,7 +159,7 @@ const SLACK_MS: i64 = 10_000;
 
 /// Why a hide is kept by a restart and not by a start: the panel reads
 /// `hidden` as it starts, so a hide would outlive every start - the sign-in,
-/// `chatoverlay`, a crash - and show the user nothing, while an update's
+/// `cyberdeck`, a crash - and show the user nothing, while an update's
 /// restart is no start of theirs and must not pop the panel up. So the host
 /// that restarts stamps the file as it hands over, and the host that starts
 /// takes the hide on only for a stamp this fresh ([start_shown]). A file

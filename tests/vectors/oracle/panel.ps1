@@ -250,7 +250,7 @@ function Get-ChatOverlayChipActions {
         # always beside open, so the chip keeps one width as the chat's
         # state changes; greyed, taking no click, where it cannot delete
         $out += if (Test-ChatOverlayRowDeletable $Row) {
-            [pscustomobject]@{ Id = 'delete'; Label = 'delete'; Disabled = $false; Tip = 'Delete this chat for good, as chatrm does - click once more to be sure.' }
+            [pscustomobject]@{ Id = 'delete'; Label = 'delete'; Disabled = $false; Tip = 'Delete this chat, as chatrm does - click once more to be sure.' }
         }
         else {
             [pscustomobject]@{ Id = 'delete'; Label = 'delete'; Disabled = $true; Tip = 'Not while this chat works or waits on you, or while a terminal or a queued prompt has it open.' }

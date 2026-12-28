@@ -22,6 +22,10 @@
 # with the stamp (a time and two spaces) cut off, none where no line was
 # written.
 #
+# "<data>" in a file's text is the case's data/ folder, "/" between its names,
+# so a job's path can name a transcript of the case. marks, where a marker is
+# left, is each auto/*.json as it reads, by its name.
+#
 # What the vector leaves out: a job read from a file by a caller whose copy
 # names that file (the Rust caller has no such copy, and takes <id>.json).
 
@@ -59,6 +63,23 @@ function Get-NvJobsRemoveStock {
         $out += , (New-NvJobsRemoveFile "queue/$Id/notes/b.txt" 'b')
     }
     return $out
+}
+
+function New-NvJobsRemoveCut {
+    # a waiting job of a chat, and the chat: its last record a limit, a 529,
+    # or (none) an answer of Claude's
+    param([string]$Id, [string]$Last = 'limit', [hashtable]$Set = @{}, [switch]$NoUuid)
+    $j = New-NvJobsRemoveJobData -Id $Id -State 'queued'
+    $j['provider'] = 'claude'; $j['kind'] = 'prompt'; $j['retryAs'] = 'continue'; $j['sessionId'] = 'aaaa-1'; $j['path'] = '<data>/chat.jsonl'
+    foreach ($k in $Set.Keys) { $j[$k] = $Set[$k] }
+    $u = if ($NoUuid) { '' } else { '"uuid":"u-1",' }
+    $head = '{"type":"assistant",' + $u + '"timestamp":"2026-10-19T20:00:00.000Z","cwd":"C:\\w",'
+    $body = switch ($Last) {
+        'limit' { '"error":"rate_limit","quotaLimits":{"resetsAt":1792454400},"message":{"role":"assistant","content":[{"type":"text","text":"limit"}]}}' }
+        '529' { '"isApiErrorMessage":true,"apiErrorStatus":529,"message":{"role":"assistant","content":[{"type":"text","text":"API Error: 529 overloaded"}]}}' }
+        default { '"message":{"role":"assistant","content":[{"type":"text","text":"Done."}]}}' }
+    }
+    return @((New-NvJobsRemoveJobFile "$Id.json" $j), (New-NvJobsRemoveFile 'chat.jsonl' ($head + $body + "`n")))
 }
 
 function New-NvJobsRemoveCase {
@@ -151,6 +172,21 @@ Register-NvVector -Name 'jobs-remove' -About 'Remove-ChatqJob (src/commands.ps1)
     New-NvJobsRemoveCase 'removed by nobody named' -Files (Get-NvJobsRemoveStock) -Job $me -By ''
     New-NvJobsRemoveCase 'a seq that is a string, a Korean title' -Files (@(Get-NvJobsRemoveStock -NoJob) + @((New-NvJobsRemoveJobFile "$id.json" (New-NvJobsRemoveJobData -Id $id -Seq '12' -Title "$hangul $([char]0xB7) title")))) -Job $me -By 'chip'
 
+    # a waiting continue: its cut-off is marked, so auto-continue does not
+    # queue it again
+    $wait = New-NvJobsRemoveJobData -Id $id -State 'queued'
+    New-NvJobsRemoveCase 'a prompt a run left at the limit' -Files (New-NvJobsRemoveCut $id) -Job $wait -By 'the console'
+    New-NvJobsRemoveCase 'a prompt a run left at a 529' -Files (New-NvJobsRemoveCut $id -Last '529') -Job $wait
+    New-NvJobsRemoveCase 'a continue you queued' -Files (New-NvJobsRemoveCut $id -Set @{ kind = 'continue'; retryAs = $null }) -Job $wait
+    New-NvJobsRemoveCase 'a limit record with no uuid' -Files (New-NvJobsRemoveCut $id -NoUuid) -Job $wait
+    New-NvJobsRemoveCase 'a continue whose cut-off is marked already' -Files (@(New-NvJobsRemoveCut $id) + @((New-NvJobsRemoveFile 'auto/aaaa-1_u-1.json' '{"answer":"continue","source":"overlay"}'))) -Job $wait
+    New-NvJobsRemoveCase 'a prompt never sent marks nothing' -Files (New-NvJobsRemoveCut $id -Set @{ retryAs = $null }) -Job $wait
+    New-NvJobsRemoveCase 'a chat that went on marks nothing' -Files (New-NvJobsRemoveCut $id -Last 'none') -Job $wait
+    New-NvJobsRemoveCase 'a done continue marks nothing' -Files (New-NvJobsRemoveCut $id -Set @{ state = 'done' }) -Job $wait
+    New-NvJobsRemoveCase 'another provider''s continue marks nothing' -Files (New-NvJobsRemoveCut $id -Set @{ provider = 'codex' }) -Job $wait
+    New-NvJobsRemoveCase 'a chat that is gone marks nothing' -Files @(@(New-NvJobsRemoveCut $id)[0]) -Job $wait
+    New-NvJobsRemoveCase 'a continue held open leaves no mark' -Files (New-NvJobsRemoveCut $id) -Hold @("queue/$id.json") -Job $wait
+
     # a file another process holds open: waited out, then let be
     New-NvJobsRemoveCase 'the job file is held open' -Files (Get-NvJobsRemoveStock) -Hold @("queue/$id.json") -Job $me -By 'chip'
     New-NvJobsRemoveCase 'the job file is held open, the job queued' -Files (Get-NvJobsRemoveStock -State 'queued') -Hold @("queue/$id.json") -Job (New-NvJobsRemoveJobData -Id $id -State 'queued')
@@ -168,7 +204,7 @@ Register-NvVector -Name 'jobs-remove' -About 'Remove-ChatqJob (src/commands.ps1)
     foreach ($f in @($In.files)) {
         $fp = Join-Path $d ([string]$f.path).Replace('/', $sep)
         $null = New-Item -ItemType Directory -Path (Split-Path $fp -Parent) -Force
-        [IO.File]::WriteAllBytes($fp, [byte[]]$script:NvUtf8.GetBytes([string]$f.text))
+        [IO.File]::WriteAllBytes($fp, [byte[]]$script:NvUtf8.GetBytes(([string]$f.text).Replace('<data>', $d.Replace('\', '/'))))
         if ($f.readOnly) { [IO.File]::SetAttributes($fp, [IO.FileAttributes]::ReadOnly) }
     }
     $held = @()
@@ -186,6 +222,15 @@ Register-NvVector -Name 'jobs-remove' -About 'Remove-ChatqJob (src/commands.ps1)
         })
     [Array]::Sort($names, [StringComparer]::Ordinal)
     $res = [ordered]@{ removed = [bool]$removed; left = @($names); log = @() }
+    $marks = [ordered]@{}
+    foreach ($n in $names) {
+        if ($n -notlike 'auto/*.json') { continue }
+        $m = [IO.File]::ReadAllText((Join-Path $d $n.Replace('/', $sep)), $script:NvUtf8) | ConvertFrom-Json
+        # pwsh reads a stamp as a DateTime: back to the text it was
+        foreach ($q in @($m.PSObject.Properties)) { if ($q.Value -is [datetime]) { $q.Value = $q.Value.ToUniversalTime().ToString('o') } }
+        $marks[$n] = $m
+    }
+    if ($marks.Count) { $res['marks'] = $marks }
     $lp = Join-Path $script:ChatqLogDir 'jobs.log'
     if (Test-Path -LiteralPath $lp) {
         $parts = [IO.File]::ReadAllText($lp, $script:NvUtf8).Split("`n")

@@ -101,13 +101,9 @@ impl Hold {
     }
 }
 
-fn held_lock(p: &Paths) -> PathBuf {
-    Path::new(&p.data).join("held.lock")
-}
-
 /// `Invoke-ChatqLocked`'s words for a lock that cannot be had.
 fn lock(p: &Paths) -> Result<std::fs::File, String> {
-    fsx::lock_for(&held_lock(p), LOCK_WAIT)
+    fsx::lock_for(&p.held_lock(), LOCK_WAIT)
         .ok_or_else(|| "data/held.lock is held by another process".to_string())
 }
 

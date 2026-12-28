@@ -17,6 +17,71 @@ use std::fmt::Display;
 use std::fs;
 use std::path::PathBuf;
 
+/// The vectors hold Windows paths. Off Windows a harness makes its files,
+/// and reads the answers back, with the separator the product itself joins
+/// with: a `\` there is part of a file's name.
+pub const SEP: &str = if cfg!(windows) { "\\" } else { "/" };
+
+/// A path written with either separator, in this platform's.
+pub fn native(p: &str) -> String {
+    p.replace(['\\', '/'], SEP)
+}
+
+/// `t` with each `from` of the paths under a root's stand-in (`{D}`, `{d}`,
+/// `{G}`) made `to`, the rest of the text as it was. `from` is the whole
+/// separator: two backslashes in a line of JSON, where one starts an escape.
+pub fn swap_seps(t: &str, from: &str, to: &str) -> String {
+    let from_re = regex::escape(from);
+    let re = regex::Regex::new(&format!(
+        r#"\{{[DdG]\}}(?:{from_re}[^\\/"'\r\n\t,;:|<>]*)+"#
+    ))
+    .expect("a pattern");
+    re.replace_all(t, |c: &regex::Captures| c[0].replace(from, to))
+        .into_owned()
+}
+
+/// A vector's template before its roots are put in: its paths this
+/// platform's. `json` as the harnesses' `expand` takes it.
+pub fn native_template(t: &str, json: bool) -> String {
+    if cfg!(windows) {
+        t.to_string()
+    } else {
+        swap_seps(t, if json { r"\\" } else { r"\" }, "/")
+    }
+}
+
+/// An answer whose roots are stand-ins again, in the vector's separators.
+pub fn vector_paths(t: String) -> String {
+    if cfg!(windows) {
+        t
+    } else {
+        swap_seps(&t, "/", r"\")
+    }
+}
+
+/// A case's root as `{D}` and as `{d}`: the drive letter upper and lower
+/// case, as the generator's folders have it. Off Windows there is no drive,
+/// so `{D}` is the root as it is and `{d}` has its first letter's case
+/// turned.
+pub fn two_cases(root: &str) -> (String, String) {
+    let at = root.find(|c: char| c.is_ascii_alphabetic()).unwrap_or(0);
+    let (head, tail) = root.split_at(at);
+    let mut rest = tail.chars();
+    let first = rest.next().expect("a path");
+    let rest = rest.as_str();
+    let with = |c: char| format!("{head}{c}{rest}");
+    if cfg!(windows) {
+        (
+            with(first.to_ascii_uppercase()),
+            with(first.to_ascii_lowercase()),
+        )
+    } else if first.is_ascii_uppercase() {
+        (root.to_string(), with(first.to_ascii_lowercase()))
+    } else {
+        (root.to_string(), with(first.to_ascii_uppercase()))
+    }
+}
+
 /// native/vectors/ (from native/overlay/collect, as from
 /// native/crates/chatq-core: two levels up)
 pub fn dir() -> PathBuf {

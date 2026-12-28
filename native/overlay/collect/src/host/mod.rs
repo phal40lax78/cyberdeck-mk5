@@ -15,9 +15,9 @@
 //! ([life::VersionLook]) - no code-stamp poll - and
 //! the memory restart, the host's own private memory looked at in place of
 //! a heap compaction ([due]), each only while the panel says nothing is
-//! under way. Every restart starts the next host through PowerShell's
-//! launcher ([life::relaunch]); a give-up, and a panel that will not stay up,
-//! start nothing: `chatoverlay`, a new shell or the next version does.
+//! under way. Every restart starts the next host through a launcher of this
+//! exe ([life::relaunch], [launch]); a give-up, and a panel that will not stay up,
+//! start nothing: `cyberdeck`, a new shell or the next version does.
 //!
 //! overlay-cmd's verbs as the PowerShell host reads and sorts them
 //! ([verbs]): stop and restart; `reload`, config.json read again; the
@@ -63,15 +63,16 @@
 //! Usage's asks ([usage]): Claude's endpoint, codex app-server and gh asked
 //! when due, fetched in Rust on a thread of its own ([crate::usage_fetch]:
 //! no step), with their backoffs and holds, `refresh` and its note, `ui.spin`, and the last
-//! snapshot's figures and named wait taken back at the start. The Mac's
-//! host asks none.
+//! snapshot's figures and named wait taken back at the start. A Mac's host
+//! asks too; its Claude login may come from the Keychain
+//! ([crate::usage_fetch::claude]).
 //!
 //! The pass's own acts (H4): the jobs found answered in the chat closed
 //! by an `answered-jobs` step; the host-work notes written to data/host-work
-//! ([crate::hostwork]); the live alerts sent by a `live-alert` step each
+//! ([crate::hostwork]); the live alerts each sent by a `live-alert` job of its own,
 //! (H5, [act::alert_job]), their memory kept through a panicked pass; the
-//! usage heads-ups and the held kick by a `phone-extras` step, looked at
-//! once a minute ([extras]).
+//! usage heads-ups, tasks' alerts and held kick looked at once a minute
+//! ([extras]) and done by the host ([crate::phonesteps::extras]).
 //!
 //! The cut-off look (H5, [look]): the pass decides by the cycle's cadence
 //! (a minute apart, at once when a chat's state or the queue changes)
@@ -82,12 +83,17 @@
 //! job store, the crash continue and auto-continue's scan, go to a
 //! `look-queue` job, only where the pass finds candidates
 //! ([crate::lookqueue]); the host's own code does it ([crate::lookstep]),
-//! the step only where its inputs will not read. The ask's answers, `ask-go`/`ask-leave` and its
-//! timer's, by an `ask-answer` step (the ask in `args.ask`), which watches
-//! the watcher it asked for, as an `ask-watch` step watches the one the
-//! console's answer asked for; its phone alert by an `ask-phone` step once
-//! you are away, a minute apart; the start's reply standing and watcher by
-//! a `startup` step.
+//! the step only where its inputs will not read. The ask's answers,
+//! `ask-go`/`ask-leave` and its timer's, are the host's own too (the ask in
+//! `args.ask`; [crate::actions::ask_leave], [crate::lookstep::ask_go], which
+//! watches the watcher it asked for), a continue an `ask-answer` step only
+//! where the jobs folder will not list, and the watcher the console's answer
+//! asked for is followed by `ask-watch`, also the host's; its phone alert the
+//! host's own too, once you are away, a minute apart
+//! ([crate::phonesteps::ask_phone]), an `ask-phone` step only where
+//! config.json will not read; the start's reply
+//! standing and watcher by a `startup` job, the host's own, a step only where
+//! config.json, replies.json or reply.hours reads in PowerShell alone.
 //!
 //! A check day (H7, [check]): with `overlay.hostCheck` true the PowerShell
 //! host's collector runs beside this one as a checker, its snapshot compared
@@ -115,6 +121,7 @@ pub mod due;
 pub mod dying;
 pub mod events;
 pub mod extras;
+pub mod launch;
 pub mod life;
 pub mod look;
 pub mod lookscan;
@@ -243,7 +250,8 @@ pub struct Rig<S: PanelSpawn> {
     pub phone: console::Phone,
     /// `--open console`: the console with the first pass after the start
     pub open: bool,
-    /// usage's asks' fetch ([usage::Net]); None asks none, as on the Mac
+    /// usage's asks' fetch ([usage::Net]); None asks none, as in the tests
+    /// that are not about it
     pub net: Option<usage::NetKit>,
     /// what the service badge reads the status pages with
     /// ([crate::service::Poll]); None reads none, as on the Mac and in the
@@ -334,8 +342,9 @@ pub fn run(data: &str, version: &str, open: bool) -> i32 {
         console: Box::new(console::Exe::new(&OverlayPaths::from_data(data))),
         phone: Box::new(console::os_phone),
         open,
-        // the Mac's figures are its files' alone
-        net: (!plat.mac).then(|| usage::NetKit {
+        // a Mac's too: the config says which providers (liveUsage is off
+        // there by default)
+        net: Some(usage::NetKit {
             fetch: std::sync::Arc::new(crate::usage_fetch::Real {
                 version: version.to_string(),
                 env: Env::real(fl),
@@ -386,15 +395,16 @@ pub fn host<S: PanelSpawn>(data: &str, version: &str, rig: Rig<S>) -> Why {
     let at = now.timestamp_millis();
     let mut starts = Starts::read(&paths.host_starts());
     // The crash-loop guard: kept per version, so a new version starts
-    // afresh, and by name (chatoverlay deletes host-starts.json) always
+    // afresh, and by name (cyberdeck deletes host-starts.json) always
     // tried. Said, nothing started - no file written, no one to hand over to
     if let Some(retry) = starts.retry_at(version, at) {
         let until = chrono::DateTime::from_timestamp_millis(retry)
             .map(|t| t.with_timezone(&chrono::Local).format("%H:%M").to_string())
             .unwrap_or_default();
         log.line(&format!(
-            "the Rust host ended unasked {} times in 10 minutes under {version} - not started again until {until}, the next version, or chatoverlay; the lines above say why",
-            life::FUSE_STARTS
+            "the Rust host ended unasked {} times in 10 minutes under {version} - not started again until {until}, the next version, or cyberdeck; the lines above say why{}",
+            life::FUSE_STARTS,
+            none_instead(rig.plat)
         ));
         drop(lock);
         // once per blown fuse, not once per launcher that tries: the page
@@ -458,7 +468,7 @@ pub fn host<S: PanelSpawn>(data: &str, version: &str, rig: Rig<S>) -> Why {
     panel.stop();
     // A stop, or the panel's close: kept against this sign-in once the panel
     // has gone, the file read now, as it saves its place as it goes - and
-    // before the lock is let go, which chatoverlay -Stop waits for to say
+    // before the lock is let go, which cyberdeck -Stop waits for to say
     // whether the close was kept. None where the sign-in cannot be told.
     if matches!(why, Why::Stop | Why::Close)
         && let Some(at) = sign.at()
@@ -486,12 +496,23 @@ pub fn host<S: PanelSpawn>(data: &str, version: &str, rig: Rig<S>) -> Why {
         // the panel will not stay up: nothing is started in its place, and
         // the end counts against the guard
         Why::Panel(pw) => log.line(&format!(
-            "the native panel gave up ({pw}) - the overlay stops; chatoverlay or the next shell starts it again"
+            "the native panel gave up ({pw}) - the overlay stops; cyberdeck or the next shell starts it again{}",
+            none_instead(rig.plat)
         )),
         Why::Restart | Why::Memory | Why::Panics => relaunch(&rig, &paths, open, &log),
         _ => {}
     }
     why
+}
+
+/// What a Mac's log adds where a host gives up: it has PowerShell's overlay,
+/// which is not started by itself here, so no overlay runs.
+fn none_instead(plat: Plat) -> &'static str {
+    if plat.mac {
+        ". No overlay runs now: PowerShell's is not started in its place (overlay.host ps brings it back)"
+    } else {
+        ""
+    }
 }
 
 /// The dying page for a host ending as `why` ([dying::ended]; none for an
@@ -526,7 +547,11 @@ fn live<S: PanelSpawn>(
     // the hourly sample's turn, and its figures from the steps ended
     let mut hourly = Instant::now();
     let beat = watchdog::Beat::new();
+    // the watchdog's word to usage's asks, as nothing is dropped where it
+    // ends the process: a `security` and its dialog would outlive the host
+    let asks_end: std::sync::Arc<std::sync::atomic::AtomicBool> = Default::default();
     if rig.watchdog {
+        let end = asks_end.clone();
         let (wp, wlog) = (paths.clone(), paths.overlay_log());
         let pager = rig.pager.clone();
         watchdog::spawn(beat.clone(), watchdog::LIMIT, move |since| {
@@ -534,6 +559,7 @@ fn live<S: PanelSpawn>(
                 "no pass in {} s - starting the overlay again",
                 since.as_secs()
             ));
+            end.store(true, std::sync::atomic::Ordering::Relaxed);
             // told first, and from a thread of its own: the loop that is
             // stuck may be inside the pager, and nothing here may wait on
             // it for good
@@ -541,6 +567,7 @@ fn live<S: PanelSpawn>(
             let _ = std::fs::remove_file(wp.pid());
             // the panel may still be running: its place is read as it is
             let _ = close::hand_off(&wp.state(), chrono::Utc::now().timestamp_millis(), fl);
+            std::thread::sleep(usage::END_GRACE);
             let _ = life::relaunch(&wp, false);
             std::process::exit(1);
         });
@@ -603,6 +630,7 @@ fn live<S: PanelSpawn>(
     // a watcher gone with a job queued is started again by the host: in the
     // PowerShell its steps run in
     acting.respawn = crate::respawn::Respawn::real(act::step_ps(&paths.core.config(), fl));
+    acting.outbox.spawn = rig.seams.sender.clone();
     // the `not queued` lines the look's pre-check and the step say once
     // between them ([crate::lookqueue::Said])
     acting.said = ctx.lookq.said.clone();
@@ -653,6 +681,15 @@ fn live<S: PanelSpawn>(
                             quiet: &mut |l| hl().quiet(&l),
                         },
                     ),
+                    act::NativeOp::AskGo => act::ask_go_native(
+                        job,
+                        &acting,
+                        &looking,
+                        &mut crate::actions::Out {
+                            always: &mut |l| hl().line(&l),
+                            quiet: &mut |l| hl().quiet(&l),
+                        },
+                    ),
                     op => act::act_native(
                         op,
                         job,
@@ -682,6 +719,9 @@ fn live<S: PanelSpawn>(
     // usage's asks, the last snapshot's figures and named wait taken back
     // before the first pass writes its own
     let mut asks = Asks::new(rig, paths);
+    if let Some(n) = asks.net.as_mut() {
+        n.end_by(asks_end);
+    }
     // ... and the figures held then, whatever is asked here, for where
     // usage was last spent
     let last = fsx::read_json(&paths.overlay(), fl);
@@ -810,12 +850,11 @@ fn live<S: PanelSpawn>(
         {
             let keys = a.keys.clone().unwrap_or_else(|| look.saved_keys.clone());
             let ask = look.answer_out();
-            queue(
-                &mut lanes,
-                act::ask_job(a.go, &keys, "mac", &ask, &rig.env),
-                paths,
-                log,
-            );
+            let job = act::ask_job(a.go, &keys, "mac", &ask, &rig.env);
+            if !queue(&mut lanes, job, paths, log) {
+                let at = (rig.seams.clock)();
+                look.answer_back(true, false, &mut ctx.ask.timer, at);
+            }
         }
         let mut snap = None;
         if runs {
@@ -854,7 +893,7 @@ fn live<S: PanelSpawn>(
                 c.step(s, &ctx, &p, fl, Instant::now());
             }
             if rig.own
-                && let (Some(s), Some(l)) = (&snap, lanes.as_mut().filter(|l| l.has_steps()))
+                && let (Some(s), Some(l)) = (&snap, lanes.as_mut())
             {
                 own_acts(&mut look, s, &mut ctx, l, paths, rig, log);
             }
@@ -868,7 +907,10 @@ fn live<S: PanelSpawn>(
             // the phone extras, Windows only as the live alerts are, on
             // config.json whole as they read it
             let usage = snap.as_ref().and_then(|s| s.get("header")?.get("usage"));
-            if has_steps(&lanes) && ctx.alerts.want && rig.seams.is_windows {
+            // with no steps, only after a pass that gave its snapshot: a pass
+            // that keeps failing must not have its clock read out here too
+            let may = has_steps(&lanes) || snap.is_some();
+            if may && ctx.alerts.want && rig.seams.is_windows {
                 let mono = Instant::now();
                 let cfg = ctx.alerts.config(&paths.core.config(), mono, fl);
                 let wall = (rig.seams.clock)();
@@ -1413,6 +1455,7 @@ fn one_pass<S: PanelSpawn>(
     let mut header = serde_json::Map::new();
     header.insert("usageWhy".into(), usage.why);
     header.insert("liveHold".into(), usage.hold);
+    header.insert("keychainHeld".into(), usage.keychain);
     let service = usage.service;
     let tokens = usage.tokens;
     // the scan that ended since the last pass lands in the context, where
@@ -1489,19 +1532,20 @@ fn one_pass<S: PanelSpawn>(
         }
         queue(lanes, act::answered_job(ids), paths, log);
     }
-    // each due alert to its step, which sends it
+    // each due alert to its job, which sends it
     for c in &out.alerts {
         let auto = ctx
             .auto
             .states
             .get(&c.sid)
             .map(|s| serde_json::json!({ "state": s.state, "at": s.at, "tag": s.tag }));
-        queue(
-            lanes,
-            act::alert_job(c, ctx, auto.as_ref(), &rig.env),
-            paths,
-            log,
-        );
+        let job = act::alert_job(c, ctx, auto.as_ref(), &rig.env);
+        let follow = job.follow.clone();
+        // refused here, it never reaches the lanes' lost jobs below, and the
+        // pass has settled its chat already: offered again as they are
+        if !queue(lanes, job, paths, log) {
+            act::not_answered(ctx, &follow);
+        }
     }
     // the answered jobs and live alerts dropped or never started, this
     // pass's or earlier
@@ -1765,7 +1809,9 @@ fn own_acts<S: PanelSpawn>(
     let header = snap.get("header");
     let phone = ctx.alerts.want && rig.seams.is_windows;
     let deadline = header.and_then(|h| h.get("ask")?.get("deadline")?.as_i64());
-    if deadline.is_some_and(|d| now_ms >= d) && look::ask_any(&ctx.config.mine) {
+    // the continue starts a watcher and PowerShell's answer to it, so with no
+    // PowerShell it is left to the panel
+    if l.has_steps() && deadline.is_some_and(|d| now_ms >= d) && look::ask_any(&ctx.config.mine) {
         let keys = look.saved_keys.clone();
         let ask = look.answer_out();
         l.add(
@@ -1790,7 +1836,11 @@ fn own_acts<S: PanelSpawn>(
         if let Some(keys) = look.phone.due(&asked, mono, away) {
             let mut j = act::phone_job(keys, &look.ask_step, &rig.env);
             j.args["idleSeconds"] = crate::sys::idle_seconds().into();
-            l.add(j, paths, &mut |s| log.line(&s));
+            // with no steps, only what the host does itself: a config only
+            // PowerShell reads leaves the keys for a later host
+            if l.has_steps() || !l.native_needs_step(&j) {
+                l.add(j, paths, &mut |s| log.line(&s));
+            }
         }
     }
 }
@@ -2171,16 +2221,16 @@ impl Asks {
         }
         let cred = || usage::cred_stamp(&rig.env.claude_home);
         self.st.relogin(now, cfg, cred);
-        if let Some(n) = self.net.as_mut().filter(|n| n.idle()) {
+        if let Some(n) = self.net.as_mut().filter(|n| n.free()) {
             let newest = ctx.usage.codex_files.first().map(|f| zone.wall(f.1));
             let (busy, cx_busy) = self.busy;
             let ask = self.st.due(now, cfg, busy, cx_busy, newest, zone);
             if ask.any()
-                && let Err(why) = n.start(ask, &self.claude_home, &self.cx_home)
+                && let Err((unstarted, why)) = n.start(ask, &self.claude_home, &self.cx_home)
             {
                 for l in self
                     .st
-                    .take(now, cfg, ask, &Err(why), &self.cx_home, cred, zone)
+                    .take(now, cfg, unstarted, &Err(why), &self.cx_home, cred, zone)
                 {
                     log.quiet(&l);
                 }
@@ -2270,13 +2320,13 @@ fn relaunch<S: PanelSpawn>(rig: &Rig<S>, paths: &OverlayPaths, open: bool, log: 
 /// data/logs/overlay.log, as [Write-ChatOverlayLog](src/overlay-data.ps1)
 /// writes it through Add-ChatqLogLine: a local `o` stamp, two spaces, the
 /// line; UTF-8, `\n`; moved to overlay.log.1 past 1 MB.
-struct HostLog {
+pub struct HostLog {
     path: PathBuf,
     seen: HashMap<String, Instant>,
 }
 
 impl HostLog {
-    fn new(path: PathBuf) -> HostLog {
+    pub fn new(path: PathBuf) -> HostLog {
         HostLog {
             path,
             seen: HashMap::new(),
@@ -2284,7 +2334,7 @@ impl HostLog {
     }
 
     /// Every time: Write-ChatOverlayLog -Always.
-    fn line(&self, text: &str) {
+    pub fn line(&self, text: &str) {
         if let Some(d) = self.path.parent() {
             let _ = std::fs::create_dir_all(d);
         }
@@ -2540,6 +2590,9 @@ mod tests {
                 commit: Box::new(|| None),
                 sums: Box::new(|| Ok(None)),
                 sys: Box::new(|_| None),
+                // no sender of the machine's: a test that wants to see one
+                // asked for records it ([senders])
+                sender: std::sync::Arc::new(|_, _| Ok(())),
                 ..Seams::real()
             },
             env,
@@ -2865,7 +2918,7 @@ mod tests {
     }
 
     #[test]
-    fn an_ask_verb_with_no_steps_is_said_once_and_left() {
+    fn an_ask_verb_with_no_steps_is_answered_by_the_host() {
         let s = setup("collect-host-other-verb");
         let mut r = rig(&s, Some("ask-go k1"), false, 5);
         let again = Rc::new(RefCell::new(0u32));
@@ -2874,13 +2927,11 @@ mod tests {
         assert_eq!(why, Why::Max);
         // asked at the start and at each look after: taken many times
         assert!(*again.borrow() >= 3, "{}", again.borrow());
+        // there is no ask: each is stale, the host's own, and says nothing
         let l = log(&s);
-        assert_eq!(
-            l.matches("reset ask: helper step off - no steps here")
-                .count(),
-            1,
-            "{l}"
-        );
+        assert!(!l.contains("helper step off"), "{l}");
+        assert!(!l.contains("ask: "), "{l}");
+        assert!(queued_jobs(&s).is_empty());
         assert!(!l.contains("not taken"), "{l}");
         // nor is it the panel's
         assert_eq!(snap(&s)["commands"], serde_json::json!([]));
@@ -2981,25 +3032,45 @@ mod tests {
         assert_eq!(sn["header"]["error"], Value::Null);
     }
 
+    /// [limit_chat] in a folder that is there, so that a continue queues, and
+    /// data/watcher.lock held, so that the watcher reads as running and none
+    /// is waited for. The lock holds while the file lives.
+    fn askable_chat(s: &Setup) -> (String, String, std::fs::File) {
+        let work = s.data.parent().unwrap().join("work");
+        std::fs::create_dir_all(&work).unwrap();
+        let (id, key) = limit_chat_ago(s, 70, 60, &work.to_string_lossy());
+        let lock = chatq_core::fsx::try_lock(&s.paths.core.lock()).expect("the watcher's lock");
+        (id, key, lock)
+    }
+
+    /// The host's own continue of `id`, from `source`: the one job, its
+    /// marker, its log line and its balloon.
+    fn continued_by_the_host(s: &Setup, id: &str, key: &str, source: &str) {
+        let jobs = queued_jobs(s);
+        assert_eq!(jobs.len(), 1, "{jobs:?}");
+        assert_eq!(jobs[0]["sessionId"], id);
+        assert_eq!(jobs[0]["kind"], "continue");
+        let marker = s.paths.auto_dir().join(format!("{key}.json"));
+        let m: Value = serde_json::from_str(&std::fs::read_to_string(marker).unwrap()).unwrap();
+        assert_eq!(m["answer"], "continue");
+        assert_eq!(m["source"], source);
+        assert_eq!(m["seq"], serde_json::json!([jobs[0]["seq"]]));
+        let l = log(s);
+        let line = format!("ask: continued 1 - #{}\n", jobs[0]["seq"]);
+        assert_eq!(l.matches(&line).count(), 1, "{l}");
+        let ev = snap(s)["events"].clone();
+        assert!(
+            ev.as_array().unwrap().iter().any(|e| e["text"]
+                == "queued 1 continue ahead of the prompts waiting - it goes when its limit is over"),
+            "{ev}"
+        );
+    }
+
     #[test]
     fn a_minute_on_the_scan_runs_again_and_a_bare_go_answers_the_keys_shown() {
         let s = setup("collect-host-look-go");
-        let (id, key) = limit_chat(&s);
-        let (r, ins, ahead) = own_rig(&s, "hide", 12, |i| {
-            act::fake::Plan {
-            out: match i["op"].as_str() {
-                Some("ask-answer") => Some(
-                    serde_json::json!({ "v": 1, "ok": true, "error": null, "w": null, "result": {
-                        "done": true, "say": [{ "kind": "balloon", "text": "Continuing 1 cut-off chat.",
-                            "title": "", "ms": 6000, "icon": "Info", "click": "", "keys": [] }],
-                        "request": { "stale": false, "queued": 1, "watcher": "up" } } })
-                    .to_string(),
-                ),
-                _ => act::fake::answer(true, serde_json::json!([])),
-            },
-            ends: Some(Duration::ZERO),
-        }
-        });
+        let (id, key, _lock) = askable_chat(&s);
+        let (r, ins, ahead) = own_rig(&s, "hide", 12, all_done);
         let a = ahead.clone();
         let hooks: Vec<Box<dyn FnOnce()>> = vec![
             Box::new(|| {}),
@@ -3012,24 +3083,10 @@ mod tests {
             .borrow_mut()
             .extend(["", "", "", "", "ask-go"]);
         assert_eq!(host(&s.data.to_string_lossy(), "0.11.22", r), Why::Max);
-        let o = ops(&ins);
-        assert_eq!(o.iter().filter(|x| *x == "ask-answer").count(), 1, "{o:?}");
-        let ins = ins.borrow();
-        let go = ins.iter().find(|i| i["op"] == "ask-answer").unwrap();
-        assert_eq!(go["args"]["answer"], "continue");
-        assert_eq!(go["args"]["source"], "mac");
-        assert_eq!(go["args"]["keys"], serde_json::json!([key]));
-        // the ask as the pass had it, for the step to answer on
-        assert_eq!(go["args"]["ask"]["keys"], serde_json::json!([key]));
-        assert_eq!(go["args"]["ask"]["items"][0]["id"], id.as_str());
-        let ev = snap(&s)["events"].clone();
-        assert!(
-            ev.as_array()
-                .unwrap()
-                .iter()
-                .any(|e| e["text"] == "Continuing 1 cut-off chat."),
-            "{ev}"
-        );
+        // the host's own: no step
+        assert_eq!(ops(&ins), Vec::<String>::new());
+        continued_by_the_host(&s, &id, &key, "mac");
+        assert!(!log(&s).contains("ask: no answer"), "{}", log(&s));
     }
 
     #[test]
@@ -3040,7 +3097,7 @@ mod tests {
             r#"{"overlay":{"askAutoSeconds":30}}"#,
         )
         .unwrap();
-        let (_, key) = limit_chat(&s);
+        let (id, key, _lock) = askable_chat(&s);
         let (r, ins, ahead) = own_rig(&s, "hide", 12, all_done);
         let a = ahead.clone();
         let hooks: Vec<Box<dyn FnOnce()>> = vec![
@@ -3051,32 +3108,63 @@ mod tests {
         ];
         r.panel.hooks.borrow_mut().extend(hooks);
         assert_eq!(host(&s.data.to_string_lossy(), "0.11.22", r), Why::Max);
-        let ins = ins.borrow();
-        let go: Vec<&Value> = ins.iter().filter(|i| i["op"] == "ask-answer").collect();
-        assert_eq!(go.len(), 1, "{ins:?}");
-        assert_eq!(go[0]["args"]["source"], "timer");
-        assert_eq!(go[0]["args"]["keys"], serde_json::json!([key]));
-        assert_eq!(go[0]["args"]["ask"]["keys"], serde_json::json!([key]));
+        assert_eq!(ops(&ins), Vec::<String>::new());
+        continued_by_the_host(&s, &id, &key, "timer");
+        let l = log(&s);
+        assert_eq!(
+            l.matches("ask: no answer in 30 s - continuing them (overlay.askAutoSeconds)")
+                .count(),
+            1,
+            "{l}"
+        );
     }
 
+    /// A continue the lane cannot take - the step's, for a jobs folder that
+    /// will not list, with no steps here - leaves the ask as it was.
+    #[test]
+    fn an_ask_continue_that_cannot_be_queued_puts_the_ask_back() {
+        let s = setup("collect-host-ask-go-not-queued");
+        let (_, key) = limit_chat(&s);
+        unlistable_queue(&s);
+        let mut r = rig(&s, None, false, 12);
+        r.own = true;
+        // once the ask is in the header
+        r.panel
+            .later
+            .borrow_mut()
+            .extend(["", "", "", "", "ask-go"]);
+        assert_eq!(host(&s.data.to_string_lossy(), "0.11.22", r), Why::Max);
+        let l = log(&s);
+        assert_eq!(
+            l.matches("reset ask: helper step off - no steps here")
+                .count(),
+            1,
+            "{l}"
+        );
+        assert_eq!(snap(&s)["header"]["ask"]["keys"], serde_json::json!([key]));
+        assert!(!s.paths.auto_dir().join(format!("{key}.json")).exists());
+    }
+
+    /// The phone's alert is the host's own, with a PowerShell or with none;
+    /// a config.json only PowerShell reads has the step, and with no steps
+    /// the keys wait.
     #[test]
     fn the_ask_announced_goes_to_the_phone_once_and_not_with_no_channel() {
-        for (name, cfg, want) in [
-            (
-                "collect-host-ask-phone",
-                r#"{"ntfy":"topic","phoneWhilePresent":true}"#,
-                1,
-            ),
-            (
-                "collect-host-ask-nophone",
-                r#"{"phoneWhilePresent":true}"#,
-                0,
-            ),
+        let ok: &[u8] = br#"{"ntfy":"topic","phoneWhilePresent":true}"#;
+        let none: &[u8] = br#"{"phoneWhilePresent":true}"#;
+        // a byte that is no UTF-8: it reads, only repaired
+        let lossy: &[u8] = b"{\"ntfy\":\"topic\",\"phoneWhilePresent\":true,\"x\":\"\xff\"}";
+        for (name, cfg, steps, sent, stepped) in [
+            ("collect-host-ask-phone", ok, true, 1, 0),
+            ("collect-host-ask-nophone", none, true, 0, 0),
+            ("collect-host-ask-phone-none", ok, false, 1, 0),
+            ("collect-host-ask-phone-ps", lossy, true, 0, 1),
+            ("collect-host-ask-phone-ps-none", lossy, false, 0, 0),
         ] {
             let s = setup(name);
             std::fs::write(s.paths.core.config(), cfg).unwrap();
             let (_, key) = limit_chat(&s);
-            let (r, ins, _) = own_rig(&s, "hide", 10, |i| act::fake::Plan {
+            let (mut r, ins, _) = own_rig(&s, "hide", 10, |i| act::fake::Plan {
                 out: match i["op"].as_str() {
                     Some("ask-phone") => Some(
                         serde_json::json!({ "v": 1, "ok": true, "error": null, "w": null,
@@ -3087,14 +3175,30 @@ mod tests {
                 },
                 ends: Some(Duration::ZERO),
             });
+            if !steps {
+                r.steps = None;
+            }
+            // the ask's phone alert is the Windows host's alone, on any runner
+            r.seams.is_windows = true;
+            let _started = senders(&mut r);
             assert_eq!(host(&s.data.to_string_lossy(), "0.11.22", r), Why::Max);
             let ins = ins.borrow();
             let ph: Vec<&Value> = ins.iter().filter(|i| i["op"] == "ask-phone").collect();
-            assert_eq!(ph.len(), want, "{name}: {ins:?}");
-            if want == 1 {
+            assert_eq!(ph.len(), stepped, "{name}: {ins:?}");
+            if stepped == 1 {
                 assert_eq!(ph[0]["args"]["keys"], serde_json::json!([key]));
                 assert_eq!(ph[0]["args"]["ask"]["keys"], serde_json::json!([key]));
             }
+            let l = log(&s);
+            assert_eq!(
+                l.matches("phone: reset alert for 1 chat handed to the outbox")
+                    .count(),
+                sent,
+                "{name}: {l}"
+            );
+            let files = std::fs::read_dir(s.paths.data().join("outbox")).map_or(0, |d| d.count());
+            assert_eq!(files, sent, "{name}");
+            assert!(!l.contains("phone: helper step off"), "{name}: {l}");
         }
     }
 
@@ -3776,12 +3880,14 @@ mod tests {
 ",
         )
         .unwrap();
-        // a reply standing is the start's step
+        // a standing over a replies.json only PowerShell reads is the start's
+        // step
         std::fs::write(
             s.paths.core.config(),
             r#"{"reply":{"on":true,"topic":"t","key":"k","listen":"always"}}"#,
         )
         .unwrap();
+        std::fs::write(s.paths.core.replies(), "[1]").unwrap();
         let (mut r, _, _) = own_rig(&s, "hide", 8, |i| act::fake::Plan {
             out: if i["op"] == "startup" {
                 Some(
@@ -3995,7 +4101,7 @@ mod tests {
         assert_eq!(host(&s.data.to_string_lossy(), "0.11.22", r), Why::GaveUp);
         assert_eq!(titles(&tap), []);
         assert!(log(&s).contains("the give-up page already went for this fuse"));
-        // chatoverlay deletes the file: a fuse blown again pages again
+        // cyberdeck deletes the file: a fuse blown again pages again
         std::fs::remove_file(s.paths.host_starts()).unwrap();
         for _ in 0..3 {
             let _ = host(
@@ -4199,10 +4305,36 @@ mod tests {
         );
         assert!(
             l.contains(
-                "the native panel gave up (it exited 3 times in 10 minutes) - the overlay stops; chatoverlay or the next shell starts it again"
+                "the native panel gave up (it exited 3 times in 10 minutes) - the overlay stops; cyberdeck or the next shell starts it again"
             ),
             "{l}"
         );
+    }
+
+    #[test]
+    fn a_macs_give_up_says_no_overlay_runs() {
+        let s = setup("collect-host-mac-gave-up");
+        let mac = || {
+            let mut r = rig(&s, None, true, 0);
+            r.plat = Plat {
+                windows: false,
+                mac: true,
+            };
+            r
+        };
+        for _ in 0..3 {
+            let why = host(&s.data.to_string_lossy(), "0.11.22", mac());
+            assert!(matches!(why, Why::Panel(_)), "{why:?}");
+        }
+        assert_eq!(
+            host(&s.data.to_string_lossy(), "0.11.22", mac()),
+            Why::GaveUp
+        );
+        let l = log(&s);
+        let said = ". No overlay runs now: PowerShell's is not started in its place";
+        assert_eq!(l.matches(said).count(), 4, "{l}");
+        assert!(l.contains(&format!("the lines above say why{said}")), "{l}");
+        assert_eq!(*s.relaunched.borrow(), 0);
     }
 
     #[test]
@@ -4252,11 +4384,11 @@ mod tests {
             "{l}"
         );
         assert!(
-            l.contains(", the next version, or chatoverlay; the lines above say why"),
+            l.contains(", the next version, or cyberdeck; the lines above say why"),
             "{l}"
         );
         // it is no new start: the count stays, so the way back is the clock
-        // (or chatoverlay deleting the file)
+        // (or cyberdeck deleting the file)
         let st = Starts::read(&s.paths.host_starts());
         assert_eq!(st.starts.len(), 4);
         // deleted by name, a start runs
@@ -4418,7 +4550,7 @@ mod tests {
         assert_eq!(ev[0]["ms"], 4000);
         assert_eq!(
             ev[0]["text"],
-            "Closed until you next sign in. Type chatoverlay to bring it back sooner."
+            "Closed until you next sign in. Cyberdeck Mk.5 in the Start menu brings it back sooner."
         );
         assert_eq!(*s.relaunched.borrow(), 0);
         assert!(Starts::read(&s.paths.host_starts()).starts[0].clean);
@@ -4984,22 +5116,87 @@ mod tests {
         );
     }
 
-    #[test]
-    fn alerts_held_have_the_phone_extras_step_run_on_windows() {
-        let s = setup("collect-host-act-extras");
-        std::fs::write(s.paths.data().join("held.jsonl"), "{}\n").unwrap();
-        let (mut r, ins) = step_rig(&s, "hide", 4, ostep_max(), |_| act::fake::Plan {
-            out: act::fake::answer(true, serde_json::json!([])),
-            ends: Some(Duration::ZERO),
+    /// The rig's senders recorded: each launch asked of the machine.
+    fn senders(r: &mut Rig<Scripted>) -> std::sync::Arc<std::sync::Mutex<Vec<String>>> {
+        let seen: std::sync::Arc<std::sync::Mutex<Vec<String>>> = Default::default();
+        let s = seen.clone();
+        r.seams.sender = std::sync::Arc::new(move |l, _| {
+            s.lock()
+                .unwrap()
+                .push(l.command.clone().unwrap_or_default());
+            Ok(())
         });
-        r.seams.is_windows = true;
-        assert_eq!(host(&s.data.to_string_lossy(), "0.11.22", r), Why::Max);
-        // once in the passes: a minute between
-        let ins = ins.borrow();
-        let x: Vec<&Value> = ins.iter().filter(|i| i["op"] == "phone-extras").collect();
-        assert_eq!(x.len(), 1, "{ins:?}");
-        assert!(x[0]["args"]["claudeHome"].is_string());
-        assert!(!log(&s).contains("phone:"), "{}", log(&s));
+        seen
+    }
+
+    #[test]
+    fn alerts_held_have_the_sender_started_on_windows_with_or_without_steps() {
+        for steps in [true, false] {
+            let s = setup(if steps {
+                "collect-host-act-extras"
+            } else {
+                "collect-host-act-extras-none"
+            });
+            std::fs::write(s.paths.data().join("held.jsonl"), "{}\n").unwrap();
+            let (mut r, ins) = step_rig(&s, "hide", 4, ostep_max(), |_| act::fake::Plan {
+                out: act::fake::answer(true, serde_json::json!([])),
+                ends: Some(Duration::ZERO),
+            });
+            if !steps {
+                r.steps = None;
+            }
+            r.seams.is_windows = true;
+            let started = senders(&mut r);
+            let seen = started.clone();
+            hold_look_until(&r, move || !seen.lock().unwrap().is_empty());
+            assert_eq!(host(&s.data.to_string_lossy(), "0.11.22", r), Why::Max);
+            // once in the passes: a minute between
+            let started = started.lock().unwrap();
+            assert_eq!(started.len(), 1, "{steps}: {started:?}");
+            assert!(started[0].contains("Send-ChatqOutbox"), "{started:?}");
+            assert!(ins.borrow().is_empty(), "{:?}", ins.borrow());
+            assert!(
+                log(&s).contains("the sender started for the summary"),
+                "{}",
+                log(&s)
+            );
+        }
+    }
+
+    #[test]
+    fn a_config_only_powershell_reads_has_the_phone_extras_step_or_says_there_is_none() {
+        for steps in [true, false] {
+            let s = setup(if steps {
+                "collect-host-act-extras-ps"
+            } else {
+                "collect-host-act-extras-ps-none"
+            });
+            std::fs::write(s.paths.data().join("held.jsonl"), "{}\n").unwrap();
+            std::fs::write(s.paths.core.config(), "[1, 2]").unwrap();
+            let (mut r, ins) = step_rig(&s, "hide", 4, ostep_max(), |_| act::fake::Plan {
+                out: act::fake::answer(true, serde_json::json!([])),
+                ends: Some(Duration::ZERO),
+            });
+            if !steps {
+                r.steps = None;
+            }
+            r.seams.is_windows = true;
+            let started = senders(&mut r);
+            assert_eq!(host(&s.data.to_string_lossy(), "0.11.22", r), Why::Max);
+            assert!(started.lock().unwrap().is_empty(), "{steps}");
+            let ins = ins.borrow();
+            let x: Vec<&Value> = ins.iter().filter(|i| i["op"] == "phone-extras").collect();
+            assert_eq!(x.len(), usize::from(steps), "{ins:?}");
+            if steps {
+                assert!(x[0]["args"]["claudeHome"].is_string());
+            }
+            assert_eq!(
+                log(&s).contains("phone: helper step off - no steps here"),
+                !steps,
+                "{}",
+                log(&s)
+            );
+        }
     }
 
     #[test]
@@ -5024,14 +5221,33 @@ mod tests {
             ends: Some(Duration::ZERO),
         });
         r.seams.is_windows = true;
+        let started = senders(&mut r);
         assert_eq!(host(&s.data.to_string_lossy(), "0.11.22", r), Why::Max);
+        assert!(started.lock().unwrap().is_empty());
         let ins = ins.borrow();
         assert!(!ins.iter().any(|i| i["op"] == "phone-extras"), "{ins:?}");
     }
 
     #[test]
-    fn a_due_live_alert_goes_to_its_step_and_its_memory_outlives_a_panicked_pass() {
-        let s = setup("collect-host-act-alert");
+    fn a_due_live_alert_is_the_hosts_own_and_its_memory_outlives_a_panicked_pass() {
+        // the same with a PowerShell and with none
+        for (name, steps) in [
+            ("collect-host-act-alert", true),
+            ("collect-host-act-alert-none", false),
+        ] {
+            a_due_live_alert(name, steps, false);
+        }
+    }
+
+    /// The step's after all, and no PowerShell to run it: not queued, and so
+    /// offered again as a lost job is.
+    #[test]
+    fn a_live_alert_refused_as_it_is_queued_is_offered_again() {
+        a_due_live_alert("collect-host-act-alert-refused", false, true);
+    }
+
+    fn a_due_live_alert(name: &str, steps: bool, refused: bool) {
+        let s = setup(name);
         let (mut r, ins) = step_rig(&s, "hide", 1, ostep_max(), |_| act::fake::Plan {
             out: act::fake::answer(true, serde_json::json!([])),
             ends: Some(Duration::ZERO),
@@ -5062,11 +5278,23 @@ mod tests {
         let mut ctx = Ctx::default();
         ctx.alerts.want = true;
         ctx.config.mine = read_config(&s.paths, &r).unwrap();
-        let mut lanes = Some(act::Lanes::new(
-            r.steps.as_ref(),
-            "0.11.22",
-            std::process::id(),
-        ));
+        let (tx, ran) = std::sync::mpsc::channel();
+        let tx = std::sync::Mutex::new(tx);
+        let native = act::NativeRunner::new(move |op, j| {
+            tx.lock().unwrap().send((op, j.args.clone())).unwrap();
+            Ok(act::Acted {
+                done: true,
+                say: Vec::new(),
+                request: serde_json::json!({ "outcome": "sent" }),
+            })
+        });
+        // true once: the job's inputs do not read this pass, and do the next
+        let once = std::sync::atomic::AtomicBool::new(refused);
+        let native = native
+            .with_needs_step(move |_, _| once.swap(false, std::sync::atomic::Ordering::SeqCst));
+        let kit = r.steps.as_ref().filter(|_| steps);
+        let mut lanes =
+            Some(act::Lanes::new(kit, "0.11.22", std::process::id()).with_native(native));
         let mut log = HostLog::new(s.paths.overlay_log());
         let cmds = verbs::CommandList::default();
         let ev = events::Events::new(s.paths.events(), 1);
@@ -5106,13 +5334,25 @@ mod tests {
         assert!(ctx.snooze.path.is_some());
         ctx.snooze.remove("a1");
         assert!(ins.borrow().is_empty(), "{:?}", ins.borrow());
-        // 20 s waiting: needs input, to its step
+        assert!(ran.try_recv().is_err());
+        // 20 s waiting: needs input, to the host's own job
         ahead.set(60);
         assert!(go(&mut ctx, &r, &mut lanes).is_some());
-        let ins = ins.borrow();
-        let la: Vec<&Value> = ins.iter().filter(|i| i["op"] == "live-alert").collect();
-        assert_eq!(la.len(), 1, "{ins:?}");
-        let a = &la[0]["args"];
+        if refused {
+            assert!(ran.try_recv().is_err());
+            let said = std::fs::read_to_string(s.paths.overlay_log()).unwrap_or_default();
+            assert!(
+                said.contains("phone: helper step off - no steps here"),
+                "{said}"
+            );
+            // past the 3 minutes between two of one event
+            ahead.set(60 + 200);
+            assert!(go(&mut ctx, &r, &mut lanes).is_some());
+        }
+        let (op, a) = ran.recv_timeout(Duration::from_secs(10)).unwrap();
+        assert_eq!(op, act::NativeOp::LiveAlert);
+        assert!(ran.try_recv().is_err());
+        assert!(ins.borrow().is_empty(), "{:?}", ins.borrow());
         assert_eq!(
             (&a["sessionId"], &a["event"], &a["jobId"]),
             (
@@ -6322,7 +6562,7 @@ mod tests {
         let s = setup("collect-host-service-off-live");
         let (r, asked) = service_rig(&s, 14, "claude-summary-incident.json");
         hold_for_pages(&r, &asked, 1);
-        // three looks on, the config is written as `chatoverlay -ServiceStatus
+        // three looks on, the config is written as `cyberdeck -ServiceStatus
         // off` writes it: the badge was read and said by then
         let cfg = s.paths.core.config();
         let mut hooks = r.panel.hooks.borrow_mut();

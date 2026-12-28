@@ -76,7 +76,7 @@ function Get-NvReplyConfigStamp {
     return [datetime]::SpecifyKind($When.ToUniversalTime(), [System.DateTimeKind]::Utc).ToString('o')
 }
 
-Register-NvVector -Name 'reply-config' -About 'The reply block as the poll reads it: Get-ChatqReplyConfig (src/phone.ps1) of data/config.json at the clock - on, wanted, paired, topic and key as opened, master in hex, server, relay (reply.relay as ConvertTo-ChatqRelayUrl takes it, else null), keep (relay, unless reply.pairedRelay differs), pairId, pairUntil, hours, page, links, full, fullMax, downPerDay and downTopic (Get-ChatqDownSettings, src/phone-down.ps1) - and Get-ChatqPairKey (src/phone.ps1) of its answer as pairKey. A secret is {value, protected: false}, a protected text that is no DPAPI blob (it never opens), or {seal: <text>}, which each side seals by DPAPI for this user before it writes config.json: the vector holds no blob. A file is read as the tool reads it, so a zoneless stamp is UTC to 5.1 and the zone''s wall clock to pwsh 7.' -Cases {
+Register-NvVector -Name 'reply-config' -About 'The reply block as the poll reads it: Get-ChatqReplyConfig (src/phone.ps1) of data/config.json at the clock - on, wanted, paired, topic and key as opened, master in hex, server, relay (reply.relay as ConvertTo-ChatqRelayUrl takes it, else null), keep (relay, unless reply.pairedRelay differs), pairId, pairUntil, hours, page, links, compose, full, fullMax, downPerDay, newMode and downTopic (Get-ChatqDownSettings, src/phone-down.ps1) - and Get-ChatqPairKey (src/phone.ps1) of its answer as pairKey. A secret is {value, protected: false}, a protected text that is no DPAPI blob (it never opens), or {seal: <text>}, which each side seals by DPAPI for this user before it writes config.json: the vector holds no blob. A file is read as the tool reads it, so a zoneless stamp is UTC to 5.1 and the zone''s wall clock to pwsh 7.' -Cases {
     $key = Get-NvReplyConfigKey
     $ahead = [ordered]@{ id = 'pairidabcd'; expires = '2026-10-15T09:05:00.0000000Z'; key = [ordered]@{ seal = '{"Modulus":"AQAB"}' } }
     $plainAhead = [ordered]@{ id = 'pairidabcd'; expires = '2026-10-15T09:05:00.0000000Z'; key = (New-NvReplyConfigPlain 'pair-key-json') }
@@ -196,6 +196,14 @@ Register-NvVector -Name 'reply-config' -About 'The reply block as the poll reads
     $nullFull = New-NvReplyConfigReply
     $nullFull['full'] = $null
     New-NvReplyConfigCase 'full of null' $nullFull
+    # reply.compose: the board's acts, on unless it says false
+    foreach ($v in $false, 'false', 0, '0', $true, 'no', '', @($false), @($true, $false)) {
+        $label = if ($v -is [array]) { '[' + (($v | ForEach-Object { [string]$_ }) -join ',') + ']' } else { "$($v.GetType().Name) '$v'" }
+        New-NvReplyConfigCase "compose as $label" (New-NvReplyConfigReply ([ordered]@{ compose = $v }))
+    }
+    $nullCompose = New-NvReplyConfigReply
+    $nullCompose['compose'] = $null
+    New-NvReplyConfigCase 'compose of null' $nullCompose
     foreach ($v in 1999, 2000, 2001, 199999, 200000, 200001, 0, -5, '5000', ' 5000 ', '1e4', '0x1388', '2000.4', 2500.5, 3500.5, 12345.678, 'abc', $true, @(5000), '', 1e10, [ordered]@{ n = 5000 }) {
         $label = if ($v -is [array]) { '[' + (($v | ForEach-Object { [string]$_ }) -join ',') + ']' } elseif ($v -is [System.Collections.IDictionary]) { 'an object' } else { "$($v.GetType().Name) '$v'" }
         New-NvReplyConfigCase "fullMax as $label" (New-NvReplyConfigReply ([ordered]@{ fullMax = $v }))
@@ -204,7 +212,16 @@ Register-NvVector -Name 'reply-config' -About 'The reply block as the poll reads
         $label = if ($v -is [array]) { '[' + (($v | ForEach-Object { [string]$_ }) -join ',') + ']' } elseif ($v -is [System.Collections.IDictionary]) { 'an object' } else { "$($v.GetType().Name) '$v'" }
         New-NvReplyConfigCase "downPerDay as $label" (New-NvReplyConfigReply ([ordered]@{ downPerDay = $v }))
     }
-    New-NvReplyConfigCase 'the down settings in capitals' -Config ([ordered]@{ REPLY = [ordered]@{ ON = $true; TOPIC = (New-NvReplyConfigPlain 'topic-one'); KEY = (New-NvReplyConfigPlain $key); FULL = $false; FULLMAX = 5000; DOWNPERDAY = 20; PAGE = 'https://pages.example/' } })
+    # reply.newMode, a new chat's mode from the phone: a word of the ladder as it
+    # is spelled, else default (every other case leaves it out)
+    foreach ($v in 'plan', 'default', 'manual', 'acceptEdits', 'auto', 'dontAsk', 'bypassPermissions', 'yolo', 'keep', 'Plan', 'ACCEPTEDITS', ' plan', '', 7, $true, @('plan'), @('plan', 'auto')) {
+        $label = if ($v -is [array]) { '[' + (($v | ForEach-Object { [string]$_ }) -join ',') + ']' } else { "$($v.GetType().Name) '$v'" }
+        New-NvReplyConfigCase "newMode as $label" (New-NvReplyConfigReply ([ordered]@{ newMode = $v }))
+    }
+    $nullMode = New-NvReplyConfigReply
+    $nullMode['newMode'] = $null
+    New-NvReplyConfigCase 'newMode of null' $nullMode
+    New-NvReplyConfigCase 'the down settings in capitals' -Config ([ordered]@{ REPLY = [ordered]@{ ON = $true; TOPIC = (New-NvReplyConfigPlain 'topic-one'); KEY = (New-NvReplyConfigPlain $key); FULL = $false; FULLMAX = 5000; DOWNPERDAY = 20; COMPOSE = $false; PAGE = 'https://pages.example/' } })
 
     # --- the pairing ----------------------------------------------------------
     New-NvReplyConfigCase 'no key, a pairing waiting, its key sealed' (New-NvReplyConfigReply ([ordered]@{ key = $null; pairing = $ahead }))
@@ -255,7 +272,7 @@ Register-NvVector -Name 'reply-config' -About 'The reply block as the poll reads
                 pairUntil = (Get-NvReplyConfigStamp $rc.PairUntil)
                 hours = [double]$rc.Hours
                 pairKey = $(if ($null -eq $rcPair) { $null } else { [string]$rcPair })
-                page = [string]$rc.Page; links = [bool]$rc.Links; full = [bool]$rc.Full; fullMax = [int]$rc.FullMax; downPerDay = [int]$rc.DownPerDay
+                page = [string]$rc.Page; links = [bool]$rc.Links; compose = [bool]$rc.Compose; full = [bool]$rc.Full; fullMax = [int]$rc.FullMax; downPerDay = [int]$rc.DownPerDay; newMode = [string]$rc.NewMode
                 downTopic = $(if ($null -eq $rc.DownTopic) { $null } else { [string]$rc.DownTopic })
             }
         }

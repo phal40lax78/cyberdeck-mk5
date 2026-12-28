@@ -38,9 +38,11 @@ Connections first:
   alert** and **Listen all the time**, and last **Open in VS Code via
   tunnel**, the name of this PC's VS Code tunnel.
 - **Alerts:** one list of the events, then **Read aloud**
-  ([below](#read-aloud)); **Quiet while I use this PC for** *n*
-  minutes; **Send even while I use this PC**; **Quiet hours** with what
-  **Still send**; **Usage at** *n* % - one box per threshold, up to three,
+  ([below](#read-aloud)); **At this PC** - `send`, or `quiet for 1 / 5 /
+  10 / 15 / 30 min` after a key or the mouse, and your own number as one
+  more choice when the config has another; **Quiet hours**, with a 24 h bar
+  of the quiet span between its two times, and what **Still send** in them;
+  **Usage at** *n* % - one box per threshold, up to three,
   each with an x to remove it (once there are two) and a + to add one
   ([usage heads-ups](#usage-heads-ups)); **VS Code tasks over** *n* **s**
   ([VS Code tasks](#vs-code-tasks)); and an **Also alert on** list -
@@ -66,13 +68,13 @@ next or the previous page of the whole window. A refused Save, or anything
 that sends you to a field, first shows the page that holds it, then puts the
 cursor in it.
 
-**Two settings start ticked on a first setup:** **Pair at once when only
-Join carries the pairing alert** and **Send even while I use this PC**.
+**Two settings start on in a first setup:** **Pair at once when only Join
+carries the pairing alert** is ticked, and **At this PC** says `send`.
 "First setup" means no Join key, no ntfy topic and no command yet (Pair at
 once also needs that replies were never chosen); a config with any of the
 three keeps what it has - an absent setting stays off - and `-TrustJoin` and `-WhilePresent` themselves still default to off.
 They reach `data/config.json` with the first Save that writes anything.
-With no channel set, a box you untick and save alone is ticked again when
+With no channel set, one you switch off and save alone is on again when
 the window next opens.
 
 **Save** (Ctrl+S) writes `data/config.json` through the same code as the
@@ -134,6 +136,7 @@ chatnotify                                          # what is set up, and the ph
 | desktop toast | on by default (`-Toast off`); nothing leaves the PC; skipped while Character view is up (the overlay is the alert there) - the phone, your command and `alerts.log` still get it |
 | Join | keys at <https://joinjoaomgcd.appspot.com>, the **Join API** button; DPAPI-protected on Windows. The alerts about one chat are one notification on the phone, and carry Cyberdeck's icon |
 | ntfy | published as JSON, so Hangul survives; the topic works as a password — pick a long random one, or your own server with `-NtfyServer` / `-NtfyToken` |
+| Web Push | turned on from the reply page on the phone ([Web Push](#web-push)) |
 | your command | runs with `$env:CHATQ_EVENT`, `CHATQ_TITLE`, `CHATQ_TEXT`, `CHATQ_PRIORITY`, `CHATQ_JOB` (the job's `#<seq>`; none for an alert the shared reply poll sends while two or more runs go), `CHATQ_PRESENT`; the text never goes on a command line; 30 s at most. With `-CommandLinks on` it is a phone channel as well: an alert that reaches the phone hands it the reply page's link as `$env:CHATQ_LINK` - one at the PC still runs it, with none - and it can carry a pairing, for a phone with neither Join nor ntfy over https |
 
 | `chatnotify` switch | |
@@ -145,6 +148,7 @@ chatnotify                                          # what is set up, and the ph
 | `-Command '<PowerShell>'` | your own command on every alert; `''` removes it |
 | `-CommandLinks on\|off` | give the command the reply link, `$env:CHATQ_LINK`, on an alert that reaches the phone; off by default, as the link is a key to the reply page and goes wherever your command sends it |
 | `-Buttons on\|off` | [answers as buttons](#buttons-on-the-notification) on ntfy's notification; on by default. They open the reply page with the answer marked and save no tap; Join's notification has none |
+| `-Push off` | drop every browser [Web Push](#web-push) goes to; it is turned on from the phone's page |
 | `-Toast on\|off` | the desktop toast |
 | `-QuietMinutes <n>` | how long since your last keyboard or mouse input the phone stays quiet; 5 by default, 0 never quiet |
 | `-Events done, failed, 'needs input'` | only these reach the phone - of `started`, `needs input`, `done`, `failed`, `limited`, `overloaded`, `waiting`; `all` for every one. The toast, the command and `alerts.log` still get every event, and tests, replies and the pairing push always go |
@@ -164,6 +168,7 @@ chatnotify                                          # what is set up, and the ph
 | `-Reping <min>\|off` | [a second alert](#a-second-alert-for-a-question-left-waiting) for a queued job left needing your answer, 15 to 720 minutes after it stopped, and a last one as long after that; `off` by default |
 | `-Say 'needs input', failed` `-SayLanguage auto\|en\|ko\|<code>` | [read aloud](#read-aloud) on the phone, through Join; `-Say none` for nothing |
 | `-Permit on\|off` `-PermitWait <min>` `-PermitTools <names>` | [approve a queued run's tool call from the phone](#approve-a-tool-call-from-the-phone); off by default, 10 minutes to answer (1-25), `default` for the usual tools |
+| `-PermitChats on\|off` | [approve a tool call of a chat you run yourself](#in-a-chat-you-run-yourself) from the phone; on by default once a phone is paired, held for as long as `-AskWait` says |
 | `-Ask on\|off` `-AskWait <min>` `-Manual` | [answer Claude's questions from the phone](#answer-claudes-questions-from-the-phone) in a chat you run yourself; on by default (the watcher adds the plugin `chatq-ask` to Claude Code as it starts), held for the phone 240 minutes (5-720). `off` removes the plugin; `-Manual` prints the hook for your settings instead |
 | `-FullText on\|off` | [Claude's whole answer](#the-whole-answer) on the page of a `done`, `needs input`, `failed` or `limited` alert; on by default |
 | `-Compose on\|off` | [the board](#the-board-any-chat-from-the-phone): the phone may queue to any chat, act on the queue and start new chats; on by default |
@@ -173,13 +178,14 @@ chatnotify                                          # what is set up, and the ph
 | `-Tunnel <name>\|off` | [an **Open in VS Code** link](#the-whole-pc-in-vs-code-through-a-tunnel) on the board, to this PC's VS Code Remote Tunnel; none by default |
 | `-Relay <https address>\|off` | the phone's page sends and polls through your relay instead of ntfy.sh (**A relay for the phone's sends**, under the phone channel's limits); a change reaches the phone when it is paired again; none by default |
 | `-Test` | a test alert, through everything set up, even while you are at the PC; says `taps on alerts open nothing until the phone is paired` when none is |
-| `-Off` | Join, ntfy and the command off; alerts still go to `alerts.log` and the toast |
+| `-Off` | Join, ntfy, Web Push and the command off; alerts still go to `alerts.log` and the toast |
 
 A few settings are only in `data/config.json`:
 
 | key | default | |
 |---|---|---|
 | `parallel` | no limit | at the top: the most queued jobs chatqd runs side by side, one per chat; left out, every chat's job runs at once; `1` runs one at a time; read at each pick, so a change needs no restart, and lowering it stops no run that is going. A value that is not a whole number counts as no limit, and `chatqd.log` says so |
+| `push` | none | [Web Push](#web-push)'s key and browsers, written by the watcher when the phone's page turns it on |
 | `join.perChat` | `true` | alerts about one chat share one notification on the phone, so `done` replaces `started`; `false` stacks them |
 | `join.icon` | Cyberdeck's icon | the icon URL Join shows; `""` for none |
 | `reply.hours` | `12` | how long an alert can be answered, and the watcher listens after it |
@@ -187,6 +193,7 @@ A few settings are only in `data/config.json`:
 | `usage.soonMinutes` | `10` | how long before a reset the soon alert goes; `0` for none |
 | `permit.on` | `false` | a queued run's permission prompt asks the phone (`-Permit`) |
 | `permit.waitMinutes` | `10` | 1-25; then the call is denied (`-PermitWait`) |
+| `permit.chats` | `true` | a permission prompt of a chat you run yourself asks the phone too, once one is paired (`-PermitChats`); any value but `true` turns it off |
 | `permit.tools` | `Bash`, `PowerShell`, `Edit`, `Write`, `MultiEdit`, `NotebookEdit`, `WebFetch` | what the phone may approve; `mcp__server__*` for an MCP server's tools (`-PermitTools`) |
 | `permit.maxPerRun` | `10` | how many calls one run may ask about |
 | `ask.on` | `true` | the phone may answer Claude's questions in a chat you run yourself (`-Ask`) |
@@ -216,13 +223,13 @@ over `finished, 2m 14s · folder`, **❌ Package** when it failed.
 | `failed` | ❌ | 2 | chat, why — including a refused login, in the CLI's own words, or giving up. `folder gone - moved or renamed? queue it again` is always sent, even at the PC or in quiet hours: the job never runs in another folder, and the job's reason names the one the chat works in now. Or [a VS Code task](#vs-code-tasks) that exited with another code: `failed, exit 1, 41s · folder` |
 | `limited` | ⏸️ | 0 | the limit came back mid-run; when it continues. Or a chat you run yourself the limit cut off, in place of its `done`: when [auto-continue](guide-queue.md#auto-continue) continues it, or priority 1 when nothing is queued |
 | `overloaded` | ⚠️ | 0 | a 529, or a Codex 5xx or "at capacity"; what status.claude.com says, for Claude; a reminder after 6 h |
-| `waiting` | ⏳ | 0 | a queued prompt's chat has been busy for 2 h - or held by an agent or workflow it started; Cyberdeck waits until it is free |
+| `waiting` | ⏳ | 0 | a queued prompt's chat has been busy for 2 h - or held by an agent or workflow it started; Cyberdeck waits until it is free. Or, at priority 1, a queued run made no progress for 45 min: `quiet for 45 min, still running` ([no time limit](guide-queue.md#when-it-sends)) |
 | `test` | 🔔 | 1 | `chatnotify -Test` or the window's **Send test** |
 | `reply` | 💬 | 1 | the PC's answer to a reply from the phone, or to a pairing |
 | `pair` | 🔗 | 2 | the pairing push |
 | `usage` | 📊 | 0/1 | a window at a threshold, a reset coming with prompts queued, or one that came |
 | `summary` | 🌙 | 1 | what quiet hours held |
-| `permission` | 🔐 | 2 | chat, which kind of call, and by when - the call itself sealed in the link ([approve it](#approve-a-tool-call-from-the-phone)); always sent, even at the PC |
+| `permission` | 🔐 | 2 | chat, which kind of call, and by when - the call itself sealed in the link ([approve it](#approve-a-tool-call-from-the-phone)); a queued run's is always sent, even at the PC, a [chat you run yourself](#in-a-chat-you-run-yourself)'s only once you are away |
 
 A Tasker profile finds the event at the start of the text, or after
 `Mk.5 ·` in the title; Join's group is `chatq`. Alerts also
@@ -237,6 +244,37 @@ no overlay running), and whether replies
 are on - the phone paired and since when, how long the watcher listens, the
 last reply, and the answers to a pairing still waiting for their code.
 
+## Web Push
+
+The alerts can also go to the phone's browser itself, with no app: the PC
+posts each one to the browser's own push service (Google's, Mozilla's,
+Apple's or Windows'), encrypted so that only that browser reads it. It needs
+the native program.
+
+**Setting up.** Pair the phone ([Pairing](#pairing)), then turn push on from
+the reply page on that phone - **Turn on**, beside the bell at the board's
+foot - and allow its notifications. On an iPhone, add the page to the Home
+Screen first: Safari gives push to installed pages only. The PC sends one
+test push back. Up to 4 browsers; a fifth takes the oldest's place.
+
+**What goes there.** What would go to Join or ntfy, under the same switches
+(events, away, quiet hours, held summaries), with the same reply link; a
+phone with push alone can still answer. One channel failing does not stop
+another. A permission request of a chat you run yourself is replaced, once it
+ends, by a line saying how. The pairing alert never goes this way.
+
+**Turning it off.** From the page, or `chatnotify -Push off` on the PC for
+every browser. Pairing again and forgetting the phone drop them too, so turn
+it on again after either. A browser whose push service says it is gone is
+dropped, and the log of what sent the alert says so once (`replies.log`,
+`watcher.log`, `chatqd.log` or `permit.log`).
+
+**What the PC keeps** is in `data/config.json`, `push`: its own signing key,
+and each browser's address and secret, the key and the secrets protected as
+the Join key is. No log line holds an address. Only the native watcher takes
+the page's switch: the PowerShell one answers that it needs the native
+program.
+
 ## Reply from the phone
 
 Turn it on with `chatnotify -Reply on`, or **Reply from the phone** in the
@@ -247,31 +285,41 @@ now...? (y/n)` in a console, one line saying how otherwise), and
 paired` until it is. From then on every phone alert
 carries a link: tap the notification, and a page opens on the phone with the chat's
 title, the job's number and the event. Type the chat's next prompt, or pick
-one of the choices the alert offers, and press **Send**: one Send sends the
-choice that is picked. **Status** is a link in the foot, one tap, and is
-not among the choices below (it is the only one when nothing else is
+one of the acts the alert offers, and tap **Send**, the round button with the
+paper plane: it stands beside the one thing it would send, and nothing goes
+without a tap on it. **Status** is a link in the foot, one tap, and is
+not among the acts below (it is the only one when nothing else is
 offered):
 
-| alert | choices |
+| alert | what it offers |
 |---|---|
-| `done`, `limited`, `overloaded`, `waiting` | **Send** · Status |
-| `limited`, a continue queued - auto-continue's, or a run of Cyberdeck's the limit cut | **Send** (goes after the continue) · Don't continue · Status |
-| `needs input` | **Send** · Allow edits & continue (Claude) · Continue · Skip · Status |
-| `failed` | **Send** · Retry · Skip · Status |
-| `started` | **Send** (queued after this run) · Stop · Status |
+| `done`, `limited`, `overloaded`, `waiting` | a message · Status |
+| `limited`, a continue queued - auto-continue's, or a run of Cyberdeck's the limit cut | a message (goes after the continue) · Don't continue · Status |
+| `needs input` | a message · Allow edits & continue (Claude) · Continue · Skip · Status |
+| `failed` | a message · Retry · Skip · Status |
+| `started` | a message (queued after this run) · Stop · Status |
 | `test` | **Send a test reply** |
 | about no chat - the PC's answer to Status, a test reply or a pairing | **Status** · Send a test reply |
-| a chat you run yourself | **Send** · Status |
+| a chat you run yourself | a message · Status |
 | `usage`, a reset coming | **Send now** · Status |
 | `usage`, any other; `summary` | **Status** |
 
-- **Send** is the one button. With more than one choice they show above it,
-  two to a line (a radio group), and Send sends the ticked one and is named
-  for it: **Skip** ticked, it says **Skip**. A message goes as **My
-  message**. Nothing is ticked for an alert that offers only an act, and
-  Send stays off until one is. While it is off a line above it says why:
+- **Send** is the one button. The message box is a bubble of your own, with
+  Send at its right. Every other act is a bubble inside the **Messages**
+  frame, at its foot, one under the other: tap one to pick it, and it lights
+  and Send moves beside it. A tap in the box, or typing in it, picks the
+  message again. (Panel draws the bubbles round and an up arrow for the
+  plane.) Where there is one act and no message - a test alert, **Send now**,
+  an answer to Claude's question - that bubble carries the name and Send, and
+  one tap sends it. A permission request picks nothing for you: no Send shows
+  until you pick. While Send is off a line under the box says why (under the
+  **Messages** frame where there is no box; with **Deny** picked it is over
+  the note box, where the keyboard does not cover Deny's question):
   `Type a message`, `Pick Allow or Deny`, `1 of 2 answered - question 2 has
-  no answer`. After an act the pick goes back to its
+  no answer`. The bubbles stay at the frame's foot while the talk scrolls;
+  with the keyboard up they scroll with the talk instead. On a short phone
+  the frame keeps room above them to read in, and the page scrolls.
+  After an act the pick goes back to its
   default, so a second tap on Send does not repeat a Skip or a Stop.
   Sending the message queues the text as the chat's next prompt, as `chatq` would. A
   `needs input` job answered this way is skipped, "answered from the phone
@@ -280,18 +328,27 @@ offered):
   job of that text is still queued or running, are queued once: the push says
   `the same reply is already queued as #22`. The same words after the first
   finished queue as before. After a Send, while the box still holds the
-  words just sent, the button stays **Send** and is off: the page does not
+  words just sent, Send is off, an outline: the page does not
   send the same words twice. Under an answer, the message sent shows as one
-  in the talk, `sending…` and then `sent`; one that failed leaves again.
-  Changing the words, or picking another choice,
-  turns it on again. A send that failed was not sent, and offers **Try
-  again**.
+  in the talk, with an hourglass while it goes and then a check; one that
+  failed leaves again.
+  Changing the words, or picking another act,
+  turns it on again. A send that failed was not sent: the button shows a
+  round arrow, and a tap on it tries again.
+- A few short states show as marks instead of words: a turning arrow while a
+  message goes (on Send; it stands still where the
+  phone asks for less motion) and while earlier messages are fetched, a check
+  and an hourglass once it has gone and the PC is still to answer, a check and
+  *the PC answers with a push* after a message from an alert, a check after
+  **Copy**, and a clock before a permission request's time. A screen reader
+  reads the full words. A failure, a refusal and every other sentence stay in
+  words.
 - **Continue** and **Retry** queue the job again - as "continue" when its
   prompt already reached the chat, else with its prompt.
 - **Allow edits & continue** queues a `needs input` Claude job again in
   `acceptEdits`, when its mode was below that.
 - **Skip** skips a job queued, failed or waiting on input; **Stop** stops
-  a running one. Picking the choice and tapping Send are the two taps:
+  a running one. Picking the act and tapping Send are the two taps:
   there is no "Tap again" on these, and Send sends once, so a double tap
   does nothing more. **Don't
   continue** is a skip too: the continue auto-continue queued goes, and
@@ -312,8 +369,8 @@ screen: a `needs input` alert shows Continue, Allow edits and Skip (a Codex
 chat has no Allow edits), a `failed` one Retry and Skip, a permission
 request Allow once and Deny, a limit with a continue queued Don't continue,
 and a usage heads-up that a reset is near Send now. A button opens the
-alert's own page with that answer marked - its row outlined, and `Chosen
-on the notification - pick Continue, then tap the button below` - and you
+alert's own page with that answer marked - its bubble outlined, and `Chosen
+on the notification - pick Continue, then tap Send` - and you
 pick it and tap Send there. The mark only marks: it picks nothing, focuses nothing and
 sends nothing.
 **The buttons save no taps.** Only the page holds the phone's key, and a
@@ -323,7 +380,7 @@ do that. The gain is seeing the choices without opening the page, and the
 page opening with one marked. The marked answer is sent the way any pick
 is: pick it, then Send. If the page no longer
 offers that answer (a permission's deadline passed, the job moved on), it
-says `The notification's answer is not offered here now - pick one below`
+says `The notification's answer is not offered here now - pick one above`
 and marks nothing.
 
 ntfy only: Join's notification has no buttons, and neither has the pairing
@@ -419,8 +476,9 @@ repository's **Settings → Pages** has it deploy from the `main` branch,
 The page wears the Character view's look: the quest tracker's rows and the
 game's phone messages - corners cut, never rounded, a small tail on a
 message. In the phone's **dark mode** it takes the HUD's palette too:
-near-black, dark teal panels, yellow headers and button, HUD red for a row's
-age and what is cut off, mint for what works, in a condensed face from the
+near-black, dark teal panels, yellow headers, your own messages in green
+with a cyan Send, HUD red for a row's age and what is cut off, mint for
+what works, in a condensed face from the
 phone's own fonts (none is loaded).
 
 ### The whole answer
@@ -483,7 +541,9 @@ the setup window.
 
 Open the reply page with no alert - a bookmark of
 <https://phal40lax78.github.io/cyberdeck-mk5/reply.html>, or **Add
-to Home screen** - on the paired phone, and it is the overlay, phone-sized:
+to Home screen** - on the paired phone, and it is the overlay, phone-sized,
+under the PC's name. Where an icon stands for words here, a tooltip and a
+screen reader give the words.
 - usage, a line and a bar per window, with the time left until it resets
   (`42% (2h10m)`) and `as of` when the figure is 10 minutes old or more;
 - a header per project (the chat's folder, else `OTHER`) with its chats
@@ -496,35 +556,44 @@ to Home screen** - on the paired phone, and it is the overlay, phone-sized:
   one with a tick for a recent one, a dim empty one for the rest - the
   chat's folder as a small yellow line of capitals above its title, where
   it runs (VS Code or a terminal), its newest prompt, its age, the
-  dot of a turn not seen yet, and the jobs riding on it; a job's
-  number and when it sends, as `chatqlist` has it. A row that waits on you
+  dot of a turn not seen yet, `quiet 14m` on one at work that has
+  [gone quiet](guide-overlay.md#a-chat-gone-quiet), and the jobs riding on it; a job's
+  number and when it sends, as `chatqlist` has it less the word `sends`
+  before `after #13`; a job that needs input has the waiting mark beside its
+  number, and a cut-off row has the cut mark before the time it comes back.
+  A row that waits on you
   says **ANSWER** (a question or a permission) or **REPLY** in place of its
   age. A job whose chat is listed above is one line in **Queue**. A chat
   whose last answer you read here loses its dot in this tab until something
   new comes; the PC's own dot stays until **Mark read**;
-- **All**, **Needs you** and **Queue** over the list, with their counts, when
-  there is anything to pick; the tab's title counts the chats that wait,
-  `(2) chatq board`;
+- **All**, then the chats that need you and the queue, each its mark and a
+  count, over the list when there is anything to pick; the tab's title
+  counts the chats that wait, `(2) chatq board`;
 - a search over the titles and folders, every word in any order, Hangul
   as typed;
 - **Older chats** under them, a tap away: the PC's 30 newest Claude,
   Codex and Antigravity chats that the board does not show, each with the mode a message
   to it would run in - the cap with `(phone's limit)`, such as
   `acceptEdits (phone's limit)`, when a `reply.maxMode` set brings it down;
-- at the foot, **+ New chat**, whether the PC listens all the time or
-  until when, and **Status**, whose answer shows under the header and stays,
-  through the board's own refresh, until **Close**; and **Look**
+- at the foot, **+ New chat**, whether the PC listens - the wifi mark alone
+  for all the time, the mark and `until 14:05` while an alert is out, and in
+  words while it listens only when one is - and **Status**, whose answer
+  shows under the header and stays, through the board's own refresh, until
+  **Close**; and **Look**
   ([below](#the-pages-look)).
 
-Tap a chat for its view: its folder and where it runs, the mode a message
+Tap a chat for its view: its folder, then one line with where it runs (and
+the provider, when it is not Claude) and the mode a message
 runs in - the chat's own, from its newest record, or the cap with
 `(phone's limit)` when that is above a `reply.maxMode` set; for a chat
 whose mode the PC could not read, `at most <cap>` under a cap and `the
-chat's own mode` with none, the default - what a message would wait on
-(`working now - a message goes when this turn ends`), its newest prompt,
-a box and **Send** - the
-text queued as that chat's next prompt, as `chatq` would - and what fits
-its state: **Send now** (as `chatqrun <n> -Now`), **Skip**, **Stop**,
+chat's own mode` with none, the default - then, on the next line, what a
+message would do (`a message goes next`; for a chat that is working, the run
+mark and `goes when this turn ends`; for one cut off, the cut mark and its
+reset or reason, with what auto-continue does), its newest prompt, a box with **Send** beside it -
+the text queued as that chat's next prompt, as `chatq` would - and, at the
+foot of the **Messages** frame, a bubble for what fits its state:
+**Send now** (as `chatqrun <n> -Now`), **Skip**, **Stop**,
 **Continue**, **Allow edits & continue**, **Retry**, **Continue at reset**
 for a chat cut off with nothing queued - an answer for that cut-off, as the
 overlay's Continue is, so a continue you then skip stays skipped -
@@ -544,14 +613,17 @@ A Send, a new chat or a continue queued gets that push with no link.
 **Other chats** at the foot of an alert's page opens the board; **Board**
 goes back to it.
 
-A Claude chat's view also has buttons for the chat itself, under its name:
+A Claude chat's view also has buttons for the chat itself, under its name,
+an icon each - a screen, a tick or an envelope, a box and a bin - and
+**Sure?** in words on one that is armed:
 - **Open on PC** opens it there, as a click on its row in the overlay does. A
   chat in a terminal has no such button;
 - **Mark read** or **Mark unread** sets its dot at the PC. The overlay keeps
   the dots, so it must be running, and a chat in the middle of a turn has none
   to set;
 - **Archive** puts it away; `chatrestore` at the PC brings it back;
-- **Delete** deletes it for good.
+- **Delete** deletes it, on a Windows PC into that PC's
+  [Recycle Bin](guide-find-delete.md#deleting-a-chat).
 
 Open and the marks take one tap. Archive and Delete need more, so that a stray
 thumb does nothing: in the **HUD** look, **hold** the button until it fills; in
@@ -588,15 +660,17 @@ page as well:
 The board comes from `data/overlay.json` while the overlay keeps it fresh,
 else from a look at the open chats, the queue and the tools' own usage
 caches, and the page says `The overlay is not running - some rows may be
-missing`. It asks on open, on **Refresh**, and every 30 s while it is on
-the screen, for 10 minutes, then says `Paused - tap Refresh`; never in the
-background. The PC builds one board per 10 s at most, and a second ask
-within that gets the same one again, unless the phone changed the queue
+missing`. It asks on open, on the refresh button at its top, and every 30 s
+while it is on the screen, for 10 minutes, then says `Paused - tap the
+refresh button`; never in the background. The PC builds one board per 10 s
+at most, and a second ask within that gets the same one again, unless the
+phone changed the queue
 since. With no overlay running, the look at the chats is kept for 40 s, as
 it is the slower part, but the queue and each row's jobs are read again on
 every ask, so a job just queued from the PC shows at once. A cut-off row
-says what [auto-continue](guide-queue.md#auto-continue) will do about it - `cut off -
-resets 13:00 · auto-continue queues it` - with the overlay running or not.
+says what [auto-continue](guide-queue.md#auto-continue) will do about it - the cut
+mark, then `13:00 · auto-continue queues it`; with no reset time to show, the
+words, such as `cut off - limit over` - with the overlay running or not.
 
 **The PC has to be listening.** It reads the phone while an alert is out,
 as for a reply - usually the case while you are away and chats finish. For
@@ -835,8 +909,8 @@ the run asks the phone instead and waits:
    never the command.
 2. The page shows the call itself - the command (its first 8 lines),
    the file and what an edit replaces, or the URL - with Claude's own
-   description, the folder and the time left, in seconds for the last two
-   minutes. What looks like a secret
+   description, the folder and the time left (a clock, the hour to answer by
+   and the time left, red and in seconds for the last two minutes). What looks like a secret
    (`TOKEN=...`, `--password ...`, a URL's password, `ghp_...`, a long
    random run) shows as `***` - but only a plain value: one holding `$( )`,
    a backtick, `|`, `;`, `&`, `<` or `>` is code, and is shown as it is.
@@ -844,6 +918,7 @@ the run asks the phone instead and waits:
    does not show (a file or new text past 200 characters, a `MultiEdit`'s
    later edits, a notebook cell's new source), the page says *Not all of
    this call is shown* - if you cannot tell what it does, Deny.
+   Over the call, in red, is [what stands out in it](#what-stands-out-in-a-call).
 3. **Allow once** (pick it, then Send) runs that one call as shown,
    and the run goes on within about 10 seconds. **Deny** - its box, for a note
    to Claude if you like, comes with the pick - tells Claude no; it goes on
@@ -859,7 +934,7 @@ the run asks the phone instead and waits:
 window ([the console](guide-console.md#the-console)), so you need not reach
 for the phone when you are at the desk. The panel says that a run asks, and
 **See it** opens the window at that job; the panel itself answers nothing.
-There the job's row says `needs you - Bash, until 10:17`, and its box says
+There the job's row shows the speech-box sign and `Bash, until 10:17`, and its box says
 `Asks to run Bash, until 10:17` over **Allow once**, **Deny** and the whole
 call. Unlike the phone's page, nothing in it is masked, and every space of it
 is there. A character you would not see, one that would change how the rest
@@ -923,10 +998,126 @@ chat), and `chatnotify` says `the last run could not start the bridge`.
 `data/logs/permit.log` is the bridge's side of every request, and
 `data/logs/replies.log` the watcher's.
 
-Not covered: chats you run straight in VS Code or a terminal (they would
-need a hook in your Claude settings), answering at the PC with no phone
-paired, and approving a plan. (A question in a chat you run yourself has
+Not covered: answering with no phone paired, and approving a plan. (A
+question in a chat you run yourself has
 [its own section](#answer-claudes-questions-from-the-phone).)
+
+### What stands out in a call
+
+A request can carry up to four words: in red on the phone's page, in the Queue
+window and on the desk device, and first of all on the panel's notice:
+
+| Word | The call |
+|---|---|
+| `DELETES FILES` | removes files or folders (`rm`, `Remove-Item`, `del`, `find -delete`, `git clean -f`), or is a patch that deletes one. The temp folder does not count |
+| `FORCE PUSH` | is a `git push` that may overwrite what is there (`--force`, `--force-with-lease`, `-f`, a `+` ref) |
+| `INSTALLS` | installs a package or a program (`npm install`, `pip install`, `winget`, `cargo install`, `Install-Module`) |
+| `OUTSIDE PROJECT` | reads or changes a file outside the chat's folder and its repository with the CLI's own file tools, or removes one there, by a command too. That repository's other worktrees count as inside, and so do the temp folder and the CLI's own notes |
+
+- They are read from the whole call, so a word can stand over a part the page
+  does not show. A command inside `$( )`, `bash -c`, `powershell -Command`,
+  `cmd /c`, `xargs` or `find -exec` counts too.
+- In the Queue window's list the word stands in place of the tool and the
+  time; rest the pointer on it for those.
+- **No word does not mean safe.** A script file, a program of your own, a
+  `git reset --hard` or an MCP tool gets none, nor does a command that reads,
+  copies or writes a file outside the project (`cp`, `cat`, `>`), and one can
+  be written so that it is not seen. Read the call before you allow it.
+- They change nothing: no call is held, allowed or denied for one, and the
+  notification and the logs do not name them.
+- The phone's page needs the native watcher for them: the fallback one sends
+  the request without. The PC and the desk device show them with either.
+
+### In a chat you run yourself
+
+A Claude Code chat you run yourself, in the VS Code panel or a terminal,
+shows its permission prompt on the PC and waits there. Once a phone is
+paired, the phone, the Queue window and the desk device can answer it too.
+
+**On by default, from the pairing on.** An Allow on the phone makes a command
+run on this PC, as a prompt sent from it does. `chatnotify -PermitChats off`,
+or its box in the setup window, turns it off, and it stays off. The switch is
+apart from `-Permit`, which is for queued runs and off by default.
+
+chatq puts its hook in place the next time its watcher starts, and a chat
+already open picks it up after the VS Code window reloads or the terminal
+chat restarts. It needs the native program; `chatnotify` says whether it is
+on.
+
+- **The PC's prompt stays where it is**, and the first answer wins. Answer it
+  at the desk as before; the phone's later answer changes nothing.
+- **Allow once** or **Deny**, with a note for Claude if you like. No Always
+  allow, no edited command, no other mode. The page shows the call as it does
+  for a queued run, what looks like a secret hidden.
+- **The phone is asked after 20 seconds, and only when you are away**, as
+  other alerts go. [Quiet hours](#quiet-hours) hold it: during them the
+  phone is not asked, unless `-Urgent` names `permission`. At most 20 such
+  pushes an hour. The chat's
+  `needs input` alert is not sent beside it.
+- **The Queue window and the desk device can answer at once**, with no wait
+  and no push. In the Queue window the requests are the **Your chats ask**
+  rows.
+- **A prompt answered somewhere else** says so on the page: `Answered at the
+  PC`, `You are back - the prompt is on the PC`, `Too late - the prompt on the
+  PC is still open`, `That chat has ended` or `Approvals were switched off`,
+  with no Allow or Deny. It looks every 10 seconds while you have it open.
+- **Nobody answers:** nothing is denied. The hook stops waiting after the
+  time `-AskWait` sets (240 minutes by default, 5 to 720), and the prompt on
+  the PC is still open.
+- **Never offered:** an edit of Cyberdeck's own `data/` or of a Claude
+  settings or MCP file, a command that names the `data/` folder, a plan, a
+  question (that is
+  [`-Ask`](#answer-claudes-questions-from-the-phone)), a tool not in
+  `permit.tools`, an MCP call that names one of those files or does not fit
+  the page whole, a chat in a mode above `reply.maxMode`, and more than 5
+  requests at once.
+- **A background agent's prompt** is held only while you are away (no input
+  for `quietMinutes`, or a minute if that is 0, `phoneWhilePresent` or not),
+  because Claude Code shows
+  it only after the hook has finished. Your first touch of the keyboard or
+  mouse lets it go, and the prompt comes up.
+
+**Codex and GitHub Copilot CLI** chats have a second switch, off by default:
+`chatnotify -PermitIn codex,copilotcli` (or one of them; `none` turns both
+off). It works only while `-PermitChats` is on, and with the native program.
+
+- These CLIs run the hook **before** they draw their prompt, so it is held
+  only while you are away, as a background agent's is. At the desk the prompt
+  comes up as before, and your first input while away lets it through.
+- chatq adds one entry to that CLI's own hook file and keeps the rest, with a
+  `.bak` beside it: `~/.codex/hooks.json`, or
+  `~/.copilot/hooks/chatq-permit.json`. Restart the CLI. In Codex, open
+  `/hooks` and trust the entry, or it does not run.
+  With only the VS Code extension, run the `codex.exe` in its `bin` folder
+  with `--no-daemon` for that.
+- What is asked: shell commands (in Codex also patches and MCP tools). A
+  patch shows each file it touches first; one with too many to show, a patch
+  inside a shell command, and anything that names those CLIs' own files or
+  Claude's settings, hooks or plugins stay with the PC.
+- **A Codex chat set to "Approve for me"** (`approvals_reviewer` is
+  `auto_review`, which Codex gives some accounts by itself) is left to
+  Codex's own reviewer: nothing goes to the phone. Codex runs the hook before
+  its reviewer, so a hold would only keep it waiting. The setting is read as
+  the chat's last turn has it.
+- **Copilot CLI: read this first.** Its hook runs before Copilot's own rules.
+  A command Copilot would have run or refused without asking is held while you
+  are away and sent to the phone too, and an Allow there runs it even past a
+  deny rule of yours. An unattended `--allow-all` session stops at each
+  command until you answer, the time runs out or you come back.
+- **Antigravity** is not covered: its hook cannot tell whether it would ask.
+- **Codex stops waiting before you do.** After about 30 seconds it tells its
+  model that the command is still running, and the model may end its turn
+  there. The request stays on the phone. Asked to wait, it waited minutes.
+- Both were tried with a real phone, each driven by a program and not typed
+  into in a terminal.
+
+**What it needs:** Windows, Claude Code 2.1.341 or later, Cyberdeck's native
+program (`chatqd`), a paired phone and a channel that carries the link, as
+for a queued run. Cyberdeck adds a hook to Claude Code through the same
+plugin as for questions. A chat that was already open gets it once its VS
+Code window is reloaded (**Developer: Reload Window**), a terminal chat once
+`claude` is started again. Antigravity chats are
+not covered.
 
 ## Answer Claude's questions from the phone
 
@@ -967,8 +1158,9 @@ goes, once the PC has answered. How it works:
    front of it: the dialog is there at once, as always. The hook holds the
    question for the phone for `ask.waitMinutes` (240).
 3. On the phone, pick an option per question - or type your own under
-   **Other** - and tap **Send**: the question has no button of its own,
-   **My answer** is the first choice and the one Send sends it. The PC
+   **Other** - and tap **Send**: the question has no button of its own.
+   Where the answer is the only act, Send reads **Send answer**; beside
+   others it is the **My answer** bubble, picked first. The PC
    reads it within about 20 seconds, the hook gives it to Claude, and the
    dialog closes.
 4. **The first answer counts,** the PC's or the phone's. If you answer at the
@@ -1076,13 +1268,19 @@ and no command carried it. The first answer to it is then paired at once,
 with nothing to compare or type. The trade: you trust Join's servers, and
 whoever can read what they log, with control of this PC for the 15 minutes
 the pairing is open. Whoever answers first is paired, and a paired phone can
-queue prompts to Claude, and approve tool calls with `-Permit on`. Every
+queue prompts to Claude, approve tool calls of the chats you run yourself
+unless `-PermitChats` is off, and those of queued runs with `-Permit on`. Every
 device the Join `-Device` setting names gets the link, and the first to
 answer pairs. The `paired - <label>` push names who was paired; if it is not
 your phone, pair again. Off by default (`reply.trustJoin`). With any other
 channel set up, the code is asked as before. A reply page served from your
 own copy (`-ReplyPage`) still shows the code until it is updated; the PC
 pairs all the same.
+
+On Windows chatq's own program takes these steps; `CHATQ_ENGINE_PAIR=ps`
+keeps them in PowerShell. If the program ends without saying how a pairing
+started, `chatnotify` says so and does not start another: the phone paired
+before may be cut off, so pair again.
 
 ### By QR code
 
@@ -1195,6 +1393,10 @@ which reads every open chat's state on each pass anyway:
   **Don't continue** on the page. An `-Events` list without `limited`
   drops the one with a continue queued and sends the other as a `done`.
 
+Unless [`-PermitChats`](#in-a-chat-you-run-yourself) is off, a permission prompt
+of a Claude Code chat can be allowed or denied from the phone as well; its
+🔐 push takes the place of that chat's `needs input` one.
+
 **Only while you are away:** no keyboard or mouse for `quietMinutes`. While
 you are at the PC nothing is sent at all, not even the toast - the overlay
 shows it. Once you are away they go whichever window is in front, the
@@ -1202,7 +1404,7 @@ chat's own VS Code window included. A `done` that finished while you were
 still at the PC is not news by then, and is dropped; one that finished after
 you left goes as soon as you count as away. With `quietMinutes` 0 you never
 count as away, so none go - unless `phoneWhilePresent` is on. `"phoneWhilePresent": true` in `config.json`
-- or **Send even while I use this PC** in `chatnotify -Setup` (Alerts page; ticked on a first setup), or
+- or **At this PC** set to `send` in `chatnotify -Setup` (Alerts page; so in a first setup), or
 `chatnotify -WhilePresent on` - sends them at the PC too, as soon as they
 happen - being at the PC is not watching that chat. It opens the phone gates only (these, the reset ask,
 and the queue's own job alerts); a window still reloads only once you are
@@ -1250,8 +1452,8 @@ says it goes once that is answered there.
 only the Windows overlay sends them; there are none on macOS or Linux. The
 overlay loads its code once, as it starts, and restarts on a newer copy by
 itself within a minute or so ([it keeps up with its code](guide-overlay.md#the-overlay)).
-One started by a copy older than that look has none: `chatoverlay -Stop`,
-then `chatoverlay`, once. The alert is written to `data/outbox/` and a
+One started by a copy older than that look has none: `cyberdeck -Stop`,
+then `cyberdeck`, once. The alert is written to `data/outbox/` and a
 hidden process sends it, so the panel waits on no network; `data/logs/outbox.log` says what became of each,
 and one not sent within 30 minutes is dropped. The alerts of the queue's own
 runs are there too, one line each: `done "<title>" sent - toast: shown, join:
@@ -1393,8 +1595,11 @@ that does not go is tried again. The toast and `alerts.log` go on as ever,
 and your command runs with `$env:CHATQ_QUIET` = `1`, so a Pushover or
 Telegram command can hold itself. Tests, replies and the pairing push
 always go, and so does a
-[permission request](#approve-a-tool-call-from-the-phone): a run waits on
-it, and a held one could only run out. The summary answers no particular job - **Status** lists them,
+[queued run's permission request](#approve-a-tool-call-from-the-phone): a
+run waits on it, and a held one could only run out. A permission prompt of a
+[chat you run yourself](#in-a-chat-you-run-yourself) is held, unless
+`-Urgent` names `permission`: the phone is not asked in the window, and the
+prompt waits on the PC. The summary answers no particular job - **Status** lists them,
 and `chatqrun <n>` works at the PC.
 
 ## A second alert for a question left waiting
@@ -1481,6 +1686,7 @@ never sees it.
 | Join | the alert's text and its link: the page's address, an alert id, a mark of eight letters that says which pairing sent it (new for every alert, made from the key and the id), the event, the job's number, the first 20 characters of the chat's title, which tool and the job's state. No key: without the phone's own, none of it answers an alert. Join's push is a GET, so its server logs have all of that. The pairing push carries more - the reply topic, a public key made for that pairing, and the PC's name - and still nothing that answers an alert |
 | Join, read aloud | for the events you chose (`-Say`), a spoken line as well: the chat's title and what happened - shorter than the alert's text, which Join sees anyway |
 | ntfy.sh | the reply topic, and what the phone posts to it: sealed, so ntfy.sh sees when a reply came and how long it is, never what it says. With ntfy as your alert channel too, its alert topic carries the alert text and the link, as Join does |
+| the browser's push service, with [Web Push](#web-push) | that this PC pushed to that browser: its address there, when, how long the message is (it is encrypted to the browser, so never the title, text or link), how urgent, how long to keep it, a mark made from the alert's tag that lets a later one replace it, the PC's public signing key and the reply page's address, and the PC's IP address. The relay and Join have no part |
 | your relay, with `reply.relay` | what ntfy.sh sees of the phone's side - both topics' names, the sealed posts and polls, their times and sizes - and the phone's IP address, which ntfy.sh then no longer sees. Never what a reply or an answer says. With a store (`KEEP`), Cloudflare also holds what the PC sends the phone, sealed, for up to 12 hours (an expired row is not served, and goes with the next store): the down topic's name, each message's id, time and length; ntfy.sh then sees none of those messages. With no store the relay keeps nothing. Cloudflare's own request logs are Cloudflare's |
 | a permission request | Join, and an ntfy alert topic, get the chat's title, the kind of call (`asks to run a command`) and a card sealed for the phone: the command, Claude's description of it and the digest it must be answered with, AES-256 under an HMAC with keys from the phone's key and the alert's id - the other direction's own keys. Neither can read or change it. The answer goes back sealed through the reply topic, as every reply does |
 | a question | Join, and an ntfy alert topic, get only `waiting on you: input needed (a question)`. The question and its options travel only on the sealed down topic, and your answer only as a sealed reply through the reply topic ([answer it](#answer-claudes-questions-from-the-phone)) |

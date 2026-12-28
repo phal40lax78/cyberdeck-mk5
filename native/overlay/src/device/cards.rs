@@ -1,5 +1,5 @@
 // The `cards` message (docs/desk-device-spec.md 8.3) from data/permit,
-// data/queue, data/ask and the snapshot, and the device's `ans` written as an
+// data/permit-live, data/queue, data/ask and the snapshot, and the device's `ans` written as an
 // answer file (8.5, "The link's part").
 //
 // The link builds the card and takes the path from it, never from the
@@ -20,7 +20,8 @@ use chatq_core::askhook::questions;
 use chatq_core::fsx;
 use chatq_core::json::{get, parse_tolerant_in, to_ps_string, truthy};
 use chatq_core::permitbridge::digest;
-use chatq_core::time::{Flavour, Instant, date_of, stamp_utc};
+use chatq_core::permitlive::{self, LIVE};
+use chatq_core::time::{Flavour, Instant, Zone, date_of, stamp_utc};
 use chatq_overlay_collect::card::excerpt::permit_excerpt;
 use chatq_overlay_collect::recent::is_network_path;
 use chatq_overlay_collect::types::{ELLIPSIS, Seams};
@@ -39,6 +40,9 @@ const RAW_MAX: usize = 4096;
 const YOUNG: Duration = Duration::from_secs(3);
 /// The body's ceiling, under the frame's 65,536.
 const BODY_MAX: usize = 60_000;
+/// The folder of the requests of the user's own chats, under data/
+/// (native/SPEC.md 5.5.9).
+pub(crate) const LIVE_DIR: &str = "permit-live";
 /// Cards go whole up to here, the nearest `until` first. A later one goes as a
 /// stub, so the device still counts it in its "+N at the PC".
 const WHOLE_MAX: usize = 50_000;
@@ -81,6 +85,8 @@ struct Call {
     about: String,
     h: String,
     part: bool,
+    /// the risk labels' letters, "" for none
+    risk: String,
 }
 
 /// A permission request that still waits for its answer, as its files say.
@@ -90,7 +96,8 @@ pub(crate) struct Open {
     pub job: String,
     pub aid: String,
     pub req: Rc<Value>,
-    /// the job that asks
+    /// the job that asks; for a chat of the user's own (`job` is [LIVE]), its
+    /// title and cwd alone
     pub q: Rc<Value>,
     path: PathBuf,
     at: Stamp,
@@ -197,13 +204,14 @@ impl Pending {
         path: &Path,
         at: Stamp,
         req: &Value,
+        q: &Value,
         rid: &str,
-        cwd: &str,
         fl: Flavour,
     ) -> Option<Rc<Call>> {
+        let cwd = &field(q, "cwd");
         if let Some(c) = self.calls.get(path)
             && c.stamp == at
-            && c.cwd == cwd
+            && c.cwd == *cwd
         {
             return Some(c.clone());
         }
@@ -220,27 +228,32 @@ impl Pending {
         let plain = ex.what.replace("\r\n", "\n").replace('\t', " ");
         let what = cut_but(&plain, WHAT, "\n");
         let named = cut(&tool, TOOL);
+        // a chat's own request names its provider; a run's is its job's
+        let risk = crate::permit::labels(req, q, &tool, input.as_ref());
         let c = Rc::new(Call {
             stamp: at,
-            cwd: cwd.to_string(),
+            cwd: cwd.clone(),
             part: ex.hidden || what != plain || named != tool,
             tool: named,
             what,
             about: cut(&ex.detail, ABOUT),
             h,
+            risk,
         });
         self.calls.insert(path.to_path_buf(), c.clone());
         Some(c)
     }
 
-    /// The permission requests of `data` that wait at `now`: sent to the phone,
-    /// not answered, taken back or out of time, and asked by the run their job
-    /// is still in. The one rule for the device, the console and the panel
+    /// The permission requests of `data` that wait at `now`: a queued run's,
+    /// sent to the phone, not answered, taken back or out of time, and asked by
+    /// the run their job is still in; and those of the user's own chats
+    /// ([Pending::waiting_live]). The one rule for the device, the console and the panel
     /// (permit.rs).
     fn waiting(&mut self, data: &Path, fl: Flavour, now: Instant) -> Vec<Open> {
         let mut out = Vec::new();
         let root = data.join("permit");
-        for job in names(&root).into_iter().filter(|n| safe(n)) {
+        // no job is named [LIVE]: a folder of that name is not one's
+        for job in (names(&root).into_iter()).filter(|n| safe(n) && n != LIVE) {
             let dir = root.join(&job);
             for rid in requests(&dir) {
                 let path = dir.join(format!("{rid}.req.json"));
@@ -284,7 +297,44 @@ impl Pending {
                 });
             }
         }
+        self.waiting_live(data, fl, now, &mut out);
         out
+    }
+
+    /// Those of chats the user runs: no job to be in, so the hook's own lock
+    /// says it still waits ([permitlive::is_open]). Its `sent.json` is there
+    /// from the start, pushed or not.
+    fn waiting_live(&mut self, data: &Path, fl: Flavour, now: Instant, out: &mut Vec<Open>) {
+        let dir = data.join(LIVE_DIR);
+        for rid in requests(&dir) {
+            let path = permitlive::request_file(&dir, &rid);
+            let Some((at, req)) = self.file(&path, fl) else {
+                continue;
+            };
+            if field(&req, "rid") != rid || !permitlive::is_open(&req, &dir, now, fl, Zone::Local) {
+                continue;
+            }
+            let Some((_, sent)) = self.file(&permitlive::sent_file(&dir, &rid), fl) else {
+                continue;
+            };
+            let Some(aid) = permitlive::aid_of(&sent).filter(|a| safe(a)) else {
+                continue;
+            };
+            let Some(until) = ahead(&req, fl, now) else {
+                continue;
+            };
+            let q = json!({"title": field(&req, "title"), "cwd": field(&req, "cwd")});
+            out.push(Open {
+                until,
+                rid,
+                job: LIVE.into(),
+                aid,
+                req,
+                q: Rc::new(q),
+                path,
+                at,
+            });
+        }
     }
 
     /// [Pending::waiting] on its own, the nearest `until` first, for who
@@ -301,7 +351,7 @@ impl Pending {
     fn permits(&mut self, data: &Path, fl: Flavour, now: Instant, out: &mut Vec<Card>) {
         for o in self.waiting(data, fl, now) {
             let cwd = field(&o.q, "cwd");
-            let Some(call) = self.call(&o.path, o.at, &o.req, &o.rid, &cwd, fl) else {
+            let Some(call) = self.call(&o.path, o.at, &o.req, &o.q, &o.rid, fl) else {
                 continue;
             };
             let n = get(Some(&o.q), "seq").and_then(Value::as_i64).unwrap_or(0);
@@ -318,6 +368,12 @@ impl Pending {
                     "btn": btn(&o.req),
                 }),
             });
+            // only when there is one, so a card without reads as before
+            if !call.risk.is_empty()
+                && let Some(c) = out.last_mut()
+            {
+                c.body["risk"] = json!(call.risk);
+            }
         }
     }
 
@@ -523,9 +579,12 @@ pub fn take(cards: &Value, ans: &Value) -> Option<(PathBuf, Value)> {
         .as_str()
         .filter(|a| matches!(*a, "permit" | "refuse"))?;
     let job = card["job"].as_str().filter(|s| safe(s))?;
-    let file = Path::new("permit")
-        .join(job)
-        .join(format!("{rid}.ans.json"));
+    let dir = if job == LIVE {
+        PathBuf::from(LIVE_DIR)
+    } else {
+        Path::new("permit").join(job)
+    };
+    let file = permitlive::answer_file(&dir, rid);
     Some((
         file,
         json!({"v": 1, "rid": rid, "aid": card["aid"], "act": act, "raw": raw}),
@@ -576,10 +635,46 @@ mod tests {
                 .unwrap();
             let overlay = json!({"rows": c.input["rows"]});
             for fl in [Flavour::Desktop, Flavour::Core] {
-                let got = Pending::default().look(&data, fl, Some(&overlay), now);
+                let mut got = Pending::default().look(&data, fl, Some(&overlay), now);
+                // the labels are Rust's alone: PowerShell's cards say none
+                for card in got["permit"].as_array_mut().into_iter().flatten() {
+                    card.as_object_mut().expect("a card").remove("risk");
+                }
                 assert_eq!(got, c.expect, "{} ({fl:?})", c.name);
             }
         }
+    }
+
+    /// The labels of the whole call go with its card, past what the card
+    /// shows of it, and a card cut to a stub keeps them.
+    #[test]
+    fn a_risky_call_sends_its_letters_and_a_stub_keeps_them() {
+        let data = testkit::data_dir("cards-risk");
+        testkit::permit(&data);
+        let fl = Flavour::Desktop;
+        let card = || {
+            let all = Pending::default().look(&data, fl, None, Utc::now());
+            all["permit"][0].clone()
+        };
+        assert!(card().get("risk").is_none(), "{}", card());
+        let raw = json!({"command": format!("{}git push -f; rm x", "ls\n".repeat(400))});
+        let raw = raw.to_string();
+        let path = data
+            .join("permit")
+            .join(JOB)
+            .join(format!("{PERMIT_RID}.req.json"));
+        let mut req: Value =
+            serde_json::from_str(&fs::read_to_string(&path).expect("the request")).expect("JSON");
+        req["inputRaw"] = json!(raw);
+        req["digest"] = json!(digest(PERMIT_RID, "Bash", &raw));
+        put(path, &req);
+        let mut got = card();
+        assert_eq!(got["risk"], "df", "{got}");
+        stub(&mut got, true);
+        assert_eq!(
+            (&got["risk"], &got["what"]),
+            (&json!("df"), &json!("\u{2026}"))
+        );
     }
 
     #[test]
@@ -613,6 +708,67 @@ mod tests {
             v["ok"] == true,
             v["say"].as_str().unwrap_or_default().into(),
         )
+    }
+
+    #[test]
+    #[cfg(windows)]
+    fn a_chats_own_request_is_a_card_and_is_answered_in_its_own_folder() {
+        use testkit::{LIVE_AID, LIVE_RID};
+        let data = testkit::data_dir("cards-live");
+        testkit::permit(&data);
+        let held = testkit::live(&data);
+        // a job folder of the live word is no queued run's, nor a chat's
+        let forged = data.join("permit").join(LIVE).join("forged.req.json");
+        put(forged, &json!({"rid": "forged"}));
+        let fl = Flavour::Desktop;
+        let mut p = Pending::default();
+        let cards: Value =
+            serde_json::from_str(&p.due(&data, fl, None, Utc::now()).expect("cards"))
+                .expect("JSON");
+        let all = cards["permit"].as_array().expect("permit");
+        assert_eq!(all.len(), 2);
+        let c = all.iter().find(|c| c["job"] == LIVE).expect("the live one");
+        assert_eq!(
+            (
+                &c["rid"],
+                &c["aid"],
+                &c["n"],
+                &c["chat"],
+                &c["folder"],
+                &c["btn"]
+            ),
+            (
+                &json!(LIVE_RID),
+                &json!(LIVE_AID),
+                &json!(0),
+                &json!("Tidy the notes"),
+                &json!("api"),
+                &json!(true)
+            )
+        );
+        let ans = json!({"t": "ans", "n": 3, "kind": "permit", "rid": LIVE_RID,
+            "job": LIVE, "act": "refuse", "raw": "chatq1.a.b.c.d"});
+        let got = p.answer(&data, fl, None, &ans, Utc::now());
+        assert_eq!(say_of(got), (true, String::new()));
+        let dir = data.join(LIVE_DIR);
+        let wrote =
+            fs::read_to_string(permitlive::answer_file(&dir, LIVE_RID)).expect("the answer");
+        let wrote: Value = serde_json::from_str(&wrote).expect("JSON");
+        assert_eq!(
+            (&wrote["aid"], &wrote["act"]),
+            (&json!(LIVE_AID), &json!("refuse"))
+        );
+        assert!(
+            !data
+                .join("permit")
+                .join(LIVE)
+                .join(format!("{LIVE_RID}.ans.json"))
+                .exists()
+        );
+        // its hook gone, so is the card
+        drop(held);
+        let now = p.due(&data, fl, None, Utc::now()).expect("one card less");
+        assert!(!now.contains(LIVE_RID), "{now}");
     }
 
     #[test]

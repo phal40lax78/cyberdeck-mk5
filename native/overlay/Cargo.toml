@@ -8,7 +8,7 @@
 # release: build.rs refuses to build when they differ.
 [package]
 name = "chatq-overlay"
-version = "1.6.47"
+version = "1.6.48"
 edition = "2024"
 publish = false
 
@@ -58,7 +58,7 @@ png = "=0.18.1"
 regex = "1.13.1"
 # preserve_order: the setup manifest's keys go out in the spec's order
 # (maint/setup/export.rs), whatever the other crates enable
-serde_json = { version = "1.0.154", features = ["preserve_order"] }
+serde_json = { version = "1.0.157", features = ["preserve_order"] }
 # Slint's own (through its text stack): letters' outlines, for the texts
 # the visor shears (glyphs.rs)
 skrifa = "=0.44.0"

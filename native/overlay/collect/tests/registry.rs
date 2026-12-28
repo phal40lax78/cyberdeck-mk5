@@ -168,6 +168,9 @@ fn entry_json(e: &Entry, fl: Flavour) -> Value {
     m.insert("pidDomain".into(), json!(e.pid_domain));
     m.insert("entrypoint".into(), json!(e.entrypoint));
     m.insert("version".into(), json!(e.version));
+    if !e.status_word.is_empty() {
+        m.insert("statusWord".into(), json!(e.status_word));
+    }
     Value::Object(m)
 }
 
@@ -286,11 +289,35 @@ fn run_what_runs(case: &Case, n: usize, fl: Flavour) -> Value {
     Value::Array(out)
 }
 
+/// Whether a case writes a file it then marks Hidden or System.
+fn sets_attributes(input: &Value) -> bool {
+    input["passes"].as_array().is_some_and(|passes| {
+        passes
+            .iter()
+            .flat_map(|p| p["files"].as_array().into_iter().flatten())
+            .any(|f| f["hidden"].as_bool() == Some(true) || f["system"].as_bool() == Some(true))
+    })
+}
+
+#[test]
+fn only_the_attribute_case_is_left_out_off_windows() {
+    let left = common::load("overlay-registry")
+        .into_iter()
+        .filter(|c| sets_attributes(&c.input))
+        .count();
+    assert_eq!(left, 1);
+}
+
 #[test]
 fn every_registry_case_answers_as_powershell_does() {
     let cases = common::load("overlay-registry");
     let mut r = Report::new("overlay-registry");
     for (n, case) in cases.iter().enumerate() {
+        // Hidden and System are Windows' attributes: the harness sets none
+        // elsewhere
+        if cfg!(not(windows)) && sets_attributes(&case.input) {
+            continue;
+        }
         for fl in case.flavours() {
             match case.input["kind"].as_str() {
                 Some("read") => r.check(case, fl, &run_read(case, n, fl)),

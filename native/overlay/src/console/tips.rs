@@ -4,7 +4,7 @@
 // (docs/console-slint-spec.md 6.1: the panel's tooltip.rs `Tip` is not
 // needed here); the window's `Tips` global holds the ones that belong to a
 // control of the window, and a line's own - Continue, Leave them, Open,
-// Delete, a queue row's bin - come with the line (chats.rs, queue.rs,
+// a queue row's bin - come with the line (chats.rs, queue.rs,
 // details.rs), because they say what that line would do.
 //
 // Not here: the choices' of the new chat's form (compose.rs `WHEN_TIPS`,
@@ -54,12 +54,15 @@ pub const REMOVE: &str = "Drop this queued job - its prompt and its files. The c
 /// a permission request's two buttons (details.rs)
 pub const ALLOW: &str = "Let the run make this one call, as it stands below";
 pub const DENY: &str = "Refuse this call - the run goes on without it";
+/// The same two over a chat the user runs.
+pub const ALLOW_LIVE: &str = "Let the chat make this one call, as it stands below";
+pub const DENY_LIVE: &str = "Refuse this call - the chat goes on without it";
 
 /// a staged file's x (`Update-ChatConsoleFiles`'s `-Tip`),
 /// which comes with the chip (stage.rs) as a recent folder's path does
 pub const UNSTAGE: &str = "Leave this file out";
 
-/// A chat line's Open, Watch and Delete: the words
+/// A chat line's Open and Watch: the words
 /// `Get-ChatOverlayChipActions` gives the same
 /// buttons on the panel, which the console's rows use as well.
 pub const OPEN: &str =
@@ -69,7 +72,6 @@ pub const WATCH: &str =
 /// A Codex chat's row, from its ended job's watch tab (model::row_watch_job).
 pub const WATCH_ENDED: &str =
     "Bring forward the watch tab of this chat's last job in its VS Code window.";
-pub const DELETE: &str = "Delete this chat for good, as chatrm does - click once more to be sure.";
 
 /// Every tip of the window's own by its id, in the order the `Tips` global
 /// holds them: what `text tips` lists.
@@ -205,10 +207,10 @@ mod tests {
         assert_eq!(held(&ui, "no-such"), None);
     }
 
-    /// Open, Watch and Delete are the panel's, word for word: one source in
+    /// Open and Watch are the panel's, word for word: one source in
     /// the panel's model says them, and a change there shows here.
     #[test]
-    fn a_lines_open_watch_and_delete_are_the_panels_words() {
+    fn a_lines_open_and_watch_are_the_panels_words() {
         let tip = |row: serde_json::Value, id: &str| {
             chip_actions(&row)
                 .into_iter()
@@ -222,9 +224,8 @@ mod tests {
             "where": "vscode", "provider": "claude", "cwd": "C:/work",
             "sessionId": "11111111-2222-3333-4444-555555555555",
             "job": { "state": "running" } });
-        assert_eq!(tip(idle.clone(), "open").as_deref(), Some(OPEN));
+        assert_eq!(tip(idle, "open").as_deref(), Some(OPEN));
         assert_eq!(tip(running, "open").as_deref(), Some(WATCH));
-        assert_eq!(tip(idle, "delete").as_deref(), Some(DELETE));
     }
 
     #[test]

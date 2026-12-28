@@ -1,5 +1,5 @@
 {
-  "about": "Usage's fetch (native/overlay/collect/src/usage_fetch/), golden: a provider's recorded raw reply as PowerShell's own fetch reads it, in the answer the host takes in. claude: {status, retryAfter (the header's text), body} through Complete-ChatqUsageFetch, {ok, status, windows, why, retryAfter, auth}; token: {raw} a .credentials.json's text (null: no file) through Get-ChatqClaudeToken, {token, why, auth}; copilot: {exit, out, err} through Complete-ChatqCopilotFetch with a gh that prints them, {ok, windows, why, quiet}; codex: {why, result, error} a codex app-server session's end through Complete-ChatqCodexUsageFetch, {ok, windows, planType, why, quiet}; antigravity: {exit (null: no agy), out, err} through Complete-ChatqAgyUsageFetch with an agy that prints them, {ok, windows, why, quiet}, the why a fixed word that never holds agy's text. A window is {label, percent, resetsAt, severity}, a reset UTC o. Korea Standard Time; a stamp with no zone is UTC to 5.1 and the zone's wall clock to pwsh 7. The network, gh, codex and agy are never asked: only the reading of the reply is pinned.",
+  "about": "Usage's fetch (native/overlay/collect/src/usage_fetch/), golden: a provider's recorded raw reply as PowerShell's own fetch reads it, in the answer the host takes in. claude: {status, retryAfter (the header's text), body} through Complete-ChatqUsageFetch, {ok, status, windows, why, retryAfter, auth}; token: {raw} a .credentials.json's text (null: no file) through Get-ChatqClaudeToken, {token, why, auth}; keychain: {raw, exit} what a Mac's security printed and its exit code, through Get-ChatqClaudeToken with no file, {token, why, auth}; copilot: {exit, out, err} through Complete-ChatqCopilotFetch with a gh that prints them, {ok, windows, why, quiet}; codex: {why, result, error} a codex app-server session's end through Complete-ChatqCodexUsageFetch, {ok, windows, planType, why, quiet}; antigravity: {exit (null: no agy), out, err} through Complete-ChatqAgyUsageFetch with an agy that prints them, {ok, windows, why, quiet}, the why a fixed word that never holds agy's text. A window is {label, percent, resetsAt, severity}, a reset UTC o. Korea Standard Time; a stamp with no zone is UTC to 5.1 and the zone's wall clock to pwsh 7. The network, gh, codex, agy and the Keychain are never asked: only the reading of the reply is pinned.",
   "cases": [
     {
       "name": "claude: limits: labels, a server colour, a reset to the minute",
@@ -234,6 +234,52 @@
     {
       "name": "token: no file",
       "input": {"do": "token", "raw": null},
+      "expect": {"token": null, "why": "no Claude login found", "auth": false}
+    },
+    {
+      "name": "keychain: a whole login",
+      "input": {
+        "do": "keychain",
+        "raw": "{\"claudeAiOauth\":{\"accessToken\":\"kc-word-1\",\"expiresAt\":4102444800000}}",
+        "exit": 0
+      },
+      "expect": {"token": "kc-word-1", "why": null, "auth": false}
+    },
+    {
+      "name": "keychain: a login split over lines",
+      "input": {
+        "do": "keychain",
+        "raw": "{\n  \"claudeAiOauth\": {\n    \"accessToken\": \"kc-word-2\"\n  }\n}",
+        "exit": 0
+      },
+      "expect": {"token": "kc-word-2", "why": null, "auth": false}
+    },
+    {
+      "name": "keychain: an expired one",
+      "input": {
+        "do": "keychain",
+        "raw": "{\"claudeAiOauth\":{\"accessToken\":\"kc-word-3\",\"expiresAt\":1}}",
+        "exit": 0
+      },
+      "expect": {
+        "token": null,
+        "why": "the login expired - Claude Code renews it when it next runs",
+        "auth": true
+      }
+    },
+    {
+      "name": "keychain: no such item",
+      "input": {"do": "keychain", "raw": "", "exit": 44},
+      "expect": {"token": null, "why": "no Claude login found", "auth": false}
+    },
+    {
+      "name": "keychain: junk",
+      "input": {"do": "keychain", "raw": "nope", "exit": 0},
+      "expect": {"token": null, "why": "no Claude login found", "auth": false}
+    },
+    {
+      "name": "keychain: a JSON with no claudeAiOauth",
+      "input": {"do": "keychain", "raw": "{\"mcpOAuth\":{}}", "exit": 0},
       "expect": {"token": null, "why": "no Claude login found", "auth": false}
     },
     {

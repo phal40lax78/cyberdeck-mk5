@@ -18,9 +18,10 @@
 #    yellow DOWNGRADE when <v> is lower. A warning, not a refusal.
 # 4. The payload's bin/<v>/<target>/ goes to the folder's, its
 #    chatq-overlay.exe as chatqd.exe too (one exe, the watcher under that
-#    name; a VSIX whose build.json does not say so is refused), and chatqd.exe
-#    also into bin/current/<target>/, made if need be: the firewall rule's one
-#    path, as setup.js stableExe puts it; the desk device's firmware, when the VSIX
+#    name; a VSIX whose build.json does not say so is refused), and both names
+#    also into bin/current/<target>/, made if need be: the one path of the
+#    firewall rule, the token saver's hook and the Start menu's shortcut, as
+#    setup.js stableExe puts them; the desk device's firmware, when the VSIX
 #    has it, to bin/<v>/esp32s3-175c/; then src/, then the
 #    loader last, in extension/setup.js copyPayload's order, so a run stopped
 #    part way still loads the old loader whole. A file with the same bytes is
@@ -146,10 +147,10 @@ function Install-Payload([string]$Payload, [string]$Folder, [string]$V, [string]
     # the desk device's firmware, in a VSIX that has one
     $board = [IO.Path]::Combine('bin', $V, 'esp32s3-175c')
     foreach ($f in @(Get-ChildItem -LiteralPath (Join-Path $Payload $board) -File -EA SilentlyContinue)) { Install-File $f.FullName ([IO.Path]::Combine($Folder, $board, $f.Name)) }
-    # its stable copy, made where there was none, as setup.js stableExe does
+    # its stable copies, made where there were none, as setup.js stableExe does
     $curTo = [IO.Path]::Combine($Folder, 'bin', 'current', $Triple)
     Remove-SetAside $curTo
-    Install-File $exe (Join-Path $curTo 'chatqd.exe')
+    foreach ($n in 'chatq-overlay.exe', 'chatqd.exe') { Install-File $exe (Join-Path $curTo $n) }
     $srcTo = Join-Path $Folder 'src'
     foreach ($f in @(Get-ChildItem -LiteralPath (Join-Path $Payload 'src') -File | Sort-Object Name)) { Install-File $f.FullName (Join-Path $srcTo $f.Name) }
     Install-File (Join-Path $Payload $Loader) (Join-Path $Folder $Loader)
@@ -267,7 +268,7 @@ if ($was -and [version]$v -lt [version]$was) { Write-Host "install: DOWNGRADE - 
 Install-Payload $payload $Folder $v $loaderName $target
 
 # 6. the folder's own chatinstall, then the overlay up
-& powershell -NoProfile -ExecutionPolicy Bypass -Command ". '$($there -replace "'", "''")'; chatinstall; if (-not (Test-ChatOverlayAlive)) { chatoverlay }"
+& powershell -NoProfile -ExecutionPolicy Bypass -Command ". '$($there -replace "'", "''")'; chatinstall; if (-not (Test-ChatOverlayAlive)) { cyberdeck }"
 # the files are in either way: a failure here is the restart's, said above
 if ($LASTEXITCODE) { Write-Host "install: chatinstall ended with exit $LASTEXITCODE - see above" -ForegroundColor Yellow }
 

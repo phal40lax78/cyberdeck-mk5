@@ -260,7 +260,9 @@ function Send-ChatqAlert {
                stopped short of the phone runs it all the same, with no link
       join     the phone, through Join (joaomgcd)
       ntfy     the phone, through ntfy
-    The two phone channels stay quiet while you are at the PC - keyboard or
+      push     the phone's browser, by Web Push, turned on from the reply
+               page; chatqd encrypts and sends it (Send-ChatqPush)
+    The phone channels stay quiet while you are at the PC - keyboard or
     mouse used in the last quietMinutes (5) - since the toast says it there.
     -Loud (chatnotify -Test) goes through regardless. The title is the
     chat's name after the event's mark and the words lead with the event,
@@ -343,6 +345,8 @@ function Send-ChatqAlert {
     $phones = @()
     if ($cfg.PSObject.Properties['join'] -and $cfg.join) { $phones += 'join' }
     if ($cfg.PSObject.Properties['ntfy'] -and $cfg.ntfy) { $phones += 'ntfy' }
+    # never the pairing push: pairing drops the subscriptions
+    if (-not $PairLink -and (Test-ChatqPushReady $cfg)) { $phones += 'push' }
     if ($cmdLinks) { $phones += 'command' }
     if (-not $phones) { $script:ChatqLastAlertError = 'no phone channel set up'; return $false }
     if (-not (Test-ChatqPhoneEvent $cfg $Event)) {
@@ -408,6 +412,7 @@ function Send-ChatqAlert {
         if ($PairLink) { $script:ChatqLastPairVia += $ch }
         # Deferred: DEFERRED.md "Buttons on Join's notification" (Join gets no buttons)
         $err = if ($ch -eq 'join') { Send-ChatqJoin $cfg $title $phoneText $Priority -Reply $reply -Job $Job -Quick:$Quick -Event $Event -NoSay:$quietIn -Tag $Tag }
+        elseif ($ch -eq 'push') { Send-ChatqPush $cfg $title $phoneText -Reply $reply -Job $Job -Tag $Tag -Event $Event -Quiet:$quietIn -Loud:$Loud -Quick:$Quick }
         elseif ($ch -eq 'command') {
             # CHATQ_TEXT the toast's words, as on every other run of it; a
             # clean exit is the command's word that it sent the alert on
@@ -438,6 +443,102 @@ function Send-ChatqAlert {
     }
     Write-ChatqAlertResult $Event $title $sent
     return $sent
+}
+
+function Test-ChatqPushEndpoint {
+    # The host of an endpoint a push may go to, else $null (pushconf.rs
+    # endpoint_host): https, no user info, the default port, and a push
+    # service of the browsers chatq knows.
+    param([string]$Url)
+    if (-not $Url -or $Url.Length -gt 2048 -or $Url -cnotmatch '^[\x21-\x5b\x5d-\x7e]+$') { return $null }
+    if (-not $Url.StartsWith('https://', [System.StringComparison]::Ordinal)) { return $null }
+    $authority = ($Url.Substring(8) -split '[/?#]', 2)[0]
+    if ($authority.Contains('@')) { return $null }
+    $parts = $authority -split ':', 2
+    if ($parts.Count -eq 2 -and $parts[1] -cne '443') { return $null }
+    $name = $parts[0].ToLowerInvariant()
+    if ($name -cnotmatch '^[a-z0-9.-]+$') { return $null }
+    if ($name -in 'fcm.googleapis.com', 'updates.push.services.mozilla.com' -or
+        $name -cmatch '^.+(\.push\.services\.mozilla\.com|\.push\.apple\.com|\.notify\.windows\.com)$') { return $name }
+    return $null
+}
+
+function Get-ChatqPushSubs {
+    # the phones push goes to (config push.subs, written by chatqd)
+    param($Cfg)
+    Set-StrictMode -Off
+    if (-not $Cfg) { $Cfg = Get-ChatqConfig }
+    if (-not ($Cfg.PSObject.Properties['push'] -and $Cfg.push)) { return }
+    @($Cfg.push.subs) | Where-Object { $_ -and (Test-ChatqPushEndpoint ([string]$_.endpoint)) }
+}
+
+function Test-ChatqPushReady {
+    # push is on, has its key and a phone to send to (pushconf.rs ready)
+    param($Cfg)
+    Set-StrictMode -Off
+    if (-not $Cfg) { $Cfg = Get-ChatqConfig }
+    if (-not ($Cfg.PSObject.Properties['push'] -and $Cfg.push)) { return $false }
+    return [bool]($Cfg.push.on -eq $true -and $Cfg.push.key -and $Cfg.push.key.value -and @(Get-ChatqPushSubs $Cfg).Count)
+}
+
+function Clear-ChatqPushSubs {
+    # Forget every phone push goes to, in $Cfg - the caller holds the config
+    # lock and saves. The key stays. True when there was anything to forget.
+    param($Cfg)
+    Set-StrictMode -Off
+    if (-not ($Cfg.PSObject.Properties['push'] -and $Cfg.push)) { return $false }
+    $had = [bool]($Cfg.push.on -eq $true -or $Cfg.push.PSObject.Properties['subs'])
+    if ($Cfg.push.PSObject.Properties['subs']) { $Cfg.push.PSObject.Properties.Remove('subs') }
+    if ($had) { Set-ChatqProp $Cfg.push 'on' $false }
+    return $had
+}
+
+function Send-ChatqPush {
+    # The alert to the phone's browser (Web Push, native/SPEC.md 2.13). Only
+    # chatqd encrypts, so the finished alert goes to `chatqd push` on stdin,
+    # as UTF-8 bytes: a pipe in Windows PowerShell would lose Hangul. $null
+    # when sent, else what went wrong. -Reply, -Job, -Tag: the link, and what
+    # a later push replaces, tagged as Send-ChatqJoin tags it.
+    param($Cfg, [string]$Title, [string]$Text, $Reply, $Job, [string]$Tag, [string]$Event,
+        [switch]$Quiet, [switch]$Loud, [switch]$Quick)
+    Set-StrictMode -Off
+    $nid = $Tag
+    if (-not $nid) {
+        $perChat = -not ($Cfg.PSObject.Properties['join'] -and $Cfg.join -and $Cfg.join.perChat -eq $false)
+        if ($perChat -and $Job -and $Job.sessionId) { $nid = 'chatq-' + ([string]$Job.sessionId).Substring(0, [Math]::Min(12, ([string]$Job.sessionId).Length)) }
+        elseif ($Reply -and $Reply.Aid) { $nid = 'chatq-' + $Reply.Aid }
+    }
+    $json = [ordered]@{
+        title = $Title; text = $Text; url = $(if ($Reply) { [string]$Reply.Link } else { '' }); tag = [string]$nid
+        event = $Event; quiet = [bool]$Quiet; loud = [bool]$Loud; quick = [bool]$Quick
+    } | ConvertTo-Json -Compress
+    if ($script:ChatqPushSeam) { return (& $script:ChatqPushSeam $json) }   # tests
+    $exe = Get-ChatqNativeStablePath
+    if (-not (Test-ChatqNativeRunnable $exe)) { $exe = Get-ChatqNativePath }
+    if (-not (Test-ChatqNativeRunnable $exe)) { return 'needs the native program (native\stage.ps1)' }
+    $p = $null
+    try {
+        $psi = New-Object System.Diagnostics.ProcessStartInfo
+        $psi.FileName = $exe
+        $psi.Arguments = 'push --root "{0}"' -f ([string]$script:ChatRoot).TrimEnd('\')
+        $psi.UseShellExecute = $false
+        $psi.CreateNoWindow = $true
+        $psi.RedirectStandardInput = $true
+        $psi.RedirectStandardOutput = $true
+        $psi.StandardOutputEncoding = New-Object System.Text.UTF8Encoding $false
+        $p = [System.Diagnostics.Process]::Start($psi)
+        $out = $p.StandardOutput.ReadToEndAsync()
+        $bytes = (New-Object System.Text.UTF8Encoding $false).GetBytes($json)
+        $p.StandardInput.BaseStream.Write($bytes, 0, $bytes.Length)
+        $p.StandardInput.BaseStream.Close()
+        if (-not $p.WaitForExit($(if ($Quick) { 40000 } else { 300000 }))) { $p.Kill(); return 'chatqd push did not end' }
+        $said = ([string]$out.Result).Trim()
+        if ($p.ExitCode -eq 0) { return $null }
+        if ($said) { return $said }
+        return "chatqd push ended with $($p.ExitCode)"
+    }
+    catch { return $_.Exception.Message }
+    finally { if ($p) { $p.Dispose() } }
 }
 
 # Deferred: DEFERRED.md "Alerts by Web Push in place of Join"

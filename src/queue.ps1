@@ -480,6 +480,9 @@ function Get-ChatqLastTurn {
             $e = $end
             $end = $nl
             if ($t.IndexOf('"message":', $s, $e - $s, [StringComparison]::Ordinal) -lt 0) { continue }
+            # the request Claude Code is waiting on, its messages written again
+            # after the turn's own records: no turn, and long (600 KB seen)
+            if ([string]::CompareOrdinal($t, $s, '{"type":"api-request-blob"', 0, 26) -eq 0) { continue }
             $line = $t.Substring($s, $e - $s).TrimStart([char]0xFEFF).Trim()
             $o = try { $line | ConvertFrom-Json } catch { $null }
             if (-not $o -or -not $o.message -or $o.isSidechain) { continue }
@@ -633,6 +636,21 @@ function Get-ChatqCodexMeta {
     return $meta
 }
 
+function Get-ChatqOwnFolder {
+    # The folder a chat is filed under, where the record that cut it off names
+    # another. Claude Code writes the shell's folder on each record, so one
+    # written after a cd names a subfolder. Of the cwds at the transcript's
+    # ends, the first whose slug is the project folder's name $Group; $Cwd
+    # itself where none is.
+    param([string]$Path, [string]$Group, [string]$Cwd)
+    if (-not $Cwd -or (Get-ChatSlug $Cwd) -eq $Group) { return $Cwd }
+    $chunk = Read-ChatChunk $Path 262144
+    if ($chunk) {
+        foreach ($c in @(Get-ChatCwds ($chunk.Head + "`n" + $chunk.Tail))) { if ((Get-ChatSlug $c) -eq $Group) { return $c } }
+    }
+    return $Cwd
+}
+
 # tests: how many transcripts the cut-off scan has read
 $script:ChatqCutOffReads = 0
 
@@ -686,7 +704,7 @@ function Get-ChatqCutOffChats {
                 # cut-off for good (Get-ChatqCutKey); old records have none
                 $row = [pscustomobject]@{
                     Id = $f.BaseName; Title = $title; Group = $d.Name; At = $last.At; ResetsAt = $last.ResetsAt
-                    Why = if ($last.Limit) { 'limit' } else { 'overloaded' }; Path = $f.FullName; Cwd = $last.Cwd
+                    Why = if ($last.Limit) { 'limit' } else { 'overloaded' }; Path = $f.FullName; Cwd = (Get-ChatqOwnFolder $f.FullName $d.Name ([string]$last.Cwd))
                     LimitUuid = $last.Uuid
                 }
             }
@@ -1127,7 +1145,7 @@ function Invoke-ChatqCheckpointCommand {
     catch { Write-Host "  could not save it: $($_.Exception.Message)" -ForegroundColor Yellow; return }
     Write-Host "  $(Format-ChatqCheckpoint $pct)" -ForegroundColor Green
     Write-Host '  its hook is in the Claude Code plugin chatq-ask - new chats have it; reload a VS Code window for the chats open in it' -ForegroundColor DarkGray
-    if (-not (Test-ChatqLockHeld $script:ChatOverlayLockPath)) { Write-Host '  it reads the overlay''s usage figure - start chatoverlay, or no chat is asked' -ForegroundColor Yellow }
+    if (-not (Test-ChatqLockHeld $script:ChatOverlayLockPath)) { Write-Host '  it reads the overlay''s usage figure - start cyberdeck, or no chat is asked' -ForegroundColor Yellow }
 }
 
 function Remove-ChatqCheckpointState {
@@ -2025,6 +2043,27 @@ function Add-ChatqAttachmentBytes {
     return (Get-Item -LiteralPath $dest)
 }
 
+function Get-ChatqUnixReadings {
+    # Every path a link may mean where paths start with /, for the stray sweep
+    # alone, which keeps each file one of them opens: a path or a file: link as
+    # written and percent-decoded, each with and without its ? or # tail. A
+    # relative one is left for the caller to join. Nothing for another URL.
+    # Throws on a file: link that names no path of this computer.
+    # (unix_readings, attachsync.rs)
+    param([string]$Target)
+    $url = $Target -match '^file:'
+    if ($url) {
+        if ($Target -notmatch '^file:(//(localhost)?(?=/)|(?=/(?!/)))') { throw "a file: link that cannot be read: $Target" }
+        $path = $Target.Substring($Matches[0].Length)
+    }
+    elseif (-not $Target -or $Target -match '^[a-zA-Z][\w+.-]*:') { return }
+    else { $path = $Target }
+    $all = @($path)
+    $bare = ($path -split '[?#]', 2)[0]
+    if ($bare) { $all += $bare }
+    return @($all + @($all | ForEach-Object { [uri]::UnescapeDataString($_) }) | Select-Object -Unique)
+}
+
 function Get-ChatqPromptLinks {
     # The files a prompt links to inside data/queue/ - ![alt](path) or
     # [text](path), relative to the prompt file, which is what VS Code writes
@@ -2036,23 +2075,32 @@ function Get-ChatqPromptLinks {
     # Every occurrence, with where its target sits in the text, so a rewrite
     # touches that link and no other - a plain replace of "(image.png" would
     # also rewrite "(image.png.bak)".
-    param([string]$Text)
+    # -Keep, the sweep's: off Windows every reading of a link, so it keeps more
+    # than is ever brought in.
+    param([string]$Text, [switch]$Keep)
     if (-not $Text) { return @() }
     $queue = [System.IO.Path]::GetFullPath($script:ChatqQueueDir).TrimEnd('\', '/') + [System.IO.Path]::DirectorySeparatorChar
     # one level of parentheses inside a target: shot(1).png is a name
     $rx = '!?\[[^\]\r\n]*\]\(\s*(<[^>\r\n]+>|(?:[^()\s]|\([^()\s]*\))+)(?:\s+"[^"\r\n]*")?\s*\)'
+    $unix = $Keep -and [System.IO.Path]::DirectorySeparatorChar -eq '/'
     return @(foreach ($m in [regex]::Matches($Text, $rx)) {
             $g = $m.Groups[1]
             $p = $g.Value.Trim('<', '>').Trim()
-            if ($p -match '^[a-zA-Z]:[\\/]') { $cand = $p }                             # a drive path
+            $cands = @(if ($unix) { Get-ChatqUnixReadings $p | ForEach-Object { if ($_.StartsWith('/')) { $_ } else { Join-Path $script:ChatqQueueDir $_ } } })
+            if ($cands.Count) { }
+            elseif ($p -match '^[a-zA-Z]:[\\/]') { $cand = $p }                             # a drive path
+            elseif ($p -match '^/(?!/)' -and [System.IO.Path]::DirectorySeparatorChar -eq '/') { $cand = $p }   # a full path, off Windows
             elseif ($p -match '^[a-zA-Z][\w+.-]*:' -or $p -match '^[\\/]{2}') { continue }   # a URL, file: too, or a share
             else { $cand = Join-Path $script:ChatqQueueDir ([uri]::UnescapeDataString($p)) }
+            if (-not $cands.Count) { $cands = @($cand) }
             # decided on the string alone, before anything touches a disk; an
             # anchor like #top simply names no file in there
-            $full = try { [System.IO.Path]::GetFullPath($cand) } catch { continue }
-            if (-not $full.StartsWith($queue, [StringComparison]::OrdinalIgnoreCase)) { continue }
-            if (-not (Test-Path -LiteralPath $full -PathType Leaf)) { continue }
-            [pscustomobject]@{ Index = $g.Index; Length = $g.Length; Path = $full }
+            foreach ($c in $cands) {
+                $full = try { [System.IO.Path]::GetFullPath($c) } catch { continue }
+                if (-not $full.StartsWith($queue, [StringComparison]::OrdinalIgnoreCase)) { continue }
+                if (-not (Test-Path -LiteralPath $full -PathType Leaf)) { continue }
+                [pscustomobject]@{ Index = $g.Index; Length = $g.Length; Path = $full }
+            }
         })
 }
 
@@ -2138,7 +2186,7 @@ function Clear-ChatqStrayFiles {
     try {
         foreach ($p in @(Get-ChildItem -LiteralPath $queue -Filter *.md -File -EA Stop)) {
             $text = [System.IO.File]::ReadAllText($p.FullName, [System.Text.Encoding]::UTF8)
-            foreach ($l in @(Get-ChatqPromptLinks $text)) { $linked[$l.Path.ToLowerInvariant()] = $true }
+            foreach ($l in @(Get-ChatqPromptLinks $text -Keep)) { $linked[$l.Path.ToLowerInvariant()] = $true }
         }
     }
     catch { return @() }
@@ -2654,20 +2702,47 @@ function Invoke-ChatqProcess {
     Run a CLI to the end, prompt on stdin, handing each stdout line to $OnLine.
     The prompt is written once and stdin closed after it (Start-ChatqProcess
     says why as bytes): a CLI that reads to the end of its input starts then.
+    -TimeoutSec 0 is no deadline. The deadline is counted from the end of the
+    prompt's write, and that write is waited for however long it takes -
+    but with -TimedStdIn, which counts from before it, so a CLI that never
+    reads its stdin is ended too.
     #>
     param(
         [string]$Exe, [string[]]$ArgList, [string]$WorkDir, [string]$StdIn,
         [hashtable]$SetEnv, [string]$LogPath, [scriptblock]$OnLine, [scriptblock]$OnTick,
-        [int]$TimeoutSec = 14400
+        [int]$TimeoutSec = 0,
+        [switch]$TimedStdIn,
+        # run once the process is there: a caller that must not do a thing
+        # twice tells a start that threw from anything after it. Not $OnStart:
+        # the OnLine of Invoke-ChatqRun finds its own $OnStart up the stack, and
+        # a parameter of that name here would hide it. It is handed the process
+        [scriptblock]$OnSpawn
     )
     $utf8 = New-Object System.Text.UTF8Encoding $false
     $psi = New-ChatqProcessStartInfo -Exe $Exe -ArgList $ArgList -WorkDir $WorkDir -SetEnv $SetEnv
     $p = Start-ChatqProcess $psi
+    if ($OnSpawn) { & $OnSpawn $p }
 
     $bytes = $utf8.GetBytes([string]$StdIn)
+    $deadline = $null
+    $stopped = $null
+    if ($TimedStdIn -and $TimeoutSec) { $deadline = (Get-Date).AddSeconds($TimeoutSec) }
     try {
-        $p.StandardInput.BaseStream.Write($bytes, 0, $bytes.Length)
-        $p.StandardInput.BaseStream.Flush()
+        $in = $p.StandardInput.BaseStream
+        if ($deadline) {
+            # the pipe holds only so much: a write past that waits on the reader
+            $left = { [int][Math]::Max(0, ($deadline - (Get-Date)).TotalMilliseconds) }
+            if (-not $in.WriteAsync($bytes, 0, $bytes.Length).Wait((& $left)) -or -not $in.FlushAsync().Wait((& $left))) {
+                # ended first: that breaks the pipe the write is stuck in, and
+                # closing stdin would wait on it
+                $stopped = 'timeout'
+                Stop-ChatqTree $p
+            }
+        }
+        else {
+            $in.Write($bytes, 0, $bytes.Length)
+            $in.Flush()
+        }
     }
     catch {}
     try { $p.StandardInput.Close() } catch {}
@@ -2680,8 +2755,7 @@ function Invoke-ChatqProcess {
         New-ChatqDir (Split-Path $LogPath -Parent)
         $log = New-Object System.IO.StreamWriter($LogPath, $true, $utf8)
     }
-    $deadline = (Get-Date).AddSeconds($TimeoutSec)
-    $stopped = $null
+    if (-not $deadline) { $deadline = (Get-Date).AddSeconds($TimeoutSec) }
     $lastTick = Get-Date
     # cancel, stop and the deadline are looked at every 5 s whether the run is
     # silent or chattering - a stream of quick tool calls must not hide them
@@ -2690,11 +2764,11 @@ function Invoke-ChatqProcess {
         # would: the CLI is left running and the next repair says so
         if ($script:ChatqStepParent -and -not (& $script:ChatqStepParent)) { Stop-Process -Id $PID -Force }
         if ($OnTick -and (& $OnTick)) { return 'cancelled' }
-        if ((Get-Date) -gt $deadline) { return 'timeout' }
+        if ($TimeoutSec -and (Get-Date) -gt $deadline) { return 'timeout' }
         return $null
     }
     try {
-        while ($true) {
+        while (-not $stopped) {
             $task = $p.StandardOutput.ReadLineAsync()
             while (-not $task.Wait(5000)) {
                 $lastTick = Get-Date
@@ -3025,8 +3099,8 @@ function Get-ChatqClaudeOutcome {
         elseif ($legacy) { $o.resetsAt = [System.DateTimeOffset]::FromUnixTimeSeconds([int64]$legacy).UtcDateTime.ToString('o') }
         return [pscustomobject]$o
     }
-    # Not chatq's own stop (the 4 h cap, a cancel): that is no network trouble,
-    # and a job that ran four hours must not quietly run three times more.
+    # Not chatq's own stop (a deadline, a cancel): that is no network trouble,
+    # and a job that ran for hours must not quietly run three times more.
     if ($broke -and -not $Proc.Stopped) {
         $err = "$text $($Proc.StdErr)"
         if (($status -and [int]$status -in 401, 403) -or $err -match $script:ChatqAuthRx) {
@@ -3041,9 +3115,10 @@ function Get-ChatqClaudeOutcome {
             return [pscustomobject]$o
         }
     }
-    # The 4 h deadline after the turn itself had ended well: what print mode
-    # was still waiting on - a workflow or an agent the run started - was cut
-    # off, and the turn is done all the same.
+    # The deadline after the turn itself had ended well: what print mode was
+    # still waiting on - a workflow or an agent the run started - was cut off,
+    # and the turn is done all the same. Only a test's runTimeout gives a run
+    # one now; the note keeps the words of the 4 h every run once had.
     $cut = $Proc.Stopped -eq 'timeout' -and $res -and -not $res.is_error -and $res.subtype -eq 'success'
     if ($cut) { $o['note'] = 'background work it started was cut off at the 4 h deadline' }
     elseif ($Proc.Stopped) { $o.kind = 'failed'; $o.reason = $Proc.Stopped; return [pscustomobject]$o }
@@ -4879,7 +4954,7 @@ function Get-ChatqHeldTitle {
 # never moved to the background by itself either. Print mode waits for a
 # workflow or an agent the run started, up to the ceiling: an hour, not the
 # 10 minutes it would give, nor for ever - one hung workflow must not hold
-# every job behind it until the run's 4 h deadline.
+# every job behind it, and the run itself has no deadline.
 $script:ChatqRunEnv = [ordered]@{
     CLAUDE_CODE_DISABLE_BACKGROUND_TASKS = '1'
     BASH_MAX_TIMEOUT_MS                  = '3600000'
@@ -4887,10 +4962,18 @@ $script:ChatqRunEnv = [ordered]@{
     CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS = '3600000'
 }
 
-# A run's deadline in seconds: Invoke-ChatqProcess's own default, named so a
-# run passes it and the native runner has one number to match (run::RUN_TIMEOUT,
-# in the native runner).
-$script:ChatqRunTimeoutSec = 14400
+# A run's deadline in seconds, 0 for none: a chat has none, and one of 4 h
+# only ever killed runs still at work. A run that goes quiet is said instead
+# ($script:ChatqRunQuietMinutes). Named for the runTimeout seam, and so the
+# native runner has one number to match (run::RUN_TIMEOUT).
+$script:ChatqRunTimeoutSec = 0
+
+# A run with no progress for this many minutes is said once, and goes on
+# (Send-ChatqRunQuiet, src/watcher.ps1). The longest silence of a healthy run
+# measured (2026-12-26) was 34 minutes: a command runs up to 30 with no
+# timeout of its own, and says nothing till it ends. The native runner's is
+# timers::RUN_QUIET_MINUTES.
+$script:ChatqRunQuietMinutes = 45
 
 function New-ChatqRunLaunch {
     # Everything a run is started with, and nothing of it started: Invoke-ChatqRun's

@@ -7,6 +7,7 @@
 //! reset ask's own readers and writers. A read does not prune: a file over 8 days
 //! old is only not read.
 
+use crate::fsx::list_dir;
 use crate::fsx::{read_json, save_text};
 use crate::json::{ieq, to_pretty, truthy};
 use crate::live::types::CiMap;
@@ -31,11 +32,11 @@ pub static MARK: LazyLock<Regex> =
 /// `(key, path, write time)`. A file whose time cannot be read is kept.
 pub fn walk(dir: &Path, ext: &str, now: Instant) -> Vec<(String, PathBuf, SystemTime)> {
     let mut out = Vec::new();
-    let Ok(rd) = fs::read_dir(dir) else {
+    let Ok(rd) = list_dir(dir) else {
         return out;
     };
     let old = now - Duration::days(MARK_DAYS);
-    for f in rd.flatten() {
+    for f in rd {
         if !f.file_type().is_ok_and(|t| t.is_file()) {
             continue;
         }

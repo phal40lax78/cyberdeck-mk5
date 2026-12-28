@@ -14,22 +14,16 @@
 use crate::look::DOT;
 use chatq_core::board::{self, clock_time};
 use chatq_core::culture::Culture;
-use chatq_core::fsx;
 use chatq_core::gates::{self, BlockedLane};
-use chatq_core::json::{get, ieq, parse_tolerant_in, to_ps_string, truthy};
+use chatq_core::json::{get, ieq, to_ps_string, truthy};
 use chatq_core::paths::Paths;
-use chatq_core::time::{Flavour, Instant, Zone, date_of_in, stamp_utc};
-use chrono::{DateTime, TimeDelta};
-use serde_json::{Map, Value};
+use chatq_core::time::{Flavour, Instant, Zone, date_of_in};
+use chatq_core::usagealert;
+use serde_json::Value;
+#[cfg(test)]
 use std::fs;
-use std::path::{Path, PathBuf};
-use std::time::Duration;
-
-/// How many keys the file keeps, the oldest going.
-const KEEP: usize = 200;
-
-/// `Open-ChatqLock`'s 3 s.
-const LOCK_WAIT: Duration = Duration::from_secs(3);
+#[cfg(test)]
+use std::path::PathBuf;
 
 /// What the functions here need to know of the moment and the world: the
 /// data folder, `Get-Date`, the edition whose JSON grammar reads the file, the
@@ -44,126 +38,29 @@ pub struct Ctx<'a> {
     pub log: &'a dyn Fn(&str),
 }
 
+#[cfg(test)]
 fn file(p: &Paths) -> PathBuf {
-    Path::new(&p.data).join("usage-alerts.json")
-}
-
-/// The file as [Get-ChatqUsageAlertState](src/phone-extras.ps1) keeps it in a
-/// hashtable: key to time sent, keys compared case-blind, the first spelling
-/// kept.
-#[derive(Debug, Default)]
-struct State(Vec<(String, Instant)>);
-
-impl State {
-    fn has(&self, key: &str) -> bool {
-        self.0.iter().any(|(k, _)| ieq(k, key))
-    }
-
-    fn set(&mut self, key: &str, at: Instant) {
-        match self.0.iter_mut().find(|(k, _)| ieq(k, key)) {
-            Some((_, t)) => *t = at,
-            None => self.0.push((key.to_string(), at)),
-        }
-    }
-}
-
-/// [Get-ChatqUsageAlertState](src/phone-extras.ps1): a missing file is empty,
-/// so is one that cannot be read (it only keeps a heads-up from going twice,
-/// and a file that wedged every heads-up for good would be worse than one
-/// repeat), and a value that is no time is left out. pwsh 7 unrolls a list of
-/// one.
-fn read_state(cx: &Ctx) -> State {
-    let mut st = State::default();
-    let Ok(bytes) = fs::read(file(cx.paths)) else {
-        return st;
-    };
-    let Some(v) = parse_tolerant_in(&bytes, cx.fl).value else {
-        return st;
-    };
-    let v = match &v {
-        Value::Array(a) if cx.fl == Flavour::Core && a.len() == 1 => &a[0],
-        v => v,
-    };
-    if let Some(m) = v.as_object() {
-        for (k, v) in m {
-            if let Some(at) = date_of_in(Some(v), cx.fl, cx.zone) {
-                st.set(k, at);
-            }
-        }
-    }
-    st
-}
-
-/// [Save-ChatqUsageAlertState](src/phone-extras.ps1): pruned on every save: a
-/// key whose reset passed more than a day ago, an `x` key (a window with no
-/// reset time) 5 h after it went for a 5-hour window and 7 days for any
-/// other, and anything past 200, the oldest going first (ties by key, which
-/// PowerShell compares by culture; here ordinally, case-blind: only for more
-/// than 200 keys sent in one instant).
-fn save_state(cx: &Ctx, st: &State) -> Result<(), String> {
-    let mut keep: Vec<&(String, Instant)> = Vec::new();
-    for e in &st.0 {
-        let (k, at) = (&e.0, e.1);
-        let parts: Vec<&str> = k.split('|').collect();
-        let last = parts[parts.len() - 1];
-        if last.eq_ignore_ascii_case("x") {
-            let label = if parts[0].eq_ignore_ascii_case("t") && parts.len() >= 6 {
-                parts[parts.len() - 3]
-            } else {
-                ""
-            };
-            let life = if label.eq_ignore_ascii_case("5h") {
-                TimeDelta::hours(5)
-            } else {
-                TimeDelta::days(7)
-            };
-            if at + life < cx.now {
-                continue;
-            }
-        } else if !last.is_empty() && last.bytes().all(|b| b.is_ascii_digit()) {
-            // `[DateTimeOffset]::FromUnixTimeSeconds([int64]$last * 60)` throws
-            // past its range, and so fails the save
-            let reset = last
-                .parse::<i64>()
-                .ok()
-                .and_then(|m| m.checked_mul(60))
-                .and_then(|s| DateTime::from_timestamp(s, 0))
-                .ok_or_else(|| format!("usage-alerts.json: {k} is out of range"))?;
-            if reset + TimeDelta::days(1) < cx.now {
-                continue;
-            }
-        }
-        keep.push(e);
-    }
-    keep.sort_by_key(|a| (a.1, a.0.to_lowercase()));
-    let from = keep.len().saturating_sub(KEEP);
-    let o: Map<String, Value> = keep[from..]
-        .iter()
-        .map(|(k, at)| (k.clone(), stamp_utc(*at).into()))
-        .collect();
-    // LF and 2 spaces, where PowerShell's writer made CRLF and 4; only
-    // PowerShell reads this file, as JSON
-    let text = serde_json::to_string_pretty(&o).map_err(|e| e.to_string())?;
-    fsx::save_text(&file(cx.paths), &text).map_err(|e| e.to_string())
+    p.usage_alerts()
 }
 
 /// [Use-ChatqUsageAlertState](src/phone-extras.ps1) with the one block both
 /// alerts give it: `key` recorded with the time now, only when it is not
 /// there. Ok(true) when this call recorded it, Ok(false) when it was there,
 /// Err when the lock cannot be had or the save fails; and then the caller
-/// sends nothing, and the next pass tries again. Held under
-/// data/usage-alerts.lock: the overlay and the watcher both write the file.
+/// sends nothing, and the next pass tries again
+/// ([chatq_core::usagealert::claim_all]).
 pub fn claim(cx: &Ctx, key: &str) -> Result<bool, String> {
-    let lock = Path::new(&cx.paths.data).join("usage-alerts.lock");
-    let _held = fsx::lock_for(&lock, LOCK_WAIT)
-        .ok_or_else(|| "data/usage-alerts.lock is held by another process".to_string())?;
-    let mut st = read_state(cx);
-    let go = !st.has(key);
-    if go {
-        st.set(key, cx.now);
-    }
-    save_state(cx, &st)?;
-    Ok(go)
+    let store = usagealert::Ctx {
+        paths: cx.paths,
+        now: cx.now,
+        fl: cx.fl,
+        zone: cx.zone,
+    };
+    let claims = [usagealert::Claim {
+        top: key.to_string(),
+        keys: vec![key.to_string()],
+    }];
+    Ok(usagealert::claim_all(&store, &claims)?.contains(&true))
 }
 
 /// `Get-ChatqLaneQueued $lane $jobs | Where-Object { notBefore not past

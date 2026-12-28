@@ -19,12 +19,14 @@
 //! doc of actions.rs): a config.json left as it is, a NaN opacity, a reload
 //! answer that is neither word, a job file that holds a list; and a native
 //! launch's pending.json, written before the child runs.
-
-#![cfg(windows)]
+//!
+//! Off Windows the made files and binaries have this system's separators and
+//! names, and a launch's binary is read back as the vectors spell it.
 
 mod common;
 
 use chatq_core::culture::Culture;
+use chatq_core::fsx::try_lock;
 use chatq_core::launch::{self, Identity};
 use chatq_core::paths::Paths;
 use chatq_core::time::{Flavour, Instant, Zone};
@@ -35,8 +37,7 @@ use chrono::{DateTime, FixedOffset, TimeZone, Utc};
 use common::{Case, Report, load};
 use serde_json::{Map, Value, json};
 use std::cell::RefCell;
-use std::fs::{self, File, OpenOptions};
-use std::os::windows::fs::OpenOptionsExt;
+use std::fs::{self, File};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
@@ -116,7 +117,7 @@ fn make(inp: &Value, root: &Path) {
     }
     for f in inp["files"].as_array().into_iter().flatten() {
         put(
-            &d.join(s(&f["path"]).replace('/', "\\")),
+            &d.join(common::native(s(&f["path"]))),
             s(&f["text"]).as_bytes(),
         );
     }
@@ -146,8 +147,18 @@ fn rig(inp: &Value, root: &Path, env: &mut ActEnv) -> Seen {
             .join("bin")
             .join("9.9.9")
             .join(launch::TARGET)
-            .join("chatqd.exe");
+            .join(if cfg!(windows) {
+                "chatqd.exe"
+            } else {
+                "chatqd"
+            });
         put(&bin, &[1, 2, 3]);
+        // off Windows a file with no exec bit is not run
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            fs::set_permissions(&bin, fs::Permissions::from_mode(0o755)).unwrap();
+        }
         let id = Identity::of(&bin).unwrap();
         launch::add_verified(&env.paths, &id, "9.9.9", pinned()).unwrap();
     }
@@ -185,14 +196,7 @@ fn rig(inp: &Value, root: &Path, env: &mut ActEnv) -> Seen {
                 "throw" => Err("boom".into()),
                 "false" => Err(String::new()),
                 _ => {
-                    let f = OpenOptions::new()
-                        .read(true)
-                        .write(true)
-                        .create(true)
-                        .truncate(false)
-                        .share_mode(0)
-                        .open(&lock)
-                        .map_err(|e| e.to_string())?;
+                    let f = try_lock(&lock).map_err(|e| e.to_string())?;
                     held.lock().unwrap().push(f);
                     Ok(())
                 }
@@ -224,7 +228,16 @@ fn spawn_norm(l: &Launch, root: &Path, d: &Path) -> Value {
             out.push_str(rest);
             t = out;
         }
-        t.replace('\\', "/")
+        let t = t.replace('\\', "/");
+        if cfg!(windows) {
+            t
+        } else {
+            // the vectors' chatqd is Windows': this system's, spelled so
+            t.replace(
+                &format!("/{}/chatqd", launch::TARGET),
+                "/x86_64-pc-windows-msvc/chatqd.exe",
+            )
+        }
     };
     let mut args = l.args.clone();
     // a native launch's id is random: `<launch id>`
@@ -269,6 +282,26 @@ fn native_left(d: &Path, got: &mut Value) {
 }
 
 // --- the answer ---------------------------------------------------------------
+
+/// Get-NvActStanding: data/replies.json, `since` said as `<now-60>` where it
+/// is the env's now less a minute, and the wake.
+fn standing_left(d: &Path, env: &ActEnv, got: &mut Value) {
+    if let Ok(t) = fs::read_to_string(d.join("replies.json")) {
+        got["replies"] = match serde_json::from_str::<Value>(t.trim_start_matches('\u{FEFF}')) {
+            Ok(mut v) => {
+                let want = (env.now)().timestamp() - 60;
+                if v["since"].as_i64().is_some_and(|n| (n - want).abs() < 30) {
+                    v["since"] = json!("<now-60>");
+                }
+                norm(&v, d, true)
+            }
+            Err(_) => json!(t),
+        };
+    }
+    if let Ok(t) = fs::read_to_string(d.join("wake")) {
+        got["wake"] = json!(t.trim());
+    }
+}
 
 /// A stamp of a job file, as an instant: `<t:ms>`.
 fn instant_text(t: &str) -> Option<String> {
@@ -353,19 +386,10 @@ fn jobs_log(d: &Path) -> Value {
     )
 }
 
-/// Holds a file open and shared with no one: a lock another process has.
+/// A lock another process has, taken as the product takes its own.
 fn hold(inp: &Value, d: &Path) -> Option<File> {
     let name = inp.get("lock")?.as_str()?;
-    Some(
-        OpenOptions::new()
-            .read(true)
-            .write(true)
-            .create(true)
-            .truncate(false)
-            .share_mode(0)
-            .open(d.join(name))
-            .unwrap(),
-    )
+    Some(try_lock(&d.join(name)).unwrap())
 }
 
 /// The verb, and the log it wrote: `(text, always)` in the order written.
@@ -405,7 +429,7 @@ fn call(env: &ActEnv, inp: &Value, log: &Log) -> Result<Acted, String> {
                 .map(|k| s(k).to_string())
                 .collect();
             if s(&inp["answer"]) != "leave" {
-                return Err("a continue is the step's".into());
+                return Err("a continue is ask_answer_step.rs's".into());
             }
             actions::ask_leave(env, &keys, s(&inp["source"]), &inp["ask"], &mut out)
         }
@@ -463,6 +487,9 @@ fn run(case: &Case, i: usize, fl: Flavour, rep: &mut Report) {
         "jobsLog": jobs_log(&d),
         "log": log.borrow().iter().map(|(t, a)| json!({ "text": cut_net(t), "always": a })).collect::<Vec<_>>(),
     });
+    if s(&inp["op"]) == "startup" {
+        standing_left(&d, &env, &mut got);
+    }
     // data/auto, where the ask's answers are marked: only where there is one
     if d.join("auto").is_dir() {
         got["markers"] = folder(&d.join("auto"), &d, false);
@@ -739,15 +766,23 @@ fn a_native_launch_writes_pending_before_the_child_runs() {
     }
 }
 
-/// A reply standing wanted is the step's.
+/// A standing is the host's own; a replies.json or a reply.hours only
+/// PowerShell reads its way is the step's, with nothing written.
 #[test]
-fn a_reply_standing_is_the_steps() {
+fn a_standing_only_powershell_reads_is_the_steps() {
+    const ON: &str = r#"{"reply":{"on":true,"topic":"t","key":"k","listen":"ALWAYS"}}"#;
     let root = fresh("overlay-actions-standing", 0, Flavour::Core);
+    put(&data(&root).join("config.json"), ON.as_bytes());
+    let e = env_of(&root, Flavour::Core, false);
+    assert!(!actions::startup_needs_step(&e));
+    // a list where replies.json is an object
+    put(&data(&root).join("replies.json"), b"[1]");
+    assert!(actions::startup_needs_step(&e));
+    fs::remove_file(data(&root).join("replies.json")).unwrap();
     put(
         &data(&root).join("config.json"),
-        br#"{"reply":{"on":true,"topic":"t","key":"k","listen":"ALWAYS"}}"#,
+        br#"{"reply":{"on":true,"topic":"t","key":"k","listen":"always","hours":"0x10"}}"#,
     );
-    let e = env_of(&root, Flavour::Core, false);
     assert!(actions::startup_needs_step(&e));
     let mut a = |_: String| {};
     let mut q = |_: String| {};
@@ -761,4 +796,9 @@ fn a_reply_standing_is_the_steps() {
         )
         .is_err()
     );
+    assert!(
+        !data(&root).join("replies.json").exists(),
+        "nothing written"
+    );
+    assert!(!data(&root).join("wake").exists(), "nothing written");
 }

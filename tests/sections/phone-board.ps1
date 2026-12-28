@@ -438,6 +438,33 @@ $pbE = @($pbB.queue | ForEach-Object { "$($_.n)=$($_.e)" }) -join ','
 $pbWant = "41=waits for you to leave its tab,42=waits for a background command (since $(Format-ChatOverlayWhen $pbNow.AddMinutes(-8) $pbNow)),43=14:20"
 Check 'board: a job the watcher holds back says why, as the panel does - its tab, or a background command since when; others their ETA; where run passed on' (
     $pbE -eq $pbWant -and @($pbB.open).Count -eq 1 -and $pbB.open[0].where -eq 'run' -and @($pbB.open[0].jobs).Count -eq 3 -and $pbB.open[0].jobs[0].e -eq 'waits for you to leave its tab') "$pbE / $($pbB.open[0].where)"
+# a chat the overlay says has gone quiet goes with since when; one that waits,
+# or says nothing of it, without the field
+$pbQuiet = { param($chat, $q) [pscustomobject]@{ key = "s:$idBa"; kind = 'session'; provider = 'claude'; status = $chat; chat = $chat; project = 'projBoard'; title = 'Quiet'; prompt = 'x'; since = $nowMs; sessionId = $idBa; cwd = $bdProj; quiet = $q } }
+$pbQ = { param($chat, $q) @((ConvertTo-ChatqPhoneBoard -Snap ([pscustomobject]@{ header = $pbSnap.header; recent = @(); rows = @((& $pbQuiet $chat $q)) }) -Jobs @() -Now $pbNow).Body.open)[0] }
+$pbQb = [pscustomobject]@{ since = [long]$nowMs; call = 'Bash cargo test'; at = [long]$nowMs }
+$pbQ1 = & $pbQ 'busy' $pbQb
+$pbQ2 = & $pbQ 'busy' $null
+$pbQ3 = & $pbQ 'waiting' $pbQb
+# a queued run in an idle chat: the row's status says running
+$pbQr = & $pbQuiet 'idle' $pbQb
+$pbQr.status = 'running'
+$pbQ4 = @((ConvertTo-ChatqPhoneBoard -Snap ([pscustomobject]@{ header = $pbSnap.header; recent = @(); rows = @($pbQr) }) -Jobs @() -Now $pbNow).Body.open)[0]
+Check 'board: a quiet chat says since when, any other row has no field' (
+    $pbQ1.quiet -and $pbQ1.quiet -eq $pbQ1.age -and $pbQ4.quiet -eq $pbQ1.age -and -not $pbQ2.Contains('quiet') -and -not $pbQ3.Contains('quiet')) "$($pbQ1.quiet) / $($pbQ1.age) / $($pbQ4.quiet)"
+# a chat just opened has no prompt yet, and still has its row
+$pbNew = & $pbQuiet 'idle' $null
+$pbNew.prompt = $null
+$pbN = @((ConvertTo-ChatqPhoneBoard -Snap ([pscustomobject]@{ header = $pbSnap.header; recent = @(); rows = @($pbNew) }) -Jobs @() -Now $pbNow).Body.open)
+Check 'board: a chat with no prompt yet has its row, the prompt empty' ($pbN.Count -eq 1 -and $pbN[0].prompt -ceq '' -and (Get-ChatqBoardLine "  `n " 40) -ceq '') "$($pbN.Count)"
+# a run with a row of its own: its quiet goes into its queue entry
+$pbRunJob = [pscustomobject]@{ id = 'pbr1'; seq = 61; state = 'running'; kind = 'prompt'; provider = 'claude'; title = 'run'; cwd = $bdProj; sessionId = $idBa }
+$pbRunRow = [pscustomobject]@{ key = 'j:pbr1'; kind = 'job'; provider = 'claude'; status = 'running'; chat = 'running'; project = 'projBoard'; title = 'run'; since = $nowMs; sessionId = $idBa; cwd = $bdProj; quiet = $pbQb }
+$pbR1 = (ConvertTo-ChatqPhoneBoard -Snap ([pscustomobject]@{ header = $pbSnap.header; recent = @(); rows = @($pbRunRow) }) -Jobs @($pbRunJob) -Now $pbNow).Body
+$pbRunRow.quiet = $null
+$pbR2 = @((ConvertTo-ChatqPhoneBoard -Snap ([pscustomobject]@{ header = $pbSnap.header; recent = @(); rows = @($pbRunRow) }) -Jobs @($pbRunJob) -Now $pbNow).Body.queue)[0]
+Check 'board: a quiet run says since when on its queue row, and is no open chat; one that is not quiet has no field' (
+    @($pbR1.open).Count -eq 0 -and @($pbR1.queue)[0].quiet -eq $pbQ1.age -and -not $pbR2.Contains('quiet')) "$(@($pbR1.queue)[0].quiet) / $($pbQ1.age)"
 # each queue row says what its job runs in (m), for a chat view the board
 # has no row of its chat for: a Codex job its sandbox - its own pick, else
 # its chat's made a word codex takes - a Claude one its mode
@@ -2020,6 +2047,10 @@ Remove-Item -LiteralPath $pBa, $pBb, $pBc, $pBd, $pEr, $pEa, $pEo, $cxRoll -Forc
 Remove-Item -LiteralPath (Join-Path $erDir 'agyhome') -Recurse -Force -EA SilentlyContinue
 Remove-Item -LiteralPath $bdProj, $bdGone -Recurse -Force -EA SilentlyContinue
 Remove-Item -LiteralPath $script:ChatqWakePath -Force -EA SilentlyContinue
+# Web Push's act (native/SPEC.md 2.13) is chatqd's: here it is answered so
+& $bdQuiet
+$bdPu = & $bdSend (& $bdSeal 'push' @{ op = 'key' })
+Check 'a push act is answered: it needs the native program' ($bdPu.Payload.kind -eq 'push' -and $bdPu.Payload.on -eq $false -and $bdPu.Payload.why -eq 'needs the native program') ($bdPu.Payload | ConvertTo-Json -Compress)
 if ($keyC) { Remove-Item -LiteralPath (Join-Path $script:ChatqAutoDir "$keyC.json") -Force -EA SilentlyContinue }
 Restore-TestFile $script:ChatqConfigPath $bdCfgWas
 Remove-Item -LiteralPath $script:ChatqReplyPath -Force -EA SilentlyContinue

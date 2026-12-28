@@ -21,8 +21,10 @@ const fakeElement = (doc) => (id, tag) => {
     const e = {
         id, tagName: String(tag || 'div').toUpperCase(), hidden: false, disabled: false, value: '', placeholder: '', type: '', className: '',
         attrs: {}, kids: [], on: {}, cls: new Set(), _text: '',
-        get textContent() { return this._text; },
-        set textContent(v) { this._text = String(v); this.kids = []; },
+        // as a browser: an element's text is its own and its children's
+        get textContent() { return this._text + this.kids.map((k) => k.textContent).join(''); },
+        set textContent(v) { this._text = String(v); this.kids.forEach((k) => { k.parentNode = null; }); this.kids = []; },
+        parentNode: null,
         get children() { return this.kids; },
         get firstChild() { return this.kids[0] || null; },
         get lastChild() { return this.kids[this.kids.length - 1] || null; },
@@ -31,9 +33,17 @@ const fakeElement = (doc) => (id, tag) => {
         removeAttribute(k) { delete this.attrs[k]; },
         addEventListener(t, fn) { (this.on[t] = this.on[t] || []).push(fn); },
         fire(t, ev) { (this.on[t] || []).forEach((fn) => fn(ev || { preventDefault() { } })); },
-        appendChild(c) { this.kids.push(c); return c; },
-        insertBefore(c, ref) { const i = ref ? this.kids.indexOf(ref) : -1; if (i < 0) this.kids.push(c); else this.kids.splice(i, 0, c); return c; },
-        removeChild(c) { this.kids.splice(this.kids.indexOf(c), 1); return c; },
+        // as a browser: a node is in one place, so putting it somewhere takes it
+        // from where it was
+        appendChild(c) { return this.insertBefore(c, null); },
+        insertBefore(c, ref) {
+            if (c.parentNode) c.parentNode.removeChild(c);
+            const i = ref ? this.kids.indexOf(ref) : -1;
+            if (i < 0) this.kids.push(c); else this.kids.splice(i, 0, c);
+            c.parentNode = this;
+            return c;
+        },
+        removeChild(c) { const i = this.kids.indexOf(c); if (i >= 0) this.kids.splice(i, 1); c.parentNode = null; return c; },
         querySelectorAll(sel) { return this.kids.filter((c) => c.tagName === sel.toUpperCase()); },
         focus() { doc.activeElement = this; },
         blur() { if (doc.activeElement === this) doc.activeElement = null; }
@@ -136,4 +146,15 @@ const fakeIndexedDb = (dbs, opt) => {
     };
 };
 
-module.exports = { markedBlock, codeOnly, fakeElement, fakeIndexedDb };
+// What an element shows in place of its words (the page's drawSaid): the
+// marks' names, the words kept in sight, the tooltip and the words read out -
+// '' for an element that shows its words as they are
+const marksOn = (e) => {
+    const m = e.kids.find((k) => k.className === 'marks');
+    if (!m) return '';
+    const sr = e.kids.find((k) => k.className === 'sr');
+    return [m.kids.filter((k) => k.className).map((k) => k.className.replace('ic ic-', '')).join('+'),
+        m.kids.map((k) => k.getAttribute('data-t') || '').join(''), m.getAttribute('aria-hidden'), m.title, sr && sr.textContent].join('|');
+};
+
+module.exports = { markedBlock, codeOnly, fakeElement, fakeIndexedDb, marksOn };

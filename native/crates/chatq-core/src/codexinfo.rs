@@ -69,8 +69,36 @@ pub fn convert_codex_sandbox(value: &str) -> Option<(&'static str, Option<String
     })
 }
 
+/// [Get-ChatqCodexSandboxRank](src/queue.ps1): how wide a sandbox word is,
+/// -1 for anything else. Exact: case and spaces count.
+pub fn sandbox_rank(sandbox: &str) -> i32 {
+    match sandbox {
+        "read-only" => 0,
+        "workspace-write" => 1,
+        "danger-full-access" => 2,
+        _ => -1,
+    }
+}
+
+/// Whether [Get-ChatqCodexStickSay](src/commands.ps1) has words for a Codex
+/// job given `run` as its sandbox in a chat whose own is `chat`: two ranks
+/// that differ, both known.
+pub fn sandbox_sticks(chat: &str, run: &str) -> bool {
+    let (r, c) = (sandbox_rank(run), sandbox_rank(chat));
+    r >= 0 && c >= 0 && r != c
+}
+
 /// Where Rust cannot be sure it would read what PowerShell reads.
 struct Leave;
+
+/// What a `turn_context` payload lets its turn do: `sandbox_policy.type` and
+/// `approval_policy`, a word or a granular object.
+pub fn turn_rights(payload: Option<&Value>) -> (Option<&str>, Option<&Value>) {
+    (
+        get(get(payload, "sandbox_policy"), "type").and_then(Value::as_str),
+        get(payload, "approval_policy"),
+    )
+}
 
 /// What [Get-ChatqCodexMeta](src/queue.ps1) reads of a rollout's last
 /// `turn_context` (less `Approval`, which nothing keeps).
@@ -253,7 +281,7 @@ static COPILOT_MODEL: LazyLock<Regex> = LazyLock::new(|| {
 /// None where no folder is named: a repeat has its ended job's own.
 fn copilot_info(row: &NewRow, fl: Flavour) -> Option<Info> {
     let events = Path::new(&row.path);
-    let cwd = copilot::workspace(events)
+    let cwd = copilot::workspace(events, fl)
         .remove("cwd")
         .filter(|c| !c.is_empty())?;
     Some(Info {

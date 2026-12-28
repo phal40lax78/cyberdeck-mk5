@@ -7,28 +7,23 @@
 //! continue reaches.
 
 use super::Env;
-use super::read::{
-    json_lines_back_in, json_lines_in, read_claude_prompt_in, sidecar_raw, wide_bom_text,
-};
 use crate::agysums;
 use crate::copilot;
+use crate::describe;
 use crate::jobstore::{Info, NewRow};
 use crate::json::ieq;
 use crate::live::index::{index_rows, last_stamp, read_tail};
-use crate::live::tail::{get_string, open_read, read_chunk_in};
+use crate::live::tail::read_chunk_in;
 use crate::live::transcript::{find_transcript_in, slug_in};
 use crate::paths::Paths;
 use crate::runpre::agy_store;
 use crate::time::{Flavour, Instant, parse_stamp_in};
 use crate::title::format_title;
-use crate::transcript::{CWD, get_json_string, lf_fwd, like_has, unescape_json};
+use crate::transcript::{CWD, get_json_string, unescape_json};
 use regex::Regex;
-use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 
-/// `$script:ChatPreview`: titles are taken from this many prompts.
-const PREVIEW: usize = 3;
 /// Read-ChatChunk's default `-Size`.
 const CHUNK: u64 = 524_288;
 
@@ -114,7 +109,7 @@ fn describe_copilot(path: &str, id: &str, fl: Flavour) -> Option<NewRow> {
     }
     let md = std::fs::metadata(file).ok().filter(|m| m.is_file())?;
     let first = copilot::first_prompt(file, fl)?;
-    let w = copilot::workspace(file);
+    let w = copilot::workspace(file, fl);
     let named = w.get("name").filter(|n| !n.is_empty());
     let titled = match named {
         None => "first message",
@@ -177,109 +172,23 @@ fn describe_agy(p: &Paths, path: &str, id: &str, fl: Flavour) -> Option<NewRow> 
     })
 }
 
-/// The claude provider's `Describe` ([src/providers.ps1]) of the transcript
-/// at `path`, as the row [Get-ChatqRowById] makes of it. None for a file
-/// that will not read and for a hidden (sidechain) chat. The title is read
-/// here, with its source.
+/// The claude provider's `Describe` ([describe::claude], the index's own) of
+/// the transcript at `path`, as the row [Get-ChatqRowById] makes of it. None
+/// for a file that will not read and for a hidden (sidechain) chat.
 pub fn describe_claude(path: &Path, env: &Env) -> Option<NewRow> {
-    const MARK: &str = "\"type\":\"user\"";
-    let (fl, zone) = (env.fl, env.zone);
     let md = std::fs::metadata(path).ok().filter(|m| m.is_file())?;
     let base = path.file_stem()?.to_string_lossy().into_owned();
-    let chunk = read_chunk_in(path, CHUNK, fl)?;
-    let mut split = chunk.split;
-    let mut head_text = chunk.head;
-    let mut tail_text = chunk.tail;
-    let mut tail = if split {
-        tail_text.clone()
-    } else {
-        head_text.clone()
-    };
-    let mut head = head_text.clone();
-    let scan = PREVIEW * 4;
-    let mut first: Option<String> = None;
-    for pass in 1..=2 {
-        let prompts = |lines: Vec<String>| -> Vec<String> {
-            lines
-                .iter()
-                .filter_map(|l| read_claude_prompt_in(l, fl, zone))
-                .collect()
-        };
-        let heads = prompts(json_lines_in(&head, MARK, scan, fl));
-        let tails = prompts(json_lines_back_in(&tail, MARK, scan, fl));
-        first = heads.into_iter().next();
-        if !split || (first.is_some() && !tails.is_empty()) {
-            break;
-        }
-        if pass == 1 {
-            let mut bytes = Vec::new();
-            open_read(path).ok()?.read_to_end(&mut bytes).ok()?;
-            if let Some(t) = wide_bom_text(&bytes, fl) {
-                head = t;
-            } else {
-                if bytes.starts_with(b"\xEF\xBB\xBF") {
-                    bytes.drain(..3);
-                }
-                head = get_string(&bytes, fl);
-            }
-            tail = head.clone();
-            head_text = head.clone();
-            tail_text = String::new();
-            split = false;
-        }
-    }
-    // subagent transcripts are flagged on line 1
-    let line1 = match lf_fwd(&head_text, 0) {
-        Some(i) => &head_text[..i],
-        None => &head_text,
-    };
-    if like_has(line1, "\"isSidechain\":true", fl) {
-        return None;
-    }
-    let mut title = String::new();
-    let mut source = "first message";
-    for (key, how) in [("customTitle", "renamed"), ("aiTitle", "auto")] {
-        for t in [&tail_text, &head_text] {
-            if title.is_empty() {
-                title = get_json_string(t, key).unwrap_or_default();
-                if !title.is_empty() {
-                    source = how;
-                }
-            }
-        }
-    }
-    if !title.is_empty() {
-        title = unescape_json(&title, fl);
-    }
-    if title.is_empty()
-        && let Some((s, true)) = sidecar_raw(path, &base, env)
-    {
-        title = s;
-        source = "renamed";
-    }
-    if title.is_empty() {
-        title = first.unwrap_or_default();
-    }
     let mtime = Instant::from(md.modified().ok()?);
-    // when it last did anything: the last stamp at the tail, else the head,
-    // never later than the file's write time; the write time itself else
-    let when = [&tail_text, &head_text]
-        .into_iter()
-        .find_map(|t| last_stamp(t, fl))
-        .map_or(mtime, |t| t.min(mtime));
+    let d = describe::claude(path, &base, mtime, env).filter(|d| !d.hidden)?;
     let full = std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf());
     Some(NewRow {
         provider: "claude".into(),
-        id: base,
-        title: format_title(&title, 60),
-        titled: source.into(),
-        group: path
-            .parent()?
-            .file_name()
-            .map(|n| n.to_string_lossy().into_owned())
-            .unwrap_or_default(),
+        id: d.id,
+        title: d.title,
+        titled: d.titled.into(),
+        group: d.group,
         path: full.to_string_lossy().into_owned(),
-        when: Some(when),
+        when: Some(d.when),
     })
 }
 

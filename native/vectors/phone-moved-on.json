@@ -1,0 +1,1834 @@
+{
+  "about": "Get-ChatqLineRecord, Get-ChatqTypedAfter and Get-ChatqMovedOn (src/phone.ps1), in Korea Standard Time. kind line: what one transcript line says (long: its two ends put together). kind file: the lines (a {head, n, tail} is head + n x + tail), each ended by a line feed unless noEnd, the newest prompt after `after` (epoch ms) outside the windows `skip`, read from the byte fromLine lines and fromPlus bytes in (or from), within budget. kind job: the job (endLine: its endLen, that many lines), the mark the phone saw, since, sinceLine lines in, the transcript (path chat, gone or none), the other jobs of the queue; the answer is why it moved on (null: it did not) and typedAt. Rust: movedon",
+  "cases": [
+    {
+      "name": "line: typed",
+      "input": {
+        "kind": "line",
+        "provider": "claude",
+        "long": false,
+        "line": "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:00:00.000Z\"}"
+      },
+      "expect": {"at": 1792058400000, "dated": true, "typed": true, "human": false}
+    },
+    {
+      "name": "line: human",
+      "input": {
+        "kind": "line",
+        "provider": "claude",
+        "long": false,
+        "line": "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"origin\":{\"kind\":\"human\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:00:00.000Z\"}"
+      },
+      "expect": {"at": 1792058400000, "dated": true, "typed": true, "human": true}
+    },
+    {
+      "name": "line: assistant",
+      "input": {
+        "kind": "line",
+        "provider": "claude",
+        "long": false,
+        "line": "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:00:00.000Z\"}"
+      },
+      "expect": {"at": 1792058400000, "dated": true, "typed": false, "human": false}
+    },
+    {
+      "name": "line: tool",
+      "input": {
+        "kind": "line",
+        "provider": "claude",
+        "long": false,
+        "line": "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t\",\"content\":\"do it\"}]},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:00:00.000Z\"}"
+      },
+      "expect": {"at": 1792058400000, "dated": true, "typed": false, "human": false}
+    },
+    {
+      "name": "line: side",
+      "input": {
+        "kind": "line",
+        "provider": "claude",
+        "long": false,
+        "line": "{\"parentUuid\":null,\"isSidechain\":true,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:00:00.000Z\"}"
+      },
+      "expect": {"at": 1792058400000, "dated": true, "typed": false, "human": false}
+    },
+    {
+      "name": "line: meta",
+      "input": {
+        "kind": "line",
+        "provider": "claude",
+        "long": false,
+        "line": "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"isMeta\":true,\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:00:00.000Z\"}"
+      },
+      "expect": {"at": 1792058400000, "dated": true, "typed": false, "human": false}
+    },
+    {
+      "name": "line: compact",
+      "input": {
+        "kind": "line",
+        "provider": "claude",
+        "long": false,
+        "line": "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"isCompactSummary\":true,\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:00:00.000Z\"}"
+      },
+      "expect": {"at": 1792058400000, "dated": true, "typed": false, "human": false}
+    },
+    {
+      "name": "line: system",
+      "input": {
+        "kind": "line",
+        "provider": "claude",
+        "long": false,
+        "line": "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"promptSource\":\"system\",\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:00:00.000Z\"}"
+      },
+      "expect": {"at": 1792058400000, "dated": true, "typed": false, "human": false}
+    },
+    {
+      "name": "line: queued",
+      "input": {
+        "kind": "line",
+        "provider": "claude",
+        "long": false,
+        "line": "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"attachment\",\"attachment\":{\"type\":\"queued_command\",\"prompt\":\"do it\",\"commandMode\":\"prompt\",\"origin\":{\"kind\":\"human\"}},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:00:00.000Z\"}"
+      },
+      "expect": {"at": 1792058400000, "dated": false, "typed": true, "human": true}
+    },
+    {
+      "name": "line: a slash command",
+      "input": {
+        "kind": "line",
+        "provider": "claude",
+        "long": false,
+        "line": "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"<command-name>/compact</command-name>\\n<command-message>compact</command-message>\\n<command-args></command-args>\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:00:00.000Z\"}"
+      },
+      "expect": {"at": 1792058400000, "dated": true, "typed": true, "human": false}
+    },
+    {
+      "name": "line: a queued note of a task",
+      "input": {
+        "kind": "line",
+        "provider": "claude",
+        "long": false,
+        "line": "{\"isSidechain\":false,\"type\":\"attachment\",\"attachment\":{\"type\":\"queued_command\",\"prompt\":\"done\",\"commandMode\":\"task-notification\",\"origin\":{\"kind\":\"human\"}},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:00:00.000Z\"}"
+      },
+      "expect": {"at": 1792058400000, "dated": false, "typed": false, "human": true}
+    },
+    {
+      "name": "line: a time inside, before the record's own",
+      "input": {
+        "kind": "line",
+        "provider": "claude",
+        "long": false,
+        "line": "{\"type\":\"user\",\"toolUseResult\":{\"timestamp\":\"2020-01-01T00:00:00.000Z\"},\"message\":{\"role\":\"user\",\"content\":\"hi\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:00:00.000Z\"}"
+      },
+      "expect": {"at": 1792058400000, "dated": true, "typed": true, "human": false}
+    },
+    {
+      "name": "line: no time",
+      "input": {
+        "kind": "line",
+        "provider": "claude",
+        "long": false,
+        "line": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hi\"},\"uuid\":\"u1\"}"
+      },
+      "expect": {"at": null, "dated": false, "typed": false, "human": false}
+    },
+    {
+      "name": "line: a system record",
+      "input": {
+        "kind": "line",
+        "provider": "claude",
+        "long": false,
+        "line": "{\"type\":\"system\",\"subtype\":\"info\",\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:00:00.000Z\"}"
+      },
+      "expect": {"at": null, "dated": false, "typed": false, "human": false}
+    },
+    {
+      "name": "line: an empty prompt",
+      "input": {
+        "kind": "line",
+        "provider": "claude",
+        "long": false,
+        "line": "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:00:00.000Z\"}"
+      },
+      "expect": {"at": 1792058400000, "dated": true, "typed": false, "human": false}
+    },
+    {
+      "name": "line: a long prompt with an image",
+      "input": {
+        "kind": "line",
+        "provider": "claude",
+        "long": true,
+        "line": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"image\",\"source\":{\"type\":\"base64\",\"data\":\"AAAAAAAA\"}},{\"type\":\"text\",\"text\":\"what is this\"}]},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:00:00.000Z\"}"
+      },
+      "expect": {"at": 1792058400000, "dated": true, "typed": true, "human": false}
+    },
+    {
+      "name": "line: a long tool result",
+      "input": {
+        "kind": "line",
+        "provider": "claude",
+        "long": true,
+        "line": "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t\",\"content\":\"do it\"}]},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:00:00.000Z\"}"
+      },
+      "expect": {"at": 1792058400000, "dated": true, "typed": false, "human": false}
+    },
+    {
+      "name": "line: codex, a prompt",
+      "input": {
+        "kind": "line",
+        "provider": "codex",
+        "long": false,
+        "line": "{\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"fix it\"}]}}"
+      },
+      "expect": {"at": 1792058400000, "dated": true, "typed": true, "human": false}
+    },
+    {
+      "name": "line: codex, a reply",
+      "input": {
+        "kind": "line",
+        "provider": "codex",
+        "long": false,
+        "line": "{\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"ok\"}]}}"
+      },
+      "expect": {"at": 1792058400000, "dated": true, "typed": false, "human": false}
+    },
+    {
+      "name": "line: codex, the AGENTS.md preamble",
+      "input": {
+        "kind": "line",
+        "provider": "codex",
+        "long": false,
+        "line": "{\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"# AGENTS.md instructions for C:\\\\work\"}]}}"
+      },
+      "expect": {"at": 1792058400000, "dated": true, "typed": false, "human": false}
+    },
+    {
+      "name": "line: codex, the environment block",
+      "input": {
+        "kind": "line",
+        "provider": "codex",
+        "long": false,
+        "line": "{\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"<environment_context>\\n  <cwd>C:\\\\work</cwd>\\n</environment_context>\"}]}}"
+      },
+      "expect": {"at": 1792058400000, "dated": true, "typed": false, "human": false}
+    },
+    {
+      "name": "line: codex, the IDE's wrapper around a request",
+      "input": {
+        "kind": "line",
+        "provider": "codex",
+        "long": false,
+        "line": "{\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"# Context from my IDE setup:\\n\\n## My request for Codex:\\nfix it\"}]}}"
+      },
+      "expect": {"at": 1792058400000, "dated": true, "typed": true, "human": false}
+    },
+    {
+      "name": "line: codex, the IDE's wrapper around nothing",
+      "input": {
+        "kind": "line",
+        "provider": "codex",
+        "long": false,
+        "line": "{\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"# Context from my IDE setup:\\n\\n## Open tabs:\\n- a.txt\"}]}}"
+      },
+      "expect": {"at": 1792058400000, "dated": true, "typed": false, "human": false}
+    },
+    {
+      "name": "line: codex, no time first",
+      "input": {
+        "kind": "line",
+        "provider": "codex",
+        "long": false,
+        "line": "{\"type\":\"response_item\",\"timestamp\":\"2026-10-15T10:00:00.000Z\"}"
+      },
+      "expect": {"at": null, "dated": false, "typed": false, "human": false}
+    },
+    {
+      "name": "line: codex, a compacted record",
+      "input": {
+        "kind": "line",
+        "provider": "codex",
+        "long": false,
+        "line": "{\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"type\":\"compacted\",\"payload\":{\"message\":\"summary\"}}"
+      },
+      "expect": {"at": 1792058400000, "dated": true, "typed": false, "human": false}
+    },
+    {
+      "name": "line: codex, a long prompt",
+      "input": {
+        "kind": "line",
+        "provider": "codex",
+        "long": true,
+        "line": "{\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"fix it\"}]}}"
+      },
+      "expect": {"at": 1792058400000, "dated": true, "typed": true, "human": false}
+    },
+    {
+      "name": "line: codex, a long preamble",
+      "input": {
+        "kind": "line",
+        "provider": "codex",
+        "long": true,
+        "line": "{\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"\\n  # AGENTS.md instructions\"}]}}"
+      },
+      "expect": {"at": 1792058400000, "dated": true, "typed": false, "human": false}
+    },
+    {
+      "name": "line: codex, a long environment block",
+      "input": {
+        "kind": "line",
+        "provider": "codex",
+        "long": true,
+        "line": "{\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"<environment_context>\"}]}}"
+      },
+      "expect": {"at": 1792058400000, "dated": true, "typed": false, "human": false}
+    },
+    {
+      "name": "line: codex, a long block, its bracket escaped",
+      "input": {
+        "kind": "line",
+        "provider": "codex",
+        "long": true,
+        "line": "{\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"\\u003cenvironment_context>\"}]}}"
+      },
+      "expect": {"at": 1792058400000, "dated": true, "typed": false, "human": false}
+    },
+    {
+      "name": "line: codex, a long wrapper with a request",
+      "input": {
+        "kind": "line",
+        "provider": "codex",
+        "long": true,
+        "line": "{\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"# Context from my IDE setup:\\n## My request for Codex:\\nfix\"}]}}"
+      },
+      "expect": {"at": 1792058400000, "dated": true, "typed": true, "human": false}
+    },
+    {
+      "name": "line: codex, a long wrapper with none",
+      "input": {
+        "kind": "line",
+        "provider": "codex",
+        "long": true,
+        "line": "{\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"# Context from my IDE setup:\\n## Open tabs:\"}]}}"
+      },
+      "expect": {"at": 1792058400000, "dated": true, "typed": false, "human": false}
+    },
+    {
+      "name": "line: codex, a long line with no text",
+      "input": {
+        "kind": "line",
+        "provider": "codex",
+        "long": true,
+        "line": "{\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"type\":\"input_image\",\"image_url\":\"data:AAAA\"}]}}"
+      },
+      "expect": {"at": 1792058400000, "dated": true, "typed": false, "human": false}
+    },
+    {
+      "name": "file: a prompt after",
+      "input": {
+        "kind": "file",
+        "provider": "claude",
+        "lines": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:00:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:01:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T11:00:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T11:01:00.000Z\"}"
+        ],
+        "after": 1792060200000
+      },
+      "expect": {"at": 1792062000000, "reached": 1792062000000, "done": true}
+    },
+    {
+      "name": "file: nothing after",
+      "input": {
+        "kind": "file",
+        "provider": "claude",
+        "lines": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:00:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:01:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T11:00:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T11:01:00.000Z\"}"
+        ],
+        "after": 1792063800000
+      },
+      "expect": {"at": null, "reached": 1792062060000, "done": true}
+    },
+    {
+      "name": "file: from the start of a line",
+      "input": {
+        "kind": "file",
+        "provider": "claude",
+        "lines": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:00:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:01:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T11:00:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T11:01:00.000Z\"}"
+        ],
+        "after": 1792054800000,
+        "fromLine": 2
+      },
+      "expect": {"at": 1792062000000, "reached": null, "done": true}
+    },
+    {
+      "name": "file: from inside a line",
+      "input": {
+        "kind": "file",
+        "provider": "claude",
+        "lines": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:00:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:01:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T11:00:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T11:01:00.000Z\"}"
+        ],
+        "after": 1792054800000,
+        "fromLine": 2,
+        "fromPlus": 5
+      },
+      "expect": {"at": null, "reached": null, "done": true}
+    },
+    {
+      "name": "file: from the end",
+      "input": {
+        "kind": "file",
+        "provider": "claude",
+        "lines": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:00:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:01:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T11:00:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T11:01:00.000Z\"}"
+        ],
+        "after": 1792054800000,
+        "fromLine": 4
+      },
+      "expect": {"at": null, "reached": null, "done": true}
+    },
+    {
+      "name": "file: from past the end",
+      "input": {
+        "kind": "file",
+        "provider": "claude",
+        "lines": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:00:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:01:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T11:00:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T11:01:00.000Z\"}"
+        ],
+        "after": 1792060200000,
+        "from": 999999
+      },
+      "expect": {"at": 1792062000000, "reached": 1792062000000, "done": true}
+    },
+    {
+      "name": "file: from 0",
+      "input": {
+        "kind": "file",
+        "provider": "claude",
+        "lines": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:00:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:01:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T11:00:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T11:01:00.000Z\"}"
+        ],
+        "after": 1792060200000,
+        "from": 0
+      },
+      "expect": {"at": 1792062000000, "reached": null, "done": true}
+    },
+    {
+      "name": "file: more written than the budget",
+      "input": {
+        "kind": "file",
+        "provider": "claude",
+        "lines": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:00:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:01:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T11:00:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T11:01:00.000Z\"}"
+        ],
+        "after": 1792054800000,
+        "from": 0,
+        "budget": 100
+      },
+      "expect": {"at": null, "reached": null, "done": false}
+    },
+    {
+      "name": "file: back past the budget",
+      "input": {
+        "kind": "file",
+        "provider": "claude",
+        "lines": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:00:00.000Z\"}",
+          {
+            "head": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":\"",
+            "n": 300000,
+            "tail": "\"},\"uuid\":\"u2\",\"timestamp\":\"2026-10-15T11:00:00.000Z\"}"
+          }
+        ],
+        "after": 1792054800000,
+        "budget": 1000
+      },
+      "expect": {"at": null, "reached": null, "done": false}
+    },
+    {
+      "name": "file: back over a long line",
+      "input": {
+        "kind": "file",
+        "provider": "claude",
+        "lines": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:00:00.000Z\"}",
+          {
+            "head": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":\"",
+            "n": 300000,
+            "tail": "\"},\"uuid\":\"u2\",\"timestamp\":\"2026-10-15T11:00:00.000Z\"}"
+          }
+        ],
+        "after": 1792054800000
+      },
+      "expect": {"at": 1792058400000, "reached": 1792058400000, "done": true}
+    },
+    {
+      "name": "file: a long prompt, back",
+      "input": {
+        "kind": "file",
+        "provider": "claude",
+        "lines": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:00:00.000Z\"}",
+          {
+            "head": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"image\",\"source\":{\"data\":\"",
+            "n": 300000,
+            "tail": "\"}},{\"type\":\"text\",\"text\":\"look\"}]},\"uuid\":\"u3\",\"timestamp\":\"2026-10-15T11:30:00.000Z\"}"
+          },
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T11:31:00.000Z\"}"
+        ],
+        "after": 1792062000000
+      },
+      "expect": {"at": null, "reached": 1792058400000, "done": true}
+    },
+    {
+      "name": "file: a long prompt, written since",
+      "input": {
+        "kind": "file",
+        "provider": "claude",
+        "lines": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:00:00.000Z\"}",
+          {
+            "head": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"image\",\"source\":{\"data\":\"",
+            "n": 300000,
+            "tail": "\"}},{\"type\":\"text\",\"text\":\"look\"}]},\"uuid\":\"u3\",\"timestamp\":\"2026-10-15T11:30:00.000Z\"}"
+          }
+        ],
+        "after": 1792062000000,
+        "fromLine": 1
+      },
+      "expect": {"at": 1792063800000, "reached": null, "done": true}
+    },
+    {
+      "name": "file: a job's own prompt",
+      "input": {
+        "kind": "file",
+        "provider": "claude",
+        "lines": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:00:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:01:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T11:00:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T11:01:00.000Z\"}"
+        ],
+        "after": 1792060200000,
+        "skip": [[1792061700000, 1792062300000]]
+      },
+      "expect": {"at": null, "reached": 1792058460000, "done": true}
+    },
+    {
+      "name": "file: a job's own prompt, written since",
+      "input": {
+        "kind": "file",
+        "provider": "claude",
+        "lines": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:00:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:01:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T11:00:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T11:01:00.000Z\"}"
+        ],
+        "after": 1792060200000,
+        "skip": [[1792061700000, 1792062300000]],
+        "fromLine": 2
+      },
+      "expect": {"at": null, "reached": null, "done": true}
+    },
+    {
+      "name": "file: a person's inside a job's run",
+      "input": {
+        "kind": "file",
+        "provider": "claude",
+        "lines": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:00:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"origin\":{\"kind\":\"human\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T11:00:00.000Z\"}"
+        ],
+        "after": 1792060200000,
+        "skip": [[1792061700000, 1792062300000]]
+      },
+      "expect": {"at": 1792062000000, "reached": 1792062000000, "done": true}
+    },
+    {
+      "name": "file: a prompt queued by a person",
+      "input": {
+        "kind": "file",
+        "provider": "claude",
+        "lines": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:00:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"attachment\",\"attachment\":{\"type\":\"queued_command\",\"prompt\":\"do it\",\"commandMode\":\"prompt\",\"origin\":{\"kind\":\"human\"}},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T11:00:00.000Z\"}"
+        ],
+        "after": 1792060200000
+      },
+      "expect": {"at": 1792062000000, "reached": null, "done": true}
+    },
+    {
+      "name": "file: only what is no prompt",
+      "input": {
+        "kind": "file",
+        "provider": "claude",
+        "lines": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:00:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t\",\"content\":\"do it\"}]},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T11:00:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"isMeta\":true,\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T11:01:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"isCompactSummary\":true,\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T11:02:00.000Z\"}"
+        ],
+        "after": 1792060200000
+      },
+      "expect": {"at": null, "reached": 1792058400000, "done": true}
+    },
+    {
+      "name": "file: junk and blank lines",
+      "input": {
+        "kind": "file",
+        "provider": "claude",
+        "lines": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T11:00:00.000Z\"}",
+          "",
+          "not json",
+          "{\"type\":\"summary\"}"
+        ],
+        "after": 1792060200000
+      },
+      "expect": {"at": 1792062000000, "reached": 1792062000000, "done": true}
+    },
+    {
+      "name": "file: no line feed at the end",
+      "input": {
+        "kind": "file",
+        "provider": "claude",
+        "lines": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:00:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:01:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T11:00:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T11:01:00.000Z\"}"
+        ],
+        "after": 1792060200000,
+        "noEnd": true
+      },
+      "expect": {"at": 1792062000000, "reached": 1792062000000, "done": true}
+    },
+    {
+      "name": "file: an empty file",
+      "input": {"kind": "file", "provider": "claude", "lines": [], "after": 1792060200000},
+      "expect": {"at": null, "reached": null, "done": true}
+    },
+    {
+      "name": "file: an older record written last ends the walk",
+      "input": {
+        "kind": "file",
+        "provider": "claude",
+        "lines": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T12:00:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:00:00.000Z\"}"
+        ],
+        "after": 1792062000000
+      },
+      "expect": {"at": null, "reached": 1792058400000, "done": true}
+    },
+    {
+      "name": "file: written since, out of order",
+      "input": {
+        "kind": "file",
+        "provider": "claude",
+        "lines": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T12:00:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:00:00.000Z\"}"
+        ],
+        "after": 1792062000000,
+        "from": 0
+      },
+      "expect": {"at": 1792065600000, "reached": null, "done": true}
+    },
+    {
+      "name": "file: a rollout",
+      "input": {
+        "kind": "file",
+        "provider": "codex",
+        "lines": [
+          "{\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"fix it\"}]}}",
+          "{\"timestamp\":\"2026-10-15T11:00:00.000Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"and this\"}]}}",
+          "{\"timestamp\":\"2026-10-15T11:01:00.000Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"ok\"}]}}"
+        ],
+        "after": 1792060200000
+      },
+      "expect": {"at": 1792062000000, "reached": 1792062000000, "done": true}
+    },
+    {
+      "name": "file: a rollout, a job's own",
+      "input": {
+        "kind": "file",
+        "provider": "codex",
+        "lines": [
+          "{\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"fix it\"}]}}",
+          "{\"timestamp\":\"2026-10-15T11:00:00.000Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"and this\"}]}}",
+          "{\"timestamp\":\"2026-10-15T11:01:00.000Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"ok\"}]}}"
+        ],
+        "after": 1792060200000,
+        "skip": [[1792061700000, 1792062300000]]
+      },
+      "expect": {"at": null, "reached": 1792058400000, "done": true}
+    },
+    {
+      "name": "job: as it was",
+      "input": {
+        "kind": "job",
+        "job": {
+          "id": "20261015-090000-ab12",
+          "seq": 4,
+          "state": "done",
+          "attempts": 1,
+          "endedAt": "2026-10-15T11:00:00.000Z",
+          "sessionId": "s-1",
+          "provider": "claude",
+          "rule": "title",
+          "history": [
+            {"at": "2026-10-15T09:00:00.000Z", "state": "queued"},
+            {"at": "2026-10-15T10:00:00.000Z", "state": "running"},
+            {"at": "2026-10-15T11:00:00.000Z", "state": "done"}
+          ]
+        },
+        "mark": "1|done|1792062000000",
+        "since": "2026-10-15T12:00:00.000Z",
+        "lines": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:00:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:01:00.000Z\"}"
+        ],
+        "path": "chat",
+        "provider": "claude",
+        "sessionId": "s-1",
+        "loose": true,
+        "jobOnly": false,
+        "jobs": []
+      },
+      "expect": {"why": null, "typedAt": null}
+    },
+    {
+      "name": "job: typed since",
+      "input": {
+        "kind": "job",
+        "job": {
+          "id": "20261015-090000-ab12",
+          "seq": 4,
+          "state": "done",
+          "attempts": 1,
+          "endedAt": "2026-10-15T11:00:00.000Z",
+          "sessionId": "s-1",
+          "provider": "claude",
+          "rule": "title",
+          "history": [
+            {"at": "2026-10-15T09:00:00.000Z", "state": "queued"},
+            {"at": "2026-10-15T10:00:00.000Z", "state": "running"},
+            {"at": "2026-10-15T11:00:00.000Z", "state": "done"}
+          ]
+        },
+        "mark": "1|done|1792062000000",
+        "since": "2026-10-15T12:00:00.000Z",
+        "lines": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:00:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:01:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T12:30:00.000Z\"}"
+        ],
+        "path": "chat",
+        "provider": "claude",
+        "sessionId": "s-1",
+        "loose": true,
+        "jobOnly": false,
+        "jobs": []
+      },
+      "expect": {"why": "typed", "typedAt": 1792067400000}
+    },
+    {
+      "name": "job: typed after the job, before the alert",
+      "input": {
+        "kind": "job",
+        "job": {
+          "id": "20261015-090000-ab12",
+          "seq": 4,
+          "state": "done",
+          "attempts": 1,
+          "endedAt": "2026-10-15T11:00:00.000Z",
+          "sessionId": "s-1",
+          "provider": "claude",
+          "rule": "title",
+          "history": [
+            {"at": "2026-10-15T09:00:00.000Z", "state": "queued"},
+            {"at": "2026-10-15T10:00:00.000Z", "state": "running"},
+            {"at": "2026-10-15T11:00:00.000Z", "state": "done"}
+          ]
+        },
+        "mark": "1|done|1792062000000",
+        "since": "2026-10-15T12:00:00.000Z",
+        "lines": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:00:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:01:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T11:30:00.000Z\"}"
+        ],
+        "path": "chat",
+        "provider": "claude",
+        "sessionId": "s-1",
+        "loose": true,
+        "jobOnly": false,
+        "jobs": []
+      },
+      "expect": {"why": null, "typedAt": 1792063800000}
+    },
+    {
+      "name": "job: typed since, only what was written after read",
+      "input": {
+        "kind": "job",
+        "job": {
+          "id": "20261015-090000-ab12",
+          "seq": 4,
+          "state": "done",
+          "attempts": 1,
+          "endedAt": "2026-10-15T11:00:00.000Z",
+          "sessionId": "s-1",
+          "provider": "claude",
+          "rule": "title",
+          "history": [
+            {"at": "2026-10-15T09:00:00.000Z", "state": "queued"},
+            {"at": "2026-10-15T10:00:00.000Z", "state": "running"},
+            {"at": "2026-10-15T11:00:00.000Z", "state": "done"}
+          ]
+        },
+        "mark": "1|done|1792062000000",
+        "since": "2026-10-15T12:00:00.000Z",
+        "lines": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:00:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:01:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T12:30:00.000Z\"}"
+        ],
+        "path": "chat",
+        "provider": "claude",
+        "sessionId": "s-1",
+        "loose": true,
+        "jobOnly": false,
+        "jobs": [],
+        "sinceLine": 3
+      },
+      "expect": {"why": null, "typedAt": 1792067400000}
+    },
+    {
+      "name": "job: typed since the length it had",
+      "input": {
+        "kind": "job",
+        "job": {
+          "id": "20261015-090000-ab12",
+          "seq": 4,
+          "state": "done",
+          "attempts": 1,
+          "endedAt": "2026-10-15T11:00:00.000Z",
+          "sessionId": "s-1",
+          "provider": "claude",
+          "rule": "title",
+          "history": [
+            {"at": "2026-10-15T09:00:00.000Z", "state": "queued"},
+            {"at": "2026-10-15T10:00:00.000Z", "state": "running"},
+            {"at": "2026-10-15T11:00:00.000Z", "state": "done"}
+          ]
+        },
+        "mark": "1|done|1792062000000",
+        "since": "2026-10-15T12:00:00.000Z",
+        "lines": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:00:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:01:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T12:30:00.000Z\"}"
+        ],
+        "path": "chat",
+        "provider": "claude",
+        "sessionId": "s-1",
+        "loose": true,
+        "jobOnly": false,
+        "jobs": [],
+        "sinceLine": 2
+      },
+      "expect": {"why": "typed", "typedAt": 1792067400000}
+    },
+    {
+      "name": "job: queued then, running now",
+      "input": {
+        "kind": "job",
+        "job": {
+          "id": "20261015-090000-ab12",
+          "seq": 4,
+          "state": "running",
+          "attempts": 1,
+          "endedAt": null,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "rule": "title",
+          "history": [
+            {"at": "2026-10-15T09:00:00.000Z", "state": "queued"},
+            {"at": "2026-10-15T10:00:00.000Z", "state": "running"}
+          ]
+        },
+        "mark": "1|queued|",
+        "since": "2026-10-15T12:00:00.000Z",
+        "lines": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:00:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:01:00.000Z\"}"
+        ],
+        "path": "chat",
+        "provider": "claude",
+        "sessionId": "s-1",
+        "loose": true,
+        "jobOnly": false,
+        "jobs": []
+      },
+      "expect": {"why": null, "typedAt": null}
+    },
+    {
+      "name": "job: the running job's own prompt",
+      "input": {
+        "kind": "job",
+        "job": {
+          "id": "20261015-090000-ab12",
+          "seq": 4,
+          "state": "running",
+          "attempts": 1,
+          "endedAt": null,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "rule": "title",
+          "history": [
+            {"at": "2026-10-15T09:00:00.000Z", "state": "queued"},
+            {"at": "2026-10-15T10:00:00.000Z", "state": "running"}
+          ]
+        },
+        "mark": "1|queued|",
+        "since": "2026-10-15T12:00:00.000Z",
+        "lines": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:00:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:01:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T12:30:00.000Z\"}"
+        ],
+        "path": "chat",
+        "provider": "claude",
+        "sessionId": "s-1",
+        "loose": true,
+        "jobOnly": false,
+        "jobs": []
+      },
+      "expect": {"why": null, "typedAt": null}
+    },
+    {
+      "name": "job: queued then, done now",
+      "input": {
+        "kind": "job",
+        "job": {
+          "id": "20261015-090000-ab12",
+          "seq": 4,
+          "state": "done",
+          "attempts": 1,
+          "endedAt": "2026-10-15T11:00:00.000Z",
+          "sessionId": "s-1",
+          "provider": "claude",
+          "rule": "title",
+          "history": [
+            {"at": "2026-10-15T09:00:00.000Z", "state": "queued"},
+            {"at": "2026-10-15T10:00:00.000Z", "state": "running"},
+            {"at": "2026-10-15T11:00:00.000Z", "state": "done"}
+          ]
+        },
+        "mark": "0|queued|",
+        "since": "2026-10-15T12:00:00.000Z",
+        "lines": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:00:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:01:00.000Z\"}"
+        ],
+        "path": "chat",
+        "provider": "claude",
+        "sessionId": "s-1",
+        "loose": true,
+        "jobOnly": false,
+        "jobs": []
+      },
+      "expect": {"why": null, "typedAt": null}
+    },
+    {
+      "name": "job: queued then, done now, not loose",
+      "input": {
+        "kind": "job",
+        "job": {
+          "id": "20261015-090000-ab12",
+          "seq": 4,
+          "state": "done",
+          "attempts": 1,
+          "endedAt": "2026-10-15T11:00:00.000Z",
+          "sessionId": "s-1",
+          "provider": "claude",
+          "rule": "title",
+          "history": [
+            {"at": "2026-10-15T09:00:00.000Z", "state": "queued"},
+            {"at": "2026-10-15T10:00:00.000Z", "state": "running"},
+            {"at": "2026-10-15T11:00:00.000Z", "state": "done"}
+          ]
+        },
+        "mark": "0|queued|",
+        "since": "2026-10-15T12:00:00.000Z",
+        "lines": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:00:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:01:00.000Z\"}"
+        ],
+        "path": "chat",
+        "provider": "claude",
+        "sessionId": "s-1",
+        "loose": false,
+        "jobOnly": false,
+        "jobs": []
+      },
+      "expect": {"why": "job", "typedAt": null}
+    },
+    {
+      "name": "job: ended again",
+      "input": {
+        "kind": "job",
+        "job": {
+          "id": "20261015-090000-ab12",
+          "seq": 4,
+          "state": "done",
+          "attempts": 1,
+          "endedAt": "2026-10-15T11:00:00.000Z",
+          "sessionId": "s-1",
+          "provider": "claude",
+          "rule": "title",
+          "history": [
+            {"at": "2026-10-15T09:00:00.000Z", "state": "queued"},
+            {"at": "2026-10-15T10:00:00.000Z", "state": "running"},
+            {"at": "2026-10-15T11:00:00.000Z", "state": "done"}
+          ]
+        },
+        "mark": "1|done|1792060200000",
+        "since": "2026-10-15T12:00:00.000Z",
+        "lines": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:00:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:01:00.000Z\"}"
+        ],
+        "path": "chat",
+        "provider": "claude",
+        "sessionId": "s-1",
+        "loose": true,
+        "jobOnly": false,
+        "jobs": []
+      },
+      "expect": {"why": "job", "typedAt": null}
+    },
+    {
+      "name": "job: queued again",
+      "input": {
+        "kind": "job",
+        "job": {
+          "id": "20261015-090000-ab12",
+          "seq": 4,
+          "state": "queued",
+          "attempts": 1,
+          "endedAt": null,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "rule": "title",
+          "history": [{"at": "2026-10-15T09:00:00.000Z", "state": "queued"}]
+        },
+        "mark": "1|done|1792062000000",
+        "since": "2026-10-15T12:00:00.000Z",
+        "lines": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:00:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:01:00.000Z\"}"
+        ],
+        "path": "chat",
+        "provider": "claude",
+        "sessionId": "s-1",
+        "loose": true,
+        "jobOnly": false,
+        "jobs": []
+      },
+      "expect": {"why": "job", "typedAt": null}
+    },
+    {
+      "name": "job: stopped on a question since",
+      "input": {
+        "kind": "job",
+        "job": {
+          "id": "20261015-090000-ab12",
+          "seq": 4,
+          "state": "needs-input",
+          "attempts": 1,
+          "endedAt": "2026-10-15T11:00:00.000Z",
+          "sessionId": "s-1",
+          "provider": "claude",
+          "rule": "title",
+          "history": [
+            {"at": "2026-10-15T09:00:00.000Z", "state": "queued"},
+            {"at": "2026-10-15T10:00:00.000Z", "state": "running"},
+            {"at": "2026-10-15T11:00:00.000Z", "state": "needs-input"}
+          ]
+        },
+        "mark": "0|queued|",
+        "since": "2026-10-15T12:00:00.000Z",
+        "lines": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:00:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:01:00.000Z\"}"
+        ],
+        "path": "chat",
+        "provider": "claude",
+        "sessionId": "s-1",
+        "loose": true,
+        "jobOnly": false,
+        "jobs": []
+      },
+      "expect": {"why": "job", "typedAt": null}
+    },
+    {
+      "name": "job: no mark",
+      "input": {
+        "kind": "job",
+        "job": {
+          "id": "20261015-090000-ab12",
+          "seq": 4,
+          "state": "done",
+          "attempts": 1,
+          "endedAt": "2026-10-15T11:00:00.000Z",
+          "sessionId": "s-1",
+          "provider": "claude",
+          "rule": "title",
+          "history": [
+            {"at": "2026-10-15T09:00:00.000Z", "state": "queued"},
+            {"at": "2026-10-15T10:00:00.000Z", "state": "running"},
+            {"at": "2026-10-15T11:00:00.000Z", "state": "done"}
+          ]
+        },
+        "mark": "",
+        "since": "2026-10-15T12:00:00.000Z",
+        "lines": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:00:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:01:00.000Z\"}"
+        ],
+        "path": "chat",
+        "provider": "claude",
+        "sessionId": "s-1",
+        "loose": true,
+        "jobOnly": false,
+        "jobs": []
+      },
+      "expect": {"why": null, "typedAt": null}
+    },
+    {
+      "name": "job: answered in the chat",
+      "input": {
+        "kind": "job",
+        "job": {
+          "id": "20261015-090000-ab12",
+          "seq": 4,
+          "state": "needs-input",
+          "attempts": 1,
+          "endedAt": "2026-10-15T11:00:00.000Z",
+          "sessionId": "s-1",
+          "provider": "claude",
+          "rule": "title",
+          "history": [
+            {"at": "2026-10-15T09:00:00.000Z", "state": "queued"},
+            {"at": "2026-10-15T10:00:00.000Z", "state": "running"},
+            {"at": "2026-10-15T11:00:00.000Z", "state": "needs-input"}
+          ]
+        },
+        "mark": "1|needs-input|1792062000000",
+        "since": "2026-10-15T12:00:00.000Z",
+        "lines": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:00:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:01:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T11:30:00.000Z\"}"
+        ],
+        "path": "chat",
+        "provider": "claude",
+        "sessionId": "s-1",
+        "loose": true,
+        "jobOnly": false,
+        "jobs": []
+      },
+      "expect": {"why": "answered", "typedAt": 1792063800000}
+    },
+    {
+      "name": "job: answered, not loose",
+      "input": {
+        "kind": "job",
+        "job": {
+          "id": "20261015-090000-ab12",
+          "seq": 4,
+          "state": "needs-input",
+          "attempts": 1,
+          "endedAt": "2026-10-15T11:00:00.000Z",
+          "sessionId": "s-1",
+          "provider": "claude",
+          "rule": "title",
+          "history": [
+            {"at": "2026-10-15T09:00:00.000Z", "state": "queued"},
+            {"at": "2026-10-15T10:00:00.000Z", "state": "running"},
+            {"at": "2026-10-15T11:00:00.000Z", "state": "needs-input"}
+          ]
+        },
+        "mark": "1|needs-input|1792062000000",
+        "since": "2026-10-15T12:00:00.000Z",
+        "lines": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:00:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:01:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T11:30:00.000Z\"}"
+        ],
+        "path": "chat",
+        "provider": "claude",
+        "sessionId": "s-1",
+        "loose": false,
+        "jobOnly": false,
+        "jobs": []
+      },
+      "expect": {"why": "answered", "typedAt": 1792063800000}
+    },
+    {
+      "name": "job: still waiting on input",
+      "input": {
+        "kind": "job",
+        "job": {
+          "id": "20261015-090000-ab12",
+          "seq": 4,
+          "state": "needs-input",
+          "attempts": 1,
+          "endedAt": "2026-10-15T11:00:00.000Z",
+          "sessionId": "s-1",
+          "provider": "claude",
+          "rule": "title",
+          "history": [
+            {"at": "2026-10-15T09:00:00.000Z", "state": "queued"},
+            {"at": "2026-10-15T10:00:00.000Z", "state": "running"},
+            {"at": "2026-10-15T11:00:00.000Z", "state": "needs-input"}
+          ]
+        },
+        "mark": "1|needs-input|1792062000000",
+        "since": "2026-10-15T12:00:00.000Z",
+        "lines": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:00:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:01:00.000Z\"}"
+        ],
+        "path": "chat",
+        "provider": "claude",
+        "sessionId": "s-1",
+        "loose": true,
+        "jobOnly": false,
+        "jobs": []
+      },
+      "expect": {"why": null, "typedAt": null}
+    },
+    {
+      "name": "job: answered, past its endLen",
+      "input": {
+        "kind": "job",
+        "job": {
+          "id": "20261015-090000-ab12",
+          "seq": 4,
+          "state": "needs-input",
+          "attempts": 1,
+          "endedAt": "2026-10-15T11:00:00.000Z",
+          "sessionId": "s-1",
+          "provider": "claude",
+          "rule": "title",
+          "history": [
+            {"at": "2026-10-15T09:00:00.000Z", "state": "queued"},
+            {"at": "2026-10-15T10:00:00.000Z", "state": "running"},
+            {"at": "2026-10-15T11:00:00.000Z", "state": "needs-input"}
+          ]
+        },
+        "mark": "1|needs-input|1792062000000",
+        "since": "2026-10-15T12:00:00.000Z",
+        "lines": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:00:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:01:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T11:30:00.000Z\"}"
+        ],
+        "path": "chat",
+        "provider": "claude",
+        "sessionId": "s-1",
+        "loose": true,
+        "jobOnly": false,
+        "jobs": [],
+        "endLine": 2
+      },
+      "expect": {"why": "answered", "typedAt": 1792063800000}
+    },
+    {
+      "name": "job: nothing past its endLen",
+      "input": {
+        "kind": "job",
+        "job": {
+          "id": "20261015-090000-ab12",
+          "seq": 4,
+          "state": "needs-input",
+          "attempts": 1,
+          "endedAt": "2026-10-15T11:00:00.000Z",
+          "sessionId": "s-1",
+          "provider": "claude",
+          "rule": "title",
+          "history": [
+            {"at": "2026-10-15T09:00:00.000Z", "state": "queued"},
+            {"at": "2026-10-15T10:00:00.000Z", "state": "running"},
+            {"at": "2026-10-15T11:00:00.000Z", "state": "needs-input"}
+          ]
+        },
+        "mark": "1|needs-input|1792062000000",
+        "since": "2026-10-15T12:00:00.000Z",
+        "lines": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:00:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:01:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T11:30:00.000Z\"}"
+        ],
+        "path": "chat",
+        "provider": "claude",
+        "sessionId": "s-1",
+        "loose": true,
+        "jobOnly": false,
+        "jobs": [],
+        "endLine": 3
+      },
+      "expect": {"why": null, "typedAt": null}
+    },
+    {
+      "name": "job: the job's own run",
+      "input": {
+        "kind": "job",
+        "job": {
+          "id": "20261015-090000-ab12",
+          "seq": 4,
+          "state": "done",
+          "attempts": 1,
+          "endedAt": "2026-10-15T11:00:00.000Z",
+          "sessionId": "s-1",
+          "provider": "claude",
+          "rule": "title",
+          "history": [
+            {"at": "2026-10-15T09:00:00.000Z", "state": "queued"},
+            {"at": "2026-10-15T10:00:00.000Z", "state": "running"},
+            {"at": "2026-10-15T11:00:00.000Z", "state": "done"}
+          ]
+        },
+        "mark": "1|done|1792062000000",
+        "since": "2026-10-15T10:15:00.000Z",
+        "lines": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:30:00.000Z\"}"
+        ],
+        "path": "chat",
+        "provider": "claude",
+        "sessionId": "s-1",
+        "loose": true,
+        "jobOnly": false,
+        "jobs": []
+      },
+      "expect": {"why": null, "typedAt": null}
+    },
+    {
+      "name": "job: a person during the job's run",
+      "input": {
+        "kind": "job",
+        "job": {
+          "id": "20261015-090000-ab12",
+          "seq": 4,
+          "state": "done",
+          "attempts": 1,
+          "endedAt": "2026-10-15T11:00:00.000Z",
+          "sessionId": "s-1",
+          "provider": "claude",
+          "rule": "title",
+          "history": [
+            {"at": "2026-10-15T09:00:00.000Z", "state": "queued"},
+            {"at": "2026-10-15T10:00:00.000Z", "state": "running"},
+            {"at": "2026-10-15T11:00:00.000Z", "state": "done"}
+          ]
+        },
+        "mark": "1|done|1792062000000",
+        "since": "2026-10-15T10:15:00.000Z",
+        "lines": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"origin\":{\"kind\":\"human\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:30:00.000Z\"}"
+        ],
+        "path": "chat",
+        "provider": "claude",
+        "sessionId": "s-1",
+        "loose": true,
+        "jobOnly": false,
+        "jobs": []
+      },
+      "expect": {"why": "typed", "typedAt": 1792060200000}
+    },
+    {
+      "name": "job: another phone job's run",
+      "input": {
+        "kind": "job",
+        "job": {
+          "id": "20261015-090000-ab12",
+          "seq": 4,
+          "state": "done",
+          "attempts": 1,
+          "endedAt": "2026-10-15T11:00:00.000Z",
+          "sessionId": "s-1",
+          "provider": "claude",
+          "rule": "title",
+          "history": [
+            {"at": "2026-10-15T09:00:00.000Z", "state": "queued"},
+            {"at": "2026-10-15T10:00:00.000Z", "state": "running"},
+            {"at": "2026-10-15T11:00:00.000Z", "state": "done"}
+          ]
+        },
+        "mark": "1|done|1792062000000",
+        "since": "2026-10-15T12:00:00.000Z",
+        "lines": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:00:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:01:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T12:30:00.000Z\"}"
+        ],
+        "path": "chat",
+        "provider": "claude",
+        "sessionId": "s-1",
+        "loose": true,
+        "jobOnly": false,
+        "jobs": [
+          {
+            "id": "20261015-120000-cd34",
+            "seq": 5,
+            "state": "done",
+            "attempts": 1,
+            "sessionId": "s-1",
+            "provider": "claude",
+            "rule": "phone",
+            "history": [
+              {"at": "2026-10-15T12:20:00.000Z", "state": "running"},
+              {"at": "2026-10-15T12:40:00.000Z", "state": "done"}
+            ]
+          }
+        ]
+      },
+      "expect": {"why": null, "typedAt": null}
+    },
+    {
+      "name": "job: another job's run, not the phone's",
+      "input": {
+        "kind": "job",
+        "job": {
+          "id": "20261015-090000-ab12",
+          "seq": 4,
+          "state": "done",
+          "attempts": 1,
+          "endedAt": "2026-10-15T11:00:00.000Z",
+          "sessionId": "s-1",
+          "provider": "claude",
+          "rule": "title",
+          "history": [
+            {"at": "2026-10-15T09:00:00.000Z", "state": "queued"},
+            {"at": "2026-10-15T10:00:00.000Z", "state": "running"},
+            {"at": "2026-10-15T11:00:00.000Z", "state": "done"}
+          ]
+        },
+        "mark": "1|done|1792062000000",
+        "since": "2026-10-15T12:00:00.000Z",
+        "lines": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:00:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:01:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T12:30:00.000Z\"}"
+        ],
+        "path": "chat",
+        "provider": "claude",
+        "sessionId": "s-1",
+        "loose": true,
+        "jobOnly": false,
+        "jobs": [
+          {
+            "id": "20261015-120000-cd34",
+            "seq": 5,
+            "state": "done",
+            "attempts": 1,
+            "sessionId": "s-1",
+            "provider": "claude",
+            "rule": "title",
+            "history": [
+              {"at": "2026-10-15T12:20:00.000Z", "state": "running"},
+              {"at": "2026-10-15T12:40:00.000Z", "state": "done"}
+            ]
+          }
+        ]
+      },
+      "expect": {"why": "typed", "typedAt": 1792067400000}
+    },
+    {
+      "name": "job: a phone job of another chat",
+      "input": {
+        "kind": "job",
+        "job": {
+          "id": "20261015-090000-ab12",
+          "seq": 4,
+          "state": "done",
+          "attempts": 1,
+          "endedAt": "2026-10-15T11:00:00.000Z",
+          "sessionId": "s-1",
+          "provider": "claude",
+          "rule": "title",
+          "history": [
+            {"at": "2026-10-15T09:00:00.000Z", "state": "queued"},
+            {"at": "2026-10-15T10:00:00.000Z", "state": "running"},
+            {"at": "2026-10-15T11:00:00.000Z", "state": "done"}
+          ]
+        },
+        "mark": "1|done|1792062000000",
+        "since": "2026-10-15T12:00:00.000Z",
+        "lines": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:00:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:01:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T12:30:00.000Z\"}"
+        ],
+        "path": "chat",
+        "provider": "claude",
+        "sessionId": "s-1",
+        "loose": true,
+        "jobOnly": false,
+        "jobs": [
+          {
+            "id": "20261015-120000-cd34",
+            "seq": 5,
+            "state": "done",
+            "attempts": 1,
+            "sessionId": "s-2",
+            "provider": "claude",
+            "rule": "phone",
+            "history": [
+              {"at": "2026-10-15T12:20:00.000Z", "state": "running"},
+              {"at": "2026-10-15T12:40:00.000Z", "state": "done"}
+            ]
+          }
+        ]
+      },
+      "expect": {"why": "typed", "typedAt": 1792067400000}
+    },
+    {
+      "name": "job: no job, typed since",
+      "input": {
+        "kind": "job",
+        "job": null,
+        "mark": "",
+        "since": "2026-10-15T12:00:00.000Z",
+        "lines": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:00:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:01:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T12:30:00.000Z\"}"
+        ],
+        "path": "chat",
+        "provider": "claude",
+        "sessionId": "s-1",
+        "loose": true,
+        "jobOnly": false,
+        "jobs": []
+      },
+      "expect": {"why": "typed", "typedAt": 1792067400000}
+    },
+    {
+      "name": "job: no job, nothing since",
+      "input": {
+        "kind": "job",
+        "job": null,
+        "mark": "",
+        "since": "2026-10-15T12:00:00.000Z",
+        "lines": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:00:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:01:00.000Z\"}"
+        ],
+        "path": "chat",
+        "provider": "claude",
+        "sessionId": "s-1",
+        "loose": true,
+        "jobOnly": false,
+        "jobs": []
+      },
+      "expect": {"why": null, "typedAt": null}
+    },
+    {
+      "name": "job: no time to look from",
+      "input": {
+        "kind": "job",
+        "job": {
+          "id": "20261015-090000-ab12",
+          "seq": 4,
+          "state": "done",
+          "attempts": 1,
+          "endedAt": "2026-10-15T11:00:00.000Z",
+          "sessionId": "s-1",
+          "provider": "claude",
+          "rule": "title",
+          "history": [
+            {"at": "2026-10-15T09:00:00.000Z", "state": "queued"},
+            {"at": "2026-10-15T10:00:00.000Z", "state": "running"},
+            {"at": "2026-10-15T11:00:00.000Z", "state": "done"}
+          ]
+        },
+        "mark": "1|done|1792062000000",
+        "since": null,
+        "lines": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:00:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:01:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T12:30:00.000Z\"}"
+        ],
+        "path": "chat",
+        "provider": "claude",
+        "sessionId": "s-1",
+        "loose": true,
+        "jobOnly": false,
+        "jobs": []
+      },
+      "expect": {"why": null, "typedAt": 1792067400000}
+    },
+    {
+      "name": "job: typed since, a copilotcli chat",
+      "input": {
+        "kind": "job",
+        "job": null,
+        "mark": "",
+        "since": "2026-10-15T12:00:00.000Z",
+        "lines": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:00:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:01:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T12:30:00.000Z\"}"
+        ],
+        "path": "chat",
+        "provider": "copilotcli",
+        "sessionId": "s-1",
+        "loose": true,
+        "jobOnly": false,
+        "jobs": []
+      },
+      "expect": {"why": null, "typedAt": null}
+    },
+    {
+      "name": "job: typed since, a antigravity chat",
+      "input": {
+        "kind": "job",
+        "job": null,
+        "mark": "",
+        "since": "2026-10-15T12:00:00.000Z",
+        "lines": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:00:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:01:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T12:30:00.000Z\"}"
+        ],
+        "path": "chat",
+        "provider": "antigravity",
+        "sessionId": "s-1",
+        "loose": true,
+        "jobOnly": false,
+        "jobs": []
+      },
+      "expect": {"why": null, "typedAt": null}
+    },
+    {
+      "name": "job: typed since, a codex chat",
+      "input": {
+        "kind": "job",
+        "job": null,
+        "mark": "",
+        "since": "2026-10-15T12:00:00.000Z",
+        "lines": [
+          "{\"timestamp\":\"2026-10-15T12:30:00.000Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"fix it\"}]}}"
+        ],
+        "path": "chat",
+        "provider": "codex",
+        "sessionId": "s-1",
+        "loose": true,
+        "jobOnly": false,
+        "jobs": []
+      },
+      "expect": {"why": "typed", "typedAt": 1792067400000}
+    },
+    {
+      "name": "job: no provider named, the job's own",
+      "input": {
+        "kind": "job",
+        "job": {
+          "id": "20261015-090000-ab12",
+          "seq": 4,
+          "state": "done",
+          "attempts": 1,
+          "endedAt": "2026-10-15T11:00:00.000Z",
+          "sessionId": "s-1",
+          "provider": "claude",
+          "rule": "title",
+          "history": [
+            {"at": "2026-10-15T09:00:00.000Z", "state": "queued"},
+            {"at": "2026-10-15T10:00:00.000Z", "state": "running"},
+            {"at": "2026-10-15T11:00:00.000Z", "state": "done"}
+          ]
+        },
+        "mark": "1|done|1792062000000",
+        "since": "2026-10-15T12:00:00.000Z",
+        "lines": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:00:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:01:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T12:30:00.000Z\"}"
+        ],
+        "path": "chat",
+        "provider": "",
+        "sessionId": "s-1",
+        "loose": true,
+        "jobOnly": false,
+        "jobs": []
+      },
+      "expect": {"why": "typed", "typedAt": 1792067400000}
+    },
+    {
+      "name": "job: the transcript gone",
+      "input": {
+        "kind": "job",
+        "job": {
+          "id": "20261015-090000-ab12",
+          "seq": 4,
+          "state": "done",
+          "attempts": 1,
+          "endedAt": "2026-10-15T11:00:00.000Z",
+          "sessionId": "s-1",
+          "provider": "claude",
+          "rule": "title",
+          "history": [
+            {"at": "2026-10-15T09:00:00.000Z", "state": "queued"},
+            {"at": "2026-10-15T10:00:00.000Z", "state": "running"},
+            {"at": "2026-10-15T11:00:00.000Z", "state": "done"}
+          ]
+        },
+        "mark": "1|done|1792062000000",
+        "since": "2026-10-15T12:00:00.000Z",
+        "lines": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:00:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:01:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T12:30:00.000Z\"}"
+        ],
+        "path": "gone",
+        "provider": "claude",
+        "sessionId": "s-1",
+        "loose": true,
+        "jobOnly": false,
+        "jobs": []
+      },
+      "expect": {"why": null, "typedAt": null}
+    },
+    {
+      "name": "job: no transcript",
+      "input": {
+        "kind": "job",
+        "job": {
+          "id": "20261015-090000-ab12",
+          "seq": 4,
+          "state": "done",
+          "attempts": 1,
+          "endedAt": "2026-10-15T11:00:00.000Z",
+          "sessionId": "s-1",
+          "provider": "claude",
+          "rule": "title",
+          "history": [
+            {"at": "2026-10-15T09:00:00.000Z", "state": "queued"},
+            {"at": "2026-10-15T10:00:00.000Z", "state": "running"},
+            {"at": "2026-10-15T11:00:00.000Z", "state": "done"}
+          ]
+        },
+        "mark": "1|done|1792062000000",
+        "since": "2026-10-15T12:00:00.000Z",
+        "lines": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:00:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:01:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T12:30:00.000Z\"}"
+        ],
+        "path": "none",
+        "provider": "claude",
+        "sessionId": "s-1",
+        "loose": true,
+        "jobOnly": false,
+        "jobs": []
+      },
+      "expect": {"why": null, "typedAt": null}
+    },
+    {
+      "name": "job: the job alone, typed since",
+      "input": {
+        "kind": "job",
+        "job": {
+          "id": "20261015-090000-ab12",
+          "seq": 4,
+          "state": "done",
+          "attempts": 1,
+          "endedAt": "2026-10-15T11:00:00.000Z",
+          "sessionId": "s-1",
+          "provider": "claude",
+          "rule": "title",
+          "history": [
+            {"at": "2026-10-15T09:00:00.000Z", "state": "queued"},
+            {"at": "2026-10-15T10:00:00.000Z", "state": "running"},
+            {"at": "2026-10-15T11:00:00.000Z", "state": "done"}
+          ]
+        },
+        "mark": "1|done|1792062000000",
+        "since": "2026-10-15T12:00:00.000Z",
+        "lines": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:00:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:01:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T12:30:00.000Z\"}"
+        ],
+        "path": "chat",
+        "provider": "claude",
+        "sessionId": "s-1",
+        "loose": false,
+        "jobOnly": true,
+        "jobs": []
+      },
+      "expect": {"why": null, "typedAt": null}
+    },
+    {
+      "name": "job: the job alone, run again",
+      "input": {
+        "kind": "job",
+        "job": {
+          "id": "20261015-090000-ab12",
+          "seq": 4,
+          "state": "done",
+          "attempts": 1,
+          "endedAt": "2026-10-15T11:00:00.000Z",
+          "sessionId": "s-1",
+          "provider": "claude",
+          "rule": "title",
+          "history": [
+            {"at": "2026-10-15T09:00:00.000Z", "state": "queued"},
+            {"at": "2026-10-15T10:00:00.000Z", "state": "running"},
+            {"at": "2026-10-15T11:00:00.000Z", "state": "done"}
+          ]
+        },
+        "mark": "1|failed|1792060200000",
+        "since": "2026-10-15T12:00:00.000Z",
+        "lines": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"do it\"},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:00:00.000Z\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]},\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T10:01:00.000Z\"}"
+        ],
+        "path": "chat",
+        "provider": "claude",
+        "sessionId": "s-1",
+        "loose": false,
+        "jobOnly": true,
+        "jobs": []
+      },
+      "expect": {"why": "job", "typedAt": null}
+    }
+  ]
+}

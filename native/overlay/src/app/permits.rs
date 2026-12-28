@@ -1,7 +1,7 @@
 // A queued run that meets a permission prompt asks the phone, and this PC can
-// answer it too, in the Queue window and nowhere else (permit.rs). The panel
-// and the character only say that a run asks, and open that window at its
-// job: their clicks and verbs can come from a file in data/, and nothing that
+// answer it too, in the Queue window and nowhere else (permit.rs); so can a
+// chat the user runs (native/SPEC.md 5.5.9). The panel and the character only
+// say that one asks, and open that window at it: their clicks and verbs can come from a file in data/, and nothing that
 // can only write a file there may allow a call.
 
 use std::rc::Rc;
@@ -10,20 +10,24 @@ use chatq_core::time::Flavour;
 use serde_json::{Value, json};
 
 use super::App;
+use crate::device::cards::LIVE_DIR;
 
 impl App {
     /// Once a second: the requests still open and unanswered. Looked for only
-    /// where there is a data/permit folder; a changed list is put in the
+    /// where there is a data/permit or a data/permit-live folder; a changed list is put in the
     /// snapshot's header, and the tick's redraw draws it.
     pub(super) fn permits_tick(&mut self) {
-        let list: Vec<Value> = if self.data.join("permit").is_dir() {
+        let there = ["permit", LIVE_DIR]
+            .iter()
+            .any(|d| self.data.join(d).is_dir());
+        let list: Vec<Value> = if there {
             let now = chrono::Utc::now();
             crate::permit::open(&mut self.permits_seen, &self.data, Flavour::Desktop, now)
                 .into_iter()
                 .filter(|a| !a.answered)
                 .map(|a| {
                     json!({"job": a.job, "rid": a.rid, "seq": a.seq, "title": a.title,
-                        "tool": a.tool, "until": a.until})
+                        "tool": a.tool, "risk": a.risk, "until": a.until})
                 })
                 .collect()
         } else {
@@ -88,6 +92,7 @@ mod tests {
             (Some(JOB), Some(12))
         );
         assert_eq!(p["tool"], "Bash");
+        assert_eq!(p["risk"], "", "npm test is none of them");
         assert_eq!(p["title"], "Fix the login");
         // a new snapshot comes without them, and has them at once
         take(&mut a, json!([]));
@@ -102,12 +107,33 @@ mod tests {
         assert!(asked(&a).is_empty());
     }
 
+    /// A chat of the user's own is announced by its title, with no data/permit
+    /// folder at all.
+    #[test]
+    #[cfg(windows)]
+    fn a_chats_own_request_is_put_in_the_header_by_its_title() {
+        let mut a = test_app("permits-live");
+        take(&mut a, json!([]));
+        let held = testkit::live(&a.data);
+        a.permits_tick();
+        let p = asked(&a).remove(0);
+        assert_eq!(
+            (p["job"].as_str(), p["title"].as_str(), p["tool"].as_str()),
+            (Some("live"), Some("Tidy the notes"), Some("Bash"))
+        );
+        drop(held);
+        a.permits_tick();
+        assert!(asked(&a).is_empty());
+    }
+
     /// The scene's file, the panel's verbs and the snapshot's commands are all
     /// a hostile write in data/ reaches: none of them answers, a phone paired.
     #[test]
     fn no_file_in_data_answers_a_request() {
         let mut a = test_app("permits-files");
         testkit::permit(&a.data);
+        #[cfg(windows)]
+        let _held = testkit::live(&a.data);
         let key = json!({"value": testkit::protect(&b64url_encode(&[5; 32])), "protected": true});
         let cfg = json!({"reply": {"on": true, "key": key}});
         fsx::save_text(&a.data.join("config.json"), &cfg.to_string()).unwrap();
@@ -117,6 +143,7 @@ mod tests {
             "permit".to_string(),
             format!("permit allow {JOB}"),
             format!("permit-allow {JOB} {PERMIT_RID}"),
+            format!("permit allow live:{}", testkit::LIVE_RID),
         ]
         .iter()
         .enumerate()
@@ -124,7 +151,8 @@ mod tests {
         .collect();
         take(&mut a, commands.into());
         a.permits_tick();
-        assert_eq!(asked(&a).len(), 1);
+        let all = if cfg!(windows) { 2 } else { 1 };
+        assert_eq!(asked(&a).len(), all);
         let lines = [
             "drive click permit-see",
             "drive click reply:permit-see",
@@ -142,14 +170,13 @@ mod tests {
         a.cue_poll();
         fsx::save_text(&a.data.join("overlay-cmd"), "permit-see\npermit allow\n").unwrap();
         a.permits_tick();
-        let dir = a.data.join("permit").join(JOB);
-        let written: Vec<String> = std::fs::read_dir(dir)
-            .unwrap()
-            .flatten()
+        let dirs = [a.data.join("permit").join(JOB), a.data.join("permit-live")];
+        let written: Vec<String> = (dirs.iter())
+            .flat_map(|d| std::fs::read_dir(d).into_iter().flatten().flatten())
             .map(|e| e.file_name().to_string_lossy().into_owned())
             .filter(|n| n.ends_with(".ans.json"))
             .collect();
         assert!(written.is_empty(), "{written:?}");
-        assert_eq!(asked(&a).len(), 1);
+        assert_eq!(asked(&a).len(), all);
     }
 }

@@ -37,8 +37,7 @@ const PAD_BOTTOM: f64 = 10.0;
 pub const INNER: f64 = model::CARD_WIDTH - 2.0 * PAD_X;
 // the grid's word column
 const WORD_W: f64 = 64.0;
-// a gauge's card: its provider's column, and the status's margin
-const NAME_W: f64 = 56.0;
+// a gauge's card: the room between its provider and the status
 const END_GAP: f64 = 8.0;
 // Character view's gauge card, the cyberdeck's RAM, in the game's 1080p
 // px (the gauge window draws them 1:1, the hover card at `Gauge::CARD.k`):
@@ -297,8 +296,8 @@ pub struct Card {
     /// for a card that does not (a marker's)
     roles: Option<Roles>,
     pub height: f64,
-    /// a gauge's, under its row (model::card_placement's `below`)
-    pub below: bool,
+    /// a gauge's
+    pub usage: bool,
     /// Character view's: where its box's top is, None for no box (a
     /// tracker's titles alone float, as the game's do)
     pub boxed: Option<f64>,
@@ -557,7 +556,7 @@ pub fn build(inp: &In, m: &dyn Measure) -> Option<Card> {
             prims: Vec::new(),
             roles: None,
             height: 0.0,
-            below: false,
+            usage: false,
             boxed: None,
             icon_col: 0.0,
             scale: inp.scale,
@@ -585,6 +584,11 @@ pub fn build(inp: &In, m: &dyn Measure) -> Option<Card> {
         .head
         .as_ref()
         .filter(|head| !head.label.is_empty() && !dialog);
+    // a memory card's share in use stands as cells on its word's line, and a
+    // hover card's "2m ago" on its label's: both Character view's label, drawn
+    // here, or the body's own first line (notice, usage)
+    let used = model::notice_model(row).and_then(|(word, _, text)| used_share(&word, &text));
+    let labelled = label.is_some() && inp.gauge.text_line && eq(&s(row, "kind"), "usage");
     let from = label.map_or(0, |head| {
         let font = Font::new(10.0).bold().tracking(1.0);
         let lh = m.size(&head.label, font, None, 0).1;
@@ -600,6 +604,33 @@ pub fn build(inp: &In, m: &dyn Measure) -> Option<Card> {
             0,
             0,
         ));
+        let lw = m.size(&head.label.to_uppercase(), font, None, 0).0;
+        if let Some(pct) = used {
+            used_cells(&mut d, m, inp, lw + USED_APART, lh, pct, head.tone);
+        }
+        if labelled && let Some(u) = get(row, "usage") {
+            let ef = Font::new(11.0);
+            let status = s(u, "status");
+            let room = INNER - lw - USED_APART;
+            let status = if width(m, &status, ef) > room {
+                elide(m, &status, ef, room)
+            } else {
+                status
+            };
+            let (sw, sh) = m.size(&status, ef, None, 0);
+            d.add(scene::text(
+                INNER - sw,
+                (lh - sh) / 2.0,
+                sw,
+                sh,
+                &status,
+                inp.look.argb("faint"),
+                ef,
+                false,
+                0,
+                0,
+            ));
+        }
         d.prims.len()
     });
     let mut split = None;
@@ -608,14 +639,25 @@ pub fn build(inp: &In, m: &dyn Measure) -> Option<Card> {
     let ram_head = inp.head.is_some() && eq(&s(row, "kind"), "usage");
     let face = if ram_head { hud::face(m) } else { "" };
     let mut deco = Draw::new(inp.opacity);
-    let (h, below) = if eq(&s(row, "kind"), "usage") {
+    let (h, is_usage) = if eq(&s(row, "kind"), "usage") {
         let u = get(row, "usage").filter(|u| u.is_object())?;
         // the hover card's is the text line under its USAGE label, as
         // before the gauges took bars (0.12.6); the gauge window's the bars
         let h = if inp.head.is_some() && !inp.gauge.text_line {
             ram(&mut d, &mut deco, m, inp, u, inp.gauge, face)
         } else {
-            usage(&mut d, m, inp, u)
+            let mut h = usage(&mut d, m, inp, u, labelled);
+            // Panel view's one gauge has the others here (panel::one_gauge)
+            for o in model::list(row, "others") {
+                let from = d.prims.len();
+                h += USAGE_APART;
+                let more = usage(&mut d, m, inp, o, false);
+                for p in &mut d.prims[from..] {
+                    p.y += h as f32;
+                }
+                h += more;
+            }
+            h
         };
         (h, true)
     } else if let Some((word, tone, text)) = model::notice_model(row) {
@@ -626,6 +668,9 @@ pub fn build(inp: &In, m: &dyn Measure) -> Option<Card> {
         } else {
             word
         };
+        // the memory card's figures: the share in use off its own line, and
+        // each leak's growth in figures, the words replaced kept for a tooltip
+        let (text, said) = figures_of(&s(row, "word"), &text, used);
         // Character view's is as wide as its words, up to the card's width:
         // a status box's few words in a whole card's box looked too big
         if inp.head.is_some() && eq(&s(row, "kind"), "notice") {
@@ -638,7 +683,9 @@ pub fn build(inp: &In, m: &dyn Measure) -> Option<Card> {
                 )
                 .0
             });
-            fit = Some(notice_width(m, &word, &text).max(label_w).min(INNER).ceil());
+            let cells = used.map_or(0.0, |p| label_w + USED_APART + used_width(m, p));
+            let words = notice_width(m, &word, &text, used.is_some());
+            fit = Some(words.max(label_w).max(cells).min(INNER).ceil());
         }
         if dialog {
             // its words beside the picture box, at least its height, and
@@ -651,7 +698,26 @@ pub fn build(inp: &In, m: &dyn Measure) -> Option<Card> {
                 .map_or(0.0, |_| DLG_GAP + hud::dev(hud::TIMER_H * DLG_BAR_U, k));
             (body + bar, false)
         } else {
-            let h = notice(&mut d, m, inp.look, &word, &tone, &text);
+            let from_words = d.prims.len();
+            let h = notice(&mut d, m, inp.look, &word, &tone, &text, used.is_some());
+            // no label drew the word: its line takes the cells, as
+            // Character view's label does
+            if let Some(pct) = used.filter(|_| label.is_none() && !word.is_empty()) {
+                let wf = Font::new(10.0).bold();
+                let (ww, wh) = m.size(&word, wf, None, 0);
+                let argb = inp.look.argb(&tone);
+                used_cells(&mut d, m, inp, ww + USED_APART, wh, pct, argb);
+            }
+            // a line in figures says its words as a tooltip
+            for (shown, words) in &said {
+                let at = d.prims[from_words..]
+                    .iter()
+                    .find(|p| p.kind == 1 && p.text.as_str() == shown)
+                    .map(|p| [p.x, p.y, p.w, p.h].map(f64::from));
+                if let Some([x, y, w, h]) = at {
+                    say_hit(&mut d, inp, words, x, y, w, h);
+                }
+            }
             (h + panel_replies(&mut d, m, inp, h), false)
         }
     } else if model::row_task(row) {
@@ -733,7 +799,7 @@ pub fn build(inp: &In, m: &dyn Measure) -> Option<Card> {
                 0.0
             },
         ),
-        None => (if below { TAIL } else { 0.0 }, 0.0, 0.0),
+        None => (0.0, 0.0, 0.0),
     };
     // more room under them, unless the timed bar goes there
     let foot = if warned_last && foot == 0.0 {
@@ -755,7 +821,7 @@ pub fn build(inp: &In, m: &dyn Measure) -> Option<Card> {
         hud_bar(&mut d, inp.look, head, left, top + h + BAR_GAP, k);
     }
     // a gauge's RAM floats as the tracker's titles do
-    let ram = below && inp.head.is_some();
+    let ram = is_usage && inp.head.is_some();
     let boxed = match float {
         _ if bare => Some(0.0),
         None if ram && !inp.gauge.text_line => None,
@@ -828,7 +894,7 @@ pub fn build(inp: &In, m: &dyn Measure) -> Option<Card> {
         prims: d.prims,
         roles,
         height: tail + PAD_TOP + top + h + foot + PAD_BOTTOM,
-        below,
+        usage: is_usage,
         boxed,
         icon_col,
         scale: k,
@@ -1513,20 +1579,12 @@ pub fn face_hud(
 
 /// The card drawn where it was put (model::card_placement): its outline,
 /// filled 'frame' and edged 'trim', its tail toward the row - `tip` units
-/// down the side that faces it, or across the top or, `above`, the foot of
-/// a gauge's - and its words in the body. The tip as drawn comes back too:
+/// down the side that faces it - and its words in the body. The tip as drawn comes back too:
 /// the outline keeps it off the body's corners.
-pub fn face(
-    card: &Card,
-    look: &Look,
-    opacity: f64,
-    left: bool,
-    above: bool,
-    tip: f64,
-) -> (Vec<Prim>, f64) {
+pub fn face(card: &Card, look: &Look, opacity: f64, left: bool, tip: f64) -> (Vec<Prim>, f64) {
     let mut d = Draw::new(opacity);
     let mut drawn = tip;
-    if let Some((cmds, at)) = model::card_shape(left, tip, card.height, card.below, above) {
+    if let Some((cmds, at)) = model::card_shape(left, tip, card.height) {
         drawn = at;
         d.add_opt(scene::path(
             &Shape::parse(&cmds),
@@ -1538,16 +1596,10 @@ pub fn face(
         ));
     }
     // the body at the window's left, but past the tail on the panel's right
-    // of it, and under or over a gauge's
-    let (bx, by) = if card.below {
-        (0.0, if above { 0.0 } else { TAIL })
-    } else if left {
-        (0.0, 0.0)
-    } else {
-        (TAIL, 0.0)
-    };
+    // of it
+    let bx = if left { 0.0 } else { TAIL };
     d.prims.extend(
-        card.placed((bx + PAD_X) as f32, (by + PAD_TOP) as f32, by + PAD_TOP)
+        card.placed((bx + PAD_X) as f32, PAD_TOP as f32, PAD_TOP)
             .map(|(_, p)| p),
     );
     (d.prims, drawn)
@@ -1736,84 +1788,164 @@ fn rule(d: &mut Draw, look: &Look, y: f64) -> f64 {
     y + 14.0
 }
 
-/// Add-ChatOverlayUsage: a gauge's provider in one line - its name, each
-/// window's percent and one reset time, and at the end when the figure is
-/// from. Its height.
-fn usage(d: &mut Draw, m: &dyn Measure, inp: &In, u: &Value) -> f64 {
+/// A window's line of a gauge's hover card.
+struct UsageRow {
+    name: String,
+    pct: String,
+    /// the share used, 0 to 1, and the colour of its cells and percent
+    used: f64,
+    ink: u32,
+    /// "out ~10:06"; "" for one that will last
+    out: String,
+    /// the reset's time and its colour, on the one window that says it
+    reset: Option<(String, u32)>,
+}
+
+/// Add-ChatOverlayUsage: a gauge's windows, a row each - its name, the share
+/// used as memory cells (Panel view's round bar), the percent, when it will
+/// be out, and the next reset by the "again" mark. Over them the provider's
+/// name (Panel view's: Character view's badge names it) and when the figures
+/// are from, which Character view has on its label's line instead
+/// (`labelled`: build draws it). Its height.
+fn usage(d: &mut Draw, m: &dyn Measure, inp: &In, u: &Value, labelled: bool) -> f64 {
     let look = inp.look;
-    let f12 = Font::new(12.0);
+    let (f12, f11) = (Font::new(12.0), Font::new(11.0));
+    let bold = f12.bold();
+    let hud = inp.head.is_some();
     let stale = t(u, "stale");
-    let y = 1.0;
-    // the gauge's hover card has no name column: its badge names it
-    let named = inp.head.is_none();
-    let col = if named { NAME_W } else { 0.0 };
-    let name = s(u, "provider");
-    let nf = f12.bold();
-    let nh = m.size(&name, nf, None, 0).1;
-    if named {
-        d.add(scene::text(
-            0.0,
-            y,
-            NAME_W,
-            nh,
-            &name,
-            look.argb(if stale { "faint" } else { "text" }),
-            nf,
-            false,
-            0,
-            0,
-        ));
+    let line_h = m.size("", f12, None, 0).1;
+    let mut y = 1.0;
+    let text = |d: &mut Draw, s: &str, x: f64, y: f64, argb: u32, f: Font| {
+        let (w, h) = m.size(s, f, None, 0);
+        let y = y + (line_h - h) / 2.0;
+        d.add(scene::text(x, y, w, h, s, argb, f, false, 0, 0));
+    };
+    if !labelled {
+        let status = s(u, "status");
+        let sw = width(m, &status, f11);
+        if !hud {
+            let room = INNER - sw - END_GAP;
+            let name = s(u, "provider");
+            let name = if width(m, &name, bold) > room {
+                elide(m, &name, bold, room)
+            } else {
+                name
+            };
+            let c = look.argb(if stale { "faint" } else { "text" });
+            text(d, &name, 0.0, y, c, bold);
+        }
+        text(d, &status, INNER - sw, y, look.argb("faint"), f11);
+        y += line_h + USAGE_LINES;
     }
-    let ef = Font::new(11.0);
-    let status = s(u, "status");
-    let (sw, sh) = m.size(&status, ef, None, 0);
     let all: &[Value] = match get(u, "windows") {
         Some(Value::Array(a)) => a,
         Some(v) if clock::truthy(Some(v)) => std::slice::from_ref(v),
         _ => &[],
     };
     let resets = clock::reset_window(all, inp.now_ms);
-    let mut runs = Vec::new();
-    for (i, w) in model::list(u, "windows").into_iter().enumerate() {
-        if i > 0 {
-            runs.push(run(format!(" {DOT} "), look.argb("faint"), f12));
-        }
-        runs.push(run(format!("{} ", s(w, "label")), look.argb("dim"), f12));
-        // normal reads as plain text; only warning and worse take a colour
-        let pace = window_pace(u, w, inp.now_ms);
-        let pc = paced(model::window_tone(stale, w), pace);
-        runs.push(run(
-            format!("{}%", s(w, "percent")),
-            look.argb(pc),
-            f12.bold(),
-        ));
-        let out = clock::reset_at(pace.and_then(|p| p.out), inp.now_ms, inp.wall);
-        if !out.is_empty() {
-            runs.push(run(format!(" out ~{out}"), look.argb("critical"), f12));
-        }
-        if resets.as_deref().is_some_and(|r| eq(&s(w, "label"), r)) && t(w, "resetsAt") {
-            let at = clock::reset_at(clock::ms_of(get(w, "resetsAt")), inp.now_ms, inp.wall);
-            if !at.is_empty() {
-                let c = if t(w, "limited") { "critical" } else { "dim" };
-                runs.push(run(format!(" resets {at}"), look.argb(c), f12));
+    let rows: Vec<UsageRow> = model::list(u, "windows")
+        .into_iter()
+        .map(|w| {
+            // a model's week by the model's name, as the gauge's own line
+            let mut name = s(w, "label");
+            if is_part(w, Part::Stamina) {
+                let n = name.trim();
+                name = n[..n.len() - " week".len()].to_string();
             }
+            let name = if width(m, &name, f12) > USAGE_NAME_MAX {
+                elide(m, &name, f12, USAGE_NAME_MAX)
+            } else {
+                name
+            };
+            // normal reads as plain text; only warning and worse take a colour
+            let pace = window_pace(u, w, inp.now_ms);
+            let pc = paced(model::window_tone(stale, w), pace);
+            let out = clock::reset_at(pace.and_then(|p| p.out), inp.now_ms, inp.wall);
+            let reset = (resets.as_deref().is_some_and(|r| eq(&s(w, "label"), r))
+                && t(w, "resetsAt"))
+            .then(|| clock::reset_at(clock::ms_of(get(w, "resetsAt")), inp.now_ms, inp.wall))
+            .filter(|at| !at.is_empty())
+            .map(|at| {
+                let c = if t(w, "limited") { "critical" } else { "dim" };
+                (at, look.argb(c))
+            });
+            UsageRow {
+                name,
+                pct: format!("{}%", s(w, "percent")),
+                used: (s(w, "percent").parse().unwrap_or(0.0) / 100.0_f64).clamp(0.0, 1.0),
+                ink: look.argb(pc),
+                out: if out.is_empty() {
+                    out
+                } else {
+                    format!("out ~{out}")
+                },
+                reset,
+            }
+        })
+        .collect();
+    let widest = |of: &dyn Fn(&UsageRow) -> f64| rows.iter().map(of).fold(0.0, f64::max).ceil();
+    let name_w = widest(&|r| width(m, &r.name, f12));
+    let pct_w = widest(&|r| width(m, &r.pct, bold));
+    let taken = name_w + pct_w + 2.0 * USAGE_GAP;
+    let out_w = |r: &UsageRow| width(m, &r.out, f11).ceil();
+    let reset_w = |r: &UsageRow| {
+        let at = r.reset.as_ref();
+        at.map_or(0.0, |(at, _)| {
+            META_MARK + SAID_GAP + width(m, at, f11).ceil()
+        })
+    };
+    // a row with both takes a second line for its reset where the two would
+    // leave the cells no room
+    let room = INNER - taken - USAGE_APART - USAGE_CELLS_MIN;
+    let under = |r: &UsageRow| {
+        let (o, a) = (out_w(r), reset_w(r));
+        o > 0.0 && a > 0.0 && o + USAGE_APART + a > room
+    };
+    let trail = widest(&|r| {
+        let (o, a) = (out_w(r), reset_w(r));
+        if under(r) {
+            o.max(a)
+        } else if o > 0.0 && a > 0.0 {
+            o + USAGE_APART + a
+        } else {
+            o + a
         }
+    });
+    let apart = if trail > 0.0 { USAGE_APART } else { 0.0 };
+    let cells_w = (INNER - taken - apart - trail).clamp(USAGE_CELLS_MIN, META_BAR_W);
+    let cells_x = name_w + USAGE_GAP;
+    let pct_end = cells_x + cells_w + USAGE_GAP + pct_w;
+    for (i, r) in rows.iter().enumerate() {
+        if i > 0 {
+            y += USAGE_LINES;
+        }
+        text(d, &r.name, 0.0, y, look.argb("dim"), f12);
+        if hud {
+            let top = y + (line_h - META_CELL_H) / 2.0;
+            context_cells(d, inp, cells_x, top, cells_w, r.used, r.ink);
+        } else {
+            let top = y + (line_h - META_BAR_H) / 2.0;
+            context_bar(d, inp, cells_x, top, cells_w, r.used, r.ink);
+        }
+        let pw = width(m, &r.pct, bold);
+        text(d, &r.pct, pct_end - pw, y, r.ink, bold);
+        if !r.out.is_empty() {
+            let c = look.argb("critical");
+            text(d, &r.out, pct_end + USAGE_APART, y, c, f11);
+        }
+        if let Some((at, argb)) = &r.reset {
+            if under(r) {
+                y += line_h;
+            }
+            let x = INNER - reset_w(r);
+            let top = y + (line_h - META_MARK) / 2.0;
+            view_mark(d, hud, "again", x, top, META_MARK, *argb);
+            text(d, at, x + META_MARK + SAID_GAP, y, *argb, f11);
+            say_hit(d, inp, &format!("resets {at}"), x, y, INNER - x, line_h);
+        }
+        y += line_h;
     }
-    let mid = flow(d, m, &runs, f12, col, y, INNER - col - END_GAP - sw);
-    let h = nh.max(sh).max(mid);
-    d.add(scene::text(
-        INNER - sw,
-        y + (h - sh) / 2.0,
-        sw,
-        sh,
-        &status,
-        look.argb("faint"),
-        ef,
-        false,
-        0,
-        0,
-    ));
-    y + h + 1.0
+    y + 1.0
 }
 
 /// A window of a usage row, by its label: "5h" is the health, "week" the
@@ -2306,7 +2438,7 @@ fn ram(
 }
 
 /// The widest line of a marker's card (notice), unwrapped.
-fn notice_width(m: &dyn Measure, word: &str, text: &str) -> f64 {
+fn notice_width(m: &dyn Measure, word: &str, text: &str, lifted: bool) -> f64 {
     let word_w = if word.is_empty() {
         0.0
     } else {
@@ -2316,7 +2448,8 @@ fn notice_width(m: &dyn Measure, word: &str, text: &str) -> f64 {
         .filter(|l| !l.is_empty())
         .enumerate()
         .map(|(i, ln)| {
-            m.size(ln, Font::new(if i == 0 { 12.0 } else { 11.0 }), None, 0)
+            let first = i == 0 && !lifted;
+            m.size(ln, Font::new(if first { 12.0 } else { 11.0 }), None, 0)
                 .0
         })
         .fold(word_w, f64::max)
@@ -2324,8 +2457,18 @@ fn notice_width(m: &dyn Measure, word: &str, text: &str) -> f64 {
 
 /// A marker's card: its word in its tone's colour, then its words in full,
 /// a line each, wrapped - the first in the text's colour, the rest dim. An
-/// empty word (the head says it) leaves its line out.
-fn notice(d: &mut Draw, m: &dyn Measure, look: &Look, word: &str, tone: &str, text: &str) -> f64 {
+/// empty word (the head says it) leaves its line out. `lifted`: the first
+/// line went up to the word's (a memory card's share), so none is the first.
+#[allow(clippy::too_many_arguments)]
+fn notice(
+    d: &mut Draw,
+    m: &dyn Measure,
+    look: &Look,
+    word: &str,
+    tone: &str,
+    text: &str,
+    lifted: bool,
+) -> f64 {
     let mut y = 0.0;
     if !word.is_empty() {
         let wf = Font::new(10.0).bold();
@@ -2345,9 +2488,9 @@ fn notice(d: &mut Draw, m: &dyn Measure, look: &Look, word: &str, tone: &str, te
         y = wh;
     }
     for (i, ln) in text.split('\n').filter(|l| !l.is_empty()).enumerate() {
-        let first = i == 0;
+        let first = i == 0 && !lifted;
         let f = Font::new(if first { 12.0 } else { 11.0 });
-        y += match (first, word.is_empty()) {
+        y += match (i == 0, word.is_empty()) {
             (true, true) => 0.0,
             (true, false) => 2.0,
             _ => 3.0,
@@ -2780,6 +2923,8 @@ struct Pose {
     dx: f64,
     /// the badge's '!' and the crosshair shown
     bang: bool,
+    /// a '?' in the badge: the chat at work has gone quiet
+    query: bool,
     /// of the glow, 0 to 1
     glow: f64,
     badge: Badge,
@@ -2806,6 +2951,7 @@ fn pose(mark: Mark, fx: Fx) -> Pose {
         pale: 0.0,
         dx: 0.0,
         bang: true,
+        query: false,
         glow: 1.0,
         badge: match mark {
             Mark::Done => Badge::None,
@@ -3447,6 +3593,46 @@ fn sign_badge(d: &mut Draw, q: &Qm, sign: Sign, x: f64, y: f64, p: Pose) {
         p.pale,
         a,
     );
+    if p.query {
+        // the box's own colour, dark on the filled box of a new sign's blink
+        query_mark(d, q, x, y, tone(if filled { dark } else { tc }, p.pale, a));
+    }
+}
+
+/// A '?' inside the badge at (x, y), drawn as the '!' is, no asset.
+fn query_mark(d: &mut Draw, q: &Qm, x: f64, y: f64, ink: u32) {
+    let b = q.badge;
+    let (ax, ay) = (|k: f64| x + k * b, |k: f64| y + k * b);
+    let hook = Shape::parse(&format!(
+        "M{},{} Q{},{} {},{} Q{},{} {},{} Q{},{} {},{} V{}",
+        ax(0.34),
+        ay(0.37),
+        ax(0.34),
+        ay(0.24),
+        ax(0.5),
+        ay(0.24),
+        ax(0.67),
+        ay(0.24),
+        ax(0.67),
+        ay(0.37),
+        ax(0.67),
+        ay(0.47),
+        ax(0.5),
+        ay(0.54),
+        ay(0.62),
+    ));
+    let sw = 0.13 * b;
+    d.add_opt(scene::path(&hook, 0, ink, sw, false, false));
+    d.add(scene::rect(
+        ax(0.5) - sw / 2.0,
+        ay(0.70),
+        sw,
+        sw,
+        0.0,
+        ink,
+        0,
+        0.0,
+    ));
 }
 
 /// Character view's head of a chat's card from `y`, as the game's tracker
@@ -3471,6 +3657,7 @@ fn quest(
     todos: &[Todo],
     motion: Option<&Motion>,
     same: Option<(SameFile, u32)>,
+    quiet: bool,
     y: f64,
     scale: f64,
 ) -> (f64, Split) {
@@ -3524,7 +3711,10 @@ fn quest(
         sign,
         q.badge_x,
         hud::fine(oy + lh / 2.0 - q.badge / 2.0, scale),
-        sign_pose(sign, None),
+        Pose {
+            query: quiet,
+            ..sign_pose(sign, None)
+        },
     );
     for (i, l) in lines.iter().enumerate() {
         quest_text(
@@ -3729,6 +3919,10 @@ pub struct Quests {
     /// not in `region`: the window takes the pointer there too, which
     /// stage.rs adds
     pub spots: Vec<(String, Spot, [f64; 4])>,
+    /// the titles a click opens something from, as `(hud::new_key, rect)`:
+    /// each project with a chat that needs the user (model::most_urgent). The
+    /// window takes the pointer there (App::title_check)
+    pub titles: Vec<(String, [f64; 4])>,
 }
 
 /// A chat's row of the quest list at body y `y`: its state's badge and its
@@ -3765,7 +3959,8 @@ fn quest_chat(
         d.add_opt(scene::path(&hex, 0, c, sw, false, false));
         d.add_opt(scene::path(&spanner, c, 0, 0.0, false, false));
     } else {
-        sign_badge(d, q, sign, q.badge_x, by, wp);
+        let query = model::quiet(row).is_some();
+        sign_badge(d, q, sign, q.badge_x, by, Pose { query, ..wp });
     }
     // lit, the text glows in the bar's colour
     let (haze_c, glow) = if wp.bar > 0.0 {
@@ -3825,13 +4020,23 @@ fn clock_font(face: &'static str) -> Font {
     Font::new(17.0).weight(600).face(face)
 }
 
+// a folded title's mark and count: the mark's size, and how far after the name
+// it starts and the count after it
+const TITLE_MARK: f64 = 17.0;
+const TITLE_GAP: f64 = 8.0;
+const TITLE_FIGURE_GAP: f64 = 3.0;
+
 /// A project's caps header at body y `y`: the crosshair at the right, the
-/// `name` in capitals (elided to fit), pushed on `d` in the window's pad.
+/// `name` in capitals, and after it, the list folded, the mark and count of
+/// what its chats `need` of the user, pushed on `d` in the window's pad. The
+/// name is elided to fit, the count never.
+#[allow(clippy::too_many_arguments)]
 fn quest_head(
     d: &mut Draw,
     m: &dyn Measure,
     face: &'static str,
     name: &str,
+    need: Option<(model::Need, usize)>,
     y: f64,
     opacity: f64,
     scale: f64,
@@ -3850,7 +4055,15 @@ fn quest_head(
         wp.alpha,
         wp.pale,
     );
-    let cwid = LIST_INNER - q.cross_w - 6.0;
+    let badge = need.map(|(kind, n)| {
+        let count = n.to_string();
+        let w = width(m, &count, cf);
+        (kind, count, w)
+    });
+    let taken = badge.as_ref().map_or(0.0, |(_, _, w)| {
+        TITLE_GAP + TITLE_MARK + TITLE_FIGURE_GAP + w
+    });
+    let cwid = LIST_INNER - q.cross_w - 6.0 - taken;
     let mut up = name.to_string();
     if width(m, &up, cf) > cwid {
         up = elide(m, &up, cf, cwid);
@@ -3868,6 +4081,32 @@ fn quest_head(
         cf,
         q,
     );
+    if let Some((kind, count, w)) = badge {
+        // in this view's colours, those of the rows it counts: Panel view's
+        // red for cut off is here the colour of the finished rows
+        let sign = match kind {
+            model::Need::Waiting => Sign::Needs,
+            model::Need::Cut => Sign::Cut,
+            model::Need::Unread => Sign::Unread,
+        };
+        let (ink, glow) = sign_ink(sign, wp.glow);
+        let ink = tone(ink, wp.pale, wp.alpha);
+        let x = width(m, &up, cf).min(cwid) + TITLE_GAP;
+        let top = dev(y + (th - TITLE_MARK) / 2.0);
+        h.add_opt(scene::canon(kind.mark(), x, top, TITLE_MARK, ink));
+        quest_text(
+            &mut h,
+            x + TITLE_MARK + TITLE_FIGURE_GAP,
+            dev(y),
+            w,
+            th,
+            &count,
+            ink,
+            glow * wp.alpha,
+            cf,
+            q,
+        );
+    }
     for mut p in h.prims {
         p.x += px;
         p.y += py;
@@ -3971,6 +4210,111 @@ fn quest_new_row(
     *y += q.pitch;
 }
 
+/// A header's click, where its chats need the user: the next of them
+/// (App::quest_titles).
+fn title_hit(d: &mut Draw, out: &mut Quests, group: &hud::FolderGroup, head: [f64; 4]) {
+    let key = hud::new_key(&group.key);
+    let [x, top, w, h] = head;
+    let id = format!("title:{key}");
+    d.add(scene::hit(&id, x, top, w, h, 0.0, scene::HAND, 0));
+    out.titles.push((key, head));
+}
+
+/// The list's last line at body y `y`, `x` in: `left` chats, or folded
+/// projects, that did not fit.
+#[allow(clippy::too_many_arguments)]
+fn quest_more(
+    d: &mut Draw,
+    out: &mut Quests,
+    m: &dyn Measure,
+    face: &'static str,
+    left: usize,
+    x: f64,
+    y: f64,
+    scale: f64,
+) {
+    let dev = |v: f64| hud::dev(v, scale);
+    let f = Font::new(18.0).weight(500).face(face);
+    let h = m.size("Ag", f, None, 0).1;
+    d.add(scene::text(
+        dev(LIST_PAD_X + x),
+        dev(LIST_PAD_TOP + y),
+        LIST_INNER - x,
+        h,
+        &format!("+{left} more"),
+        tone(QUEST_RED, 0.0, 0.75),
+        f,
+        false,
+        0,
+        0,
+    ));
+    out.region.push([0.0, LIST_PAD_TOP + y, QUEST_W, MORE_LINE]);
+}
+
+/// The quest list folded (the bar's fold button): a header alone for each
+/// project with chats, in the open list's order, after its name the mark and
+/// count of what its chats need of the user. No chat's row, so no item to
+/// hover or swipe and no spot for a "(new chat)" one. Past `cap_h` the
+/// projects left are "+N more".
+pub fn quest_folded(inp: &QuestsIn, m: &dyn Measure) -> Quests {
+    let q = &LIST_Q;
+    let mut out = Quests {
+        wake: None,
+        prims: Vec::new(),
+        w: 0.0,
+        h: 0.0,
+        items: Vec::new(),
+        region: Vec::new(),
+        spots: Vec::new(),
+        titles: Vec::new(),
+    };
+    let groups: Vec<hud::FolderGroup> = hud::folder_groups(inp.snap)
+        .into_iter()
+        .filter(|g| !g.rows.is_empty())
+        .collect();
+    if groups.is_empty() {
+        return out;
+    }
+    let total = groups.len();
+    let tall = |n: usize| n as f64 * q.pitch + n.saturating_sub(1) as f64 * GROUP_GAP;
+    let fits = |n: usize| {
+        let more = if n < total { MORE_LINE } else { 0.0 };
+        LIST_PAD_TOP + tall(n) + more + LIST_PAD_BOTTOM <= inp.cap_h
+    };
+    let n = (0..=total).rev().find(|&n| fits(n)).unwrap_or(0);
+    let face = hud::face(m);
+    let mut d = Draw::new(inp.opacity);
+    for (i, group) in groups.iter().take(n).enumerate() {
+        let y = tall(i) + if i > 0 { GROUP_GAP } else { 0.0 };
+        let need = model::most_urgent(&group.rows);
+        quest_head(
+            &mut d,
+            m,
+            face,
+            &group.name,
+            need,
+            y,
+            inp.opacity,
+            inp.scale,
+        );
+        let head = [0.0, LIST_PAD_TOP + y - 5.0, QUEST_W, q.pitch];
+        out.region.push(head);
+        if need.is_some() {
+            title_hit(&mut d, &mut out, group, head);
+        }
+    }
+    let mut y = tall(n);
+    if n < total {
+        // under the names: a folded list has no chats' column
+        quest_more(&mut d, &mut out, m, face, total - n, 0.0, y, inp.scale);
+        y += MORE_LINE;
+    }
+    out.prims = d.prims;
+    out.w = QUEST_W;
+    out.h = LIST_PAD_TOP + y + LIST_PAD_BOTTOM;
+    out
+}
+
 /// Character view's quest list: every chat but the Recent lines in the
 /// order of `hud::tier`, a project's together under a caps header, the
 /// projects in the order of their most urgent chat; each chat a row with its
@@ -3992,11 +4336,18 @@ pub fn quest_list(inp: &QuestsIn, m: &dyn Measure) -> Quests {
         items: Vec::new(),
         region: Vec::new(),
         spots: Vec::new(),
+        titles: Vec::new(),
     };
     let mut groups = hud::folder_groups(inp.snap);
     if groups.is_empty() {
         return out;
     }
+    // of all a folder's chats, those cut below too
+    let needs: BTreeSet<String> = groups
+        .iter()
+        .filter(|g| model::most_urgent(&g.rows).is_some())
+        .map(|g| g.key.clone())
+        .collect();
     // a group keeps the snapshot's order of its chats; here they stand by
     // place, the order of equals kept
     for g in &mut groups {
@@ -4055,10 +4406,23 @@ pub fn quest_list(inp: &QuestsIn, m: &dyn Measure) -> Quests {
             // a project with no folder has nowhere to open a chat
             let opens = !group.cwd.is_empty();
             if first {
-                // the project: the crosshair at the right, the name in caps
-                quest_head(&mut d, m, face, &group.name, y, inp.opacity, inp.scale);
+                // the project: the crosshair at the right, the name in caps.
+                // Its chats are under it, so it says nothing of them
+                quest_head(
+                    &mut d,
+                    m,
+                    face,
+                    &group.name,
+                    None,
+                    y,
+                    inp.opacity,
+                    inp.scale,
+                );
                 let head = [0.0, LIST_PAD_TOP + y - 5.0, w, q.pitch];
                 out.region.push(head);
+                if needs.contains(&group.key) {
+                    title_hit(&mut d, &mut out, group, head);
+                }
                 if opens {
                     out.spots.push((group.key.clone(), Spot::Top, head));
                 }
@@ -4132,7 +4496,8 @@ pub fn quest_list(inp: &QuestsIn, m: &dyn Measure) -> Quests {
                 break;
             }
             y += gap;
-            quest_head(&mut d, m, face, &win.name, y, inp.opacity, inp.scale);
+            // no chat, so nothing needs the user
+            quest_head(&mut d, m, face, &win.name, None, y, inp.opacity, inp.scale);
             let head = [0.0, LIST_PAD_TOP + y - 5.0, w, q.pitch];
             out.region.push(head);
             let opens = !win.cwd.is_empty();
@@ -4149,21 +4514,16 @@ pub fn quest_list(inp: &QuestsIn, m: &dyn Measure) -> Quests {
         }
     }
     if drawn < total {
-        let f = Font::new(18.0).weight(500).face(face);
-        let h = m.size("Ag", f, None, 0).1;
-        d.add(scene::text(
-            dev(LIST_PAD_X + q.text_x),
-            dev(LIST_PAD_TOP + y),
-            LIST_INNER - q.text_x,
-            h,
-            &format!("+{} more", total - drawn),
-            tone(QUEST_RED, 0.0, 0.75),
-            f,
-            false,
-            0,
-            0,
-        ));
-        out.region.push([0.0, LIST_PAD_TOP + y, w, MORE_LINE]);
+        quest_more(
+            &mut d,
+            &mut out,
+            m,
+            face,
+            total - drawn,
+            q.text_x,
+            y,
+            inp.scale,
+        );
         y += MORE_LINE;
     }
     out.prims = d.prims;
@@ -4211,6 +4571,7 @@ fn chat_head(
             todos,
             inp.motion.as_ref(),
             same_file(inp.row).map(|w| (w, c("text"))),
+            model::quiet(inp.row).is_some(),
             y,
             inp.scale,
         );
@@ -4246,40 +4607,322 @@ fn chat_head(
     (y, None)
 }
 
-/// The line under a chat's head: the branch its folder is on and how full
-/// its context is, on two lines where the card is too narrow for both - a
-/// branch cut to what the figure leaves would say nothing. Only a branch
-/// wider than the card is cut, the context's words never. Its height with the
-/// gap over it; 0 for a row that says neither.
+/// The hits over the branch and the context under a chat's head, for the
+/// panel's tooltips; a click on one is the card's (App::card_hit).
+pub const META_BRANCH: &str = "meta:branch";
+pub const META_CTX: &str = "meta:ctx";
+/// A mark or figures elsewhere on a card: the words they stand for follow
+/// this in the id, and are the tooltip.
+pub const META_SAY: &str = "meta:say:";
+
+// that line's marks and the gap after one; its context bar, and the bar's
+// cut corner in Character view; the gap before the context on one line with
+// the branch, and between the two lines
+const META_MARK: f64 = 11.0;
+const META_GAP: f64 = 4.0;
+const META_BAR_W: f64 = 118.0;
+const META_BAR_H: f64 = 6.0;
+const META_APART: f64 = 12.0;
+const META_LINES: f64 = 2.0;
+// Character view's memory cells across the bar's width, the gauge card's cut
+// at their foot (ram)
+const META_CELLS: usize = 20;
+const META_CELL_H: f64 = 8.0;
+const META_CELL_GAP: f64 = 1.5;
+
+// the gauge hover card's rows: between a row's parts, before its "out" and
+// reset, between rows, a model's name at most, and the cells at least
+const USAGE_GAP: f64 = 6.0;
+const USAGE_APART: f64 = 8.0;
+const USAGE_LINES: f64 = 2.0;
+const USAGE_NAME_MAX: f64 = 72.0;
+const USAGE_CELLS_MIN: f64 = 60.0;
+// a mark's figure stands this far after it
+const SAID_GAP: f64 = 3.0;
+// the memory card's cells after its word
+const USED_APART: f64 = 8.0;
+// the tasks line's cells, and the most a list has of them
+const TASK_CELL_W: f64 = 5.0;
+const TASK_CELL_H: f64 = 9.0;
+const TASK_CELL_GAP: f64 = 2.0;
+const TASK_NAME_GAP: f64 = 8.0;
+const TASK_CELLS: usize = 12;
+
+/// The lines under a chat's head: the branch its folder is on behind a branch
+/// mark, the mode the chat is in, in red where nothing is asked, and how full
+/// its context is - a bar of the share used, the compact mark where its
+/// ceiling is the compacting one, and the figures, all in the share's tone.
+/// Each goes on beside the last where it fits, else on a line of its own: a
+/// branch cut to what the rest leaves would say nothing. Only a branch wider
+/// than the card is cut. In the panel the branch's and the context's words are
+/// their tooltip. Its height with the gap over it; 0 for a row that says none.
+///
+/// Character view draws its solid marks, the context always on its own line,
+/// and its bar as memory cells; those say "context" themselves, so the mark
+/// for that stands only before a figure with no ceiling, which would be bare.
 fn meta_line(d: &mut Draw, m: &dyn Measure, inp: &In, y: f64) -> f64 {
-    let (mut branch, words) = (s(inp.row, "branch"), model::context_words(inp.row));
-    if branch.is_empty() && words.is_empty() {
+    let branch = model::branch_parts(inp.row);
+    let ctx = model::context_figures(inp.row);
+    let (mode, loose) = match inp.row.get("modeSaid") {
+        Some(v) => (s(v, "word"), v["loose"] == true),
+        None => (String::new(), false),
+    };
+    if branch.is_none() && ctx.is_none() && mode.is_empty() {
         return 0.0;
     }
     let f11 = Font::new(11.0);
     let c = |n: &str| inp.look.argb(n);
-    let tone = model::context_left(inp.row)
+    let tone = c(model::context_left(inp.row)
         .and_then(|(_, tone)| tone)
-        .unwrap_or("dim");
-    if width(m, &branch, f11) > INNER {
-        branch = elide(m, &branch, f11, INNER);
-    }
-    let sep = format!(" {DOT} ");
-    let both = !branch.is_empty() && !words.is_empty();
-    let whole = width(m, &branch, f11) + width(m, &sep, f11) + width(m, &words, f11);
-    let branch = run(branch, c("dim"), f11);
-    let words = run(words, c(tone), f11);
+        .unwrap_or("dim"));
+    let lead = META_MARK + META_GAP;
+    let h = m.size("", f11, None, 0).1;
+    // the branch's words, and the width the mark and they take
+    let branch = branch.map(|(name, detached)| {
+        let word = if detached { " detached" } else { "" };
+        let room = INNER - lead - width(m, word, f11);
+        let name = if width(m, &name, f11) > room {
+            elide(m, &name, f11, room)
+        } else {
+            name
+        };
+        let w = lead + width(m, &name, f11) + width(m, word, f11);
+        let mark = if detached { "detached" } else { "branch" };
+        (
+            mark,
+            [run(name, c("dim"), f11), run(word, c("faint"), f11)],
+            w,
+        )
+    });
+    let ctx = ctx.map(|x| {
+        let bar = x.used.map_or(0.0, |_| META_BAR_W + 2.0 * META_GAP);
+        let squeeze = if x.compacts { lead } else { 0.0 };
+        let w = lead + bar + squeeze + width(m, &x.figures, f11);
+        (x, w)
+    });
+    let hud = inp.head.is_some();
+    let mode_w = width(m, &mode, f11);
     let top = y + 1.0;
-    let h = if both && whole <= INNER {
-        let runs = [branch, run(sep, c("dim"), f11), words];
-        line(d, m, &runs, f11, 0.0, top, INNER)
-    } else if both {
-        let h = line(d, m, &[branch], f11, 0.0, top, INNER);
-        h + line(d, m, &[words], f11, 0.0, top + h, INNER)
-    } else {
-        line(d, m, &[branch, words], f11, 0.0, top, INNER)
+    let mut at = (0.0, top);
+    // moves on for a part `w` wide: beside the last, or under it
+    let mut first = true;
+    let mut place = |at: &mut (f64, f64), w: f64, alone: bool| {
+        if std::mem::take(&mut first) {
+        } else if !alone && at.0 + META_APART + w <= INNER {
+            at.0 += META_APART;
+        } else {
+            *at = (0.0, at.1 + h + META_LINES);
+        }
     };
-    1.0 + h
+    // a mark's top on a line of `h`
+    let down = ((h - META_MARK) / 2.0).max(0.0);
+    let mark = |d: &mut Draw, name: &str, x: f64, y: f64, argb: u32| {
+        let draw = if hud { scene::canon } else { scene::mark };
+        d.add_opt(draw(name, x, y, META_MARK, argb));
+    };
+    let hit = |d: &mut Draw, id: &str, x: f64, y: f64, w: f64| {
+        if !hud {
+            d.add(scene::hit(id, x, y, w, h, 0.0, scene::HAND, 0));
+        }
+    };
+    if let Some((name, runs, w)) = &branch {
+        place(&mut at, *w, false);
+        mark(d, name, 0.0, at.1 + down, c("dim"));
+        line(d, m, runs, f11, lead, at.1, INNER - lead);
+        // to the card's edge where nothing stands beside it
+        let next = match (&ctx, mode.is_empty()) {
+            (_, false) => mode_w,
+            (Some(x), true) => x.1,
+            (None, true) => INNER,
+        };
+        let beside = w + META_APART + next <= INNER;
+        hit(d, META_BRANCH, 0.0, at.1, if beside { *w } else { INNER });
+        at.0 = *w;
+    }
+    if !mode.is_empty() {
+        place(&mut at, mode_w, false);
+        let ink = c(if loose { "critical" } else { "dim" });
+        line(d, m, &[run(mode, ink, f11)], f11, at.0, at.1, INNER - at.0);
+        at.0 += mode_w;
+    }
+    if let Some((x, w)) = &ctx {
+        place(&mut at, *w, hud);
+        let (left, ly) = at;
+        hit(d, META_CTX, left, ly, INNER - left);
+        let cells = hud && x.used.is_some();
+        if !cells {
+            mark(d, "context", left, ly + down, tone);
+        }
+        let mut cx = if cells { left } else { left + lead };
+        if let Some(used) = x.used {
+            if cells {
+                let top = ly + (h - META_CELL_H) / 2.0;
+                context_cells(d, inp, cx, top, META_BAR_W, used, tone);
+                cx += META_BAR_W + 2.0 * META_GAP;
+            } else {
+                cx += META_GAP;
+                let top = ly + (h - META_BAR_H) / 2.0;
+                context_bar(d, inp, cx, top, META_BAR_W, used, tone);
+                cx += META_BAR_W + META_GAP;
+            }
+        }
+        if x.compacts {
+            mark(d, "compact", cx, ly + down, tone);
+            cx += lead;
+        }
+        let figures = [run(x.figures.clone(), tone, f11)];
+        line(d, m, &figures, f11, cx, ly, INNER - cx);
+    }
+    1.0 + at.1 - top + h
+}
+
+/// The panel's context bar at (x, y), `wide`: its track, and over it the
+/// `used` share in `tone`, round-ended.
+fn context_bar(d: &mut Draw, inp: &In, x: f64, y: f64, wide: f64, used: f64, tone: u32) {
+    let shape = |w: f64| Shape::rrect(x, y, w, META_BAR_H, (META_BAR_H / 2.0).min(w / 2.0));
+    let track = inp.look.argb("track");
+    d.add_opt(scene::path(&shape(wide), track, 0, 0.0, false, false));
+    let on = wide * used;
+    if on >= 1.0 {
+        d.add_opt(scene::path(&shape(on), tone, 0, 0.0, false, false));
+    }
+}
+
+/// Character view's share at (x, y): the gauge card's memory cells across
+/// `wide`, the `used` share of them in `tone`, to the nearest cell.
+fn context_cells(d: &mut Draw, inp: &In, x: f64, y: f64, wide: f64, used: f64, tone: u32) {
+    let pitch = (wide + META_CELL_GAP) / META_CELLS as f64;
+    let lit = (used * META_CELLS as f64).round() as usize;
+    let size = (pitch - META_CELL_GAP, META_CELL_H, META_CELL_GAP);
+    cells(d, inp, (x, y), size, META_CELLS, lit, tone);
+}
+
+/// `n` cells from `at`, each `size`'s width and height and its gap apart, cut
+/// as the gauge card's memory cells, the first `lit` in `tone`, the rest in
+/// the track's colour.
+fn cells(
+    d: &mut Draw,
+    inp: &In,
+    at: (f64, f64),
+    size: (f64, f64, f64),
+    n: usize,
+    lit: usize,
+    tone: u32,
+) {
+    let (w, h, gap) = size;
+    let track = inp.look.argb("track");
+    for i in 0..n {
+        let x = at.0 + i as f64 * (w + gap);
+        let cell = art::chamfer(x, at.1, w, h, 0.0, 0.0, 0.0, PIP_CUT);
+        let ink = if i < lit { tone } else { track };
+        d.add_opt(scene::path(&cell, ink, 0, 0.0, false, false));
+    }
+}
+
+/// A mark standing for words, `size` square at (x, y): Character view's solid
+/// one (`hud`), Panel view's line one.
+fn view_mark(d: &mut Draw, hud: bool, name: &str, x: f64, y: f64, size: f64, argb: u32) {
+    let draw = if hud { scene::canon } else { scene::mark };
+    d.add_opt(draw(name, x, y, size, argb));
+}
+
+/// The words a mark or figures at this box stand for, as Panel view's
+/// tooltip; Character view shows none.
+fn say_hit(d: &mut Draw, inp: &In, words: &str, x: f64, y: f64, w: f64, h: f64) {
+    if inp.head.is_none() {
+        let id = format!("{META_SAY}{words}");
+        d.add(scene::hit(&id, x, y, w, h, 0.0, scene::HAND, 0));
+    }
+}
+
+/// "2 of 5 · Write the card" apart: done, count and the task's name ("" for
+/// none). None for any other words.
+fn task_figures(tasks: &str) -> Option<(usize, usize, &str)> {
+    let sep = format!(" {DOT} ");
+    let (figures, name) = tasks.split_once(&sep).unwrap_or((tasks, ""));
+    let (done, count) = figures.split_once(" of ")?;
+    Some((done.parse().ok()?, count.parse().ok()?, name))
+}
+
+/// The share of memory in use a memory card's first line says ("92% used",
+/// hud::status_boxes); None for any other card or words.
+fn used_share(word: &str, text: &str) -> Option<u32> {
+    if !is_in(word, &["LEAK", "MEMORY"]) {
+        return None;
+    }
+    let first = text.split('\n').next()?.strip_suffix("% used")?;
+    first.parse().ok().filter(|&p| p <= 100)
+}
+
+/// A leak's "node grew 3 GB in 12 min" as "node +3 GB in 12m", the rest of
+/// the line kept; None for a line that says no such growth.
+fn grown(line: &str) -> Option<String> {
+    let (name, rest) = line.split_once(" grew ")?;
+    let mut parts = rest.splitn(4, ' ');
+    let (n, unit, word, tail) = (parts.next()?, parts.next()?, parts.next()?, parts.next()?);
+    let digits = tail.len() - tail.trim_start_matches(|c: char| c.is_ascii_digit()).len();
+    let (mins, tail) = tail.split_at(digits);
+    let after = tail.strip_prefix(" min")?;
+    let fits = n.replace(',', ".").parse::<f64>().is_ok()
+        && is_in(unit, &["KB", "MB", "GB", "TB"])
+        && word == "in"
+        && !mins.is_empty()
+        && !after.starts_with(char::is_alphanumeric);
+    fits.then(|| format!("{name} +{n} {unit} in {mins}m{after}"))
+}
+
+/// A marker's words as its card shows them: the share in use taken off (the
+/// cells say it), and a leak's growth in figures - each of those lines with
+/// the words it stands for.
+fn figures_of(word: &str, text: &str, used: Option<u32>) -> (String, Vec<(String, String)>) {
+    let mut said = Vec::new();
+    let lines = text
+        .split('\n')
+        .skip(usize::from(used.is_some()))
+        .map(|l| match grown(l).filter(|_| eq(word, "LEAK")) {
+            Some(short) => {
+                said.push((short.clone(), l.to_string()));
+                short
+            }
+            None => l.to_string(),
+        })
+        .collect::<Vec<_>>()
+        .join("\n");
+    (lines, said)
+}
+
+/// How wide the memory card's cells and percent are.
+fn used_width(m: &dyn Measure, pct: u32) -> f64 {
+    let f = Font::new(10.0).bold();
+    META_BAR_W + USAGE_GAP + width(m, &format!("{pct}%"), f)
+}
+
+/// A memory card's share in use at x on a line `h` high from the top: cells
+/// (Panel view's round bar) and the percent, in `tone`.
+fn used_cells(d: &mut Draw, m: &dyn Measure, inp: &In, x: f64, h: f64, pct: u32, tone: u32) {
+    let used = f64::from(pct) / 100.0;
+    if inp.head.is_some() {
+        context_cells(d, inp, x, (h - META_CELL_H) / 2.0, META_BAR_W, used, tone);
+    } else {
+        context_bar(d, inp, x, (h - META_BAR_H) / 2.0, META_BAR_W, used, tone);
+    }
+    let f = Font::new(10.0).bold();
+    let words = format!("{pct}%");
+    let (w, th) = m.size(&words, f, None, 0);
+    let at = x + META_BAR_W + USAGE_GAP;
+    d.add(scene::text(
+        at,
+        (h - th) / 2.0,
+        w,
+        th,
+        &words,
+        tone,
+        f,
+        false,
+        0,
+        0,
+    ));
+    say_hit(d, inp, &format!("{pct}% used"), x, 0.0, at + w - x, h);
 }
 
 /// A chat's state as Character view's card shows it; None on the panel's.
@@ -4641,13 +5284,14 @@ fn replies(d: &mut Draw, m: &dyn Measure, inp: &In, bub: &Bubbles, y: f64) -> f6
             format!("queued \u{b7} {}", r.at)
         } else if r.queued {
             "queued".to_string()
-        } else if sent {
-            "sending\u{2026}".to_string()
         } else {
             String::new()
         };
         let note = note.as_str();
-        let wt = if note.is_empty() {
+        // a sent one's "sending…" is the hourglass
+        let wt = if sent {
+            META_MARK
+        } else if note.is_empty() {
             0.0
         } else {
             width(m, note, f10).ceil()
@@ -4690,6 +5334,13 @@ fn replies(d: &mut Draw, m: &dyn Measure, inp: &In, bub: &Bubbles, y: f64) -> f6
         bubble_words(d, mb, lead, (tw, th), &r.text, ink, 2);
         if !note.is_empty() {
             bubble_note(d, m, mb, wt, note, faint, true);
+        }
+        if sent {
+            let line = m.size("Ag", f10, None, 0).1;
+            let x = bx - MSG_TIME_GAP - META_MARK;
+            let y = at + bh - (line + META_MARK) / 2.0;
+            view_mark(d, bub.hud, "hold", x, y, META_MARK, faint);
+            say_hit(d, inp, "sending\u{2026}", x, y, META_MARK, META_MARK);
         }
         if lit && bub.hud {
             let (kx, ky) = (
@@ -4743,13 +5394,13 @@ fn panel_replies(d: &mut Draw, m: &dyn Measure, inp: &In, y: f64) -> f64 {
     replies(d, m, inp, &Bubbles::of(inp.look, false), y)
 }
 
-/// `prims` with the folds', replies', message box's and back-to-newest
-/// button's hits moved to the end, over the card's own hit, which the click on the chat's chip
-/// would otherwise reach first.
+/// `prims` with the folds', replies', message box's, back-to-newest button's
+/// and branch and context lines' hits moved to the end, over the card's own
+/// hit, which the click on the chat's chip would otherwise reach first.
 pub fn folds_last(prims: &mut Vec<Prim>) {
     let (folds, mut rest): (Vec<_>, Vec<_>) = std::mem::take(prims).into_iter().partition(|p| {
         p.kind == 3
-            && (["fold:", "reply:", "compose:"]
+            && (["fold:", "reply:", "compose:", "meta:"]
                 .iter()
                 .any(|k| p.id.starts_with(k))
                 || p.id == "talk:newest")
@@ -4854,16 +5505,42 @@ fn chat(d: &mut Draw, m: &dyn Measure, inp: &In, md: &Value) -> (f64, Option<Spl
     // the panel's tasks stay up under the head
     let tasks = s(md, "Tasks");
     if !tasks.is_empty() && !tracker {
-        let h = line(
-            d,
-            m,
-            &[run(tasks, c("text"), f12)],
-            f12,
-            WORD_W,
-            y + 2.0,
-            INNER - WORD_W,
-        );
-        y += grid_word(d, m, look, "TASKS", "faint", y, 2.0, h);
+        // a cell a task, the done ones lit, then the task's name; more than
+        // TASK_CELLS of them stay figures
+        let figures = task_figures(&tasks)
+            .filter(|&(done, count, _)| (1..=TASK_CELLS).contains(&count) && done <= count);
+        if let Some((done, count, name)) = figures {
+            let cells_w = count as f64 * (TASK_CELL_W + TASK_CELL_GAP) - TASK_CELL_GAP;
+            let x = cells_w + TASK_NAME_GAP;
+            let runs = [run(name, c("text"), f12)];
+            let h = line(d, m, &runs, f12, x, y + 2.0, INNER - x);
+            let top = y + 2.0 + (h - TASK_CELL_H) / 2.0;
+            let size = (TASK_CELL_W, TASK_CELL_H, TASK_CELL_GAP);
+            if inp.head.is_some() {
+                cells(d, inp, (0.0, top), size, count, done, c("text"));
+            } else {
+                for i in 0..count {
+                    let x = i as f64 * (TASK_CELL_W + TASK_CELL_GAP);
+                    let pill = Shape::rrect(x, top, TASK_CELL_W, TASK_CELL_H, TASK_CELL_W / 2.0);
+                    let ink = c(if i < done { "text" } else { "track" });
+                    d.add_opt(scene::path(&pill, ink, 0, 0.0, false, false));
+                }
+            }
+            let words = format!("TASKS {done} of {count}");
+            say_hit(d, inp, &words, 0.0, y + 2.0, cells_w, h);
+            y += 2.0 + h;
+        } else {
+            let h = line(
+                d,
+                m,
+                &[run(tasks, c("text"), f12)],
+                f12,
+                WORD_W,
+                y + 2.0,
+                INNER - WORD_W,
+            );
+            y += grid_word(d, m, look, "TASKS", "faint", y, 2.0, h);
+        }
         y = rule(d, look, y);
     }
     let open = inp.open_runs.iter().any(|k| k == daemons::KEY);
@@ -5009,7 +5686,22 @@ fn chat(d: &mut Draw, m: &dyn Measure, inp: &In, md: &Value) -> (f64, Option<Spl
     let (tone, tool, what, at) = (s(md, "Tone"), s(md, "Tool"), s(md, "What"), s(md, "At"));
     let label = s(md, "Label");
     let work = is_in(&tone, &["busy", "running"]);
-    if work || !tool.is_empty() {
+    if let Some(q) = model::quiet(inp.row).filter(|_| work) {
+        // gone quiet: that and how long where the mark and the running clock
+        // stand, the call, and when it began - all from the row's one key
+        y += gap;
+        let warn = c("warn");
+        let mut runs = vec![run(model::quiet_words(&q, inp.now_ms), warn, f11.bold())];
+        if !q.call.is_empty() {
+            runs.push(run(format!("  {}", q.call), c("text"), f11));
+        }
+        let tail = q.at.filter(|_| !q.call.is_empty()).map(|at| {
+            let began = clock::clock_time((inp.wall)(at), (inp.wall)(inp.now_ms));
+            run(format!(" \u{B7} started {began}"), c("dim"), f11)
+        });
+        let edge = Some(alpha(warn, 0.7));
+        y += call_bubble(d, m, &bub, y, INNER, (&runs, tail.as_ref()), edge).1;
+    } else if work || !tool.is_empty() {
         y += gap;
         // between calls, since the row's state began
         let from = clock::ms_of(get(md, "From")).or_else(|| {
@@ -5099,6 +5791,17 @@ fn chat(d: &mut Draw, m: &dyn Measure, inp: &In, md: &Value) -> (f64, Option<Spl
             );
         }
         y += bh;
+    } else if eq(&label, "CUT OFF") {
+        // the cut mark for the words, the reason whole after it, wrapped
+        let words = if what.is_empty() { at } else { what };
+        let lead = META_MARK + SAID_GAP + 2.0;
+        y += gap;
+        let h = m.size("", f11, None, 0).1;
+        let top = y + ((h - META_MARK) / 2.0).max(0.0);
+        view_mark(d, inp.head.is_some(), "cut", 0.0, top, META_MARK, c(&tone));
+        say_hit(d, inp, &label, 0.0, y, META_MARK, h);
+        let runs = [run(words, c("faint"), f11)];
+        y += flow(d, m, &runs, f11, lead, y, INNER - lead);
     } else {
         let words = if what.is_empty() { at } else { what };
         let mut runs = Vec::new();
@@ -5489,6 +6192,23 @@ mod tests {
         ]
     }
 
+    /// A sent reply's hourglass, in the view's own mark, in place of the
+    /// word; in Panel view the word is its tooltip.
+    fn says_sending(c: &Card, hud: bool) -> bool {
+        let draw = if hud { scene::canon } else { scene::mark };
+        // the path's commands alone: its figures are cut to where it stands
+        let letters =
+            |p: &Prim| -> String { p.cmds.chars().filter(char::is_ascii_alphabetic).collect() };
+        let want = letters(&draw("hold", 0.0, 0.0, META_MARK, 0xFF00_0000).unwrap());
+        let tip = c
+            .prims
+            .iter()
+            .any(|p| p.id == format!("{META_SAY}sending\u{2026}").as_str());
+        !texts(c).iter().any(|t| t == "sending\u{2026}")
+            && c.prims.iter().any(|p| p.kind == 2 && letters(p) == want)
+            && tip != hud
+    }
+
     /// The cut-off chat's card in either view with `rs` at its foot.
     fn reply_card(
         rs: &[model::Reply],
@@ -5620,7 +6340,7 @@ mod tests {
                 inp.reply_sent = Some(r.id);
                 let sent = build(&inp, &Fixed).unwrap();
                 assert!(reply_hits(&sent).is_empty());
-                assert!(texts(&sent).iter().any(|x| x == "sending\u{2026}"));
+                assert!(says_sending(&sent, false), "{}", r.id);
                 assert_eq!(sent.height, c.height, "{}", r.id);
             }
             inp.reply_sent = None;
@@ -5777,7 +6497,7 @@ mod tests {
             let pair = queued_pair();
             let c = reply_card(&pair, Some("dont"), Some("dont"), true, hud).unwrap();
             assert!(reply_hits(&c).is_empty(), "hud {hud}");
-            assert!(texts(&c).iter().any(|t| t == "sending\u{2026}"));
+            assert!(says_sending(&c, hud), "hud {hud}");
             assert_eq!(
                 picture_of(&c, "Don't continue"),
                 (col(bub.sent_fill), col(bub.sent_edge), col(bub.sent_ink)),
@@ -5992,35 +6712,27 @@ mod tests {
     }
 
     #[test]
-    fn a_gauges_card_hangs_under_it_with_one_reset_time() {
+    fn a_gauges_card_has_one_reset_time() {
         let row = gauge(false);
         let wall = |ms| utc(ms);
         let c = build(&input(&row, None, &wall), &Fixed).unwrap();
-        assert!(c.below);
-        // one reset: the latest of those at their limit, NOW being 08:53
-        // UTC; the line wraps before the time, 159 units from the name to
-        // the status
+        assert!(c.usage);
+        // the provider and when it was read, then a row a window. One
+        // reset, on the row of the latest of those at their limit, NOW
+        // being 08:53 UTC, and no word for it
         assert_eq!(
             texts(&c),
             [
-                "Claude",
-                "5h ",
-                "42%",
-                " \u{00B7} ",
-                "week ",
-                "100%",
-                " resets ",
-                "10:53",
-                " \u{00B7} ",
-                "opus ",
-                "81%",
-                "2m ago"
+                "Claude", "2m ago", "5h", "42%", "week", "100%", "10:53", "opus", "81%"
             ]
         );
-        let opus = c.prims.iter().find(|p| p.text == "opus ").unwrap();
-        assert_eq!((opus.x, opus.y), (104.0, 17.0));
-        // the tail's 7, the padding's 19, two lines of 16 and their margins
-        assert_eq!(c.height, 7.0 + 19.0 + 1.0 + 32.0 + 1.0);
+        let at = |t: &str| c.prims.iter().find(|p| p.text == t).unwrap();
+        assert_eq!([at("5h").y, at("week").y, at("opus").y], [19.0, 37.0, 55.0]);
+        assert!((at("10:53").y - at("week").y).abs() <= 1.0);
+        // the padding's 19, the provider's line, three rows of 16 and their
+        // margins; the tail is at its side
+        assert_eq!(c.height, 19.0 + 1.0 + 18.0 + 52.0 + 1.0);
+        apart(&c);
         // the percent of a window at its limit in critical's colour
         let crit = look("dark").argb("critical");
         assert!(
@@ -6028,6 +6740,31 @@ mod tests {
                 .iter()
                 .any(|p| p.text == "100%" && p.fill == slint::Color::from_argb_encoded(crit))
         );
+    }
+
+    /// Panel view's one gauge has the other providers on its card, each
+    /// under its own name, in the order they come.
+    #[test]
+    fn a_gauges_card_has_the_other_providers_under_it() {
+        let mut row = gauge(false);
+        let wall = |ms| utc(ms);
+        let one = build(&input(&row, None, &wall), &Fixed).unwrap();
+        row["others"] = json!([
+            { "provider": "Codex", "status": "1m ago", "windows": [{ "label": "5h", "percent": 33, "severity": "normal" }] },
+            { "provider": "Copilot", "status": "3m ago", "windows": [{ "label": "premium", "percent": 7, "severity": "normal" }] }]);
+        let c = build(&input(&row, None, &wall), &Fixed).unwrap();
+        let t = texts(&c);
+        assert_eq!(t[..9], texts(&one)[..]);
+        assert_eq!(
+            t[9..],
+            [
+                "Codex", "1m ago", "5h", "33%", "Copilot", "3m ago", "premium", "7%"
+            ]
+        );
+        let y = |t: &str| c.prims.iter().find(|p| p.text == t).unwrap().y;
+        assert!(y("81%") < y("Codex") && y("33%") < y("Copilot"));
+        assert!(c.height > one.height);
+        apart(&c);
     }
 
     #[test]
@@ -6045,13 +6782,286 @@ mod tests {
         assert_eq!(c.prims[0].fill, faint);
     }
 
+    /// No two different texts of a card run into each other, in the fixed
+    /// measure; a run's box goes on to its line's end, so its words' width.
+    fn apart(c: &Card) {
+        let t: Vec<&Prim> = c.prims.iter().filter(|p| p.kind == 1).collect();
+        let end = |p: &Prim| {
+            let n = p.text.encode_utf16().count() as f32;
+            p.x + p.w.min((n * p.size / 2.0).ceil())
+        };
+        for (i, a) in t.iter().enumerate() {
+            for b in t[i + 1..].iter().filter(|b| b.text != a.text) {
+                let line = a.y < b.y + b.h && b.y < a.y + a.h;
+                let clear = end(a) <= b.x + 0.01 || end(b) <= a.x + 0.01;
+                assert!(!line || clear, "{} and {}", a.text, b.text);
+            }
+        }
+    }
+
+    /// The usage card's rows in both views: the model's week by its name, the
+    /// reset behind its mark, the running out as it was said. A window with
+    /// no reset or pace has neither, and the card's states keep their words.
+    #[test]
+    fn the_usage_card_has_a_row_a_window_and_a_mark_for_the_reset() {
+        let wall = |ms| utc(ms);
+        let panel = |row: &Value| build(&input(row, None, &wall), &Fixed).unwrap();
+        let says = |c: &Card| -> Vec<String> {
+            c.prims
+                .iter()
+                .filter_map(|p| p.id.strip_prefix(META_SAY))
+                .map(String::from)
+                .collect()
+        };
+        let row = pace_gauge();
+        for (c, hud) in [(panel(&row), false), (hover_gauge_card(&row), true)] {
+            let t = texts(&c);
+            for want in [
+                "5h",
+                "week",
+                "Fable",
+                "60%",
+                "out ~10:13",
+                "11:53",
+                "2m ago",
+            ] {
+                assert!(t.iter().any(|x| x == want), "hud {hud}: {want} in {t:?}");
+            }
+            assert!(t.iter().all(|x| !x.contains("resets") && x != "Fable week"));
+            apart(&c);
+            // the word the mark stands for is Panel view's tooltip
+            let want: &[&str] = if hud { &[] } else { &["resets 11:53"] };
+            assert_eq!(says(&c), want, "hud {hud}");
+        }
+        // no resets, no time read: rows and figures alone
+        let mut row = hud_gauge();
+        for w in row["usage"]["windows"].as_array_mut().unwrap() {
+            w.as_object_mut().unwrap().remove("resetsAt");
+        }
+        for c in [panel(&row), hover_gauge_card(&row)] {
+            let t = texts(&c);
+            assert!(
+                t.iter().all(|x| !x.starts_with("out") && !x.contains(':')),
+                "{t:?}"
+            );
+            assert!(t.iter().any(|x| x == "30%") && says(&c).is_empty());
+            apart(&c);
+        }
+        // stale, "as of" and an error are the status's words still
+        for status in ["as of 08:00", "stale - as of 08:00", "sign in again"] {
+            let mut row = pace_gauge();
+            row["usage"]["status"] = json!(status);
+            row["usage"]["stale"] = json!(true);
+            for c in [panel(&row), hover_gauge_card(&row)] {
+                let t = texts(&c);
+                assert!(t.iter().any(|x| x == status), "{t:?}");
+                assert!(t.iter().all(|x| !x.starts_with("out")), "{t:?}");
+                apart(&c);
+            }
+        }
+        // out and reset on one window, both on another day, too wide for the
+        // row: the reset under it, nothing run together
+        let night = |ms| utc(ms + 15 * 3_600_000);
+        for hud in [false, true] {
+            let row = pace_gauge();
+            let mut inp = input(&row, None, &night);
+            if hud {
+                inp.look = crate::look::hud_card();
+                inp.head = Some(head("usage", Glyph::Letters("CL".into()), None));
+            }
+            let c = build(&inp, &Fixed).unwrap();
+            let out = text_of(&c, "out ~");
+            let reset = c
+                .prims
+                .iter()
+                .find(|p| p.text.ends_with(":53") && p.y > out.y);
+            assert!(reset.is_some(), "hud {hud}: {:?}", texts(&c));
+            apart(&c);
+        }
+    }
+
+    /// The cut-off line is the cut mark and the whole reason, wrapped where
+    /// it is long, and no "CUT OFF".
+    #[test]
+    fn the_cut_off_line_is_its_mark_and_the_whole_reason() {
+        let row = cut_row();
+        let wall = |ms| utc(ms);
+        let short = "the limit was reached, back at 09:18";
+        for why in [short.to_string(), [short; 4].join(", ")] {
+            for hud in [false, true] {
+                let mut md = cut_model();
+                md["What"] = json!(why);
+                let mut inp = input(&row, Some(&md), &wall);
+                if hud {
+                    inp.look = crate::look::hud_card();
+                    inp.head = Some(head("", Glyph::Quest(Sign::Working), None));
+                }
+                let c = build(&inp, &Fixed).unwrap();
+                assert!(texts(&c).iter().all(|x| !x.contains("CUT OFF")));
+                let lead = (META_MARK + SAID_GAP + 2.0) as f32;
+                let lines: Vec<&Prim> = c
+                    .prims
+                    .iter()
+                    .filter(|p| p.kind == 1 && p.x == lead && p.size == 11.0)
+                    .filter(|p| why.contains(p.text.as_str()))
+                    .collect();
+                let said: String = lines.iter().map(|p| p.text.as_str()).collect();
+                assert_eq!(said, why, "hud {hud}");
+                assert_eq!(lines.len() > 1, why.len() > short.len(), "hud {hud}");
+                // the mark beside the first line, solid in Character view
+                let tone = col(inp.look.argb("cutoff"));
+                let mark = c.prims.iter().find(|p| {
+                    p.kind == 2
+                        && f64::from(p.x) < META_MARK
+                        && (p.y - lines[0].y).abs() < 6.0
+                        && (p.fill == tone || p.stroke == tone)
+                });
+                let mark = mark.unwrap_or_else(|| panic!("no mark, hud {hud}"));
+                assert_eq!(mark.stroke.alpha() == 0, hud);
+                let tip = c.prims.iter().any(|p| p.id.as_str() == "meta:say:CUT OFF");
+                assert_eq!(tip, !hud);
+            }
+        }
+    }
+
+    /// The tasks line is a cell a task, the done ones lit, then the task's
+    /// name; past TASK_CELLS, or figures that make no sense, it stays words.
+    #[test]
+    fn the_tasks_line_is_a_cell_a_task() {
+        let row = chat_row();
+        let wall = |ms| utc(ms);
+        for hud in [false, true] {
+            let card = |tasks: &str| {
+                let mut md = chat_model();
+                md["Tasks"] = json!(tasks);
+                let mut inp = input(&row, Some(&md), &wall);
+                if hud {
+                    inp.look = crate::look::hud_card();
+                    inp.head = Some(head("", Glyph::Quest(Sign::Working), None));
+                }
+                let lit = col(inp.look.argb("text"));
+                let off = col(inp.look.argb("track"));
+                (build(&inp, &Fixed).unwrap(), lit, off)
+            };
+            // a path's box is its shape's and a little over
+            let cell = |p: &Prim, fill: slint::Color| {
+                p.kind == 2
+                    && p.fill == fill
+                    && (TASK_CELL_W..TASK_CELL_W + 4.0).contains(&f64::from(p.w))
+                    && (TASK_CELL_H..TASK_CELL_H + 4.0).contains(&f64::from(p.h))
+            };
+            for (done, count) in [(0, 1), (1, 1), (0, 5), (2, 5), (5, 5), (11, 12), (0, 12)] {
+                let (c, lit, off) = card(&format!("{done} of {count} \u{00B7} Write the card"));
+                let of = |fill| c.prims.iter().filter(|p| cell(p, fill)).count();
+                assert_eq!((of(lit), of(off)), (done, count - done), "hud {hud}");
+                let t = texts(&c);
+                assert!(t.iter().any(|x| x == "Write the card") && t.iter().all(|x| x != "TASKS"));
+                let tip = format!("meta:say:TASKS {done} of {count}");
+                assert_eq!(c.prims.iter().any(|p| p.id.as_str() == tip), !hud);
+                // the name after the last cell
+                let name = text_of(&c, "Write the card");
+                let cells = c.prims.iter().filter(|p| cell(p, lit) || cell(p, off));
+                assert!(cells.map(|p| p.x + p.w).fold(0.0, f32::max) <= name.x);
+            }
+            for words in [
+                "0 of 13 \u{00B7} Write the card",
+                "12 of 13 \u{00B7} Write the card",
+                "6 of 5 \u{00B7} Write the card",
+                "0 of 0",
+                "soon",
+            ] {
+                let (c, _, off) = card(words);
+                let t = texts(&c);
+                assert!(
+                    t.iter().any(|x| x == "TASKS") && t.iter().any(|x| x == words),
+                    "{t:?}"
+                );
+                assert!(c.prims.iter().all(|p| !cell(p, off)), "{words}");
+            }
+        }
+    }
+
+    /// The memory card: the share in use as cells and a percent, a leak's
+    /// growth in figures, and every other warning in its words.
+    #[test]
+    fn the_memory_card_says_its_share_and_growth_in_figures() {
+        for unit in ["KB", "MB", "GB", "TB"] {
+            assert_eq!(
+                grown(&format!("node grew 3 {unit} in 12 min")),
+                Some(format!("node +3 {unit} in 12m"))
+            );
+        }
+        assert_eq!(
+            grown("node grew 1.5 GB in 5 min, now 9 GB (pid 3) - it may be leaking").unwrap(),
+            "node +1.5 GB in 5m, now 9 GB (pid 3) - it may be leaking"
+        );
+        for words in [
+            "memory low: 92% of commit used",
+            "node grew large",
+            "node grew 3 GB in 12 hours",
+            "node grew 3 GB in 12 minutes",
+            "node grew 3 apples in 12 min",
+            "node grew some GB in 12 min",
+        ] {
+            assert_eq!(grown(words), None, "{words}");
+        }
+        assert_eq!(used_share("LEAK", "92% used\nnode"), Some(92));
+        assert_eq!(used_share("MEMORY", "92% used"), Some(92));
+        for (word, text) in [
+            ("RELOAD", "92% used"),
+            ("LEAK", "node"),
+            ("MEMORY", "101% used"),
+        ] {
+            assert_eq!(used_share(word, text), None, "{word} {text}");
+        }
+
+        let grew = "node grew 3 GB in 12 min";
+        let row = json!({ "key": "notice:leak:0", "kind": "notice", "word": "LEAK", "tone": "warn",
+            "text": format!("92% used\n{grew}") });
+        let wall = |ms| utc(ms);
+        for hud in [false, true] {
+            let mut inp = input(&row, None, &wall);
+            if hud {
+                inp.look = crate::look::hud_card();
+                inp.head = Some(head("LEAK", Glyph::Warn, None));
+            }
+            let c = build(&inp, &Fixed).unwrap();
+            let t = texts(&c);
+            assert!(t.iter().any(|x| x == "92%"), "hud {hud}: {t:?}");
+            assert!(
+                t.iter().any(|x| x == "node +3 GB in 12m"),
+                "hud {hud}: {t:?}"
+            );
+            assert!(t.iter().all(|x| !x.contains("used") && !x.contains("grew")));
+            let says: Vec<&str> = c
+                .prims
+                .iter()
+                .filter_map(|p| p.id.strip_prefix(META_SAY))
+                .collect();
+            if hud {
+                // memory cells, to the nearest one
+                let tone = col(inp.look.argb("warn"));
+                let cell = |p: &&Prim, fill| {
+                    p.kind == 2 && p.fill == fill && f64::from(p.h) < META_CELL_H + 4.0
+                };
+                let off = col(inp.look.argb("track"));
+                assert_eq!(c.prims.iter().filter(|p| cell(p, tone)).count(), 18);
+                assert_eq!(c.prims.iter().filter(|p| cell(p, off)).count(), 2);
+                assert!(says.is_empty());
+            } else {
+                assert_eq!(says, ["92% used", grew]);
+            }
+            apart(&c);
+        }
+    }
+
     #[test]
     fn a_markers_card_says_its_word_then_each_line() {
         let row = json!({ "key": "notice:memory", "kind": "notice", "word": "MEMORY", "tone": "warn",
             "text": "memory is short\n\nclose a window" });
         let wall = |ms| utc(ms);
         let c = build(&input(&row, None, &wall), &Fixed).unwrap();
-        assert!(!c.below);
+        assert!(!c.usage);
         assert_eq!(texts(&c), ["MEMORY", "memory is short", "close a window"]);
         // 14 the word, 2 + 16 the first line, 3 + 15 the next
         assert_eq!(c.height, 19.0 + 14.0 + 2.0 + 16.0 + 3.0 + 15.0);
@@ -6158,7 +7168,9 @@ mod tests {
             t.iter()
                 .all(|x| !x.starts_with("YOU") && !x.starts_with("CLAUDE"))
         );
-        assert!(t.contains(&"TASKS".to_string()));
+        // the tasks as cells and the task's name, no word over them
+        assert!(!t.contains(&"TASKS".to_string()));
+        assert!(t.contains(&"Write the card".to_string()));
         let you = c.prims.iter().find(|p| p.text.starts_with("Port")).unwrap();
         assert_eq!(you.lines, 0, "a message is never cut to a few lines");
         let claude = c
@@ -6199,28 +7211,208 @@ mod tests {
 
     #[test]
     fn a_chats_card_says_its_branch_and_context_under_its_head() {
-        const WORDS: &str = "38% left before compact (155k of 250k)";
+        const FIGURES: &str = "155k / 250k";
         let row = context_row("branch main", 155_000);
         for (hud, open) in [(false, false), (false, true), (true, true)] {
             let t = texts(&viewed(&row, hud, open));
-            assert!(t.iter().any(|x| x == "branch main"), "{hud} {open}");
-            assert!(t.iter().any(|x| x == WORDS), "{hud} {open}");
+            // the branch's name behind its mark, the context's figures
+            // behind its bar: the words are the tooltips'
+            assert!(t.iter().any(|x| x == "main"), "{hud} {open}");
+            assert!(t.iter().any(|x| x == FIGURES), "{hud} {open}");
+            assert!(
+                t.iter()
+                    .all(|x| !x.starts_with("branch ") && !x.contains("compact")),
+                "{hud} {open}"
+            );
         }
-        let none = |c: &Card| {
-            texts(c)
-                .iter()
-                .all(|x| x != "branch main" && !x.contains("compact"))
-        };
+        let none = |c: &Card| texts(c).iter().all(|x| x != "main" && x != FIGURES);
         assert!(none(&viewed(&row, true, false)));
         assert!(none(&viewed(&chat_row(), false, true)));
         // the titles stay where they are as the card opens
         let (shut, open) = (viewed(&row, false, false), viewed(&row, false, true));
         assert_eq!(text_of(&shut, "Fix").y, text_of(&open, "Fix").y);
-        // a long branch is cut, the context's words never
+        // the two are too wide for one line: the context under the branch
+        assert!(text_of(&open, FIGURES).y > text_of(&open, "main").y);
+        // a long branch is cut, the context's figures never
         let long = context_row(&format!("branch {}", "x".repeat(200)), 155_000);
         let c = viewed(&long, false, true);
-        assert!(text_of(&c, "branch").text.ends_with('\u{2026}'));
-        assert_eq!(text_of(&c, "38%").text.as_str(), WORDS);
+        assert!(text_of(&c, "xx").text.ends_with('\u{2026}'));
+        assert_eq!(text_of(&c, "155k").text.as_str(), FIGURES);
+        assert!(f64::from(text_of(&c, "xx").x) >= META_MARK);
+        // a detached HEAD says so in a word after its digits
+        let at = context_row("detached at 1a2b3c4", 155_000);
+        let c = viewed(&at, false, true);
+        let (hex, word) = (text_of(&c, "1a2b3c4"), text_of(&c, " detached"));
+        assert!(word.x > hex.x && word.y == hex.y);
+        assert!(word.fill == col(look("dark").argb("faint")));
+    }
+
+    #[test]
+    fn a_context_with_no_ceiling_has_no_bar_and_shares_the_branchs_line() {
+        let mut row = context_row("branch main", 155_000);
+        row["ctx"] = json!({ "used": 155_000, "ceiling": null, "compacts": false });
+        let c = viewed(&row, false, false);
+        assert_eq!(text_of(&c, "155k").text.as_str(), "155k");
+        assert_eq!(text_of(&c, "155k").y, text_of(&c, "main").y);
+        // the branch's mark and the context's, and no bar or compact mark
+        let paths = |c: &Card| c.prims.iter().filter(|p| p.kind == 2).count();
+        assert_eq!(paths(&c), 2);
+        // with a ceiling: the bar's track and fill too, and the compact mark
+        let full = viewed(&context_row("branch main", 155_000), false, false);
+        assert_eq!(paths(&full), 5);
+        // the context alone
+        row["branch"] = Value::Null;
+        assert_eq!(paths(&viewed(&row, false, false)), 1);
+    }
+
+    #[test]
+    fn the_context_bar_fills_with_the_share_used_in_its_tone() {
+        for (used, share, tone) in [
+            (100_000, 0.4, "dim"),
+            (190_000, 0.76, "warning"),
+            (240_000, 0.96, "critical"),
+            // past the ceiling: full, not over
+            (300_000, 1.0, "critical"),
+        ] {
+            let c = viewed(&context_row("branch main", used), false, false);
+            let tone = col(look("dark").argb(tone));
+            let fill = c
+                .prims
+                .iter()
+                .find(|p| p.kind == 2 && p.fill == tone)
+                .unwrap_or_else(|| panic!("no bar at {used}"));
+            // its box is the shape's and a unit of margin each side
+            let wide = f64::from(fill.w) - META_BAR_W * share;
+            assert!((0.0..=4.0).contains(&wide), "{used}: {}", fill.w);
+            assert_eq!(text_of(&c, &format!("{}k /", used / 1000)).fill, tone);
+        }
+    }
+
+    /// Character view says the context in memory cells under the branch, the
+    /// used ones in the share's tone to the nearest cell, and no mark for
+    /// "context": only a figure with no ceiling has one. Its marks are the
+    /// solid ones, filled with no stroke.
+    #[test]
+    fn character_views_context_is_memory_cells_under_the_branch() {
+        let paths =
+            |c: &Card| -> Vec<Prim> { c.prims.iter().filter(|p| p.kind == 2).cloned().collect() };
+        // a mark is filled with no stroke, and wider than a cell
+        let marks = |c: &Card| {
+            paths(c)
+                .iter()
+                .filter(|p| p.stroke.alpha() == 0 && f64::from(p.w) > 9.0)
+                .count()
+        };
+        let (dim, track) = (
+            col(look("dark").argb("dim")),
+            col(look("dark").argb("track")),
+        );
+        // a cell is the small path: every mark is wider than it. Over the
+        // tasks line, which has cells of its own
+        let cells = |c: &Card, ink: slint::Color| {
+            let tasks = text_of(c, "Write the card").y;
+            paths(c)
+                .iter()
+                .filter(|p| p.fill == ink && f64::from(p.w) <= 9.0 && p.y < tasks)
+                .count()
+        };
+        for (used, lit, tone) in [
+            (110_000, 9, "dim"),
+            (190_000, 15, "warning"),
+            (240_000, 19, "critical"),
+            (300_000, 20, "critical"),
+        ] {
+            let c = viewed(&context_row("branch main", used), true, true);
+            let tone = col(look("dark").argb(tone));
+            assert_eq!(cells(&c, tone), lit, "{used}");
+            assert_eq!(cells(&c, track), META_CELLS - lit, "{used}");
+            // the branch's and compact marks, and none for the context
+            assert_eq!(marks(&c), 2, "{used}");
+        }
+        let mut row = context_row("branch main", 110_000);
+        let c = viewed(&row, true, true);
+        let figures = text_of(&c, "110k /");
+        assert!(figures.y > text_of(&c, "main").y, "under the branch");
+        assert_eq!(figures.fill, dim);
+        // no ceiling: no cells, and the context's mark before the figure
+        row["ctx"] = json!({ "used": 110_000, "ceiling": null, "compacts": false });
+        let c = viewed(&row, true, true);
+        assert_eq!(marks(&c), 2, "the branch's mark and the context's");
+        assert_eq!(cells(&c, track), 0, "no cells");
+        assert!(text_of(&c, "110k").y > text_of(&c, "main").y);
+    }
+
+    #[test]
+    fn the_marks_lines_take_the_click_and_the_tooltip_in_the_panel_alone() {
+        let row = context_row("branch main", 155_000);
+        let hits = |c: &Card| -> Vec<String> {
+            c.prims
+                .iter()
+                .filter(|p| p.kind == 3 && p.id.starts_with("meta:"))
+                .map(|p| p.id.to_string())
+                .collect()
+        };
+        assert_eq!(hits(&viewed(&row, false, false)), [META_BRANCH, META_CTX]);
+        // open, the tasks cells say theirs too
+        assert_eq!(
+            hits(&viewed(&row, false, true)),
+            [META_BRANCH, META_CTX, "meta:say:TASKS 2 of 5"]
+        );
+        assert!(hits(&viewed(&row, true, true)).is_empty());
+        // over the card's own hit, which would take the pointer from them
+        let c = viewed(&row, false, false);
+        let mut prims = c.prims.clone();
+        prims.push(scene::hit("card", 0.0, 0.0, 1.0, 1.0, 0.0, scene::HAND, 0));
+        folds_last(&mut prims);
+        let at = |id: &str| prims.iter().position(|p| p.id.as_str() == id).unwrap();
+        assert!(at(META_BRANCH) > at("card") && at(META_CTX) > at("card"));
+    }
+
+    #[test]
+    fn a_chats_card_says_its_mode_by_its_branch_and_red_where_nothing_is_asked() {
+        const FIGURES: &str = "155k / 250k";
+        let moded = |mut row: Value, word: &str, loose: bool| {
+            row["modeSaid"] = json!({ "word": word, "loose": loose });
+            row
+        };
+        for name in ["dark", "light"] {
+            let lk = look(name);
+            let wall = |ms| utc(ms);
+            let md = chat_model();
+            let drawn = |row: &Value| {
+                let mut inp = input(row, Some(&md), &wall);
+                inp.look = lk;
+                inp.open = true;
+                build(&inp, &Fixed).unwrap()
+            };
+            // alone, with neither branch nor context
+            let c = drawn(&moded(chat_row(), "Plan", false));
+            assert_eq!(text_of(&c, "Plan").fill, col(lk.argb("dim")), "{name}");
+            assert_eq!(text_of(&c, "Plan").x, text_of(&c, "Fix").x);
+            // beside the branch, the context under both
+            let c = drawn(&moded(context_row("branch main", 155_000), "Bypass", true));
+            let (b, m) = (text_of(&c, "main"), text_of(&c, "Bypass"));
+            assert_eq!(b.y, m.y);
+            let gap = f64::from(m.x - b.x) - width(&Fixed, "main", Font::new(11.0));
+            assert!((gap - META_APART).abs() < 0.5, "{gap}");
+            assert_eq!(m.fill, col(lk.argb("critical")), "{name}");
+            assert!(text_of(&c, "155k").y > m.y);
+            // beside a branch as wide as the card there is no room: only the
+            // branch is cut, and each has a line
+            let long = context_row(&format!("branch {}", "x".repeat(200)), 155_000);
+            let c = drawn(&moded(long, "Accept edits", false));
+            assert!(text_of(&c, "xx").text.ends_with('\u{2026}'));
+            let m = text_of(&c, "Accept edits");
+            assert_eq!(m.text.as_str(), "Accept edits");
+            assert!(m.y > text_of(&c, "xx").y);
+            assert_eq!(text_of(&c, "155k").text.as_str(), FIGURES);
+            assert!(text_of(&c, "155k").y >= m.y);
+        }
+        // Panel view's shut card has the line too
+        let row = moded(chat_row(), "Auto", false);
+        for (hud, open) in [(false, false), (true, true)] {
+            assert!(texts(&viewed(&row, hud, open)).iter().any(|x| x == "Auto"));
+        }
     }
 
     /// `c`'s text prim that starts with `starts`.
@@ -6497,7 +7689,7 @@ mod tests {
         assert_eq!(t.view, TALK_VIEW);
         // opened at the foot: the call at work is in view, the oldest is not
         let seen = |p: &Prim| !p.boxed || (p.bh > 0.0 && p.y < p.by + p.bh && p.y + p.h > p.by);
-        let at_foot = face(&c, inp.look, 1.0, false, false, 30.0).0;
+        let at_foot = face(&c, inp.look, 1.0, false, 30.0).0;
         let find = |s: &str| {
             at_foot
                 .iter()
@@ -6509,7 +7701,7 @@ mod tests {
         // scrolled back all the way, the oldest shows and the foot not
         inp.scroll = t.max;
         let back = build(&inp, &Fixed).unwrap();
-        let at_top = face(&back, inp.look, 1.0, false, false, 30.0).0;
+        let at_top = face(&back, inp.look, 1.0, false, 30.0).0;
         let find = |s: &str| {
             at_top
                 .iter()
@@ -6721,7 +7913,7 @@ mod tests {
         let seen = |p: &Prim| !p.boxed || (p.bh > 0.0 && p.y < p.by + p.bh && p.y + p.h > p.by);
         let lk = inp.look;
         let hit_of = |c: &Card| {
-            let ps = face(c, lk, 1.0, false, false, 30.0).0;
+            let ps = face(c, lk, 1.0, false, 30.0).0;
             let h = ps
                 .iter()
                 .find(|p| p.kind == 3 && p.id.as_str() == "fold:f1")
@@ -6777,7 +7969,7 @@ mod tests {
         let c = build(&inp, &Fixed).unwrap();
         let t = c.talk.expect("ten turns scroll");
         assert!(t.max > 0.0);
-        let at_foot = talk_seen(&face(&c, inp.look, 1.0, false, false, 30.0).0);
+        let at_foot = talk_seen(&face(&c, inp.look, 1.0, false, 30.0).0);
         assert_eq!(at_foot.len(), 10, "every turn is laid out");
         assert!(
             at_foot[9].1 && !at_foot[0].1,
@@ -6787,14 +7979,11 @@ mod tests {
         // past the end is the end
         inp.scroll = t.max;
         let back = build(&inp, &Fixed).unwrap();
-        let seen = talk_seen(&face(&back, inp.look, 1.0, false, false, 30.0).0);
+        let seen = talk_seen(&face(&back, inp.look, 1.0, false, 30.0).0);
         assert!(seen[0].1 && !seen[9].1);
         inp.scroll = t.max + 500.0;
         let past = build(&inp, &Fixed).unwrap();
-        assert_eq!(
-            talk_seen(&face(&past, inp.look, 1.0, false, false, 30.0).0),
-            seen
-        );
+        assert_eq!(talk_seen(&face(&past, inp.look, 1.0, false, 30.0).0), seen);
         // the card is no taller for it: the view is TALK_VIEW
         assert_eq!(c.height, back.height);
         assert_eq!(t.view, TALK_VIEW);
@@ -7058,7 +8247,7 @@ mod tests {
                 let mut prims = if hud {
                     at_rest(&c, &quest_head())
                 } else {
-                    face(&c, inp.look, 1.0, false, false, 30.0).0
+                    face(&c, inp.look, 1.0, false, 30.0).0
                 };
                 // the card's own hit under all, as App::card_target has it
                 prims.insert(0, scene::hit("card", 0.0, 0.0, 300.0, 400.0, 0.0, 0, 0));
@@ -7196,19 +8385,18 @@ mod tests {
         let wall = |ms| utc(ms);
         let c = build(&input(&row, None, &wall), &Fixed).unwrap();
         let lk = look("dark");
-        let (left, _) = face(&c, lk, 1.0, true, false, 20.0);
-        let (right, tip) = face(&c, lk, 1.0, false, false, 1.0);
+        let (left, _) = face(&c, lk, 1.0, true, 20.0);
+        let (right, tip) = face(&c, lk, 1.0, false, 1.0);
         assert_eq!(left[0].kind, 2);
         assert_eq!(left[1].x, 12.0);
         assert_eq!(right[1].x, 19.0);
         // held off the corner: the radius and the tail's half
         assert_eq!(tip, 14.0);
+        // a gauge's as any other
         let g = gauge(false);
         let u = build(&input(&g, None, &wall), &Fixed).unwrap();
-        let (below, _) = face(&u, lk, 1.0, false, false, 100.0);
-        let (above, _) = face(&u, lk, 1.0, false, true, 100.0);
-        assert_eq!((below[1].x, below[1].y), (12.0, 7.0 + 9.0 + 1.0));
-        assert_eq!(above[1].y, 9.0 + 1.0);
+        let (right, _) = face(&u, lk, 1.0, false, 20.0);
+        assert_eq!((right[1].x, right[1].y), (19.0, 9.0 + 1.0));
     }
 
     #[test]
@@ -7228,13 +8416,13 @@ mod tests {
         assert_eq!(face.iter().filter(|p| p.kind == 2).count(), 3);
         let word = face.iter().find(|p| p.text == "W").unwrap();
         assert_eq!(word.x, (PAD_X + ICON_COL) as f32);
-        // a gauge's card has no tail and still hangs under its row
+        // a gauge's card has no tail either
         let g = gauge(false);
         let mut inp = input(&g, None, &wall);
         inp.gauge = BARS_CARD;
         inp.head = Some(head("usage", Glyph::Letters("CL".into()), None));
         let u = build(&inp, &Fixed).unwrap();
-        assert!(u.below);
+        assert!(u.usage);
         // with no title, the gauges alone: the grey line, the health bar,
         // the RAM
         inp.head = Some(head("", Glyph::Letters("CL".into()), None));
@@ -7966,7 +9154,6 @@ mod tests {
                 model::Rect::new(0, 0, 1920, 1040),
                 model::CARD_GAP,
                 (0, 0),
-                false,
                 (0, c.hud_pull(MARKS).round() as i32),
             );
             assert!(!at.left);
@@ -8047,7 +9234,6 @@ mod tests {
             screen,
             model::CARD_GAP,
             (0, 0),
-            false,
             (
                 c.hud_pull_left(art).round() as i32,
                 c.hud_pull(MARKS).round() as i32,
@@ -8163,9 +9349,8 @@ mod tests {
                     screen,
                     model::CARD_GAP,
                     (0, 0),
-                    false,
                 );
-                let (prims, _) = face(&c, look("dark"), 1.0, at.left, at.above, 0.0);
+                let (prims, _) = face(&c, look("dark"), 1.0, at.left, 0.0);
                 let t = prims
                     .iter()
                     .rfind(|p| p.kind == 1 && p.text == "chatoverlay")
@@ -8393,22 +9578,22 @@ mod tests {
         );
         assert_eq!(objective[2].text, "Port the tracker");
         assert!(objective[2].y > objective[1].y);
-        assert!(!t.contains(&"TASKS".to_string()));
+        assert!(!t.contains(&"Write the card".to_string()));
         // the stream goes on under it, the state at its foot
         assert!(t.contains(&"\u{25B6} ".to_string()));
         assert!(t.iter().any(|x| x.starts_with("Port")));
-        // Panel view keeps its title and its TASKS line, whatever the model
+        // Panel view keeps its title and its tasks line, whatever the model
         let row = chat_row();
         let wall = |ms| utc(ms);
         let panel = build(&input(&row, Some(&md), &wall), &Fixed).unwrap();
         let pt = texts(&panel);
-        assert!(pt.contains(&"TASKS".to_string()));
+        assert!(pt.contains(&"Write the card".to_string()));
         assert!(!pt.contains(&"CHATOVERLAY".to_string()));
         assert!(panel.prims.iter().all(|p| p.fill != col(QUEST_YELLOW)));
         // no Todos in Character view: the tracker's head still, and the
-        // TASKS line
+        // tasks line
         let plain = tracked(&chat_model(), None);
-        assert!(texts(&plain).contains(&"TASKS".to_string()));
+        assert!(texts(&plain).contains(&"Write the card".to_string()));
         assert!(texts(&plain).contains(&"CHATOVERLAY".to_string()));
         // a long project keeps its one line, cut short
         let mut long = chat_row();
@@ -9001,16 +10186,8 @@ mod tests {
         assert!(space(&m, f) > 2.0);
     }
 
-    fn golden(
-        name: &str,
-        row: &Value,
-        model: Option<&Value>,
-        theme: &str,
-        left: bool,
-        above: bool,
-        tip: f64,
-    ) {
-        golden_in(name, row, model, theme, left, above, tip, true);
+    fn golden(name: &str, row: &Value, model: Option<&Value>, theme: &str, left: bool, tip: f64) {
+        golden_in(name, row, model, theme, left, tip, true);
     }
 
     /// golden, the card `open` or shut.
@@ -9021,7 +10198,6 @@ mod tests {
         model: Option<&Value>,
         theme: &str,
         left: bool,
-        above: bool,
         tip: f64,
         open: bool,
     ) {
@@ -9040,7 +10216,7 @@ mod tests {
         inp.open = open;
         inp.said = Some(&said);
         let c = build(&inp, &m).unwrap();
-        let (prims, _) = face(&c, inp.look, 1.0, left, above, tip);
+        let (prims, _) = face(&c, inp.look, 1.0, left, tip);
         let (w, h) = (WIDTH as u32, c.height.ceil() as u32);
         scene::show(&scene_, prims);
         let rgb = scene::golden::render(&scene_, &win, w, h);
@@ -9048,36 +10224,24 @@ mod tests {
     }
 
     #[test]
-    fn golden_card_usage_below() {
-        golden(
-            "card-usage-below",
-            &gauge(false),
-            None,
-            "dark",
-            false,
-            false,
-            60.0,
-        );
+    fn golden_card_usage_right() {
+        golden("card-usage-right", &gauge(false), None, "dark", false, 60.0);
     }
 
     #[test]
-    fn golden_card_usage_above_light() {
-        golden(
-            "card-usage-above-light",
-            &gauge(true),
-            None,
-            "light",
-            false,
-            true,
-            250.0,
-        );
+    fn golden_card_usage_others_light() {
+        let mut row = gauge(true);
+        row["others"] = json!([hud_gauge()["usage"], pace_gauge()["usage"]]);
+        row["others"][0]["provider"] = json!("Codex");
+        row["others"][1]["provider"] = json!("Copilot");
+        golden("card-usage-others-light", &row, None, "light", true, 30.0);
     }
 
     #[test]
     fn golden_card_notice_left() {
         let row = json!({ "key": "ask", "kind": "ask", "word": "CONTINUE?", "tone": "cutoff",
             "text": "the limit was over at 13:00 \u{00B7} 2 can continue\nFix the build\nPort the card" });
-        golden("card-notice-left", &row, None, "dark", true, false, 20.0);
+        golden("card-notice-left", &row, None, "dark", true, 20.0);
     }
 
     /// Panel view's three cards that ask, their answers at the foot.
@@ -9110,7 +10274,7 @@ mod tests {
             inp.reply_lit = lit;
             inp.reply_sent = sent;
             let c = build(&inp, &m).unwrap();
-            let (prims, _) = face(&c, inp.look, 1.0, true, false, 20.0);
+            let (prims, _) = face(&c, inp.look, 1.0, true, 20.0);
             let (w, h) = (WIDTH as u32, c.height.ceil() as u32);
             scene::show(&scene_, prims);
             let rgb = scene::golden::render(&scene_, &win, w, h);
@@ -9126,7 +10290,6 @@ mod tests {
             Some(&chat_model()),
             "dark",
             false,
-            false,
             30.0,
         );
     }
@@ -9140,7 +10303,6 @@ mod tests {
             Some(&talk_model()),
             "dark",
             false,
-            false,
             30.0,
         );
     }
@@ -9151,7 +10313,7 @@ mod tests {
         let row = json!({ "key": "t:7:1", "kind": "task", "status": "running", "project": "web",
             "stateWords": "running", "title": "Package", "detail": "then Install, Reload window", "cwd": "C:/w/web",
             "since": NOW - 95_000 });
-        golden("card-task", &row, None, "dark", false, false, 30.0);
+        golden("card-task", &row, None, "dark", false, 30.0);
     }
 
     /// One that failed: its exit code, in red.
@@ -9160,7 +10322,7 @@ mod tests {
         let row = json!({ "key": "t:7:1", "kind": "task", "status": "cutoff", "project": "web",
             "stateWords": "failed, exit 3", "title": "Package", "detail": "failed, exit 3",
             "exitCode": 3, "cwd": "C:/w/web", "since": NOW - 95_000 });
-        golden("card-task-failed", &row, None, "dark", false, false, 30.0);
+        golden("card-task-failed", &row, None, "dark", false, 30.0);
     }
 
     /// The line under the head: the branch, and the percent in amber.
@@ -9172,8 +10334,24 @@ mod tests {
             Some(&chat_model()),
             "dark",
             false,
+            30.0,
+        );
+    }
+
+    /// A detached HEAD and a context with no ceiling, short enough to share
+    /// a line: no bar, on the shut card.
+    #[test]
+    fn golden_card_chat_detached() {
+        let mut row = context_row("detached at 1a2b3c4", 155_000);
+        row["ctx"] = json!({ "used": 155_000, "ceiling": null, "compacts": false });
+        golden_in(
+            "card-chat-detached",
+            &row,
+            Some(&chat_model()),
+            "light",
             false,
             30.0,
+            false,
         );
     }
 
@@ -9189,6 +10367,49 @@ mod tests {
         );
     }
 
+    /// The line's three parts, the mode in red.
+    #[test]
+    fn golden_card_chat_mode() {
+        let mut row = context_row("branch main", 190_000);
+        row["modeSaid"] = json!({ "word": "Bypass", "loose": true });
+        golden(
+            "card-chat-mode",
+            &row,
+            Some(&chat_model()),
+            "dark",
+            false,
+            30.0,
+        );
+    }
+
+    #[test]
+    fn golden_card_chat_mode_light() {
+        let mut row = context_row("branch main", 190_000);
+        row["modeSaid"] = json!({ "word": "Bypass", "loose": true });
+        golden(
+            "card-chat-mode-light",
+            &row,
+            Some(&chat_model()),
+            "light",
+            false,
+            30.0,
+        );
+    }
+
+    /// The same on Character view's card, the mode not loose.
+    #[test]
+    fn golden_card_hud_mode() {
+        let mut row = context_row("branch main", 155_000);
+        row["modeSaid"] = json!({ "word": "Accept edits", "loose": false });
+        hud_golden(
+            "card-hud-mode",
+            &row,
+            Some(&chat_model()),
+            &Value::Null,
+            None,
+        );
+    }
+
     #[test]
     fn golden_card_chat_compact_right() {
         golden_in(
@@ -9196,7 +10417,6 @@ mod tests {
             &chat_row(),
             None,
             "dark",
-            false,
             false,
             30.0,
             false,
@@ -9359,6 +10579,14 @@ mod tests {
         hud_golden("card-hud-status", &row, None, &Value::Null, None);
     }
 
+    /// The memory tile's with nothing leaking: the figure is all it has.
+    #[test]
+    fn golden_card_hud_memory() {
+        let row = json!({ "key": "notice:memory", "kind": "notice", "word": "MEMORY", "tone": "warn",
+            "text": "92% used" });
+        hud_golden("card-hud-memory", &row, None, &Value::Null, None);
+    }
+
     /// The reload tile's: which window, by the boxed arrow.
     #[test]
     fn golden_card_hud_reload() {
@@ -9467,11 +10695,49 @@ mod tests {
         inp.replies = &rs;
         inp.reply_lit = Some("continue");
         let c = build(&inp, &m).unwrap();
-        let (prims, _) = face(&c, inp.look, 1.0, false, false, 30.0);
+        let (prims, _) = face(&c, inp.look, 1.0, false, 30.0);
         let (w, h) = (WIDTH as u32, c.height.ceil() as u32);
         scene::show(&scene_, prims);
         let rgb = scene::golden::render(&scene_, &win, w, h);
         scene::golden::check("card-chat-cutoff-reply", w, h, &rgb);
+    }
+
+    /// A reply just clicked, in both views: the hourglass where "sending…"
+    /// was.
+    #[test]
+    fn golden_card_cutoff_sent() {
+        for hud in [false, true] {
+            let (scene_, win) = scene::golden::scene();
+            let m = scene::Measurer::new(&scene_);
+            let (row, md) = (cut_row(), cut_model());
+            let wall = |ms| utc(ms);
+            let rs = queued_pair();
+            let mut inp = input(&row, Some(&md), &wall);
+            inp.replies = &rs;
+            inp.reply_sent = Some("dont");
+            let (prims, w, h) = if hud {
+                let colours = crate::hud::Colours::of(look("dark"), &Default::default());
+                inp.look = crate::look::hud_card();
+                inp.head = Some(crate::hud::hover_head(
+                    &colours,
+                    &row,
+                    &Value::Null,
+                    NOW,
+                    None,
+                ));
+                let c = build(&inp, &m).unwrap();
+                let p = face_hud(&c, inp.look, inp.head.as_ref().unwrap(), 1.0, None);
+                (p, c.hud_width() as u32, c.height.ceil() as u32)
+            } else {
+                let c = build(&inp, &m).unwrap();
+                let p = face(&c, inp.look, 1.0, false, 30.0).0;
+                (p, WIDTH as u32, c.height.ceil() as u32)
+            };
+            scene::show(&scene_, prims);
+            let rgb = scene::golden::render(&scene_, &win, w, h);
+            let view = if hud { "card-hud-" } else { "card-chat-" };
+            scene::golden::check(&format!("{view}cutoff-sent"), w, h, &rgb);
+        }
     }
 
     /// Character view's card of a row waiting to go: the queued prompt
@@ -9506,7 +10772,7 @@ mod tests {
     /// The message box as it is in the golden pictures: empty with a message
     /// queued, words and picks and a file with several queued, the tray
     /// unfolded, and a list of it open.
-    fn boxes() -> [(&'static str, compose::Compose); 4] {
+    fn boxes() -> [(&'static str, compose::Compose); 6] {
         use compose::{Compose, Pick, Row};
         let row = |name, id, labels: &[&'static str], on: usize| Row {
             name,
@@ -9564,11 +10830,26 @@ mod tests {
         };
         let mut list = tray.clone();
         list.rows[1].open = true;
+        let sending = Compose {
+            sending: true,
+            ..words.clone()
+        };
+        let queued = Compose {
+            text: String::new(),
+            focused: false,
+            said: Some((
+                "queued #12 for 'Fix the build' with 2 files (1 KB): a.png, b.png".into(),
+                false,
+            )),
+            ..words.clone()
+        };
         [
             ("box", empty),
             ("box-words", words),
             ("box-tray", tray),
             ("box-list", list),
+            ("box-sending", sending),
+            ("box-queued", queued),
         ]
     }
 
@@ -9609,7 +10890,7 @@ mod tests {
                     (p, c.hud_width() as u32, c.height.ceil() as u32)
                 } else {
                     let c = build(&inp, &m).unwrap();
-                    let p = face(&c, inp.look, 1.0, false, false, 30.0).0;
+                    let p = face(&c, inp.look, 1.0, false, 30.0).0;
                     (p, WIDTH as u32, c.height.ceil() as u32)
                 };
                 box_words(&scene_, &prims, &b, inp.look);
@@ -10058,7 +11339,7 @@ mod tests {
                     (p, c.hud_width() as u32, c.height.ceil() as u32)
                 } else {
                     let c = build(&inp, &m).unwrap();
-                    let p = face(&c, inp.look, 1.0, false, false, 30.0).0;
+                    let p = face(&c, inp.look, 1.0, false, 30.0).0;
                     (p, WIDTH as u32, c.height.ceil() as u32)
                 };
                 scene::show(&scene_, prims);
@@ -10080,6 +11361,7 @@ mod tests {
         // the top of a hop, animations on
         let up = NOW - NOW.rem_euclid(550) + 400;
         golden_quests_at(
+            quest_list,
             "hud-quests-agents-hop",
             &s,
             10_000.0,
@@ -10191,7 +11473,6 @@ mod tests {
             Some(&chat_model()),
             "light",
             true,
-            false,
             200.0,
         );
     }
@@ -10219,7 +11500,18 @@ mod tests {
     }
 
     fn quests_in(snap: &Value, cap_h: f64) -> Quests {
-        quest_list(
+        listed(quest_list, snap, cap_h)
+    }
+
+    /// `quests_in` with the list folded.
+    fn folded_in(snap: &Value, cap_h: f64) -> Quests {
+        listed(quest_folded, snap, cap_h)
+    }
+
+    type List = fn(&QuestsIn, &dyn Measure) -> Quests;
+
+    fn listed(list: List, snap: &Value, cap_h: f64) -> Quests {
+        list(
             &QuestsIn {
                 snap,
                 now_ms: NOW,
@@ -10260,6 +11552,112 @@ mod tests {
             cap -= 5.0;
         }
         assert!(seen.contains(&2) && seen.contains(&5), "{seen:?}");
+    }
+
+    /// Only a project with a chat that needs the user has a title to click.
+    /// Open, it says no more, its chats under it; folded, its mark and count
+    /// stand after the name, which gives way to them when long.
+    #[test]
+    fn a_folded_quest_title_says_what_needs_the_user() {
+        let long = "w".repeat(80);
+        let snap = json!({ "rows": [
+            quest_row("a", "idle", "C:/w/atlas", "Atlas", "Draw the map"),
+            quest_row("c", "waiting", "C:/w/forge", &long, "Answer the smith"),
+            quest_row("d", "waiting", "C:/w/forge", &long, "Cast the blade"),
+        ] });
+        let forge = hud::new_key("c:/w/forge");
+        let open = quests_in(&snap, 10_000.0);
+        assert_eq!(open.titles.len(), 1);
+        assert_eq!(open.titles[0].0, forge);
+        assert!(open.prims.iter().all(|p| p.text != "2"), "no count");
+        let q = folded_in(&snap, 10_000.0);
+        let keys: Vec<&str> = q.titles.iter().map(|(k, _)| k.as_str()).collect();
+        assert_eq!(keys, [forge.as_str()]);
+        let hits: Vec<_> = q
+            .prims
+            .iter()
+            .filter(|p| p.id.starts_with("title:"))
+            .collect();
+        assert_eq!(hits.len(), 1);
+        assert_eq!(hits[0].id, format!("title:{forge}").as_str());
+        assert_eq!(hits[0].cursor, scene::HAND);
+        let [x, _, w, _] = q.titles[0].1;
+        let count = quest_ink(&q, "2");
+        assert!(f64::from(count.x + count.w) <= x + w + 0.5);
+        let name = q
+            .prims
+            .iter()
+            .rfind(|p| p.kind == 1 && p.text.starts_with("WW"));
+        let name = name.unwrap();
+        assert!(name.text.len() < long.len() && name.x + name.w < count.x);
+        // the count in the colour of the rows it counts, and its solid mark
+        for (status, ink) in [
+            ("waiting", QUEST_YELLOW),
+            ("cutoff", QUEST_GREEN),
+            ("idle", QUEST_RED),
+        ] {
+            let mut row = quest_row("c", status, "C:/w/forge", "Forge", "Answer the smith");
+            row["unread"] = json!(status == "idle");
+            let q = folded_in(&json!({ "rows": [row] }), 10_000.0);
+            assert_eq!(quest_ink(&q, "1").fill, col(ink), "{status}");
+            let marked = |p: &Prim| p.kind == 2 && p.fill == col(ink) && p.stroke.alpha() == 0;
+            assert!(q.prims.iter().any(marked), "{status}");
+        }
+    }
+
+    /// Folded, the list is a title a project with chats, in the open list's
+    /// order: no chat's row, none to hover or swipe, no spot for a new one,
+    /// and no project without chats. One that needs nothing is a plain name.
+    #[test]
+    fn a_folded_quest_list_is_a_title_a_project() {
+        let snap = with_windows(quest_snap(), &[("hall", "C:/w/empty hall")]);
+        let (open, q) = (quests_in(&snap, 10_000.0), folded_in(&snap, 10_000.0));
+        let (forge, atlas, other) = (
+            quest_ink(&q, "FORGE").y,
+            quest_ink(&q, "ATLAS").y,
+            quest_ink(&q, "OTHER").y,
+        );
+        assert!(forge < atlas && atlas < other, "{forge} {atlas} {other}");
+        let texts: std::collections::BTreeSet<&str> = q
+            .prims
+            .iter()
+            .filter(|p| p.kind == 1)
+            .map(|p| p.text.as_str())
+            .collect();
+        assert_eq!(texts, ["1", "ATLAS", "FORGE", "OTHER"].into());
+        assert!(open.prims.iter().any(|p| p.text == "EMPTY HALL"));
+        assert!(q.items.is_empty() && q.spots.is_empty());
+        assert_eq!(q.region.len(), 3);
+        assert_eq!(q.titles.len(), 1);
+        assert_eq!((q.titles[0].1, q.region[0]), (q.region[0], q.titles[0].1));
+        assert_eq!(q.w, QUEST_W);
+        assert!(q.h < open.h);
+        // no project with a chat: no list
+        let none = with_windows(json!({ "rows": [] }), &[("hall", "C:/w/empty hall")]);
+        let q = folded_in(&none, 10_000.0);
+        assert!(q.prims.is_empty() && q.region.is_empty());
+    }
+
+    /// Past its cap the folded list says how many projects are left, and is
+    /// never taller than the cap while a title and that line fit.
+    #[test]
+    fn a_short_folded_list_says_how_many_projects_are_left() {
+        let full = folded_in(&quest_snap(), 10_000.0);
+        assert!(full.prims.iter().all(|p| !p.text.ends_with(" more")));
+        // all three fit at exactly their height, the "+N more" line not kept
+        assert_eq!(folded_in(&quest_snap(), full.h).titles.len(), 1);
+        assert_eq!(folded_in(&quest_snap(), full.h).region, full.region);
+        // a unit short: the last title gives way to the line
+        let cut = folded_in(&quest_snap(), full.h - 1.0);
+        assert!(cut.h <= full.h - 1.0, "{}", cut.h);
+        assert!(cut.prims.iter().any(|p| p.text == "+1 more"));
+        assert_eq!(cut.region.len(), 3, "two titles and the line");
+        // shorter still, another title goes
+        let less = folded_in(&quest_snap(), cut.h - 1.0);
+        assert!(less.h <= cut.h - 1.0, "{}", less.h);
+        assert!(less.prims.iter().any(|p| p.text == "+2 more"));
+        assert_eq!(less.region.len(), 2, "a title and the line");
+        assert!(less.prims.iter().all(|p| p.text != "ATLAS"));
     }
 
     /// The ink of the text `t` in the quest list: the last prim of its copies.
@@ -10532,11 +11930,13 @@ mod tests {
 
     /// `golden_quests` with the chats' `signs` stamped.
     fn golden_quests_with(name: &str, snap: &Value, cap_h: f64, signs: &Signs) {
-        golden_quests_at(name, snap, cap_h, signs, (NOW, signs.is_empty()));
+        let at = (NOW, signs.is_empty());
+        golden_quests_at(quest_list, name, snap, cap_h, signs, at);
     }
 
     /// `golden_quests_with` at a time of its own, animations off or on.
     fn golden_quests_at(
+        list: List,
         name: &str,
         snap: &Value,
         cap_h: f64,
@@ -10544,7 +11944,7 @@ mod tests {
         (now_ms, still): (i64, bool),
     ) {
         let (sc, win) = scene::golden::scene();
-        let q = quest_list(
+        let q = list(
             &QuestsIn {
                 snap,
                 now_ms,
@@ -10590,9 +11990,119 @@ mod tests {
         ] })
     }
 
+    fn gone_quiet(mut row: Value, call: &str) -> Value {
+        row["quiet"] = json!({ "since": NOW - 14 * 60_000, "call": call,
+            "at": if call.is_empty() { Value::Null } else { json!(NOW - 16 * 60_000) } });
+        row
+    }
+
+    /// Both views' foot says it from the row's one key: how long, the call
+    /// and when it began, the first in the warn tone.
+    #[test]
+    fn a_quiet_chats_card_says_how_long_the_call_and_when() {
+        let md = chat_model();
+        let wall = |ms| utc(ms);
+        for lk in [look("dark"), look("light"), crate::look::hud_card()] {
+            for (call, hud) in [
+                ("Bash cargo test", false),
+                ("", false),
+                ("Bash cargo test", true),
+            ] {
+                let row = gone_quiet(chat_row(), call);
+                let mut inp = input(&row, Some(&md), &wall);
+                inp.look = lk;
+                if hud {
+                    inp.head = Some(head("", Glyph::Quest(Sign::Working), None));
+                }
+                let c = build(&inp, &Fixed).unwrap();
+                let said = text_of(&c, "QUIET");
+                assert_eq!(said.text, "QUIET 14m", "{}", lk.name);
+                assert_eq!(said.fill, col(lk.argb("warn")), "{}", lk.name);
+                let all = texts(&c).join("|");
+                assert_eq!(all.contains("Bash cargo test"), !call.is_empty(), "{all}");
+                assert_eq!(all.contains("started 08:37"), !call.is_empty(), "{all}");
+            }
+        }
+        // a row waiting on you says nothing of it, whatever it carries
+        let row = gone_quiet(chat_row(), "");
+        let mut asked = chat_model();
+        asked["Tone"] = json!("waiting");
+        let c = build(&input(&row, Some(&asked), &wall), &Fixed).unwrap();
+        assert!(!texts(&c).iter().any(|t| t.starts_with("QUIET")));
+    }
+
+    /// The quest badge's '?': its hook and its dot, on the quest list's row
+    /// and the card's head, nowhere without the key.
+    #[test]
+    fn a_quiet_quests_badge_has_a_question_mark() {
+        let dots = |prims: &[Prim]| {
+            prims
+                .iter()
+                .filter(|p| p.kind == 0 && p.w == p.h && p.w > 1.5 && p.w < 4.0 && p.radius == 0.0)
+                .filter(|p| p.fill == col(QUEST_YELLOW))
+                .count()
+        };
+        let list = |row: Value| {
+            let q = quests_in(&json!({ "rows": [row] }), 10_000.0);
+            (dots(&q.prims), q.prims.len())
+        };
+        let row = quest_row("b", "busy", "C:/w/forge", "Forge", "Cast the blade");
+        let (plain, n) = list(row.clone());
+        let (marked, m) = list(gone_quiet(row, ""));
+        assert_eq!((plain, marked, m - n), (0, 1, 2));
+        let md = chat_model();
+        let wall = |ms| utc(ms);
+        for (row, want) in [(chat_row(), 0), (gone_quiet(chat_row(), ""), 1)] {
+            let mut inp = input(&row, Some(&md), &wall);
+            inp.head = Some(head("", Glyph::Quest(Sign::Working), None));
+            let c = build(&inp, &Fixed).unwrap();
+            assert_eq!(dots(&c.prims), want);
+        }
+    }
+
+    #[test]
+    fn golden_hud_quests_quiet() {
+        let mut snap = golden_quest_snap();
+        snap["rows"][1] = gone_quiet(snap["rows"][1].clone(), "");
+        golden_quests("hud-quests-quiet", &snap, 10_000.0);
+    }
+
+    #[test]
+    fn golden_card_quiet() {
+        let md = chat_model();
+        let row = gone_quiet(chat_row(), "Bash cargo test");
+        golden("card-chat-quiet", &row, Some(&md), "dark", false, 60.0);
+        golden(
+            "card-chat-quiet-light",
+            &row,
+            Some(&md),
+            "light",
+            false,
+            60.0,
+        );
+        hud_golden("card-hud-quiet", &row, Some(&md), &Value::Null, None);
+    }
+
     #[test]
     fn golden_hud_quests() {
         golden_quests("hud-quests", &golden_quest_snap(), 10_000.0);
+    }
+
+    /// The list folded: a title a project, the waiting, the cut off and the
+    /// unread ones with their mark and count, one that needs nothing a plain
+    /// name, cut to its width, and the rest past the cap in "+1 more".
+    #[test]
+    fn golden_hud_quests_folded() {
+        let mut snap = golden_quest_snap();
+        snap["rows"][0]["unread"] = json!(true);
+        let rows = snap["rows"].as_array_mut().unwrap();
+        let long = "Signal in the static, the long way round the old harbour";
+        rows.insert(
+            3,
+            quest_row("f", "idle", "C:/w/signal", long, "Trace the call"),
+        );
+        let (at, signs) = ((NOW, true), Signs::new());
+        golden_quests_at(quest_folded, "hud-quests-folded", &snap, 230.0, &signs, at);
     }
 
     /// A VS Code window's tasks among its folder's chats: the running one

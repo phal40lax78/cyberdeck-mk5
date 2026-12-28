@@ -60,8 +60,11 @@ pub struct State {
     why: String,
     since: Option<DateTime<Utc>>,
     ip: String,
-    /// the session goes through a computer that forwards it
-    via: bool,
+    /// the computer the session goes through, empty for none
+    via: String,
+    /// the computers that did not bring the device in the last round, and why
+    /// ([super::relay::Why::word])
+    tried: Vec<(String, &'static str)>,
     bt: String,
     carrier: &'static str,
     rssi: Option<i64>,
@@ -83,7 +86,8 @@ impl State {
             why: String::new(),
             since: None,
             ip,
-            via: false,
+            via: String::new(),
+            tried: Vec::new(),
             bt,
             carrier,
             rssi: None,
@@ -164,12 +168,17 @@ impl State {
         self.carrier = carrier;
     }
 
-    /// A session began: whether it was dialled through a computer that
-    /// forwards it. The ip its `stat` names is then the device's on the other
-    /// network, and does not replace the one kept.
-    pub fn set_via(&mut self, via: bool) {
+    /// A session began: the computer it goes through, or empty. The ip its
+    /// `stat` names is then the device's on the other network, and does not
+    /// replace the one kept.
+    pub fn set_via(&mut self, via: &str) {
         self.dirty |= self.via != via;
-        self.via = via;
+        self.via = via.to_string();
+    }
+
+    pub fn set_tried(&mut self, tried: Vec<(String, &'static str)>) {
+        self.dirty |= self.tried != tried;
+        self.tried = tried;
     }
 
     /// A `stat` from the device. `proto` must be the integer 1 and `fw` a text
@@ -188,7 +197,7 @@ impl State {
         if let Some(ip) = stat
             .get("ip")
             .and_then(Value::as_str)
-            .filter(|ip| !ip.is_empty() && !self.via)
+            .filter(|ip| !ip.is_empty() && self.via.is_empty())
         {
             match kept_ip(ip) {
                 Some(ip) => self.ip = ip.to_string(),
@@ -241,8 +250,12 @@ impl State {
             "bt": self.bt,
             "rssi": self.rssi,
         });
-        if self.via {
-            link["via"] = json!(true);
+        if !self.via.is_empty() {
+            link["via"] = json!(self.via);
+        }
+        if !self.tried.is_empty() {
+            let one = |(at, why): &(String, &str)| json!({ "at": at, "why": why });
+            link["tried"] = self.tried.iter().map(one).collect();
         }
         json!({
             "v": 1,
@@ -446,13 +459,20 @@ mod tests {
     fn a_forwarded_session_leaves_the_kept_ip_and_says_via() {
         let mut s = State::new("10.0.0.5".into(), String::new(), "wifi");
         let link = |s: &State| s.to_value(1, at("2026-12-22T10:00:00Z"))["link"].clone();
-        s.set_via(true);
+        s.set_via("other-pc");
         s.stat(&good()).unwrap();
         assert_eq!(s.ip(), "10.0.0.5");
         assert_eq!(link(&s)["ip"], "10.0.0.5");
-        assert_eq!(link(&s)["via"], true);
+        assert_eq!(link(&s)["via"], "other-pc");
+        s.set_tried(vec![("third-pc".into(), "login")]);
+        assert_eq!(
+            link(&s)["tried"],
+            json!([{"at": "third-pc", "why": "login"}])
+        );
+        s.set_tried(Vec::new());
+        assert_eq!(link(&s).get("tried"), None);
         // the next one is dialled straight
-        s.set_via(false);
+        s.set_via("");
         s.stat(&good()).unwrap();
         assert_eq!(s.ip(), "192.168.0.31");
         assert_eq!(link(&s).get("via"), None);

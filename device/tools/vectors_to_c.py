@@ -165,9 +165,9 @@ def dump(s):
         bits = 0
         for a in r["acts"]:
             bits |= ACT_BITS[a]
-        lines.append("row %s|%s|%s|%s|%s|%s|%d|%d|%d|%s|%s|%d|%d" % (
+        lines.append("row %s|%s|%s|%s|%s|%s|%d|%d|%d|%s|%s|%d|%d|%d" % (
             r["k"], r["kind"], r["st"], r["t"], r["f"], r["d"], r["since"] or 0, r["new"], bits,
-            r["sg"], r["mk"], r["ck"]["from"] or 0, r["ck"]["to"] or 0))
+            r["sg"], r["mk"], r["ck"]["from"] or 0, r["ck"]["to"] or 0, r.get("q", 0)))
     ask = s["ask"]
     if ask is not None:
         assert len(ask["titles"]) <= 5

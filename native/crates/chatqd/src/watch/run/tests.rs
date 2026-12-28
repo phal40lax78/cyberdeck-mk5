@@ -121,6 +121,8 @@ struct StubHost<'a> {
     /// look at the stop file comes just before its look at the deadline
     skew: TimeDelta,
     late: Option<TimeDelta>,
+    /// the `runTimeout` seam
+    timeout: Option<Duration>,
     /// a scripted clock, where a test wants one; the poll window open, and
     /// the phone asked for the board (a poll every 10 s)
     clock: Option<Instant>,
@@ -138,6 +140,7 @@ impl<'a> StubHost<'a> {
             boom: false,
             skew: TimeDelta::zero(),
             late: None,
+            timeout: None,
             clock: None,
             replying: false,
             hot: false,
@@ -282,6 +285,12 @@ impl Host for StubHost<'_> {
     fn run_finish(&mut self, _key: RunKey, _w: &mut WatchState) {
         unreachable!("the stub is run_job's host, not the loop's")
     }
+    fn run_seams(&self) -> RunSeams {
+        RunSeams {
+            timeout: self.timeout,
+            ..RunSeams::default()
+        }
+    }
     fn find_cli(&mut self, _provider: &str, _versions: &mut Versions) -> ExeFound {
         self.seen.finds += 1;
         ExeFound {
@@ -377,6 +386,17 @@ struct Scripted {
 
 fn nobody(_: u32) {}
 
+thread_local! {
+    /// a guard's kill and its process's drop, in the order they came
+    static ENDED: std::cell::RefCell<Vec<&'static str>> = Default::default();
+}
+
+impl Drop for Scripted {
+    fn drop(&mut self) {
+        ENDED.with_borrow_mut(|e| e.push("drop"));
+    }
+}
+
 impl Scripted {
     /// `lines` come at once; `open` keeps the stream from ending
     fn new(pid: u32, lines: &[&str], open: bool, events: &Log) -> Scripted {
@@ -445,6 +465,9 @@ impl RunProc for Scripted {
 }
 
 const INIT: &str = r#"{"type":"system","subtype":"init","session_id":"s-1","model":"m","permissionMode":"default","claude_code_version":"2.1.300"}"#;
+/// What Claude Code says every 30 s while a tool runs.
+const TOOL_RUNS: &str =
+    r#"{"type":"tool_progress","tool_name":"Bash","elapsed_time_seconds":30,"heartbeat":true}"#;
 const DONE: &str = r#"{"type":"result","subtype":"success","is_error":false,"result":"all done","session_id":"s-1"}"#;
 
 /// A run that ended in an error of the CLI's own.
@@ -490,6 +513,33 @@ static KILLED: Mutex<Vec<u32>> = Mutex::new(Vec::new());
 
 fn record_kill(pid: u32) {
     KILLED.lock().unwrap().push(pid);
+}
+
+/// A Mac reaps the child as its `proc` drops, so the kill has to be first.
+#[test]
+fn a_dropped_run_kills_its_tree_before_its_process_drops() {
+    let c = ctx("drop-order");
+    queue_job(&c, "say hi");
+    let mut p = Scripted::new(7040, &[INIT], true, &Log::default());
+    p.killer = |_| ENDED.with_borrow_mut(|e| e.push("kill"));
+    let asked = Rc::default();
+    let mut spawn = once(p, &asked);
+    let mut h = StubHost::new(&c);
+    let a = Pick {
+        id: ID,
+        seq: SEQ,
+        was: None,
+        alerts: &[],
+    };
+    let ch = Events::new();
+    let mut io = RunWorld::new(&mut h, &c);
+    let mut w = WatchState::default();
+    let Started::Go(cell) = start(&mut io, &ch, &mut spawn, &Disk, &mut w, &a) else {
+        panic!("it goes");
+    };
+    ENDED.take();
+    drop(cell);
+    assert_eq!(ENDED.take(), ["kill", "drop"]);
 }
 
 /// A panic with two runs going: the host
@@ -643,8 +693,11 @@ fn a_started_alert_names_the_runs_own_mode_when_the_init_names_none() {
 /// agy's init, one step and result, the way a first run of a new chat says
 /// them: no `--conversation` was given, so the id is only in these lines.
 const AGY_ID: &str = "6f708192-6666-4f66-8f66-ffffffffff06";
+#[cfg(windows)]
 const AGY_INIT: &str = r#"{"event":"init","conversation_id":"6f708192-6666-4f66-8f66-ffffffffff06","init":{"cwd":"C:\\proj","tools":[]}}"#;
+#[cfg(windows)]
 const AGY_STEP: &str = r#"{"event":"step_update","step_update":{"conversation_id":"6f708192-6666-4f66-8f66-ffffffffff06","step_index":1,"state":"DONE","step_type":"agent_response","text_delta":"ok"}}"#;
+#[cfg(windows)]
 const AGY_DONE: &str = r#"{"event":"result","result":{"conversation_id":"6f708192-6666-4f66-8f66-ffffffffff06","status":"SUCCESS","response":"ok","duration_seconds":1.0,"num_turns":1}}"#;
 
 /// A queued new Antigravity chat: no id, no transcript - agy makes both.
@@ -657,6 +710,8 @@ fn queue_agy_new(c: &Ctx) {
     });
 }
 
+// agy's runs are refused off Windows (chatq-core's runlaunch)
+#[cfg(windows)]
 #[test]
 fn a_new_antigravity_run_has_no_conversation_and_the_job_takes_the_id_agy_makes() {
     let c = ctx("agy-new");
@@ -738,6 +793,7 @@ fn the_antigravity_chat_is_kept_once_and_a_second_look_changes_nothing() {
 /// The init line is what keeps the chat: a run cut after it (no finish yet)
 /// has the id on the job file, so its retry resumes the chat and does not
 /// make a second one.
+#[cfg(windows)]
 #[test]
 fn the_init_line_keeps_the_antigravity_chat_before_the_run_ends() {
     let c = ctx("agy-init-keep");
@@ -933,6 +989,7 @@ fn the_deadline_ends_a_run_that_has_run_too_long() {
     let asked = Rc::default();
     let mut spawn = once(Scripted::new(7007, &[INIT], true, &events), &asked);
     let mut h = StubHost::new(&c);
+    h.timeout = Some(Duration::from_secs(3600));
     // the tick's clock is past the run's limit by the time it looks
     h.late = Some(TimeDelta::days(30));
     go(&c, &mut h, &mut spawn, &[], None);
@@ -945,6 +1002,51 @@ fn the_deadline_ends_a_run_that_has_run_too_long() {
         h.seen.dlog
     );
     assert_ne!(job_file(&c)["state"], "running");
+}
+
+/// A run has no deadline: days on it is still going, and said once to be
+/// quiet. When the alert is due is the `inrun` vectors'.
+#[test]
+fn a_run_that_goes_quiet_is_said_once_and_goes_on() {
+    let c = ctx("quiet");
+    queue_job(&c, "say hi");
+    let events = Log::default();
+    let asked = Rc::default();
+    let mut spawn = once(Scripted::new(7010, &[INIT], true, &events), &asked);
+    let mut h = StubHost::new(&c);
+    let mut w = WatchState::default();
+    let a = Pick {
+        id: ID,
+        seq: SEQ,
+        was: None,
+        alerts: &[],
+    };
+    let ch = Events::new();
+    let mut io = RunWorld::new(&mut h, &c);
+    let Started::Go(mut cell) = start(&mut io, &ch, &mut spawn, &Disk, &mut w, &a) else {
+        panic!("it goes");
+    };
+    let mut quiet = |cell: &mut Cell, line: &str, days: i64| {
+        let line = Line {
+            text: line.into(),
+            end: 0,
+        };
+        let mut io = RunWorld::new(&mut h, &c);
+        cell.line(&mut io, &line);
+        let now = Utc::now() + TimeDelta::days(days);
+        assert_eq!(cell.check(&mut io, now), None);
+        assert!(!cell.over());
+        (h.seen.sent.iter())
+            .filter(|(_, a, _)| a.event == "waiting")
+            .map(|(tag, a, id)| (tag.clone(), a.text.clone(), id.clone()))
+            .collect::<Vec<_>>()
+    };
+    assert!(quiet(&mut cell, INIT, 1).is_empty(), "a line just came");
+    let said = quiet(&mut cell, TOOL_RUNS, 30);
+    let text = format!("the chat {DOT} quiet for 45 min, still running");
+    assert_eq!(said, [("#7".to_string(), text, Some(ID.to_string()))]);
+    assert_eq!(quiet(&mut cell, TOOL_RUNS, 60).len(), 1, "said once");
+    assert!(events.lock().unwrap().is_empty(), "never cut or killed");
 }
 
 // ------------------------------------------------------------------- the cell
@@ -1389,11 +1491,11 @@ fn fake(c: &Ctx, script: &str) -> impl FnMut(&SpawnAt) -> io::Result<Box<dyn Run
     }
 }
 
-/// The run's `.jsonl` (CRLF lines) holds the one line the CLI wrote before
+/// The run's `.jsonl` (lines ended as the system ends them) holds the one line the CLI wrote before
 /// it was cut, whole.
 fn assert_jsonl(c: &Ctx) {
     let log = fs::read_to_string(c.p.log_dir().join(format!("{ID}.jsonl"))).unwrap();
-    assert_eq!(log, format!("{INIT}\r\n"));
+    assert_eq!(log, format!("{INIT}{}", chatq_core::paths::NEWLINE));
 }
 
 fn pid_of(h: &StubHost) -> u32 {
@@ -1518,7 +1620,9 @@ mod common;
 /// `open` holds one, its folder holding none), `hotTicks` the ticks the
 /// phone has asked for the board (the host's poll cadence is 10 s), `asks` an
 /// answer sent long ago ([Host::ask_landed] is asked every tick), `stopTick`
-/// the stop file and `cancelTick` the cancel file. The function the permit
+/// the stop file and `cancelTick` the cancel file; `lineTicks` and
+/// `heartbeatTicks` are the ticks just before which the CLI said a line of
+/// progress, or `tool_progress`. The function the permit
 /// plan makes a call of is the gate itself: its only trace is the poll it
 /// sets to 5 s.
 fn tick_answer(c: &Ctx, input: &Value, fl: Flavour) -> Value {
@@ -1537,6 +1641,7 @@ fn tick_answer(c: &Ctx, input: &Value, fl: Flavour) -> Value {
     };
     let from = |f: &str| input.get(f).and_then(Value::as_i64);
     let (asking_on, hot_on) = (list("askingTicks"), list("hotTicks"));
+    let (lines_on, beats_on) = (list("lineTicks"), list("heartbeatTicks"));
     let (stop_tick, cancel_tick) = (from("stopTick"), from("cancelTick"));
     let permit = input["permit"].as_bool().unwrap_or(false);
 
@@ -1552,10 +1657,12 @@ fn tick_answer(c: &Ctx, input: &Value, fl: Flavour) -> Value {
         wait_minutes: 5,
         timeout_ms: 0,
     };
+    let job = json!({"title": "the chat"});
     let plan = TickPlan {
+        job: &job,
         permit: permit.then_some(&pp),
         cancel: &cancel,
-        timeout: Duration::from_secs(24 * 3600),
+        timeout: Duration::ZERO,
     };
 
     let mut w = WatchState::default();
@@ -1597,6 +1704,12 @@ fn tick_answer(c: &Ctx, input: &Value, fl: Flavour) -> Value {
         if cancel_tick.is_some_and(|t| n >= t) {
             fs::write(&cancel, "").unwrap();
         }
+        if lines_on.contains(&n) {
+            tick.line(r#"{"type":"user"}"#);
+        }
+        if beats_on.contains(&n) {
+            tick.line(TOOL_RUNS);
+        }
         let end = tick
             .run(&mut h, &mut w, &a, &plan, &st, fl, &mut shared)
             .is_some();
@@ -1611,6 +1724,10 @@ fn tick_answer(c: &Ctx, input: &Value, fl: Flavour) -> Value {
         if h.seen.asks > 0 {
             fired.push("ask".into());
         }
+        fired.extend(h.seen.sent.iter().map(|(_, a, _)| {
+            assert_eq!(a.event, "waiting", "the tick's one alert");
+            "quiet".to_string()
+        }));
         out.push(json!({"at": *s, "fired": fired, "end": end}));
         if end {
             break;

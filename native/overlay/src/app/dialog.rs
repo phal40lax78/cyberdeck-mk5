@@ -343,9 +343,11 @@ mod tests {
         a.lines.mute(ui::epoch_ms() + 60_000);
         assert!(!a.talk_weekly(&u), "muted");
         a.lines.mute(0);
-        a.st.collapsed = true;
+        a.st.disguise = Some(0);
         assert!(!a.talk_weekly(&u), "off the stage");
-        a.st.collapsed = false;
+        // folded, Character view keeps its stage
+        a.st.disguise = None;
+        a.st.collapsed = true;
         assert!(a.talk_weekly(&u));
         let t = a.talk.as_ref().unwrap();
         assert_eq!(
@@ -359,7 +361,8 @@ mod tests {
     fn the_hub_opens_only_on_the_stage() {
         let mut a = talk_app("talk-gates");
         a.st.collapsed = true;
-        assert!(!a.talk_open());
+        assert!(a.talk_open(), "folded, the stage is still up");
+        a.talk_close();
         a.st.collapsed = false;
         a.st.disguise = Some(0);
         assert!(!a.talk_open());
@@ -738,9 +741,9 @@ mod tests {
         );
     }
 
-    /// Hiding, folding and Panel view each end it.
+    /// Hiding and Panel view each end it; folding Character view keeps it.
     #[test]
-    fn hiding_folding_and_panel_view_close_the_talk() {
+    fn hiding_and_panel_view_close_the_talk_a_fold_keeps_it() {
         let mut a = talk_app("talk-hide");
         assert!(a.talk_open());
         a.sync_shown();
@@ -748,9 +751,8 @@ mod tests {
         assert!(a.talk.is_none(), "hidden");
         assert!(a.talk_open());
         a.set_collapsed(true);
-        assert!(a.talk.is_none(), "folded");
+        assert!(a.talk.is_some(), "folded");
         a.set_collapsed(false);
-        assert!(a.talk_open());
         a.disguise("on");
         assert!(a.talk.is_none(), "Panel view");
     }
@@ -793,18 +795,19 @@ mod tests {
         assert!(a.said.is_none());
     }
 
-    /// The closes: folding, the panel hiding, a scene arriving; the box
-    /// falls back at once.
+    /// The closes: the panel hiding, a scene arriving; the box falls back at
+    /// once.
     #[test]
     fn the_closes_end_the_talk_and_the_box_with_it() {
         let mut a = talk_app("talk-closes");
         assert!(a.talk_open());
         show(&mut a);
-        a.set_collapsed(true);
+        a.set_hidden(true);
         assert!(a.talk.is_none());
         assert_eq!(a.say_drawn()["key"], json!(""));
 
-        a.st.collapsed = false;
+        a.st.hidden = false;
+        a.shown = true;
         assert!(a.talk_open());
         a.cue = Some(super::super::cue::Cues::new(a.data.join("scene")));
         assert!(a.cue_line(r#"say {"name":"Z","text":"Hi."}"#, ui::epoch_ms()));

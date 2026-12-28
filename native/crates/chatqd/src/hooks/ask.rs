@@ -6,6 +6,8 @@
 //! never a failure to the caller: the arm above exits 0 whatever happens here.
 
 use super::{log_text, read_stdin, write_stdout};
+use crate::seams::Seams;
+use crate::settled::Tell;
 use chatq_core::askhook::config::ask_config;
 use chatq_core::askhook::gates::{self, Inputs};
 use chatq_core::askhook::leftovers::{alive_by_process, read_requests};
@@ -29,6 +31,7 @@ use chatq_core::live::types::{Entry, Proc};
 use chatq_core::log::add_log_line;
 use chatq_core::paths::Paths;
 use chatq_core::replyconfig;
+use chatq_core::replystate;
 use chatq_core::time::{Flavour, Instant, Zone, stamp_utc};
 use chatq_send::answer::{self, AskReq, Used};
 use chrono::{TimeDelta, Utc};
@@ -37,12 +40,16 @@ use std::collections::HashMap;
 use std::fs::{self, File, OpenOptions};
 use std::os::windows::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
+use std::sync::mpsc::channel;
 use std::time::{Duration, SystemTime};
 
 /// `FILE_FLAG_DELETE_ON_CLOSE`: `FileOptions.DeleteOnClose`.
 const DELETE_ON_CLOSE: u32 = 0x0400_0000;
+/// How long telling the phone may keep the hook, and so the chat, waiting.
+const TELL_FOR: Duration = Duration::from_secs(5);
 
 /// What the hook reads of its surroundings; [Host::from_env] is the real one.
+#[derive(Clone)]
 pub struct Host {
     pub paths: Paths,
     /// Both hooks run under Windows PowerShell 5.1 (native/SPEC.md 5.5.6 Q10)
@@ -58,6 +65,8 @@ pub struct Host {
     pub wait_secs: Option<i32>,
     /// `$env:CHATQ_ASK_STEP_MS -as [int]`
     pub step_ms: Option<i32>,
+    /// `CHATQ_NATIVE_SEAMS`: where the phone is told
+    pub seams: Seams,
 }
 
 impl Host {
@@ -78,6 +87,7 @@ impl Host {
             machine: std::env::var("COMPUTERNAME").unwrap_or_default(),
             wait_secs: int("CHATQ_ASK_WAIT_SECONDS"),
             step_ms: int("CHATQ_ASK_STEP_MS"),
+            seams: Seams::load(),
         }
     }
 
@@ -137,16 +147,14 @@ pub fn go(h: &Host, text: &str) -> String {
 
 /// `[IO.File]::GetLastWriteTimeUtc` of config.json: what the wait compares to
 /// see the file changed.
-fn config_stamp(h: &Host) -> Option<SystemTime> {
-    fs::metadata(h.paths.config())
-        .and_then(|m| m.modified())
-        .ok()
+pub(super) fn config_stamp(config: &Path) -> Option<SystemTime> {
+    fs::metadata(config).and_then(|m| m.modified()).ok()
 }
 
 /// The hook's own lock: `<rid>.lock` opened with no sharing and deleted when
 /// its handle closes, held to the end. The OS lets go of it if the process
 /// dies, which is what [Test-ChatqAskHookAlive](src/ask.ps1) reads.
-fn take_lock(path: &Path) -> std::io::Result<File> {
+pub(super) fn take_lock(path: &Path) -> std::io::Result<File> {
     OpenOptions::new()
         .read(true)
         .write(true)
@@ -158,19 +166,18 @@ fn take_lock(path: &Path) -> std::io::Result<File> {
 
 /// [Get-ChatqAskTranscript](src/ask.ps1): where Claude Code keeps the chat's
 /// transcript, from its folder and id; None for either missing or no file.
-fn transcript(h: &Host, sid: &str, cwd: &str) -> Option<PathBuf> {
+pub(super) fn transcript(home: &Path, sid: &str, cwd: &str, fl: Flavour) -> Option<PathBuf> {
     if sid.is_empty() || cwd.is_empty() {
         return None;
     }
-    let home = h.claude_home();
     let direct = home
         .join("projects")
-        .join(slug_in(cwd, h.fl))
+        .join(slug_in(cwd, fl))
         .join(format!("{sid}.jsonl"));
     if direct.exists() {
         return Some(direct);
     }
-    find_transcript_in(&home, cwd, sid, h.fl)
+    find_transcript_in(home, cwd, sid, fl)
 }
 
 /// [Set-ChatqAskState](src/ask.ps1): the request as the file holds it now,
@@ -184,6 +191,41 @@ fn set_state(h: &Host, rid: &str, state: &str, more: &[(&str, Value)]) {
         return;
     };
     let _ = fsx::save_text(&path, &request::text(&w));
+}
+
+/// The pages of the alerts that went for this question since `at` told that it
+/// ended as `state`, other than by the phone's own answer: they then stop
+/// offering to answer it. Under `cfg`, the config as the question began. No
+/// alert went, nothing to tell.
+fn tell(h: &Host, cfg: &Value, rid: &str, sid: &str, at: Instant, state: &str) {
+    let aids = match replystate::read(&h.paths.replies(), h.fl, h.zone) {
+        Ok(st) => st.asked_alerts(sid, at),
+        Err(e) => return h.log(&format!("hook {rid} - the page was not told: {e}")),
+    };
+    if aids.is_empty() {
+        return;
+    }
+    let (tx, rx) = channel();
+    let (h2, cfg, id, state) = (h.clone(), cfg.clone(), rid.to_string(), state.to_string());
+    std::thread::spawn(move || {
+        let log = |t: &str| h2.log(&format!("hook {id} - {t}"));
+        let to = Tell {
+            paths: &h2.paths,
+            fl: h2.fl,
+            zone: h2.zone,
+            seams: &h2.seams,
+            log: &log,
+        };
+        for aid in &aids {
+            to.page(&cfg, aid, &state);
+        }
+        let _ = tx.send(());
+    });
+    if rx.recv_timeout(TELL_FOR).is_err() {
+        h.log(&format!(
+            "hook {rid} - the page may not have been told in time"
+        ));
+    }
 }
 
 /// [New-ChatqRandomName](src/phone.ps1) 10: ten letters of `[a-z2-7]`.
@@ -220,7 +262,7 @@ fn hook(h: &Host, text: &str) -> Result<String, String> {
         .unwrap_or_default();
     // the write time before the read: a pairing or a switch changed while
     // this starts up is seen at the first look
-    let mut cfg_stamp = config_stamp(h);
+    let mut cfg_stamp = config_stamp(&h.paths.config());
     let cfg = read_config(&h.paths.config(), h.fl);
     let now = Utc::now();
     let rid = random_rid();
@@ -323,7 +365,7 @@ fn hook(h: &Host, text: &str) -> Result<String, String> {
 
     // the chat's own transcript, from its id: the one stdin names only when
     // they agree
-    let own = transcript(h, &sid, &entry.cwd);
+    let own = transcript(&h.claude_home(), &sid, &entry.cwd, h.fl);
     let given = text_of("transcript_path");
     if !given.is_empty()
         && let Some(own) = &own
@@ -427,7 +469,13 @@ fn hook(h: &Host, text: &str) -> Result<String, String> {
                         "answered",
                         &[("answeredAt", json!(stamp_utc(Utc::now())))],
                     );
-                    h.log(&format!("hook {rid} - answered from the phone"));
+                    // the phone's own page says it was sent
+                    if ieq(&to_ps_string(get(Some(&ans), "via")), "device") {
+                        h.log(&format!("hook {rid} - answered from the desk device"));
+                        tell(h, &cfg, &rid, &sid, now, "answered");
+                    } else {
+                        h.log(&format!("hook {rid} - answered from the phone"));
+                    }
                     return Ok("answered".to_string());
                 }
                 let why = v.why.unwrap_or_default();
@@ -441,6 +489,7 @@ fn hook(h: &Host, text: &str) -> Result<String, String> {
             h.log(&format!(
                 "hook {rid} - the phone's time is up; the dialog stays"
             ));
+            tell(h, &cfg, &rid, &sid, now, "timeout");
             return Ok("timeout".to_string());
         }
         if (t - last_look).num_milliseconds() >= 5000 {
@@ -456,17 +505,19 @@ fn hook(h: &Host, text: &str) -> Result<String, String> {
             if !is_claude_process(claude, entry.proc_start.as_ref()) {
                 set_state(h, &rid, "gone", &[]);
                 h.log(&format!("hook {rid} - claude is gone"));
+                tell(h, &cfg, &rid, &sid, now, "gone");
                 return Ok("gone".to_string());
             }
             if !still_pending(&mut cache, h, &tp, tool_use_id.as_deref(), &qs) {
                 set_state(h, &rid, "pc", &[]);
                 h.log(&format!("hook {rid} - answered at the PC"));
+                tell(h, &cfg, &rid, &sid, now, "pc");
                 return Ok("pc".to_string());
             }
         }
         if last_cfg.is_none_or(|l| (t - l).num_milliseconds() >= 10_000) {
             last_cfg = Some(t);
-            let stamp = config_stamp(h);
+            let stamp = config_stamp(&h.paths.config());
             if stamp != cfg_stamp {
                 cfg_stamp = stamp;
                 let c2 = read_config(&h.paths.config(), h.fl);
@@ -485,6 +536,7 @@ fn hook(h: &Host, text: &str) -> Result<String, String> {
                     h.log(&format!(
                         "hook {rid} - answers from the phone switched off, or the phone paired again"
                     ));
+                    tell(h, &cfg, &rid, &sid, now, "off");
                     return Ok("off".to_string());
                 }
             }
@@ -516,6 +568,7 @@ mod tests {
             machine: "TESTPC".into(),
             wait_secs: Some(5),
             step_ms: Some(20),
+            seams: Seams::default(),
         }
     }
 

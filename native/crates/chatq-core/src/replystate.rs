@@ -14,7 +14,9 @@
 use crate::config::read_config;
 use crate::fsx;
 use crate::json::{self, eq_true, get, truthy};
-use crate::paths::Paths;
+use crate::live::transcript::slug_in;
+use crate::paths::{Paths, folder_key, join};
+use crate::secret;
 use crate::time::{self, Flavour, Instant, Made, Zone, parse_stamp_in, stamp_utc};
 use crate::utf8;
 use chrono::{NaiveDate, TimeDelta, Timelike};
@@ -146,35 +148,62 @@ pub struct Permit {
     pub answered_at: Option<Instant>,
 }
 
-/// One of `pairCandidates`; `d` is carried as read.
-#[derive(Clone, Debug)]
-struct Candidate {
-    id: String,
-    pid: String,
-    d: Value,
-    label: String,
-    code: String,
-    at: Option<Instant>,
-    expires: Option<Instant>,
+/// One of `pairCandidates`; `d`, the phone's key protected, is carried as
+/// read.
+#[derive(Clone)]
+pub struct Candidate {
+    pub id: String,
+    pub pid: String,
+    pub d: Value,
+    pub label: String,
+    pub code: String,
+    pub at: Option<Instant>,
+    pub expires: Option<Instant>,
 }
+
+/// `d` left out.
+impl fmt::Debug for Candidate {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Candidate")
+            .field("id", &self.id)
+            .field("pid", &self.pid)
+            .field("label", &self.label)
+            .field("code", &self.code)
+            .finish_non_exhaustive()
+    }
+}
+
+/// What [ReplyState::add_candidate] made of an answer.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Added {
+    /// it waits now to be confirmed
+    Added,
+    /// that code and key wait already
+    Again,
+    /// five wait already, and they stay
+    Full,
+}
+
+/// The most answers to one pairing that wait to be confirmed.
+const MAX_CANDIDATES: usize = 5;
 
 /// One of `picks`, as [Read-ChatqBoardState](src/phone-down.ps1) casts it:
 /// each optional field there only when the file had it.
 #[derive(Clone, Debug, Default)]
-struct Pick {
-    kind: String,
-    session_id: Option<String>,
-    provider: Option<String>,
-    path: Option<String>,
-    cwd: Option<String>,
-    home: Option<Option<String>>,
-    title: Option<String>,
-    job_id: Option<String>,
-    seq: Option<i32>,
-    mark: Option<String>,
-    len: Option<i64>,
-    at: Option<Instant>,
-    expires: Option<Instant>,
+pub struct Pick {
+    pub kind: String,
+    pub session_id: Option<String>,
+    pub provider: Option<String>,
+    pub path: Option<String>,
+    pub cwd: Option<String>,
+    pub home: Option<Option<String>>,
+    pub title: Option<String>,
+    pub job_id: Option<String>,
+    pub seq: Option<i32>,
+    pub mark: Option<String>,
+    pub len: Option<i64>,
+    pub at: Option<Instant>,
+    pub expires: Option<Instant>,
 }
 
 #[derive(Clone, Debug)]
@@ -197,7 +226,95 @@ pub struct DownSent {
     pub attached: bool,
 }
 
+/// What a pairing changes in the state (the changes
+/// [Start-ChatqReplyPairing](src/phone.ps1),
+/// [Receive-ChatqPairing](src/phone.ps1),
+/// [Confirm-ChatqPairCandidate](src/phone.ps1),
+/// [Stop-ChatqReplyPairing](src/phone.ps1) and
+/// [Remove-ChatqReplyPhone](src/phone.ps1) make inside
+/// [Use-ChatqReplyState](src/phone.ps1)). Vector:
+/// native/vectors/pair-state.json.
 impl ReplyState {
+    /// Polling starts over a minute back.
+    fn poll_from(&mut self, now: Instant) {
+        self.last_id = None;
+        self.since = Some(now.timestamp() - 60);
+    }
+
+    /// [Reset-ChatqReplyCursor](src/phone.ps1) with no `-Close`: replies came
+    /// back on, and what was sent while they were off is not read.
+    pub fn reset_cursor(&mut self, now: Instant) {
+        self.poll_from(now);
+    }
+
+    /// A pairing begins: every alert, refusal and waiting answer is dead,
+    /// and the window is the pairing's.
+    pub fn reset_for_pairing(&mut self, open_until: Instant, now: Instant) {
+        self.alerts.clear();
+        self.refused.clear();
+        self.candidates.clear();
+        self.poll_from(now);
+        self.open_until = Some(open_until);
+    }
+
+    /// The answers to the pairing `pid`, oldest first, expired ones too.
+    pub fn candidates_of(&self, pid: &str) -> Vec<&Candidate> {
+        self.candidates.iter().filter(|c| c.pid == pid).collect()
+    }
+
+    /// An answer whose key is `d_text` (`new.d` is that protected): kept,
+    /// unless it waits already or five do. Keeping it drops the answers to
+    /// any other pairing.
+    pub fn add_candidate(&mut self, new: Candidate, d_text: &str) -> Added {
+        let mine = self.candidates_of(&new.pid);
+        let again = mine.iter().any(|c| {
+            json::ieq(&c.code, &new.code)
+                && secret::unprotect(Some(&c.d)).is_some_and(|d| d.as_str() == d_text)
+        });
+        if again {
+            return Added::Again;
+        }
+        if mine.len() >= MAX_CANDIDATES {
+            return Added::Full;
+        }
+        self.candidates.retain(|c| c.pid == new.pid);
+        self.candidates.push(new);
+        Added::Added
+    }
+
+    /// Every waiting answer dropped.
+    pub fn clear_candidates(&mut self) {
+        self.candidates.clear();
+    }
+
+    /// A phone was paired: what was sealed for the old key is dead. The
+    /// window stays as it is.
+    pub fn reset_after_pairing(&mut self, now: Instant) {
+        self.candidates.clear();
+        self.alerts.clear();
+        self.refused.clear();
+        self.poll_from(now);
+    }
+
+    /// [Reset-ChatqReplyCursor](src/phone.ps1) `-Close`: the window shut,
+    /// the alerts forgotten and listening all the time ended.
+    pub fn close_cursor(&mut self, now: Instant) {
+        self.poll_from(now);
+        self.open_until = None;
+        self.alerts.clear();
+        self.standing = false;
+    }
+
+    /// The block of [Start-ChatqReplyStanding](src/phone-down.ps1):
+    /// listening all the time, from a minute back where polling was not
+    /// going on.
+    pub fn start_standing(&mut self, now: Instant) {
+        if !self.standing && !after(self.open_until, now) {
+            self.poll_from(now);
+        }
+        self.standing = true;
+    }
+
     /// The file's JSON as [Get-ChatqReplyState](src/phone.ps1) and
     /// [Read-ChatqBoardState](src/phone-down.ps1) read it into the state, in
     /// their order, so the first cast to throw is the one reported. A stamp
@@ -267,7 +384,7 @@ impl ReplyState {
         // the name test, so anything but an object holds no pick
         if let Some(Value::Object(m)) = f("picks") {
             for (k, v) in m {
-                if !truthy(Some(v)) || !pick_name(k) {
+                if !truthy(Some(v)) || !code_name(k, 6) {
                     continue;
                 }
                 if let Some(v) = r.entry(v, "a pick")? {
@@ -335,25 +452,35 @@ impl ReplyState {
             .collect();
         mine[mine.len().saturating_sub(5)..]
             .iter()
-            .map(|c| {
-                let code: String = c.code.chars().filter(|ch| !ch.is_whitespace()).collect();
-                let code = if code.len() == 6 && code.bytes().all(|b| b.is_ascii_digit()) {
-                    format!("{} {}", &code[..3], &code[3..])
-                } else {
-                    code
-                };
-                PairCandidate {
-                    id: c.id.clone(),
-                    label: if c.label.is_empty() {
-                        "a phone".to_string()
-                    } else {
-                        c.label.clone()
-                    },
-                    code,
-                    at: c.at,
-                }
-            })
+            .map(|c| shown(c))
             .collect()
+    }
+
+    /// Every answer to the pairing `pid`, run out or not and however many:
+    /// [Get-ChatqPairCandidates](src/phone.ps1) as it stands, which the
+    /// window's read and the status line count.
+    pub fn waiting_candidates(&self, pid: &str) -> Vec<PairCandidate> {
+        self.candidates_of(pid).into_iter().map(shown).collect()
+    }
+}
+
+/// [Get-ChatqPhoneSetupCandidates](src/phone-setup.ps1)'s row of an answer.
+fn shown(c: &Candidate) -> PairCandidate {
+    let code: String = c.code.chars().filter(|ch| !ch.is_whitespace()).collect();
+    let code = if code.len() == 6 && code.bytes().all(|b| b.is_ascii_digit()) {
+        format!("{} {}", &code[..3], &code[3..])
+    } else {
+        code
+    };
+    PairCandidate {
+        id: c.id.clone(),
+        label: if c.label.is_empty() {
+            "a phone".to_string()
+        } else {
+            c.label.clone()
+        },
+        code,
+        at: c.at,
     }
 }
 
@@ -640,11 +767,110 @@ fn items(v: &Value) -> Vec<&Value> {
     }
 }
 
-/// A name `-cmatch '^[a-z2-7]{6}$'` passes: .NET's `$` lets one newline
+/// A compose message as [ReplyState::receive_compose] takes it.
+pub struct ComposeMsg<'a> {
+    /// ntfy's id of the message
+    pub id: &'a str,
+    pub nonce: &'a str,
+    pub act: &'a str,
+    /// `h`, the board's handle
+    pub handle: &'a str,
+    /// `id`, the first 8 of the session id the page means
+    pub short_id: &'a str,
+    /// `n`, the job's number, only where the message has a plain integer
+    pub n: Option<i64>,
+    /// `ts`, when the phone sealed it, in milliseconds
+    pub sent: Option<f64>,
+    /// reply.compose
+    pub on: bool,
+    /// a relay keeps what goes down, so none of the day's is taken here
+    pub kept: bool,
+    pub down_per_day: i32,
+    /// whose date the day's down messages are counted by
+    pub zone: Zone,
+}
+
+/// What an act names beside a handle of its kind.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PickCheck {
+    None,
+    /// `id`: the first 8 of the handle's session id
+    Id8,
+    /// `n`: the handle's job number
+    Seq,
+}
+
+/// A row of `$script:ChatqComposeActs` ([Receive-ChatqCompose](src/phone-board.ps1)),
+/// with its class's `$script:ChatqComposeLimits` and whether it is in
+/// `$script:ChatqComposeQuiet`.
+#[derive(Debug)]
+pub struct ComposeRow {
+    pub act: &'static str,
+    /// how old a message may be, in seconds
+    pub age: f64,
+    /// what the hour's acts are counted by
+    pub class: &'static str,
+    pub per_hour: usize,
+    /// the kind of handle it names
+    pub kind: Option<&'static str>,
+    pub check: PickCheck,
+    /// only the page that asked waits for it: no push, taken or refused
+    pub quiet: bool,
+}
+
+/// `new` has a limit of its own beside its class's.
+const NEW_PER_HOUR: usize = 5;
+
+#[rustfmt::skip]
+const COMPOSE_ACTS: [ComposeRow; 20] = {
+    use PickCheck::{Id8, Seq};
+    const fn row(act: &'static str, age: f64, class: &'static str, per_hour: usize,
+                 kind: Option<&'static str>, check: PickCheck, quiet: bool) -> ComposeRow {
+        ComposeRow { act, age, class, per_hour, kind, check, quiet }
+    }
+    const CHAT: Option<&str> = Some("chat");
+    const JOB: Option<&str> = Some("job");
+    const NO: PickCheck = PickCheck::None;
+    [
+        row("board",    600.0,  "board",   120, None,           NO,  true),
+        row("list",     600.0,  "look",    30,  None,           NO,  true),
+        row("status",   600.0,  "look",    30,  None,           NO,  true),
+        row("push",     600.0,  "push",    20,  None,           NO,  true),
+        row("read",     600.0,  "read",    20,  CHAT,           NO,  true),
+        row("earlier",  600.0,  "earlier", 60,  CHAT,           NO,  true),
+        row("send",     3600.0, "change",  20,  CHAT,           Id8, false),
+        row("continue", 3600.0, "change",  20,  CHAT,           NO,  false),
+        row("new",      3600.0, "change",  20,  Some("folder"), NO,  false),
+        row("now",      3600.0, "change",  20,  JOB,            Seq, false),
+        row("skip",     3600.0, "change",  20,  JOB,            Seq, false),
+        row("stop",     3600.0, "change",  20,  JOB,            Seq, false),
+        row("retry",    3600.0, "change",  20,  JOB,            Seq, false),
+        row("allow",    3600.0, "change",  20,  JOB,            Seq, false),
+        row("answer",   3600.0, "change",  20,  CHAT,           Id8, false),
+        row("open",     600.0,  "mark",    30,  CHAT,           Id8, true),
+        row("seen",     600.0,  "mark",    30,  CHAT,           Id8, true),
+        row("unseen",   600.0,  "mark",    30,  CHAT,           Id8, true),
+        row("archive",  600.0,  "remove",  10,  CHAT,           Id8, false),
+        row("delete",   600.0,  "remove",  10,  CHAT,           Id8, false),
+    ]
+};
+
+/// The row of `act`, whatever its case, as the hashtable finds it.
+pub fn compose_row(act: &str) -> Option<&'static ComposeRow> {
+    COMPOSE_ACTS.iter().find(|r| json::ieq(r.act, act))
+}
+
+/// A name `-cmatch '^[a-z2-7]{len}$'` passes: .NET's `$` lets one newline
 /// follow.
-fn pick_name(k: &str) -> bool {
+fn code_name(k: &str, len: usize) -> bool {
     let k = k.strip_suffix('\n').unwrap_or(k);
-    k.len() == 6 && k.bytes().all(|b| matches!(b, b'a'..=b'z' | b'2'..=b'7'))
+    k.len() == len && k.bytes().all(|b| matches!(b, b'a'..=b'z' | b'2'..=b'7'))
+}
+
+/// Whether `h` is an alert's id, which `earlier` takes for a handle: the alert
+/// page pages back by its own. A board's handle is 6 letters.
+pub fn is_alert_id(h: &str) -> bool {
+    code_name(h, 10)
 }
 
 fn ms_shaped(s: &str) -> bool {
@@ -876,7 +1102,8 @@ impl ReplyState {
     /// The change [Remove-ChatqPermitLeftovers](src/permit.ps1) makes under
     /// [Use-ChatqReplyState](src/phone.ps1)'s lock: every entry still `open`
     /// whose run is none of `runs`, the running jobs' (compared as
-    /// `-contains` does, case-blind), is `gone`.
+    /// `-contains` does, case-blind), is `gone`. A chat's own prompt
+    /// ([crate::permitlive::LIVE]) has no job to be running: its hook ends it.
     pub fn close_permits_but(&mut self, runs: &[String]) {
         for (_, a) in &mut self.alerts {
             let Some(pe) = a.permit.as_mut() else {
@@ -884,6 +1111,7 @@ impl ReplyState {
             };
             let run = pe.run.as_deref().unwrap_or("");
             if pe.state.as_deref().is_some_and(|s| json::ieq(s, "open"))
+                && !json::ieq(run, crate::permitlive::LIVE)
                 && !runs.iter().any(|r| json::ieq(r, run))
             {
                 pe.state = Some("gone".into());
@@ -1054,12 +1282,251 @@ impl ReplyState {
             .map(|(_, a)| a)
     }
 
+    /// The alert that asked the permission request `rid`.
+    pub fn permit_alert(&self, rid: &str) -> Option<&str> {
+        self.alerts
+            .iter()
+            .find(|(_, a)| a.permit.as_ref().and_then(|p| p.rid.as_deref()) == Some(rid))
+            .map(|(k, _)| k.as_str())
+    }
+
+    /// The `needs input` alerts of the chat `sid`, one you run yourself, that
+    /// went since `at`.
+    pub fn asked_alerts(&self, sid: &str, at: Instant) -> Vec<String> {
+        self.alerts
+            .iter()
+            .filter(|(_, a)| {
+                a.live
+                    && json::ieq(&a.event, "needs input")
+                    && a.session_id.as_deref().is_some_and(|s| json::ieq(s, sid))
+                    && a.at.is_some_and(|t| t >= at)
+            })
+            .map(|(k, _)| k.clone())
+            .collect()
+    }
+
     /// [ReplyState::alert], to change.
     pub fn alert_mut(&mut self, aid: &str) -> Option<&mut AlertEntry> {
         self.alerts
             .iter_mut()
             .find(|(k, _)| json::ieq(k, aid))
             .map(|(_, a)| a)
+    }
+
+    /// [Receive-ChatqCompose](src/phone-board.ps1)'s block for a `push` act,
+    /// which chatqd takes itself: lastId and lastPolledAt, the nonce spent, a
+    /// message `sent` within 10 minutes of `now`, 20 an hour, then 2 minutes
+    /// of faster polling. Err is why it is refused; `seen before` is silent.
+    pub fn take_push(
+        &mut self,
+        id: &str,
+        nonce: &str,
+        sent: Option<f64>,
+        now: Instant,
+    ) -> Result<(), String> {
+        // a push act's age in seconds, and how many an hour
+        const PUSH_AGE: f64 = 600.0;
+        const PUSH_PER_HOUR: usize = 20;
+        self.last_id = Some(id.to_string());
+        self.last_polled_at = Some(now);
+        if nonce.is_empty() {
+            return Err("no nonce".into());
+        }
+        if self.nonce_seen(nonce) {
+            return Err("seen before".into());
+        }
+        set_time(&mut self.seen, nonce, now);
+        let age = sent.map(|ts| (now.timestamp_millis() as f64 - ts) / 1000.0);
+        if !age.is_some_and(|a| a.abs() <= PUSH_AGE) {
+            return Err("sent too long ago".into());
+        }
+        let hour_ago = now - TimeDelta::hours(1);
+        let used = self
+            .compose
+            .iter()
+            .filter(|c| json::ieq(&c.act, "push") && c.at.is_some_and(|t| t > hour_ago))
+            .count();
+        if used >= PUSH_PER_HOUR {
+            return Err("too many (push)".into());
+        }
+        self.compose.push(Compose {
+            at: Some(now),
+            act: "push".into(),
+        });
+        self.hot_until = Some(now + TimeDelta::minutes(2));
+        Ok(())
+    }
+
+    /// The handle `h` of the board, `$st.picks[$h]` once
+    /// `-cmatch '^[a-z2-7]{6}$'` passed it.
+    pub fn pick(&self, h: &str) -> Option<&Pick> {
+        let named = code_name(h, 6);
+        self.picks
+            .iter()
+            .find(|(k, _)| named && json::ieq(k, h))
+            .map(|(_, p)| p)
+    }
+
+    /// What the handle `h` of an `act` stands for, unexpired and of the act's
+    /// kind: the board's pick, a copy, or for an `earlier` by an alert's id a
+    /// chat made of the alert, none of whose uses is spent
+    /// ([Receive-ChatqCompose](src/phone-board.ps1)). None for an act that
+    /// names no handle, and wherever PowerShell refuses the handle.
+    pub fn compose_pick(&self, act: &str, h: &str, now: Instant) -> Option<Pick> {
+        let row = compose_row(act)?;
+        let kind = row.kind?;
+        if row.act == "earlier" && is_alert_id(h) {
+            let a = self.alert(h)?;
+            let sid = a.session_id.clone().filter(|s| !s.is_empty())?;
+            a.expires.filter(|x| *x >= now)?;
+            return Some(Pick {
+                kind: kind.to_string(),
+                session_id: Some(sid),
+                provider: a.provider.clone(),
+                path: a.path.clone(),
+                cwd: a.cwd.clone(),
+                home: Some(a.home.clone().flatten()),
+                len: a.len,
+                ..Pick::default()
+            });
+        }
+        let pick = self.pick(h)?;
+        let live = pick.expires.is_some_and(|x| x >= now) && json::ieq(&pick.kind, kind);
+        live.then(|| pick.clone())
+    }
+
+    /// [Receive-ChatqCompose](src/phone-board.ps1)'s block for any act of
+    /// [compose_row], up to where it is accepted: lastId and lastPolledAt, the
+    /// nonce spent, the act counted for the hour, one of the day's down
+    /// messages taken (a whole answer's for `read` and `earlier`) and 2
+    /// minutes of faster polling. Gives whether the answer may go on the down
+    /// topic: an act whose day is used is accepted all the same.
+    /// None wherever PowerShell refuses it: the message is then the `reply`
+    /// step's, which says why, so nothing must be saved (run it under
+    /// [try_use_state] and give that an Err).
+    pub fn receive_compose(&mut self, m: &ComposeMsg, now: Instant) -> Option<bool> {
+        self.last_id = Some(m.id.to_string());
+        self.last_polled_at = Some(now);
+        let row = compose_row(m.act)?;
+        let on = m.on || matches!(row.act, "status" | "push");
+        if !on || m.nonce.is_empty() || self.nonce_seen(m.nonce) {
+            return None;
+        }
+        set_time(&mut self.seen, m.nonce, now);
+        // a NaN is over no age, as PowerShell compares it
+        let age = (now.timestamp_millis() as f64 - m.sent?) / 1000.0;
+        if age.abs() > row.age {
+            return None;
+        }
+        let hour_ago = now - TimeDelta::hours(1);
+        let hour = || {
+            let all = self.compose.iter();
+            all.filter(|c| c.at.is_some_and(|t| t > hour_ago))
+        };
+        // by class: chatqd's own `push` entries are on the list and never
+        // count against a change
+        let used = hour()
+            .filter(|c| compose_row(&c.act).is_some_and(|r| r.class == row.class))
+            .count();
+        let news = hour().filter(|c| json::ieq(&c.act, "new")).count();
+        if used >= row.per_hour || (row.act == "new" && news >= NEW_PER_HOUR) {
+            return None;
+        }
+        if row.kind.is_some() {
+            let pick = self.compose_pick(m.act, m.handle, now)?;
+            match row.check {
+                PickCheck::None => {}
+                PickCheck::Id8 => {
+                    let sid = pick.session_id.as_deref().filter(|s| !s.is_empty())?;
+                    let short: String = sid.chars().take(8).collect();
+                    if m.short_id != short {
+                        return None;
+                    }
+                }
+                PickCheck::Seq => {
+                    let seq = pick.seq.filter(|n| *n != 0)?;
+                    if m.n != Some(i64::from(seq)) {
+                        return None;
+                    }
+                }
+            }
+        }
+        let day = m.zone.wall(now).format("%Y-%m-%d").to_string();
+        let spend = match row.act {
+            "read" | "earlier" => DownKind::Full,
+            _ => DownKind::Other,
+        };
+        let budget = m.kept || self.add_down_count(spend, m.down_per_day, &day);
+        self.compose.push(Compose {
+            at: Some(now),
+            act: m.act.to_string(),
+        });
+        self.hot_until = Some(now + TimeDelta::minutes(2));
+        Some(budget)
+    }
+
+    /// The handle `h` as a `read` leaves it
+    /// ([Invoke-ChatqCompose](src/phone-board.ps1)): the chat seen `at`, and
+    /// its transcript's length then, kept only for the file the handle means.
+    pub fn set_pick_seen(&mut self, h: &str, at: Instant, path: &str, len: Option<i64>) {
+        let Some((_, p)) = self.picks.iter_mut().find(|(k, _)| json::ieq(k, h)) else {
+            return;
+        };
+        p.at = Some(at);
+        let same = p
+            .path
+            .as_deref()
+            .is_none_or(|own| own.is_empty() || json::ieq(own, path));
+        p.len = len.filter(|_| same);
+    }
+
+    /// [Register-ChatqPicks](src/phone-board.ps1)'s block: a handle for each
+    /// key of `items`, the one that stands for it already (unexpired) where
+    /// there is one, else a fresh one from `name`; the record is written
+    /// anew, `at` now and `expires` `hours` on. A Claude chat's or job's
+    /// `len` is its transcript's length, set before by [pick_len]. Gives each
+    /// key's handle.
+    pub fn register_picks(
+        &mut self,
+        items: &[(String, Pick)],
+        now: Instant,
+        hours: f64,
+        name: &mut dyn FnMut() -> String,
+    ) -> Vec<(String, String)> {
+        let until = now + TimeDelta::milliseconds((hours * 3_600_000.0) as i64);
+        let by_key: Vec<(String, String)> = self
+            .picks
+            .iter()
+            .filter(|(_, p)| p.expires.is_some_and(|x| x >= now))
+            .filter_map(|(h, p)| Some((pick_key(p)?, h.clone())))
+            .collect();
+        let mut map: Vec<(String, String)> = Vec::new();
+        for (key, pick) in items {
+            if key.is_empty() || map.iter().any(|(k, _)| json::ieq(k, key)) {
+                continue;
+            }
+            let had = by_key.iter().rev().find(|(k, _)| json::ieq(k, key));
+            let handle = match had {
+                Some((_, h)) => h.clone(),
+                None => loop {
+                    let h = name();
+                    if !self.picks.iter().any(|(k, _)| json::ieq(k, &h)) {
+                        break h;
+                    }
+                },
+            };
+            let record = Pick {
+                at: Some(now),
+                expires: Some(until),
+                ..pick.clone()
+            };
+            match self.picks.iter_mut().find(|(k, _)| json::ieq(k, &handle)) {
+                Some((_, p)) => *p = record,
+                None => self.picks.push((handle.clone(), record)),
+            }
+            map.push((key.clone(), handle));
+        }
+        map
     }
 
     /// Whether the nonce was spent, `$st.seen.ContainsKey($nonce)`.
@@ -1328,8 +1795,51 @@ impl AlertEntry {
     }
 }
 
+/// [Get-ChatqPickKey](src/phone-board.ps1): what a handle stands for.
+fn pick_key(p: &Pick) -> Option<String> {
+    let text = |v: &Option<String>| v.clone().unwrap_or_default();
+    if json::ieq(&p.kind, "chat") {
+        Some(format!("chat|{}", text(&p.session_id)))
+    } else if json::ieq(&p.kind, "job") {
+        Some(format!("job|{}", text(&p.job_id)))
+    } else if json::ieq(&p.kind, "folder") {
+        Some(format!("folder|{}", folder_key(&text(&p.cwd))))
+    } else {
+        None
+    }
+}
+
+/// The transcript length [Register-ChatqPicks](src/phone-board.ps1) records
+/// with a chat's or a job's handle, keyed on the pick's `provider` (a job's
+/// pick has none, a Codex job's too): the file at its path, else where
+/// Claude Code puts it for that folder.
+pub fn pick_len(p: &mut Pick, claude_home: &Path, fl: Flavour) {
+    let kind = ["chat", "job"].iter().any(|k| json::ieq(&p.kind, k));
+    let provider = p.provider.as_deref().unwrap_or_default();
+    if !kind || !(provider.is_empty() || json::ieq(provider, "claude")) {
+        return;
+    }
+    let text = |v: &Option<String>| v.clone().unwrap_or_default();
+    let mut path = text(&p.path);
+    let (sid, cwd) = (text(&p.session_id), text(&p.cwd));
+    if path.is_empty() && !sid.is_empty() && !cwd.is_empty() {
+        let mut home = text(&p.home.clone().flatten());
+        if home.is_empty() {
+            home = claude_home.to_string_lossy().into_owned();
+        }
+        let dir = join(&join(&home, "projects"), &slug_in(&cwd, fl));
+        path = join(&dir, &format!("{sid}.jsonl"));
+    }
+    if let Ok(md) = fs::metadata(&path)
+        && md.is_file()
+    {
+        p.len = i64::try_from(md.len()).ok();
+    }
+}
+
 impl Pick {
-    fn to_json(&self) -> Value {
+    /// The record as data/replies.json keeps it.
+    pub fn to_json(&self) -> Value {
         let mut o = Map::new();
         put(&mut o, "kind", self.kind.clone());
         for (k, v) in [

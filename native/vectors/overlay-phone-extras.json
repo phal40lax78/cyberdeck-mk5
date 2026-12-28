@@ -1,0 +1,1771 @@
+{
+  "about": "Invoke-ChatOverlayActStep phone-extras (src/overlay-host.ps1): Update-ChatqUsageAlerts, Update-ChatqTaskAlerts and Update-ChatqHeldKick (src/phone-extras.ps1) over a data folder of the case's own, the clock 2026-10-15T05:00Z and the zone UTC. outbox: the files written, by text; state: data/usage-alerts.json; left: the files still in data/task-alerts; starts: senders started; log: overlay log lines",
+  "cases": [
+    {
+      "name": "a window over 90",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "usage": [
+          {
+            "provider": "Claude",
+            "stale": false,
+            "at": 1792040400000,
+            "windows": [{"label": "5h", "percent": 91, "resetsAt": 1792047600000, "limited": false}]
+          }
+        ],
+        "claudeHome": "<default>",
+        "jobs": [],
+        "files": [],
+        "locks": [],
+        "hold": []
+      },
+      "expect": {
+        "done": true,
+        "outbox": [
+          {
+            "v": 1,
+            "at": "2026-10-15T05:00:00.0000000Z",
+            "event": "usage",
+            "text": "Claude 5h at 91% \u00b7 resets 07:00",
+            "priority": 0,
+            "sessionId": "",
+            "title": "",
+            "cwd": "",
+            "path": "",
+            "home": null,
+            "kind": "threshold"
+          }
+        ],
+        "state": {"t|Claude||5h|90|29867460": "2026-10-15T05:00:00.0000000Z"},
+        "left": [],
+        "starts": 1,
+        "log": [
+          {
+            "text": "phone: usage heads-up handed to the outbox - Claude 5h at 91% \u00b7 resets 07:00",
+            "always": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "under the threshold",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "usage": [
+          {
+            "provider": "Claude",
+            "stale": false,
+            "at": 1792040400000,
+            "windows": [{"label": "5h", "percent": 89, "resetsAt": 1792047600000, "limited": false}]
+          }
+        ],
+        "claudeHome": "<default>",
+        "jobs": [],
+        "files": [],
+        "locks": [],
+        "hold": []
+      },
+      "expect": {"done": true, "outbox": [], "state": null, "left": [], "starts": 0, "log": []}
+    },
+    {
+      "name": "75 and 90 crossed at once",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"},\"usage\":{\"at\":\"75,90\"}}",
+        "usage": [
+          {
+            "provider": "Claude",
+            "stale": false,
+            "at": 1792040400000,
+            "windows": [{"label": "5h", "percent": 91, "resetsAt": 1792047600000, "limited": false}]
+          }
+        ],
+        "claudeHome": "<default>",
+        "jobs": [],
+        "files": [],
+        "locks": [],
+        "hold": []
+      },
+      "expect": {
+        "done": true,
+        "outbox": [
+          {
+            "v": 1,
+            "at": "2026-10-15T05:00:00.0000000Z",
+            "event": "usage",
+            "text": "Claude 5h at 91% \u00b7 resets 07:00",
+            "priority": 0,
+            "sessionId": "",
+            "title": "",
+            "cwd": "",
+            "path": "",
+            "home": null,
+            "kind": "threshold"
+          }
+        ],
+        "state": {
+          "t|Claude||5h|75|29867460": "2026-10-15T05:00:00.0000000Z",
+          "t|Claude||5h|90|29867460": "2026-10-15T05:00:00.0000000Z"
+        },
+        "left": [],
+        "starts": 1,
+        "log": [
+          {
+            "text": "phone: usage heads-up handed to the outbox - Claude 5h at 91% \u00b7 resets 07:00",
+            "always": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "the second claimed by the watcher",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"},\"usage\":{\"at\":\"75,90\"}}",
+        "usage": [
+          {
+            "provider": "Claude",
+            "stale": false,
+            "at": 1792040400000,
+            "windows": [
+              {"label": "5h", "percent": 91, "resetsAt": 1792047600000, "limited": false},
+              {"label": "week", "percent": 80, "resetsAt": 1792300000000, "limited": false}
+            ]
+          }
+        ],
+        "claudeHome": "<default>",
+        "jobs": [],
+        "files": [
+          {
+            "path": "usage-alerts.json",
+            "text": "{\"t|Claude||week|75|29871666\":\"2026-10-15T04:00:00.0000000Z\"}"
+          }
+        ],
+        "locks": [],
+        "hold": []
+      },
+      "expect": {
+        "done": true,
+        "outbox": [
+          {
+            "v": 1,
+            "at": "2026-10-15T05:00:00.0000000Z",
+            "event": "usage",
+            "text": "Claude 5h at 91% \u00b7 resets 07:00",
+            "priority": 0,
+            "sessionId": "",
+            "title": "",
+            "cwd": "",
+            "path": "",
+            "home": null,
+            "kind": "threshold"
+          }
+        ],
+        "state": {
+          "t|Claude||week|75|29871666": "2026-10-15T04:00:00.0000000Z",
+          "t|Claude||5h|75|29867460": "2026-10-15T05:00:00.0000000Z",
+          "t|Claude||5h|90|29867460": "2026-10-15T05:00:00.0000000Z"
+        },
+        "left": [],
+        "starts": 1,
+        "log": [
+          {
+            "text": "phone: usage heads-up handed to the outbox - Claude 5h at 91% \u00b7 resets 07:00",
+            "always": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "one already sent in another case of letters",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "usage": [
+          {
+            "provider": "Claude",
+            "stale": false,
+            "at": 1792040400000,
+            "windows": [{"label": "5h", "percent": 91, "resetsAt": 1792047600000, "limited": false}]
+          }
+        ],
+        "claudeHome": "<default>",
+        "jobs": [],
+        "files": [
+          {
+            "path": "usage-alerts.json",
+            "text": "{\"T|claude||5H|90|29867460\":\"2026-10-15T04:00:00.0000000Z\"}"
+          }
+        ],
+        "locks": [],
+        "hold": []
+      },
+      "expect": {
+        "done": true,
+        "outbox": [],
+        "state": {"T|claude||5H|90|29867460": "2026-10-15T04:00:00.0000000Z"},
+        "left": [],
+        "starts": 0,
+        "log": []
+      }
+    },
+    {
+      "name": "stale",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "usage": [
+          {
+            "provider": "Claude",
+            "stale": true,
+            "at": 1792040400000,
+            "windows": [{"label": "5h", "percent": 91, "resetsAt": 1792047600000, "limited": false}]
+          }
+        ],
+        "claudeHome": "<default>",
+        "jobs": [],
+        "files": [],
+        "locks": [],
+        "hold": []
+      },
+      "expect": {"done": true, "outbox": [], "state": null, "left": [], "starts": 0, "log": []}
+    },
+    {
+      "name": "read 31 minutes ago",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "usage": [
+          {
+            "provider": "Claude",
+            "stale": false,
+            "at": 1792038540000,
+            "windows": [{"label": "5h", "percent": 91, "resetsAt": 1792047600000, "limited": false}]
+          }
+        ],
+        "claudeHome": "<default>",
+        "jobs": [],
+        "files": [],
+        "locks": [],
+        "hold": []
+      },
+      "expect": {"done": true, "outbox": [], "state": null, "left": [], "starts": 0, "log": []}
+    },
+    {
+      "name": "89.5 is 90",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "usage": [
+          {
+            "provider": "Claude",
+            "stale": false,
+            "at": 1792040400000,
+            "windows": [{"label": "5h", "percent": 89.5, "resetsAt": 1792047600000, "limited": false}]
+          }
+        ],
+        "claudeHome": "<default>",
+        "jobs": [],
+        "files": [],
+        "locks": [],
+        "hold": []
+      },
+      "expect": {
+        "done": true,
+        "outbox": [
+          {
+            "v": 1,
+            "at": "2026-10-15T05:00:00.0000000Z",
+            "event": "usage",
+            "text": "Claude 5h at 90% \u00b7 resets 07:00",
+            "priority": 0,
+            "sessionId": "",
+            "title": "",
+            "cwd": "",
+            "path": "",
+            "home": null,
+            "kind": "threshold"
+          }
+        ],
+        "state": {"t|Claude||5h|90|29867460": "2026-10-15T05:00:00.0000000Z"},
+        "left": [],
+        "starts": 1,
+        "log": [
+          {
+            "text": "phone: usage heads-up handed to the outbox - Claude 5h at 90% \u00b7 resets 07:00",
+            "always": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "99.5 is 100",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "usage": [
+          {
+            "provider": "Claude",
+            "stale": false,
+            "at": 1792040400000,
+            "windows": [{"label": "5h", "percent": 99.5, "resetsAt": 1792047600000, "limited": false}]
+          }
+        ],
+        "claudeHome": "<default>",
+        "jobs": [],
+        "files": [],
+        "locks": [],
+        "hold": []
+      },
+      "expect": {"done": true, "outbox": [], "state": null, "left": [], "starts": 0, "log": []}
+    },
+    {
+      "name": "100",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "usage": [
+          {
+            "provider": "Claude",
+            "stale": false,
+            "at": 1792040400000,
+            "windows": [{"label": "5h", "percent": 100, "resetsAt": 1792047600000, "limited": false}]
+          }
+        ],
+        "claudeHome": "<default>",
+        "jobs": [],
+        "files": [],
+        "locks": [],
+        "hold": []
+      },
+      "expect": {"done": true, "outbox": [], "state": null, "left": [], "starts": 0, "log": []}
+    },
+    {
+      "name": "limited",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "usage": [
+          {
+            "provider": "Claude",
+            "stale": false,
+            "at": 1792040400000,
+            "windows": [{"label": "5h", "percent": 95, "resetsAt": 1792047600000, "limited": true}]
+          }
+        ],
+        "claudeHome": "<default>",
+        "jobs": [],
+        "files": [],
+        "locks": [],
+        "hold": []
+      },
+      "expect": {"done": true, "outbox": [], "state": null, "left": [], "starts": 0, "log": []}
+    },
+    {
+      "name": "no reset time",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "usage": [
+          {
+            "provider": "Claude",
+            "stale": false,
+            "at": 1792040400000,
+            "windows": [{"label": "week", "percent": 95, "resetsAt": null, "limited": false}]
+          }
+        ],
+        "claudeHome": "<default>",
+        "jobs": [],
+        "files": [],
+        "locks": [],
+        "hold": []
+      },
+      "expect": {
+        "done": true,
+        "outbox": [
+          {
+            "v": 1,
+            "at": "2026-10-15T05:00:00.0000000Z",
+            "event": "usage",
+            "text": "Claude week at 95%",
+            "priority": 0,
+            "sessionId": "",
+            "title": "",
+            "cwd": "",
+            "path": "",
+            "home": null,
+            "kind": "threshold"
+          }
+        ],
+        "state": {"t|Claude||week|90|x": "2026-10-15T05:00:00.0000000Z"},
+        "left": [],
+        "starts": 1,
+        "log": [
+          {
+            "text": "phone: usage heads-up handed to the outbox - Claude week at 95%",
+            "always": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "a reset another day",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "usage": [
+          {
+            "provider": "Claude",
+            "stale": false,
+            "at": 1792040400000,
+            "windows": [{"label": "Opus week", "percent": 95, "resetsAt": 1792300000000, "limited": false}]
+          }
+        ],
+        "claudeHome": "<default>",
+        "jobs": [],
+        "files": [],
+        "locks": [],
+        "hold": []
+      },
+      "expect": {
+        "done": true,
+        "outbox": [
+          {
+            "v": 1,
+            "at": "2026-10-15T05:00:00.0000000Z",
+            "event": "usage",
+            "text": "Claude Opus week at 95% \u00b7 resets Sun 05:06",
+            "priority": 0,
+            "sessionId": "",
+            "title": "",
+            "cwd": "",
+            "path": "",
+            "home": null,
+            "kind": "threshold"
+          }
+        ],
+        "state": {"t|Claude||Opus week|90|29871666": "2026-10-15T05:00:00.0000000Z"},
+        "left": [],
+        "starts": 1,
+        "log": [
+          {
+            "text": "phone: usage heads-up handed to the outbox - Claude Opus week at 95% \u00b7 resets Sun 05:06",
+            "always": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "a window it does not count",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "usage": [
+          {
+            "provider": "Claude",
+            "stale": false,
+            "at": 1792040400000,
+            "windows": [{"label": "month", "percent": 95, "resetsAt": 1792047600000, "limited": false}]
+          }
+        ],
+        "claudeHome": "<default>",
+        "jobs": [],
+        "files": [],
+        "locks": [],
+        "hold": []
+      },
+      "expect": {"done": true, "outbox": [], "state": null, "left": [], "starts": 0, "log": []}
+    },
+    {
+      "name": "the default account spelled out",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "usage": [
+          {
+            "provider": "Claude",
+            "stale": false,
+            "at": 1792040400000,
+            "windows": [{"label": "5h", "percent": 91, "resetsAt": 1792047600000, "limited": false}]
+          }
+        ],
+        "claudeHome": "<default>\\",
+        "jobs": [],
+        "files": [],
+        "locks": [],
+        "hold": []
+      },
+      "expect": {
+        "done": true,
+        "outbox": [
+          {
+            "v": 1,
+            "at": "2026-10-15T05:00:00.0000000Z",
+            "event": "usage",
+            "text": "Claude 5h at 91% \u00b7 resets 07:00",
+            "priority": 0,
+            "sessionId": "",
+            "title": "",
+            "cwd": "",
+            "path": "",
+            "home": null,
+            "kind": "threshold"
+          }
+        ],
+        "state": {"t|Claude||5h|90|29867460": "2026-10-15T05:00:00.0000000Z"},
+        "left": [],
+        "starts": 1,
+        "log": [
+          {
+            "text": "phone: usage heads-up handed to the outbox - Claude 5h at 91% \u00b7 resets 07:00",
+            "always": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "another account",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "usage": [
+          {
+            "provider": "Claude",
+            "stale": false,
+            "at": 1792040400000,
+            "windows": [{"label": "5h", "percent": 91, "resetsAt": 1792047600000, "limited": false}]
+          }
+        ],
+        "claudeHome": "C:\\nv\\other-claude",
+        "jobs": [],
+        "files": [],
+        "locks": [],
+        "hold": []
+      },
+      "expect": {
+        "done": true,
+        "outbox": [
+          {
+            "v": 1,
+            "at": "2026-10-15T05:00:00.0000000Z",
+            "event": "usage",
+            "text": "Claude 5h at 91% \u00b7 resets 07:00",
+            "priority": 0,
+            "sessionId": "",
+            "title": "",
+            "cwd": "",
+            "path": "",
+            "home": null,
+            "kind": "threshold"
+          }
+        ],
+        "state": {"t|Claude|C:\\nv\\other-claude|5h|90|29867460": "2026-10-15T05:00:00.0000000Z"},
+        "left": [],
+        "starts": 1,
+        "log": [
+          {
+            "text": "phone: usage heads-up handed to the outbox - Claude 5h at 91% \u00b7 resets 07:00",
+            "always": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "another account, Codex has none",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "usage": [
+          {
+            "provider": "Codex",
+            "stale": false,
+            "at": 1792040400000,
+            "windows": [{"label": "5h", "percent": 91, "resetsAt": 1792047600000, "limited": false}]
+          }
+        ],
+        "claudeHome": "C:\\nv\\other-claude",
+        "jobs": [],
+        "files": [],
+        "locks": [],
+        "hold": []
+      },
+      "expect": {
+        "done": true,
+        "outbox": [
+          {
+            "v": 1,
+            "at": "2026-10-15T05:00:00.0000000Z",
+            "event": "usage",
+            "text": "Codex 5h at 91% \u00b7 resets 07:00",
+            "priority": 0,
+            "sessionId": "",
+            "title": "",
+            "cwd": "",
+            "path": "",
+            "home": null,
+            "kind": "threshold"
+          }
+        ],
+        "state": {"t|Codex||5h|90|29867460": "2026-10-15T05:00:00.0000000Z"},
+        "left": [],
+        "starts": 1,
+        "log": [
+          {
+            "text": "phone: usage heads-up handed to the outbox - Codex 5h at 91% \u00b7 resets 07:00",
+            "always": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "Antigravity",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "usage": [
+          {
+            "provider": "Antigravity",
+            "stale": false,
+            "at": 1792040400000,
+            "windows": [{"label": "5h", "percent": 91, "resetsAt": 1792047600000, "limited": false}]
+          }
+        ],
+        "claudeHome": "<default>",
+        "jobs": [],
+        "files": [],
+        "locks": [],
+        "hold": []
+      },
+      "expect": {
+        "done": true,
+        "outbox": [
+          {
+            "v": 1,
+            "at": "2026-10-15T05:00:00.0000000Z",
+            "event": "usage",
+            "text": "Antigravity 5h at 91% \u00b7 resets 07:00",
+            "priority": 0,
+            "sessionId": "",
+            "title": "",
+            "cwd": "",
+            "path": "",
+            "home": null,
+            "kind": "threshold"
+          }
+        ],
+        "state": {"t|Antigravity||5h|90|29867460": "2026-10-15T05:00:00.0000000Z"},
+        "left": [],
+        "starts": 1,
+        "log": [
+          {
+            "text": "phone: usage heads-up handed to the outbox - Antigravity 5h at 91% \u00b7 resets 07:00",
+            "always": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "Copilot is not counted",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "usage": [
+          {
+            "provider": "Copilot",
+            "stale": false,
+            "at": 1792040400000,
+            "windows": [{"label": "5h", "percent": 91, "resetsAt": 1792047600000, "limited": false}]
+          }
+        ],
+        "claudeHome": "<default>",
+        "jobs": [],
+        "files": [],
+        "locks": [],
+        "hold": []
+      },
+      "expect": {"done": true, "outbox": [], "state": null, "left": [], "starts": 0, "log": []}
+    },
+    {
+      "name": "two queued",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "usage": [
+          {
+            "provider": "Claude",
+            "stale": false,
+            "at": 1792040400000,
+            "windows": [{"label": "5h", "percent": 91, "resetsAt": 1792047600000, "limited": false}]
+          }
+        ],
+        "claudeHome": "<default>",
+        "jobs": [
+          {
+            "id": "j1",
+            "seq": 1,
+            "state": "queued",
+            "provider": "claude",
+            "kind": "prompt",
+            "title": "a",
+            "createdAt": "2026-10-15T04:00:00.000Z"
+          },
+          {
+            "id": "j2",
+            "seq": 2,
+            "state": "queued",
+            "provider": "claude",
+            "kind": "prompt",
+            "title": "b",
+            "createdAt": "2026-10-15T04:00:00.000Z"
+          },
+          {
+            "id": "j3",
+            "seq": 3,
+            "state": "queued",
+            "provider": "codex",
+            "kind": "prompt",
+            "title": "c",
+            "createdAt": "2026-10-15T04:00:00.000Z"
+          },
+          {
+            "id": "j4",
+            "seq": 4,
+            "state": "done",
+            "provider": "claude",
+            "kind": "prompt",
+            "title": "d",
+            "createdAt": "2026-10-15T04:00:00.000Z"
+          }
+        ],
+        "files": [],
+        "locks": [],
+        "hold": []
+      },
+      "expect": {
+        "done": true,
+        "outbox": [
+          {
+            "v": 1,
+            "at": "2026-10-15T05:00:00.0000000Z",
+            "event": "usage",
+            "text": "Claude 5h at 91% \u00b7 resets 07:00 \u00b7 2 queued",
+            "priority": 0,
+            "sessionId": "",
+            "title": "",
+            "cwd": "",
+            "path": "",
+            "home": null,
+            "kind": "threshold"
+          }
+        ],
+        "state": {"t|Claude||5h|90|29867460": "2026-10-15T05:00:00.0000000Z"},
+        "left": [],
+        "starts": 1,
+        "log": [
+          {
+            "text": "phone: usage heads-up handed to the outbox - Claude 5h at 91% \u00b7 resets 07:00 \u00b7 2 queued",
+            "always": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "heads-ups off",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"},\"usage\":{\"alerts\":false}}",
+        "usage": [
+          {
+            "provider": "Claude",
+            "stale": false,
+            "at": 1792040400000,
+            "windows": [{"label": "5h", "percent": 91, "resetsAt": 1792047600000, "limited": false}]
+          }
+        ],
+        "claudeHome": "<default>",
+        "jobs": [],
+        "files": [],
+        "locks": [],
+        "hold": []
+      },
+      "expect": {"done": true, "outbox": [], "state": null, "left": [], "starts": 0, "log": []}
+    },
+    {
+      "name": "toast off, usage let through",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"},\"toast\":false,\"phoneEvents\":[\"usage\"]}",
+        "usage": [
+          {
+            "provider": "Claude",
+            "stale": false,
+            "at": 1792040400000,
+            "windows": [{"label": "5h", "percent": 91, "resetsAt": 1792047600000, "limited": false}]
+          }
+        ],
+        "claudeHome": "<default>",
+        "jobs": [],
+        "files": [],
+        "locks": [],
+        "hold": []
+      },
+      "expect": {
+        "done": true,
+        "outbox": [
+          {
+            "v": 1,
+            "at": "2026-10-15T05:00:00.0000000Z",
+            "event": "usage",
+            "text": "Claude 5h at 91% \u00b7 resets 07:00",
+            "priority": 0,
+            "sessionId": "",
+            "title": "",
+            "cwd": "",
+            "path": "",
+            "home": null,
+            "kind": "threshold"
+          }
+        ],
+        "state": {"t|Claude||5h|90|29867460": "2026-10-15T05:00:00.0000000Z"},
+        "left": [],
+        "starts": 1,
+        "log": [
+          {
+            "text": "phone: usage heads-up handed to the outbox - Claude 5h at 91% \u00b7 resets 07:00",
+            "always": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "toast off, usage not let through",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"},\"toast\":false,\"phoneEvents\":[\"done\"]}",
+        "usage": [
+          {
+            "provider": "Claude",
+            "stale": false,
+            "at": 1792040400000,
+            "windows": [{"label": "5h", "percent": 91, "resetsAt": 1792047600000, "limited": false}]
+          }
+        ],
+        "claudeHome": "<default>",
+        "jobs": [],
+        "files": [],
+        "locks": [],
+        "hold": []
+      },
+      "expect": {"done": true, "outbox": [], "state": null, "left": [], "starts": 0, "log": []}
+    },
+    {
+      "name": "no channel, the toast",
+      "input": {
+        "config": "{}",
+        "usage": [
+          {
+            "provider": "Claude",
+            "stale": false,
+            "at": 1792040400000,
+            "windows": [{"label": "5h", "percent": 91, "resetsAt": 1792047600000, "limited": false}]
+          }
+        ],
+        "claudeHome": "<default>",
+        "jobs": [],
+        "files": [],
+        "locks": [],
+        "hold": []
+      },
+      "expect": {
+        "done": true,
+        "outbox": [
+          {
+            "v": 1,
+            "at": "2026-10-15T05:00:00.0000000Z",
+            "event": "usage",
+            "text": "Claude 5h at 91% \u00b7 resets 07:00",
+            "priority": 0,
+            "sessionId": "",
+            "title": "",
+            "cwd": "",
+            "path": "",
+            "home": null,
+            "kind": "threshold"
+          }
+        ],
+        "state": {"t|Claude||5h|90|29867460": "2026-10-15T05:00:00.0000000Z"},
+        "left": [],
+        "starts": 1,
+        "log": [
+          {
+            "text": "phone: usage heads-up handed to the outbox - Claude 5h at 91% \u00b7 resets 07:00",
+            "always": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "no channel and no toast",
+      "input": {
+        "config": "{\"toast\":false}",
+        "usage": [
+          {
+            "provider": "Claude",
+            "stale": false,
+            "at": 1792040400000,
+            "windows": [{"label": "5h", "percent": 91, "resetsAt": 1792047600000, "limited": false}]
+          }
+        ],
+        "claudeHome": "<default>",
+        "jobs": [],
+        "files": [],
+        "locks": [],
+        "hold": []
+      },
+      "expect": {"done": true, "outbox": [], "state": null, "left": [], "starts": 0, "log": []}
+    },
+    {
+      "name": "the sender holds its lock",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "usage": [
+          {
+            "provider": "Claude",
+            "stale": false,
+            "at": 1792040400000,
+            "windows": [{"label": "5h", "percent": 91, "resetsAt": 1792047600000, "limited": false}]
+          }
+        ],
+        "claudeHome": "<default>",
+        "jobs": [],
+        "files": [],
+        "locks": ["outbox.lock"],
+        "hold": []
+      },
+      "expect": {
+        "done": true,
+        "outbox": [
+          {
+            "v": 1,
+            "at": "2026-10-15T05:00:00.0000000Z",
+            "event": "usage",
+            "text": "Claude 5h at 91% \u00b7 resets 07:00",
+            "priority": 0,
+            "sessionId": "",
+            "title": "",
+            "cwd": "",
+            "path": "",
+            "home": null,
+            "kind": "threshold"
+          }
+        ],
+        "state": {"t|Claude||5h|90|29867460": "2026-10-15T05:00:00.0000000Z"},
+        "left": [],
+        "starts": 0,
+        "log": [
+          {
+            "text": "phone: usage heads-up handed to the outbox - Claude 5h at 91% \u00b7 resets 07:00",
+            "always": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "usage-alerts.json is no JSON",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "usage": [
+          {
+            "provider": "Claude",
+            "stale": false,
+            "at": 1792040400000,
+            "windows": [{"label": "5h", "percent": 91, "resetsAt": 1792047600000, "limited": false}]
+          }
+        ],
+        "claudeHome": "<default>",
+        "jobs": [],
+        "files": [{"path": "usage-alerts.json", "text": "{\"t|"}],
+        "locks": [],
+        "hold": []
+      },
+      "expect": {
+        "done": true,
+        "outbox": [
+          {
+            "v": 1,
+            "at": "2026-10-15T05:00:00.0000000Z",
+            "event": "usage",
+            "text": "Claude 5h at 91% \u00b7 resets 07:00",
+            "priority": 0,
+            "sessionId": "",
+            "title": "",
+            "cwd": "",
+            "path": "",
+            "home": null,
+            "kind": "threshold"
+          }
+        ],
+        "state": {"t|Claude||5h|90|29867460": "2026-10-15T05:00:00.0000000Z"},
+        "left": [],
+        "starts": 1,
+        "log": [
+          {
+            "text": "phone: usage heads-up handed to the outbox - Claude 5h at 91% \u00b7 resets 07:00",
+            "always": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "a reset out of range",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "usage": [
+          {
+            "provider": "Claude",
+            "stale": false,
+            "at": 1792040400000,
+            "windows": [{"label": "5h", "percent": 95, "resetsAt": 1E+18, "limited": false}]
+          }
+        ],
+        "claudeHome": "<default>",
+        "jobs": [],
+        "files": [],
+        "locks": [],
+        "hold": []
+      },
+      "expect": {
+        "done": true,
+        "outbox": [],
+        "state": null,
+        "left": [],
+        "starts": 0,
+        "log": [{"text": "phone: usage heads-up: <why>", "always": false}]
+      }
+    },
+    {
+      "name": "a task that finished",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "usage": [],
+        "claudeHome": "<default>",
+        "jobs": [],
+        "files": [
+          {
+            "path": "task-alerts/a.json",
+            "text": "{\"kind\":\"task\",\"name\":\"Try\",\"seconds\":134,\"exitCode\":0,\"endedAt\":1792040399000,\"folder\":\"app\"}"
+          }
+        ],
+        "locks": [],
+        "hold": []
+      },
+      "expect": {
+        "done": true,
+        "outbox": [
+          {
+            "v": 1,
+            "at": "2026-10-15T05:00:00.0000000Z",
+            "event": "done",
+            "text": "Try \u00b7 finished, 2m 14s \u00b7 app",
+            "priority": 1,
+            "sessionId": "",
+            "title": "Try",
+            "cwd": "",
+            "path": "",
+            "home": null,
+            "kind": "task"
+          }
+        ],
+        "state": null,
+        "left": [],
+        "starts": 1,
+        "log": [
+          {
+            "text": "phone: VS Code task handed to the outbox - Try \u00b7 finished, 2m 14s \u00b7 app",
+            "always": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "a task that failed",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "usage": [],
+        "claudeHome": "<default>",
+        "jobs": [],
+        "files": [
+          {
+            "path": "task-alerts/a.json",
+            "text": "{\"kind\":\"task\",\"name\":\"Package\",\"seconds\":41,\"exitCode\":7,\"endedAt\":1792040399000,\"folder\":\"app\"}"
+          }
+        ],
+        "locks": [],
+        "hold": []
+      },
+      "expect": {
+        "done": true,
+        "outbox": [
+          {
+            "v": 1,
+            "at": "2026-10-15T05:00:00.0000000Z",
+            "event": "failed",
+            "text": "Package \u00b7 failed, exit 7, 41s \u00b7 app",
+            "priority": 1,
+            "sessionId": "",
+            "title": "Package",
+            "cwd": "",
+            "path": "",
+            "home": null,
+            "kind": "task"
+          }
+        ],
+        "state": null,
+        "left": [],
+        "starts": 1,
+        "log": [
+          {
+            "text": "phone: VS Code task handed to the outbox - Package \u00b7 failed, exit 7, 41s \u00b7 app",
+            "always": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "a task with no folder",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "usage": [],
+        "claudeHome": "<default>",
+        "jobs": [],
+        "files": [
+          {
+            "path": "task-alerts/a.json",
+            "text": "{\"kind\":\"task\",\"name\":\"Try\",\"seconds\":3700,\"exitCode\":0,\"endedAt\":1792040399000}"
+          }
+        ],
+        "locks": [],
+        "hold": []
+      },
+      "expect": {
+        "done": true,
+        "outbox": [
+          {
+            "v": 1,
+            "at": "2026-10-15T05:00:00.0000000Z",
+            "event": "done",
+            "text": "Try \u00b7 finished, 1h 1m",
+            "priority": 1,
+            "sessionId": "",
+            "title": "Try",
+            "cwd": "",
+            "path": "",
+            "home": null,
+            "kind": "task"
+          }
+        ],
+        "state": null,
+        "left": [],
+        "starts": 1,
+        "log": [
+          {
+            "text": "phone: VS Code task handed to the outbox - Try \u00b7 finished, 1h 1m",
+            "always": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "a task with white space",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "usage": [],
+        "claudeHome": "<default>",
+        "jobs": [],
+        "files": [
+          {
+            "path": "task-alerts/a.json",
+            "text": "{\"Kind\":\"TASK\",\"Name\":\" Try  \\n it \",\"Seconds\":61,\"ExitCode\":0,\"EndedAt\":1792040399000,\"Folder\":\"  my\\tapp \"}"
+          }
+        ],
+        "locks": [],
+        "hold": []
+      },
+      "expect": {
+        "done": true,
+        "outbox": [
+          {
+            "v": 1,
+            "at": "2026-10-15T05:00:00.0000000Z",
+            "event": "done",
+            "text": "Try it \u00b7 finished, 1m 1s \u00b7 my app",
+            "priority": 1,
+            "sessionId": "",
+            "title": "Try it",
+            "cwd": "",
+            "path": "",
+            "home": null,
+            "kind": "task"
+          }
+        ],
+        "state": null,
+        "left": [],
+        "starts": 1,
+        "log": [
+          {
+            "text": "phone: VS Code task handed to the outbox - Try it \u00b7 finished, 1m 1s \u00b7 my app",
+            "always": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "a task with a whole number with a point",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "usage": [],
+        "claudeHome": "<default>",
+        "jobs": [],
+        "files": [
+          {
+            "path": "task-alerts/a.json",
+            "text": "{\"kind\":\"task\",\"name\":\"Try\",\"seconds\":134.0,\"exitCode\":0,\"endedAt\":1792040399000}"
+          }
+        ],
+        "locks": [],
+        "hold": []
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "done": true,
+          "outbox": [],
+          "state": null,
+          "left": [],
+          "starts": 0,
+          "log": [{"text": "phone: a VS Code task's file did not read - dropped (a.json)", "always": true}]
+        },
+        "Core": {
+          "done": true,
+          "outbox": [
+            {
+              "v": 1,
+              "at": "2026-10-15T05:00:00.0000000Z",
+              "event": "done",
+              "text": "Try \u00b7 finished, 2m 14s",
+              "priority": 1,
+              "sessionId": "",
+              "title": "Try",
+              "cwd": "",
+              "path": "",
+              "home": null,
+              "kind": "task"
+            }
+          ],
+          "state": null,
+          "left": [],
+          "starts": 1,
+          "log": [
+            {
+              "text": "phone: VS Code task handed to the outbox - Try \u00b7 finished, 2m 14s",
+              "always": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a task with a fraction",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "usage": [],
+        "claudeHome": "<default>",
+        "jobs": [],
+        "files": [
+          {
+            "path": "task-alerts/a.json",
+            "text": "{\"kind\":\"task\",\"name\":\"Try\",\"seconds\":134.5,\"exitCode\":0,\"endedAt\":1792040399000}"
+          }
+        ],
+        "locks": [],
+        "hold": []
+      },
+      "expect": {
+        "done": true,
+        "outbox": [],
+        "state": null,
+        "left": [],
+        "starts": 0,
+        "log": [{"text": "phone: a VS Code task's file did not read - dropped (a.json)", "always": true}]
+      }
+    },
+    {
+      "name": "a task under minSeconds",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "usage": [],
+        "claudeHome": "<default>",
+        "jobs": [],
+        "files": [
+          {
+            "path": "task-alerts/a.json",
+            "text": "{\"kind\":\"task\",\"name\":\"Try\",\"seconds\":29,\"exitCode\":0,\"endedAt\":1792040399000,\"folder\":\"app\"}"
+          }
+        ],
+        "locks": [],
+        "hold": []
+      },
+      "expect": {"done": true, "outbox": [], "state": null, "left": [], "starts": 0, "log": []}
+    },
+    {
+      "name": "minSeconds as digits",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"},\"tasks\":{\"minSeconds\":\"200\"}}",
+        "usage": [],
+        "claudeHome": "<default>",
+        "jobs": [],
+        "files": [
+          {
+            "path": "task-alerts/a.json",
+            "text": "{\"kind\":\"task\",\"name\":\"Try\",\"seconds\":134,\"exitCode\":0,\"endedAt\":1792040399000,\"folder\":\"app\"}"
+          }
+        ],
+        "locks": [],
+        "hold": []
+      },
+      "expect": {"done": true, "outbox": [], "state": null, "left": [], "starts": 0, "log": []}
+    },
+    {
+      "name": "task alerts off",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"},\"tasks\":{\"alerts\":false}}",
+        "usage": [],
+        "claudeHome": "<default>",
+        "jobs": [],
+        "files": [
+          {
+            "path": "task-alerts/a.json",
+            "text": "{\"kind\":\"task\",\"name\":\"Try\",\"seconds\":134,\"exitCode\":0,\"endedAt\":1792040399000,\"folder\":\"app\"}"
+          }
+        ],
+        "locks": [],
+        "hold": []
+      },
+      "expect": {"done": true, "outbox": [], "state": null, "left": [], "starts": 0, "log": []}
+    },
+    {
+      "name": "an old task",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "usage": [],
+        "claudeHome": "<default>",
+        "jobs": [],
+        "files": [
+          {
+            "path": "task-alerts/a.json",
+            "text": "{\"kind\":\"task\",\"name\":\"Try\",\"seconds\":134,\"exitCode\":0,\"endedAt\":1792038540000,\"folder\":\"app\"}"
+          }
+        ],
+        "locks": [],
+        "hold": []
+      },
+      "expect": {
+        "done": true,
+        "outbox": [],
+        "state": null,
+        "left": [],
+        "starts": 0,
+        "log": [
+          {
+            "text": "phone: a VS Code task's alert over 30 min old - dropped - Try \u00b7 finished, 2m 14s \u00b7 app",
+            "always": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "a task with no name",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "usage": [],
+        "claudeHome": "<default>",
+        "jobs": [],
+        "files": [
+          {
+            "path": "task-alerts/a.json",
+            "text": "{\"kind\":\"task\",\"name\":\"\",\"seconds\":134,\"exitCode\":0,\"endedAt\":1792040399000}"
+          }
+        ],
+        "locks": [],
+        "hold": []
+      },
+      "expect": {
+        "done": true,
+        "outbox": [],
+        "state": null,
+        "left": [],
+        "starts": 0,
+        "log": [{"text": "phone: a VS Code task's file did not read - dropped (a.json)", "always": true}]
+      }
+    },
+    {
+      "name": "a task file that holds a list",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "usage": [],
+        "claudeHome": "<default>",
+        "jobs": [],
+        "files": [
+          {
+            "path": "task-alerts/a.json",
+            "text": "[{\"kind\":\"task\",\"name\":\"Try\",\"seconds\":134,\"exitCode\":0,\"endedAt\":1792040399000,\"folder\":\"app\"}]"
+          }
+        ],
+        "locks": [],
+        "hold": []
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "done": true,
+          "outbox": [],
+          "state": null,
+          "left": [],
+          "starts": 0,
+          "log": [{"text": "phone: a VS Code task's file did not read - dropped (a.json)", "always": true}]
+        },
+        "Core": {
+          "done": true,
+          "outbox": [
+            {
+              "v": 1,
+              "at": "2026-10-15T05:00:00.0000000Z",
+              "event": "done",
+              "text": "Try \u00b7 finished, 2m 14s \u00b7 app",
+              "priority": 1,
+              "sessionId": "",
+              "title": "Try",
+              "cwd": "",
+              "path": "",
+              "home": null,
+              "kind": "task"
+            }
+          ],
+          "state": null,
+          "left": [],
+          "starts": 1,
+          "log": [
+            {
+              "text": "phone: VS Code task handed to the outbox - Try \u00b7 finished, 2m 14s \u00b7 app",
+              "always": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a task file that holds a list of two",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "usage": [],
+        "claudeHome": "<default>",
+        "jobs": [],
+        "files": [
+          {
+            "path": "task-alerts/a.json",
+            "text": "[{\"kind\":\"task\",\"name\":\"Try\",\"seconds\":134,\"exitCode\":0,\"endedAt\":1792040399000,\"folder\":\"app\"},1]"
+          }
+        ],
+        "locks": [],
+        "hold": []
+      },
+      "expect": {
+        "done": true,
+        "outbox": [],
+        "state": null,
+        "left": [],
+        "starts": 0,
+        "log": [{"text": "phone: a VS Code task's file did not read - dropped (a.json)", "always": true}]
+      }
+    },
+    {
+      "name": "a task file that is no JSON",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "usage": [],
+        "claudeHome": "<default>",
+        "jobs": [],
+        "files": [{"path": "task-alerts/a.json", "text": "{\"kind\":"}],
+        "locks": [],
+        "hold": []
+      },
+      "expect": {
+        "done": true,
+        "outbox": [],
+        "state": null,
+        "left": [],
+        "starts": 0,
+        "log": [{"text": "phone: a VS Code task's file did not read - dropped (a.json)", "always": true}]
+      }
+    },
+    {
+      "name": "a tmp left alone",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "usage": [],
+        "claudeHome": "<default>",
+        "jobs": [],
+        "files": [
+          {"path": "task-alerts/a.json.tmp", "text": "{"},
+          {
+            "path": "task-alerts/b.json",
+            "text": "{\"kind\":\"task\",\"name\":\"Try\",\"seconds\":134,\"exitCode\":0,\"endedAt\":1792040399000,\"folder\":\"app\"}"
+          }
+        ],
+        "locks": [],
+        "hold": []
+      },
+      "expect": {
+        "done": true,
+        "outbox": [
+          {
+            "v": 1,
+            "at": "2026-10-15T05:00:00.0000000Z",
+            "event": "done",
+            "text": "Try \u00b7 finished, 2m 14s \u00b7 app",
+            "priority": 1,
+            "sessionId": "",
+            "title": "Try",
+            "cwd": "",
+            "path": "",
+            "home": null,
+            "kind": "task"
+          }
+        ],
+        "state": null,
+        "left": ["a.json.tmp"],
+        "starts": 1,
+        "log": [
+          {
+            "text": "phone: VS Code task handed to the outbox - Try \u00b7 finished, 2m 14s \u00b7 app",
+            "always": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "a file that will not delete",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "usage": [],
+        "claudeHome": "<default>",
+        "jobs": [],
+        "files": [
+          {
+            "path": "task-alerts/a.json",
+            "text": "{\"kind\":\"task\",\"name\":\"Held\",\"seconds\":134,\"exitCode\":0,\"endedAt\":1792040399000,\"folder\":\"app\"}"
+          },
+          {
+            "path": "task-alerts/b.json",
+            "text": "{\"kind\":\"task\",\"name\":\"Try\",\"seconds\":134,\"exitCode\":0,\"endedAt\":1792040399000,\"folder\":\"app\"}"
+          }
+        ],
+        "locks": [],
+        "hold": ["task-alerts/a.json"]
+      },
+      "expect": {
+        "done": true,
+        "outbox": [
+          {
+            "v": 1,
+            "at": "2026-10-15T05:00:00.0000000Z",
+            "event": "done",
+            "text": "Try \u00b7 finished, 2m 14s \u00b7 app",
+            "priority": 1,
+            "sessionId": "",
+            "title": "Try",
+            "cwd": "",
+            "path": "",
+            "home": null,
+            "kind": "task"
+          }
+        ],
+        "state": null,
+        "left": ["a.json"],
+        "starts": 1,
+        "log": [
+          {
+            "text": "phone: VS Code task handed to the outbox - Try \u00b7 finished, 2m 14s \u00b7 app",
+            "always": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "tasks in ordinal order",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "usage": [],
+        "claudeHome": "<default>",
+        "jobs": [],
+        "files": [
+          {
+            "path": "task-alerts/a.json",
+            "text": "{\"kind\":\"task\",\"name\":\"Second\",\"seconds\":134,\"exitCode\":0,\"endedAt\":1792040399000,\"folder\":\"app\"}"
+          },
+          {
+            "path": "task-alerts/B.json",
+            "text": "{\"kind\":\"task\",\"name\":\"First\",\"seconds\":134,\"exitCode\":0,\"endedAt\":1792040399000,\"folder\":\"app\"}"
+          }
+        ],
+        "locks": [],
+        "hold": []
+      },
+      "expect": {
+        "done": true,
+        "outbox": [
+          {
+            "v": 1,
+            "at": "2026-10-15T05:00:00.0000000Z",
+            "event": "done",
+            "text": "First \u00b7 finished, 2m 14s \u00b7 app",
+            "priority": 1,
+            "sessionId": "",
+            "title": "First",
+            "cwd": "",
+            "path": "",
+            "home": null,
+            "kind": "task"
+          },
+          {
+            "v": 1,
+            "at": "2026-10-15T05:00:00.0000000Z",
+            "event": "done",
+            "text": "Second \u00b7 finished, 2m 14s \u00b7 app",
+            "priority": 1,
+            "sessionId": "",
+            "title": "Second",
+            "cwd": "",
+            "path": "",
+            "home": null,
+            "kind": "task"
+          }
+        ],
+        "state": null,
+        "left": [],
+        "starts": 2,
+        "log": [
+          {
+            "text": "phone: VS Code task handed to the outbox - First \u00b7 finished, 2m 14s \u00b7 app",
+            "always": true
+          },
+          {
+            "text": "phone: VS Code task handed to the outbox - Second \u00b7 finished, 2m 14s \u00b7 app",
+            "always": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "something held",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "usage": [],
+        "claudeHome": "<default>",
+        "jobs": [],
+        "files": [{"path": "held.jsonl", "text": "{}\n"}],
+        "locks": [],
+        "hold": []
+      },
+      "expect": {
+        "done": true,
+        "outbox": [],
+        "state": null,
+        "left": [],
+        "starts": 1,
+        "log": [
+          {
+            "text": "phone: quiet hours over with alerts held - the sender started for the summary",
+            "always": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "held in quiet hours",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"},\"quietHours\":{\"from\":\"04:00\",\"to\":\"06:00\"}}",
+        "usage": [],
+        "claudeHome": "<default>",
+        "jobs": [],
+        "files": [{"path": "held.jsonl", "text": "{}\n"}],
+        "locks": [],
+        "hold": []
+      },
+      "expect": {"done": true, "outbox": [], "state": null, "left": [], "starts": 0, "log": []}
+    },
+    {
+      "name": "held while the sender runs",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "usage": [],
+        "claudeHome": "<default>",
+        "jobs": [],
+        "files": [{"path": "held.jsonl", "text": "{}\n"}],
+        "locks": ["outbox.lock"],
+        "hold": []
+      },
+      "expect": {"done": true, "outbox": [], "state": null, "left": [], "starts": 0, "log": []}
+    },
+    {
+      "name": "all three at once",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "usage": [
+          {
+            "provider": "Claude",
+            "stale": false,
+            "at": 1792040400000,
+            "windows": [{"label": "5h", "percent": 91, "resetsAt": 1792047600000, "limited": false}]
+          }
+        ],
+        "claudeHome": "<default>",
+        "jobs": [],
+        "files": [
+          {"path": "held.jsonl", "text": "{}\n"},
+          {
+            "path": "task-alerts/a.json",
+            "text": "{\"kind\":\"task\",\"name\":\"Try\",\"seconds\":134,\"exitCode\":0,\"endedAt\":1792040399000,\"folder\":\"app\"}"
+          }
+        ],
+        "locks": [],
+        "hold": []
+      },
+      "expect": {
+        "done": true,
+        "outbox": [
+          {
+            "v": 1,
+            "at": "2026-10-15T05:00:00.0000000Z",
+            "event": "usage",
+            "text": "Claude 5h at 91% \u00b7 resets 07:00",
+            "priority": 0,
+            "sessionId": "",
+            "title": "",
+            "cwd": "",
+            "path": "",
+            "home": null,
+            "kind": "threshold"
+          },
+          {
+            "v": 1,
+            "at": "2026-10-15T05:00:00.0000000Z",
+            "event": "done",
+            "text": "Try \u00b7 finished, 2m 14s \u00b7 app",
+            "priority": 1,
+            "sessionId": "",
+            "title": "Try",
+            "cwd": "",
+            "path": "",
+            "home": null,
+            "kind": "task"
+          }
+        ],
+        "state": {"t|Claude||5h|90|29867460": "2026-10-15T05:00:00.0000000Z"},
+        "left": [],
+        "starts": 3,
+        "log": [
+          {
+            "text": "phone: usage heads-up handed to the outbox - Claude 5h at 91% \u00b7 resets 07:00",
+            "always": true
+          },
+          {
+            "text": "phone: VS Code task handed to the outbox - Try \u00b7 finished, 2m 14s \u00b7 app",
+            "always": true
+          },
+          {
+            "text": "phone: quiet hours over with alerts held - the sender started for the summary",
+            "always": true
+          }
+        ]
+      }
+    }
+  ]
+}

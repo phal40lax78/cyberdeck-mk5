@@ -12,7 +12,8 @@
 
 use crate::config::ps_double;
 use chatq_core::fsx::read_json;
-use chatq_core::json::{eq_true, get, ieq, to_ps_string, truthy};
+use chatq_core::json::{get, to_ps_string, truthy};
+pub use chatq_core::phonesetup::{channel, live_alerts_on, while_present};
 use chatq_core::time::Flavour;
 use serde_json::{Value, json};
 use std::path::Path;
@@ -62,65 +63,8 @@ pub fn config(path: &Path, fl: Flavour) -> Value {
         .unwrap_or_else(|| json!({}))
 }
 
-/// `$x -eq $false` as an `if` takes it: the right side converted to the
-/// left side's type; of a list, the items equal to it (an item that is a
-/// list never is), true where they are two or more, else the one's truth.
-fn eq_false(v: Option<&Value>) -> bool {
-    match v {
-        Some(Value::Bool(b)) => !*b,
-        Some(Value::String(s)) => ieq(s, "false"),
-        Some(Value::Number(n)) => n.as_f64() == Some(0.0),
-        Some(Value::Array(a)) => {
-            let m: Vec<&Value> = a
-                .iter()
-                .filter(|x| !x.is_array() && eq_false(Some(x)))
-                .collect();
-            match m.as_slice() {
-                [] => false,
-                [one] => truthy(Some(one)),
-                _ => true,
-            }
-        }
-        _ => false,
-    }
-}
-
-/// Test-ChatqPhoneChannel: Join, ntfy, or a command carrying the reply
-/// link (Test-ChatqCommandLinks).
-pub fn channel(cfg: &Value) -> bool {
-    let c = Some(cfg);
-    truthy(get(c, "join"))
-        || truthy(get(c, "ntfy"))
-        || (truthy(get(c, "command")) && eq_true(get(c, "commandLinks")))
-}
-
-/// Test-ChatqLiveAlertsOn: on unless liveAlerts is set to false.
-pub fn live_alerts_on(cfg: &Value) -> bool {
-    !get(Some(cfg), "liveAlerts").is_some_and(|v| eq_false(Some(v)))
-}
-
-/// Test-ChatqPhoneEvent: phoneEvents absent or null lets every event
-/// through; else `$Event -in @($Cfg.phoneEvents)`, which compares each item
-/// `-eq` the event, the item's type first.
-pub fn event_on(cfg: &Value, ev: &str) -> bool {
-    if ["test", "reply", "pair", "summary", "permission"]
-        .iter()
-        .any(|e| ieq(e, ev))
-    {
-        return true;
-    }
-    let list = match get(Some(cfg), "phoneEvents") {
-        None | Some(Value::Null) => return true,
-        Some(Value::Array(a)) => a.clone(),
-        Some(v) => vec![v.clone()],
-    };
-    list.iter().any(|x| match x {
-        Value::String(s) => ieq(s, ev),
-        // a non-empty string is $true
-        Value::Bool(b) => *b == !ev.is_empty(),
-        _ => false,
-    })
-}
+/// [Test-ChatqPhoneEvent](src/phone.ps1), chatq-core's.
+pub use chatq_core::gates::phone_event as event_on;
 
 /// Get-ChatqQuietMinutes: `[double]` of quietMinutes, 5 when unset; Err
 /// with the cast's first sentence where it cannot take it.
@@ -134,11 +78,6 @@ pub fn quiet_minutes(cfg: &Value, fl: Flavour) -> Result<f64, String> {
             )
         }),
     }
-}
-
-/// Test-ChatqPhoneWhilePresent
-pub fn while_present(cfg: &Value) -> bool {
-    truthy(get(Some(cfg), "phoneWhilePresent"))
 }
 
 /// Test-ChatqUserAway: idle for quietMinutes, known; 0 minutes or an idle
@@ -175,6 +114,11 @@ mod tests {
         assert!(channel(&json!({ "join": { "key": "k" } })));
         assert!(channel(&json!({ "ntfy": "t" })));
         assert!(!channel(&json!({ "ntfy": "" })));
+        let push = |on: bool| {
+            json!({ "push": { "on": on, "key": { "value": "k" },
+                "subs": [{ "endpoint": "https://fcm.googleapis.com/fcm/send/x" }] } })
+        };
+        assert!(channel(&push(true)) && !channel(&push(false)));
         assert!(!channel(&json!({ "command": "x" })));
         assert!(channel(&json!({ "command": "x", "commandLinks": "TRUE" })));
         assert!(!channel(&json!({ "command": "x", "commandLinks": 2 })));

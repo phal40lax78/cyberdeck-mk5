@@ -6,6 +6,7 @@
 use super::gates::alive_by_lock;
 use super::request;
 use crate::fsx;
+use crate::fsx::list_dir;
 use crate::jobs::ps_int;
 use crate::json::{get, ieq, to_ps_string, truthy};
 use crate::live::background::instant_of_filetime;
@@ -21,10 +22,10 @@ use std::path::{Path, PathBuf};
 /// [Get-ChatqAskRequests](src/ask.ps1): every `*.req.json` in `ask_dir` that
 /// reads and has a `rid`, with its file.
 pub fn read_requests(ask_dir: &Path, fl: Flavour) -> Vec<(PathBuf, Value)> {
-    let Ok(rd) = fs::read_dir(ask_dir) else {
+    let Ok(rd) = list_dir(ask_dir) else {
         return Vec::new();
     };
-    rd.flatten()
+    rd.into_iter()
         .filter(|e| e.file_type().is_ok_and(|t| t.is_file()))
         .filter(|e| {
             e.file_name()

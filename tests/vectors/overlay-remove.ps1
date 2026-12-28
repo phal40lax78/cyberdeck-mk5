@@ -163,8 +163,8 @@ function ConvertTo-NvOverlayRemoveNorm($V, [string]$Dir) {
 }
 
 function Get-NvOverlayRemoveTree([string]$Dir) {
-    # the files under a data/, relative, sorted: but the logs and the lock
-    $skip = '^(logs|signal\.lock)'
+    # the files under a data/, relative, sorted: but the logs and the locks
+    $skip = '^(logs|signal\.lock|index\.lock)'
     $out = @(foreach ($f in @(Get-ChildItem -LiteralPath $Dir -Recurse -File -Force -EA SilentlyContinue)) {
             $rel = $f.FullName.Substring($Dir.Length).TrimStart('\', '/').Replace('\', '/')
             if ($rel -notmatch $skip) { $rel }

@@ -1,14 +1,19 @@
-//! The hooks' arms (native/SPEC.md 5.5.1, 5.5.2): `chatqd ask-hook` and
-//! `chatqd permit`, which Claude Code starts with piped stdio. Both run as
-//! a GUI-subsystem exe, so nothing here creates a window or touches a
+//! The hooks' arms (native/SPEC.md 5.5.1 to 5.5.3): `chatqd ask-hook`,
+//! `chatqd permit` and `chatqd checkpoint-hook`, which Claude Code starts
+//! with piped stdio. All run as a GUI-subsystem exe, so nothing here creates a window or touches a
 //! console; stdout carries only what the arm writes with [write_stdout].
 
 pub mod ask;
+pub mod checkpoint;
 pub mod permit;
+pub mod permit_live;
 
 use chatq_core::log::add_log_line;
 use chatq_core::paths::Paths;
+use chatq_core::permitcli;
+use chatq_core::provider::Cli;
 use chrono::Utc;
+use std::cell::Cell;
 use std::io::{self, Read, Write};
 use std::panic::{self, AssertUnwindSafe};
 use std::path::PathBuf;
@@ -68,18 +73,56 @@ fn flag_value<'a>(args: &'a [String], flag: &str) -> Option<&'a str> {
 /// `chatqd ask-hook --root <R>`. Exit 0 always: a bad argv, a panic or an
 /// error leaves the dialog alone (4.2, "Exit 0, always").
 pub fn ask_hook(args: &[String]) -> ExitCode {
-    guarded(args, ask::run);
+    guarded(args, "ask.log", ask::run);
     ExitCode::SUCCESS
 }
 
-/// `run` over the `--root` in `args`, a panic in it caught and logged.
-fn guarded(args: &[String], run: impl FnOnce(&str)) {
+/// `chatqd permit-hook --root <R> [--provider codex|copilotcli]` (native/
+/// SPEC.md 5.5.9). Exit 0 always, as
+/// the question's: the PC's prompt stays whatever happens here.
+pub fn permit_hook(args: &[String]) -> ExitCode {
+    // none is Claude's; a word this does not know holds nothing
+    let cli = match flag_value(args, "--provider") {
+        None => Some(Cli::Claude),
+        Some(p) => permitcli::named(p),
+    };
+    if let Some(cli) = cli {
+        guarded(args, "permit.log", |root| permit_live::run(root, cli));
+    }
+    ExitCode::SUCCESS
+}
+
+/// `chatqd checkpoint-hook --root <R> --session <id> --sub 0|1`. 0 for a
+/// call handled, whatever came of it; 64 for a bad argv, a panic or a gate
+/// that cannot be written, and the command then runs the PowerShell hook.
+/// Never 2, which Claude Code takes as blocking feedback.
+pub fn checkpoint_hook(args: &[String]) -> ExitCode {
+    let handled = Cell::new(false);
+    guarded(args, "ask.log", |root| {
+        let sub = match flag_value(args, "--sub") {
+            Some("0") => false,
+            Some("1") => true,
+            _ => return,
+        };
+        if let Some(session) = flag_value(args, "--session") {
+            handled.set(checkpoint::run(root, session, sub));
+        }
+    });
+    if handled.get() {
+        ExitCode::SUCCESS
+    } else {
+        ExitCode::from(USAGE)
+    }
+}
+
+/// `run` over the `--root` in `args`, a panic in it caught and logged to `log`.
+fn guarded(args: &[String], log: &'static str, run: impl FnOnce(&str)) {
     quiet_panics();
     let _ = panic::catch_unwind(AssertUnwindSafe(|| {
         let Some(root) = flag_value(args, "--root") else {
             return;
         };
-        let _ = PANIC_LOG.set((Paths::new(root).log_dir(), "ask.log"));
+        let _ = PANIC_LOG.set((Paths::new(root).log_dir(), log));
         run(root);
     }));
 }
@@ -156,7 +199,9 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         let root = dir.to_string_lossy().into_owned();
         // the only test that sets PANIC_LOG, so this root is the one it holds
-        guarded(&argv(&["--root", &root]), |_| panic!("boom\nsecond line"));
+        guarded(&argv(&["--root", &root]), "ask.log", |_| {
+            panic!("boom\nsecond line")
+        });
         let _ = panic::take_hook();
         let log = std::fs::read_to_string(Paths::new(&root).log_dir().join("ask.log")).unwrap();
         assert!(log.contains("] hook: panic: panicked at "), "{log}");

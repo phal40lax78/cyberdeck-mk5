@@ -22,7 +22,7 @@ boundary, a small node harness (written into the scenario's sandbox) drives
 the real exports against what the PowerShell side really wrote:
   .12  chatq -At 16:05 in a sandbox queues a real job file and Write-ChatqBoard
        writes the board; the extension's status bar item reads that file
-       (_updateQueueItem, _showQueue): "chatq 1 queued", the time, "watcher
+       (_updateQueueItem, _showQueue): the clock and "1", the time, "watcher
        stopped" with the lock down, the click's Markdown preview, hidden once
        nothing is queued.
   .13/.14  chatrm and the overlay's delete (Remove-ChatSessionById) run in a
@@ -390,9 +390,9 @@ Write-ChatqBoard
         $null = Assert-RealCheck $Id ($q.jobs -eq 1 -and $q.state -eq 'queued' -and $q.notBefore -and $q.board) "chatq -At 16:05 queued one job with a notBefore ($($q.notBefore)) and Write-ChatqBoard wrote data/queue.md"
         $h = Invoke-ExtHarness $sb 'queue' @{ tool = $sb.Tool }
         if ($h.Failed) { Write-RealFail $Id $h.Why; return }
-        $null = Assert-RealCheck $Id ($h.up -match '^\$\(clock\) chatq 1 queued \S+ ((Sun|Mon|Tue|Wed|Thu|Fri|Sat) )?16:05$' -and $h.shown -and $h.command -eq 'chatManager.showQueue') "the status bar item reads the real job file: '$($h.up -replace '[^ -~]', '.')', shown, a click runs chatManager.showQueue"
+        $null = Assert-RealCheck $Id ($h.up -match '^\$\(clock\) 1 \S+ ((Sun|Mon|Tue|Wed|Thu|Fri|Sat) )?16:05$' -and $h.shown -and $h.command -eq 'chatManager.showQueue') "the status bar item reads the real job file: '$($h.up -replace '[^ -~]', '.')', shown, a click runs chatManager.showQueue"
         $null = Assert-RealCheck $Id ($h.tooltip -match 'the next one sends at') "its tooltip promises the send time ($(Get-ExtShort $h.tooltip 80))"
-        $null = Assert-RealCheck $Id ($h.down -match 'queued \S+ watcher stopped$') "the watcher's lock reported down (the harness sets lockHeld false, as chatqrun -Stop leaves it): '$($h.down -replace '[^ -~]', '.')'"
+        $null = Assert-RealCheck $Id ($h.down -match '1 \S+ watcher stopped$') "the watcher's lock reported down (the harness sets lockHeld false, as chatqrun -Stop leaves it): '$($h.down -replace '[^ -~]', '.')'"
         $bd = Join-Path $sb.Data 'queue.md'
         $null = Assert-RealCheck $Id ($h.click -eq 'shown' -and @($h.cmds).Count -eq 1 -and @($h.cmds)[0] -eq "markdown.showPreview:$bd") "the click opens the real board data/queue.md in the Markdown preview ($(@($h.cmds) -join ','))"
         $null = Assert-RealCheck $Id ($h.after -eq 'hidden' -and -not $h.afterShown) "the queue empty, the item goes ('$($h.after)')"

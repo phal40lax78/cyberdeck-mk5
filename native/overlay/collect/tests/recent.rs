@@ -178,6 +178,7 @@ fn contains(list: &[String], x: &str) -> bool {
 fn seams(folders: Vec<String>, net: Option<Vec<String>>, windows: bool) -> Seams {
     let folder: Box<dyn Fn(&str) -> bool> = Box::new(move |p: &str| contains(&folders, p));
     Seams {
+        sender: std::sync::Arc::new(|_, _| Ok(())),
         clock: Box::new(|| instant("2026-10-20T03:00:00Z")),
         procs: Box::new(|| Some(Vec::new())),
         foreground: Box::new(|| 0),

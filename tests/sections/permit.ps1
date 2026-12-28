@@ -894,6 +894,154 @@ Check 'queue message: permits on but not ready (no phone paired) says denied una
 Check 'queue message: a mode that never asks says neither, and a Codex chat gets no such line' ($jiAuto -notlike '*anything that would ask*' -and $jiCx -notlike '*anything that would ask*') "$jiAuto | $jiCx"
 $null = Set-ChatqNotifyConfig @{ Permit = 'off' }
 
+# --- a chat you run yourself: the phone's answer to a live request (native/SPEC.md 5.5.9) ----------
+$lpCfg = { param($v) Get-ChatqPermitConfig ([pscustomobject]@{ permit = [pscustomobject]@{ chats = $v } }) }
+$lpUnset = Get-ChatqPermitConfig ([pscustomobject]@{ permit = [pscustomobject]@{ on = $true } })
+Check 'permit.chats: on by default, and once set for JSON true alone' ($lpUnset.Chats -and -not $lpUnset.ChatsSet -and (& $lpCfg $null).Chats -and (& $lpCfg $true).Chats -and (& $lpCfg $true).ChatsSet -and
+    -not (& $lpCfg $false).Chats -and -not (& $lpCfg 'true').Chats -and -not (& $lpCfg 1).Chats) ''
+$null = New-Item -ItemType Directory -Path $script:ChatqPermitLiveDir -Force
+$lpLocks = @{}
+$lpFile = { param($Rid, $Ext) Join-Path $script:ChatqPermitLiveDir "$Rid.$Ext" }
+$lpNew = {
+    # a request as the hook leaves it, its lock held, and the push's entry
+    param([string]$Rid, [string]$State = 'open', [int]$Seconds = 300, [string]$Title = 'My chat', [switch]$NoHold, [switch]$NotSent)
+    $until = (Get-Date).AddSeconds($Seconds).ToUniversalTime().ToString('o')
+    $dg = Get-ChatqPermitDigest $Rid 'Bash' '{"command":"ls"}'
+    Save-ChatqJson (& $lpFile $Rid 'req.json') ([ordered]@{ v = 1; rid = $Rid; state = $State; session = "sess-$Rid"; tool = 'Bash'; inputRaw = '{"command":"ls"}'; digest = $dg; until = $until; at = (Get-ChatqStamp); lock = $true })
+    [System.IO.File]::WriteAllText((& $lpFile $Rid 'lock'), '')
+    if (-not $NoHold) { $lpLocks[$Rid] = [System.IO.File]::Open((& $lpFile $Rid 'lock'), 'Open', 'ReadWrite', 'None') }
+    if (-not $NotSent) { Save-ChatqJson (& $lpFile $Rid 'sent.json') ([ordered]@{ v = 1; rid = $Rid; aid = "aid$Rid" }) }
+    $null = Use-ChatqReplyState { param($s) $s.alerts["aid$Rid"] = @{ at = (Get-ChatqStamp); expires = (Get-Date).AddHours(1).ToUniversalTime().ToString('o'); event = 'permission'; uses = 0; jobId = 'live'; title = $Title
+            permit = @{ run = 'live'; rid = $Rid; digest = $dg; until = $until; state = 'open'; tool = 'Bash'; toolUseId = "toolu_$Rid"; asked = (Get-ChatqStamp); answeredAt = $null } } }
+}
+$lpTap = {
+    param([string]$Rid, [string]$Act = 'permit', [string]$Note = '')
+    $e = (Get-ChatqReplyState).alerts["aid$Rid"]
+    Invoke-ChatqPermitReply $Act ([pscustomobject]@{ h = $e['permit'].digest; text = $Note }) ([pscustomobject]@{ permit = $e['permit']; jobId = 'live'; title = $e['title'] }) "aid$Rid" 'sealed'
+}
+$lpState = { param([string]$Rid) (Get-ChatqReplyState).alerts["aid$Rid"]['permit'].state }
+try {
+    & $lpNew 'lpallow'
+    $lpA = & $lpTap 'lpallow'
+    $lpAns = Read-ChatqJson (& $lpFile 'lpallow' 'ans.json')
+    $lpAgain = & $lpTap 'lpallow'
+    Check 'a live Allow: the answer as posted beside the request, the entry allowed, and a second tap told so' ($lpA -ceq 'sent - Allow once for Bash in My chat' -and
+        $lpAns.aid -ceq 'aidlpallow' -and $lpAns.act -ceq 'permit' -and $lpAns.raw -ceq 'sealed' -and (& $lpState 'lpallow') -eq 'allowed' -and $lpAgain -like 'already answered - allowed at *') "$lpA | $lpAgain | $($lpAns | ConvertTo-Json -Compress)"
+    & $lpNew 'lpdeny' -Title ''
+    $lpD = & $lpTap 'lpdeny' 'refuse' 'not that one'
+    & $lpNew 'lpbare'
+    $lpB = & $lpTap 'lpbare' 'refuse'
+    Check 'a live Deny: said with the note when there is one, a chat with no title as the chat' ($lpD -ceq 'sent - Deny for Bash in the chat (with your note)' -and
+        $lpB -ceq 'sent - Deny for Bash in My chat' -and (& $lpState 'lpdeny') -eq 'refused') "$lpD | $lpB"
+    & $lpNew 'lppc' -State 'pc'
+    & $lpNew 'lpback' -State 'back'
+    & $lpNew 'lpoff' -State 'off'
+    & $lpNew 'lplate' -Seconds -5
+    & $lpNew 'lpdead' -NoHold
+    & $lpNew 'lpnosent' -NotSent
+    $lpSaid = @{}
+    foreach ($r in 'lppc', 'lpback', 'lpoff', 'lplate', 'lpdead', 'lpnosent') { $lpSaid[$r] = @((& $lpTap $r), (& $lpState $r), (& $lpTap $r), (Test-Path -LiteralPath (& $lpFile $r 'ans.json'))) -join ' / ' }
+    Check 'a live request the PC answered, or gone: said, the state kept through replies.json, the same on a second tap, and no answer written' (
+        $lpSaid['lppc'] -ceq 'answered at the PC first / pc / answered at the PC first / False' -and
+        $lpSaid['lpback'] -ceq 'you came back first - the prompt is on the PC / back / you came back first - the prompt is on the PC / False' -and
+        $lpSaid['lpoff'] -ceq 'that chat has ended - nothing to allow / off / that chat has ended - nothing to allow / False' -and
+        $lpSaid['lplate'] -ceq "too late - the PC's prompt is still open / timeout / too late - the PC's prompt is still open / False" -and
+        $lpSaid['lpdead'] -ceq 'that chat has ended - nothing to allow / gone / that chat has ended - nothing to allow / False' -and
+        $lpSaid['lpnosent'] -ceq 'that chat has ended - nothing to allow / gone / that chat has ended - nothing to allow / False') (($lpSaid.GetEnumerator() | ForEach-Object { "$($_.Key): $($_.Value)" }) -join ' | ')
+    & $lpNew 'lpwait'
+    & $lpNew 'lpfree' -NoHold
+    & $lpNew 'lpover' -Seconds -5
+    Remove-ChatqPermitLeftovers
+    Check 'the jobs'' sweep leaves a live entry open: it has no job to be gone' ((& $lpState 'lpwait') -eq 'open') (& $lpState 'lpwait')
+    Check 'a chat waits only while its request is open, in time and held' ((Test-ChatqPermitLiveWaits 'sess-lpwait') -and -not (Test-ChatqPermitLiveWaits 'sess-lpfree') -and
+        -not (Test-ChatqPermitLiveWaits 'sess-lpover') -and -not (Test-ChatqPermitLiveWaits 'sess-nobody')) ''
+    $lpRq = Read-ChatqJson (& $lpFile 'lpwait' 'req.json')
+    Set-ChatqProp $lpRq 'noPush' $true
+    Save-ChatqJson (& $lpFile 'lpwait' 'req.json') $lpRq
+    Check 'and not once its push was held or failed, though it can still be answered' (-not (Test-ChatqPermitLiveWaits 'sess-lpwait') -and (Test-ChatqPermitLiveOpen $lpRq)) ''
+    Save-ChatqJson (& $lpFile 'lporphan' 'sent.json') ([ordered]@{ v = 1; rid = 'lporphan'; aid = 'x' })
+    Remove-ChatqPermitLiveLeftovers
+    $lpSt = { param($r) [string](Read-ChatqJson (& $lpFile $r 'req.json')).state }
+    Check 'the start''s sweep: past its time is timeout, a free lock gone, a waiting one left, a sent mark with no request dropped' ((& $lpSt 'lpover') -eq 'timeout' -and
+        (& $lpSt 'lpfree') -eq 'gone' -and (& $lpSt 'lpwait') -eq 'open' -and -not (Test-Path -LiteralPath (& $lpFile 'lporphan' 'sent.json'))) "$(& $lpSt 'lpover') $(& $lpSt 'lpfree') $(& $lpSt 'lpwait')"
+    Check 'and what the sweep ends keeps no command on disk, a waiting one does' ([string](Read-ChatqJson (& $lpFile 'lpfree' 'req.json')).inputRaw -ceq '' -and
+        [string](Read-ChatqJson (& $lpFile 'lpwait' 'req.json')).inputRaw -ceq '{"command":"ls"}') ''
+    Remove-ChatqPermitLiveLeftovers (Get-Date).AddHours(3)
+    Check 'an hour past its end an ended live request''s files go; one that was still open is only marked first' (-not (Test-Path -LiteralPath (& $lpFile 'lpfree' 'req.json')) -and
+        -not (Test-Path -LiteralPath (& $lpFile 'lpfree' 'sent.json')) -and (& $lpSt 'lpwait') -eq 'timeout') ((Get-ChildItem -LiteralPath $script:ChatqPermitLiveDir | ForEach-Object Name) -join ' ')
+}
+finally {
+    foreach ($h in @($lpLocks.Values)) { $h.Dispose() }
+    Remove-Item -LiteralPath $script:ChatqPermitLiveDir -Recurse -Force -EA SilentlyContinue
+}
+
+# --- Codex's and Copilot CLI's chats: the switch and their hook files (native/SPEC.md 5.5.9) ------
+$ciCfg = { param($v) @(Get-ChatqPermitChatsIn ([pscustomobject]@{ permit = [pscustomobject]@{ chats = $true; chatsIn = $v } })) }
+Check 'permit.chatsIn: a list naming codex and copilotcli, nothing else' (
+    ((& $ciCfg @('copilotcli', 'codex', 'gemini')) -join ',') -eq 'codex,copilotcli' -and ((& $ciCfg @('codex')) -join ',') -eq 'codex' -and -not (& $ciCfg 'codex') -and -not (& $ciCfg @()) -and
+    -not (Get-ChatqPermitChatsIn ([pscustomobject]@{})))
+$ciR = Read-ChatqPermitChanges @{ PermitIn = @('codex,copilotcli') }
+Check '-PermitIn: codex, copilotcli or both, or none; anything else is refused' (
+    ($ciR.In -join ',') -eq 'codex,copilotcli' -and $ciR.Any -and @((Read-ChatqPermitChanges @{ PermitIn = 'none' }).In).Count -eq 0 -and
+    (Read-ChatqPermitChanges @{ PermitIn = 'agy' }).Error -and (Read-ChatqPermitChanges @{ PermitIn = @('codex', 'none') }).Error)
+
+$ciHomes = @{ Cx = $script:ChatCodexHome; Co = $script:ChatCopilotCliHome }
+$script:ChatCodexHome = Join-Path $sb 'hookfiles\codex'
+$script:ChatCopilotCliHome = Join-Path $sb 'hookfiles\copilot'
+$null = New-Item -ItemType Directory -Path $script:ChatCodexHome, $script:ChatCopilotCliHome -Force
+$ciCx = Get-ChatqPermitCliFile 'codex'
+$ciCo = Get-ChatqPermitCliFile 'copilotcli'
+$ciExe = 'C:\chat q\bin\chatqd.exe'
+$ciMine = { param($f) @((Read-ChatqJson $f).hooks.PermissionRequest | ForEach-Object { $_.hooks } | Where-Object { $_.command -like '*permit-hook*' }) }
+try {
+    Check 'no file and nothing to add: nothing written' ((Set-ChatqPermitCliHook 'codex').Ok -and -not (Test-Path -LiteralPath $ciCx))
+    $r = Set-ChatqPermitCliHook 'codex' $ciExe
+    $h = @(& $ciMine $ciCx)
+    Check 'codex, no hooks.json: written with the one entry, its command good in cmd and PowerShell, and taken away again whole' (
+        $r.Changed -and $h.Count -eq 1 -and $h[0].timeout -eq 43260 -and $h[0].command -ceq "cmd.exe /d /c call `"$ciExe`" permit-hook --root `"$(([string]$script:ChatRoot).TrimEnd('\').Replace('/', '\'))`" --provider codex" -and
+        (Set-ChatqPermitCliHook 'codex').Changed -and -not (Test-Path -LiteralPath $ciCx)) (Read-TestFile $ciCx)
+    foreach ($case in @(
+            @{ N = 'hooks of the user''s in the same event'; T = "{`n  `"description`": `"mine`",`n  `"hooks`": {`n    `"PermissionRequest`": [`n      {`n        `"matcher`": `"Bash`",`n        `"hooks`": [ { `"type`": `"command`", `"command`": `"a.cmd \`"[`\`"`" } ]`n      }`n    ],`n    `"Stop`": []`n  }`n}`n" }
+            @{ N = 'other events alone, CRLF'; T = "{`r`n    `"hooks`": {`r`n        `"Stop`": []`r`n    }`r`n}`r`n" }
+            @{ N = 'no hooks at all'; T = "{`n  `"description`": `"d`"`n}`n" }
+            @{ N = 'one line'; T = '{"hooks":{"PermissionRequest":[{"hooks":[]}]}}' }
+        )) {
+        [System.IO.File]::WriteAllText($ciCx, $case.T, $utf8)
+        $on = Set-ChatqPermitCliHook 'codex' $ciExe
+        $mid = Read-TestFile $ciCx
+        $again = Set-ChatqPermitCliHook 'codex' $ciExe
+        $n = @(& $ciMine $ciCx).Count
+        $bak = Read-TestFile "$ciCx.bak"
+        $off = Set-ChatqPermitCliHook 'codex'
+        Check "codex, $($case.N): one entry added once, a .bak of the file as it was, and removed to the byte" (
+            $on.Changed -and -not $again.Changed -and $n -eq 1 -and $bak -ceq $case.T -and $off.Changed -and (Read-TestFile $ciCx) -ceq $case.T -and
+            ($mid.Contains("`r`n") -eq $case.T.Contains("`r`n"))) "$mid / $(Read-TestFile $ciCx)"
+    }
+    foreach ($bad in '{ "hooks": ', '[1]', '{"hooks":[]}', '{"hooks":{"PermissionRequest":{}}}') {
+        $t = "$bad permit-hook"
+        if ($bad -ne '{ "hooks": ') { $t = $bad }
+        [System.IO.File]::WriteAllText($ciCx, $t, $utf8)
+        $r = Set-ChatqPermitCliHook 'codex' $ciExe
+        Check "codex, a file that does not read ($bad): left alone and said" (-not $r.Ok -and $r.Why -like '*left alone*' -and (Read-TestFile $ciCx) -ceq $t) "$($r.Why)"
+    }
+    Remove-Item -LiteralPath $ciCx, "$ciCx.bak" -Force -EA SilentlyContinue
+    $r = Set-ChatqPermitCliHook 'copilotcli' $ciExe
+    $j = Read-ChatqJson $ciCo
+    $e = @($j.hooks.permissionRequest)
+    Check 'copilot: a file of chatq''s own, the exe with no shell, kept to bash and powershell' (
+        $r.Changed -and $j.version -eq 1 -and $e.Count -eq 1 -and $e[0].exec -ceq $ciExe -and $e[0].timeoutSec -eq 43260 -and $e[0].matcher -ceq 'bash|powershell' -and
+        ($e[0].args -join ' ') -like 'permit-hook --root * --provider copilotcli') (Read-TestFile $ciCo)
+    Check 'copilot off: the file chatq made goes' ((Set-ChatqPermitCliHook 'copilotcli').Changed -and -not (Test-Path -LiteralPath $ciCo))
+    Check 'a folder no command line can carry: refused, nothing written' (
+        -not (Set-ChatqPermitCliHook 'codex' 'C:\a&b\chatqd.exe').Ok -and -not (Test-Path -LiteralPath $ciCx))
+}
+finally { $script:ChatCodexHome = $ciHomes.Cx; $script:ChatCopilotCliHome = $ciHomes.Co }
+
+# apply_patch is shown as a command and named an edit
+$ciEx = Get-ChatqPermitExcerpt 'apply_patch' ([pscustomobject]@{ command = "*** Begin Patch`n*** Add File: a`n*** End Patch" }) 'C:\w'
+Check 'apply_patch: its files, then the patch itself on the card, the push says an edit' (
+    $ciEx.What -clike "adds a`n``*``*``* Begin Patch*" -and (Get-ChatqPermitPushText 'apply_patch' ([pscustomobject]@{ title = 't'; seq = 1 }) (Get-Date)) -like '*asks to edit a file*') $ciEx.What
+
 # --- put it all back ----------------------------------------------------------------------------
 Remove-Item env:FAKE_RECORD, env:FAKE_PERMIT, env:FAKE_PERMIT_SELF, env:FAKE_PERMIT_WAIT -EA SilentlyContinue
 foreach ($j in @(Get-ChatqJobs | Where-Object { $_.id -notin $pmJobsBefore })) { $null = Remove-ChatqJob $j 'test' }

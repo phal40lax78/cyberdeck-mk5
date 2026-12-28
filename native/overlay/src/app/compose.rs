@@ -443,9 +443,9 @@ impl App {
     }
 
     /// The console's pick, looked at each second: its card brought up once
-    /// the panel shows, then its box given the keys once it is drawn. The
-    /// chat's own row where the panel has one, wherever that is drawn; else
-    /// the card stands at the panel's top.
+    /// the panel shows, unfolded so its row can be drawn, then its box given
+    /// the keys once it is drawn. The chat's own row where the panel has one,
+    /// wherever that is drawn; else the card stands at the panel's top.
     pub(super) fn write_tick(&mut self) {
         if let Some((_, at)) = &self.typing.wanted
             && at.elapsed() >= WRITE_MAX
@@ -456,6 +456,10 @@ impl App {
         // hidden by hand: the pick asks for it
         if self.typing.wanted.is_some() && self.st.hidden && !self.host.closing {
             self.set_hidden(false);
+        }
+        // folded, in either view: no chat has a row for the card to stand by
+        if self.typing.wanted.is_some() && self.st.collapsed && !self.host.closing {
+            self.set_collapsed(false);
         }
         if self.shown
             && let Some((row, _)) = self.typing.wanted.take()
@@ -928,6 +932,25 @@ mod tests {
     use super::*;
     use crate::card::compose::QUEUED;
 
+    /// A card says a mode in the words the box offers it in.
+    #[test]
+    fn a_cards_mode_words_are_the_boxs() {
+        use chatq_core::provider::Cli;
+        for (cli, offered) in [
+            (Cli::Claude, &MODES[..]),
+            (Cli::Codex, &SANDBOXES[..]),
+            (Cli::Antigravity, &AGY_MODES[..]),
+            (Cli::CopilotCli, &COPILOT_MODES[..]),
+        ] {
+            for &(word, label) in &offered[1..] {
+                let said = cli.mode_said(word, false).map(|m| m.word);
+                // Antigravity's default is the user's own preset: not said
+                let want = (cli != Cli::Antigravity || word != "default").then_some(label);
+                assert_eq!(said.as_deref(), want, "{cli:?} {word}");
+            }
+        }
+    }
+
     fn row(key: &str, provider: &str) -> Value {
         json!({ "key": key, "kind": "session", "provider": provider, "status": "idle",
             "sessionId": format!("ID-{key}"), "cwd": "C:/w", "title": "Fix the build" })
@@ -1204,6 +1227,15 @@ mod tests {
         assert_eq!(tip(&a), None);
         let sent = std::fs::read_to_string(a.data.join("overlay-cmd")).unwrap();
         assert!(sent.trim_end().ends_with(" queue-show ID-s:1"), "{sent}");
+        // where marks say the line, its words are over what the click does
+        a.compose_waiting(vec![waits("j1", "sends 14:05")]);
+        a.card_hit(QUEUED, "enter");
+        assert_eq!(
+            tip(&a).as_deref(),
+            Some("1 queued \u{B7} sends 14:05\nOpen in the queue")
+        );
+        a.card_hit(QUEUED, "leave");
+        assert_eq!(tip(&a), None);
     }
 
     /// The console's pick brings its chat's card up once the panel shows, on
@@ -1235,6 +1267,14 @@ mod tests {
         a.snap = Rc::new(json!({ "rows": [r] }));
         a.write_asked();
         assert_eq!(a.chip.key(), "s:9");
+        // folded, it unfolds for the row, in either view
+        for view in [None, Some(0)] {
+            a.typing.owed = None;
+            a.st.disguise = view;
+            a.st.collapsed = true;
+            a.write_asked();
+            assert!(!a.st.collapsed && a.write_owed(), "{view:?}");
+        }
         std::fs::write(paths.console_write(), "{}").unwrap();
         a.typing.owed = None;
         a.write_asked();

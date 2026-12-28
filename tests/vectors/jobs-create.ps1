@@ -36,6 +36,14 @@
 # (jobs-when). Send's other arguments are rule 'picked', and for a Claude chat
 # its mode and model, for a Codex chat its sandbox as mode and no model.
 #
+# shell marks what the shell's chatq hands New-ChatqJob beyond that: typed
+# (-Typed), resolve {rule, score, runnerUp} (-Resolve, runnerUp the other
+# chat's title), first and notBefore. The row's when is then given as it is
+# written, whatever text the index holds. A Rust writer is given all of these
+# as `chatqd job create` is (chatWhen, typed, score, runnerUp, first and
+# notBefore through `set`, the resolve's rule as the rule); a whole score is
+# the integer token from 5.1 and the float one from pwsh 7, as each writes it.
+#
 # The answer is {err, job, prompt, queue, log}. err is {code, text} for a
 # refusal (New-ChatqJob's Code and Error), else null. job is the .json
 # the call wrote, read back - its keys in the order written, which for the 44
@@ -71,7 +79,13 @@
 # sure of (a network or device path, a drive-relative one, a name ending in a dot
 # or a space, ...; a held-titles.json it would not write alike), so those are not
 # cases; nor is the mark's cap of 200 (its answer would be 200 marks): a unit test
-# holds it. A new chat with files is the step's too (-Sources), and the cases have none.
+# holds it.
+# newChat.sources are the console's staged files, names under <root>: -Sources
+# @{ Files } with -MoveSources, so one that is not made is one that is gone. A case
+# that has sources, or a link in its prompt or title that -NoLinks does not stop,
+# answers three keys more - files, what the job's folder holds (name and length,
+# Get-ChatqAttachments' order), and missed; with sources also left, those still
+# where the case made them (none for a job made, all there were for a refusal).
 # The editions differ in two places, which the answers hold apart: 5.1's Unicode table
 # calls the soft hyphen U+00AD a dash, not a format character, so the title keeps it,
 # and pwsh 7 reads a mark's stamp as a [datetime] and writes it back with its
@@ -81,8 +95,8 @@
 # The ids are the clock's local time and the chat's first four characters; the
 # default clock, 2026-10-19 20:30:15.25 UTC, is the next day in Seoul.
 # What the vector leaves out: the chat with no id (its four digits are a
-# guid's), attachments, and a culture whose calendar is not the Gregorian (SPEC 'Differs
-# on purpose').
+# guid's), a picked chat's attachments (jobs-attach-sync's), and a culture whose
+# calendar is not the Gregorian (SPEC 'Differs on purpose').
 
 # The oracle: ConvertFrom-ChatConsoleWhen, frozen from the WPF console's source
 . (Join-Path $PSScriptRoot 'oracle\console.ps1')
@@ -111,7 +125,8 @@ function New-NvJobsCreateCase {
     param([Parameter(Mandatory)][string]$Name, [string]$Zone = 'Korea Standard Time', [string]$Now = '2026-10-19T20:30:15.2500000Z',
         $Files, $Dirs, $HeldTitles, $Row, $Info, [string]$Kind = 'prompt', [string]$Prompt = 'Please fix the build.',
         $Rule, [switch]$NoLinks, $Set, $LogNote, $JobHome, $Mode, $Model, [switch]$LockHeld,
-        [string]$When, [string]$WhenValue, [string]$NotBefore, [switch]$First, [switch]$SendNow, $NewChat)
+        [string]$When, [string]$WhenValue, [string]$NotBefore, [switch]$First, [switch]$SendNow, $NewChat,
+        [switch]$Shell, $Typed, $Resolve)
     $in = [ordered]@{ zone = $Zone; utcOffsetMinutes = $(if ($Zone -eq 'UTC') { 0 } else { 540 }); now = $Now }
     if ($LockHeld) { $in['lockHeld'] = $true }
     if ($PSBoundParameters.ContainsKey('Files')) { $in['files'] = @($Files) }
@@ -137,6 +152,13 @@ function New-NvJobsCreateCase {
     if ($PSBoundParameters.ContainsKey('Set')) { $in['set'] = $Set }
     if ($PSBoundParameters.ContainsKey('LogNote')) { $in['logNote'] = [string]$LogNote }
     $in['home'] = $JobHome
+    if ($Shell) {
+        $in['shell'] = $true
+        if ($null -ne $Typed) { $in['typed'] = [string]$Typed }
+        if ($Resolve) { $in['resolve'] = $Resolve }
+        if ($First) { $in['first'] = $true }
+        if ($NotBefore) { $in['notBefore'] = $NotBefore }
+    }
     if ($PSBoundParameters.ContainsKey('Mode')) { $in['mode'] = [string]$Mode }
     if ($PSBoundParameters.ContainsKey('Model')) { $in['model'] = [string]$Model }
     if ($When) {
@@ -153,9 +175,12 @@ function Get-NvJobsCreateChars([int[]]$Codes) {
 function New-NvJobsCreateNewChat {
     # a new chat's input: cwd and base (the process's folder a relative cwd is
     # made absolute against) may hold <root>, the case's own folder; folders
-    # and files are made under it first
-    param([string]$Cwd, [string]$Title, [string]$Base, [string[]]$Folders, [string[]]$Files)
-    return [ordered]@{ cwd = $Cwd; title = $Title; base = $Base; folders = @($Folders); files = @($Files) }
+    # and files are made under it first; sources are the staged files a Send
+    # moves in, named under <root> too
+    param([string]$Cwd, [string]$Title, [string]$Base, [string[]]$Folders, [string[]]$Files, [string[]]$Sources)
+    $o = [ordered]@{ cwd = $Cwd; title = $Title; base = $Base; folders = @($Folders); files = @($Files) }
+    if ($Sources) { $o['sources'] = @($Sources) }
+    return $o
 }
 
 function ConvertTo-NvJobsCreateMasked {
@@ -185,7 +210,7 @@ function ConvertTo-NvJobsCreateMasked {
     return $Value
 }
 
-Register-NvVector -Name 'jobs-create' -About 'New-ChatqJob (src/commands.ps1) for a chat already picked, with -Info: New-ChatqSeq, New-ChatqJobSlot, New-ChatqJobRecord, Set-ChatqProp, Register-ChatqJob, Get-ChatqSafeName and Get-ChatqHeldTitle (src/queue.ps1) as it runs them. input: the clock (now, zone), the queue folder it starts with (files, dirs), data/held-titles.json (heldTitles), and the call (row, info, kind, prompt, rule, noLinks, set, logNote, home, and mode and model, which only the refusals use). lockHeld holds data/job-numbers.lock for the call, which waits its 3 s on the real clock, so its id and stamps answer "<id>" and "<now>". expect: {err: {code, text} for a refusal, else null; job: the .json written, read back, its keys in the order written - the 44 of New-ChatqJobRecord, then the -Set keys that are new, sorted ordinally (their real order is a Hashtable''s, so only the set is held to); prompt: the prompt file''s text; queue: the queue folder''s names, sorted ordinally after "<id>" is put in, a folder with a slash after it; log: jobs.log''s lines split at the line break, a leading stamp (a time and two spaces) cut off}. kind new (input.newChat: the folder, title, base, folders and files the case makes; no row, info) is New-ChatqJob -Kind new: Get-ChatqNewChatTarget, Format-ChatqNewChatTitle, Format-ChatTitle, Get-ChatSlug and Set-ChatqHeldTitleMark, its session id, id''s last four characters and the case''s folder masked as <sid>, -<hex4>, <root> and <rootslug>, and expect.held the marks file read back. Rust: jobstore::create_job, and for kind new jobstore::create_new_chat_job' -Cases {
+Register-NvVector -Name 'jobs-create' -About 'New-ChatqJob (src/commands.ps1) for a chat already picked, with -Info: New-ChatqSeq, New-ChatqJobSlot, New-ChatqJobRecord, Set-ChatqProp, Register-ChatqJob, Get-ChatqSafeName and Get-ChatqHeldTitle (src/queue.ps1) as it runs them. input: the clock (now, zone), the queue folder it starts with (files, dirs), data/held-titles.json (heldTitles), and the call (row, info, kind, prompt, rule, noLinks, set, logNote, home, and mode and model, which only the refusals use). lockHeld holds data/job-numbers.lock for the call, which waits its 3 s on the real clock, so its id and stamps answer "<id>" and "<now>". expect: {err: {code, text} for a refusal, else null; job: the .json written, read back, its keys in the order written - the 44 of New-ChatqJobRecord, then the -Set keys that are new, sorted ordinally (their real order is a Hashtable''s, so only the set is held to); prompt: the prompt file''s text; queue: the queue folder''s names, sorted ordinally after "<id>" is put in, a folder with a slash after it; log: jobs.log''s lines split at the line break, a leading stamp (a time and two spaces) cut off}. kind new (input.newChat: the folder, title, base, folders and files the case makes, and sources, the staged files under <root> that -Sources @{ Files } -MoveSources moves in; no row, info) is New-ChatqJob -Kind new: Get-ChatqNewChatTarget, Format-ChatqNewChatTitle, Format-ChatTitle, Get-ChatSlug and Set-ChatqHeldTitleMark, its session id, id''s last four characters and the case''s folder masked as <sid>, -<hex4>, <root> and <rootslug>, and expect.held the marks file read back; a case with sources, or with a link -NoLinks does not stop, has files (name, length: the job''s folder) and missed too, and with sources left (those still there). Rust: jobstore::create_job, and for kind new jobstore::create_new_chat_job' -Cases {
     $chat = '0c0c1234-0c0c-40c0-80c0-0c0c0c0c0001'
     $emoji = [char]::ConvertFromUtf32(0x1F600)
     $hangul = Get-NvJobsCreateChars 0xD55C, 0xAE00
@@ -465,7 +490,7 @@ Register-NvVector -Name 'jobs-create' -About 'New-ChatqJob (src/commands.ps1) fo
 
     # -Kind new: a brand-new chat in a folder (Get-ChatqNewChatTarget, Format-ChatqNewChatTitle,
     # Set-ChatqHeldTitleMark). The folder is the case's own, <root> in the input.
-    $nc = { param([string]$Cwd, [string]$Title = '', [string]$Base = '<root>\work', [string[]]$Folders = @('work\proj'), [string[]]$Files = @()) New-NvJobsCreateNewChat $Cwd $Title $Base $Folders $Files }
+    $nc = { param([string]$Cwd, [string]$Title = '', [string]$Base = '<root>\work', [string[]]$Folders = @('work\proj'), [string[]]$Files = @(), [string[]]$Sources = @()) New-NvJobsCreateNewChat $Cwd $Title $Base $Folders $Files $Sources }
     $proj = '<root>\work\proj'
     $held = ('{"' + $chat + '":{"title":"phone chat 09:00","at":"2026-10-19T00:00:00.0000000Z"}}')
     New-NvJobsCreateCase 'a new chat, titled by its prompt' -Kind 'new' -NewChat (& $nc $proj) -Prompt "Fix the build, please`nthen the tests"
@@ -549,6 +574,48 @@ Register-NvVector -Name 'jobs-create' -About 'New-ChatqJob (src/commands.ps1) fo
     New-NvJobsCreateCase 'a new chat with titleHeld false' -Kind 'new' -Set ([ordered]@{ titleHeld = $false }) -HeldTitles $held -NewChat (& $nc $proj) -Prompt 'A phone chat'
     New-NvJobsCreateCase 'a new chat held, an older chat''s job holds a title' -Kind 'new' -Set $holding -NewChat (& $nc $proj) -Prompt 'A phone chat' `
         -Files @((New-NvJobsCreateJob 'j-held' 'queued' '1' '' 'null' $chat 'phone chat 14:02' -Held))
+
+    # a new chat's files: the staged ones move into the job's folder, and the ones
+    # its prompt or title links to in the queue folder are brought in
+    $made = @('work\proj', 'stage', 'stage\s1', 'stage\s2')
+    $staged = { param([string[]]$Sources, [string[]]$Files = $Sources, [string]$Title = '', [string]$Cwd = $proj) & $nc $Cwd $Title '<root>\work' $made $Files $Sources }
+    $shot = New-NvJobsCreateFile 'shot.png' 'one'
+    New-NvJobsCreateCase 'a new chat with a staged file' -Kind 'new' -NewChat (& $staged @('stage\a.png')) -Prompt 'Fix the build'
+    New-NvJobsCreateCase 'a new chat with two staged files' -Kind 'new' -NewChat (& $staged @('stage\a.png', 'stage\b.txt')) -Prompt 'Fix the build'
+    New-NvJobsCreateCase 'a new chat with two staged files of one name' -Kind 'new' -NewChat (& $staged @('stage\s1\a.png', 'stage\s2\a.png')) -Prompt 'Fix the build'
+    New-NvJobsCreateCase 'a new chat with a staged file and a name that is a link' -Kind 'new' -Files @($shot) -NewChat (& $staged @('stage\a.png') -Title 'see [x](shot.png)') -Prompt 'Fix the build'
+    New-NvJobsCreateCase 'a new chat, a name that is a link' -Kind 'new' -Files @($shot) -NewChat (& $nc $proj 'see [x](shot.png)') -Prompt 'Fix the build'
+    New-NvJobsCreateCase 'a new chat, a link in the prompt to a queue file, a name given' -Kind 'new' -Files @($shot) -NewChat (& $nc $proj 'Named') -Prompt 'see ![shot](shot.png) now'
+    New-NvJobsCreateCase 'a new chat, a link in the first line, no name given' -Kind 'new' -Files @($shot) -NewChat (& $nc $proj) -Prompt 'see ![shot](shot.png) now'
+    New-NvJobsCreateCase 'a new chat refused: a staged file that is gone' -Kind 'new' -NewChat (& $staged @('stage\a.png', 'stage\gone.png') @('stage\a.png')) -Prompt 'Fix the build'
+    New-NvJobsCreateCase 'a new chat refused: a folder that is not there, with a file' -Kind 'new' -NewChat (& $staged @('stage\a.png') -Cwd '<root>\work\gone') -Prompt 'Fix the build'
+    New-NvJobsCreateCase 'a new chat refused: an empty prompt, with a file' -Kind 'new' -NewChat (& $staged @('stage\a.png')) -Prompt ''
+
+    # what the shell's chatq adds: how the chat was picked, and its own flags
+    $picked = { param([string]$Rule, $Score, [string]$Runner) [ordered]@{ rule = $Rule; score = $Score; runnerUp = $(if ($Runner) { $Runner } else { $null }) } }
+    $byScore = & $picked 'contains/relevance' ([double]0.731) 'Fix the other build'
+    New-NvJobsCreateCase 'shell: typed, picked by relevance, a runner-up' -Shell -Typed 'fix' -Resolve $byScore
+    New-NvJobsCreateCase 'shell: picked by the exact title, no score' -Shell -Typed 'Fix the build' -Resolve (& $picked 'exact' $null '')
+    New-NvJobsCreateCase 'shell: a score of one' -Shell -Typed 'fix' -Resolve (& $picked 'words/relevance' ([double]1) 'Fix the other build')
+    New-NvJobsCreateCase 'shell: a score of nothing' -Shell -Typed 'x' -Resolve (& $picked 'none/relevance' ([double]0) 'Fix the other build')
+    New-NvJobsCreateCase 'shell: every' -Shell -Typed 'fix' -Resolve $byScore -Set ([ordered]@{ every = 'weekdays 09:00' })
+    New-NvJobsCreateCase 'shell: a saved prompt, every' -Shell -Typed 'fix' -Set ([ordered]@{ every = '1d 09:00'; use = 'morning check' })
+    New-NvJobsCreateCase 'shell: when spare' -Shell -Typed 'fix' -Set ([ordered]@{ whenSpare = 30 })
+    New-NvJobsCreateCase 'shell: every, a saved prompt and when spare' -Shell -Typed 'fix' -Set ([ordered]@{ every = '1d 09:00'; use = 'morning check'; whenSpare = 45 })
+    New-NvJobsCreateCase 'shell: first' -Shell -Typed 'fix' -First
+    New-NvJobsCreateCase 'shell: first, not before' -Shell -Typed 'fix' -First -NotBefore '2026-10-19T23:00:00.0000000Z'
+    New-NvJobsCreateCase 'shell: a continue, typed and picked' -Shell -Kind 'continue' -Prompt '' -Typed 'fix' -Resolve (& $picked 'contains' $null '')
+    New-NvJobsCreateCase 'shell: a continue given a rule alone' -Shell -Kind 'continue' -Prompt '' -Rule 'continue'
+    $tree = [ordered]@{ from = 'D:\work\proj'; repo = 'D:\work'; sub = 'proj' }
+    New-NvJobsCreateCase 'shell: a new chat in a worktree, when spare' -Shell -Kind 'new' -NewChat (& $nc $proj) -Prompt 'Fix the build' -Set ([ordered]@{ worktree = $tree; whenSpare = 30 })
+    New-NvJobsCreateCase 'shell: a codex chat, its home' -Shell -Typed 'fix' -Row @{ provider = 'codex'; titled = 'thread name' } -Info ([ordered]@{ mode = 'workspace-write'; sandbox = 'workspace-write'; model = 'gpt-5' }) -JobHome 'C:\Users\x\.codex'
+    New-NvJobsCreateCase 'shell: an antigravity chat, a home given' -Shell -Typed 'fix' -Row @{ provider = 'antigravity'; path = $tr } -Info ([ordered]@{ mode = 'default'; sandbox = $null; network = $false }) -JobHome 'C:\Users\x\.agy'
+    New-NvJobsCreateCase 'shell: a copilot cli chat, its home' -Shell -Typed 'fix' -Row @{ provider = 'copilotcli' } -Info ([ordered]@{ mode = 'default'; sandbox = $null; network = $false }) -JobHome 'C:\Users\x\.copilot'
+    New-NvJobsCreateCase 'shell: the chat''s time with an offset' -Shell -Row @{ when = '2026-10-19T18:00:00.1234567+09:00' }
+    New-NvJobsCreateCase 'shell: the chat''s time at no offset' -Shell -Row @{ when = '2026-10-19T09:00:00.0000000+00:00' }
+    New-NvJobsCreateCase 'shell: the chat''s time as UTC' -Shell -Row @{ when = '2026-10-19T09:00:00.0000000Z' }
+    New-NvJobsCreateCase 'shell: the chat''s time empty' -Shell -Row @{ when = '' }
+    New-NvJobsCreateCase 'shell: the chat with no time' -Shell -Row @{ when = $null }
 } -Expect {
     param($In, $Name)
     $root = Enter-NvData $Name
@@ -576,6 +643,10 @@ Register-NvVector -Name 'jobs-create' -About 'New-ChatqJob (src/commands.ps1) fo
         foreach ($f in @($nc.files)) { [IO.File]::WriteAllBytes((Join-Path $root ([string]$f)), [byte[]]$script:NvUtf8.GetBytes('x')) }
         $call['Cwd'] = ([string]$nc.cwd).Replace('<root>', $root)
         $call['Title'] = [string]$nc.title
+        if (Get-NvHas $nc 'sources') {
+            $call['Sources'] = @{ Files = @(foreach ($s in @($nc.sources)) { Join-Path $root ([string]$s) }) }
+            $call['MoveSources'] = $true
+        }
         $ncBase = ([string]$nc.base).Replace('<root>', $root)
     }
     else {
@@ -594,6 +665,19 @@ Register-NvVector -Name 'jobs-create' -About 'New-ChatqJob (src/commands.ps1) fo
         }
     }
     if ($null -ne $In.rule) { $call['Rule'] = [string]$In.rule }
+    if ($In.shell) {
+        if (Get-NvHas $In 'typed') { $call['Typed'] = [string]$In.typed }
+        if (Get-NvHas $In 'resolve') {
+            $rs = $In.resolve
+            $call['Resolve'] = [pscustomobject]@{
+                Rule = [string]$rs.rule; Score = $(if ($null -ne $rs.score) { [double]$rs.score } else { $null })
+                RunnerUp = $(if ($null -ne $rs.runnerUp) { [pscustomobject]@{ Title = [string]$rs.runnerUp } } else { $null })
+            }
+        }
+        if ($In.first) { $call['First'] = $true }
+        # a stamp read back from a vector is a string or, under pwsh 7, a date
+        if (Get-NvHas $In 'notBefore') { $call['NotBefore'] = ConvertTo-ChatqDate $In.notBefore }
+    }
     if ($In.noLinks) { $call['NoLinks'] = $true }
     if (Get-NvHas $In 'set') {
         $set = @{}
@@ -680,6 +764,12 @@ Register-NvVector -Name 'jobs-create' -About 'New-ChatqJob (src/commands.ps1) fo
             foreach ($m in $more) { $kept[$m] = $job.PSObject.Properties[$m].Value }
         }
         $res.job = $kept
+    }
+    $staged = $isNew -and (Get-NvHas $In.newChat 'sources')
+    if ($isNew -and ($staged -or ((-not $In.noLinks) -and (([string]$In.prompt).Contains('](') -or ([string]$In.newChat.title).Contains('](')))))  {
+        $res['files'] = @(foreach ($f in @($made.Files)) { if ($f) { [ordered]@{ name = [string]$f.Name; length = [long]$f.Length } } })
+        $res['missed'] = @(foreach ($x in @($made.Missed)) { if ($x) { [string]$x } })
+        if ($staged) { $res['left'] = @(foreach ($s in @($In.newChat.sources)) { if (Test-Path -LiteralPath (Join-Path $root ([string]$s))) { [string]$s } }) }
     }
     $names = [string[]]@(Get-ChildItem -LiteralPath $q -Force -EA SilentlyContinue | ForEach-Object { if ($_.PSIsContainer) { $_.Name + '/' } else { $_.Name } })
     if ($locked -and -not $made.Error) { $names = [string[]]@($names | ForEach-Object { $_.Replace($id, '<id>') }) }

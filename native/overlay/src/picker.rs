@@ -137,6 +137,11 @@ impl Picker {
     }
 }
 
+/// A warning box of its own, for a run with no window ([crate::launchcli]).
+pub fn warn(title: &str, text: &str) {
+    Picker::new().message(title, text, MB_OK | MB_ICONWARNING);
+}
+
 impl Drop for Picker {
     fn drop(&mut self) {
         if !self.owner.is_invalid() {

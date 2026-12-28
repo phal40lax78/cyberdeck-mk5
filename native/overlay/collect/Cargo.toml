@@ -7,7 +7,7 @@
 # the overlay's, bumped with it.
 [package]
 name = "chatq-overlay-collect"
-version = "1.6.47"
+version = "1.6.48"
 edition = "2024"
 publish = false
 
@@ -21,17 +21,23 @@ serde = { version = "1.0.229", features = ["derive"] }
 # here, not left to chatq-core's feature merge. float_roundtrip: a number
 # is read to the nearest double as .NET reads it - agy's remaining_fraction
 # x 100 is pinned to the last digit (usage_fetch/antigravity.rs)
-serde_json = { version = "1.0.154", features = ["preserve_order", "float_roundtrip"] }
+serde_json = { version = "1.0.157", features = ["preserve_order", "float_roundtrip"] }
 # the dying pages' channel secrets, zeroed on drop (src/pager.rs); chatq-core's own
 zeroize = "1.9.1"
+
+[target.'cfg(unix)'.dependencies]
+# src/sys only: a session or group of its own for what is started, the
+# Mac's name, the free space, this process's footprint
+libc = "0.2.191"
 
 [target.'cfg(windows)'.dependencies]
 # src/sys only: the process table, the window in front, the drive type,
 # the machine name, the collector's own memory and Windows' (the commit
-# figures, each process's private bytes), the idle time a PowerShell step
-# is fed, the step's own launch and its job (src/sys/spawn.rs), and a process's
-# session, for the sign-in time (src/sys/procs.rs), and the user's culture
-# for a watcher's launch (src/sys/mod.rs current_culture)
+# figures, each process's private bytes), the step's own launch and its job
+# (src/sys/spawn.rs), and a process's session, for the sign-in time
+# (src/sys/procs.rs), and the user's culture for a watcher's launch
+# (src/sys/mod.rs current_culture). And the Recycle Bin
+# (src/remove/recycle.rs)
 windows = { version = "0.62.2", features = [
     "Wdk_System_SystemInformation",
     "Win32_Foundation",
@@ -45,6 +51,6 @@ windows = { version = "0.62.2", features = [
     "Win32_System_SystemInformation",
     "Win32_System_Threading",
     "Win32_System_WindowsProgramming",
-    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_Shell",
     "Win32_UI_WindowsAndMessaging",
 ] }

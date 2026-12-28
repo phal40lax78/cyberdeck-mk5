@@ -22,6 +22,7 @@ use crate::jobrow::convert_codex_sandbox;
 use crate::requeue::{self, Reset};
 use crate::watch;
 use crate::words::text;
+use chatq_core::codexinfo;
 use chatq_core::jobedit::{self, Chip, Place, Placed, Prompted, RanAs, Stopped};
 use chatq_core::jobs::{self, ps_int};
 use chatq_core::json::{get, ieq};
@@ -163,17 +164,6 @@ fn model(act: &ActEnv, j: &Value, args: &Value) -> Option<Say> {
     run_as(act, j, args, Chip::Model)
 }
 
-/// [Get-ChatqCodexSandboxRank](src/queue.ps1): how wide a sandbox word is,
-/// -1 for anything else. Exact: case and spaces count.
-fn sandbox_rank(sandbox: &str) -> i32 {
-    match sandbox {
-        "read-only" => 0,
-        "workspace-write" => 1,
-        "danger-full-access" => 2,
-        _ => -1,
-    }
-}
-
 /// Whether [Get-ChatqCodexStickSay](src/commands.ps1) has words for a Codex
 /// job given `run` as its sandbox: the chat's own, as its job file holds
 /// it (`sandbox`, the word the chat last ran in), is a rank other than
@@ -185,8 +175,7 @@ fn sandbox_sticks(j: &Value, run: &str) -> bool {
     // words only workspace-write holds a k or an i.
     let chat =
         convert_codex_sandbox(&text(get(Some(j), "sandbox"))).map_or("workspace-write", |(w, _)| w);
-    let (r, c) = (sandbox_rank(run), sandbox_rank(chat));
-    r >= 0 && c >= 0 && r != c
+    codexinfo::sandbox_sticks(chat, run)
 }
 
 /// A run-as chip: [jobedit::set_run_as] of the chip's value, said as the

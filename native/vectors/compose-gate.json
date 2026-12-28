@@ -1,0 +1,5308 @@
+{
+  "about": "What Receive-ChatqCompose (src/phone-board.ps1) takes, per act, at 2026-10-15T12:00:00Z: act, handle, shortId, n, tsAge (seconds since sealed, taken off the real clock), on (reply.compose), pick (the handle's record; null: none), alert (one by the id abcdefghij) and hour ([minutes ago, act, how many]). The answer: whether it was saved as taken, and then what it spent of the day's down messages. Rust: replystate",
+  "cases": [
+    {
+      "name": "board",
+      "input": {
+        "act": "board",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": null,
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "board in capitals",
+      "input": {
+        "act": "BOARD",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": null,
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "board just young enough",
+      "input": {
+        "act": "board",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 590,
+        "on": true,
+        "pick": null,
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "board too old",
+      "input": {
+        "act": "board",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 610,
+        "on": true,
+        "pick": null,
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "board, the hour's last",
+      "input": {
+        "act": "board",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": null,
+        "alert": null,
+        "hour": [[10, "board", 119]]
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "board, the hour full",
+      "input": {
+        "act": "board",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": null,
+        "alert": null,
+        "hour": [[10, "board", 120]]
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "board with compose off",
+      "input": {
+        "act": "board",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": false,
+        "pick": null,
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "board naming neither chat nor job",
+      "input": {
+        "act": "board",
+        "handle": "abcdef",
+        "shortId": "other",
+        "n": 5,
+        "tsAge": 30,
+        "on": true,
+        "pick": null,
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "board with no seq in it",
+      "input": {
+        "act": "board",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": null,
+        "tsAge": 30,
+        "on": true,
+        "pick": null,
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "list",
+      "input": {
+        "act": "list",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": null,
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "list in capitals",
+      "input": {
+        "act": "LIST",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": null,
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "list just young enough",
+      "input": {
+        "act": "list",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 590,
+        "on": true,
+        "pick": null,
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "list too old",
+      "input": {
+        "act": "list",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 610,
+        "on": true,
+        "pick": null,
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "list, the hour's last",
+      "input": {
+        "act": "list",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": null,
+        "alert": null,
+        "hour": [[10, "list", 29]]
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "list, the hour full",
+      "input": {
+        "act": "list",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": null,
+        "alert": null,
+        "hour": [[10, "list", 30]]
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "list with compose off",
+      "input": {
+        "act": "list",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": false,
+        "pick": null,
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "list naming neither chat nor job",
+      "input": {
+        "act": "list",
+        "handle": "abcdef",
+        "shortId": "other",
+        "n": 5,
+        "tsAge": 30,
+        "on": true,
+        "pick": null,
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "list with no seq in it",
+      "input": {
+        "act": "list",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": null,
+        "tsAge": 30,
+        "on": true,
+        "pick": null,
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "status",
+      "input": {
+        "act": "status",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": null,
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "status in capitals",
+      "input": {
+        "act": "STATUS",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": null,
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "status just young enough",
+      "input": {
+        "act": "status",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 590,
+        "on": true,
+        "pick": null,
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "status too old",
+      "input": {
+        "act": "status",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 610,
+        "on": true,
+        "pick": null,
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "status, the hour's last",
+      "input": {
+        "act": "status",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": null,
+        "alert": null,
+        "hour": [[10, "status", 29]]
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "status, the hour full",
+      "input": {
+        "act": "status",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": null,
+        "alert": null,
+        "hour": [[10, "status", 30]]
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "status with compose off",
+      "input": {
+        "act": "status",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": false,
+        "pick": null,
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "status naming neither chat nor job",
+      "input": {
+        "act": "status",
+        "handle": "abcdef",
+        "shortId": "other",
+        "n": 5,
+        "tsAge": 30,
+        "on": true,
+        "pick": null,
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "status with no seq in it",
+      "input": {
+        "act": "status",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": null,
+        "tsAge": 30,
+        "on": true,
+        "pick": null,
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "push",
+      "input": {
+        "act": "push",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": null,
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "push in capitals",
+      "input": {
+        "act": "PUSH",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": null,
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "push just young enough",
+      "input": {
+        "act": "push",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 590,
+        "on": true,
+        "pick": null,
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "push too old",
+      "input": {
+        "act": "push",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 610,
+        "on": true,
+        "pick": null,
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "push, the hour's last",
+      "input": {
+        "act": "push",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": null,
+        "alert": null,
+        "hour": [[10, "push", 19]]
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "push, the hour full",
+      "input": {
+        "act": "push",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": null,
+        "alert": null,
+        "hour": [[10, "push", 20]]
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "push with compose off",
+      "input": {
+        "act": "push",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": false,
+        "pick": null,
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "push naming neither chat nor job",
+      "input": {
+        "act": "push",
+        "handle": "abcdef",
+        "shortId": "other",
+        "n": 5,
+        "tsAge": 30,
+        "on": true,
+        "pick": null,
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "push with no seq in it",
+      "input": {
+        "act": "push",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": null,
+        "tsAge": 30,
+        "on": true,
+        "pick": null,
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "read",
+      "input": {
+        "act": "read",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 1, "other": 0}}
+    },
+    {
+      "name": "read in capitals",
+      "input": {
+        "act": "READ",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 1, "other": 0}}
+    },
+    {
+      "name": "read just young enough",
+      "input": {
+        "act": "read",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 590,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 1, "other": 0}}
+    },
+    {
+      "name": "read too old",
+      "input": {
+        "act": "read",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 610,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "read, the hour's last",
+      "input": {
+        "act": "read",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": [[10, "read", 19]]
+      },
+      "expect": {"taken": true, "count": {"full": 1, "other": 0}}
+    },
+    {
+      "name": "read, the hour full",
+      "input": {
+        "act": "read",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": [[10, "read", 20]]
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "read with compose off",
+      "input": {
+        "act": "read",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": false,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "read naming neither chat nor job",
+      "input": {
+        "act": "read",
+        "handle": "abcdef",
+        "shortId": "other",
+        "n": 5,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 1, "other": 0}}
+    },
+    {
+      "name": "read with no seq in it",
+      "input": {
+        "act": "read",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": null,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 1, "other": 0}}
+    },
+    {
+      "name": "read by another kind of handle",
+      "input": {
+        "act": "read",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "job",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "read by an expired handle",
+      "input": {
+        "act": "read",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T11:59:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "earlier",
+      "input": {
+        "act": "earlier",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 1, "other": 0}}
+    },
+    {
+      "name": "earlier in capitals",
+      "input": {
+        "act": "EARLIER",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 1, "other": 0}}
+    },
+    {
+      "name": "earlier just young enough",
+      "input": {
+        "act": "earlier",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 590,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 1, "other": 0}}
+    },
+    {
+      "name": "earlier too old",
+      "input": {
+        "act": "earlier",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 610,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "earlier, the hour's last",
+      "input": {
+        "act": "earlier",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": [[10, "earlier", 59]]
+      },
+      "expect": {"taken": true, "count": {"full": 1, "other": 0}}
+    },
+    {
+      "name": "earlier, the hour full",
+      "input": {
+        "act": "earlier",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": [[10, "earlier", 60]]
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "earlier with compose off",
+      "input": {
+        "act": "earlier",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": false,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "earlier naming neither chat nor job",
+      "input": {
+        "act": "earlier",
+        "handle": "abcdef",
+        "shortId": "other",
+        "n": 5,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 1, "other": 0}}
+    },
+    {
+      "name": "earlier with no seq in it",
+      "input": {
+        "act": "earlier",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": null,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 1, "other": 0}}
+    },
+    {
+      "name": "earlier by another kind of handle",
+      "input": {
+        "act": "earlier",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "job",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "earlier by an expired handle",
+      "input": {
+        "act": "earlier",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T11:59:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "send",
+      "input": {
+        "act": "send",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "send in capitals",
+      "input": {
+        "act": "SEND",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "send just young enough",
+      "input": {
+        "act": "send",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 3590,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "send too old",
+      "input": {
+        "act": "send",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 3610,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "send, the hour's last",
+      "input": {
+        "act": "send",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": [[10, "send", 19]]
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "send, the hour full",
+      "input": {
+        "act": "send",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": [[10, "send", 20]]
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "send with compose off",
+      "input": {
+        "act": "send",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": false,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "send naming neither chat nor job",
+      "input": {
+        "act": "send",
+        "handle": "abcdef",
+        "shortId": "other",
+        "n": 5,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "send with no seq in it",
+      "input": {
+        "act": "send",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": null,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "send by another kind of handle",
+      "input": {
+        "act": "send",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "job",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "send by an expired handle",
+      "input": {
+        "act": "send",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T11:59:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "continue",
+      "input": {
+        "act": "continue",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "continue in capitals",
+      "input": {
+        "act": "CONTINUE",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "continue just young enough",
+      "input": {
+        "act": "continue",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 3590,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "continue too old",
+      "input": {
+        "act": "continue",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 3610,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "continue, the hour's last",
+      "input": {
+        "act": "continue",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": [[10, "continue", 19]]
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "continue, the hour full",
+      "input": {
+        "act": "continue",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": [[10, "continue", 20]]
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "continue with compose off",
+      "input": {
+        "act": "continue",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": false,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "continue naming neither chat nor job",
+      "input": {
+        "act": "continue",
+        "handle": "abcdef",
+        "shortId": "other",
+        "n": 5,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "continue with no seq in it",
+      "input": {
+        "act": "continue",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": null,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "continue by another kind of handle",
+      "input": {
+        "act": "continue",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "job",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "continue by an expired handle",
+      "input": {
+        "act": "continue",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T11:59:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "new",
+      "input": {
+        "act": "new",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "folder",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "new in capitals",
+      "input": {
+        "act": "NEW",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "folder",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "new just young enough",
+      "input": {
+        "act": "new",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 3590,
+        "on": true,
+        "pick": {
+          "kind": "folder",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "new too old",
+      "input": {
+        "act": "new",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 3610,
+        "on": true,
+        "pick": {
+          "kind": "folder",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "new, the hour's last",
+      "input": {
+        "act": "new",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "folder",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": [[10, "new", 4]]
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "new, the hour full",
+      "input": {
+        "act": "new",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "folder",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": [[10, "new", 5]]
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "new with compose off",
+      "input": {
+        "act": "new",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": false,
+        "pick": {
+          "kind": "folder",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "new naming neither chat nor job",
+      "input": {
+        "act": "new",
+        "handle": "abcdef",
+        "shortId": "other",
+        "n": 5,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "folder",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "new with no seq in it",
+      "input": {
+        "act": "new",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": null,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "folder",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "new by another kind of handle",
+      "input": {
+        "act": "new",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "new by an expired handle",
+      "input": {
+        "act": "new",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "folder",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T11:59:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "now",
+      "input": {
+        "act": "now",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "job",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "now in capitals",
+      "input": {
+        "act": "NOW",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "job",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "now just young enough",
+      "input": {
+        "act": "now",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 3590,
+        "on": true,
+        "pick": {
+          "kind": "job",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "now too old",
+      "input": {
+        "act": "now",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 3610,
+        "on": true,
+        "pick": {
+          "kind": "job",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "now, the hour's last",
+      "input": {
+        "act": "now",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "job",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4
+        },
+        "alert": null,
+        "hour": [[10, "now", 19]]
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "now, the hour full",
+      "input": {
+        "act": "now",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "job",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4
+        },
+        "alert": null,
+        "hour": [[10, "now", 20]]
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "now with compose off",
+      "input": {
+        "act": "now",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": false,
+        "pick": {
+          "kind": "job",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "now naming neither chat nor job",
+      "input": {
+        "act": "now",
+        "handle": "abcdef",
+        "shortId": "other",
+        "n": 5,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "job",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "now with no seq in it",
+      "input": {
+        "act": "now",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": null,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "job",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "now by another kind of handle",
+      "input": {
+        "act": "now",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "now by an expired handle",
+      "input": {
+        "act": "now",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "job",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T11:59:00.0000000Z",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "skip",
+      "input": {
+        "act": "skip",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "job",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "skip in capitals",
+      "input": {
+        "act": "SKIP",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "job",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "skip just young enough",
+      "input": {
+        "act": "skip",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 3590,
+        "on": true,
+        "pick": {
+          "kind": "job",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "skip too old",
+      "input": {
+        "act": "skip",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 3610,
+        "on": true,
+        "pick": {
+          "kind": "job",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "skip, the hour's last",
+      "input": {
+        "act": "skip",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "job",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4
+        },
+        "alert": null,
+        "hour": [[10, "skip", 19]]
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "skip, the hour full",
+      "input": {
+        "act": "skip",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "job",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4
+        },
+        "alert": null,
+        "hour": [[10, "skip", 20]]
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "skip with compose off",
+      "input": {
+        "act": "skip",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": false,
+        "pick": {
+          "kind": "job",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "skip naming neither chat nor job",
+      "input": {
+        "act": "skip",
+        "handle": "abcdef",
+        "shortId": "other",
+        "n": 5,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "job",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "skip with no seq in it",
+      "input": {
+        "act": "skip",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": null,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "job",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "skip by another kind of handle",
+      "input": {
+        "act": "skip",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "skip by an expired handle",
+      "input": {
+        "act": "skip",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "job",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T11:59:00.0000000Z",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "stop",
+      "input": {
+        "act": "stop",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "job",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "stop in capitals",
+      "input": {
+        "act": "STOP",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "job",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "stop just young enough",
+      "input": {
+        "act": "stop",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 3590,
+        "on": true,
+        "pick": {
+          "kind": "job",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "stop too old",
+      "input": {
+        "act": "stop",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 3610,
+        "on": true,
+        "pick": {
+          "kind": "job",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "stop, the hour's last",
+      "input": {
+        "act": "stop",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "job",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4
+        },
+        "alert": null,
+        "hour": [[10, "stop", 19]]
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "stop, the hour full",
+      "input": {
+        "act": "stop",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "job",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4
+        },
+        "alert": null,
+        "hour": [[10, "stop", 20]]
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "stop with compose off",
+      "input": {
+        "act": "stop",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": false,
+        "pick": {
+          "kind": "job",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "stop naming neither chat nor job",
+      "input": {
+        "act": "stop",
+        "handle": "abcdef",
+        "shortId": "other",
+        "n": 5,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "job",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "stop with no seq in it",
+      "input": {
+        "act": "stop",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": null,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "job",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "stop by another kind of handle",
+      "input": {
+        "act": "stop",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "stop by an expired handle",
+      "input": {
+        "act": "stop",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "job",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T11:59:00.0000000Z",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "retry",
+      "input": {
+        "act": "retry",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "job",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "retry in capitals",
+      "input": {
+        "act": "RETRY",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "job",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "retry just young enough",
+      "input": {
+        "act": "retry",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 3590,
+        "on": true,
+        "pick": {
+          "kind": "job",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "retry too old",
+      "input": {
+        "act": "retry",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 3610,
+        "on": true,
+        "pick": {
+          "kind": "job",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "retry, the hour's last",
+      "input": {
+        "act": "retry",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "job",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4
+        },
+        "alert": null,
+        "hour": [[10, "retry", 19]]
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "retry, the hour full",
+      "input": {
+        "act": "retry",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "job",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4
+        },
+        "alert": null,
+        "hour": [[10, "retry", 20]]
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "retry with compose off",
+      "input": {
+        "act": "retry",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": false,
+        "pick": {
+          "kind": "job",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "retry naming neither chat nor job",
+      "input": {
+        "act": "retry",
+        "handle": "abcdef",
+        "shortId": "other",
+        "n": 5,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "job",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "retry with no seq in it",
+      "input": {
+        "act": "retry",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": null,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "job",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "retry by another kind of handle",
+      "input": {
+        "act": "retry",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "retry by an expired handle",
+      "input": {
+        "act": "retry",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "job",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T11:59:00.0000000Z",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "allow",
+      "input": {
+        "act": "allow",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "job",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "allow in capitals",
+      "input": {
+        "act": "ALLOW",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "job",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "allow just young enough",
+      "input": {
+        "act": "allow",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 3590,
+        "on": true,
+        "pick": {
+          "kind": "job",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "allow too old",
+      "input": {
+        "act": "allow",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 3610,
+        "on": true,
+        "pick": {
+          "kind": "job",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "allow, the hour's last",
+      "input": {
+        "act": "allow",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "job",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4
+        },
+        "alert": null,
+        "hour": [[10, "allow", 19]]
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "allow, the hour full",
+      "input": {
+        "act": "allow",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "job",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4
+        },
+        "alert": null,
+        "hour": [[10, "allow", 20]]
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "allow with compose off",
+      "input": {
+        "act": "allow",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": false,
+        "pick": {
+          "kind": "job",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "allow naming neither chat nor job",
+      "input": {
+        "act": "allow",
+        "handle": "abcdef",
+        "shortId": "other",
+        "n": 5,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "job",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "allow with no seq in it",
+      "input": {
+        "act": "allow",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": null,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "job",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "allow by another kind of handle",
+      "input": {
+        "act": "allow",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "allow by an expired handle",
+      "input": {
+        "act": "allow",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "job",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T11:59:00.0000000Z",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "answer",
+      "input": {
+        "act": "answer",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "answer in capitals",
+      "input": {
+        "act": "ANSWER",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "answer just young enough",
+      "input": {
+        "act": "answer",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 3590,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "answer too old",
+      "input": {
+        "act": "answer",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 3610,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "answer, the hour's last",
+      "input": {
+        "act": "answer",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": [[10, "answer", 19]]
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "answer, the hour full",
+      "input": {
+        "act": "answer",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": [[10, "answer", 20]]
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "answer with compose off",
+      "input": {
+        "act": "answer",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": false,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "answer naming neither chat nor job",
+      "input": {
+        "act": "answer",
+        "handle": "abcdef",
+        "shortId": "other",
+        "n": 5,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "answer with no seq in it",
+      "input": {
+        "act": "answer",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": null,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "answer by another kind of handle",
+      "input": {
+        "act": "answer",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "job",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "answer by an expired handle",
+      "input": {
+        "act": "answer",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T11:59:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "open",
+      "input": {
+        "act": "open",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "open in capitals",
+      "input": {
+        "act": "OPEN",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "open just young enough",
+      "input": {
+        "act": "open",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 590,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "open too old",
+      "input": {
+        "act": "open",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 610,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "open, the hour's last",
+      "input": {
+        "act": "open",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": [[10, "open", 29]]
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "open, the hour full",
+      "input": {
+        "act": "open",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": [[10, "open", 30]]
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "open with compose off",
+      "input": {
+        "act": "open",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": false,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "open naming neither chat nor job",
+      "input": {
+        "act": "open",
+        "handle": "abcdef",
+        "shortId": "other",
+        "n": 5,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "open with no seq in it",
+      "input": {
+        "act": "open",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": null,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "open by another kind of handle",
+      "input": {
+        "act": "open",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "job",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "open by an expired handle",
+      "input": {
+        "act": "open",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T11:59:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "seen",
+      "input": {
+        "act": "seen",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "seen in capitals",
+      "input": {
+        "act": "SEEN",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "seen just young enough",
+      "input": {
+        "act": "seen",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 590,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "seen too old",
+      "input": {
+        "act": "seen",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 610,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "seen, the hour's last",
+      "input": {
+        "act": "seen",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": [[10, "seen", 29]]
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "seen, the hour full",
+      "input": {
+        "act": "seen",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": [[10, "seen", 30]]
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "seen with compose off",
+      "input": {
+        "act": "seen",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": false,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "seen naming neither chat nor job",
+      "input": {
+        "act": "seen",
+        "handle": "abcdef",
+        "shortId": "other",
+        "n": 5,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "seen with no seq in it",
+      "input": {
+        "act": "seen",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": null,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "seen by another kind of handle",
+      "input": {
+        "act": "seen",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "job",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "seen by an expired handle",
+      "input": {
+        "act": "seen",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T11:59:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "unseen",
+      "input": {
+        "act": "unseen",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "unseen in capitals",
+      "input": {
+        "act": "UNSEEN",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "unseen just young enough",
+      "input": {
+        "act": "unseen",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 590,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "unseen too old",
+      "input": {
+        "act": "unseen",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 610,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "unseen, the hour's last",
+      "input": {
+        "act": "unseen",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": [[10, "unseen", 29]]
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "unseen, the hour full",
+      "input": {
+        "act": "unseen",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": [[10, "unseen", 30]]
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "unseen with compose off",
+      "input": {
+        "act": "unseen",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": false,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "unseen naming neither chat nor job",
+      "input": {
+        "act": "unseen",
+        "handle": "abcdef",
+        "shortId": "other",
+        "n": 5,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "unseen with no seq in it",
+      "input": {
+        "act": "unseen",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": null,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "unseen by another kind of handle",
+      "input": {
+        "act": "unseen",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "job",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "unseen by an expired handle",
+      "input": {
+        "act": "unseen",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T11:59:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "archive",
+      "input": {
+        "act": "archive",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "archive in capitals",
+      "input": {
+        "act": "ARCHIVE",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "archive just young enough",
+      "input": {
+        "act": "archive",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 590,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "archive too old",
+      "input": {
+        "act": "archive",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 610,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "archive, the hour's last",
+      "input": {
+        "act": "archive",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": [[10, "archive", 9]]
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "archive, the hour full",
+      "input": {
+        "act": "archive",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": [[10, "archive", 10]]
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "archive with compose off",
+      "input": {
+        "act": "archive",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": false,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "archive naming neither chat nor job",
+      "input": {
+        "act": "archive",
+        "handle": "abcdef",
+        "shortId": "other",
+        "n": 5,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "archive with no seq in it",
+      "input": {
+        "act": "archive",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": null,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "archive by another kind of handle",
+      "input": {
+        "act": "archive",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "job",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "archive by an expired handle",
+      "input": {
+        "act": "archive",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T11:59:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "delete",
+      "input": {
+        "act": "delete",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "delete in capitals",
+      "input": {
+        "act": "DELETE",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "delete just young enough",
+      "input": {
+        "act": "delete",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 590,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "delete too old",
+      "input": {
+        "act": "delete",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 610,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "delete, the hour's last",
+      "input": {
+        "act": "delete",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": [[10, "delete", 9]]
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "delete, the hour full",
+      "input": {
+        "act": "delete",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": [[10, "delete", 10]]
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "delete with compose off",
+      "input": {
+        "act": "delete",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": false,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "delete naming neither chat nor job",
+      "input": {
+        "act": "delete",
+        "handle": "abcdef",
+        "shortId": "other",
+        "n": 5,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "delete with no seq in it",
+      "input": {
+        "act": "delete",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": null,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "delete by another kind of handle",
+      "input": {
+        "act": "delete",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "job",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "delete by an expired handle",
+      "input": {
+        "act": "delete",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T11:59:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "an act nobody has",
+      "input": {
+        "act": "pair",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "stop of a job handle with no seq",
+      "input": {
+        "act": "stop",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 0,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "job",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "jobId": "20261015-100000-ab12",
+          "seq": 0
+        },
+        "alert": null,
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "earlier by an alert",
+      "input": {
+        "act": "earlier",
+        "handle": "abcdefghij",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": null,
+        "alert": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T13:00:00.0000000Z",
+          "event": "done",
+          "uses": 0,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "start the build"
+        },
+        "hour": []
+      },
+      "expect": {"taken": true, "count": {"full": 1, "other": 0}}
+    },
+    {
+      "name": "read by an alert",
+      "input": {
+        "act": "read",
+        "handle": "abcdefghij",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": null,
+        "alert": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T13:00:00.0000000Z",
+          "event": "done",
+          "uses": 0,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "start the build"
+        },
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "earlier by an expired alert",
+      "input": {
+        "act": "earlier",
+        "handle": "abcdefghij",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": null,
+        "alert": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T11:59:00.0000000Z",
+          "event": "done",
+          "uses": 0,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "start the build"
+        },
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "earlier by an alert of no chat",
+      "input": {
+        "act": "earlier",
+        "handle": "abcdefghij",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": null,
+        "alert": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T13:00:00.0000000Z",
+          "event": "done",
+          "uses": 0,
+          "provider": "claude",
+          "title": "start the build"
+        },
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "earlier by an alert unknown",
+      "input": {
+        "act": "earlier",
+        "handle": "zzzzzzzzzz",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": null,
+        "alert": {
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T13:00:00.0000000Z",
+          "event": "done",
+          "uses": 0,
+          "sessionId": "s-1",
+          "provider": "claude",
+          "title": "start the build"
+        },
+        "hour": []
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "changes counted by class",
+      "input": {
+        "act": "stop",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "job",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z",
+          "jobId": "20261015-100000-ab12",
+          "seq": 4
+        },
+        "alert": null,
+        "hour": [[10, "send", 10], [10, "Answer", 10]]
+      },
+      "expect": {"taken": false, "count": null}
+    },
+    {
+      "name": "a push entry counts against no change",
+      "input": {
+        "act": "send",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": [[10, "send", 19], [10, "push", 9]]
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    },
+    {
+      "name": "a full hour an hour ago",
+      "input": {
+        "act": "archive",
+        "handle": "abcdef",
+        "shortId": "s-123456",
+        "n": 4,
+        "tsAge": 30,
+        "on": true,
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1234567-89",
+          "provider": "claude",
+          "path": "C:/nv/s.jsonl",
+          "cwd": "C:/nv",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "alert": null,
+        "hour": [[61, "delete", 10]]
+      },
+      "expect": {"taken": true, "count": {"full": 0, "other": 1}}
+    }
+  ]
+}

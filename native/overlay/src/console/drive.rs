@@ -40,6 +40,8 @@ pub enum Press {
     CtrlY,
 }
 
+const MAC: bool = cfg!(target_os = "macos");
+
 impl Press {
     /// The key's text as Slint takes it, and the modifiers held for it:
     /// (control, shift).
@@ -58,10 +60,17 @@ impl Press {
             Press::Delete => (Key::Delete.into(), false, false),
             Press::Left => (Key::LeftArrow.into(), false, false),
             Press::Right => (Key::RightArrow.into(), false, false),
+            // a Mac's line start and end are Command with an arrow, and
+            // Slint's Control is Command there; plain Home and End move no
+            // cursor
+            Press::Home if MAC => (Key::LeftArrow.into(), true, false),
+            Press::End if MAC => (Key::RightArrow.into(), true, false),
             Press::Home => (Key::Home.into(), false, false),
             Press::End => (Key::End.into(), false, false),
             Press::CtrlA => ("a".into(), true, false),
             Press::CtrlZ => ("z".into(), true, false),
+            // redo: Ctrl+Y is Windows's alone
+            Press::CtrlY if MAC => ("z".into(), true, true),
             Press::CtrlY => ("y".into(), true, false),
         }
     }

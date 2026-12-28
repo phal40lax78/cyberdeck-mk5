@@ -861,8 +861,9 @@ pub fn bin_glyph() -> Shape {
     )
 }
 
-// The next four are the `Icons` literals of kit/widgets.slint, which copy
-// their svg(); only the tests that hold the copies to them build them.
+// The next three, and the plus, are the `Icons` literals of kit/widgets.slint,
+// which copy their svg(); only the tests that hold the copies to them build
+// the link and the QR mark.
 
 /// One chain link: a stadium (a rounded bar) outlined round the centre line
 /// `a` to `b`, `r` from it each side.
@@ -918,7 +919,6 @@ pub fn qr_glyph() -> Shape {
 
 /// The plus of the Phone alerts page's add button (a threshold box more),
 /// strokes in the 10 x 10 box.
-#[cfg(test)]
 pub fn plus_glyph() -> Shape {
     Shape::parse("M5,1.5 V8.5 M1.5,5 H8.5")
 }
@@ -939,6 +939,199 @@ pub fn grip_glyph() -> Shape {
         s = s.and(Shape::circle(x, y, 1.0));
     }
     s
+}
+
+// ---- the marks that stand for words, each in a 10 x 10 box: strokes only,
+// round caps, readable at 11 px. The `Icons` global of kit/widgets.slint has
+// the same strings, for the windows Slint draws; a test holds them equal, so
+// a mark looks the same on the panel and in a window.
+
+/// A mark's stroke, the mark drawn 11 to 14 units big.
+pub const ICON_STROKE: f64 = 1.2;
+
+/// Every name `mark` draws, as the tests walk them.
+#[cfg(test)]
+pub const MARKS: [&str; 36] = [
+    "branch",
+    "detached",
+    "context",
+    "compact",
+    "waiting",
+    "cut",
+    "unread",
+    "run",
+    "hold",
+    "queued",
+    "done",
+    "failed",
+    "again",
+    "chip",
+    "clip",
+    "shield",
+    "keyboard",
+    "moon",
+    "wifi",
+    "bluetooth",
+    "usb",
+    "tap",
+    "battery",
+    "box",
+    "page",
+    "monitor",
+    "arrow",
+    "bin",
+    "plus",
+    "folder",
+    "refresh",
+    "search",
+    "info",
+    "open",
+    "edit",
+    "cross",
+];
+
+/// The mark `name`, in the 10 x 10 box; a name that is none draws the refresh
+/// turn, as `Icons.named` does.
+pub fn mark(name: &str) -> Shape {
+    Shape::parse(match name {
+        "bin" => return bin_glyph(),
+        "plus" => return plus_glyph(),
+        // marks:begin
+        // two commits on a line, a third joining it
+        "branch" => {
+            "M 3.9 2.2 A 1.3 1.3 0 1 1 1.3 2.2 A 1.3 1.3 0 1 1 3.9 2.2 Z M 3.9 7.8 A 1.3 1.3 0 1 1 1.3 7.8 A 1.3 1.3 0 1 1 3.9 7.8 Z M 8.7 2.9 A 1.3 1.3 0 1 1 6.1 2.9 A 1.3 1.3 0 1 1 8.7 2.9 Z M 2.6 3.5 L 2.6 6.5 M 7.4 4.2 Q 7.4 6.3 2.9 6.4"
+        }
+        // one commit on no branch
+        "detached" => "M 7 5 A 2 2 0 1 1 3 5 A 2 2 0 1 1 7 5 Z M 5 0.8 L 5 3 M 5 7 L 5 9.2",
+        // three lines, the last short
+        "context" => "M 1.2 2.2 L 8.8 2.2 M 1.2 5 L 8.8 5 M 1.2 7.8 L 5.8 7.8",
+        // two arrows squeezing a line
+        "compact" => {
+            "M 1.4 5 L 8.6 5 M 5 0.7 L 5 3.2 M 3.2 1.6 L 5 3.3 L 6.8 1.6 M 5 9.3 L 5 6.8 M 3.2 8.4 L 5 6.7 L 6.8 8.4"
+        }
+        // a speech box
+        "waiting" => "M 1 1.5 L 9 1.5 L 9 7 L 4.8 7 L 2.4 9.2 L 2.4 7 L 1 7 Z",
+        // a ring with a slash
+        "cut" => "M 8.9 5 A 3.9 3.9 0 1 1 1.1 5 A 3.9 3.9 0 1 1 8.9 5 Z M 2.25 7.75 L 7.75 2.25",
+        // a filled disc, its rings close enough to leave no gap
+        "unread" => {
+            "M 7.4 5 A 2.4 2.4 0 1 1 2.6 5 A 2.4 2.4 0 1 1 7.4 5 Z M 6.6 5 A 1.6 1.6 0 1 1 3.4 5 A 1.6 1.6 0 1 1 6.6 5 Z M 5.8 5 A 0.8 0.8 0 1 1 4.2 5 A 0.8 0.8 0 1 1 5.8 5 Z M 5 5 L 5.1 5"
+        }
+        // a play triangle
+        "run" => "M 2.5 1.4 L 8.6 5 L 2.5 8.6 Z",
+        // an hourglass
+        "hold" => {
+            "M 2 1 L 8 1 M 2 9 L 8 9 M 2.8 1 Q 2.8 3.2 5 5 Q 7.2 6.8 7.2 9 M 7.2 1 Q 7.2 3.2 5 5 Q 2.8 6.8 2.8 9"
+        }
+        // a clock
+        "queued" => "M 8.9 5 A 3.9 3.9 0 1 1 1.1 5 A 3.9 3.9 0 1 1 8.9 5 Z M 5 2.8 L 5 5 L 6.8 6.1",
+        // a tick
+        "done" => "M 1.4 5.4 L 3.9 7.9 L 8.6 2.4",
+        // a processor and its pins: the model
+        "chip" => {
+            "M 2.4 2.4 L 7.6 2.4 L 7.6 7.6 L 2.4 7.6 Z M 3.8 0.7 L 3.8 2.4 M 6.2 0.7 L 6.2 2.4 M 3.8 7.6 L 3.8 9.3 M 6.2 7.6 L 6.2 9.3 M 0.7 3.8 L 2.4 3.8 M 0.7 6.2 L 2.4 6.2 M 7.6 3.8 L 9.3 3.8 M 7.6 6.2 L 9.3 6.2"
+        }
+        // a paperclip, leaning: files
+        "clip" => {
+            "M 8.12 5.57 L 5.95 7.74 A 2.61 2.61 0 0 1 2.26 4.05 L 4.55 1.75 A 1.8 1.8 0 0 1 7.1 4.3 L 4.87 6.53 A 0.9 0.9 0 0 1 3.6 5.25 L 5.57 3.28"
+        }
+        // a shield: the mode, its permissions
+        "shield" => "M 5 0.8 L 8.6 2.1 L 8.6 4.8 Q 8.6 7.7 5 9.2 Q 1.4 7.7 1.4 4.8 L 1.4 2.1 Z",
+        // a keyboard: keys and a space bar
+        "keyboard" => {
+            "M 0.7 2.2 L 9.3 2.2 L 9.3 7.8 L 0.7 7.8 Z M 2.6 4 L 2.7 4 M 4.2 4 L 4.3 4 M 5.8 4 L 5.9 4 M 7.4 4 L 7.5 4 M 3 6 L 7 6"
+        }
+        // a crescent: the folded panel's idle chats
+        "moon" => "M 5.8 1 A 4.1 4.1 0 1 0 9 6.6 A 3.4 3.4 0 0 1 5.8 1 Z",
+        // two arcs over a dot
+        "wifi" => "M 0.9 3.8 Q 5 0.2 9.1 3.8 M 2.8 6 Q 5 4 7.2 6 M 5 8.3 L 5.1 8.3",
+        // its rune
+        "bluetooth" => "M 2.4 3 L 7.4 7 L 5 9.2 L 5 0.8 L 7.4 3 L 2.4 7",
+        // a plug and its lead
+        "usb" => {
+            "M 3.3 3.4 L 3.3 0.8 L 6.7 0.8 L 6.7 3.4 M 2.2 3.4 L 7.8 3.4 L 7.8 5.6 Q 7.8 7.2 6.2 7.2 L 3.8 7.2 Q 2.2 7.2 2.2 5.6 Z M 5 7.2 L 5 9.3"
+        }
+        // a screen with a finger's ring
+        "tap" => {
+            "M 1.2 2.4 Q 1.2 1 2.6 1 L 7.4 1 Q 8.8 1 8.8 2.4 L 8.8 7.6 Q 8.8 9 7.4 9 L 2.6 9 Q 1.2 9 1.2 7.6 Z M 6.8 5 A 1.8 1.8 0 1 1 3.2 5 A 1.8 1.8 0 1 1 6.8 5 Z"
+        }
+        // a cell's outline; the caller fills x 1.8 to 7.2, y 3.7 to 6.3
+        "battery" => "M 0.7 2.6 L 8.3 2.6 L 8.3 7.4 L 0.7 7.4 Z M 9.4 4.1 L 9.4 5.9",
+        // an archive box
+        "box" => {
+            "M 0.9 1.4 L 9.1 1.4 L 9.1 3.6 L 0.9 3.6 Z M 1.7 3.6 L 1.7 8.8 L 8.3 8.8 L 8.3 3.6 M 3.8 5.6 L 6.2 5.6"
+        }
+        // a sheet, its corner cut: a count of files
+        "page" => "M 2.2 1 L 6 1 L 8 3 L 8 9 L 2.2 9 Z",
+        // a screen on its stand
+        "monitor" => {
+            "M 0.8 1.4 L 9.2 1.4 L 9.2 6.8 L 0.8 6.8 Z M 5 6.8 L 5 8.8 M 2.8 8.9 L 7.2 8.9"
+        }
+        // from one value to another
+        "arrow" => "M 0.9 5 L 9 5 M 5.8 1.9 L 9 5 L 5.8 8.1",
+        "folder" => "M 1 8.6 L 1 1.8 L 3.9 1.8 L 4.9 3.1 L 9 3.1 L 9 8.6 Z",
+        "search" => "M 7.2 4.2 A 3 3 0 1 1 1.2 4.2 A 3 3 0 1 1 7.2 4.2 Z M 6.4 6.4 L 9 9",
+        "info" => {
+            "M 9.2 5 A 4.2 4.2 0 1 1 0.8 5 A 4.2 4.2 0 1 1 9.2 5 Z M 5 4.6 L 5 7.2 M 5 2.8 L 5 2.9"
+        }
+        "open" => {
+            "M 4 2 L 1.5 2 L 1.5 8.5 L 8 8.5 L 8 6 M 5.8 1.2 L 8.8 1.2 L 8.8 4.2 M 8.8 1.2 L 4.6 5.4"
+        }
+        "edit" => "M 6.8 1.4 L 8.6 3.2 L 3.5 8.3 L 1.2 8.8 L 1.7 6.5 Z M 5.6 2.6 L 7.4 4.4",
+        "cross" | "failed" => "M 2 2 L 8 8 M 8 2 L 2 8",
+        // "refresh", "again" and a name that is none of these
+        _ => "M 8.7 5.6 A 3.8 3.8 0 1 1 8 2.7 M 8.4 0.9 L 8.4 3.2 L 6.1 3.2",
+        // marks:end
+    })
+}
+
+/// Character view's marks, in the 10 x 10 box: solid, to be filled in one
+/// colour with no stroke, as the game draws its own. A hole is wound against
+/// its outline, so the NonZero fill leaves it open. Only the marks that view
+/// draws; a name that is none draws nothing.
+pub fn canon(name: &str) -> Shape {
+    Shape::parse(match name {
+        // a speech box with its bang knocked out
+        "waiting" => {
+            "M2.2 .8H9.4V5.9L7.9 7.4H3.6L.8 9.8V2.2Z M4.6 1.9V4.6H5.9V1.9Z M4.6 5.2V6.4H5.9V5.2Z"
+        }
+        // a stop plate with its slash knocked out
+        "cut" => "M3 .5H7L9.5 3V7L7 9.5H3L.5 7V3Z M7.1 1.9L1.9 7.1L2.9 8.1L8.1 2.9Z",
+        // a letter, its flap's crease knocked out
+        "unread" => "M.5 1.6H9.5V8.4H.5Z M.5 2.5V3.8L5 7.1L9.5 3.8V2.5L5 5.8Z",
+        // three commits, and the lines between them as bars of their own
+        "branch" => {
+            "M.9 .6H3.7V3.4H.9Z M.9 6.6H3.7V9.4H.9Z M6.4 1.2H9.2V4H6.4Z M1.7 3H2.9V7H1.7Z M7.2 4H8.4V5.45L5.25 8.6H3.4V7.4H4.75L7.2 4.95Z"
+        }
+        // one commit on no branch
+        "detached" => "M3 3H7V7H3Z M4.4 .6H5.6V2.2H4.4Z M4.4 7.8H5.6V9.4H4.4Z",
+        // memory cells, the last half full: a figure with no ceiling
+        "context" => {
+            "M.4 1.8H2.2V8.2H1.4L.4 7.2Z M2.9 1.8H4.7V8.2H3.9L2.9 7.2Z M5.4 1.8H7.2V8.2H6.4L5.4 7.2Z M7.9 5H9.7V8.2H8.9L7.9 7.2Z"
+        }
+        // two points pressing on a bar
+        "compact" => "M.6 4.4H9.4V5.6H.6Z M1.8 .4H8.2L5 3.5Z M1.8 9.6H8.2L5 6.5Z",
+        // a ring of straight sides, open at the right, and its arrow's head:
+        // the mockup's 1.2 stroke as the outline it covers
+        "again" => {
+            "M8.47 6.97L6.89 9H3.15L.9 6.75V3.25L3.15 1H6.65L8.02 2.38L7.18 3.22L6.15 2.2H3.65L2.1 3.75V6.25L3.65 7.8H6.31L7.53 6.23Z M9.6 .6V4.4H5.8Z"
+        }
+        // a six-sided clock, its hands knocked out
+        "queued" => "M5 .4L9 2.7V7.3L5 9.6L1 7.3V2.7Z M4.4 2.3V5.8H7.2V4.7H5.6V2.3Z",
+        // a play triangle, its left corners cut
+        "run" => "M1.8 .8H3L9.2 5L3 9.2H1.8Z",
+        // an hourglass
+        "hold" => "M1.8 .6H8.2V2.2L5.9 5L8.2 7.8V9.4H1.8V7.8L4.1 5L1.8 2.2Z",
+        // an archive box: its lid, and the body with its slot knocked out
+        "box" => "M1.2 4H8.8V8L7.7 9.1H1.2Z M3.6 5V6.1H6.4V5Z M.6 .9H9.4V3.3H.6Z",
+        // a bin, its two slats knocked out
+        "bin" => {
+            "M1.7 3.4H8.3V8.3L7.2 9.5H2.8L1.7 8.3Z M3.6 4.6V8.2H4.4V4.6Z M5.6 4.6V8.2H6.4V4.6Z M3.8 .4H6.2V1.4H9V2.6H1V1.4H3.8Z"
+        }
+        // a sheet, its corner cut and two lines knocked out
+        "page" => "M1.6 .5H6.2L8.6 2.9V9.5H1.6Z M3 5V6H7.2V5Z M3 7V8H6V7Z",
+        _ => "",
+    })
 }
 
 // ---- the bar's buttons (New-ChatOverlayControls), each in 22 x 20
@@ -1173,6 +1366,140 @@ mod tests {
         );
         assert_eq!(num(-0.00001), "0");
         assert_eq!(num(2.25), "2.25");
+    }
+
+    /// Every mark inside its box, stroke and all, and none the picture of
+    /// another; only the two that are older icons by a new name, and a name
+    /// that is none, share one.
+    #[test]
+    fn every_mark_is_its_own_and_stays_in_its_box() {
+        let mut seen: Vec<(&str, String)> = Vec::new();
+        for name in MARKS {
+            let s = mark(name);
+            let (l, t, r, b) = s.bounds().expect("a shape");
+            // half a unit inside, so a Path the box's size cuts no stroke
+            assert!(
+                l >= 0.5 && t >= 0.5 && r <= 9.5 && b <= 9.5,
+                "{name}: {l} {t} {r} {b}"
+            );
+            if name == "failed" || name == "again" {
+                continue;
+            }
+            let d = s.svg();
+            let twin = seen.iter().find(|(_, x)| *x == d).map(|(n, _)| *n);
+            assert_eq!(twin, None, "{name}");
+            seen.push((name, d));
+        }
+        assert_eq!(mark("failed"), mark("cross"));
+        assert_eq!(mark("again"), mark("refresh"));
+        assert_eq!(mark("no such mark"), mark("refresh"));
+    }
+
+    /// Character view's marks: each inside its box, filled alone, and each
+    /// hole wound against the outline it is cut from.
+    #[test]
+    fn the_canon_marks_stay_in_their_box_with_their_holes_open() {
+        // the shoelace sum: positive one way round, negative the other
+        let turn = |pts: &[(f64, f64)]| -> f64 {
+            let next = pts.iter().cycle().skip(1);
+            pts.iter()
+                .zip(next)
+                .map(|(a, b)| a.0 * b.1 - b.0 * a.1)
+                .sum()
+        };
+        for (name, holes) in [
+            ("waiting", 2),
+            ("cut", 1),
+            ("unread", 1),
+            ("branch", 0),
+            ("detached", 0),
+            ("context", 0),
+            ("compact", 0),
+            ("again", 0),
+            ("queued", 1),
+            ("run", 0),
+            ("hold", 0),
+            // their lid lies apart, so their holes are looked at below
+            ("box", 0),
+            ("bin", 0),
+            ("page", 2),
+        ] {
+            let s = canon(name);
+            let (l, t, r, b) = s.bounds().expect("a shape");
+            assert!(
+                l >= 0.0 && t >= 0.0 && r <= 10.0 && b <= 10.0,
+                "{name}: {l} {t} {r} {b}"
+            );
+            let figures = s.figures(8, 15.0);
+            assert!(figures.iter().all(|f| f.1), "{name}: an open figure");
+            // the holes follow the outline they are in; a mark with none has
+            // figures that lie apart or join, whichever way round
+            if holes > 0 {
+                assert_eq!(figures.len(), 1 + holes, "{name}");
+                let outline = turn(&figures[0].0);
+                for (hole, _) in &figures[1..] {
+                    assert!(turn(hole) * outline < 0.0, "{name}: a hole filled");
+                }
+            }
+        }
+        for (name, holes) in [("box", 1), ("bin", 2)] {
+            let figures = canon(name).figures(8, 15.0);
+            let outline = turn(&figures[0].0);
+            for (hole, _) in &figures[1..=holes] {
+                assert!(turn(hole) * outline < 0.0, "{name}: a hole filled");
+            }
+        }
+        // branch's bars lie over its squares, and again's head over its
+        // ring: one way round, or they cancel
+        for name in ["branch", "again"] {
+            for (part, _) in canon(name).figures(8, 15.0) {
+                assert!(turn(&part) > 0.0, "{name}");
+            }
+        }
+        assert_eq!(canon("no such mark").bounds(), None);
+    }
+
+    /// Every mark at 11 and 14 px with its name, on the dark ground and on
+    /// the light one: the picture they are judged by.
+    #[test]
+    fn golden_marks_sheet() {
+        use crate::scene::{self, Draw, Font};
+        const COLS: usize = 6;
+        const CELL: (f64, f64) = (112.0, 22.0);
+        let rows = MARKS.len().div_ceil(COLS);
+        let (w, half) = (CELL.0 * COLS as f64, CELL.1 * rows as f64 + 8.0);
+        let (ui, win) = scene::golden::scene();
+        let mut d = Draw::new(1.0);
+        for (i, theme) in ["dark", "light"].iter().enumerate() {
+            let look = crate::look::look(theme);
+            let top = i as f64 * half;
+            let ground = look.argb("window");
+            d.add(scene::rect(0.0, top, w, half, 0.0, ground, 0, 0.0));
+            for (at, name) in MARKS.iter().enumerate() {
+                let x = (at % COLS) as f64 * CELL.0 + 6.0;
+                let y = top + 4.0 + (at / COLS) as f64 * CELL.1;
+                let text = look.argb("text");
+                d.add_opt(scene::mark(name, x, y + 5.0, 11.0, text));
+                d.add_opt(scene::mark(name, x + 18.0, y + 4.0, 14.0, text));
+                let (tx, dim) = (x + 38.0, look.argb("dim"));
+                d.add(scene::text(
+                    tx,
+                    y + 3.0,
+                    CELL.0 - 44.0,
+                    16.0,
+                    name,
+                    dim,
+                    Font::new(11.0),
+                    false,
+                    0,
+                    0,
+                ));
+            }
+        }
+        scene::show(&ui, d.prims);
+        let (w, h) = (w as u32, (2.0 * half) as u32);
+        let rgb = scene::golden::render(&ui, &win, w, h);
+        scene::golden::check("marks-sheet", w, h, &rgb);
     }
 
     #[test]

@@ -56,8 +56,8 @@ use crate::hud::{self, Colours, Motion, Picker, Reply};
 use crate::model::{self, Rect, eq, s};
 use crate::scene::{self, Prim};
 use crate::{
-    bars, card, clock, controls, events, fade, flatlined, look, panel, skin, snapshot, ui, visor,
-    win32,
+    bars, brief, card, clock, controls, events, fade, flatlined, look, panel, skin, snapshot, ui,
+    visor, win32,
 };
 
 /// What the box says now.
@@ -68,6 +68,10 @@ pub(super) struct Content {
     pub(super) label: String,
     pub(super) status: bool,
     pub(super) text: String,
+    /// the mark that says part of `text`, and the words left beside it
+    /// (brief::said_mark): drawn in their place, `text` kept whole for what
+    /// reads it
+    pub(super) mark: Option<(&'static str, String)>,
     /// a turn follows this one: the replies wait for the last
     pub(super) more: bool,
     pub(super) warn: bool,
@@ -191,11 +195,16 @@ fn key_of(c: winit::keyboard::KeyCode) -> Option<hud::Key> {
 
 impl App {
     /// The HUD shows: Character view, whatever skin is worn - the
-    /// built-in's mascot fit on the stage as a pack's is - opened out
-    /// (folded, the tile panel's strip stands in; FUTURE_WORK.md "The
-    /// HUD's collapsed strip").
+    /// built-in's mascot fit on the stage as a pack's is. Folded too: only
+    /// its quest list folds (card::quest_folded).
     pub(super) fn hud_on(&self) -> bool {
-        self.st.disguise.is_none() && !self.st.collapsed
+        self.st.disguise.is_none()
+    }
+
+    /// The tile panel's strip stands in for the panel: folded, in Panel
+    /// view. Where `st.collapsed` alone is read, it is that the user folded.
+    pub(super) fn strip(&self) -> bool {
+        self.st.collapsed && self.st.disguise.is_some()
     }
 
     /// The bar shows: not under an effect, and in Character view only with
@@ -465,8 +474,8 @@ impl App {
             self.sizes[PANEL] = (0, 0);
         }
         if !hud {
-            // a fold cancels the boot-in, and the quests' banners: one
-            // would come back mid-way at the unfold
+            // Panel view cancels the boot-in, and the quests' banners: one
+            // would come back mid-way at the switch back
             self.boot_at = None;
             self.banner = None;
             self.banners.clear();
@@ -493,8 +502,8 @@ impl App {
             // the rows that came meanwhile are no new chats
             self.seen_primed = false;
         }
-        // the look picks the stack (stack_order): folded, the bar goes over
-        // a card or chip already up now, not at the fifth tick
+        // the look picks the stack (stack_order): in Panel view, the bar goes
+        // over a card or chip already up now, not at the fifth tick
         if self.placed && self.shown {
             self.stack();
         }
@@ -690,6 +699,7 @@ impl App {
                 opacity: self.opacity(),
                 fx: &self.gauge_fx,
                 scale: f64::from(self.scenes[GAUGE].window().scale_factor()),
+                open: self.gauges_open,
             },
             &self.m,
         );
@@ -723,8 +733,13 @@ impl App {
         // App::frame draws the list anew for
         let spin = super::spin_step(self.ms());
         self.spin_drawn = self.quest_wheel().map(|_| spin);
+        let list = if self.st.collapsed {
+            card::quest_folded
+        } else {
+            card::quest_list
+        };
         let quests = |a: &Self, cap_h: f64| {
-            card::quest_list(
+            list(
                 &card::QuestsIn {
                     snap: &a.snap,
                     now_ms,
@@ -791,6 +806,11 @@ impl App {
             .map(|(k, sp, r)| (k.clone(), *sp, b.moved(b.mid(*r))))
             .collect();
         self.quest_items = q.items.into_iter().map(|it| b.item(it)).collect();
+        self.quest_titles = q
+            .titles
+            .into_iter()
+            .map(|(k, r)| (k, b.moved(b.mid(r))))
+            .collect();
         self.bent_at[QUESTS] = Some(b.origin);
         scene::show(&self.scenes[QUESTS], b.prims);
         // the quests' banner, a window of its own at the left edge
@@ -1087,10 +1107,12 @@ impl App {
         let voice = self.anim.skin().voice().to_string();
         if let Some(x) = self.said.as_ref().filter(|x| x.said.kind != "line") {
             let text = x.said.text.clone();
+            let mark = brief::said_mark(&x.said.kind, &x.said.tone, &text);
             return Some(Content {
                 key: format!("said:{}", x.id),
                 label: voice,
                 text,
+                mark,
                 warn: eq(&x.said.tone, "error"),
                 ..Content::default()
             });
@@ -1348,7 +1370,11 @@ impl App {
             face: self.face,
             label: content.label.clone(),
             status: content.status,
-            text: content.text.clone(),
+            text: content
+                .mark
+                .as_ref()
+                .map_or_else(|| content.text.clone(), |(_, words)| words.clone()),
+            mark: content.mark.as_ref().map(|(name, _)| *name),
             warn: content.warn,
             picker: waits.then_some(&picker),
             // the ask's timer while its choice waits: gone with a pick
@@ -1784,6 +1810,42 @@ mod tests {
         assert!(!a.visible[ASIDE]);
     }
 
+    /// A snooze, an archive and a delete reach the box as a mark and what is
+    /// left, their words whole in `text`; one not done, and a skin's line,
+    /// as words alone.
+    #[test]
+    fn a_said_reaches_the_box_as_its_mark() {
+        let mut a = super::super::test_app("say-mark");
+        let mut content = |kind: &str, tone: &str, text: &str| {
+            a.said = Some(super::super::SaidSlot {
+                id: "x".into(),
+                said: panel::Said {
+                    kind: kind.into(),
+                    tone: tone.into(),
+                    text: text.into(),
+                    about: String::new(),
+                    word: String::new(),
+                },
+                until: std::time::Instant::now() + Duration::from_secs(60),
+            });
+            let c = a.say_content(ui::epoch_ms()).unwrap();
+            assert_eq!(c.text, text);
+            c.mark
+        };
+        let some = |mark, words: &str| Some((mark, words.to_string()));
+        assert_eq!(
+            content("snooze", "dim", "snoozed 'T' until 14:05"),
+            some("hold", "T \u{b7} 14:05")
+        );
+        assert_eq!(
+            content("archive", "dim", "Archived \"T\"."),
+            some("box", "T")
+        );
+        assert_eq!(content("delete", "dim", "Deleted \"T\"."), some("bin", "T"));
+        assert_eq!(content("delete", "warn", "Deleted \"T\"."), None);
+        assert_eq!(content("delete", "warn", "\"T\" is at work."), None);
+    }
+
     const SCENE_SAY: &str = r#"say {"name":"Ada","text":"Ready when you are.","replies":[{"id":"go","label":"Go","primary":true},{"id":"wait","label":"Wait"}]}"#;
 
     fn scene_app(name: &str) -> App {
@@ -2127,5 +2189,70 @@ mod tests {
         a.cue_poll();
         assert!(!file.exists() && a.cue.is_none());
         assert_eq!(key(&mut a).as_deref(), Some("ask:c:1"));
+    }
+    /// Folded in Character view, the stage, the gauges and their window stay
+    /// and only the quest list folds, to titles with no row to find. The same
+    /// flag is Panel view's strip, through a switch and back; unfolding boots
+    /// nothing in.
+    #[test]
+    fn a_fold_folds_the_quest_list_alone() {
+        let mut a = super::super::test_app("fold-quests");
+        a.shown = true;
+        a.hud_shown = true;
+        a.placed = true;
+        a.st.disguise = None;
+        a.st.collapsed = false;
+        let screen = |bottom| crate::win32::RECT {
+            left: 0,
+            top: 0,
+            right: 1920,
+            bottom,
+        };
+        (a.monitor, a.work) = (screen(1080), screen(1040));
+        a.pos[PANEL] = (700, 400);
+        let chat = |key: &str, status: &str, cwd: &str| {
+            json!({ "key": key, "kind": "session", "provider": "claude", "status": status,
+                "cwd": cwd, "title": key })
+        };
+        let usage = json!([{ "provider": "claude", "status": "2m ago", "windows": [
+            { "label": "5h", "percent": 30, "severity": "normal" }] }]);
+        a.snap = json!({ "schema": 1, "header": { "usage": usage }, "rows": [
+            chat("a", "idle", "C:/w/atlas"),
+            chat("b", "busy", "C:/w/forge"),
+            chat("c", "waiting", "C:/w/forge"),
+        ] })
+        .into();
+        // App::redraw draws nothing before a run has started: the HUD by hand
+        let draw = |a: &mut App| a.redraw_hud(crate::ui::epoch_ms());
+        draw(&mut a);
+        assert_eq!(a.quest_items.len(), 3);
+        assert!(!a.quest_spots.is_empty());
+
+        let folded = |a: &App| {
+            assert!(a.hud_on() && !a.strip() && a.hud_shown);
+            assert!(a.quest_items.is_empty() && a.quest_spots.is_empty());
+            assert!(a.quest_titles.len() == 1 && a.quest_drawn);
+            assert!(a.gauge_drawn && !a.gauge_items.is_empty());
+            assert!(a.entries().iter().all(|e| !e.quest));
+        };
+        a.set_collapsed(true);
+        draw(&mut a);
+        folded(&a);
+        // Panel view while folded: the strip, and back to the folded list
+        a.placed = false;
+        a.st.disguise = Some(0);
+        a.switch_look(false);
+        assert!(a.strip() && !a.hud_on() && !a.hud_shown);
+        a.st.disguise = None;
+        a.switch_look(true);
+        draw(&mut a);
+        folded(&a);
+        // unfolding, the character never left: no boot-in, animations on
+        a.boot_at = None;
+        a.motion = true;
+        a.set_collapsed(false);
+        draw(&mut a);
+        assert!(a.boot_at.is_none());
+        assert_eq!(a.quest_items.len(), 3);
     }
 }

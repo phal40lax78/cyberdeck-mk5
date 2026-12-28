@@ -32,6 +32,13 @@ Register-NvVector -Name 'permit-excerpt' -About 'Get-ChatqPermitExcerpt (src/per
     & $c 'bash: a command that is a number' 'Bash' '{"command":12}'
     & $c 'bash: a command that is a list' 'Bash' '{"command":["a","b"]}'
     & $c 'bash: names in another case' 'Bash' '{"Command":"ls","DESCRIPTION":"d"}'
+    & $c 'bash: outside the sandbox' 'Bash' '{"command":"ls","dangerouslyDisableSandbox":true}'
+    & $c 'bash: the sandbox kept' 'Bash' '{"command":"ls","dangerouslyDisableSandbox":false}'
+    & $c 'patch: a line per file, then the patch' 'apply_patch' '{"command":"*** Begin Patch\n*** Update File: C:/work/web/src/a.ts\n*** Move to: src/b.ts\n@@\n-a\n+b\n*** Add File: c.txt\n+x\n*** Delete File: d\n*** End Patch"}'
+    & $c 'patch: CRLF and spaces' 'apply_patch' '{"command":"*** Begin Patch\r\n  *** Add File:   a b.txt  \r\n+x\r\n*** End Patch\r\n"}'
+    & $c 'patch: a line it does not know' 'apply_patch' '{"command":"*** Begin Patch\n*** Add File: a\n*** Rename: b\n*** End Patch"}'
+    & $c 'patch: a file with no name' 'apply_patch' '{"command":"*** Begin Patch\n*** Add File: \n*** End Patch"}'
+    & $c 'patch: its files past the cut' 'apply_patch' ('{"command":"*** Begin Patch\n' + ((1..30 | ForEach-Object { "*** Delete File: src/folder/file-$_.rs\n" }) -join '') + '*** End Patch"}')
     & $c 'powershell: a command' 'PowerShell' (& $bash 'Get-ChildItem' 'list')
 
     & $c 'edit: a path in the folder' 'Edit' '{"file_path":"C:/work/web/src/a.ts","old_string":"a\nb","new_string":"c"}'
@@ -39,6 +46,9 @@ Register-NvVector -Name 'permit-excerpt' -About 'Get-ChatqPermitExcerpt (src/per
     & $c 'edit: a path outside the folder' 'Edit' '{"file_path":"C:/work/webby/a.ts","old_string":"a","new_string":"b"}'
     & $c 'edit: no folder' 'Edit' '{"file_path":"C:\\x\\a.ts","old_string":"","new_string":""}' ''
     & $c 'edit: a long new text with a pair at 200' 'Edit' ('{"file_path":"C:\\work\\web\\a","old_string":"x","new_string":"' + ('n' * 199) + $pair + 'tail"}')
+    & $c 'edit: every place the old text is in' 'Edit' '{"file_path":"a","old_string":"false","new_string":"true","replace_all":true}'
+    & $c 'edit: replace_all false is one place' 'Edit' '{"file_path":"a","old_string":"false","new_string":"true","replace_all":false}'
+    & $c 'multiedit: the second edit is of every place' 'MultiEdit' '{"file_path":"a","edits":[{"old_string":"x","new_string":"y"},{"old_string":"p","new_string":"q","replace_all":true}]}'
     & $c 'edit: a secret in the new text' 'Edit' '{"file_path":".env","old_string":"x","new_string":"API_KEY=sk_live_abc"}'
     & $c 'edit: nothing' 'Edit' '{}'
     & $c 'multiedit: two edits' 'MultiEdit' '{"file_path":"C:\\work\\web\\a","edits":[{"old_string":"a\nb","new_string":"first"},{"old_string":"c","new_string":"d\ne\nf"}]}'

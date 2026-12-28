@@ -1,0 +1,535 @@
+{
+  "about": "Invoke-ChatOverlayActStep ask-phone (src/overlay-host.ps1): Send-ChatqResetAskAlert (src/phone.ps1) over a data folder of the case's own, the clock 2026-10-15T05:00Z and the zone UTC. outbox: the files written; starts: senders started; log: overlay log lines",
+  "cases": [
+    {
+      "name": "sent, the reset past",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "ask": {
+          "count": 1,
+          "resetsAt": "2026-10-15T04:00:00.000Z",
+          "items": [],
+          "keys": ["k1"],
+          "restart": 0,
+          "cause": "",
+          "left": 0
+        },
+        "keys": ["k1"],
+        "idle": 600,
+        "block": false
+      },
+      "expect": {
+        "done": true,
+        "said": "sent",
+        "outbox": [
+          {
+            "v": 1,
+            "at": "2026-10-15T05:00:00.0000000Z",
+            "event": "limited",
+            "text": "limit over at 04:00 \u00b7 1 chat it cut off can continue - answer on the PC",
+            "priority": 0,
+            "sessionId": "",
+            "title": "",
+            "cwd": "",
+            "path": "",
+            "home": null
+          }
+        ],
+        "starts": 1,
+        "log": [{"text": "phone: reset alert for 1 chat handed to the outbox", "always": true}]
+      }
+    },
+    {
+      "name": "the reset ahead today",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "ask": {
+          "count": 1,
+          "resetsAt": "2026-10-15T07:30:00.000Z",
+          "items": [],
+          "keys": ["k1"],
+          "restart": 0,
+          "cause": "",
+          "left": 0
+        },
+        "keys": ["k1"],
+        "idle": 600,
+        "block": false
+      },
+      "expect": {
+        "done": true,
+        "said": "sent",
+        "outbox": [
+          {
+            "v": 1,
+            "at": "2026-10-15T05:00:00.0000000Z",
+            "event": "limited",
+            "text": "limit over at 07:30 \u00b7 1 chat it cut off can continue - answer on the PC",
+            "priority": 0,
+            "sessionId": "",
+            "title": "",
+            "cwd": "",
+            "path": "",
+            "home": null
+          }
+        ],
+        "starts": 1,
+        "log": [{"text": "phone: reset alert for 1 chat handed to the outbox", "always": true}]
+      }
+    },
+    {
+      "name": "the reset tomorrow",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "ask": {
+          "count": 1,
+          "resetsAt": "2026-10-16T07:00:00.000Z",
+          "items": [],
+          "keys": ["k1"],
+          "restart": 0,
+          "cause": "",
+          "left": 0
+        },
+        "keys": ["k1"],
+        "idle": 600,
+        "block": false
+      },
+      "expect": {
+        "done": true,
+        "said": "sent",
+        "outbox": [
+          {
+            "v": 1,
+            "at": "2026-10-15T05:00:00.0000000Z",
+            "event": "limited",
+            "text": "limit over at Fri 07:00 \u00b7 1 chat it cut off can continue - answer on the PC",
+            "priority": 0,
+            "sessionId": "",
+            "title": "",
+            "cwd": "",
+            "path": "",
+            "home": null
+          }
+        ],
+        "starts": 1,
+        "log": [{"text": "phone: reset alert for 1 chat handed to the outbox", "always": true}]
+      }
+    },
+    {
+      "name": "no reset time",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "ask": {
+          "count": 1,
+          "resetsAt": null,
+          "items": [],
+          "keys": ["k1"],
+          "restart": 0,
+          "cause": "",
+          "left": 0
+        },
+        "keys": ["k1"],
+        "idle": 600,
+        "block": false
+      },
+      "expect": {
+        "done": true,
+        "said": "sent",
+        "outbox": [
+          {
+            "v": 1,
+            "at": "2026-10-15T05:00:00.0000000Z",
+            "event": "limited",
+            "text": "limit over \u00b7 1 chat it cut off can continue - answer on the PC",
+            "priority": 0,
+            "sessionId": "",
+            "title": "",
+            "cwd": "",
+            "path": "",
+            "home": null
+          }
+        ],
+        "starts": 1,
+        "log": [{"text": "phone: reset alert for 1 chat handed to the outbox", "always": true}]
+      }
+    },
+    {
+      "name": "all cut off by a restart",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "ask": {
+          "count": 2,
+          "resetsAt": "2026-10-15T04:00:00.000Z",
+          "items": [],
+          "keys": ["k1"],
+          "restart": 2,
+          "cause": "oom",
+          "left": 0
+        },
+        "keys": ["k1"],
+        "idle": 600,
+        "block": false
+      },
+      "expect": {
+        "done": true,
+        "said": "sent",
+        "outbox": [
+          {
+            "v": 1,
+            "at": "2026-10-15T05:00:00.0000000Z",
+            "event": "limited",
+            "text": "VS Code ran out of memory \u00b7 2 chats it cut off can continue - answer on the PC",
+            "priority": 0,
+            "sessionId": "",
+            "title": "",
+            "cwd": "",
+            "path": "",
+            "home": null
+          }
+        ],
+        "starts": 1,
+        "log": [{"text": "phone: reset alert for 2 chats handed to the outbox", "always": true}]
+      }
+    },
+    {
+      "name": "some cut off by a restart",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "ask": {
+          "count": 3,
+          "resetsAt": "2026-10-15T04:00:00.000Z",
+          "items": [],
+          "keys": ["k1"],
+          "restart": 1,
+          "cause": "crash",
+          "left": 0
+        },
+        "keys": ["k1"],
+        "idle": 600,
+        "block": false
+      },
+      "expect": {
+        "done": true,
+        "said": "sent",
+        "outbox": [
+          {
+            "v": 1,
+            "at": "2026-10-15T05:00:00.0000000Z",
+            "event": "limited",
+            "text": "limit over at 04:00, and VS Code crashed \u00b7 3 chats they cut off can continue - answer on the PC",
+            "priority": 0,
+            "sessionId": "",
+            "title": "",
+            "cwd": "",
+            "path": "",
+            "home": null
+          }
+        ],
+        "starts": 1,
+        "log": [{"text": "phone: reset alert for 3 chats handed to the outbox", "always": true}]
+      }
+    },
+    {
+      "name": "three chats",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "ask": {
+          "count": 3,
+          "resetsAt": "2026-10-15T04:00:00.000Z",
+          "items": [],
+          "keys": ["k1"],
+          "restart": 0,
+          "cause": "",
+          "left": 0
+        },
+        "keys": ["k1"],
+        "idle": 600,
+        "block": false
+      },
+      "expect": {
+        "done": true,
+        "said": "sent",
+        "outbox": [
+          {
+            "v": 1,
+            "at": "2026-10-15T05:00:00.0000000Z",
+            "event": "limited",
+            "text": "limit over at 04:00 \u00b7 3 chats it cut off can continue - answer on the PC",
+            "priority": 0,
+            "sessionId": "",
+            "title": "",
+            "cwd": "",
+            "path": "",
+            "home": null
+          }
+        ],
+        "starts": 1,
+        "log": [{"text": "phone: reset alert for 3 chats handed to the outbox", "always": true}]
+      }
+    },
+    {
+      "name": "at the PC",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "ask": {
+          "count": 1,
+          "resetsAt": "2026-10-15T04:00:00.000Z",
+          "items": [],
+          "keys": ["k1"],
+          "restart": 0,
+          "cause": "",
+          "left": 0
+        },
+        "keys": ["k1"],
+        "idle": 10,
+        "block": false
+      },
+      "expect": {"done": false, "said": "wait", "outbox": [], "starts": 0, "log": []}
+    },
+    {
+      "name": "at the PC, phoneWhilePresent",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"},\"phoneWhilePresent\":true}",
+        "ask": {
+          "count": 1,
+          "resetsAt": "2026-10-15T04:00:00.000Z",
+          "items": [],
+          "keys": ["k1"],
+          "restart": 0,
+          "cause": "",
+          "left": 0
+        },
+        "keys": ["k1"],
+        "idle": 10,
+        "block": false
+      },
+      "expect": {
+        "done": true,
+        "said": "sent",
+        "outbox": [
+          {
+            "v": 1,
+            "at": "2026-10-15T05:00:00.0000000Z",
+            "event": "limited",
+            "text": "limit over at 04:00 \u00b7 1 chat it cut off can continue - answer on the PC",
+            "priority": 0,
+            "sessionId": "",
+            "title": "",
+            "cwd": "",
+            "path": "",
+            "home": null
+          }
+        ],
+        "starts": 1,
+        "log": [{"text": "phone: reset alert for 1 chat handed to the outbox", "always": true}]
+      }
+    },
+    {
+      "name": "quietMinutes 1",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"},\"quietMinutes\":1}",
+        "ask": {
+          "count": 1,
+          "resetsAt": "2026-10-15T04:00:00.000Z",
+          "items": [],
+          "keys": ["k1"],
+          "restart": 0,
+          "cause": "",
+          "left": 0
+        },
+        "keys": ["k1"],
+        "idle": 61,
+        "block": false
+      },
+      "expect": {
+        "done": true,
+        "said": "sent",
+        "outbox": [
+          {
+            "v": 1,
+            "at": "2026-10-15T05:00:00.0000000Z",
+            "event": "limited",
+            "text": "limit over at 04:00 \u00b7 1 chat it cut off can continue - answer on the PC",
+            "priority": 0,
+            "sessionId": "",
+            "title": "",
+            "cwd": "",
+            "path": "",
+            "home": null
+          }
+        ],
+        "starts": 1,
+        "log": [{"text": "phone: reset alert for 1 chat handed to the outbox", "always": true}]
+      }
+    },
+    {
+      "name": "quietMinutes 0 is never away",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"},\"quietMinutes\":0}",
+        "ask": {
+          "count": 1,
+          "resetsAt": "2026-10-15T04:00:00.000Z",
+          "items": [],
+          "keys": ["k1"],
+          "restart": 0,
+          "cause": "",
+          "left": 0
+        },
+        "keys": ["k1"],
+        "idle": 9999,
+        "block": false
+      },
+      "expect": {"done": false, "said": "wait", "outbox": [], "starts": 0, "log": []}
+    },
+    {
+      "name": "no ask",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "ask": null,
+        "keys": ["k1"],
+        "idle": 600,
+        "block": false
+      },
+      "expect": {"done": false, "said": "off", "outbox": [], "starts": 0, "log": []}
+    },
+    {
+      "name": "no keys",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "ask": {
+          "count": 1,
+          "resetsAt": "2026-10-15T04:00:00.000Z",
+          "items": [],
+          "keys": ["k1"],
+          "restart": 0,
+          "cause": "",
+          "left": 0
+        },
+        "keys": [],
+        "idle": 600,
+        "block": false
+      },
+      "expect": {"done": false, "said": "off", "outbox": [], "starts": 0, "log": []}
+    },
+    {
+      "name": "no channel",
+      "input": {
+        "config": "{}",
+        "ask": {
+          "count": 1,
+          "resetsAt": "2026-10-15T04:00:00.000Z",
+          "items": [],
+          "keys": ["k1"],
+          "restart": 0,
+          "cause": "",
+          "left": 0
+        },
+        "keys": ["k1"],
+        "idle": 600,
+        "block": false
+      },
+      "expect": {"done": false, "said": "off", "outbox": [], "starts": 0, "log": []}
+    },
+    {
+      "name": "live alerts off",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"},\"liveAlerts\":false}",
+        "ask": {
+          "count": 1,
+          "resetsAt": "2026-10-15T04:00:00.000Z",
+          "items": [],
+          "keys": ["k1"],
+          "restart": 0,
+          "cause": "",
+          "left": 0
+        },
+        "keys": ["k1"],
+        "idle": 600,
+        "block": false
+      },
+      "expect": {"done": false, "said": "off", "outbox": [], "starts": 0, "log": []}
+    },
+    {
+      "name": "limited not let through",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"},\"phoneEvents\":[\"done\"]}",
+        "ask": {
+          "count": 1,
+          "resetsAt": "2026-10-15T04:00:00.000Z",
+          "items": [],
+          "keys": ["k1"],
+          "restart": 0,
+          "cause": "",
+          "left": 0
+        },
+        "keys": ["k1"],
+        "idle": 600,
+        "block": false
+      },
+      "expect": {"done": false, "said": "off", "outbox": [], "starts": 0, "log": []}
+    },
+    {
+      "name": "limited let through",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"},\"phoneEvents\":[\"limited\"]}",
+        "ask": {
+          "count": 1,
+          "resetsAt": "2026-10-15T04:00:00.000Z",
+          "items": [],
+          "keys": ["k1"],
+          "restart": 0,
+          "cause": "",
+          "left": 0
+        },
+        "keys": ["k1"],
+        "idle": 600,
+        "block": false
+      },
+      "expect": {
+        "done": true,
+        "said": "sent",
+        "outbox": [
+          {
+            "v": 1,
+            "at": "2026-10-15T05:00:00.0000000Z",
+            "event": "limited",
+            "text": "limit over at 04:00 \u00b7 1 chat it cut off can continue - answer on the PC",
+            "priority": 0,
+            "sessionId": "",
+            "title": "",
+            "cwd": "",
+            "path": "",
+            "home": null
+          }
+        ],
+        "starts": 1,
+        "log": [{"text": "phone: reset alert for 1 chat handed to the outbox", "always": true}]
+      }
+    },
+    {
+      "name": "the outbox cannot be made",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "ask": {
+          "count": 1,
+          "resetsAt": "2026-10-15T04:00:00.000Z",
+          "items": [],
+          "keys": ["k1"],
+          "restart": 0,
+          "cause": "",
+          "left": 0
+        },
+        "keys": ["k1"],
+        "idle": 600,
+        "block": true
+      },
+      "expect": {
+        "done": false,
+        "said": "off",
+        "outbox": [],
+        "starts": 0,
+        "log": [{"text": "phone: reset alert: <why>", "always": false}]
+      }
+    }
+  ]
+}

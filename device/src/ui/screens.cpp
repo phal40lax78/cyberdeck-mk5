@@ -16,8 +16,10 @@
 #include "../sys/nvs.h"
 #include "../sys/ota.h"
 #include "../sys/trace.h"
+#include "glass.h"
 #include "hud.h"
 #include "kit.h"
+#include "pen.h"
 #include "rest.h"
 
 // Everything sits inside a circle of radius 225 about the centre: offsets
@@ -76,7 +78,7 @@ uint32_t g_refusedAt = 0;  // 0: no refusal on show
 
 struct {
   lv_obj_t* scr;
-  lv_obj_t *code, *hint, *back;
+  lv_obj_t *code, *hint, *path, *back;  // `path` stands where the hint does while a code is live
 } g_pair;
 struct {
   lv_obj_t* scr;
@@ -206,6 +208,43 @@ void onPowerOff() {
 
 // ---- the screens
 
+// Where the code is to be typed, as a monitor and the way there. The monitor is the
+// icons' canon one, on a box of 10 by 10, in the HUD's cyan.
+lv_obj_t* pairPath(lv_obj_t* parent) {
+  constexpr int kIcon = 26, kGap = 12;
+  const char* const way = "Settings > Desk device";  // font_text has no single angle quote
+  lv_obj_t* box = kit::bare(parent);
+  lv_obj_set_size(box, kIcon + kGap + pen::width(&font_text, way), lv_font_get_line_height(&font_text));
+  lv_obj_align(box, LV_ALIGN_CENTER, 0, 80);
+  lv_obj_t* text = lv_label_create(box);
+  lv_obj_set_style_text_font(text, &font_text, 0);
+  lv_obj_set_style_text_color(text, lv_color_hex(kit::kText), 0);
+  lv_label_set_text_static(text, way);
+  lv_obj_set_pos(text, kIcon + kGap, 0);
+
+  // The pen writes rows as long as the glass is wide, so the picture's are that long
+  // too. It is drawn once, on the screen's black.
+  constexpr uint32_t kStride = glass::kN * 4, kBytes = kStride * kIcon;
+  static lv_draw_buf_t pic;
+  auto* const px = static_cast<uint32_t*>(cqlink::psAlloc(kBytes));
+  if (!px) return box;  // the words say it alone
+  for (uint32_t i = 0; i < kBytes / 4; i++) px[i] = 0xFF000000;
+  lv_draw_buf_init(&pic, kIcon, kIcon, LV_COLOR_FORMAT_ARGB8888, kStride, px, kBytes);
+  lv_layer_t l{};
+  l.draw_buf = &pic;
+  l.buf_area = l._clip_area = {0, 0, kIcon - 1, kIcon - 1};
+  constexpr float k = kIcon / 10.0f;
+  const pen::Pt frame[] = {{.6f * k, 1.2f * k}, {9.4f * k, 1.2f * k}, {9.4f * k, 5.8f * k}, {8.2f * k, 7 * k}, {.6f * k, 7 * k}};
+  const pen::Pt glassIn[] = {{1.8f * k, 2.4f * k}, {8.2f * k, 2.4f * k}, {8.2f * k, 5.3f * k}, {7.7f * k, 5.8f * k},
+                             {1.8f * k, 5.8f * k}};
+  const pen::Pt foot[] = {{3 * k, 8 * k}, {7 * k, 8 * k}, {7 * k, 9.1f * k}, {3 * k, 9.1f * k}};
+  pen::poly(&l, frame, 5, pen::kCyan);
+  pen::poly(&l, glassIn, 5, 0x000000);
+  pen::poly(&l, foot, 4, pen::kCyan);
+  lv_image_set_src(lv_image_create(box), &pic);
+  return box;
+}
+
 void build() {
   g_pair.scr = kit::screen();
   lv_obj_add_event_cb(g_pair.scr, onPairTouch, LV_EVENT_CLICKED, nullptr);
@@ -213,6 +252,7 @@ void build() {
   g_pair.code = kit::label(g_pair.scr, &font_digits, kit::kText, -10, 360);
   lv_obj_set_style_text_letter_space(g_pair.code, 8, 0);
   g_pair.hint = kit::label(g_pair.scr, &font_text, kit::kDim, 80, 330);
+  g_pair.path = pairPath(g_pair.scr);
   g_pair.back = kit::label(g_pair.scr, &font_text, kit::kDim, 165, 220);
 
   g_confirm.scr = kit::screen();
@@ -322,8 +362,8 @@ void fill(const kit::Model& m, const char* foot) {
   switch (g_on) {
     case Scr::Pair:
       kit::put(g_pair.code, cable::code());
-      kit::put(g_pair.hint, *cable::code() ? "On the PC open Settings, Desk device. Type this code there and press Pair"
-                                           : "Tap for a new code");
+      kit::put(g_pair.hint, *cable::code() ? "" : "Tap for a new code");
+      kit::show(g_pair.path, *cable::code());
       kit::put(g_pair.back, g_pairing ? "Swipe to go back" : "");  // not paired: nowhere to go
       break;
     case Scr::Confirm:

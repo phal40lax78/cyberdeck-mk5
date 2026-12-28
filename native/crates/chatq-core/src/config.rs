@@ -1,6 +1,6 @@
 //! config.json, read as [Get-ChatqConfig](src/alerts.ps1) reads it: with no
-//! lock - the atomic save keeps a reader from seeing half a file - and never
-//! written by chatqd (SPEC 2.1).
+//! lock - the atomic save keeps a reader from seeing half a file. chatqd writes
+//! its `push` block alone ([crate::pushconf]), under the lock (SPEC 2.1).
 
 use crate::time::Flavour;
 use serde_json::{Map, Value};

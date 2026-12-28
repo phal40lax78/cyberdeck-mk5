@@ -12,7 +12,7 @@
 // the lines come out; the clock and the zone are given.
 //
 // A line also says which buttons it has (K20, K22, K25, K26): Continue or
-// Don't continue, Open or Watch, Delete or its "sure?"; the Cut off header
+// Don't continue, Open or Watch; the Cut off header
 // has Continue all and Leave them. What a button does is acts.rs's; what it
 // would do is its tooltip (K54), carried here.
 
@@ -22,14 +22,14 @@ use slint::{Model, VecModel};
 use super::model::ask_head::ask_words;
 use super::model::chat_list::{Input, Item, ItemRow, PoolChat, chat_list};
 use super::model::continue_tip::continue_tip;
+use super::model::job_status::{Short, state_mark};
 use super::model::leave_tip::leave_tip;
 use super::model::select::{Chat, select_chats};
 use super::tips;
 use super::view::ChatRow;
 use crate::clock::{self, Wall};
 use crate::model::{
-    self as nv, DOT, eq, format_row_clock, get, is_in, row_clock, row_deletable, row_openable,
-    row_words, s,
+    self as nv, DOT, eq, format_row_clock, get, is_in, row_clock, row_openable, row_words, s,
 };
 
 /// What a line is: a section's header, a chat of the snapshot (a tile and its
@@ -66,6 +66,8 @@ pub struct Entry {
     pub words: String,
     /// the words' colour: warn, cutoff, dim or faint
     pub tone: &'static str,
+    /// `words` as a mark and a short figure, `words` their tooltip
+    pub short: Short,
     /// the tile's five characters (Format-ChatOverlayRowClock)
     pub clock: String,
     /// the row's status: names the tile's colour
@@ -74,19 +76,17 @@ pub struct Entry {
     /// which of `Built::items` it is, for a chat's line
     pub item: Option<usize>,
     /// the line's buttons by their words, "" for none: Continue or Don't
-    /// continue (a cut-off chat's), Open or Watch, Delete or "sure?"
+    /// continue (a cut-off chat's), Open or Watch; none deletes a chat
     pub go: &'static str,
     pub open: &'static str,
-    pub del: &'static str,
     /// what Continue queues, for the tooltip (K54); a header's is Continue
     /// all's, "" where the header has none
     pub tip: String,
     /// a Cut off header's Leave them tooltip, "" where there is no ask
     pub leave: String,
-    /// Don't continue's tooltip, Open's or Watch's, Delete's (K54)
+    /// Don't continue's tooltip, Open's or Watch's (K54)
     pub dont_tip: String,
     pub open_tip: &'static str,
-    pub del_tip: &'static str,
 }
 
 impl Entry {
@@ -98,18 +98,17 @@ impl Entry {
             project: String::new(),
             words: String::new(),
             tone: "dim",
+            short: Short::default(),
             clock: String::new(),
             status: String::new(),
             unread: false,
             item: None,
             go: "",
             open: "",
-            del: "",
             tip: String::new(),
             leave: String::new(),
             dont_tip: String::new(),
             open_tip: "",
-            del_tip: "",
         }
     }
 }
@@ -124,7 +123,7 @@ pub struct Built {
     /// `pick` by a snapshot key finds
     pub row_keys: Vec<String>,
     /// the row of each item, the snapshot's or the one made for it: what an
-    /// open and a delete act on
+    /// open acts on
     pub rows: Vec<Value>,
 }
 
@@ -142,8 +141,6 @@ pub struct Ctx<'a> {
     pub loading: bool,
     /// nothing is searched for: only the Cut off chats, and no line for none
     pub cut_only: bool,
-    /// the line whose Delete has been clicked once and asks "sure?"
-    pub armed: Option<&'a str>,
     /// the N the watcher runs with (state.json's `slots`), 1 when unknown
     pub slots: u32,
 }
@@ -174,6 +171,48 @@ pub fn ask_says(ask: Option<&Value>, auto: usize, now_ms: i64, wall: Wall) -> St
     says
 }
 
+/// The mark of what `words` ([row_words]) say of `row`, and the words without
+/// what the mark says for them; no mark for a Recent chat and for words that
+/// say no state.
+fn row_short(row: &Value, words: &str) -> Short {
+    if words.is_empty() || eq(&s(row, "kind"), "recent") {
+        return Short::default();
+    }
+    let status = s(row, "status").to_ascii_lowercase();
+    let mut text = words.to_string();
+    let mark = if status == "cutoff" {
+        text = words
+            .strip_prefix("cut off - ")
+            .unwrap_or(words)
+            .to_string();
+        let queued = get(row, "auto").is_some_and(|a| is_in(&s(a, "state"), &["armed", "due"]));
+        if queued { "again" } else { "cut" }
+    } else {
+        let job = get(row, "job").filter(|j| j.is_object());
+        let (seq, state, eta) = job.map_or_else(Default::default, |j| {
+            (s(j, "seq"), s(j, "state"), s(j, "eta"))
+        });
+        // the job's number and state alone: the mark says the state
+        if job.is_some() {
+            let plain = ["queued", "running", "needs you", state.as_str()];
+            if plain.iter().any(|p| words == format!("#{seq} {p}")) {
+                text = format!("#{seq}");
+            } else if words == format!("#{seq} sends {eta}") {
+                text = format!("#{seq} {eta}");
+            }
+        }
+        match status.as_str() {
+            // it waits for you, whatever its job does
+            "waiting" | "needs-input" => "waiting",
+            _ if job.is_some() => state_mark(&state),
+            "busy" | "running" => "run",
+            // a job's own tab alone, which says how the job ended
+            _ => state_mark(&s(row, "ended")),
+        }
+    };
+    Short { mark, text }
+}
+
 /// The chat's line (K23, K24): a snapshot or made row read as the panel's
 /// Add-ChatOverlayRow reads it.
 fn chat_entry(i: usize, item: &Item, row: &Value, c: &Ctx) -> Entry {
@@ -186,6 +225,7 @@ fn chat_entry(i: usize, item: &Item, row: &Value, c: &Ctx) -> Entry {
     );
     e.project = item.project.clone();
     e.words = row_words(row);
+    e.short = row_short(row, &e.words);
     e.tone = if rank0 {
         "warn"
     } else if recent {
@@ -236,16 +276,6 @@ fn chat_entry(i: usize, item: &Item, row: &Value, c: &Ctx) -> Entry {
         } else {
             tips::OPEN
         };
-    }
-    // delete takes any chat of Claude's, a pool one too (D16); the bin of a
-    // chat that works is not offered (Test-ChatOverlayRowDeletable)
-    if eq(&item.provider, "claude") && !item.id.is_empty() && row_deletable(row) {
-        e.del = if c.armed == Some(item.key.as_str()) {
-            "sure?"
-        } else {
-            "Delete"
-        };
-        e.del_tip = tips::DELETE;
     }
     e
 }
@@ -437,12 +467,13 @@ impl From<&Entry> for ChatRow {
             project: e.project.as_str().into(),
             words: e.words.as_str().into(),
             tone: e.tone.into(),
+            mark: e.short.mark.into(),
+            short: e.short.text.as_str().into(),
             clock: e.clock.as_str().into(),
             status: e.status.as_str().into(),
             unread: e.unread,
             go_label: e.go.into(),
             open_label: e.open.into(),
-            del_label: e.del.into(),
             // the header's: Continue all has a tip, Leave them one with the ask
             head_all: e.kind == Kind::Head && !e.tip.is_empty(),
             head_leave: !e.leave.is_empty(),
@@ -453,7 +484,6 @@ impl From<&Entry> for ChatRow {
             }
             .into(),
             open_tip: e.open_tip.into(),
-            del_tip: e.del_tip.into(),
             all_tip: if e.kind == Kind::Head {
                 e.tip.as_str().into()
             } else {
@@ -528,7 +558,6 @@ mod tests {
                 now_ms: NOW,
                 loading,
                 cut_only: false,
-                armed: None,
                 slots: 1,
             },
             &utc,
@@ -621,7 +650,6 @@ mod tests {
                     now_ms: NOW,
                     loading: true,
                     cut_only: true,
-                    armed: None,
                     slots: 1,
                 },
                 &utc,
@@ -653,7 +681,6 @@ mod tests {
                     now_ms: NOW,
                     loading: false,
                     cut_only: false,
-                    armed: None,
                     slots,
                 },
                 &utc,
@@ -693,7 +720,6 @@ mod tests {
                 now_ms: NOW,
                 loading: false,
                 cut_only: false,
-                armed: None,
                 slots: 1,
             },
             &utc,
@@ -733,6 +759,36 @@ mod tests {
 
     fn line<'a>(b: &'a Built, key: &str) -> &'a Entry {
         b.entries.iter().find(|e| e.key == key).unwrap()
+    }
+
+    #[test]
+    fn a_rows_words_drop_what_its_mark_says() {
+        let of = |row: Value, words: &str| {
+            let short = row_short(&row, words);
+            (short.mark, short.text)
+        };
+        let said = |mark: &'static str, text: &str| (mark, text.to_string());
+        let mut cut = claude("cutoff", "a", "cutoff");
+        assert_eq!(
+            of(cut.clone(), "cut off - resets 14:30"),
+            said("cut", "resets 14:30")
+        );
+        cut["auto"] = json!({ "state": "armed" });
+        assert_eq!(
+            of(cut, "cut off - continues 14:30"),
+            said("again", "continues 14:30")
+        );
+        let mut r = claude("open", "a", "idle");
+        r["job"] = json!({ "seq": 3, "state": "queued", "eta": "14:05" });
+        assert_eq!(of(r.clone(), "#3 queued"), said("queued", "#3"));
+        assert_eq!(of(r.clone(), "#3 sends 14:05"), said("queued", "#3 14:05"));
+        // it asks, whatever its job does
+        r["status"] = json!("waiting");
+        assert_eq!(of(r, "needs you"), said("waiting", "needs you"));
+        let busy = claude("open", "a", "busy");
+        assert_eq!(of(busy, "busy 3m"), said("run", "busy 3m"));
+        assert_eq!(of(claude("open", "a", "idle"), ""), said("", ""));
+        assert_eq!(of(claude("recent", "a", "idle"), "2h"), said("", ""));
     }
 
     #[test]
@@ -777,7 +833,6 @@ mod tests {
                 now_ms: NOW,
                 loading: false,
                 cut_only: false,
-                armed: None,
                 slots: 1,
             },
             &utc,
@@ -827,54 +882,6 @@ mod tests {
         assert_eq!(line(&b, &format!("session:{other}")).open, "");
     }
 
-    #[test]
-    fn delete_is_offered_to_a_claude_chat_unless_it_works_and_asks_while_armed() {
-        let rows = [
-            claude("session", "idle1", "idle"),
-            claude("session", "busy1", "busy"),
-        ];
-        let mut recent = pool(1);
-        recent.push(PoolChat {
-            id: "x1".into(),
-            provider: "codex".into(),
-            title: "a codex chat".into(),
-            path: String::new(),
-            when_ms: None,
-        });
-        // an Antigravity chat is kept (agy deletes it): no Delete
-        recent.push(PoolChat {
-            id: "a1".into(),
-            provider: "antigravity".into(),
-            title: "an antigravity chat".into(),
-            path: String::new(),
-            when_ms: None,
-        });
-        let b = built(&rows, &recent, "", false);
-        assert_eq!(line(&b, "recent:a1").del, "");
-        assert_eq!(line(&b, "session:idle1").del, "Delete");
-        assert_eq!(line(&b, "session:busy1").del, "");
-        assert_eq!(line(&b, "recent:r0").del, "Delete");
-        assert_eq!(line(&b, "recent:x1").del, "");
-        let armed = build(
-            &Ctx {
-                rows: &rows,
-                ask: None,
-                rows_off: false,
-                pool: &recent,
-                search: "",
-                now_ms: NOW,
-                loading: false,
-                cut_only: false,
-                armed: Some("recent:r0"),
-                slots: 1,
-            },
-            &utc,
-        );
-        assert_eq!(line(&armed, "recent:r0").del, "sure?");
-        assert_eq!(line(&armed, "session:idle1").del, "Delete");
-        assert_eq!(armed.rows.len(), armed.items.len());
-    }
-
     /// K54: a line's buttons carry their tips into the window's row - the
     /// words of the panel (tips.rs holds them), Continue's own for Continue,
     /// the 529 or limit one for Don't continue, the header's for its two.
@@ -896,7 +903,6 @@ mod tests {
 
         let chat = ChatRow::from(line(&b, &format!("session:{GUID}")));
         assert_eq!(chat.open_tip.as_str(), tips::OPEN);
-        assert_eq!(chat.del_tip.as_str(), tips::DELETE);
         // a button the line does not have has no tip either
         let none = ChatRow::from(line(&b, "cutoff:a"));
         assert_eq!(none.open_tip.as_str(), "");
@@ -924,7 +930,6 @@ mod tests {
                 now_ms: NOW,
                 loading: false,
                 cut_only: false,
-                armed: None,
                 slots: 1,
             },
             &utc,
@@ -970,7 +975,6 @@ mod tests {
                 now_ms: NOW,
                 loading: false,
                 cut_only: false,
-                armed: None,
                 slots: 1,
             },
             &utc,

@@ -62,6 +62,7 @@ fn seams_of(now: Instant, windows: bool, seam: &Value) -> Seams {
             as Box<dyn Fn(i32) -> Option<i32>>
     });
     Seams {
+        sender: std::sync::Arc::new(|_, _| Ok(())),
         clock: Box::new(move || now),
         // no process the cases name is running
         procs: Box::new(|| Some(Vec::<Proc>::new())),

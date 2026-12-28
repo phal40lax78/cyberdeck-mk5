@@ -13,7 +13,7 @@ use std::time::{Duration, Instant};
 
 use chatq_core::time::Flavour;
 use chatq_overlay_collect::index::{self as chat_index, Homes};
-use chatq_overlay_collect::paths::{claude_home, codex_home};
+use chatq_overlay_collect::paths::{claude_home, codex_home, copilot_home, gemini_home};
 use serde_json::Value;
 use slint::{ModelRc, VecModel};
 
@@ -133,7 +133,6 @@ impl Shell {
     pub(super) fn list_tick(&self) {
         self.index_tick();
         // a Delete's "sure?" not answered in 4 s goes back to Delete
-        self.arm_expire();
         self.chats_now();
     }
 
@@ -148,7 +147,6 @@ impl Shell {
     /// the search. Only the lines that changed are written.
     pub(super) fn chats_now(&self) {
         let search = self.ui.get_search().to_string();
-        let armed = self.armed_key();
         let feed = self.feed.borrow();
         let raw = feed.raw();
         let rows: &[Value] = raw
@@ -175,7 +173,6 @@ impl Shell {
                 now_ms: ui::epoch_ms(),
                 loading,
                 cut_only: search.is_empty(),
-                armed: armed.as_deref(),
                 slots: self.queue_slots(),
             },
             &clock::local_wall,
@@ -379,12 +376,13 @@ impl Shell {
     }
 
     /// The index brought up to date on a thread of its own: [chat_index::sync] for
-    /// the Claude and Codex homes, as Windows PowerShell 5.1's `Sync-ChatIndex`
+    /// Claude's and Codex's chats, as Windows PowerShell 5.1's `Sync-ChatIndex`
     /// writes the file (the edition whose `When` strings the pool reads). The
-    /// file it wrote is found by the next pass's stamp.
+    /// other two homes are for its tombstone step alone. The file it wrote is
+    /// found by the next pass's stamp.
     ///
     /// Deferred: DEFERRED.md "The console's index sync in PowerShell" (the
-    /// shell's own writer is still PowerShell)
+    /// shell keeps a PowerShell writer beside this one)
     fn sync_start(&self, now: Instant) {
         let mut st = self.list.borrow_mut();
         st.sync_at = Some(now);
@@ -400,6 +398,8 @@ impl Shell {
         let homes = Homes {
             claude: claude_home(),
             codex: codex_home(),
+            gemini: gemini_home(),
+            copilot: copilot_home(),
         };
         st.sync_began = Some(now);
         st.syncs = gen_no;

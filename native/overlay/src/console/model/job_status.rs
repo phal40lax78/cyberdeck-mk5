@@ -34,6 +34,29 @@ fn status(text: String, tone: &'static str) -> Status {
     Status { text, tone }
 }
 
+/// Where a row stands as it has room for it at its right end: a mark
+/// (`art::mark`) and a short figure, in the tone of the words, which are its
+/// tooltip. No mark, and the words stand as they are. Made from the job or
+/// the row itself, never read back out of the sentence.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Short {
+    pub mark: &'static str,
+    pub text: String,
+}
+
+/// The mark of a job's state, "" for one this version does not know.
+pub fn state_mark(state: &str) -> &'static str {
+    match state.to_ascii_lowercase().as_str() {
+        "queued" => "queued",
+        "running" => "run",
+        "needs-input" => "waiting",
+        "done" => "done",
+        "failed" => "failed",
+        "skipped" => "cut",
+        _ => "",
+    }
+}
+
 /// [Format-ChatOverlayWhen](src/overlay-data.ps1): `14:05` on `now`'s day,
 /// `Fri 14:05` under six days back (any time ahead too), `Oct 5` before.
 pub fn overlay_when(at: NaiveDateTime, now: NaiveDateTime) -> String {
@@ -161,16 +184,75 @@ fn eta_is_a_time(eta: &str) -> bool {
         .is_match(eta)
 }
 
+/// Why the run ended as it did, where the job's result says.
+fn reason(job: &Value) -> Option<String> {
+    job.get("result")
+        .filter(|r| truthy(r))
+        .and_then(|r| r.get("reason"))
+        .filter(|r| truthy(r))
+        .map(|r| string(Some(r)))
+}
+
+/// What a job the watcher put off waits for, as a row has room for it: the
+/// command where the watcher knew it, else what would free it, so the act is
+/// never in the tooltip alone.
+fn held_for(job: &Value) -> String {
+    match WhyHeld::of_word(&string(field(job, "deferWhy")), None) {
+        WhyHeld::Background(_) => {
+            let note = string(field(job, "deferNote"));
+            if note.is_empty() {
+                "a background command".to_string()
+            } else {
+                note
+            }
+        }
+        WhyHeld::InUse => "leave its tab".to_string(),
+        WhyHeld::Turn => "its turn".to_string(),
+        WhyHeld::Held(h) => match h.why {
+            "codex-held" => "reload its window",
+            "antigravity-held" => "close it there",
+            _ => h.said,
+        }
+        .to_string(),
+        WhyHeld::Unknown(word) => word,
+        other => other.words(),
+    }
+}
+
+/// [job_status] as a row's mark and figure: queued and when it is sent, a
+/// continue and when, what a deferral waits for, since when it runs, why it
+/// waits for you or failed, when it was done.
+pub fn job_short<Tz: TimeZone>(job: &Value, eta: &str, now: NaiveDateTime, zone: &Tz) -> Short {
+    let at = |name| date(field(job, name), zone).map_or(String::new(), |d| overlay_when(d, now));
+    let state = string(field(job, "state"));
+    let mut mark = state_mark(&state);
+    let text = match state.to_ascii_lowercase().as_str() {
+        "queued" if deferral(job, now, zone).is_some() => {
+            mark = "hold";
+            held_for(job)
+        }
+        "queued" if field(job, "auto").is_some_and(truthy) => {
+            mark = "again";
+            if eta.is_empty() {
+                "after the reset".to_string()
+            } else {
+                eta.to_string()
+            }
+        }
+        "queued" => eta.to_string(),
+        "running" => at("startedAt"),
+        "needs-input" | "failed" | "skipped" => reason(job).unwrap_or_default(),
+        "done" => at("endedAt"),
+        _ => state,
+    };
+    Short { mark, text }
+}
+
 /// The words for `job` at `now` (local), its `eta` the queue's own ("" for
 /// none), stamps shown in `zone`.
 pub fn job_status<Tz: TimeZone>(job: &Value, eta: &str, now: NaiveDateTime, zone: &Tz) -> Status {
     let at = |v: Option<&Value>| date(v, zone).map_or(String::new(), |d| overlay_when(d, now));
-    let reason = job
-        .get("result")
-        .filter(|r| truthy(r))
-        .and_then(|r| r.get("reason"))
-        .filter(|r| truthy(r));
-    let why = reason.map_or(String::new(), |r| format!(" - {}", string(Some(r))));
+    let why = reason(job).map_or(String::new(), |r| format!(" - {r}"));
     let state = string(field(job, "state"));
     match state.to_ascii_lowercase().as_str() {
         "queued" => {
@@ -241,6 +323,63 @@ mod tests {
             json!({ "text": s.text, "tone": s.tone })
         });
         assert!(n >= 100, "cases: {n}");
+    }
+
+    /// Every state's mark and figure; the words beside them are job_status's.
+    #[test]
+    fn a_row_says_its_state_as_a_mark_and_a_figure() {
+        let now = parse_local("2026-11-30T10:00:00");
+        let zone = FixedOffset::east_opt(0).unwrap();
+        let of = |job: Value, eta: &str| {
+            let s = job_short(&job, eta, now, &zone);
+            (s.mark, s.text)
+        };
+        let is = |mark, text: &str| (mark, text.to_string());
+        assert_eq!(of(json!({ "state": "queued" }), ""), is("queued", ""));
+        assert_eq!(
+            of(json!({ "state": "queued" }), "14:30"),
+            is("queued", "14:30")
+        );
+        let auto = json!({ "state": "queued", "auto": true });
+        assert_eq!(of(auto.clone(), ""), is("again", "after the reset"));
+        assert_eq!(of(auto, "13:00"), is("again", "13:00"));
+        let held = |why: &str, note: &str| {
+            json!({ "state": "queued", "auto": true, "deferWhy": why, "deferNote": note,
+                "deferUntil": "2026-11-30T12:00:00Z" })
+        };
+        for (why, note, text) in [
+            ("background", "npm run build", "npm run build"),
+            ("background", "", "a background command"),
+            ("in-use", "", "leave its tab"),
+            ("turn", "", "its turn"),
+            ("codex-held", "", "reload its window"),
+            ("antigravity-held", "", "close it there"),
+            ("copilotcli-held", "", "the chat is open in Copilot CLI"),
+            ("new-word", "", "new-word"),
+        ] {
+            assert_eq!(of(held(why, note), "13:00"), is("hold", text), "{why}");
+        }
+        // a busy chat is no hold the row says: the continue's own mark stays
+        assert_eq!(of(held("busy", ""), "13:00"), is("again", "13:00"));
+        assert_eq!(
+            of(
+                json!({ "state": "running", "startedAt": "2026-11-30T09:41:00Z" }),
+                ""
+            ),
+            is("run", "09:41")
+        );
+        let ended = |state: &str| {
+            json!({ "state": state, "endedAt": "2026-11-30T09:10:00Z",
+                "result": { "reason": "the chat is gone" } })
+        };
+        assert_eq!(
+            of(ended("needs-input"), ""),
+            is("waiting", "the chat is gone")
+        );
+        assert_eq!(of(ended("failed"), ""), is("failed", "the chat is gone"));
+        assert_eq!(of(ended("skipped"), ""), is("cut", "the chat is gone"));
+        assert_eq!(of(ended("done"), ""), is("done", "09:10"));
+        assert_eq!(of(json!({ "state": "parked" }), ""), is("", "parked"));
     }
 
     #[test]

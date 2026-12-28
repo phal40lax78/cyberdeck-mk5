@@ -488,7 +488,7 @@ impl PreIo for RunWorld<'_> {
             ctx.seams.permit_wait.unwrap_or(0),
             ctx.seams.permit_exe.as_deref(),
             native.as_deref(),
-            &BridgeEnv::process(),
+            &BridgeEnv::process(&ctx.args.ps),
         );
         // runId and permitWaiting, as the adapter saved them
         *job = io.job;

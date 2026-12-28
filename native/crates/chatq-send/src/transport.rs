@@ -1,13 +1,15 @@
 //! The Transport trait with its Request and Reply: the one door the crate's
-//! HTTP goes through, so chatqd can hand it ureq and the overlay curl.exe
-//! later (A3), and the tests a recording one.
+//! HTTP goes through, so chatqd can hand it ureq and the tests a recording
+//! one. The overlay's alerts are sent by `chatqd outbox`, a process of
+//! chatqd's, so the collector needs no transport of its own.
 //! The crate has no HTTP crate of its own. It first came with down.rs, the
 //! first module to send; Join's and ntfy's retries use it too.
 
 use std::time::Duration;
 
 /// The three verbs the channels use: GET is Join's push, POST of JSON is
-/// ntfy's publish, POST and PUT of text are the down topic.
+/// ntfy's publish, POST and PUT of text are the down topic, POST of bytes is
+/// Web Push.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Method {
     Get,
@@ -48,6 +50,12 @@ pub trait Transport {
     /// outside 200..300 is an Err, as Invoke-RestMethod and Invoke-WebRequest
     /// throw on it.
     fn send(&self, r: &Request) -> Result<Reply, String>;
+
+    /// [Transport::send] that follows no redirect, as a push goes: a 3xx is
+    /// an Err.
+    fn send_direct(&self, r: &Request) -> Result<Reply, String> {
+        self.send(r)
+    }
 }
 
 /// The loop [Send-ChatqJoin](src/alerts.ps1) and [Send-ChatqNtfy](src/alerts.ps1)

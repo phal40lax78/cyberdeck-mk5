@@ -630,6 +630,45 @@
       "expect": null
     },
     {
+      "name": "turn the request in flight after a message is passed over",
+      "input": {
+        "kind": "turn",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "file": {
+          "id": "0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001",
+          "lines": [
+            "{\"type\":\"user\",\"cwd\":\"D:\\\\work\\\\proj\",\"message\":{\"role\":\"user\",\"content\":\"hello\"}}",
+            "{\"type\":\"api-request-blob\",\"sessionId\":\"x\",\"hash\":\"h\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"earlier\"}]}}",
+            "{\"type\":\"api-request-blob\",\"sessionId\":\"x\",\"hash\":\"h\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"hello\"}]}}"
+          ],
+          "mtime": "2026-10-20T01:00:00Z"
+        }
+      },
+      "expect": {
+        "uuid": "",
+        "limit": false,
+        "overloaded": false,
+        "resetsMs": null,
+        "atMs": null,
+        "cwd": "D:\\work\\proj"
+      }
+    },
+    {
+      "name": "turn the request in flight alone is no turn",
+      "input": {
+        "kind": "turn",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "file": {
+          "id": "0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001",
+          "lines": [
+            "{\"type\":\"api-request-blob\",\"sessionId\":\"x\",\"hash\":\"h\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"hello\"}]}}"
+          ],
+          "mtime": "2026-10-20T01:00:00Z"
+        }
+      },
+      "expect": null
+    },
+    {
       "name": "turn a human origin after the limit message is a turn",
       "input": {
         "kind": "turn",
@@ -4129,6 +4168,92 @@
                 "atTicks": "639280008000000000",
                 "path": "D--work-proj/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001.jsonl",
                 "cwd": "E:\\elsewhere",
+                "limitUuid": "lim-1",
+                "title": "ask 1"
+              }
+            ],
+            "reads": 1,
+            "cache": ["D--work-proj/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001.jsonl"],
+            "error": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "scan a limit in a subfolder keeps the folder the chat is filed under",
+      "input": {
+        "kind": "scan",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "hours": 168,
+        "files": [
+          {
+            "id": "0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001",
+            "lines": [
+              "{\"type\":\"user\",\"cwd\":\"D:\\\\work\\\\proj\",\"message\":{\"role\":\"user\",\"content\":\"ask 1\"}}",
+              "{\"type\":\"user\",\"cwd\":\"D:\\\\work\\\\proj\\\\sub\",\"message\":{\"role\":\"user\",\"content\":\"went in\"}}",
+              "{\"type\":\"assistant\",\"uuid\":\"lim-1\",\"timestamp\":\"2026-10-19T10:00:00.000Z\",\"isApiErrorMessage\":true,\"error\":\"rate_limit\",\"cwd\":\"D:\\\\work\\\\proj\\\\sub\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"You've hit your limit\"}]}}"
+            ],
+            "mtime": "2026-10-20T02:30:00Z"
+          }
+        ],
+        "passes": [{"now": "2026-10-20T03:00:00Z", "skip": []}]
+      },
+      "expect": {
+        "passes": [
+          {
+            "rows": [
+              {
+                "id": "0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001",
+                "group": "D--work-proj",
+                "atMs": 1792404000000,
+                "resetsMs": null,
+                "why": "limit",
+                "atTicks": "639280008000000000",
+                "path": "D--work-proj/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001.jsonl",
+                "cwd": "D:\\work\\proj",
+                "limitUuid": "lim-1",
+                "title": "ask 1"
+              }
+            ],
+            "reads": 1,
+            "cache": ["D--work-proj/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001.jsonl"],
+            "error": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "scan a limit in a subfolder, the own folder named only after it",
+      "input": {
+        "kind": "scan",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "hours": 168,
+        "files": [
+          {
+            "id": "0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001",
+            "lines": [
+              "{\"type\":\"user\",\"cwd\":\"D:\\\\work\\\\proj\\\\sub\",\"message\":{\"role\":\"user\",\"content\":\"ask 1\"}}",
+              "{\"type\":\"assistant\",\"uuid\":\"lim-1\",\"timestamp\":\"2026-10-19T10:00:00.000Z\",\"isApiErrorMessage\":true,\"error\":\"rate_limit\",\"cwd\":\"D:\\\\work\\\\proj\\\\sub\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"You've hit your limit\"}]}}",
+              "{\"type\":\"system\",\"cwd\":\"d:\\\\work\\\\proj\"}"
+            ],
+            "mtime": "2026-10-20T02:30:00Z"
+          }
+        ],
+        "passes": [{"now": "2026-10-20T03:00:00Z", "skip": []}]
+      },
+      "expect": {
+        "passes": [
+          {
+            "rows": [
+              {
+                "id": "0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001",
+                "group": "D--work-proj",
+                "atMs": 1792404000000,
+                "resetsMs": null,
+                "why": "limit",
+                "atTicks": "639280008000000000",
+                "path": "D--work-proj/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001.jsonl",
+                "cwd": "d:\\work\\proj",
                 "limitUuid": "lim-1",
                 "title": "ask 1"
               }

@@ -54,7 +54,6 @@ pub type Back = fn(Then);
 fn field_of(id: &str) -> Option<(Field, usize)> {
     Some(match id {
         "KeyBox" => (Field::Key, usize::MAX),
-        "QuietBox" => (Field::Quiet, 4),
         "NtfyTopicBox" => (Field::Topic, usize::MAX),
         "NtfyServerBox" => (Field::Server, usize::MAX),
         "NtfyTokenBox" => (Field::Token, usize::MAX),
@@ -74,12 +73,12 @@ fn field_of(id: &str) -> Option<(Field, usize)> {
 
 fn flag_of(id: &str) -> Option<Flag> {
     Some(match id {
-        "Present" => Flag::Present,
         "Live" => Flag::Live,
         "Toast" => Flag::Toast,
         "CommandLinks" => Flag::CommandLinks,
         "TrustJoin" => Flag::TrustJoin,
         "Permit" => Flag::Permit,
+        "PermitChats" => Flag::PermitChats,
         "Ask" => Flag::Ask,
         "Full" => Flag::Full,
         "Compose" => Flag::Compose,
@@ -336,7 +335,6 @@ impl Phone {
         let p = ui.global::<PhoneUi>();
         let t = text.into();
         match id {
-            "QuietBox" => p.set_quiet_text(t),
             "TunnelBox" => p.set_tunnel_text(t),
             "RelayBox" => p.set_relay_text(t),
             "UsageAtBox" => p.set_usage_at_text(t),
@@ -369,6 +367,13 @@ impl Phone {
                 "events" => name(&st.was.all_events).map(|n| Msg::Event(n, on)),
                 "urgent" => name(&st.was.all_events).map(|n| Msg::Urgent(n, on)),
                 "say" => name(&st.was.say_events).map(|n| Msg::Say(n, on)),
+                // one choice of many: ticking another off says nothing
+                "atpc" => st
+                    .at_pc_choices()
+                    .get(i)
+                    .filter(|_| on)
+                    .cloned()
+                    .map(Msg::AtPc),
                 _ => None,
             }
         };
@@ -470,7 +475,7 @@ mod field_tests {
     #[test]
     fn a_box_id_maps_to_its_field_and_length() {
         assert_eq!(field_of("KeyBox"), Some((Field::Key, usize::MAX)));
-        assert_eq!(field_of("QuietBox"), Some((Field::Quiet, 4)));
+        assert_eq!(field_of("QuietFromBox"), Some((Field::From, 5)));
         assert_eq!(field_of("TunnelBox"), Some((Field::Tunnel, 60)));
         assert_eq!(field_of("UsageAtBox"), Some((Field::UsageAt(0), 2)));
         assert_eq!(field_of("UsageAt2Box"), Some((Field::UsageAt(1), 2)));

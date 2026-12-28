@@ -1229,7 +1229,7 @@ function Get-AutoWords($r) {
     return $o
 }
 
-$S['overlay-autostart.1'] = @{ What = 'chatoverlay -AutoStart on|off|vscode and -Stop with Start-ChatOverlayAuto: its four words, the close kept against this sign-in only, a start by name clearing it, a running overlay told to stop'; Run = {
+$S['overlay-autostart.1'] = @{ What = 'cyberdeck -AutoStart on|off|vscode and -Stop with Start-ChatOverlayAuto: its four words, the close kept against this sign-in only, a start by name clearing it, a running overlay told to stop'; Run = {
         $id = 'overlay-autostart.1'
         $sb = New-RealSandbox 'autostart'
         Use-RealStubs $sb
@@ -1238,21 +1238,21 @@ $S['overlay-autostart.1'] = @{ What = 'chatoverlay -AutoStart on|off|vscode and 
         $hostLog = Join-Path $sb.Capture 'host.txt'
         $cmdA = @'
 W 'default'
-chatoverlay -AutoStart off | Out-Null
+cyberdeck -AutoStart off | Out-Null
 W 'off'
-chatoverlay -AutoStart on | Out-Null
+cyberdeck -AutoStart on | Out-Null
 W 'on'
-chatoverlay -Stop | Out-Null
+cyberdeck -Stop | Out-Null
 'STATE|closed|' + ((Get-Content -LiteralPath $script:ChatOverlayStatePath -Raw) -replace '\s+', ' ')
 W 'closed'
 $global:SI += 60000
 W 'next-signin'
-chatoverlay -Stop | Out-Null
+cyberdeck -Stop | Out-Null
 W 'closed-again'
-chatoverlay -AutoStart on | Out-Null
+cyberdeck -AutoStart on | Out-Null
 'STATE|cleared|' + ((Get-Content -LiteralPath $script:ChatOverlayStatePath -Raw) -replace '\s+', ' ')
 W 'on-again'
-chatoverlay -AutoStart vscode | Out-Null
+cyberdeck -AutoStart vscode | Out-Null
 W 'vscode'
 'CFG|' + ((Get-Content -LiteralPath $script:ChatqConfigPath -Raw) -replace '\s+', ' ')
 '@
@@ -1263,7 +1263,7 @@ W 'vscode'
         $null = Assert-RealCheck $id ($w['off'] -eq 'off' -and $w['on'] -eq 'started') "-AutoStart off says off, -AutoStart on says started ($($w['off']) / $($w['on']))"
         $spawns = @(if (Test-Path -LiteralPath $spawnLog) { Get-Content -LiteralPath $spawnLog })
         $stateClosed = [regex]::Match($r.Out, 'STATE\|closed\|(.*)').Groups[1].Value
-        $null = Assert-RealCheck $id ($stateClosed -match '"closedSignIn":\s*1700000000000') "chatoverlay -Stop with no overlay running keeps the close against this sign-in: overlay-state.json $(Get-BuildShort $stateClosed 100)"
+        $null = Assert-RealCheck $id ($stateClosed -match '"closedSignIn":\s*1700000000000') "cyberdeck -Stop with no overlay running keeps the close against this sign-in: overlay-state.json $(Get-BuildShort $stateClosed 100)"
         $null = Assert-RealCheck $id ($w['closed'] -eq 'off') "closed by hand this sign-in: the auto start says off and starts nothing ($($w['closed']))"
         $null = Assert-RealCheck $id ($w['next-signin'] -eq 'started') "a sign-in 60 s later: the close holds nothing and it starts again ($($w['next-signin']))"
         $stateClear = [regex]::Match($r.Out, 'STATE\|cleared\|(.*)').Groups[1].Value
@@ -1272,7 +1272,7 @@ W 'vscode'
         $null = Assert-RealCheck $id ($w['vscode'] -eq 'started' -and $cfg -match '"autoStart":\s*"vscode"') "-AutoStart vscode is kept as that word in config.json and still starts in a VS Code window ($($w['vscode']); $(Get-BuildShort $cfg 100))"
         $null = Assert-RealCheck $id ($spawns.Count -eq 5) "the launch was asked for exactly 5 times (default, on, next-signin, on-again, vscode) and nothing real was started ($($spawns.Count))"
         $said = @(if (Test-Path -LiteralPath $hostLog) { Get-Content -LiteralPath $hostLog })
-        $null = Assert-RealCheck $id (@($said | Where-Object { $_ -match 'it stays closed until you next sign in, or chatoverlay starts it' }).Count -ge 2 -and @($said | Where-Object { $_ -match 'start with every shell and VS Code window: on' }).Count -ge 2) "the words the owner reads: 'it stays closed until you next sign in, or chatoverlay starts it' and 'start with every shell and VS Code window: on'"
+        $null = Assert-RealCheck $id (@($said | Where-Object { $_ -match 'it stays closed until you next sign in, or cyberdeck starts it' }).Count -ge 2 -and @($said | Where-Object { $_ -match 'start with every shell and VS Code window: on' }).Count -ge 2) "the words the owner reads: 'it stays closed until you next sign in, or cyberdeck starts it' and 'start with every shell and VS Code window: on'"
 
         # a running overlay (a lock held by a process of this script): running, and -Stop asks it to close
         $holder = $null
@@ -1282,7 +1282,7 @@ W 'vscode'
             $holder = Start-BuildHolder $sb $lock -Watch $cmdFile -Word 'stop' -Secs 90
             $cmdB = @'
 W 'alive'
-chatoverlay -Stop | Out-Null
+cyberdeck -Stop | Out-Null
 'ALIVE|' + (Test-ChatOverlayAlive)
 '@
             $r2 = Invoke-RealPs -Sandbox $sb -Name 'auto-b' -Command ((Get-AutoPrelude $sb -Spawn) + "`r`n" + $cmdB) -TimeoutSec 120
@@ -1290,7 +1290,7 @@ chatoverlay -Stop | Out-Null
             $spawns2 = @(Get-Content -LiteralPath $spawnLog).Count
             $null = Assert-RealCheck $id ($w2['alive'] -eq 'running' -and $spawns2 -eq 5) "the overlay lock held by another process: it says running and starts no second one ($($w2['alive']); launches $spawns2)"
             $said2 = @(Get-Content -LiteralPath $hostLog)
-            $null = Assert-RealCheck $id ((Read-BuildFile $cmdFile) -match '(?m)^\S+ stop\s*$' -and $r2.Out -match 'ALIVE\|False' -and @($said2 | Where-Object { $_ -match 'overlay closed' }).Count -ge 1) "chatoverlay -Stop writes 'stop' to data/overlay-cmd, the holder lets go, and it says 'overlay closed' ($(Get-TailText $r2 160))"
+            $null = Assert-RealCheck $id ((Read-BuildFile $cmdFile) -match '(?m)^\S+ stop\s*$' -and $r2.Out -match 'ALIVE\|False' -and @($said2 | Where-Object { $_ -match 'overlay closed' }).Count -ge 1) "cyberdeck -Stop writes 'stop' to data/overlay-cmd, the holder lets go, and it says 'overlay closed' ($(Get-TailText $r2 160))"
         }
         finally { Stop-BuildHolder $holder }
         $null = Assert-RealCheck $id (-not (Test-BuildLockHeld (Join-Path $sb.Data 'overlay.lock'))) 'the holder this scenario started is gone'
@@ -1346,7 +1346,7 @@ W 'staged'
         $null = Assert-RealCheck $id ($w3['staged'] -eq 'started' -and $sp.Count -eq 1 -and $sp[0] -match [regex]::Escape($staged)) "staged: the overlay starts again, and the launch is given the staged exe $(Get-BuildShort ($sp -join ' ') 120)"
         $null = Assert-RealCheck $id (-not (Get-Process -Name chatq-overlay -EA SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith($sb.Root, [StringComparison]::OrdinalIgnoreCase) })) 'no stand-in exe of this scenario is left running'
         Write-RealHand $id 'Ctrl+Alt+Shift+D through RegisterHotKey, and the real overlay window: not driven (a real desktop key chord)'
-        if (Assert-RealGate $id 'native\stage.ps1 on the checkout, then chatoverlay -Stop / chatoverlay, overlay.log path and Ctrl+Alt+Shift+D') { Write-RealHand $id 'a real cargo build and the real panel are not started by this script' }
+        if (Assert-RealGate $id 'native\stage.ps1 on the checkout, then cyberdeck -Stop / cyberdeck, overlay.log path and Ctrl+Alt+Shift+D') { Write-RealHand $id 'a real cargo build and the real panel are not started by this script' }
     } }
 
 # --- the real extension.js in node, under a stubbed vscode, running the real PowerShell --------
@@ -1707,14 +1707,14 @@ function Get-BuildAutoCfg($Sandbox) {
 
 function Get-BuildLogged($x) { return (@($x.logged) -join "`n") }
 
-$S['autostart-config.1'] = @{ What = "Item 5 of S33: chatoverlay -Stop, -AutoStart on, then a new VS Code window (the real extension.js startOverlay, real PowerShell, the launch stood in for): 'overlay: started', and 'overlay: running' for a second window"; Run = {
+$S['autostart-config.1'] = @{ What = "Item 5 of S33: cyberdeck -Stop, -AutoStart on, then a new VS Code window (the real extension.js startOverlay, real PowerShell, the launch stood in for): 'overlay: started', and 'overlay: running' for a second window"; Run = {
         $id = 'autostart-config.1'
         if (-not (Get-BuildNode)) { Write-RealHand $id 'node is not on PATH: the extension is not run'; return }
         $w = New-BuildAutoWorld 'autocfg-on'
         $sb = $w.Sb
-        $ri = Invoke-RealPs -Sandbox $sb -Name 'set' -Command ((Get-AutoPrelude $sb) + "`r`nchatoverlay -Stop`r`nchatoverlay -AutoStart on") -TimeoutSec 120
+        $ri = Invoke-RealPs -Sandbox $sb -Name 'set' -Command ((Get-AutoPrelude $sb) + "`r`ncyberdeck -Stop`r`ncyberdeck -AutoStart on") -TimeoutSec 120
         $cfg = Get-BuildAutoCfg $sb
-        $null = Assert-RealCheck $id ($ri.Exit -eq 0 -and $cfg -and $cfg.overlay.autoStart -eq $true) "chatoverlay -Stop then -AutoStart on: config.json overlay.autoStart is true ($(Get-RunText $ri))"
+        $null = Assert-RealCheck $id ($ri.Exit -eq 0 -and $cfg -and $cfg.overlay.autoStart -eq $true) "cyberdeck -Stop then -AutoStart on: config.json overlay.autoStart is true ($(Get-RunText $ri))"
         $a = Invoke-BuildExt $sb 'start' @{ ps51Only = $true; prefix = $w.Prefix } -TimeoutSec 120
         if ($a.Failed) { Write-RealFail $id "the start harness failed: $($a.Why)" }
         else {
@@ -1736,7 +1736,7 @@ $S['autostart-config.1'] = @{ What = "Item 5 of S33: chatoverlay -Stop, -AutoSta
         $rs = Invoke-RealPs -Sandbox $sb -Name 'shell' -Command ((Get-AutoPrelude $sb -Spawn) + "`r`nW 'shell'") -TimeoutSec 120
         $null = Assert-RealCheck $id ((Get-AutoWords $rs)['shell'] -eq 'started') "a new shell's own start says the same word the extension takes ($((Get-AutoWords $rs)['shell']))"
         Write-RealHand $id 'a real new VS Code window with the panel up within seconds: the launch of chatq-overlay.exe is stood in for here, the panel itself is not started'
-        if (Assert-RealGate $id 'chatoverlay -Stop, chatoverlay -AutoStart on, open a new VS Code window, then a second') { Write-RealHand $id 'a real VS Code window and the real panel are not started by this script' }
+        if (Assert-RealGate $id 'cyberdeck -Stop, cyberdeck -AutoStart on, open a new VS Code window, then a second') { Write-RealHand $id 'a real VS Code window and the real panel are not started by this script' }
     } }
 
 $S['autostart-config.2'] = @{ What = "Item 6 of S33: -AutoStart off, stop, a new window and a new shell: no launch, the log says 'overlay: autoStart is off'"; Run = {
@@ -1744,9 +1744,9 @@ $S['autostart-config.2'] = @{ What = "Item 6 of S33: -AutoStart off, stop, a new
         if (-not (Get-BuildNode)) { Write-RealHand $id 'node is not on PATH: the extension is not run'; return }
         $w = New-BuildAutoWorld 'autocfg-off'
         $sb = $w.Sb
-        $ri = Invoke-RealPs -Sandbox $sb -Name 'set' -Command ((Get-AutoPrelude $sb) + "`r`nchatoverlay -AutoStart off`r`nchatoverlay -Stop") -TimeoutSec 120
+        $ri = Invoke-RealPs -Sandbox $sb -Name 'set' -Command ((Get-AutoPrelude $sb) + "`r`ncyberdeck -AutoStart off`r`ncyberdeck -Stop") -TimeoutSec 120
         $cfg = Get-BuildAutoCfg $sb
-        $null = Assert-RealCheck $id ($ri.Exit -eq 0 -and $cfg -and $cfg.overlay.autoStart -eq $false) "chatoverlay -AutoStart off, then -Stop: config.json overlay.autoStart is false ($(Get-RunText $ri))"
+        $null = Assert-RealCheck $id ($ri.Exit -eq 0 -and $cfg -and $cfg.overlay.autoStart -eq $false) "cyberdeck -AutoStart off, then -Stop: config.json overlay.autoStart is false ($(Get-RunText $ri))"
         $a = Invoke-BuildExt $sb 'start' @{ ps51Only = $true; prefix = $w.Prefix } -TimeoutSec 120
         if ($a.Failed) { Write-RealFail $id "the start harness failed: $($a.Why)" }
         else {
@@ -1759,10 +1759,10 @@ $S['autostart-config.2'] = @{ What = "Item 6 of S33: -AutoStart off, stop, a new
         $c = Invoke-BuildExt $sb 'start' @{ ps51Only = $true; prefix = $w.Prefix } -TimeoutSec 60
         $null = Assert-RealCheck $id (-not $c.Failed -and $c.outcome -eq 'off' -and (Get-BuildLogged $c) -match 'does not parse, so taken as off') "a config.json that does not parse is taken as off, and the log says so ($(if ($c.Failed) { $c.Why } else { $c.outcome }))"
         Write-RealHand $id 'a real new window and a real new shell with no panel appearing'
-        if (Assert-RealGate $id 'chatoverlay -AutoStart off, -Stop, then a new VS Code window and a new shell') { Write-RealHand $id 'a real VS Code window and shell are not opened by this script' }
+        if (Assert-RealGate $id 'cyberdeck -AutoStart off, -Stop, then a new VS Code window and a new shell') { Write-RealHand $id 'a real VS Code window and shell are not opened by this script' }
     } }
 
-$S['autostart-config.3'] = @{ What = "Item 27 of S33: the palette command Overlay: start by itself... (the real overlayAutoStart in node, real chatoverlay in PowerShell): Off closes a running panel and sets overlay.autoStart false, On and VS Code only set it, nothing picked changes nothing"; Run = {
+$S['autostart-config.3'] = @{ What = "Item 27 of S33: the palette command Overlay: start by itself... (the real overlayAutoStart in node, real cyberdeck in PowerShell): Off closes a running panel and sets overlay.autoStart false, On and VS Code only set it, nothing picked changes nothing"; Run = {
         $id = 'autostart-config.3'
         if (-not (Get-BuildNode)) { Write-RealHand $id 'node is not on PATH: the extension is not run'; return }
         $w = New-BuildAutoWorld 'autocfg-pick'

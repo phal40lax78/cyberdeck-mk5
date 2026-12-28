@@ -110,6 +110,7 @@ fn seams(list: &[(u32, &str)], asked: Rc<Cell<u32>>) -> Seams {
         })
         .collect();
     Seams {
+        sender: std::sync::Arc::new(|_, _| Ok(())),
         procs: Box::new(move || {
             asked.set(asked.get() + 1);
             Some(list.clone())

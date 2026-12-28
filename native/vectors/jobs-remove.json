@@ -1485,6 +1485,373 @@
       }
     },
     {
+      "name": "a prompt a run left at the limit",
+      "input": {
+        "now": "2026-10-19T20:30:15.2500000Z",
+        "files": [
+          {
+            "path": "queue/20261019-203015-0c0c.json",
+            "text": "{\"id\":\"20261019-203015-0c0c\",\"seq\":4,\"state\":\"queued\",\"title\":\"Fix the build\",\"promptFile\":\"#4 Fix the build.md\",\"provider\":\"claude\",\"kind\":\"prompt\",\"retryAs\":\"continue\",\"sessionId\":\"aaaa-1\",\"path\":\"<data>/chat.jsonl\"}"
+          },
+          {
+            "path": "chat.jsonl",
+            "text": "{\"type\":\"assistant\",\"uuid\":\"u-1\",\"timestamp\":\"2026-10-19T20:00:00.000Z\",\"cwd\":\"C:\\\\w\",\"error\":\"rate_limit\",\"quotaLimits\":{\"resetsAt\":1792454400},\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"limit\"}]}}\n"
+          }
+        ],
+        "job": {
+          "id": "20261019-203015-0c0c",
+          "seq": 4,
+          "state": "queued",
+          "title": "Fix the build",
+          "promptFile": "#4 Fix the build.md"
+        },
+        "by": "the console"
+      },
+      "expect": {
+        "removed": true,
+        "left": ["auto/", "auto/aaaa-1_u-1.json", "chat.jsonl", "logs/", "queue/"],
+        "log": ["#4 removed by the console (was queued) \u00b7 Fix the build"],
+        "marks": {
+          "auto/aaaa-1_u-1.json": {
+            "at": "2026-10-19T20:30:15.2500000Z",
+            "answer": "continue",
+            "source": "the console",
+            "seq": [4],
+            "sessionId": "aaaa-1",
+            "cutUuid": "u-1",
+            "cutAt": "2026-10-19T20:00:00.0000000Z",
+            "resetsAt": "2026-10-20T00:00:00.0000000Z",
+            "jobId": "20261019-203015-0c0c",
+            "why": "limit"
+          }
+        }
+      }
+    },
+    {
+      "name": "a prompt a run left at a 529",
+      "input": {
+        "now": "2026-10-19T20:30:15.2500000Z",
+        "files": [
+          {
+            "path": "queue/20261019-203015-0c0c.json",
+            "text": "{\"id\":\"20261019-203015-0c0c\",\"seq\":4,\"state\":\"queued\",\"title\":\"Fix the build\",\"promptFile\":\"#4 Fix the build.md\",\"provider\":\"claude\",\"kind\":\"prompt\",\"retryAs\":\"continue\",\"sessionId\":\"aaaa-1\",\"path\":\"<data>/chat.jsonl\"}"
+          },
+          {
+            "path": "chat.jsonl",
+            "text": "{\"type\":\"assistant\",\"uuid\":\"u-1\",\"timestamp\":\"2026-10-19T20:00:00.000Z\",\"cwd\":\"C:\\\\w\",\"isApiErrorMessage\":true,\"apiErrorStatus\":529,\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"API Error: 529 overloaded\"}]}}\n"
+          }
+        ],
+        "job": {
+          "id": "20261019-203015-0c0c",
+          "seq": 4,
+          "state": "queued",
+          "title": "Fix the build",
+          "promptFile": "#4 Fix the build.md"
+        }
+      },
+      "expect": {
+        "removed": true,
+        "left": ["auto/", "auto/aaaa-1_u-1.json", "chat.jsonl", "logs/", "queue/"],
+        "log": ["#4 removed by chatqrm (was queued) \u00b7 Fix the build"],
+        "marks": {
+          "auto/aaaa-1_u-1.json": {
+            "at": "2026-10-19T20:30:15.2500000Z",
+            "answer": "continue",
+            "source": "chatqrm",
+            "seq": [4],
+            "sessionId": "aaaa-1",
+            "cutUuid": "u-1",
+            "cutAt": "2026-10-19T20:00:00.0000000Z",
+            "resetsAt": null,
+            "jobId": "20261019-203015-0c0c",
+            "why": "overloaded"
+          }
+        }
+      }
+    },
+    {
+      "name": "a continue you queued",
+      "input": {
+        "now": "2026-10-19T20:30:15.2500000Z",
+        "files": [
+          {
+            "path": "queue/20261019-203015-0c0c.json",
+            "text": "{\"id\":\"20261019-203015-0c0c\",\"seq\":4,\"state\":\"queued\",\"title\":\"Fix the build\",\"promptFile\":\"#4 Fix the build.md\",\"provider\":\"claude\",\"kind\":\"continue\",\"retryAs\":null,\"sessionId\":\"aaaa-1\",\"path\":\"<data>/chat.jsonl\"}"
+          },
+          {
+            "path": "chat.jsonl",
+            "text": "{\"type\":\"assistant\",\"uuid\":\"u-1\",\"timestamp\":\"2026-10-19T20:00:00.000Z\",\"cwd\":\"C:\\\\w\",\"error\":\"rate_limit\",\"quotaLimits\":{\"resetsAt\":1792454400},\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"limit\"}]}}\n"
+          }
+        ],
+        "job": {
+          "id": "20261019-203015-0c0c",
+          "seq": 4,
+          "state": "queued",
+          "title": "Fix the build",
+          "promptFile": "#4 Fix the build.md"
+        }
+      },
+      "expect": {
+        "removed": true,
+        "left": ["auto/", "auto/aaaa-1_u-1.json", "chat.jsonl", "logs/", "queue/"],
+        "log": ["#4 removed by chatqrm (was queued) \u00b7 Fix the build"],
+        "marks": {
+          "auto/aaaa-1_u-1.json": {
+            "at": "2026-10-19T20:30:15.2500000Z",
+            "answer": "continue",
+            "source": "chatqrm",
+            "seq": [4],
+            "sessionId": "aaaa-1",
+            "cutUuid": "u-1",
+            "cutAt": "2026-10-19T20:00:00.0000000Z",
+            "resetsAt": "2026-10-20T00:00:00.0000000Z",
+            "jobId": "20261019-203015-0c0c",
+            "why": "limit"
+          }
+        }
+      }
+    },
+    {
+      "name": "a limit record with no uuid",
+      "input": {
+        "now": "2026-10-19T20:30:15.2500000Z",
+        "files": [
+          {
+            "path": "queue/20261019-203015-0c0c.json",
+            "text": "{\"id\":\"20261019-203015-0c0c\",\"seq\":4,\"state\":\"queued\",\"title\":\"Fix the build\",\"promptFile\":\"#4 Fix the build.md\",\"provider\":\"claude\",\"kind\":\"prompt\",\"retryAs\":\"continue\",\"sessionId\":\"aaaa-1\",\"path\":\"<data>/chat.jsonl\"}"
+          },
+          {
+            "path": "chat.jsonl",
+            "text": "{\"type\":\"assistant\",\"timestamp\":\"2026-10-19T20:00:00.000Z\",\"cwd\":\"C:\\\\w\",\"error\":\"rate_limit\",\"quotaLimits\":{\"resetsAt\":1792454400},\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"limit\"}]}}\n"
+          }
+        ],
+        "job": {
+          "id": "20261019-203015-0c0c",
+          "seq": 4,
+          "state": "queued",
+          "title": "Fix the build",
+          "promptFile": "#4 Fix the build.md"
+        }
+      },
+      "expect": {
+        "removed": true,
+        "left": ["auto/", "auto/aaaa-1_639280368000000000.json", "chat.jsonl", "logs/", "queue/"],
+        "log": ["#4 removed by chatqrm (was queued) \u00b7 Fix the build"],
+        "marks": {
+          "auto/aaaa-1_639280368000000000.json": {
+            "at": "2026-10-19T20:30:15.2500000Z",
+            "answer": "continue",
+            "source": "chatqrm",
+            "seq": [4],
+            "sessionId": "aaaa-1",
+            "cutUuid": "639280368000000000",
+            "cutAt": "2026-10-19T20:00:00.0000000Z",
+            "resetsAt": "2026-10-20T00:00:00.0000000Z",
+            "jobId": "20261019-203015-0c0c",
+            "why": "limit"
+          }
+        }
+      }
+    },
+    {
+      "name": "a continue whose cut-off is marked already",
+      "input": {
+        "now": "2026-10-19T20:30:15.2500000Z",
+        "files": [
+          {
+            "path": "queue/20261019-203015-0c0c.json",
+            "text": "{\"id\":\"20261019-203015-0c0c\",\"seq\":4,\"state\":\"queued\",\"title\":\"Fix the build\",\"promptFile\":\"#4 Fix the build.md\",\"provider\":\"claude\",\"kind\":\"prompt\",\"retryAs\":\"continue\",\"sessionId\":\"aaaa-1\",\"path\":\"<data>/chat.jsonl\"}"
+          },
+          {
+            "path": "chat.jsonl",
+            "text": "{\"type\":\"assistant\",\"uuid\":\"u-1\",\"timestamp\":\"2026-10-19T20:00:00.000Z\",\"cwd\":\"C:\\\\w\",\"error\":\"rate_limit\",\"quotaLimits\":{\"resetsAt\":1792454400},\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"limit\"}]}}\n"
+          },
+          {
+            "path": "auto/aaaa-1_u-1.json",
+            "text": "{\"answer\":\"continue\",\"source\":\"overlay\"}"
+          }
+        ],
+        "job": {
+          "id": "20261019-203015-0c0c",
+          "seq": 4,
+          "state": "queued",
+          "title": "Fix the build",
+          "promptFile": "#4 Fix the build.md"
+        }
+      },
+      "expect": {
+        "removed": true,
+        "left": ["auto/", "auto/aaaa-1_u-1.json", "chat.jsonl", "logs/", "queue/"],
+        "log": ["#4 removed by chatqrm (was queued) \u00b7 Fix the build"],
+        "marks": {"auto/aaaa-1_u-1.json": {"answer": "continue", "source": "overlay"}}
+      }
+    },
+    {
+      "name": "a prompt never sent marks nothing",
+      "input": {
+        "now": "2026-10-19T20:30:15.2500000Z",
+        "files": [
+          {
+            "path": "queue/20261019-203015-0c0c.json",
+            "text": "{\"id\":\"20261019-203015-0c0c\",\"seq\":4,\"state\":\"queued\",\"title\":\"Fix the build\",\"promptFile\":\"#4 Fix the build.md\",\"provider\":\"claude\",\"kind\":\"prompt\",\"retryAs\":null,\"sessionId\":\"aaaa-1\",\"path\":\"<data>/chat.jsonl\"}"
+          },
+          {
+            "path": "chat.jsonl",
+            "text": "{\"type\":\"assistant\",\"uuid\":\"u-1\",\"timestamp\":\"2026-10-19T20:00:00.000Z\",\"cwd\":\"C:\\\\w\",\"error\":\"rate_limit\",\"quotaLimits\":{\"resetsAt\":1792454400},\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"limit\"}]}}\n"
+          }
+        ],
+        "job": {
+          "id": "20261019-203015-0c0c",
+          "seq": 4,
+          "state": "queued",
+          "title": "Fix the build",
+          "promptFile": "#4 Fix the build.md"
+        }
+      },
+      "expect": {
+        "removed": true,
+        "left": ["chat.jsonl", "logs/", "queue/"],
+        "log": ["#4 removed by chatqrm (was queued) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a chat that went on marks nothing",
+      "input": {
+        "now": "2026-10-19T20:30:15.2500000Z",
+        "files": [
+          {
+            "path": "queue/20261019-203015-0c0c.json",
+            "text": "{\"id\":\"20261019-203015-0c0c\",\"seq\":4,\"state\":\"queued\",\"title\":\"Fix the build\",\"promptFile\":\"#4 Fix the build.md\",\"provider\":\"claude\",\"kind\":\"prompt\",\"retryAs\":\"continue\",\"sessionId\":\"aaaa-1\",\"path\":\"<data>/chat.jsonl\"}"
+          },
+          {
+            "path": "chat.jsonl",
+            "text": "{\"type\":\"assistant\",\"uuid\":\"u-1\",\"timestamp\":\"2026-10-19T20:00:00.000Z\",\"cwd\":\"C:\\\\w\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Done.\"}]}}\n"
+          }
+        ],
+        "job": {
+          "id": "20261019-203015-0c0c",
+          "seq": 4,
+          "state": "queued",
+          "title": "Fix the build",
+          "promptFile": "#4 Fix the build.md"
+        }
+      },
+      "expect": {
+        "removed": true,
+        "left": ["chat.jsonl", "logs/", "queue/"],
+        "log": ["#4 removed by chatqrm (was queued) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a done continue marks nothing",
+      "input": {
+        "now": "2026-10-19T20:30:15.2500000Z",
+        "files": [
+          {
+            "path": "queue/20261019-203015-0c0c.json",
+            "text": "{\"id\":\"20261019-203015-0c0c\",\"seq\":4,\"state\":\"done\",\"title\":\"Fix the build\",\"promptFile\":\"#4 Fix the build.md\",\"provider\":\"claude\",\"kind\":\"prompt\",\"retryAs\":\"continue\",\"sessionId\":\"aaaa-1\",\"path\":\"<data>/chat.jsonl\"}"
+          },
+          {
+            "path": "chat.jsonl",
+            "text": "{\"type\":\"assistant\",\"uuid\":\"u-1\",\"timestamp\":\"2026-10-19T20:00:00.000Z\",\"cwd\":\"C:\\\\w\",\"error\":\"rate_limit\",\"quotaLimits\":{\"resetsAt\":1792454400},\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"limit\"}]}}\n"
+          }
+        ],
+        "job": {
+          "id": "20261019-203015-0c0c",
+          "seq": 4,
+          "state": "queued",
+          "title": "Fix the build",
+          "promptFile": "#4 Fix the build.md"
+        }
+      },
+      "expect": {
+        "removed": true,
+        "left": ["chat.jsonl", "logs/", "queue/"],
+        "log": ["#4 removed by chatqrm (was done) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "another provider's continue marks nothing",
+      "input": {
+        "now": "2026-10-19T20:30:15.2500000Z",
+        "files": [
+          {
+            "path": "queue/20261019-203015-0c0c.json",
+            "text": "{\"id\":\"20261019-203015-0c0c\",\"seq\":4,\"state\":\"queued\",\"title\":\"Fix the build\",\"promptFile\":\"#4 Fix the build.md\",\"provider\":\"codex\",\"kind\":\"prompt\",\"retryAs\":\"continue\",\"sessionId\":\"aaaa-1\",\"path\":\"<data>/chat.jsonl\"}"
+          },
+          {
+            "path": "chat.jsonl",
+            "text": "{\"type\":\"assistant\",\"uuid\":\"u-1\",\"timestamp\":\"2026-10-19T20:00:00.000Z\",\"cwd\":\"C:\\\\w\",\"error\":\"rate_limit\",\"quotaLimits\":{\"resetsAt\":1792454400},\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"limit\"}]}}\n"
+          }
+        ],
+        "job": {
+          "id": "20261019-203015-0c0c",
+          "seq": 4,
+          "state": "queued",
+          "title": "Fix the build",
+          "promptFile": "#4 Fix the build.md"
+        }
+      },
+      "expect": {
+        "removed": true,
+        "left": ["chat.jsonl", "logs/", "queue/"],
+        "log": ["#4 removed by chatqrm (was queued) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a chat that is gone marks nothing",
+      "input": {
+        "now": "2026-10-19T20:30:15.2500000Z",
+        "files": [
+          {
+            "path": "queue/20261019-203015-0c0c.json",
+            "text": "{\"id\":\"20261019-203015-0c0c\",\"seq\":4,\"state\":\"queued\",\"title\":\"Fix the build\",\"promptFile\":\"#4 Fix the build.md\",\"provider\":\"claude\",\"kind\":\"prompt\",\"retryAs\":\"continue\",\"sessionId\":\"aaaa-1\",\"path\":\"<data>/chat.jsonl\"}"
+          }
+        ],
+        "job": {
+          "id": "20261019-203015-0c0c",
+          "seq": 4,
+          "state": "queued",
+          "title": "Fix the build",
+          "promptFile": "#4 Fix the build.md"
+        }
+      },
+      "expect": {
+        "removed": true,
+        "left": ["logs/", "queue/"],
+        "log": ["#4 removed by chatqrm (was queued) \u00b7 Fix the build"]
+      }
+    },
+    {
+      "name": "a continue held open leaves no mark",
+      "input": {
+        "now": "2026-10-19T20:30:15.2500000Z",
+        "files": [
+          {
+            "path": "queue/20261019-203015-0c0c.json",
+            "text": "{\"id\":\"20261019-203015-0c0c\",\"seq\":4,\"state\":\"queued\",\"title\":\"Fix the build\",\"promptFile\":\"#4 Fix the build.md\",\"provider\":\"claude\",\"kind\":\"prompt\",\"retryAs\":\"continue\",\"sessionId\":\"aaaa-1\",\"path\":\"<data>/chat.jsonl\"}"
+          },
+          {
+            "path": "chat.jsonl",
+            "text": "{\"type\":\"assistant\",\"uuid\":\"u-1\",\"timestamp\":\"2026-10-19T20:00:00.000Z\",\"cwd\":\"C:\\\\w\",\"error\":\"rate_limit\",\"quotaLimits\":{\"resetsAt\":1792454400},\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"limit\"}]}}\n"
+          }
+        ],
+        "hold": ["queue/20261019-203015-0c0c.json"],
+        "job": {
+          "id": "20261019-203015-0c0c",
+          "seq": 4,
+          "state": "queued",
+          "title": "Fix the build",
+          "promptFile": "#4 Fix the build.md"
+        }
+      },
+      "expect": {
+        "removed": false,
+        "left": ["chat.jsonl", "queue/", "queue/20261019-203015-0c0c.json"],
+        "log": []
+      }
+    },
+    {
       "name": "the job file is held open",
       "input": {
         "now": "2026-10-19T20:30:15.2500000Z",

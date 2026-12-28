@@ -161,7 +161,7 @@ pub struct Outcome {
     /// Replies before it broke: a run that got nowhere counts toward the cap
     pub assistant: i64,
     pub detail: Option<String>,
-    /// `note`: background work the 4 h deadline cut off, then what the run's
+    /// `note`: background work a deadline cut off, then what the run's
     /// end adds to it ([run])
     pub note: Option<String>,
     /// `youDenied`: the denials every one of which the phone refused
@@ -658,8 +658,8 @@ pub fn claude_said(st: &St, proc: &Proc, fl: Flavour, said_by: Said) -> Result<O
         }
         return Ok(o.end("limited", Some(why.into())));
     }
-    // Not chatq's own stop (the 4 h cap, a cancel): that is no network
-    // trouble, and a job that ran four hours must not quietly run three
+    // Not chatq's own stop (a deadline, a cancel): that is no network
+    // trouble, and a job that ran for hours must not quietly run three
     // times more.
     if broke && !stopped {
         let err = format!("{text} {stderr}");
@@ -684,8 +684,10 @@ pub fn claude_said(st: &St, proc: &Proc, fl: Flavour, said_by: Said) -> Result<O
             return Ok(o.end("network", Some(format!("network: {}", c.text(0)))));
         }
     }
-    // The 4 h deadline after the turn itself had ended well: what print mode
-    // was still waiting on was cut off, and the turn is done all the same.
+    // The deadline after the turn itself had ended well: what print mode was
+    // still waiting on was cut off, and the turn is done all the same. Only a
+    // test's runTimeout gives a run one now; the note keeps the words of the
+    // 4 h every run once had.
     let cut = proc.stopped == Some(Stopped::Timeout)
         && has_res
         && !is_error

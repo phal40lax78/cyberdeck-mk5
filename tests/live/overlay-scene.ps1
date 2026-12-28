@@ -438,7 +438,7 @@ $sc['speech-box.2'] = @{ What = 'the speech box as a game dialogue: a pack line,
 
 # --- goldens -----------------------------------------------------------------------
 
-$sc['goldens.1'] = @{ What = 'the side card (panel lines) live in Panel view and folded, its warn edge, the panel lines setting (no golden compare: that is goldens.3)'; Run = {
+$sc['goldens.1'] = @{ What = 'the side card (panel lines) live in Panel view, folded or not, its warn edge, the panel lines setting (no golden compare: that is goldens.3)'; Run = {
         $id = 'goldens.1'
         $sb = New-LiveSandbox 'aside'
         $rows = @((New-LiveRow -Title 'aside one' -Status busy -Project 'a1' -Prompt 'working'), (New-LiveRow -Title 'aside two' -Status idle -Project 'a2'))

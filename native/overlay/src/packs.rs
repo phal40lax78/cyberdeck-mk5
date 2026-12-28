@@ -17,7 +17,12 @@ pub(crate) const BUSY_WORDS: &str = "Another skin pack job is open already.";
 const BALLOON_CHARS: usize = 250;
 /// Where the notes of an import are: the panel's own log, in the data
 /// folder (selflog.rs).
+#[cfg(windows)]
 const LOG_FILE: &str = "logs\\overlay-panel.log";
+#[cfg(not(windows))]
+const LOG_FILE: &str = "logs/overlay-panel.log";
+
+const SEP: char = std::path::MAIN_SEPARATOR;
 
 /// What a pick asks of the child.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -94,9 +99,11 @@ fn say(text: String, icon: &'static str) -> Said {
     }
 }
 
-/// A path as the texts show it, `\` between folders.
+/// A path as the texts show it, the system's own separator between folders.
 fn shown(p: &Path) -> String {
-    p.display().to_string().replace('/', "\\")
+    p.display()
+        .to_string()
+        .replace('/', std::path::MAIN_SEPARATOR_STR)
 }
 
 /// The answer's last line that is a JSON object with an `outcome`.
@@ -161,7 +168,9 @@ pub(crate) fn said(op: &Op, code: Option<i32>, stdout: &str, data: &Path) -> Sai
                 t.push('.');
             }
             if !text(&a, "replaced").is_empty() {
-                t.push_str(&format!(" The old one is kept in {skins}\\.replaced\\."));
+                t.push_str(&format!(
+                    " The old one is kept in {skins}{SEP}.replaced{SEP}."
+                ));
             }
             let notes = a
                 .get("notesCount")
@@ -189,7 +198,7 @@ pub(crate) fn said(op: &Op, code: Option<i32>, stdout: &str, data: &Path) -> Sai
                     .map_or(zip.into(), |f| f.to_string_lossy());
                 say(
                     format!(
-                        "Saved a new pack; its format: {FORMAT_URL} Import {file} (Skin > Import pack...) to wear {}, then edit it in {skins}\\{}\\.",
+                        "Saved a new pack; its format: {FORMAT_URL} Import {file} (Skin > Import pack...) to wear {}, then edit it in {skins}{SEP}{}{SEP}.",
                         text(&a, "name"),
                         text(&a, "id")
                     ),
@@ -201,9 +210,9 @@ pub(crate) fn said(op: &Op, code: Option<i32>, stdout: &str, data: &Path) -> Sai
         }
         "removed" => Said::Gone {
             text: cut(format!(
-                "Removed {}. It is kept in {skins}\\{}.",
+                "Removed {}. It is kept in {skins}{SEP}{}.",
                 text(&a, "name"),
-                text(&a, "kept").replace('/', "\\")
+                text(&a, "kept").replace('/', std::path::MAIN_SEPARATOR_STR)
             )),
         },
         "cancelled" => Said::Quiet,
@@ -229,8 +238,14 @@ mod tests {
 
     use super::*;
 
+    /// A path, or a text holding one, written as Windows's, in this
+    /// system's separators.
+    fn os(windows: &str) -> String {
+        windows.replace('\\', std::path::MAIN_SEPARATOR_STR)
+    }
+
     fn data() -> PathBuf {
-        PathBuf::from("C:\\Mk5\\data")
+        PathBuf::from(os("C:\\Mk5\\data"))
     }
 
     fn say_of(op: &Op, code: Option<i32>, stdout: &str) -> Said {
@@ -243,19 +258,19 @@ mod tests {
         let d = data();
         assert_eq!(
             args(&d, &Op::Import),
-            ["--skin-import", "C:\\Mk5\\data", "--pick"]
+            ["--skin-import", &os("C:\\Mk5\\data"), "--pick"]
         );
         assert_eq!(
             args(&d, &Op::Export("zed".into())),
-            ["--skin-export", "C:\\Mk5\\data", "zed", "--pick"]
+            ["--skin-export", &os("C:\\Mk5\\data"), "zed", "--pick"]
         );
         assert_eq!(
             args(&d, &Op::Get("ferris".into())),
-            ["--skin-get", "C:\\Mk5\\data", "ferris"]
+            ["--skin-get", &os("C:\\Mk5\\data"), "ferris"]
         );
         assert_eq!(
             args(&d, &Op::Remove("zed".into())),
-            ["--skin-remove", "C:\\Mk5\\data", "zed", "--pick"]
+            ["--skin-remove", &os("C:\\Mk5\\data"), "zed", "--pick"]
         );
     }
 
@@ -275,7 +290,9 @@ mod tests {
             say_of(&Op::Import, Some(0), &format!("{out}\n")),
             Said::Wear {
                 id: "zed".into(),
-                text: "Wearing Zed & Co 1.2.0. Left out: README.md, drafts/a.txt, moods/idle.webm and 2 more. The old one is kept in C:\\Mk5\\data\\skins\\.replaced\\. 2 note(s) in logs\\overlay-panel.log.".into()
+                text: os(
+                    "Wearing Zed & Co 1.2.0. Left out: README.md, drafts/a.txt, moods/idle.webm and 2 more. The old one is kept in C:\\Mk5\\data\\skins\\.replaced\\. 2 note(s) in logs\\overlay-panel.log."
+                )
             }
         );
         // a plain one: nothing left out, nothing replaced, no version
@@ -366,7 +383,9 @@ mod tests {
         assert_eq!(
             say_of(&Op::Remove("zed".into()), Some(0), &out),
             Said::Gone {
-                text: "Removed Zed. It is kept in C:\\Mk5\\data\\skins\\.replaced\\zed-20261102T010203Z.".into()
+                text: os(
+                    "Removed Zed. It is kept in C:\\Mk5\\data\\skins\\.replaced\\zed-20261102T010203Z."
+                )
             }
         );
     }
@@ -383,9 +402,7 @@ mod tests {
     #[test]
     fn a_child_with_no_answer_is_said_with_its_exit_code() {
         let no_answer = |op: &str, code: &str| Said::Say {
-            text: format!(
-                "The skin pack {op} ended with no answer (exit {code}); see logs\\overlay-panel.log."
-            ),
+            text: format!("The skin pack {op} ended with no answer (exit {code}); see {LOG_FILE}."),
             icon: "warning",
         };
         assert_eq!(
@@ -420,25 +437,26 @@ mod tests {
     fn an_export_says_the_full_path_and_a_starter_its_new_name() {
         let saved = json!({"ok": true, "op": "export", "outcome": "exported", "from": "zed",
             "id": "zed", "name": "Zed", "version": "1.2.0",
-            "zip": "C:\\Users\\me\\Desktop\\zed-1.2.0.zip", "files": 20, "starter": false})
+            "zip": os("C:\\Users\\me\\Desktop\\zed-1.2.0.zip"), "files": 20, "starter": false})
         .to_string();
         assert_eq!(
             say_of(&Op::Export("zed".into()), Some(0), &saved),
             Said::Say {
-                text: "Saved C:\\Users\\me\\Desktop\\zed-1.2.0.zip.".into(),
+                text: os("Saved C:\\Users\\me\\Desktop\\zed-1.2.0.zip."),
                 icon: "info"
             }
         );
         let starter = json!({"ok": true, "op": "export", "outcome": "exported", "from": "default",
             "id": "my-fox", "name": "My Fox", "version": "0.1.0",
-            "zip": "C:\\Users\\me\\Desktop\\My Fox.zip", "files": 20, "starter": true})
+            "zip": os("C:\\Users\\me\\Desktop\\My Fox.zip"), "files": 20, "starter": true})
         .to_string();
         let said = say_of(&Op::Export("default".into()), Some(0), &starter);
         assert_eq!(
             said,
             Said::Say {
                 text: format!(
-                    "Saved a new pack; its format: {FORMAT_URL} Import My Fox.zip (Skin > Import pack...) to wear My Fox, then edit it in C:\\Mk5\\data\\skins\\my-fox\\."
+                    "Saved a new pack; its format: {FORMAT_URL} Import My Fox.zip (Skin > Import pack...) to wear My Fox, then edit it in {}",
+                    os("C:\\Mk5\\data\\skins\\my-fox\\.")
                 ),
                 icon: "info"
             }

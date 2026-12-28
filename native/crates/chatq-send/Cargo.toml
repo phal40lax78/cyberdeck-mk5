@@ -22,9 +22,13 @@ zeroize.workspace = true
 aes.workspace = true
 cbc = { workspace = true, features = ["alloc"] }
 miniz_oxide.workspace = true
+# Web Push: the encryption and the VAPID signature
+p256.workspace = true
+hkdf.workspace = true
+aes-gcm.workspace = true
 # IVs, the answer id and the claim names
 getrandom.workspace = true
 
-# WinRT toast and idle (spec 3.6); features are added as the code needs them
+# WinRT toast (spec 3.6); features are added as the code needs them
 [target.'cfg(windows)'.dependencies]
-windows = { workspace = true, features = ["Data_Xml_Dom", "Foundation", "UI_Notifications", "Win32_System_Com", "Win32_System_SystemInformation", "Win32_System_WinRT", "Win32_UI_Input_KeyboardAndMouse"] }
+windows = { workspace = true, features = ["Data_Xml_Dom", "Foundation", "UI_Notifications", "Win32_System_Com", "Win32_System_WinRT"] }

@@ -1,9 +1,16 @@
 # Changelog
 
-## 1.6.47 — A new picture and Marketplace icon
+## 1.6.48 — `cyberdeck` in place of `chatoverlay`, deletes you can undo, and permissions answered from the phone
 
-The extension has a new icon on the Marketplace, and a new picture opens
-its page and the README. The tool itself is as in 1.6.46.
+**`chatoverlay` is now `cyberdeck`**, with the same switches and no alias:
+change it in your own scripts, and reload every VS Code window after the
+update. On Windows a deleted chat goes to the Recycle Bin, except an
+Antigravity chat, and the Queue window no longer deletes chats at all. With a
+phone paired, a permission prompt of a Claude chat you run yourself can now be
+answered from it, **on by default**: `chatnotify -PermitChats off` turns it
+off. Alerts can reach the phone's browser with no other app, a closed overlay
+comes back from the Start menu, a chat gone quiet is marked, and far less
+starts PowerShell. This version carries no firmware for the desk device.
 
 ## 1.6.46 — A new GitHub home, cyberdeck-mk5
 

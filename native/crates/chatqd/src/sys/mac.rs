@@ -8,7 +8,7 @@ use chatq_core::time::Flavour;
 use std::fs::{self, File};
 use std::io;
 use std::os::fd::OwnedFd;
-use std::os::unix::process::ExitStatusExt;
+use std::os::unix::process::{CommandExt, ExitStatusExt};
 use std::path::Path;
 use std::process::{Child, Command, Stdio};
 use std::thread;
@@ -19,19 +19,6 @@ const UNIX_TICKS: i64 = 621_355_968_000_000_000;
 
 /// No message queue on Unix.
 pub fn peek_message() {}
-
-/// [Get-ChatqIdleSeconds](src/alerts.ps1) on a Mac: `ioreg -c IOHIDSystem`'s
-/// `HIDIdleTime` ([chatq_core::idle::idle_seconds]). None where `ioreg` is not
-/// there, as on any other Unix.
-pub fn idle_seconds(fl: Flavour) -> Option<f64> {
-    let out = Command::new("ioreg")
-        .args(["-c", "IOHIDSystem"])
-        .stdin(Stdio::null())
-        .stderr(Stdio::null())
-        .output()
-        .ok()?;
-    chatq_core::idle::idle_seconds(&String::from_utf8_lossy(&out.stdout), fl)
-}
 
 /// `caffeinate -i -w <pid>`, which ends by itself however chatqd dies.
 #[derive(Default)]
@@ -78,7 +65,9 @@ pub fn is_chatqd(pid: u32) -> bool {
 /// `nohup <exe> <args…> > D/logs/watcher.out 2> D/logs/watcher.err`, as
 /// [Start-ChatqWatcherProcess](src/watcher.ps1) starts one. Unlike Windows,
 /// the child is already running when its pid is known, so a fast ack can
-/// come before pending.json does.
+/// come before pending.json does. In a session of its own, so Ctrl+C in the
+/// terminal that started it does not reach it.
+// Deferred: DEFERRED.md "The Mac's process groups, never run in a terminal"
 pub fn launch(
     _kind: Kind,
     exe: &str,
@@ -91,16 +80,33 @@ pub fn launch(
     fs::create_dir_all(log_dir)?;
     let out = File::create(format!("{log_dir}/watcher.out"))?;
     let err = File::create(format!("{log_dir}/watcher.err"))?;
-    let child = Command::new("nohup")
-        .arg(exe)
+    let mut cmd = Command::new("nohup");
+    cmd.arg(exe)
         .args(args)
         .current_dir(cwd)
         .stdin(Stdio::null())
         .stdout(out)
-        .stderr(err)
-        .spawn()?;
+        .stderr(err);
+    // SAFETY: setsid is async-signal-safe, and it is all that runs between
+    // fork and exec.
+    unsafe {
+        cmd.pre_exec(|| match libc::setsid() {
+            -1 => Err(io::Error::last_os_error()),
+            _ => Ok(()),
+        });
+    }
+    let child = cmd.spawn()?;
     before_run(child.id());
     Ok(child.id())
+}
+
+/// SPEC 2.7: a session of this process's own, so a terminal's Ctrl+C does not
+/// reach a watcher PowerShell started with nohup alone. Refused to a group
+/// leader, as to one [launch] already gave a session, which changes nothing.
+// Deferred: DEFERRED.md "The Mac's process groups, never run in a terminal"
+pub fn own_session() {
+    // SAFETY: setsid takes and touches nothing of ours.
+    unsafe { libc::setsid() };
 }
 
 /// A helper step's process (SPEC 3.6).
@@ -176,6 +182,18 @@ impl PipedChild {
     }
 }
 
+/// std's `Child` never reaps on drop, so one killed and dropped while chatqd
+/// goes on (a fired guard) would stay a zombie that [alive] still answers
+/// for. One already waited for returns at once.
+impl Drop for PipedChild {
+    fn drop(&mut self) {
+        wait_child(&mut self.0, REAP_WAIT);
+    }
+}
+
+/// How long a dropped child is given to end.
+const REAP_WAIT: Duration = Duration::from_millis(500);
+
 fn wait_child(child: &mut Child, timeout: Duration) -> Option<i32> {
     let end = Instant::now() + timeout;
     loop {
@@ -190,7 +208,9 @@ fn wait_child(child: &mut Child, timeout: Duration) -> Option<i32> {
 /// SPEC 2.6's Unix spawn: `Command` with the argument list, no shell and no
 /// `.cmd` rules, so `fl` is not read. Three pipes; every descriptor std
 /// opens is close-on-exec, so nothing else reaches the child. `env` is the
-/// block's `name=value` entries, replacing chatqd's own; None keeps it.
+/// block's `name=value` entries, replacing chatqd's own; None keeps it. The
+/// child leads a process group of its own, which [kill_tree] signals.
+// Deferred: DEFERRED.md "The Mac's process groups, never run in a terminal"
 pub fn spawn_piped(
     exe: &str,
     args: &[String],
@@ -203,7 +223,8 @@ pub fn spawn_piped(
         .current_dir(cwd)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
-        .stderr(Stdio::piped());
+        .stderr(Stdio::piped())
+        .process_group(0);
     if let Some(env) = env {
         cmd.env_clear();
         for (name, value) in env.iter().filter_map(|e| e.split_once('=')) {
@@ -228,7 +249,9 @@ pub fn spawn_piped(
 
 /// The same set as .NET's `Kill(true)` then `Kill()` (SPEC 2.6): SIGKILL to
 /// `pid` and every descendant found at the call, which is walked first, as
-/// a killed parent's children would be re-parented out of reach.
+/// a killed parent's children would be re-parented out of reach. And to the
+/// group `pid` leads ([spawn_piped], [launch]), where one whose parent had
+/// exited before the walk still is. A pid that leads none names no group.
 pub fn kill_tree(pid: u32) {
     let Ok(root) = libc::pid_t::try_from(pid) else {
         return;
@@ -242,6 +265,11 @@ pub fn kill_tree(pid: u32) {
             }
         }
         at += 1;
+    }
+    // never our own group, nor 0 (ours too) or 1 (-1 is every process)
+    // SAFETY: getpgrp only reads; a signal to a gone group is no harm.
+    if root > 1 && root != unsafe { libc::getpgrp() } {
+        unsafe { libc::kill(-root, libc::SIGKILL) };
     }
     for p in all {
         // SAFETY: a signal to a pid; a gone one is no harm.

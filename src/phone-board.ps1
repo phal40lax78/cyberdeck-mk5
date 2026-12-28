@@ -32,6 +32,9 @@ $script:ChatqComposeActs = @{
     board = @{ Age = 600; Class = 'board'; Kind = $null }
     list = @{ Age = 600; Class = 'look'; Kind = $null }
     status = @{ Age = 600; Class = 'look'; Kind = $null }
+    # Web Push from the page (native/SPEC.md 2.13): chatqd's, answered here
+    # only to say so
+    push = @{ Age = 600; Class = 'push'; Kind = $null }
     read = @{ Age = 600; Class = 'read'; Kind = 'chat' }
     # a page of the talk before the last answer: its own class, so paging a long chat does not use up read's
     earlier = @{ Age = 600; Class = 'earlier'; Kind = 'chat' }
@@ -58,10 +61,10 @@ $script:ChatqComposeActs = @{
 # how many of each in the last hour: a board is asked every 30 s while the
 # page is up, a list or a status now and then; what changes the queue, and
 # new chats above all, far less - and what takes a chat away least but those
-$script:ChatqComposeLimits = @{ board = 120; look = 30; read = 20; earlier = 60; change = 20; new = 5; mark = 30; remove = 10 }
+$script:ChatqComposeLimits = @{ board = 120; look = 30; read = 20; earlier = 60; change = 20; new = 5; mark = 30; remove = 10; push = 20 }
 # the acts whose outcome only the page that asked waits for: refused, they are
 # not pushed as well. A mark or an open that did not happen loses nothing
-$script:ChatqComposeQuiet = @('board', 'list', 'status', 'read', 'earlier', 'open', 'seen', 'unseen')
+$script:ChatqComposeQuiet = @('board', 'list', 'status', 'read', 'earlier', 'open', 'seen', 'unseen', 'push')
 # the last board built, and when (At, Body): a board asked again within 10 s
 # is sent as it was. A scan's rows are kept 40 s (Scan, ScanAt) and built on
 # again, with the queue and each row's jobs read afresh
@@ -293,7 +296,7 @@ function Receive-ChatqCompose {
                 $say = 'a message came in that could not be read - nothing done'
             }
             elseif (-not $composeSpec) { $fail = "unknown act"; $say = "this PC does not know '$composeAct' - the page is newer than chatq here" }
-            elseif (-not $composeRc.Compose -and $composeAct -ne 'status') { $fail = 'compose off'; $say = 'the PC does not take chats from the phone - chatnotify -Compose on' }
+            elseif (-not $composeRc.Compose -and $composeAct -notin 'status', 'push') { $fail = 'compose off'; $say = 'the PC does not take chats from the phone - chatnotify -Compose on' }
             else {
                 $ts = $pl.ts -as [double]
                 $age = if ($null -ne $ts) { ([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() - $ts) / 1000 } else { $null }
@@ -472,6 +475,11 @@ function Invoke-ChatqCompose {
             return [pscustomobject]@{ Act = $act; Ok = [bool]$r.Ok; Say = $(if ($r.Ok) { 'list sent' } else { $r.Error }); Job = $null }
         }
         'status' { $ok = $true; $say = Get-ChatqPhoneStatusReport }
+        'push' {
+            $body = [ordered]@{ v = 3; kind = 'push'; ref = $Cid; ts = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds(); on = $false; why = 'needs the native program' }
+            if (-not $NoAck) { $null = Send-ChatqComposeDown $Rc $Cid $body 'other' }
+            return [pscustomobject]@{ Act = 'push'; Ok = $false; Say = 'needs the native program'; Job = $null }
+        }
         'read' {
             # whole answers off means none on the phone, asked for by a
             # board's handle as much as sent with an alert
@@ -1116,7 +1124,8 @@ function ConvertTo-ChatqIso {
 function Get-ChatqBoardLine {
     # one line of text, whitespace folded, cut to -Max without splitting an emoji
     param([string]$Text, [int]$Max)
-    $t = ((([string]$Text) -split "`n" | Where-Object { $_.Trim() } | Select-Object -First 1) -replace '\s+', ' ').Trim()
+    # a cast to text first: with no line -replace gives an empty array, which has no Trim
+    $t = ([string]((([string]$Text) -split "`n" | Where-Object { $_.Trim() } | Select-Object -First 1) -replace '\s+', ' ')).Trim()
     return (Limit-ChatqText $t $Max -Ellipsis)
 }
 
@@ -1292,6 +1301,10 @@ function ConvertTo-ChatqPhoneBoard {
             prompt = (Get-ChatqBoardLine ([string](Get-ChatField $r 'prompt')) 120); new = [bool](Get-ChatField $r 'unread')
             age = (ConvertTo-ChatqIso $since); jobs = @(& $jobsOf $sid)
         }
+        # gone quiet (the overlay's quiet block): since when, a chat at work only,
+        # or one a queued run is in
+        $quiet = Get-ChatField $r 'quiet'
+        if ($quiet -and -not $ask -and ($chat -eq 'busy' -or [string](Get-ChatField $r 'status') -eq 'running')) { $row['quiet'] = ConvertTo-ChatqIso (Get-ChatField $quiet 'since') }
         # the question it waits on, every option with its description
         if ($ask) { $row['ask'] = $ask }
         & $modeOf $r $row
@@ -1310,12 +1323,18 @@ function ConvertTo-ChatqPhoneBoard {
         $qc = $false
         if ($j.provider -eq 'codex') { if (-not (Test-ChatqPhoneSandbox $qm $Cap)) { $qm = 'workspace-write'; $qc = $true } }
         else { $ql = Limit-ChatqPhoneMode $qm $Cap $j.provider; $qm = [string]$ql.Mode; $qc = [bool]$ql.Capped }
-        $queue.Add([ordered]@{
-                h = (& $jobKey $j); n = [int]$j.seq; t = (Format-ChatTitle ([string]$j.title) 60); s = [string]$j.state; e = (& $sendsOf $j)
-                k = [string]$j.kind; p = [string]$j.provider; f = $(if ($j.cwd) { Split-Path ([string]$j.cwd).TrimEnd('\', '/') -Leaf } else { '' })
-                id8 = $(if ($j.sessionId) { ([string]$j.sessionId).Substring(0, [Math]::Min(8, ([string]$j.sessionId).Length)) } else { '' })
-                m = $qm; mc = $qc
-            })
+        $qrow = [ordered]@{
+            h = (& $jobKey $j); n = [int]$j.seq; t = (Format-ChatTitle ([string]$j.title) 60); s = [string]$j.state; e = (& $sendsOf $j)
+            k = [string]$j.kind; p = [string]$j.provider; f = $(if ($j.cwd) { Split-Path ([string]$j.cwd).TrimEnd('\', '/') -Leaf } else { '' })
+            id8 = $(if ($j.sessionId) { ([string]$j.sessionId).Substring(0, [Math]::Min(8, ([string]$j.sessionId).Length)) } else { '' })
+            m = $qm; mc = $qc
+        }
+        # a run with a row of its own that has gone quiet (kind job, never an
+        # open row here): since when
+        $jr = @($Snap.rows | Where-Object { [string](Get-ChatField $_ 'key') -eq "j:$($j.id)" }) | Select-Object -First 1
+        $quiet = if ($jr) { Get-ChatField $jr 'quiet' }
+        if ($quiet) { $qrow['quiet'] = ConvertTo-ChatqIso (Get-ChatField $quiet 'since') }
+        $queue.Add($qrow)
     }
     $recent = [System.Collections.Generic.List[object]]::new()
     foreach ($r in @($Snap.recent)) {

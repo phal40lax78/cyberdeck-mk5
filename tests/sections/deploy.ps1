@@ -252,8 +252,8 @@ Section 'deploy'
         @(Get-ChildItem -LiteralPath (Join-Path $dpTools 'data') -File).Count -eq 2) 'data wrong'
     $dpTools2 = Join-Path $dp 'Tools-fresh'
     Install-Payload $dpPayload $dpTools2 '9.9.9' $dpLoader $dpTriple 6>$null
-    Check 'a folder with no bin/current gets chatqd.exe made there, the firewall rule''s one path, and not the overlay' (
-        (Test-Path -LiteralPath (Join-Path $dpTools2 "bin\current\$dpTriple\chatqd.exe")) -and -not (Test-Path -LiteralPath (Join-Path $dpTools2 "bin\current\$dpTriple\chatq-overlay.exe")) -and
+    Check 'a folder with no bin/current gets both names made there: the firewall rule''s one path, and the Start menu shortcut''s' (
+        (Test-Path -LiteralPath (Join-Path $dpTools2 "bin\current\$dpTriple\chatqd.exe")) -and (Test-Path -LiteralPath (Join-Path $dpTools2 "bin\current\$dpTriple\chatq-overlay.exe")) -and
         (Test-Path -LiteralPath (Join-Path $dpTools2 $dpLoader))) 'current not made'
     # a VSIX with no exe, or one whose exe is the panel alone, is refused before anything is put
     $dpBare = Join-Path $dp 'bare-payload'

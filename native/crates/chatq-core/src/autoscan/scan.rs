@@ -44,11 +44,16 @@ pub fn sid8(sid: &str) -> String {
 /// [Format-ChatqAutoTitle](src/auto-continue.ps1) with its default `-Max`
 /// of 24: the title, or its first 23 units and an ellipsis.
 pub fn auto_title(title: &str) -> String {
+    auto_title_max(title, 24)
+}
+
+/// [auto_title] with its `-Max`: `max` of 2 or more.
+pub fn auto_title_max(title: &str, max: usize) -> String {
     let u: Vec<u16> = title.encode_utf16().collect();
-    if u.len() <= 24 {
+    if u.len() <= max {
         return title.to_string();
     }
-    let mut n = 23;
+    let mut n = max - 1;
     // a surrogate pair is not cut in half
     if (0xD800..0xDC00).contains(&u[n - 1]) {
         n -= 1;

@@ -1,0 +1,1114 @@
+{
+  "about": "Start-ChatqCheckpointHook (src/ask.ps1) over input.gate, input.config, input.overlay and input.told at input.now, the zone Korea Standard Time, CLAUDE_CONFIG_DIR input.configDir: the word it returns, the gate it leaves, the line it prints, its log line and the told markers. -> {end, gate, out, log, told}. Rust: chatq_core::checkpointhook",
+  "cases": [
+    {
+      "name": "told, the 5h window",
+      "input": {
+        "now": "2026-10-15T03:00:00.000Z",
+        "session": "11111111-2222-4333-8444-555555555555",
+        "sub": 0,
+        "configDir": null,
+        "tellFails": false,
+        "gate": "0 -\n",
+        "config": "{\"usage\":{\"checkpoint\":90}}",
+        "overlay": "{\"header\":{\"usage\":[{\"provider\":\"claude\",\"stale\":false,\"at\":1792033140000,\"home\":\"{home}\\\\.claude\",\"windows\":[{\"label\":\"5h\",\"percent\":91,\"resetsAt\":1792040400000,\"limited\":false},{\"label\":\"week\",\"percent\":10,\"resetsAt\":1792292400000,\"limited\":false}]}]}}",
+        "told": []
+      },
+      "expect": {
+        "end": "told",
+        "gate": "1792033500 5h-29867340\n",
+        "out": "{\"hookSpecificOutput\":{\"hookEventName\":\"PostToolUse\",\"additionalContext\":\"chatq checkpoint: Claude usage is at 91% of the 5h window, which resets at 14:00, so this turn may be cut off by the usage limit before it ends. Before your next tool call, write a short handoff note as a message of its own, its first line exactly [chatq checkpoint], then: the task, what is done, what is half done (files mid-edit, commands or background jobs still running), and the next step. At most 15 lines. Do not write it to a file. Then carry on with the work. If the limit does cut you off, the continue sent after the reset quotes this note.\"}}",
+        "log": "checkpoint: 11111111-2222-4333-8444-555555555555 told - 5h at 91%",
+        "told": ["5h-29867340/11111111-2222-4333-8444-555555555555"]
+      }
+    },
+    {
+      "name": "told, the week higher",
+      "input": {
+        "now": "2026-10-15T03:00:00.000Z",
+        "session": "11111111-2222-4333-8444-555555555555",
+        "sub": 0,
+        "configDir": null,
+        "tellFails": false,
+        "gate": "0 -\n",
+        "config": "{\"usage\":{\"checkpoint\":90}}",
+        "overlay": "{\"header\":{\"usage\":[{\"provider\":\"claude\",\"stale\":false,\"at\":1792033140000,\"home\":\"{home}\\\\.claude\",\"windows\":[{\"label\":\"5h\",\"percent\":91,\"resetsAt\":1792040400000,\"limited\":false},{\"label\":\"week\",\"percent\":95,\"resetsAt\":1792292400000,\"limited\":false}]}]}}",
+        "told": []
+      },
+      "expect": {
+        "end": "told",
+        "gate": "1792033500 week-29871540\n",
+        "out": "{\"hookSpecificOutput\":{\"hookEventName\":\"PostToolUse\",\"additionalContext\":\"chatq checkpoint: Claude usage is at 95% of the weekly window, which resets at Sun 12:00, so this turn may be cut off by the usage limit before it ends. Before your next tool call, write a short handoff note as a message of its own, its first line exactly [chatq checkpoint], then: the task, what is done, what is half done (files mid-edit, commands or background jobs still running), and the next step. At most 15 lines. Do not write it to a file. Then carry on with the work. If the limit does cut you off, the continue sent after the reset quotes this note.\"}}",
+        "log": "checkpoint: 11111111-2222-4333-8444-555555555555 told - week at 95%",
+        "told": ["week-29871540/11111111-2222-4333-8444-555555555555"]
+      }
+    },
+    {
+      "name": "a tie goes to 5h",
+      "input": {
+        "now": "2026-10-15T03:00:00.000Z",
+        "session": "11111111-2222-4333-8444-555555555555",
+        "sub": 0,
+        "configDir": null,
+        "tellFails": false,
+        "gate": "0 -\n",
+        "config": "{\"usage\":{\"checkpoint\":90}}",
+        "overlay": "{\"header\":{\"usage\":[{\"provider\":\"claude\",\"stale\":false,\"at\":1792033140000,\"home\":\"{home}\\\\.claude\",\"windows\":[{\"label\":\"week\",\"percent\":93,\"resetsAt\":1792292400000,\"limited\":false},{\"label\":\"5h\",\"percent\":93,\"resetsAt\":1792040400000,\"limited\":false}]}]}}",
+        "told": []
+      },
+      "expect": {
+        "end": "told",
+        "gate": "1792033500 5h-29867340\n",
+        "out": "{\"hookSpecificOutput\":{\"hookEventName\":\"PostToolUse\",\"additionalContext\":\"chatq checkpoint: Claude usage is at 93% of the 5h window, which resets at 14:00, so this turn may be cut off by the usage limit before it ends. Before your next tool call, write a short handoff note as a message of its own, its first line exactly [chatq checkpoint], then: the task, what is done, what is half done (files mid-edit, commands or background jobs still running), and the next step. At most 15 lines. Do not write it to a file. Then carry on with the work. If the limit does cut you off, the continue sent after the reset quotes this note.\"}}",
+        "log": "checkpoint: 11111111-2222-4333-8444-555555555555 told - 5h at 93%",
+        "told": ["5h-29867340/11111111-2222-4333-8444-555555555555"]
+      }
+    },
+    {
+      "name": "both under",
+      "input": {
+        "now": "2026-10-15T03:00:00.000Z",
+        "session": "11111111-2222-4333-8444-555555555555",
+        "sub": 0,
+        "configDir": null,
+        "tellFails": false,
+        "gate": "0 -\n",
+        "config": "{\"usage\":{\"checkpoint\":90}}",
+        "overlay": "{\"header\":{\"usage\":[{\"provider\":\"claude\",\"stale\":false,\"at\":1792033140000,\"home\":\"{home}\\\\.claude\",\"windows\":[{\"label\":\"5h\",\"percent\":89,\"resetsAt\":1792040400000,\"limited\":false},{\"label\":\"week\",\"percent\":10,\"resetsAt\":1792292400000,\"limited\":false}]}]}}",
+        "told": []
+      },
+      "expect": {"end": "not armed", "gate": "1792033500 -\n", "out": null, "log": null, "told": []}
+    },
+    {
+      "name": "one limited",
+      "input": {
+        "now": "2026-10-15T03:00:00.000Z",
+        "session": "11111111-2222-4333-8444-555555555555",
+        "sub": 0,
+        "configDir": null,
+        "tellFails": false,
+        "gate": "0 -\n",
+        "config": "{\"usage\":{\"checkpoint\":90}}",
+        "overlay": "{\"header\":{\"usage\":[{\"provider\":\"claude\",\"stale\":false,\"at\":1792033140000,\"home\":\"{home}\\\\.claude\",\"windows\":[{\"label\":\"5h\",\"percent\":99,\"resetsAt\":1792040400000,\"limited\":true},{\"label\":\"week\",\"percent\":92,\"resetsAt\":1792292400000,\"limited\":false}]}]}}",
+        "told": []
+      },
+      "expect": {
+        "end": "told",
+        "gate": "1792033500 week-29871540\n",
+        "out": "{\"hookSpecificOutput\":{\"hookEventName\":\"PostToolUse\",\"additionalContext\":\"chatq checkpoint: Claude usage is at 92% of the weekly window, which resets at Sun 12:00, so this turn may be cut off by the usage limit before it ends. Before your next tool call, write a short handoff note as a message of its own, its first line exactly [chatq checkpoint], then: the task, what is done, what is half done (files mid-edit, commands or background jobs still running), and the next step. At most 15 lines. Do not write it to a file. Then carry on with the work. If the limit does cut you off, the continue sent after the reset quotes this note.\"}}",
+        "log": "checkpoint: 11111111-2222-4333-8444-555555555555 told - week at 92%",
+        "told": ["week-29871540/11111111-2222-4333-8444-555555555555"]
+      }
+    },
+    {
+      "name": "both limited",
+      "input": {
+        "now": "2026-10-15T03:00:00.000Z",
+        "session": "11111111-2222-4333-8444-555555555555",
+        "sub": 0,
+        "configDir": null,
+        "tellFails": false,
+        "gate": "0 -\n",
+        "config": "{\"usage\":{\"checkpoint\":90}}",
+        "overlay": "{\"header\":{\"usage\":[{\"provider\":\"claude\",\"stale\":false,\"at\":1792033140000,\"home\":\"{home}\\\\.claude\",\"windows\":[{\"label\":\"5h\",\"percent\":99,\"resetsAt\":1792040400000,\"limited\":true},{\"label\":\"week\",\"percent\":99,\"resetsAt\":1792292400000,\"limited\":true}]}]}}",
+        "told": []
+      },
+      "expect": {"end": "not armed", "gate": "1792033500 -\n", "out": null, "log": null, "told": []}
+    },
+    {
+      "name": "percent equal to the setting",
+      "input": {
+        "now": "2026-10-15T03:00:00.000Z",
+        "session": "11111111-2222-4333-8444-555555555555",
+        "sub": 0,
+        "configDir": null,
+        "tellFails": false,
+        "gate": "0 -\n",
+        "config": "{\"usage\":{\"checkpoint\":90}}",
+        "overlay": "{\"header\":{\"usage\":[{\"provider\":\"claude\",\"stale\":false,\"at\":1792033140000,\"home\":\"{home}\\\\.claude\",\"windows\":[{\"label\":\"5h\",\"percent\":90,\"resetsAt\":1792040400000,\"limited\":false}]}]}}",
+        "told": []
+      },
+      "expect": {
+        "end": "told",
+        "gate": "1792033500 5h-29867340\n",
+        "out": "{\"hookSpecificOutput\":{\"hookEventName\":\"PostToolUse\",\"additionalContext\":\"chatq checkpoint: Claude usage is at 90% of the 5h window, which resets at 14:00, so this turn may be cut off by the usage limit before it ends. Before your next tool call, write a short handoff note as a message of its own, its first line exactly [chatq checkpoint], then: the task, what is done, what is half done (files mid-edit, commands or background jobs still running), and the next step. At most 15 lines. Do not write it to a file. Then carry on with the work. If the limit does cut you off, the continue sent after the reset quotes this note.\"}}",
+        "log": "checkpoint: 11111111-2222-4333-8444-555555555555 told - 5h at 90%",
+        "told": ["5h-29867340/11111111-2222-4333-8444-555555555555"]
+      }
+    },
+    {
+      "name": "percent 91.9 says 91",
+      "input": {
+        "now": "2026-10-15T03:00:00.000Z",
+        "session": "11111111-2222-4333-8444-555555555555",
+        "sub": 0,
+        "configDir": null,
+        "tellFails": false,
+        "gate": "0 -\n",
+        "config": "{\"usage\":{\"checkpoint\":90}}",
+        "overlay": "{\"header\":{\"usage\":[{\"provider\":\"claude\",\"stale\":false,\"at\":1792033140000,\"home\":\"{home}\\\\.claude\",\"windows\":[{\"label\":\"5h\",\"percent\":91.9,\"resetsAt\":1792040400000,\"limited\":false}]}]}}",
+        "told": []
+      },
+      "expect": {
+        "end": "told",
+        "gate": "1792033500 5h-29867340\n",
+        "out": "{\"hookSpecificOutput\":{\"hookEventName\":\"PostToolUse\",\"additionalContext\":\"chatq checkpoint: Claude usage is at 91% of the 5h window, which resets at 14:00, so this turn may be cut off by the usage limit before it ends. Before your next tool call, write a short handoff note as a message of its own, its first line exactly [chatq checkpoint], then: the task, what is done, what is half done (files mid-edit, commands or background jobs still running), and the next step. At most 15 lines. Do not write it to a file. Then carry on with the work. If the limit does cut you off, the continue sent after the reset quotes this note.\"}}",
+        "log": "checkpoint: 11111111-2222-4333-8444-555555555555 told - 5h at 91%",
+        "told": ["5h-29867340/11111111-2222-4333-8444-555555555555"]
+      }
+    },
+    {
+      "name": "a reset past",
+      "input": {
+        "now": "2026-10-15T03:00:00.000Z",
+        "session": "11111111-2222-4333-8444-555555555555",
+        "sub": 0,
+        "configDir": null,
+        "tellFails": false,
+        "gate": "0 -\n",
+        "config": "{\"usage\":{\"checkpoint\":90}}",
+        "overlay": "{\"header\":{\"usage\":[{\"provider\":\"claude\",\"stale\":false,\"at\":1792033140000,\"home\":\"{home}\\\\.claude\",\"windows\":[{\"label\":\"5h\",\"percent\":95,\"resetsAt\":1792033140000,\"limited\":false}]}]}}",
+        "told": []
+      },
+      "expect": {"end": "not armed", "gate": "1792033500 -\n", "out": null, "log": null, "told": []}
+    },
+    {
+      "name": "a reset exactly now",
+      "input": {
+        "now": "2026-10-15T03:00:00.000Z",
+        "session": "11111111-2222-4333-8444-555555555555",
+        "sub": 0,
+        "configDir": null,
+        "tellFails": false,
+        "gate": "0 -\n",
+        "config": "{\"usage\":{\"checkpoint\":90}}",
+        "overlay": "{\"header\":{\"usage\":[{\"provider\":\"claude\",\"stale\":false,\"at\":1792033140000,\"home\":\"{home}\\\\.claude\",\"windows\":[{\"label\":\"5h\",\"percent\":95,\"resetsAt\":1792033200000,\"limited\":false}]}]}}",
+        "told": []
+      },
+      "expect": {"end": "not armed", "gate": "1792033500 -\n", "out": null, "log": null, "told": []}
+    },
+    {
+      "name": "no resetsAt",
+      "input": {
+        "now": "2026-10-15T03:00:00.000Z",
+        "session": "11111111-2222-4333-8444-555555555555",
+        "sub": 0,
+        "configDir": null,
+        "tellFails": false,
+        "gate": "0 -\n",
+        "config": "{\"usage\":{\"checkpoint\":90}}",
+        "overlay": "{\"header\":{\"usage\":[{\"provider\":\"claude\",\"stale\":false,\"at\":1792033140000,\"home\":\"{home}\\\\.claude\",\"windows\":[{\"label\":\"5h\",\"percent\":95,\"limited\":false}]}]}}",
+        "told": []
+      },
+      "expect": {"end": "not armed", "gate": "1792033500 -\n", "out": null, "log": null, "told": []}
+    },
+    {
+      "name": "a reset on another day",
+      "input": {
+        "now": "2026-10-15T03:00:00.000Z",
+        "session": "11111111-2222-4333-8444-555555555555",
+        "sub": 0,
+        "configDir": null,
+        "tellFails": false,
+        "gate": "0 -\n",
+        "config": "{\"usage\":{\"checkpoint\":90}}",
+        "overlay": "{\"header\":{\"usage\":[{\"provider\":\"claude\",\"stale\":false,\"at\":1792033140000,\"home\":\"{home}\\\\.claude\",\"windows\":[{\"label\":\"5h\",\"percent\":95,\"resetsAt\":1792123200000,\"limited\":false}]}]}}",
+        "told": []
+      },
+      "expect": {
+        "end": "told",
+        "gate": "1792033500 5h-29868720\n",
+        "out": "{\"hookSpecificOutput\":{\"hookEventName\":\"PostToolUse\",\"additionalContext\":\"chatq checkpoint: Claude usage is at 95% of the 5h window, which resets at Fri 13:00, so this turn may be cut off by the usage limit before it ends. Before your next tool call, write a short handoff note as a message of its own, its first line exactly [chatq checkpoint], then: the task, what is done, what is half done (files mid-edit, commands or background jobs still running), and the next step. At most 15 lines. Do not write it to a file. Then carry on with the work. If the limit does cut you off, the continue sent after the reset quotes this note.\"}}",
+        "log": "checkpoint: 11111111-2222-4333-8444-555555555555 told - 5h at 95%",
+        "told": ["5h-29868720/11111111-2222-4333-8444-555555555555"]
+      }
+    },
+    {
+      "name": "a reset 200 ms before a minute",
+      "input": {
+        "now": "2026-10-15T03:00:00.000Z",
+        "session": "11111111-2222-4333-8444-555555555555",
+        "sub": 0,
+        "configDir": null,
+        "tellFails": false,
+        "gate": "0 -\n",
+        "config": "{\"usage\":{\"checkpoint\":90}}",
+        "overlay": "{\"header\":{\"usage\":[{\"provider\":\"claude\",\"stale\":false,\"at\":1792033140000,\"home\":\"{home}\\\\.claude\",\"windows\":[{\"label\":\"5h\",\"percent\":95,\"resetsAt\":1792040459800,\"limited\":false}]}]}}",
+        "told": []
+      },
+      "expect": {
+        "end": "told",
+        "gate": "1792033500 5h-29867340\n",
+        "out": "{\"hookSpecificOutput\":{\"hookEventName\":\"PostToolUse\",\"additionalContext\":\"chatq checkpoint: Claude usage is at 95% of the 5h window, which resets at 14:00, so this turn may be cut off by the usage limit before it ends. Before your next tool call, write a short handoff note as a message of its own, its first line exactly [chatq checkpoint], then: the task, what is done, what is half done (files mid-edit, commands or background jobs still running), and the next step. At most 15 lines. Do not write it to a file. Then carry on with the work. If the limit does cut you off, the continue sent after the reset quotes this note.\"}}",
+        "log": "checkpoint: 11111111-2222-4333-8444-555555555555 told - 5h at 95%",
+        "told": ["5h-29867340/11111111-2222-4333-8444-555555555555"]
+      }
+    },
+    {
+      "name": "a reset 200 ms after that minute, the same key",
+      "input": {
+        "now": "2026-10-15T03:00:00.000Z",
+        "session": "11111111-2222-4333-8444-555555555555",
+        "sub": 0,
+        "configDir": null,
+        "tellFails": false,
+        "gate": "0 -\n",
+        "config": "{\"usage\":{\"checkpoint\":90}}",
+        "overlay": "{\"header\":{\"usage\":[{\"provider\":\"claude\",\"stale\":false,\"at\":1792033140000,\"home\":\"{home}\\\\.claude\",\"windows\":[{\"label\":\"5h\",\"percent\":95,\"resetsAt\":1792040460200,\"limited\":false}]}]}}",
+        "told": []
+      },
+      "expect": {
+        "end": "told",
+        "gate": "1792033500 5h-29867340\n",
+        "out": "{\"hookSpecificOutput\":{\"hookEventName\":\"PostToolUse\",\"additionalContext\":\"chatq checkpoint: Claude usage is at 95% of the 5h window, which resets at 14:01, so this turn may be cut off by the usage limit before it ends. Before your next tool call, write a short handoff note as a message of its own, its first line exactly [chatq checkpoint], then: the task, what is done, what is half done (files mid-edit, commands or background jobs still running), and the next step. At most 15 lines. Do not write it to a file. Then carry on with the work. If the limit does cut you off, the continue sent after the reset quotes this note.\"}}",
+        "log": "checkpoint: 11111111-2222-4333-8444-555555555555 told - 5h at 95%",
+        "told": ["5h-29867340/11111111-2222-4333-8444-555555555555"]
+      }
+    },
+    {
+      "name": "a label in capitals",
+      "input": {
+        "now": "2026-10-15T03:00:00.000Z",
+        "session": "11111111-2222-4333-8444-555555555555",
+        "sub": 0,
+        "configDir": null,
+        "tellFails": false,
+        "gate": "0 -\n",
+        "config": "{\"usage\":{\"checkpoint\":90}}",
+        "overlay": "{\"header\":{\"usage\":[{\"provider\":\"claude\",\"stale\":false,\"at\":1792033140000,\"home\":\"{home}\\\\.claude\",\"windows\":[{\"label\":\"5H\",\"percent\":95,\"resetsAt\":1792040400000,\"limited\":false}]}]}}",
+        "told": []
+      },
+      "expect": {
+        "end": "told",
+        "gate": "1792033500 5h-29867340\n",
+        "out": "{\"hookSpecificOutput\":{\"hookEventName\":\"PostToolUse\",\"additionalContext\":\"chatq checkpoint: Claude usage is at 95% of the 5h window, which resets at 14:00, so this turn may be cut off by the usage limit before it ends. Before your next tool call, write a short handoff note as a message of its own, its first line exactly [chatq checkpoint], then: the task, what is done, what is half done (files mid-edit, commands or background jobs still running), and the next step. At most 15 lines. Do not write it to a file. Then carry on with the work. If the limit does cut you off, the continue sent after the reset quotes this note.\"}}",
+        "log": "checkpoint: 11111111-2222-4333-8444-555555555555 told - 5h at 95%",
+        "told": ["5h-29867340/11111111-2222-4333-8444-555555555555"]
+      }
+    },
+    {
+      "name": "a third label at 99",
+      "input": {
+        "now": "2026-10-15T03:00:00.000Z",
+        "session": "11111111-2222-4333-8444-555555555555",
+        "sub": 0,
+        "configDir": null,
+        "tellFails": false,
+        "gate": "0 -\n",
+        "config": "{\"usage\":{\"checkpoint\":90}}",
+        "overlay": "{\"header\":{\"usage\":[{\"provider\":\"claude\",\"stale\":false,\"at\":1792033140000,\"home\":\"{home}\\\\.claude\",\"windows\":[{\"label\":\"week opus\",\"percent\":99,\"resetsAt\":1792040400000,\"limited\":false},{\"label\":\"5h\",\"percent\":10,\"resetsAt\":1792040400000,\"limited\":false}]}]}}",
+        "told": []
+      },
+      "expect": {"end": "not armed", "gate": "1792033500 -\n", "out": null, "log": null, "told": []}
+    },
+    {
+      "name": "windows one object, not a list",
+      "input": {
+        "now": "2026-10-15T03:00:00.000Z",
+        "session": "11111111-2222-4333-8444-555555555555",
+        "sub": 0,
+        "configDir": null,
+        "tellFails": false,
+        "gate": "0 -\n",
+        "config": "{\"usage\":{\"checkpoint\":90}}",
+        "overlay": "{\"header\":{\"usage\":[{\"provider\":\"claude\",\"stale\":false,\"at\":1792033140000,\"home\":\"{home}\\\\.claude\",\"windows\":{\"label\":\"5h\",\"percent\":91,\"resetsAt\":1792040400000,\"limited\":false}}]}}",
+        "told": []
+      },
+      "expect": {
+        "end": "told",
+        "gate": "1792033500 5h-29867340\n",
+        "out": "{\"hookSpecificOutput\":{\"hookEventName\":\"PostToolUse\",\"additionalContext\":\"chatq checkpoint: Claude usage is at 91% of the 5h window, which resets at 14:00, so this turn may be cut off by the usage limit before it ends. Before your next tool call, write a short handoff note as a message of its own, its first line exactly [chatq checkpoint], then: the task, what is done, what is half done (files mid-edit, commands or background jobs still running), and the next step. At most 15 lines. Do not write it to a file. Then carry on with the work. If the limit does cut you off, the continue sent after the reset quotes this note.\"}}",
+        "log": "checkpoint: 11111111-2222-4333-8444-555555555555 told - 5h at 91%",
+        "told": ["5h-29867340/11111111-2222-4333-8444-555555555555"]
+      }
+    },
+    {
+      "name": "a stale figure",
+      "input": {
+        "now": "2026-10-15T03:00:00.000Z",
+        "session": "11111111-2222-4333-8444-555555555555",
+        "sub": 0,
+        "configDir": null,
+        "tellFails": false,
+        "gate": "0 -\n",
+        "config": "{\"usage\":{\"checkpoint\":90}}",
+        "overlay": "{\"header\":{\"usage\":[{\"provider\":\"claude\",\"stale\":true,\"at\":1792033140000,\"home\":\"{home}\\\\.claude\",\"windows\":[{\"label\":\"5h\",\"percent\":91,\"resetsAt\":1792040400000,\"limited\":false}]}]}}",
+        "told": []
+      },
+      "expect": {"end": "not armed", "gate": "1792033500 -\n", "out": null, "log": null, "told": []}
+    },
+    {
+      "name": "a figure 30 minutes old",
+      "input": {
+        "now": "2026-10-15T03:00:00.000Z",
+        "session": "11111111-2222-4333-8444-555555555555",
+        "sub": 0,
+        "configDir": null,
+        "tellFails": false,
+        "gate": "0 -\n",
+        "config": "{\"usage\":{\"checkpoint\":90}}",
+        "overlay": "{\"header\":{\"usage\":[{\"provider\":\"claude\",\"stale\":false,\"at\":1792031400000,\"home\":\"{home}\\\\.claude\",\"windows\":[{\"label\":\"5h\",\"percent\":91,\"resetsAt\":1792040400000,\"limited\":false}]}]}}",
+        "told": []
+      },
+      "expect": {
+        "end": "told",
+        "gate": "1792033500 5h-29867340\n",
+        "out": "{\"hookSpecificOutput\":{\"hookEventName\":\"PostToolUse\",\"additionalContext\":\"chatq checkpoint: Claude usage is at 91% of the 5h window, which resets at 14:00, so this turn may be cut off by the usage limit before it ends. Before your next tool call, write a short handoff note as a message of its own, its first line exactly [chatq checkpoint], then: the task, what is done, what is half done (files mid-edit, commands or background jobs still running), and the next step. At most 15 lines. Do not write it to a file. Then carry on with the work. If the limit does cut you off, the continue sent after the reset quotes this note.\"}}",
+        "log": "checkpoint: 11111111-2222-4333-8444-555555555555 told - 5h at 91%",
+        "told": ["5h-29867340/11111111-2222-4333-8444-555555555555"]
+      }
+    },
+    {
+      "name": "a figure 31 minutes old",
+      "input": {
+        "now": "2026-10-15T03:00:00.000Z",
+        "session": "11111111-2222-4333-8444-555555555555",
+        "sub": 0,
+        "configDir": null,
+        "tellFails": false,
+        "gate": "0 -\n",
+        "config": "{\"usage\":{\"checkpoint\":90}}",
+        "overlay": "{\"header\":{\"usage\":[{\"provider\":\"claude\",\"stale\":false,\"at\":1792031340000,\"home\":\"{home}\\\\.claude\",\"windows\":[{\"label\":\"5h\",\"percent\":91,\"resetsAt\":1792040400000,\"limited\":false}]}]}}",
+        "told": []
+      },
+      "expect": {"end": "not armed", "gate": "1792033500 -\n", "out": null, "log": null, "told": []}
+    },
+    {
+      "name": "no Claude entry",
+      "input": {
+        "now": "2026-10-15T03:00:00.000Z",
+        "session": "11111111-2222-4333-8444-555555555555",
+        "sub": 0,
+        "configDir": null,
+        "tellFails": false,
+        "gate": "0 -\n",
+        "config": "{\"usage\":{\"checkpoint\":90}}",
+        "overlay": "{\"header\":{\"usage\":[]}}",
+        "told": []
+      },
+      "expect": {"end": "not armed", "gate": "1792033500 -\n", "out": null, "log": null, "told": []}
+    },
+    {
+      "name": "a Codex entry only",
+      "input": {
+        "now": "2026-10-15T03:00:00.000Z",
+        "session": "11111111-2222-4333-8444-555555555555",
+        "sub": 0,
+        "configDir": null,
+        "tellFails": false,
+        "gate": "0 -\n",
+        "config": "{\"usage\":{\"checkpoint\":90}}",
+        "overlay": "{\"header\":{\"usage\":[{\"provider\":\"codex\",\"stale\":false,\"at\":1792033140000,\"home\":\"{home}\\\\.codex\",\"windows\":[{\"label\":\"5h\",\"percent\":91,\"resetsAt\":1792040400000,\"limited\":false}]}]}}",
+        "told": []
+      },
+      "expect": {"end": "not armed", "gate": "1792033500 -\n", "out": null, "log": null, "told": []}
+    },
+    {
+      "name": "another home, the default chat takes any entry",
+      "input": {
+        "now": "2026-10-15T03:00:00.000Z",
+        "session": "11111111-2222-4333-8444-555555555555",
+        "sub": 0,
+        "configDir": null,
+        "tellFails": false,
+        "gate": "0 -\n",
+        "config": "{\"usage\":{\"checkpoint\":90}}",
+        "overlay": "{\"header\":{\"usage\":[{\"provider\":\"claude\",\"stale\":false,\"at\":1792033140000,\"home\":\"{home}\\\\other\",\"windows\":[{\"label\":\"5h\",\"percent\":91,\"resetsAt\":1792040400000,\"limited\":false}]}]}}",
+        "told": []
+      },
+      "expect": {
+        "end": "told",
+        "gate": "1792033500 5h-29867340\n",
+        "out": "{\"hookSpecificOutput\":{\"hookEventName\":\"PostToolUse\",\"additionalContext\":\"chatq checkpoint: Claude usage is at 91% of the 5h window, which resets at 14:00, so this turn may be cut off by the usage limit before it ends. Before your next tool call, write a short handoff note as a message of its own, its first line exactly [chatq checkpoint], then: the task, what is done, what is half done (files mid-edit, commands or background jobs still running), and the next step. At most 15 lines. Do not write it to a file. Then carry on with the work. If the limit does cut you off, the continue sent after the reset quotes this note.\"}}",
+        "log": "checkpoint: 11111111-2222-4333-8444-555555555555 told - 5h at 91%",
+        "told": ["5h-29867340/11111111-2222-4333-8444-555555555555"]
+      }
+    },
+    {
+      "name": "no home in the entry",
+      "input": {
+        "now": "2026-10-15T03:00:00.000Z",
+        "session": "11111111-2222-4333-8444-555555555555",
+        "sub": 0,
+        "configDir": null,
+        "tellFails": false,
+        "gate": "0 -\n",
+        "config": "{\"usage\":{\"checkpoint\":90}}",
+        "overlay": "{\"header\":{\"usage\":[{\"provider\":\"claude\",\"stale\":false,\"at\":1792033140000,\"windows\":[{\"label\":\"5h\",\"percent\":91,\"resetsAt\":1792040400000,\"limited\":false}]}]}}",
+        "told": []
+      },
+      "expect": {
+        "end": "told",
+        "gate": "1792033500 5h-29867340\n",
+        "out": "{\"hookSpecificOutput\":{\"hookEventName\":\"PostToolUse\",\"additionalContext\":\"chatq checkpoint: Claude usage is at 91% of the 5h window, which resets at 14:00, so this turn may be cut off by the usage limit before it ends. Before your next tool call, write a short handoff note as a message of its own, its first line exactly [chatq checkpoint], then: the task, what is done, what is half done (files mid-edit, commands or background jobs still running), and the next step. At most 15 lines. Do not write it to a file. Then carry on with the work. If the limit does cut you off, the continue sent after the reset quotes this note.\"}}",
+        "log": "checkpoint: 11111111-2222-4333-8444-555555555555 told - 5h at 91%",
+        "told": ["5h-29867340/11111111-2222-4333-8444-555555555555"]
+      }
+    },
+    {
+      "name": "the default config dir named",
+      "input": {
+        "now": "2026-10-15T03:00:00.000Z",
+        "session": "11111111-2222-4333-8444-555555555555",
+        "sub": 0,
+        "configDir": "{home}\\.claude",
+        "tellFails": false,
+        "gate": "0 -\n",
+        "config": "{\"usage\":{\"checkpoint\":90}}",
+        "overlay": "{\"header\":{\"usage\":[{\"provider\":\"claude\",\"stale\":false,\"at\":1792033140000,\"home\":\"{home}\\\\other\",\"windows\":[{\"label\":\"5h\",\"percent\":91,\"resetsAt\":1792040400000,\"limited\":false}]}]}}",
+        "told": []
+      },
+      "expect": {
+        "end": "told",
+        "gate": "1792033500 5h-29867340\n",
+        "out": "{\"hookSpecificOutput\":{\"hookEventName\":\"PostToolUse\",\"additionalContext\":\"chatq checkpoint: Claude usage is at 91% of the 5h window, which resets at 14:00, so this turn may be cut off by the usage limit before it ends. Before your next tool call, write a short handoff note as a message of its own, its first line exactly [chatq checkpoint], then: the task, what is done, what is half done (files mid-edit, commands or background jobs still running), and the next step. At most 15 lines. Do not write it to a file. Then carry on with the work. If the limit does cut you off, the continue sent after the reset quotes this note.\"}}",
+        "log": "checkpoint: 11111111-2222-4333-8444-555555555555 told - 5h at 91%",
+        "told": ["5h-29867340/11111111-2222-4333-8444-555555555555"]
+      }
+    },
+    {
+      "name": "the default config dir, a trailing slash and capitals",
+      "input": {
+        "now": "2026-10-15T03:00:00.000Z",
+        "session": "11111111-2222-4333-8444-555555555555",
+        "sub": 0,
+        "configDir": "{home}\\.CLAUDE\\",
+        "tellFails": false,
+        "gate": "0 -\n",
+        "config": "{\"usage\":{\"checkpoint\":90}}",
+        "overlay": "{\"header\":{\"usage\":[{\"provider\":\"claude\",\"stale\":false,\"at\":1792033140000,\"home\":\"{home}\\\\other\",\"windows\":[{\"label\":\"5h\",\"percent\":91,\"resetsAt\":1792040400000,\"limited\":false}]}]}}",
+        "told": []
+      },
+      "expect": {
+        "end": "told",
+        "gate": "1792033500 5h-29867340\n",
+        "out": "{\"hookSpecificOutput\":{\"hookEventName\":\"PostToolUse\",\"additionalContext\":\"chatq checkpoint: Claude usage is at 91% of the 5h window, which resets at 14:00, so this turn may be cut off by the usage limit before it ends. Before your next tool call, write a short handoff note as a message of its own, its first line exactly [chatq checkpoint], then: the task, what is done, what is half done (files mid-edit, commands or background jobs still running), and the next step. At most 15 lines. Do not write it to a file. Then carry on with the work. If the limit does cut you off, the continue sent after the reset quotes this note.\"}}",
+        "log": "checkpoint: 11111111-2222-4333-8444-555555555555 told - 5h at 91%",
+        "told": ["5h-29867340/11111111-2222-4333-8444-555555555555"]
+      }
+    },
+    {
+      "name": "another config dir, another entry's home",
+      "input": {
+        "now": "2026-10-15T03:00:00.000Z",
+        "session": "11111111-2222-4333-8444-555555555555",
+        "sub": 0,
+        "configDir": "{home}\\.claude-work",
+        "tellFails": false,
+        "gate": "0 -\n",
+        "config": "{\"usage\":{\"checkpoint\":90}}",
+        "overlay": "{\"header\":{\"usage\":[{\"provider\":\"claude\",\"stale\":false,\"at\":1792033140000,\"home\":\"{home}\\\\.claude\",\"windows\":[{\"label\":\"5h\",\"percent\":91,\"resetsAt\":1792040400000,\"limited\":false},{\"label\":\"week\",\"percent\":10,\"resetsAt\":1792292400000,\"limited\":false}]}]}}",
+        "told": []
+      },
+      "expect": {"end": "not armed", "gate": "1792033500 -\n", "out": null, "log": null, "told": []}
+    },
+    {
+      "name": "another config dir, its own entry",
+      "input": {
+        "now": "2026-10-15T03:00:00.000Z",
+        "session": "11111111-2222-4333-8444-555555555555",
+        "sub": 0,
+        "configDir": "{home}\\.claude-work\\",
+        "tellFails": false,
+        "gate": "0 -\n",
+        "config": "{\"usage\":{\"checkpoint\":90}}",
+        "overlay": "{\"header\":{\"usage\":[{\"provider\":\"claude\",\"stale\":false,\"at\":1792033140000,\"home\":\"{home}\\\\.claude-work\",\"windows\":[{\"label\":\"5h\",\"percent\":91,\"resetsAt\":1792040400000,\"limited\":false}]}]}}",
+        "told": []
+      },
+      "expect": {
+        "end": "told",
+        "gate": "1792033500 5h-29867340\n",
+        "out": "{\"hookSpecificOutput\":{\"hookEventName\":\"PostToolUse\",\"additionalContext\":\"chatq checkpoint: Claude usage is at 91% of the 5h window, which resets at 14:00, so this turn may be cut off by the usage limit before it ends. Before your next tool call, write a short handoff note as a message of its own, its first line exactly [chatq checkpoint], then: the task, what is done, what is half done (files mid-edit, commands or background jobs still running), and the next step. At most 15 lines. Do not write it to a file. Then carry on with the work. If the limit does cut you off, the continue sent after the reset quotes this note.\"}}",
+        "log": "checkpoint: 11111111-2222-4333-8444-555555555555 told - 5h at 91%",
+        "told": ["5h-29867340/11111111-2222-4333-8444-555555555555"]
+      }
+    },
+    {
+      "name": "another config dir, no home in the entry",
+      "input": {
+        "now": "2026-10-15T03:00:00.000Z",
+        "session": "11111111-2222-4333-8444-555555555555",
+        "sub": 0,
+        "configDir": "{home}\\.claude-work",
+        "tellFails": false,
+        "gate": "0 -\n",
+        "config": "{\"usage\":{\"checkpoint\":90}}",
+        "overlay": "{\"header\":{\"usage\":[{\"provider\":\"claude\",\"stale\":false,\"at\":1792033140000,\"windows\":[{\"label\":\"5h\",\"percent\":91,\"resetsAt\":1792040400000,\"limited\":false}]}]}}",
+        "told": []
+      },
+      "expect": {"end": "not armed", "gate": "1792033500 -\n", "out": null, "log": null, "told": []}
+    },
+    {
+      "name": "the setting absent: off, the gate gone, told kept",
+      "input": {
+        "now": "2026-10-15T03:00:00.000Z",
+        "session": "11111111-2222-4333-8444-555555555555",
+        "sub": 0,
+        "configDir": null,
+        "tellFails": false,
+        "gate": "0 -\n",
+        "config": "{\"usage\":{}}",
+        "overlay": "{\"header\":{\"usage\":[{\"provider\":\"claude\",\"stale\":false,\"at\":1792033140000,\"home\":\"{home}\\\\.claude\",\"windows\":[{\"label\":\"5h\",\"percent\":91,\"resetsAt\":1792040400000,\"limited\":false},{\"label\":\"week\",\"percent\":10,\"resetsAt\":1792292400000,\"limited\":false}]}]}}",
+        "told": ["5h-29867340/11111111-2222-4333-8444-555555555555"]
+      },
+      "expect": {
+        "end": "off",
+        "gate": null,
+        "out": null,
+        "log": null,
+        "told": ["5h-29867340/11111111-2222-4333-8444-555555555555"]
+      }
+    },
+    {
+      "name": "the setting 49: off, the gate gone, told kept",
+      "input": {
+        "now": "2026-10-15T03:00:00.000Z",
+        "session": "11111111-2222-4333-8444-555555555555",
+        "sub": 0,
+        "configDir": null,
+        "tellFails": false,
+        "gate": "0 -\n",
+        "config": "{\"usage\":{\"checkpoint\":49}}",
+        "overlay": "{\"header\":{\"usage\":[{\"provider\":\"claude\",\"stale\":false,\"at\":1792033140000,\"home\":\"{home}\\\\.claude\",\"windows\":[{\"label\":\"5h\",\"percent\":91,\"resetsAt\":1792040400000,\"limited\":false},{\"label\":\"week\",\"percent\":10,\"resetsAt\":1792292400000,\"limited\":false}]}]}}",
+        "told": ["5h-29867340/11111111-2222-4333-8444-555555555555"]
+      },
+      "expect": {
+        "end": "off",
+        "gate": null,
+        "out": null,
+        "log": null,
+        "told": ["5h-29867340/11111111-2222-4333-8444-555555555555"]
+      }
+    },
+    {
+      "name": "the setting 100: off, the gate gone, told kept",
+      "input": {
+        "now": "2026-10-15T03:00:00.000Z",
+        "session": "11111111-2222-4333-8444-555555555555",
+        "sub": 0,
+        "configDir": null,
+        "tellFails": false,
+        "gate": "0 -\n",
+        "config": "{\"usage\":{\"checkpoint\":100}}",
+        "overlay": "{\"header\":{\"usage\":[{\"provider\":\"claude\",\"stale\":false,\"at\":1792033140000,\"home\":\"{home}\\\\.claude\",\"windows\":[{\"label\":\"5h\",\"percent\":91,\"resetsAt\":1792040400000,\"limited\":false},{\"label\":\"week\",\"percent\":10,\"resetsAt\":1792292400000,\"limited\":false}]}]}}",
+        "told": ["5h-29867340/11111111-2222-4333-8444-555555555555"]
+      },
+      "expect": {
+        "end": "off",
+        "gate": null,
+        "out": null,
+        "log": null,
+        "told": ["5h-29867340/11111111-2222-4333-8444-555555555555"]
+      }
+    },
+    {
+      "name": "the setting in text: off, the gate gone, told kept",
+      "input": {
+        "now": "2026-10-15T03:00:00.000Z",
+        "session": "11111111-2222-4333-8444-555555555555",
+        "sub": 0,
+        "configDir": null,
+        "tellFails": false,
+        "gate": "0 -\n",
+        "config": "{\"usage\":{\"checkpoint\":\"90\"}}",
+        "overlay": "{\"header\":{\"usage\":[{\"provider\":\"claude\",\"stale\":false,\"at\":1792033140000,\"home\":\"{home}\\\\.claude\",\"windows\":[{\"label\":\"5h\",\"percent\":91,\"resetsAt\":1792040400000,\"limited\":false},{\"label\":\"week\",\"percent\":10,\"resetsAt\":1792292400000,\"limited\":false}]}]}}",
+        "told": ["5h-29867340/11111111-2222-4333-8444-555555555555"]
+      },
+      "expect": {
+        "end": "off",
+        "gate": null,
+        "out": null,
+        "log": null,
+        "told": ["5h-29867340/11111111-2222-4333-8444-555555555555"]
+      }
+    },
+    {
+      "name": "no config.json",
+      "input": {
+        "now": "2026-10-15T03:00:00.000Z",
+        "session": "11111111-2222-4333-8444-555555555555",
+        "sub": 0,
+        "configDir": null,
+        "tellFails": false,
+        "gate": "0 -\n",
+        "config": null,
+        "overlay": "{\"header\":{\"usage\":[{\"provider\":\"claude\",\"stale\":false,\"at\":1792033140000,\"home\":\"{home}\\\\.claude\",\"windows\":[{\"label\":\"5h\",\"percent\":91,\"resetsAt\":1792040400000,\"limited\":false},{\"label\":\"week\",\"percent\":10,\"resetsAt\":1792292400000,\"limited\":false}]}]}}",
+        "told": []
+      },
+      "expect": {"end": "off", "gate": null, "out": null, "log": null, "told": []}
+    },
+    {
+      "name": "no overlay.json",
+      "input": {
+        "now": "2026-10-15T03:00:00.000Z",
+        "session": "11111111-2222-4333-8444-555555555555",
+        "sub": 0,
+        "configDir": null,
+        "tellFails": false,
+        "gate": "0 -\n",
+        "config": "{\"usage\":{\"checkpoint\":90}}",
+        "overlay": null,
+        "told": []
+      },
+      "expect": {"end": "not armed", "gate": "1792033500 -\n", "out": null, "log": null, "told": []}
+    },
+    {
+      "name": "a broken overlay.json",
+      "input": {
+        "now": "2026-10-15T03:00:00.000Z",
+        "session": "11111111-2222-4333-8444-555555555555",
+        "sub": 0,
+        "configDir": null,
+        "tellFails": false,
+        "gate": "0 -\n",
+        "config": "{\"usage\":{\"checkpoint\":90}}",
+        "overlay": "{\"header\":{\"usage\":[",
+        "told": []
+      },
+      "expect": {"end": "not armed", "gate": "1792033500 -\n", "out": null, "log": null, "told": []}
+    },
+    {
+      "name": "no gate",
+      "input": {
+        "now": "2026-10-15T03:00:00.000Z",
+        "session": "11111111-2222-4333-8444-555555555555",
+        "sub": 0,
+        "configDir": null,
+        "tellFails": false,
+        "gate": null,
+        "config": "{\"usage\":{\"checkpoint\":90}}",
+        "overlay": "{\"header\":{\"usage\":[{\"provider\":\"claude\",\"stale\":false,\"at\":1792033140000,\"home\":\"{home}\\\\.claude\",\"windows\":[{\"label\":\"5h\",\"percent\":91,\"resetsAt\":1792040400000,\"limited\":false},{\"label\":\"week\",\"percent\":10,\"resetsAt\":1792292400000,\"limited\":false}]}]}}",
+        "told": []
+      },
+      "expect": {
+        "end": "told",
+        "gate": "1792033500 5h-29867340\n",
+        "out": "{\"hookSpecificOutput\":{\"hookEventName\":\"PostToolUse\",\"additionalContext\":\"chatq checkpoint: Claude usage is at 91% of the 5h window, which resets at 14:00, so this turn may be cut off by the usage limit before it ends. Before your next tool call, write a short handoff note as a message of its own, its first line exactly [chatq checkpoint], then: the task, what is done, what is half done (files mid-edit, commands or background jobs still running), and the next step. At most 15 lines. Do not write it to a file. Then carry on with the work. If the limit does cut you off, the continue sent after the reset quotes this note.\"}}",
+        "log": "checkpoint: 11111111-2222-4333-8444-555555555555 told - 5h at 91%",
+        "told": ["5h-29867340/11111111-2222-4333-8444-555555555555"]
+      }
+    },
+    {
+      "name": "an empty gate",
+      "input": {
+        "now": "2026-10-15T03:00:00.000Z",
+        "session": "11111111-2222-4333-8444-555555555555",
+        "sub": 0,
+        "configDir": null,
+        "tellFails": false,
+        "gate": "\n",
+        "config": "{\"usage\":{\"checkpoint\":90}}",
+        "overlay": "{\"header\":{\"usage\":[{\"provider\":\"claude\",\"stale\":false,\"at\":1792033140000,\"home\":\"{home}\\\\.claude\",\"windows\":[{\"label\":\"5h\",\"percent\":91,\"resetsAt\":1792040400000,\"limited\":false},{\"label\":\"week\",\"percent\":10,\"resetsAt\":1792292400000,\"limited\":false}]}]}}",
+        "told": []
+      },
+      "expect": {
+        "end": "told",
+        "gate": "1792033500 5h-29867340\n",
+        "out": "{\"hookSpecificOutput\":{\"hookEventName\":\"PostToolUse\",\"additionalContext\":\"chatq checkpoint: Claude usage is at 91% of the 5h window, which resets at 14:00, so this turn may be cut off by the usage limit before it ends. Before your next tool call, write a short handoff note as a message of its own, its first line exactly [chatq checkpoint], then: the task, what is done, what is half done (files mid-edit, commands or background jobs still running), and the next step. At most 15 lines. Do not write it to a file. Then carry on with the work. If the limit does cut you off, the continue sent after the reset quotes this note.\"}}",
+        "log": "checkpoint: 11111111-2222-4333-8444-555555555555 told - 5h at 91%",
+        "told": ["5h-29867340/11111111-2222-4333-8444-555555555555"]
+      }
+    },
+    {
+      "name": "a gate of one word",
+      "input": {
+        "now": "2026-10-15T03:00:00.000Z",
+        "session": "11111111-2222-4333-8444-555555555555",
+        "sub": 0,
+        "configDir": null,
+        "tellFails": false,
+        "gate": "0\n",
+        "config": "{\"usage\":{\"checkpoint\":90}}",
+        "overlay": "{\"header\":{\"usage\":[{\"provider\":\"claude\",\"stale\":false,\"at\":1792033140000,\"home\":\"{home}\\\\.claude\",\"windows\":[{\"label\":\"5h\",\"percent\":91,\"resetsAt\":1792040400000,\"limited\":false},{\"label\":\"week\",\"percent\":10,\"resetsAt\":1792292400000,\"limited\":false}]}]}}",
+        "told": []
+      },
+      "expect": {
+        "end": "told",
+        "gate": "1792033500 5h-29867340\n",
+        "out": "{\"hookSpecificOutput\":{\"hookEventName\":\"PostToolUse\",\"additionalContext\":\"chatq checkpoint: Claude usage is at 91% of the 5h window, which resets at 14:00, so this turn may be cut off by the usage limit before it ends. Before your next tool call, write a short handoff note as a message of its own, its first line exactly [chatq checkpoint], then: the task, what is done, what is half done (files mid-edit, commands or background jobs still running), and the next step. At most 15 lines. Do not write it to a file. Then carry on with the work. If the limit does cut you off, the continue sent after the reset quotes this note.\"}}",
+        "log": "checkpoint: 11111111-2222-4333-8444-555555555555 told - 5h at 91%",
+        "told": ["5h-29867340/11111111-2222-4333-8444-555555555555"]
+      }
+    },
+    {
+      "name": "a garbage gate",
+      "input": {
+        "now": "2026-10-15T03:00:00.000Z",
+        "session": "11111111-2222-4333-8444-555555555555",
+        "sub": 0,
+        "configDir": null,
+        "tellFails": false,
+        "gate": "garbage\n",
+        "config": "{\"usage\":{\"checkpoint\":90}}",
+        "overlay": "{\"header\":{\"usage\":[{\"provider\":\"claude\",\"stale\":false,\"at\":1792033140000,\"home\":\"{home}\\\\.claude\",\"windows\":[{\"label\":\"5h\",\"percent\":91,\"resetsAt\":1792040400000,\"limited\":false},{\"label\":\"week\",\"percent\":10,\"resetsAt\":1792292400000,\"limited\":false}]}]}}",
+        "told": []
+      },
+      "expect": {
+        "end": "told",
+        "gate": "1792033500 5h-29867340\n",
+        "out": "{\"hookSpecificOutput\":{\"hookEventName\":\"PostToolUse\",\"additionalContext\":\"chatq checkpoint: Claude usage is at 91% of the 5h window, which resets at 14:00, so this turn may be cut off by the usage limit before it ends. Before your next tool call, write a short handoff note as a message of its own, its first line exactly [chatq checkpoint], then: the task, what is done, what is half done (files mid-edit, commands or background jobs still running), and the next step. At most 15 lines. Do not write it to a file. Then carry on with the work. If the limit does cut you off, the continue sent after the reset quotes this note.\"}}",
+        "log": "checkpoint: 11111111-2222-4333-8444-555555555555 told - 5h at 91%",
+        "told": ["5h-29867340/11111111-2222-4333-8444-555555555555"]
+      }
+    },
+    {
+      "name": "a garbage gate with a key",
+      "input": {
+        "now": "2026-10-15T03:00:00.000Z",
+        "session": "11111111-2222-4333-8444-555555555555",
+        "sub": 0,
+        "configDir": null,
+        "tellFails": false,
+        "gate": "garbage 5h-777\n",
+        "config": "{\"usage\":{\"checkpoint\":90}}",
+        "overlay": "{\"header\":{\"usage\":[{\"provider\":\"claude\",\"stale\":false,\"at\":1792033140000,\"home\":\"{home}\\\\.claude\",\"windows\":[{\"label\":\"5h\",\"percent\":10,\"resetsAt\":1792040400000,\"limited\":false}]}]}}",
+        "told": []
+      },
+      "expect": {"end": "not armed", "gate": "1792033500 -\n", "out": null, "log": null, "told": []}
+    },
+    {
+      "name": "due, the key kept through the look",
+      "input": {
+        "now": "2026-10-15T03:00:00.000Z",
+        "session": "11111111-2222-4333-8444-555555555555",
+        "sub": 0,
+        "configDir": null,
+        "tellFails": false,
+        "gate": "0 5h-777\n",
+        "config": "{\"usage\":{\"checkpoint\":90}}",
+        "overlay": "{\"header\":{\"usage\":[{\"provider\":\"claude\",\"stale\":false,\"at\":1792033140000,\"home\":\"{home}\\\\.claude\",\"windows\":[{\"label\":\"5h\",\"percent\":91,\"resetsAt\":1792040400000,\"limited\":false},{\"label\":\"week\",\"percent\":10,\"resetsAt\":1792292400000,\"limited\":false}]}]}}",
+        "told": []
+      },
+      "expect": {
+        "end": "told",
+        "gate": "1792033500 5h-29867340\n",
+        "out": "{\"hookSpecificOutput\":{\"hookEventName\":\"PostToolUse\",\"additionalContext\":\"chatq checkpoint: Claude usage is at 91% of the 5h window, which resets at 14:00, so this turn may be cut off by the usage limit before it ends. Before your next tool call, write a short handoff note as a message of its own, its first line exactly [chatq checkpoint], then: the task, what is done, what is half done (files mid-edit, commands or background jobs still running), and the next step. At most 15 lines. Do not write it to a file. Then carry on with the work. If the limit does cut you off, the continue sent after the reset quotes this note.\"}}",
+        "log": "checkpoint: 11111111-2222-4333-8444-555555555555 told - 5h at 91%",
+        "told": ["5h-29867340/11111111-2222-4333-8444-555555555555"]
+      }
+    },
+    {
+      "name": "not due, no key: no look",
+      "input": {
+        "now": "2026-10-15T03:00:00.000Z",
+        "session": "11111111-2222-4333-8444-555555555555",
+        "sub": 0,
+        "configDir": null,
+        "tellFails": false,
+        "gate": "1792033300 -\n",
+        "config": "{\"usage\":{\"checkpoint\":90}}",
+        "overlay": "{\"header\":{\"usage\":[{\"provider\":\"claude\",\"stale\":false,\"at\":1792033140000,\"home\":\"{home}\\\\.claude\",\"windows\":[{\"label\":\"5h\",\"percent\":91,\"resetsAt\":1792040400000,\"limited\":false},{\"label\":\"week\",\"percent\":10,\"resetsAt\":1792292400000,\"limited\":false}]}]}}",
+        "told": []
+      },
+      "expect": {"end": "not armed", "gate": "1792033300 -\n", "out": null, "log": null, "told": []}
+    },
+    {
+      "name": "not due, the key the same",
+      "input": {
+        "now": "2026-10-15T03:00:00.000Z",
+        "session": "11111111-2222-4333-8444-555555555555",
+        "sub": 0,
+        "configDir": null,
+        "tellFails": false,
+        "gate": "1792033300 5h-29867340\n",
+        "config": "{\"usage\":{\"checkpoint\":90}}",
+        "overlay": "{\"header\":{\"usage\":[{\"provider\":\"claude\",\"stale\":false,\"at\":1792033140000,\"home\":\"{home}\\\\.claude\",\"windows\":[{\"label\":\"5h\",\"percent\":91,\"resetsAt\":1792040400000,\"limited\":false},{\"label\":\"week\",\"percent\":10,\"resetsAt\":1792292400000,\"limited\":false}]}]}}",
+        "told": []
+      },
+      "expect": {
+        "end": "told",
+        "gate": "1792033300 5h-29867340\n",
+        "out": "{\"hookSpecificOutput\":{\"hookEventName\":\"PostToolUse\",\"additionalContext\":\"chatq checkpoint: Claude usage is at 91% of the 5h window, which resets at 14:00, so this turn may be cut off by the usage limit before it ends. Before your next tool call, write a short handoff note as a message of its own, its first line exactly [chatq checkpoint], then: the task, what is done, what is half done (files mid-edit, commands or background jobs still running), and the next step. At most 15 lines. Do not write it to a file. Then carry on with the work. If the limit does cut you off, the continue sent after the reset quotes this note.\"}}",
+        "log": "checkpoint: 11111111-2222-4333-8444-555555555555 told - 5h at 91%",
+        "told": ["5h-29867340/11111111-2222-4333-8444-555555555555"]
+      }
+    },
+    {
+      "name": "not due, the key changed",
+      "input": {
+        "now": "2026-10-15T03:00:00.000Z",
+        "session": "11111111-2222-4333-8444-555555555555",
+        "sub": 0,
+        "configDir": null,
+        "tellFails": false,
+        "gate": "1792033300 5h-777\n",
+        "config": "{\"usage\":{\"checkpoint\":90}}",
+        "overlay": "{\"header\":{\"usage\":[{\"provider\":\"claude\",\"stale\":false,\"at\":1792033140000,\"home\":\"{home}\\\\.claude\",\"windows\":[{\"label\":\"5h\",\"percent\":91,\"resetsAt\":1792040400000,\"limited\":false},{\"label\":\"week\",\"percent\":10,\"resetsAt\":1792292400000,\"limited\":false}]}]}}",
+        "told": []
+      },
+      "expect": {
+        "end": "told",
+        "gate": "1792033300 5h-29867340\n",
+        "out": "{\"hookSpecificOutput\":{\"hookEventName\":\"PostToolUse\",\"additionalContext\":\"chatq checkpoint: Claude usage is at 91% of the 5h window, which resets at 14:00, so this turn may be cut off by the usage limit before it ends. Before your next tool call, write a short handoff note as a message of its own, its first line exactly [chatq checkpoint], then: the task, what is done, what is half done (files mid-edit, commands or background jobs still running), and the next step. At most 15 lines. Do not write it to a file. Then carry on with the work. If the limit does cut you off, the continue sent after the reset quotes this note.\"}}",
+        "log": "checkpoint: 11111111-2222-4333-8444-555555555555 told - 5h at 91%",
+        "told": ["5h-29867340/11111111-2222-4333-8444-555555555555"]
+      }
+    },
+    {
+      "name": "not due, the key gone",
+      "input": {
+        "now": "2026-10-15T03:00:00.000Z",
+        "session": "11111111-2222-4333-8444-555555555555",
+        "sub": 0,
+        "configDir": null,
+        "tellFails": false,
+        "gate": "1792033300 5h-777\n",
+        "config": "{\"usage\":{\"checkpoint\":90}}",
+        "overlay": "{\"header\":{\"usage\":[{\"provider\":\"claude\",\"stale\":false,\"at\":1792033140000,\"home\":\"{home}\\\\.claude\",\"windows\":[{\"label\":\"5h\",\"percent\":10,\"resetsAt\":1792040400000,\"limited\":false}]}]}}",
+        "told": []
+      },
+      "expect": {"end": "not armed", "gate": "1792033300 -\n", "out": null, "log": null, "told": []}
+    },
+    {
+      "name": "t equal to now is due",
+      "input": {
+        "now": "2026-10-15T03:00:00.000Z",
+        "session": "11111111-2222-4333-8444-555555555555",
+        "sub": 0,
+        "configDir": null,
+        "tellFails": false,
+        "gate": "1792033200 -\n",
+        "config": "{\"usage\":{\"checkpoint\":90}}",
+        "overlay": "{\"header\":{\"usage\":[{\"provider\":\"claude\",\"stale\":false,\"at\":1792033140000,\"home\":\"{home}\\\\.claude\",\"windows\":[{\"label\":\"5h\",\"percent\":91,\"resetsAt\":1792040400000,\"limited\":false},{\"label\":\"week\",\"percent\":10,\"resetsAt\":1792292400000,\"limited\":false}]}]}}",
+        "told": []
+      },
+      "expect": {
+        "end": "told",
+        "gate": "1792033500 5h-29867340\n",
+        "out": "{\"hookSpecificOutput\":{\"hookEventName\":\"PostToolUse\",\"additionalContext\":\"chatq checkpoint: Claude usage is at 91% of the 5h window, which resets at 14:00, so this turn may be cut off by the usage limit before it ends. Before your next tool call, write a short handoff note as a message of its own, its first line exactly [chatq checkpoint], then: the task, what is done, what is half done (files mid-edit, commands or background jobs still running), and the next step. At most 15 lines. Do not write it to a file. Then carry on with the work. If the limit does cut you off, the continue sent after the reset quotes this note.\"}}",
+        "log": "checkpoint: 11111111-2222-4333-8444-555555555555 told - 5h at 91%",
+        "told": ["5h-29867340/11111111-2222-4333-8444-555555555555"]
+      }
+    },
+    {
+      "name": "a subagent while armed",
+      "input": {
+        "now": "2026-10-15T03:00:00.000Z",
+        "session": "11111111-2222-4333-8444-555555555555",
+        "sub": 1,
+        "configDir": null,
+        "tellFails": false,
+        "gate": "0 -\n",
+        "config": "{\"usage\":{\"checkpoint\":90}}",
+        "overlay": "{\"header\":{\"usage\":[{\"provider\":\"claude\",\"stale\":false,\"at\":1792033140000,\"home\":\"{home}\\\\.claude\",\"windows\":[{\"label\":\"5h\",\"percent\":91,\"resetsAt\":1792040400000,\"limited\":false},{\"label\":\"week\",\"percent\":10,\"resetsAt\":1792292400000,\"limited\":false}]}]}}",
+        "told": []
+      },
+      "expect": {
+        "end": "a subagent",
+        "gate": "1792033500 5h-29867340\n",
+        "out": null,
+        "log": null,
+        "told": []
+      }
+    },
+    {
+      "name": "a session that is no id",
+      "input": {
+        "now": "2026-10-15T03:00:00.000Z",
+        "session": "not-an-id",
+        "sub": 0,
+        "configDir": null,
+        "tellFails": false,
+        "gate": "0 -\n",
+        "config": "{\"usage\":{\"checkpoint\":90}}",
+        "overlay": "{\"header\":{\"usage\":[{\"provider\":\"claude\",\"stale\":false,\"at\":1792033140000,\"home\":\"{home}\\\\.claude\",\"windows\":[{\"label\":\"5h\",\"percent\":91,\"resetsAt\":1792040400000,\"limited\":false},{\"label\":\"week\",\"percent\":10,\"resetsAt\":1792292400000,\"limited\":false}]}]}}",
+        "told": []
+      },
+      "expect": {
+        "end": "no session",
+        "gate": "1792033500 5h-29867340\n",
+        "out": null,
+        "log": null,
+        "told": []
+      }
+    },
+    {
+      "name": "a session in capitals",
+      "input": {
+        "now": "2026-10-15T03:00:00.000Z",
+        "session": "ABCDEF11-2222-4333-8444-555555555555",
+        "sub": 0,
+        "configDir": null,
+        "tellFails": false,
+        "gate": "0 -\n",
+        "config": "{\"usage\":{\"checkpoint\":90}}",
+        "overlay": "{\"header\":{\"usage\":[{\"provider\":\"claude\",\"stale\":false,\"at\":1792033140000,\"home\":\"{home}\\\\.claude\",\"windows\":[{\"label\":\"5h\",\"percent\":91,\"resetsAt\":1792040400000,\"limited\":false},{\"label\":\"week\",\"percent\":10,\"resetsAt\":1792292400000,\"limited\":false}]}]}}",
+        "told": []
+      },
+      "expect": {
+        "end": "told",
+        "gate": "1792033500 5h-29867340\n",
+        "out": "{\"hookSpecificOutput\":{\"hookEventName\":\"PostToolUse\",\"additionalContext\":\"chatq checkpoint: Claude usage is at 91% of the 5h window, which resets at 14:00, so this turn may be cut off by the usage limit before it ends. Before your next tool call, write a short handoff note as a message of its own, its first line exactly [chatq checkpoint], then: the task, what is done, what is half done (files mid-edit, commands or background jobs still running), and the next step. At most 15 lines. Do not write it to a file. Then carry on with the work. If the limit does cut you off, the continue sent after the reset quotes this note.\"}}",
+        "log": "checkpoint: ABCDEF11-2222-4333-8444-555555555555 told - 5h at 91%",
+        "told": ["5h-29867340/ABCDEF11-2222-4333-8444-555555555555"]
+      }
+    },
+    {
+      "name": "told already",
+      "input": {
+        "now": "2026-10-15T03:00:00.000Z",
+        "session": "11111111-2222-4333-8444-555555555555",
+        "sub": 0,
+        "configDir": null,
+        "tellFails": false,
+        "gate": "0 -\n",
+        "config": "{\"usage\":{\"checkpoint\":90}}",
+        "overlay": "{\"header\":{\"usage\":[{\"provider\":\"claude\",\"stale\":false,\"at\":1792033140000,\"home\":\"{home}\\\\.claude\",\"windows\":[{\"label\":\"5h\",\"percent\":91,\"resetsAt\":1792040400000,\"limited\":false},{\"label\":\"week\",\"percent\":10,\"resetsAt\":1792292400000,\"limited\":false}]}]}}",
+        "told": ["5h-29867340/11111111-2222-4333-8444-555555555555"]
+      },
+      "expect": {
+        "end": "told already",
+        "gate": "1792033500 5h-29867340\n",
+        "out": null,
+        "log": null,
+        "told": ["5h-29867340/11111111-2222-4333-8444-555555555555"]
+      }
+    },
+    {
+      "name": "another chat told",
+      "input": {
+        "now": "2026-10-15T03:00:00.000Z",
+        "session": "11111111-2222-4333-8444-555555555555",
+        "sub": 0,
+        "configDir": null,
+        "tellFails": false,
+        "gate": "0 -\n",
+        "config": "{\"usage\":{\"checkpoint\":90}}",
+        "overlay": "{\"header\":{\"usage\":[{\"provider\":\"claude\",\"stale\":false,\"at\":1792033140000,\"home\":\"{home}\\\\.claude\",\"windows\":[{\"label\":\"5h\",\"percent\":91,\"resetsAt\":1792040400000,\"limited\":false},{\"label\":\"week\",\"percent\":10,\"resetsAt\":1792292400000,\"limited\":false}]}]}}",
+        "told": ["5h-29867340/21111111-2222-4333-8444-555555555555"]
+      },
+      "expect": {
+        "end": "told",
+        "gate": "1792033500 5h-29867340\n",
+        "out": "{\"hookSpecificOutput\":{\"hookEventName\":\"PostToolUse\",\"additionalContext\":\"chatq checkpoint: Claude usage is at 91% of the 5h window, which resets at 14:00, so this turn may be cut off by the usage limit before it ends. Before your next tool call, write a short handoff note as a message of its own, its first line exactly [chatq checkpoint], then: the task, what is done, what is half done (files mid-edit, commands or background jobs still running), and the next step. At most 15 lines. Do not write it to a file. Then carry on with the work. If the limit does cut you off, the continue sent after the reset quotes this note.\"}}",
+        "log": "checkpoint: 11111111-2222-4333-8444-555555555555 told - 5h at 91%",
+        "told": [
+          "5h-29867340/11111111-2222-4333-8444-555555555555",
+          "5h-29867340/21111111-2222-4333-8444-555555555555"
+        ]
+      }
+    },
+    {
+      "name": "told in the other window",
+      "input": {
+        "now": "2026-10-15T03:00:00.000Z",
+        "session": "11111111-2222-4333-8444-555555555555",
+        "sub": 0,
+        "configDir": null,
+        "tellFails": false,
+        "gate": "0 -\n",
+        "config": "{\"usage\":{\"checkpoint\":90}}",
+        "overlay": "{\"header\":{\"usage\":[{\"provider\":\"claude\",\"stale\":false,\"at\":1792033140000,\"home\":\"{home}\\\\.claude\",\"windows\":[{\"label\":\"week\",\"percent\":92,\"resetsAt\":1792292400000,\"limited\":false}]}]}}",
+        "told": ["5h-29867340/11111111-2222-4333-8444-555555555555"]
+      },
+      "expect": {
+        "end": "told",
+        "gate": "1792033500 week-29871540\n",
+        "out": "{\"hookSpecificOutput\":{\"hookEventName\":\"PostToolUse\",\"additionalContext\":\"chatq checkpoint: Claude usage is at 92% of the weekly window, which resets at Sun 12:00, so this turn may be cut off by the usage limit before it ends. Before your next tool call, write a short handoff note as a message of its own, its first line exactly [chatq checkpoint], then: the task, what is done, what is half done (files mid-edit, commands or background jobs still running), and the next step. At most 15 lines. Do not write it to a file. Then carry on with the work. If the limit does cut you off, the continue sent after the reset quotes this note.\"}}",
+        "log": "checkpoint: 11111111-2222-4333-8444-555555555555 told - week at 92%",
+        "told": [
+          "5h-29867340/11111111-2222-4333-8444-555555555555",
+          "week-29871540/11111111-2222-4333-8444-555555555555"
+        ]
+      }
+    },
+    {
+      "name": "the print fails: no marker",
+      "input": {
+        "now": "2026-10-15T03:00:00.000Z",
+        "session": "11111111-2222-4333-8444-555555555555",
+        "sub": 0,
+        "configDir": null,
+        "tellFails": true,
+        "gate": "0 -\n",
+        "config": "{\"usage\":{\"checkpoint\":90}}",
+        "overlay": "{\"header\":{\"usage\":[{\"provider\":\"claude\",\"stale\":false,\"at\":1792033140000,\"home\":\"{home}\\\\.claude\",\"windows\":[{\"label\":\"5h\",\"percent\":91,\"resetsAt\":1792040400000,\"limited\":false},{\"label\":\"week\",\"percent\":10,\"resetsAt\":1792292400000,\"limited\":false}]}]}}",
+        "told": []
+      },
+      "expect": {
+        "end": "failed",
+        "gate": "1792033500 5h-29867340\n",
+        "out": null,
+        "log": "checkpoint hook failed: print failed",
+        "told": ["5h-29867340/"]
+      }
+    },
+    {
+      "name": "the prune: 23 h 50 kept, 24 h 10 gone, a name with no number kept",
+      "input": {
+        "now": "2026-10-15T03:00:00.000Z",
+        "session": "11111111-2222-4333-8444-555555555555",
+        "sub": 0,
+        "configDir": null,
+        "tellFails": false,
+        "gate": "0 -\n",
+        "config": "{\"usage\":{\"checkpoint\":90}}",
+        "overlay": "{\"header\":{\"usage\":[{\"provider\":\"claude\",\"stale\":false,\"at\":1792033140000,\"home\":\"{home}\\\\.claude\",\"windows\":[{\"label\":\"5h\",\"percent\":91,\"resetsAt\":1792040400000,\"limited\":false},{\"label\":\"week\",\"percent\":10,\"resetsAt\":1792292400000,\"limited\":false}]}]}}",
+        "told": [
+          "5h-29865790/11111111-2222-4333-8444-555555555555",
+          "week-29865770/11111111-2222-4333-8444-555555555555",
+          "junk/"
+        ]
+      },
+      "expect": {
+        "end": "told",
+        "gate": "1792033500 5h-29867340\n",
+        "out": "{\"hookSpecificOutput\":{\"hookEventName\":\"PostToolUse\",\"additionalContext\":\"chatq checkpoint: Claude usage is at 91% of the 5h window, which resets at 14:00, so this turn may be cut off by the usage limit before it ends. Before your next tool call, write a short handoff note as a message of its own, its first line exactly [chatq checkpoint], then: the task, what is done, what is half done (files mid-edit, commands or background jobs still running), and the next step. At most 15 lines. Do not write it to a file. Then carry on with the work. If the limit does cut you off, the continue sent after the reset quotes this note.\"}}",
+        "log": "checkpoint: 11111111-2222-4333-8444-555555555555 told - 5h at 91%",
+        "told": [
+          "5h-29865790/11111111-2222-4333-8444-555555555555",
+          "5h-29867340/11111111-2222-4333-8444-555555555555",
+          "junk/"
+        ]
+      }
+    },
+    {
+      "name": "no prune when not due",
+      "input": {
+        "now": "2026-10-15T03:00:00.000Z",
+        "session": "11111111-2222-4333-8444-555555555555",
+        "sub": 0,
+        "configDir": null,
+        "tellFails": false,
+        "gate": "1792033300 5h-29867340\n",
+        "config": "{\"usage\":{\"checkpoint\":90}}",
+        "overlay": "{\"header\":{\"usage\":[{\"provider\":\"claude\",\"stale\":false,\"at\":1792033140000,\"home\":\"{home}\\\\.claude\",\"windows\":[{\"label\":\"5h\",\"percent\":91,\"resetsAt\":1792040400000,\"limited\":false},{\"label\":\"week\",\"percent\":10,\"resetsAt\":1792292400000,\"limited\":false}]}]}}",
+        "told": ["week-29865770/11111111-2222-4333-8444-555555555555"]
+      },
+      "expect": {
+        "end": "told",
+        "gate": "1792033300 5h-29867340\n",
+        "out": "{\"hookSpecificOutput\":{\"hookEventName\":\"PostToolUse\",\"additionalContext\":\"chatq checkpoint: Claude usage is at 91% of the 5h window, which resets at 14:00, so this turn may be cut off by the usage limit before it ends. Before your next tool call, write a short handoff note as a message of its own, its first line exactly [chatq checkpoint], then: the task, what is done, what is half done (files mid-edit, commands or background jobs still running), and the next step. At most 15 lines. Do not write it to a file. Then carry on with the work. If the limit does cut you off, the continue sent after the reset quotes this note.\"}}",
+        "log": "checkpoint: 11111111-2222-4333-8444-555555555555 told - 5h at 91%",
+        "told": [
+          "5h-29867340/11111111-2222-4333-8444-555555555555",
+          "week-29865770/11111111-2222-4333-8444-555555555555"
+        ]
+      }
+    },
+    {
+      "name": "the week told",
+      "input": {
+        "now": "2026-10-15T03:00:00.000Z",
+        "session": "11111111-2222-4333-8444-555555555555",
+        "sub": 0,
+        "configDir": null,
+        "tellFails": false,
+        "gate": "0 -\n",
+        "config": "{\"usage\":{\"checkpoint\":90}}",
+        "overlay": "{\"header\":{\"usage\":[{\"provider\":\"claude\",\"stale\":false,\"at\":1792033140000,\"home\":\"{home}\\\\.claude\",\"windows\":[{\"label\":\"week\",\"percent\":92,\"resetsAt\":1792292400000,\"limited\":false}]}]}}",
+        "told": ["week-29871540/21111111-2222-4333-8444-555555555555"]
+      },
+      "expect": {
+        "end": "told",
+        "gate": "1792033500 week-29871540\n",
+        "out": "{\"hookSpecificOutput\":{\"hookEventName\":\"PostToolUse\",\"additionalContext\":\"chatq checkpoint: Claude usage is at 92% of the weekly window, which resets at Sun 12:00, so this turn may be cut off by the usage limit before it ends. Before your next tool call, write a short handoff note as a message of its own, its first line exactly [chatq checkpoint], then: the task, what is done, what is half done (files mid-edit, commands or background jobs still running), and the next step. At most 15 lines. Do not write it to a file. Then carry on with the work. If the limit does cut you off, the continue sent after the reset quotes this note.\"}}",
+        "log": "checkpoint: 11111111-2222-4333-8444-555555555555 told - week at 92%",
+        "told": [
+          "week-29871540/11111111-2222-4333-8444-555555555555",
+          "week-29871540/21111111-2222-4333-8444-555555555555"
+        ]
+      }
+    }
+  ]
+}

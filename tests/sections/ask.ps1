@@ -125,6 +125,10 @@ Remove-Item -LiteralPath $script:ChatOverlayPath -Force -EA SilentlyContinue
 $akD = New-ChatqRandomBytes 32
 $akKey = ConvertTo-ChatqB64Url $akD
 $cfg = Get-ChatqConfig
+# Approvals in your own chats are on by default once a phone is paired and a
+# chatqd is there (-Chatqd), and would keep the plugin where the checks below
+# expect it removed: off here, and the block at the end has its own.
+Set-ChatqProp $cfg 'permit' ([pscustomobject]@{ chats = $false })
 # under a cap of acceptEdits, so the mode gate has one to decline by: there
 # is none by default (keep, tests/sections/phone.ps1)
 Set-ChatqProp $cfg 'reply' ([pscustomobject]@{ on = $true; topic = [pscustomobject](Protect-ChatqSecret 'chatq-asktopicasktopicasktopic'); key = [pscustomobject](Protect-ChatqSecret $akKey); phone = 'Ask phone'; pairedAt = (Get-ChatqStamp)
@@ -775,7 +779,7 @@ Check '-Manual: nothing run, the hooks block printed, ask.on set' ($script:AkCli
     (@($sMan.Messages | ForEach-Object { $_.Text }) -join ' ') -like '*"PermissionRequest"*ask-hook.ps1*') (@($sMan.Messages | ForEach-Object { $_.Text }) -join ' | ')
 # the same with the hooks' decision native (native/SPEC.md 5.5.3): the -Manual block is for the user's own
 # settings and keeps the PowerShell line, which Get-ChatqAskHookState -Manual reads as installed; the plugin's
-# question hook is the wrapper, the checkpoint's stays PowerShell
+# question hook is the wrapper, and the checkpoint's tries chatqd before the PowerShell line
 $hkOld = @{ E = $env:CHATQ_ENGINE_HOOKS; C = $env:CHATQ_CHATQD }
 $hkExe = Join-Path $sb 'hooks-chatqd.exe'
 [System.IO.File]::WriteAllText($hkExe, 'not a real binary')
@@ -784,12 +788,12 @@ try {
         function Invoke-ChatqNativePreflight { param($Exe, $Version) $null }
         $wA = @{ Ask = $true; Checkpoint = $false; Any = $true }
         $env:CHATQ_ENGINE_HOOKS = 'ps'; $env:CHATQ_CHATQD = $hkExe
-        $psCmd = Get-ChatqAskHookCommand; $psVer = Get-ChatqAskPluginVersion $wA
+        $psCmd = Get-ChatqAskHookCommand; $psVer = Get-ChatqAskPluginVersion $wA; $psCk = Get-ChatqCheckpointHookCommand
         $env:CHATQ_ENGINE_HOOKS = 'native'
         $hkSMan = Set-ChatqNotifyConfig @{ Ask = 'on'; AskManual = $true }
         $hkObj = [pscustomobject]@{ Ps = (Get-ChatqAskHookPsLine); PsCmd = $psCmd; PsVer = $psVer; Cmd = (Get-ChatqAskHookCommand); Ver = (Get-ChatqAskPluginVersion $wA)
             Man = (Get-ChatqAskHooksBlock $wA -Manual).PermissionRequest[0].hooks[0].command; Blk = (Get-ChatqAskHooksBlock $wA).PermissionRequest[0].hooks[0].command
-            Ck = (Get-ChatqCheckpointHookCommand); Printed = (@($hkSMan.Messages | ForEach-Object { $_.Text }) -join ' ') }
+            Ck = (Get-ChatqCheckpointHookCommand); PsCk = $psCk; Printed = (@($hkSMan.Messages | ForEach-Object { $_.Text }) -join ' ') }
         # the -Manual block pasted into the user's settings reads as installed
         $hkSf = Join-Path $script:ChatClaudeHome 'settings.json'
         $hkSfWas = Read-TestFile $hkSf
@@ -804,9 +808,11 @@ try {
 }
 finally { [Environment]::SetEnvironmentVariable('CHATQ_ENGINE_HOOKS', $hkOld.E); [Environment]::SetEnvironmentVariable('CHATQ_CHATQD', $hkOld.C) }
 $hkSq = $hkExe.Replace('\', '/').Replace("'", "'\''")
-Check 'the hooks decision native: the plugin''s question hook is the wrapper, the -Manual block and the checkpoint stay the PowerShell line, and the version follows the engine' (
+$hkCkPart = "[ -x '$hkSq' ] && /usr/bin/timeout 5 '$hkSq' checkpoint-hook --root '$(([string]$script:ChatRoot).Replace('\', '/'))' --session `$s --sub `$a 2>/dev/null && exit 0; "
+Check 'the hooks decision native: the plugin''s question hook is the wrapper, the checkpoint''s tries chatqd first, the -Manual block stays the PowerShell line, and the version follows the engine' (
     $hk.PsCmd -ceq $hk.Ps -and $hk.Cmd -ceq "[ -x '$hkSq' ] && exec '$hkSq' ask-hook --root '$(([string]$script:ChatRoot).Replace('\', '/'))'; exec $($hk.Ps)" -and
     $hk.Man -ceq $hk.Ps -and $hk.Blk -ceq $hk.Cmd -and $hk.Ck.EndsWith("exec $($hk.Ps) -Checkpoint -Session `$s -Sub `$a") -and $hk.Ver -ne $hk.PsVer -and
+    $hk.Ck.Contains($hkCkPart + 'exec "') -and $hk.Ck.Replace($hkCkPart, '') -ceq $hk.PsCk -and -not $hk.Ck.Contains('${') -and
     $hk.Printed -like '*"PermissionRequest"*ask-hook.ps1*' -and $hk.Printed -notlike '*ask-hook --root*' -and $hk.Pasted) "$($hk.Cmd) / $($hk.Man) / $($hk.PsVer) $($hk.Ver)"
 $null = Set-ChatqNotifyConfig @{ Ask = 'off' }
 $cfg = Get-ChatqConfig; $cfg.ask.manual = $false; Save-ChatqJson $script:ChatqConfigPath $cfg
@@ -1055,7 +1061,11 @@ foreach ($c in @($env:CLAUDE_CODE_GIT_BASH_PATH) + @(Get-Command git -All -Comma
 }
 if (-not $script:ChatqIsWindows -or -not $ckBash) { Write-Host '  skip  the checkpoint gate in bash: no Git Bash here' -ForegroundColor DarkGray }
 else {
-    $ckCmd = Get-ChatqCheckpointHookCommand
+    # the gate alone, whether or not this run has a chatqd
+    $ckEngWas = $env:CHATQ_ENGINE_HOOKS
+    $env:CHATQ_ENGINE_HOOKS = 'ps'
+    try { $ckCmd = Get-ChatqCheckpointHookCommand }
+    finally { [Environment]::SetEnvironmentVariable('CHATQ_ENGINE_HOOKS', $ckEngWas) }
     $ckTail = $ckCmd.IndexOf('exec "')
     $ckSh = Join-Path $sb 'ck-gate.sh'
     [System.IO.File]::WriteAllText($ckSh, $ckCmd.Substring(0, $ckTail) + "echo EXEC `$s `$a`n", (New-Object System.Text.UTF8Encoding $false))
@@ -1113,6 +1123,67 @@ else {
     Check 'the bash gate: a look due, an armed window and a chat not told, a garbage gate - the launcher starts with the chat''s id and whether it is a subagent' (
         $g2 -eq "EXEC $ckSid 0" -and $g4 -eq "EXEC $ckSid 0" -and $g7 -eq "EXEC $ckSid 0" -and $g8 -eq "EXEC $ckSid 1" -and $g9 -eq "EXEC $ckSid 0") "$g2 | $g4 | $g7 | $g8 | $g9"
     Remove-Item -LiteralPath $ckSh -Force -EA SilentlyContinue
+
+    # the native part before the launcher: the launcher swapped for an echo, the exe for a stand-in script
+    # (no .exe in its name: Windows would load that itself)
+    $ckOld = @{ E = $env:CHATQ_ENGINE_HOOKS; C = $env:CHATQ_CHATQD }
+    $ckNvExe = Join-Path $sb 'ck-nv-chatqd.exe'
+    [System.IO.File]::WriteAllText($ckNvExe, 'not a real binary')
+    try {
+        $ckNvCmd = & {
+            function Invoke-ChatqNativePreflight { param($Exe, $Version) $null }
+            $env:CHATQ_ENGINE_HOOKS = 'native'; $env:CHATQ_CHATQD = $ckNvExe
+            Get-ChatqCheckpointHookCommand
+        }
+    }
+    finally { [Environment]::SetEnvironmentVariable('CHATQ_ENGINE_HOOKS', $ckOld.E); [Environment]::SetEnvironmentVariable('CHATQ_CHATQD', $ckOld.C) }
+    $ckStand = Join-Path $sb 'ck-standin'
+    $ckNoProg = Join-Path $sb 'ck-noprog.exe'
+    [System.IO.File]::WriteAllBytes($ckNoProg, [byte[]](0, 1, 255, 254, 2, 128, 0, 3))
+    $ckErrFile = Join-Path $sb 'ck-err.txt'
+    $ckNvRun = { param($Body, $In, $Exe = $ckStand)
+        if ($null -ne $Body) { [System.IO.File]::WriteAllText($ckStand, "#!/bin/sh`n$Body`n", (New-Object System.Text.UTF8Encoding $false)) }
+        $text = $ckNvCmd.Substring(0, $ckNvCmd.IndexOf('exec "')).Replace((ConvertTo-ChatqBashPath $ckNvExe), (ConvertTo-ChatqBashPath $Exe))
+        [System.IO.File]::WriteAllText($ckSh, "exec 2>$(ConvertTo-ChatqBashPath $ckErrFile)`n" + $text + "echo PS `$s `$a`n", (New-Object System.Text.UTF8Encoding $false))
+        return (@($In | & $ckBash ($ckSh.Replace('\', '/'))) -join '|')
+    }
+    Write-ChatqCheckpointGate 0 '-'
+    $n1 = & $ckNvRun 'echo "NV $*"; exit 0' $ckIn
+    $n2 = & $ckNvRun 'exit 64' $ckIn
+    $n3 = & $ckNvRun 'echo half; exit 101' $ckIn
+    $n4 = & $ckNvRun $null $ckIn (Join-Path $sb 'ck-gone')
+    $n5 = & $ckNvRun $null $ckIn $ckNoProg
+    $n5Err = [System.IO.File]::ReadAllText($ckErrFile)
+    # longer than the 5 s the command allows; left to end, it would exit 0 and no launcher would run
+    $n6 = & $ckNvRun 'exec sleep 9' $ckIn
+    $n7 = & $ckNvRun 'echo "NV $*"; exit 0' $ckInSub
+    $ckNvRoot = ([string]$script:ChatRoot).Replace('\', '/')
+    Check 'the native part: an exe that exits 0 ends the hook, its arguments the chat''s own - a subagent''s call says so' (
+        $n1 -ceq "NV checkpoint-hook --root $ckNvRoot --session $ckSid --sub 0" -and $n7 -ceq "NV checkpoint-hook --root $ckNvRoot --session $ckSid --sub 1") "$n1 / $n7"
+    Check 'the native part: exit 64, a crash, a missing exe, a file that is no program - the launcher runs once, nothing on stderr' (
+        $n2 -ceq "PS $ckSid 0" -and $n3 -ceq "half|PS $ckSid 0" -and $n4 -ceq "PS $ckSid 0" -and $n5 -ceq "PS $ckSid 0" -and $n5Err -eq '') "$n2 / $n3 / $n4 / $n5 / $n5Err"
+    Check 'the native part: an exe that hangs is ended by timeout and the launcher runs' ($n6 -ceq "PS $ckSid 0") "$n6"
+
+    # an exe that died before its one gate write leaves the look due, so the PowerShell hook behind it tells
+    $ckOvKept = Read-TestFile $script:ChatOverlayPath
+    $ckStdoutKept = ${function:Write-ChatqAskStdout}
+    try {
+        $ms = { param($d) [DateTimeOffset]::new($d).ToUnixTimeMilliseconds() }
+        $n = Get-Date
+        [System.IO.File]::WriteAllText($script:ChatOverlayPath, '{"header":{"usage":[{"provider":"claude","at":' + (& $ms $n) + ',"home":' + (ConvertTo-Json ([string]$claudeHome)) + ',"windows":[{"label":"5h","percent":91,"resetsAt":' + (& $ms $n.AddHours(2)) + '}]}]}}', $utf8)
+        Set-ChatqCheckpoint 90
+        Write-ChatqCheckpointGate 0 '-'
+        $null = & $ckNvRun 'exit 101' $ckIn
+        ${function:Write-ChatqAskStdout} = { param($Line) }
+        $ckAfterDead = Start-ChatqCheckpointHook -Session $ckSid -Sub 0
+    }
+    finally {
+        Set-Item function:Write-ChatqAskStdout $ckStdoutKept
+        Restore-TestFile $script:ChatOverlayPath $ckOvKept
+        Set-ChatqCheckpoint $null
+    }
+    Check 'after an exe that died before writing the gate, the PowerShell hook tells the chat' ($ckAfterDead -eq 'told') "$ckAfterDead"
+    Remove-Item -LiteralPath $ckSh, $ckStand, $ckNoProg, $ckErrFile -Force -EA SilentlyContinue
     Remove-Item -LiteralPath $script:ChatqCheckpointDir -Recurse -Force -EA SilentlyContinue
 }
 
@@ -1243,6 +1314,91 @@ $awOff = Invoke-ChatqPhoneSetupOp @{ op = 'ask'; on = $false }
 Check 'the ask op, off: ok, ask.on cleared in the file' ($awOff.ok -and $awOff.on -eq $false -and -not (Get-ChatqAskConfig).On) ("$($awOff.ok) $($awOff.on) / $(@($awOff.messages | ForEach-Object { $_.text }) -join ' | ')")
 Remove-Item -LiteralPath $plugDir -Recurse -Force -EA SilentlyContinue
 $script:ChatqAskCliSeam = $null
+
+# --- approvals in your own chats, in the same plugin (native/SPEC.md 5.5.9) ----------------------
+if (-not $script:ChatqIsWindows) { Write-Host '  skip  approvals in your own chats: Windows only' -ForegroundColor DarkGray }
+else {
+    $pcOld = @{ E = $env:CHATQ_ENGINE_HOOKS; C = $env:CHATQ_CHATQD }
+    $pcExe = Join-Path $sb 'chats-chatqd.exe'
+    [System.IO.File]::WriteAllText($pcExe, 'not a real binary')
+    $script:ChatqAskCliSeam = {
+        param([string[]]$ArgList)
+        $line = $ArgList -join ' '
+        $script:AkCli.Add($line)
+        $o = if ($line -like '*list --json') { '[]' } else { '' }
+        [pscustomobject]@{ Code = 0; Out = $o }
+    }
+    $cfg = Get-ChatqConfig; $cfg.ask.on = $false; $cfg.ask.manual = $false; $cfg.PSObject.Properties.Remove('checkpoint'); $cfg.PSObject.Properties.Remove('permit'); Save-ChatqJson $script:ChatqConfigPath $cfg
+    try {
+        $pc = & {
+            function Invoke-ChatqNativePreflight { param($Exe, $Version) $null }
+            $say = { param($r) @($r.Messages | ForEach-Object { $_.Text }) -join ' | ' }
+            $env:CHATQ_CHATQD = $pcExe
+            $env:CHATQ_ENGINE_HOOKS = 'ps'
+            $o = @{}
+            $r = Set-ChatqNotifyConfig @{ PermitChats = 'on' }
+            $o.NoExe = & $say $r
+            $o.NoExeSaved = (Get-ChatqPermitConfig).ChatsSet
+            $env:CHATQ_ENGINE_HOOKS = 'native'
+            $dfCfg = Get-ChatqConfig
+            $dfCfg.PSObject.Properties.Remove('reply')   # a section before this one may have paired a phone
+            $o.DfAlone = "$((Get-ChatqPluginWant $dfCfg).Permits) / $(Get-ChatqPermitChatsStatusText $dfCfg)"
+            Set-ChatqProp $dfCfg 'reply' ([pscustomobject]@{ on = $true; topic = (Protect-ChatqSecret 'chatq-df'); key = (Protect-ChatqSecret ('A' * 43)) })
+            $o.DfPaired = "$((Get-ChatqPluginWant $dfCfg).Permits) / $(Get-ChatqPermitChatsStatusText $dfCfg)"
+            Set-ChatqProp $dfCfg 'permit' ([pscustomobject]@{ chats = $false })
+            $o.DfOff = "$((Get-ChatqPluginWant $dfCfg).Permits) / $(Get-ChatqPermitChatsStatusText $dfCfg)"
+            $off = @{ Ask = $true; Checkpoint = $false; Permits = $false; Any = $true }
+            $o.SameOff = ((Get-ChatqAskHooksBlock $off | ConvertTo-Json -Depth 8) -ceq (Get-ChatqAskHooksBlock @{ Ask = $true; Checkpoint = $false; Any = $true } | ConvertTo-Json -Depth 8))
+            $both = @{ Ask = $true; Checkpoint = $false; Permits = $true; Any = $true }
+            $o.Both = @((Get-ChatqAskHooksBlock $both).PermissionRequest)
+            $o.Manual = @((Get-ChatqAskHooksBlock $both -Manual).PermissionRequest)
+            $script:AkCli.Clear()
+            $r = Set-ChatqNotifyConfig @{ PermitChats = 'on' }
+            $o.On = & $say $r
+            $o.OnCli = $script:AkCli -join ' | '
+            $o.OnSaved = (Get-ChatqPermitConfig).Chats
+            $o.OnHooks = Read-ChatqJson (Join-Path $plugDir 'chatq-ask\hooks\hooks.json')
+            $o.Desc = [string](Read-ChatqJson (Join-Path $plugDir 'chatq-ask\.claude-plugin\plugin.json')).description
+            $o.Status = Get-ChatqAskStatusText -NoCli
+            $o.Holds = Get-ChatqPluginHoldsText (Get-ChatqPluginWant)
+            $null = Set-ChatqNotifyConfig @{ Ask = 'on' }
+            $script:AkCli.Clear()
+            $null = Set-ChatqNotifyConfig @{ Ask = 'off' }
+            $o.AskOffCli = $script:AkCli -join ' | '
+            $o.AskOffHooks = Read-ChatqJson (Join-Path $plugDir 'chatq-ask\hooks\hooks.json')
+            $script:AkCli.Clear()
+            $r = Set-ChatqNotifyConfig @{ PermitChats = 'off' }
+            $o.Off = & $say $r
+            $o.OffCli = $script:AkCli -join ' | '
+            $o.OffSaved = (Get-ChatqPermitConfig).Chats
+            $o
+        }
+    }
+    finally {
+        [Environment]::SetEnvironmentVariable('CHATQ_ENGINE_HOOKS', $pcOld.E); [Environment]::SetEnvironmentVariable('CHATQ_CHATQD', $pcOld.C)
+        $script:ChatqAskCliSeam = $null
+    }
+    $pcSq = $pcExe.Replace('\', '/').Replace("'", "'\''")
+    $pcCmd = "[ -x '$pcSq' ] && exec '$pcSq' permit-hook --root '$(([string]$script:ChatRoot).Replace('\', '/').Replace("'", "'\''"))'; exit 0"
+    Check '-PermitChats on with no chatqd in use: said in one line, and not switched on' (
+        $pc.NoExe -like '*approvals in your own chats need chatqd, which is not in use here - not switched on*' -and -not $pc.NoExeSaved) "$($pc.NoExe) / $($pc.NoExeSaved)"
+    Check 'approvals nobody set: the hook wanted once a phone is paired, not before, and never after an off' (
+        $pc.DfAlone -ceq 'False / on, but no phone is paired - you answer at the PC' -and $pc.DfPaired -like 'True / on - the phone can allow or deny for *' -and
+        $pc.DfOff -ceq 'False / off - you answer at the PC') "$($pc.DfAlone) | $($pc.DfPaired) | $($pc.DfOff)"
+    Check 'the hooks block: switched off it is what it was; on, the approval hook follows the question hook, and -Manual never holds it' (
+        $pc.SameOff -and $pc.Both.Count -eq 2 -and $pc.Both[0].matcher -eq 'AskUserQuestion' -and $pc.Both[1].matcher -ceq '*' -and $pc.Both[1].hooks[0].timeout -eq 43260 -and
+        -not $pc.Both[1].hooks[0].Contains('statusMessage') -and $pc.Both[1].hooks[0].command -ceq $pcCmd -and $pc.Manual.Count -eq 1) "$($pc.SameOff) $($pc.Both.Count) $($pc.Manual.Count) / $(if ($pc.Both.Count -gt 1) { $pc.Both[1].hooks[0].command })"
+    Check '-PermitChats on: the plugin installed with that hook alone, permit.chats set, the reload and the PC said, and the status does not call it left over' (
+        $pc.OnSaved -and $pc.OnCli -like '*plugin install chatq-ask@chatq-local --scope user' -and @($pc.OnHooks.hooks.PSObject.Properties.Name) -join ',' -eq 'PermissionRequest' -and
+        @($pc.OnHooks.hooks.PermissionRequest).Count -eq 1 -and $pc.OnHooks.hooks.PermissionRequest[0].matcher -ceq '*' -and $pc.Desc -ceq "chatq: approve Claude's tool calls from your phone" -and
+        $pc.On -like '*approvals in your own chats on - open chats pick it up after the VS Code window reloads or the terminal chat restarts; an Allow on the phone runs a command on this PC*' -and
+        $pc.Status -eq 'off - the phone shows them, you answer at the PC' -and $pc.Holds -ceq 'the approval hook') "$($pc.OnCli) / $($pc.Desc) / $($pc.On) / $($pc.Status) / $($pc.Holds)"
+    Check 'questions off with approvals on: the plugin stays for the approval hook' (
+        $pc.AskOffCli -notlike '*uninstall*' -and @($pc.AskOffHooks.hooks.PermissionRequest).Count -eq 1 -and $pc.AskOffHooks.hooks.PermissionRequest[0].matcher -ceq '*') $pc.AskOffCli
+    Check '-PermitChats off with nothing else wanting the plugin: cleared and removed' (
+        -not $pc.OffSaved -and $pc.OffCli -like '*plugin uninstall chatq-ask@chatq-local*' -and -not (Test-Path -LiteralPath $plugDir) -and
+        $pc.Off -like '*approvals in your own chats off - the plugin chatq-ask is removed*') "$($pc.OffCli) / $($pc.Off)"
+}
 
 # --- put it all back ------------------------------------------------------------------------
 Remove-Item -LiteralPath $akProj -Recurse -Force -EA SilentlyContinue

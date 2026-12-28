@@ -44,8 +44,37 @@ pub fn rule(
     if ieq(tool, "ExitPlanMode") {
         return Ok(Some("The plan waits for approval in VS Code.".into()));
     }
+    if let Some(say) = never_offered(tool, input, &st.tools, data, w)? {
+        return Ok(Some(say));
+    }
+    if st.missed {
+        return Ok(Some(busy("an earlier request in this run went unanswered")));
+    }
+    if st.asked >= st.max_per_run {
+        return Ok(Some(busy(&format!(
+            "{} calls were asked about in this run already",
+            st.max_per_run
+        ))));
+    }
+    if st.pending.len() >= 3 {
+        return Ok(Some(busy("3 requests are waiting already")));
+    }
+    Ok(None)
+}
+
+/// The part of [rule] that is true of a call whatever a run has asked before:
+/// a tool outside `tools` (`permit.tools`), an edit of chatq's own files or of
+/// Claude's settings and MCP files, a command naming the data folder. A chat's
+/// own prompt held by `permit-hook` goes by these too (native/SPEC.md 5.5.9).
+pub fn never_offered(
+    tool: &str,
+    input: Option<&Value>,
+    tools: &[String],
+    data: &str,
+    w: &Where,
+) -> Result<Option<String>, String> {
     let mut listed = false;
-    for t in &st.tools {
+    for t in tools {
         if wildcard::like(tool, t)? {
             listed = true;
             break;
@@ -87,18 +116,6 @@ pub fn rule(
         if permit::command_names_dir_in(&command, data, w) {
             return Ok(Some(never("a command that names chatq's data folder")));
         }
-    }
-    if st.missed {
-        return Ok(Some(busy("an earlier request in this run went unanswered")));
-    }
-    if st.asked >= st.max_per_run {
-        return Ok(Some(busy(&format!(
-            "{} calls were asked about in this run already",
-            st.max_per_run
-        ))));
-    }
-    if st.pending.len() >= 3 {
-        return Ok(Some(busy("3 requests are waiting already")));
     }
     Ok(None)
 }

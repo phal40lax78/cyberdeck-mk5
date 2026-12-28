@@ -352,7 +352,9 @@ void describe(const kit::Alert& a, Shown& s) {
       const cqlink::PermitCard& c = cards().permit[a.index];
       s.icon = 'p';
       s.rgb = pen::kYellow;
-      snprintf(s.head, sizeof(s.head), "PERMIT  #%ld", static_cast<long>(c.n));
+      // no number: the call is one of a chat the user runs
+      if (c.n > 0) snprintf(s.head, sizeof(s.head), "PERMIT  #%ld", static_cast<long>(c.n));
+      else snprintf(s.head, sizeof(s.head), "PERMIT");
       snprintf(s.text, sizeof(s.text), "%s: %s", c.tool, c.chat);
       break;
     }
@@ -581,7 +583,7 @@ void chat(lv_layer_t* l, int n) {
   const uint8_t o = 255 * v * b.o;
   // behind the badge and, with no title here, the clock
   if (b.bar > 0) pen::fill(l, bx - 14, y - 14, r + 21 - bx, 28, pen::kTeal, 51 * v * b.bar);
-  if (v > 0.5f) pen::sign(l, bx, y, 8.5f, signOf(c), b);
+  if (v > 0.5f) pen::sign(l, bx, y, 8.5f, signOf(c), b, c.quiet);
   pen::text(l, t, &font_clock, r + 1, y + 7.5f, 0x06040A, Al::Right, o * 3 / 4);
   pen::text(l, t, &font_clock, r, y + 6.5f, pen::kClock, Al::Right, o);
 }
@@ -684,7 +686,7 @@ void quest(lv_layer_t* l, int n) {
   if (v <= 0) return;
   pen::Blink box = b;
   box.o *= v;
-  pen::sign(l, box_x, y, kBox, s, box);
+  pen::sign(l, box_x, y, kBox, s, box, c.quiet);
   char t[12];
   clockOf(c, t, sizeof(t));
   pen::text(l, t, &font_m, r + 1, y + 8.5f, 0x06040A, Al::Right, 191 * v);
@@ -976,6 +978,7 @@ void mainTick() {
       clockOf(c, t, sizeof(t));
       const Sign s = signOf(c);
       h = mixIn(mixIn(mixIn(id, static_cast<uint32_t>(s)), pen::look(blinkNow(id))), kit::idOf(t));
+      h = mixIn(h, c.quiet);
       if (open) h = mixIn(mixIn(h, kit::idOf(c.title)), kit::idOf(c.project));
     }
     if (h == g_drawn[n]) continue;

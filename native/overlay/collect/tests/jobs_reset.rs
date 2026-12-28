@@ -9,7 +9,9 @@
 //! `{D}` in the text of a .json file is the case's data/ path, JSON escaped,
 //! and is put back for it in the files read back. A case with `viaStep` is
 //! one the console leaves to the step: the runner asserts reset_job says so
-//! and nothing was written, and compares nothing else.
+//! and nothing was written, and compares nothing else. A case with a `mode`
+//! is a phone's, which the console passes none of: chatq-core's jobs_reset
+//! reads those (and every other), and here they are passed over.
 
 mod common;
 
@@ -236,6 +238,9 @@ fn a_finished_job_is_queued_again_as_powershell_does_it() {
     let base = Path::new(env!("CARGO_TARGET_TMPDIR")).join("jobs-reset");
     let mut report = Report::new("jobs-reset.json");
     for (n, case) in common::load("jobs-reset").iter().enumerate() {
+        if !case.input["mode"].is_null() {
+            continue;
+        }
         for fl in case.flavours() {
             run(
                 case,

@@ -11,6 +11,10 @@
 //! logs is its own. The restart is taken once nothing is under way, or
 //! after [MemHold]'s bound, as the version's is ([super::host]).
 //!
+//! On a Mac no restart is taken: what it counts there is another measure
+//! than Windows' private bytes and no limit for it has been measured, so
+//! the figure only goes to the hourly `sample` line.
+//!
 //! The times are local, as Get-Date's are.
 
 use crate::restart::{RestartState, restart_over};
@@ -156,7 +160,14 @@ impl MemLook {
 /// `[Math]::Round($p.PrivateMemorySize64 / 1MB)` of this process: whole MB,
 /// half to even.
 pub fn private_mb() -> Option<f64> {
-    crate::sys::own_private_bytes().map(|b| (b as f64 / 1_048_576.0).round_ties_even())
+    restart_mb_of(crate::sys::own_private_bytes(), cfg!(target_os = "macos"))
+}
+
+/// `bytes` as the figure a restart is judged on: none on a Mac.
+fn restart_mb_of(bytes: Option<u64>, mac: bool) -> Option<f64> {
+    bytes
+        .filter(|_| !mac)
+        .map(|b| (b as f64 / 1_048_576.0).round_ties_even())
 }
 
 #[cfg(test)]
@@ -312,6 +323,13 @@ mod tests {
                 .unwrap()
                 .contains("waiting")
         );
+    }
+
+    #[test]
+    fn a_macs_footprint_is_no_figure_to_restart_on() {
+        let bytes = Some(400 * 1_048_576);
+        assert_eq!(restart_mb_of(bytes, false), Some(400.0));
+        assert_eq!(restart_mb_of(bytes, true), None);
     }
 
     #[test]

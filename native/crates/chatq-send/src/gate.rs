@@ -2,35 +2,17 @@
 //! of the channels (spec 4.3).
 
 use chatq_core::fsx::read_json;
-use chatq_core::json::{eq_true, get, ieq, ps_return, to_ps_string, truthy};
+use chatq_core::json::{eq_true, get, ieq, ps_return, truthy};
 use chatq_core::runlive::quiet_minutes;
 use chatq_core::time::Flavour;
 use serde_json::Value;
 use std::path::Path;
 
-/// [Test-ChatqPhoneEvent](src/phone.ps1): `test`, `reply`, `pair`, `summary`
-/// and `permission` always reach the phone; with `phoneEvents` absent or
-/// null every event does; else the event must be in the list, case-blind.
-pub fn phone_event(cfg: &Value, event: &str) -> bool {
-    if ["test", "reply", "pair", "summary", "permission"]
-        .iter()
-        .any(|e| ieq(event, e))
-    {
-        return true;
-    }
-    match get(Some(cfg), "phoneEvents") {
-        None | Some(Value::Null) => true,
-        Some(Value::Array(a)) => a.iter().any(|x| ieq(&to_ps_string(Some(x)), event)),
-        // `@($x)` makes a lone value a list of one
-        Some(v) => ieq(&to_ps_string(Some(v)), event),
-    }
-}
+/// [Test-ChatqPhoneEvent](src/phone.ps1), chatq-core's.
+pub use chatq_core::gates::phone_event;
 
-/// [Test-ChatqPhoneWhilePresent](src/alerts.ps1): config `phoneWhilePresent`
-/// is truthy, so the phone is sent to at the PC too.
-pub fn phone_while_present(cfg: &Value) -> bool {
-    truthy(get(Some(cfg), "phoneWhilePresent"))
-}
+/// [Test-ChatqPhoneWhilePresent](src/alerts.ps1).
+pub use chatq_core::phonesetup::while_present as phone_while_present;
 
 /// [Test-ChatqUserPresent](src/alerts.ps1): at the PC now. `phoneWhilePresent`
 /// is never present; `quietMinutes` (5 unset) of 0 or less turns the check
@@ -115,10 +97,10 @@ pub fn character_view(ui: Option<&Value>, now_ms: i64) -> bool {
     now_ms.saturating_sub(at_ms(get(Some(ui), "at"))) < CHARACTER_VIEW_MS
 }
 
-/// [character_view] over `<data>/overlay-ui.json`, read as `Read-ChatqJson`
-/// does; a missing file is no view.
-pub fn character_view_file(data: &Path, now_ms: i64, fl: Flavour) -> bool {
-    let ui = ps_return(read_json(&data.join("overlay-ui.json"), fl), fl);
+/// [character_view] over the overlay-ui.json at `file`, read as
+/// `Read-ChatqJson` does; a missing file is no view.
+pub fn character_view_file(file: &Path, now_ms: i64, fl: Flavour) -> bool {
+    let ui = ps_return(read_json(file, fl), fl);
     character_view(ui.as_ref(), now_ms)
 }
 
@@ -147,6 +129,9 @@ mod tests {
         // a lone string is a list of one
         assert!(phone_event(&json!({ "phoneEvents": "failed" }), "failed"));
         assert!(!phone_event(&json!({ "phoneEvents": "failed" }), "done"));
+        // `"done" -in @($true)` is true, `-in @(,@("done"))` is not
+        assert!(phone_event(&json!({ "phoneEvents": [true] }), "done"));
+        assert!(!phone_event(&json!({ "phoneEvents": [["done"]] }), "done"));
     }
 
     #[test]
@@ -236,10 +221,11 @@ mod tests {
     fn the_character_view_file_is_read_from_data() {
         let dir = std::env::temp_dir().join(format!("chatq-send-gate-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        assert!(!character_view_file(&dir, 5, Flavour::Desktop));
-        std::fs::write(dir.join("overlay-ui.json"), r#"{"hud":true,"at":1000}"#).unwrap();
-        assert!(character_view_file(&dir, 5000, Flavour::Desktop));
-        assert!(!character_view_file(&dir, 11_000, Flavour::Core));
+        let ui = dir.join("overlay-ui.json");
+        assert!(!character_view_file(&ui, 5, Flavour::Desktop));
+        std::fs::write(&ui, r#"{"hud":true,"at":1000}"#).unwrap();
+        assert!(character_view_file(&ui, 5000, Flavour::Desktop));
+        assert!(!character_view_file(&ui, 11_000, Flavour::Core));
         std::fs::remove_dir_all(&dir).unwrap();
     }
 }

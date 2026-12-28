@@ -47,6 +47,9 @@ pub trait TickIo {
     fn entry(&mut self, rid: &str, state: &str) -> bool;
     /// [Write-ChatqPermitLine](src/permit.ps1)
     fn line(&mut self, rid: &str, tool: &str, what: &str);
+    /// the phone told that the request ended as `state`, by whatever ended it
+    /// (native/SPEC.md 5.5.9; PowerShell's watcher does not say it)
+    fn settled(&mut self, rid: &str, state: &str);
     /// the job's `permitWaiting`; None clears it, where it holds something
     fn waiting(&mut self, on: Option<(&str, Instant)>) -> Result<(), String>;
     /// watcher.log
@@ -261,6 +264,7 @@ fn settle(
     now: Instant,
 ) -> Result<(), String> {
     let rids: Vec<String> = held.open.keys().cloned().collect();
+    let mut ended = Vec::new();
     for rid in rids {
         let req = read_json(&run.dir.join(format!("{rid}.req.json")), env.fl);
         let answer = to_ps_string(get(req.as_ref(), "answer"));
@@ -287,9 +291,16 @@ fn settle(
         if io.entry(&rid, state) {
             io.line(&rid, &o.tool, what);
         }
+        ended.push((rid, state.to_string()));
     }
-    if held.open.is_empty() {
-        io.waiting(None)?;
+    let cleared = if held.open.is_empty() {
+        io.waiting(None)
+    } else {
+        Ok(())
+    };
+    // last: the network may be slow
+    for (rid, state) in &ended {
+        io.settled(rid, state);
     }
-    Ok(())
+    cleared
 }

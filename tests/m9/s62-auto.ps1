@@ -296,5 +296,5 @@ Write-Output 'Decision rules:'
 Write-Output "  cold median (runs 2+) <= 2.0 s and max <= 3 s => exit on close (KeepMinutes 0); else warm 15:  $($out.decision)"
 Write-Output '  allow=false on hand steps 1-3 => Rust ASFW_ANY for console verbs: s62-hand.ps1'
 Write-Output '  allow=true but not in front cold, while warm is in front => warm: s62-hand.ps1'
-Write-Output '  step 6 in front and step 5 not => chatoverlay -Console grants overlay.pid: s62-hand.ps1'
+Write-Output '  step 6 in front and step 5 not => cyberdeck -Console grants overlay.pid: s62-hand.ps1'
 Write-Output "Saved $json ($($out.endedSeconds) s)."

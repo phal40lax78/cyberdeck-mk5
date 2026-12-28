@@ -402,6 +402,44 @@ mod tests {
         assert_eq!(r.jobs().len(), 1);
     }
 
+    /// A continue nobody's scan queued - a prompt a run left at the limit, one
+    /// you queued - has no marker, and removing it must not bring it back.
+    #[test]
+    fn a_waiting_continue_removed_is_not_queued_again() {
+        for (name, kind) in [("removed-left", "prompt"), ("removed-asked", "continue")] {
+            let mut r = rig(name);
+            r.on();
+            r.chat(10, 10);
+            let path = r
+                .root
+                .join("claude")
+                .join("projects")
+                .join("grp")
+                .join(format!("{SID1}.jsonl"));
+            let job = serde_json::json!({
+                "id": "j1", "seq": 1, "state": "queued", "title": "T", "kind": kind,
+                "retryAs": if kind == "prompt" { Some("continue") } else { None },
+                "provider": "claude", "sessionId": SID1, "path": path.to_string_lossy(),
+            });
+            r.put(&r.act.paths.queue_dir().join("j1.json"), &job.to_string());
+            assert_eq!(r.scan(), 0, "{name}: it has a job");
+            let gone = crate::jobstore::remove_job(
+                &r.act.paths,
+                &job,
+                "the console",
+                r.act.fl,
+                r.act.zone,
+                r.now,
+            );
+            assert_eq!(gone, crate::jobstore::Removed::Ok);
+            assert_eq!(r.scan(), 0, "{name}: {:?}", r.log());
+            assert!(r.jobs().is_empty(), "{name}");
+            let m = r.marker().expect("a marker");
+            assert_eq!(m["source"], "the console");
+            assert_eq!(m["why"], "limit");
+        }
+    }
+
     /// The overlay's scan over the rig's data folder, as the collector runs
     /// it: the cut-offs read from the transcripts, `every` the jobs it read
     /// before (the pass's, so possibly stale), `Source::Overlay`. What it

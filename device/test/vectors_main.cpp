@@ -364,8 +364,8 @@ void dumpSnap(const Snapshot& s, char* out, size_t cap) {
   }
   for (int i = 0; i < s.rowCount; i++) {
     const Row& r = s.rows[i];
-    add("row %s|%s|%s|%s|%s|%s|%lld|%d|%d|%s|%s|%lld|%lld\n", r.key, r.kind, r.status, r.title, r.project, r.detail,
-        (long long)r.since, (int)r.unread, (int)r.acts, r.sign, r.mark, (long long)r.clockFrom, (long long)r.clockTo);
+    add("row %s|%s|%s|%s|%s|%s|%lld|%d|%d|%s|%s|%lld|%lld|%d\n", r.key, r.kind, r.status, r.title, r.project, r.detail,
+        (long long)r.since, (int)r.unread, (int)r.acts, r.sign, r.mark, (long long)r.clockFrom, (long long)r.clockTo, (int)r.quiet);
   }
   if (s.hasAsk) {
     add("ask %d %lld %s\n", (int)s.ask.count, (long long)s.ask.deadline, s.ask.say);
@@ -816,6 +816,9 @@ const char* cardCaps() {
   NEED(readCards(doc.as<JsonObjectConst>(), *g_cards) && g_cards->permit[0].part);
   p["tool"] = "mcp__server__tr\xE2\x80\xA6";
   NEED(readCards(doc.as<JsonObjectConst>(), *g_cards) && g_cards->permit[0].part);
+  NEED(!*g_cards->permit[0].risk);  // no key: nothing to say
+  p["risk"] = "dfio";
+  NEED(readCards(doc.as<JsonObjectConst>(), *g_cards) && !strcmp(g_cards->permit[0].risk, "dfio"));
 
   doc["permit"].to<JsonArray>();
   JsonObject a = doc["ask"].to<JsonArray>().add<JsonObject>();

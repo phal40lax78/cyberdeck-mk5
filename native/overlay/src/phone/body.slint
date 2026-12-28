@@ -51,6 +51,47 @@ component Beside inherits Tipped {
     }
 }
 
+// a setting shown as a bar, under no click: its box beside it edits it. The
+// lit span is of one day and runs past midnight, the marks are a usage
+// window's thresholds; all as parts of the bar's length, below 0 for none
+component Bar inherits Rectangle {
+    in property <float> from-at: -1;
+    in property <float> to-at: -1;
+    in property <[float]> marks;
+    // what it shows is in force
+    in property <bool> lit: true;
+    property <bool> span: root.from-at >= 0 && root.to-at >= 0 && root.from-at != root.to-at;
+    property <bool> wraps: root.from-at > root.to-at;
+    height: 12px;
+    opacity: root.lit ? 1.0 : 0.4;
+    Rectangle {
+        y: (parent.height - self.height) / 2;
+        height: 6px;
+        border-radius: 3px;
+        background: Pal.line;
+        // from the start of the span to its end, or to midnight when it wraps
+        if root.span : Rectangle {
+            x: parent.width * root.from-at;
+            width: parent.width * ((root.wraps ? 1.0 : root.to-at) - root.from-at);
+            border-radius: 3px;
+            background: Pal.accent;
+        }
+        // and from midnight to its end
+        if root.span && root.wraps : Rectangle {
+            x: 0px;
+            width: parent.width * root.to-at;
+            border-radius: 3px;
+            background: Pal.accent;
+        }
+    }
+    for at in root.marks : Rectangle {
+        x: (parent.width - self.width) * at;
+        width: 3px;
+        border-radius: 1px;
+        background: Pal.warn;
+    }
+}
+
 // everything Rust puts on the body and hears from it
 export global PhoneUi {
     // a phone page is the page shown: the body is drawn and its footer is the
@@ -77,7 +118,6 @@ export global PhoneUi {
     in property <bool> retry-enabled;
 
     in-out property <string> key-text;
-    in-out property <string> quiet-text;
     in-out property <string> topic-text;
     in-out property <string> server-text;
     in-out property <string> token-text;
@@ -95,7 +135,6 @@ export global PhoneUi {
     in property <string> token-ghost;
     in property <string> server-ghost;
 
-    in property <bool> present;
     in property <bool> command-links;
     in property <bool> reply;
     in property <bool> trust-join;
@@ -110,6 +149,8 @@ export global PhoneUi {
     in property <[DdRow]> events;
     in property <[DdRow]> urgent;
     in property <[DdRow]> also;
+    // "At this PC": `send`, or how long to stay quiet; one row is on
+    in property <[DdRow]> atpc;
     in property <[Cd]> cands;
     // each list's closed box
     in property <Dd> devices-dd;
@@ -118,6 +159,12 @@ export global PhoneUi {
     in property <Dd> events-dd;
     in property <Dd> urgent-dd;
     in property <Dd> also-dd;
+    in property <Dd> atpc-dd;
+    // the quiet hours' two ends as parts of the day, -1 for a box that does not
+    // read as a time, and the usage thresholds as parts of a full window
+    in property <float> quiet-from-at: -1;
+    in property <float> quiet-to-at: -1;
+    in property <[float]> usage-marks;
     // the two merged lists' tooltips
     in property <string> may-tip;
     in property <string> also-tip;
@@ -169,7 +216,7 @@ export component PhoneBody inherits Rectangle {
     // its box opens above it by this
     in property <length> win-h;
     // whether a list is open (the dropdowns' own state, for the tests)
-    out property <bool> list-open: dd-devices.is-open || dd-say.is-open || dd-may.is-open || dd-events.is-open || dd-urgent.is-open || dd-also.is-open;
+    out property <bool> list-open: dd-devices.is-open || dd-say.is-open || dd-may.is-open || dd-events.is-open || dd-urgent.is-open || dd-also.is-open || dd-atpc.is-open;
 
     // opens a list's dropdown by its list name and gives it the keys: what
     // a test does in place of a click
@@ -180,6 +227,7 @@ export component PhoneBody inherits Rectangle {
         if (list == "events") { dd-events.open(); }
         if (list == "urgent") { dd-urgent.open(); }
         if (list == "also") { dd-also.open(); }
+        if (list == "atpc") { dd-atpc.open(); }
     }
 
     // what Effect::Focus asks of a box or a panel by the C-row's id; the
@@ -188,6 +236,7 @@ export component PhoneBody inherits Rectangle {
         if (id == "KeyBox") { key-box.take-keys(); }
         else if (id == "DevicePanel") { dd-devices.take-keys(); }
         else if (id == "EventsPanel") { dd-events.take-keys(); }
+        else if (id == "AtPcPanel") { dd-atpc.take-keys(); }
         FocusAsk.want = id;
         FocusAsk.n += 1;
     }
@@ -717,29 +766,24 @@ export component PhoneBody inherits Rectangle {
                                     padding-bottom: 4px;
                                     spacing: 8px;
                                     alignment: start;
-                                    Beside { text: "Quiet while I use this PC for"; }
-                                    Field {
-                                        width: 46px;
-                                        box-id: "QuietBox";
-                                        centered: true;
-                                        tip: "Keyboard or mouse used this recently means you are here: the phone stays quiet. 0 always sends.";
-                                        text <=> PhoneUi.quiet-text;
-                                        enabled: PhoneUi.idle;
-                                        edited(t) => { PhoneUi.text-edited("QuietBox", t); }
+                                    Beside {
+                                        text: "At this PC";
+                                        enabled: PhoneUi.atpc-dd.enabled;
+                                        tip: "Quiet while I use this PC for so many minutes: keyboard or mouse used this recently means you are here, and the phone stays quiet. 0 always sends. Or send even while I use this PC.";
                                     }
-                                    Text {
-                                        text: "min";
-                                        color: Pal.text;
-                                        font-size: 12px;
-                                        vertical-alignment: center;
+                                    VerticalLayout {
+                                        alignment: center;
+                                        dd-atpc := Pick {
+                                            width: 240px;
+                                            // a list with no room under its box opens above it
+                                            win-h: root.win-h;
+                                            multi: false;
+                                            rows: PhoneUi.atpc;
+                                            summary: PhoneUi.atpc-dd.summary;
+                                            enabled: PhoneUi.atpc-dd.enabled;
+                                            chosen(i, on) => { PhoneUi.list-tick("atpc", i, on); }
+                                        }
                                     }
-                                }
-                                Tick {
-                                    label: "Send even while I use this PC";
-                                    tip: "Sends to the phone at the PC too, as soon as it happens. A window still reloads only once you are away.";
-                                    on: PhoneUi.present;
-                                    enabled: PhoneUi.idle;
-                                    toggled(on) => { PhoneUi.flag("Present", on); }
                                 }
                                 HorizontalLayout {
                                     padding-top: 4px;
@@ -764,11 +808,17 @@ export component PhoneBody inherits Rectangle {
                                         enabled: PhoneUi.idle && PhoneUi.times-on;
                                         edited(t) => { PhoneUi.text-edited("QuietFromBox", t); }
                                     }
-                                    Text {
-                                        text: "to";
-                                        color: Pal.text;
-                                        font-size: 12px;
-                                        vertical-alignment: center;
+                                    VerticalLayout {
+                                        alignment: center;
+                                        Bar {
+                                            // narrower in a window dragged small
+                                            preferred-width: 200px;
+                                            max-width: 200px;
+                                            min-width: 60px;
+                                            from-at: PhoneUi.quiet-from-at;
+                                            to-at: PhoneUi.quiet-to-at;
+                                            lit: PhoneUi.times-on;
+                                        }
                                     }
                                     Field {
                                         width: 54px;
@@ -783,7 +833,11 @@ export component PhoneBody inherits Rectangle {
                                 HorizontalLayout {
                                     padding-bottom: 6px;
                                     spacing: 8px;
-                                    Beside { text: "Still send in quiet hours"; enabled: PhoneUi.urgent-dd.enabled; }
+                                    Beside {
+                                        text: "Still send";
+                                        tip: "Still send in quiet hours";
+                                        enabled: PhoneUi.urgent-dd.enabled;
+                                    }
                                     VerticalLayout {
                                         horizontal-stretch: 1;
                                         alignment: center;
@@ -888,6 +942,18 @@ export component PhoneBody inherits Rectangle {
                                         tip: "Add a threshold - up to three";
                                         enabled: PhoneUi.idle && PhoneUi.usage-at-on;
                                         clicked => { PhoneUi.press("UsageAdd"); }
+                                    }
+                                }
+                                HorizontalLayout {
+                                    padding-left: 176px;
+                                    padding-bottom: 4px;
+                                    alignment: start;
+                                    Bar {
+                                        preferred-width: 324px;
+                                        max-width: 324px;
+                                        min-width: 100px;
+                                        marks: PhoneUi.usage-marks;
+                                        lit: PhoneUi.usage-at-on;
                                     }
                                 }
                                 HorizontalLayout {

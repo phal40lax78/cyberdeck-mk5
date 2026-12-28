@@ -4,8 +4,10 @@
 //! [Invoke-ChatqPermitReply](src/permit.ps1) and
 //! [Invoke-ChatqAskReply](src/ask.ps1). No effect is made here: the caller
 //! reads the job and the request, writes the answer file through what it
-//! passes in, finishes or stops the job, and sends the alert. Vector:
-//! native/vectors/reply-receive.json.
+//! passes in, finishes or stops the job, and sends the alert. A prompt's job
+//! is [crate::phonejob]'s, and so are a board send's and new chat's, whose
+//! log lines and rate limit report are here. Vectors:
+//! native/vectors/reply-receive.json and compose-receive.json.
 
 use crate::askhook::config::ask_config;
 use crate::askhook::questions::{of_raw, same};
@@ -14,12 +16,15 @@ use crate::askpending::Pending;
 use crate::autoscan::scan::auto_title;
 use crate::culture::Culture;
 use crate::jobedit::Stopped;
+use crate::jobs::{ps_int, state_in};
 use crate::json::{get, ieq, to_ps_string, truthy};
-use crate::replystate::{AlertEntry, ReplyState};
-use crate::time::{Flavour, Instant, Zone, date_of_in, stamp_utc};
+use crate::permitlive;
+use crate::replystate::{AlertEntry, ReplyState, compose_row};
+use crate::time::{Flavour, Instant, Made, Zone, date_of_in, json_date, stamp_utc};
 use crate::wire::prefix_matches;
 use chrono::TimeDelta;
 use serde_json::{Value, json};
+use std::path::Path;
 
 /// An act chatqd takes itself.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -31,6 +36,27 @@ pub enum Act {
     Permit,
     Refuse,
     Answer,
+    /// an act named as the moved-on branch is
+    MovedOn,
+    /// an act named as the live-refused branch is
+    LiveRefused,
+}
+
+/// A finished job queued again, [crate::phonejob]'s.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Requeue {
+    Retry,
+    Allow,
+}
+
+impl Requeue {
+    /// The act in the case the words that do not repeat the phone's use.
+    pub fn word(self) -> &'static str {
+        match self {
+            Requeue::Retry => "retry",
+            Requeue::Allow => "allow",
+        }
+    }
 }
 
 /// Who takes a verified act. A message with no nonce, or one whose payload
@@ -38,15 +64,23 @@ pub enum Act {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Route {
     Native(Act),
-    /// left to the `reply` step, decided before anything is saved
-    HandOver,
+    /// a prompt, planned before anything is saved ([crate::phonejob]); where
+    /// there is no plan the `reply` step takes it
+    Prompt,
+    /// retry or allow, planned before anything is saved as a prompt is
+    Requeue(Requeue),
+    /// the whole answer again, the question of a waiting chat with it
+    Read,
+    /// the queue and the usage in a push, its lanes read before anything is
+    /// saved; where they cannot be, the `reply` step takes it
+    Status,
     /// saved, then `unknown act - ignored`
     Unknown,
 }
 
 /// [Invoke-ChatqReply](src/phone.ps1)'s switch, case-blind as it is.
 /// `moved-on` and `live-refused` are its own branch names, which an act so
-/// called would reach: handed over.
+/// called reaches with nothing judged: each says its branch's words.
 pub fn route(act: &str) -> Route {
     let native = [
         ("ping", Act::Ping),
@@ -56,21 +90,26 @@ pub fn route(act: &str) -> Route {
         ("permit", Act::Permit),
         ("refuse", Act::Refuse),
         ("answer", Act::Answer),
+        ("moved-on", Act::MovedOn),
+        ("live-refused", Act::LiveRefused),
     ];
     if let Some((_, a)) = native.iter().find(|(n, _)| ieq(act, n)) {
         return Route::Native(*a);
     }
-    let other = [
-        "prompt",
-        "retry",
-        "allow",
-        "status",
-        "read",
-        "moved-on",
-        "live-refused",
-    ];
-    if other.iter().any(|n| ieq(act, n)) {
-        Route::HandOver
+    if ieq(act, "prompt") {
+        return Route::Prompt;
+    }
+    if ieq(act, "retry") {
+        return Route::Requeue(Requeue::Retry);
+    }
+    if ieq(act, "allow") {
+        return Route::Requeue(Requeue::Allow);
+    }
+    if ieq(act, "read") {
+        return Route::Read;
+    }
+    if ieq(act, "status") {
+        Route::Status
     } else {
         Route::Unknown
     }
@@ -82,6 +121,91 @@ pub const UNKNOWN_ACT: &str = "unknown act - ignored";
 
 fn field(v: Option<&Value>, name: &str) -> String {
     to_ps_string(get(v, name))
+}
+
+/// [Receive-ChatqCompose](src/phone-board.ps1)'s line for a message it takes;
+/// `h` is the payload's, left out when it is nothing.
+pub fn compose_line(id: &str, act: &str, h: Option<&Value>) -> String {
+    let h = h.filter(|h| truthy(Some(h)));
+    let h = h.map_or(String::new(), |h| format!(" {}", to_ps_string(Some(h))));
+    format!("compose {id} - {act}{h}")
+}
+
+/// Its line for a message it takes and cannot answer on the down topic.
+pub fn compose_unanswered(id: &str) -> String {
+    format!("compose {id} - no answer: the day's down messages are used (reply.downPerDay)")
+}
+
+/// A compose payload's `rl`, the phone's sends ntfy.sh refused since its
+/// last report, `-as [int]`.
+pub fn limited_count(payload: &Value, fl: Flavour) -> Option<i64> {
+    let n = ps_int(get(Some(payload), "rl"), fl);
+    n.filter(|n| *n > 0).map(|n| i64::from(n).min(999))
+}
+
+/// [Write-ChatqPhoneLimited](src/phone-board.ps1)'s replies.log line for it.
+pub fn limited_line(n: i64) -> String {
+    format!(
+        "the phone was rate limited by ntfy.sh {n} time(s) since its last report - it waits a minute and sends again"
+    )
+}
+
+/// The title of the toast it shows, once a day at most.
+pub const LIMITED_TITLE: &str = "Phone replies rate limited";
+
+/// That toast's words.
+pub fn limited_toast(n: i64) -> String {
+    format!(
+        "ntfy.sh refused the phone's sends {n} time(s) since its last report. The page sends again after a minute; replies.log has each report."
+    )
+}
+
+/// What [Invoke-ChatqCompose](src/phone-board.ps1) does of an act once it has
+/// its outcome.
+#[derive(Debug, PartialEq)]
+pub struct ComposeEnd {
+    /// the board kept for a resend holds no more
+    pub drop_board: bool,
+    /// whether a push goes, and whether with no link; None for no push
+    pub no_link: Option<bool>,
+}
+
+pub fn compose_end(act: &str, ok: bool, say: &str) -> ComposeEnd {
+    let drop_board = if ok {
+        !ieq(act, "status")
+    } else {
+        say.to_ascii_lowercase().contains("out of date")
+    };
+    let quiet = compose_row(act).is_none_or(|r| r.quiet);
+    let no_link = if quiet || (ok && ieq(act, "answer")) {
+        None
+    } else {
+        let confirms = ["send", "new", "continue", "archive", "delete"];
+        Some(!ok || confirms.iter().any(|a| ieq(act, a)))
+    };
+    ComposeEnd {
+        drop_board,
+        no_link,
+    }
+}
+
+/// Whether `act`, taken with the day's down messages used, is nothing but an
+/// answer, so nothing is done for it.
+pub fn needs_budget(act: &str) -> bool {
+    ["board", "list", "status", "read", "earlier"]
+        .iter()
+        .any(|a| ieq(act, a))
+}
+
+/// Whether a payload, as this PowerShell's ConvertFrom-Json reads it, holds a
+/// DateTime where text was sent: what it would then say is not guessed here.
+pub fn dated(v: &Value, fl: Flavour) -> bool {
+    match v {
+        Value::String(s) => !matches!(json_date(s, None, fl), Made::Text),
+        Value::Array(a) => a.iter().any(|v| dated(v, fl)),
+        Value::Object(m) => m.values().any(|v| dated(v, fl)),
+        _ => false,
+    }
 }
 
 /// `#<seq>` of the entry, when it has one.
@@ -135,6 +259,54 @@ pub fn moved_say(job: &Value, act: &str) -> String {
 pub fn live_refused_say(act: &str) -> String {
     format!(
         "that chat is one you run yourself, not a chatq job - nothing to {act}; send it a prompt instead"
+    )
+}
+
+/// The push for an act on a job no file holds; `label` is [job_label]'s. The
+/// act is PowerShell's own word here, whatever case the phone sent.
+pub fn gone_say(label: &str, act: Requeue) -> String {
+    format!("{label} is gone - nothing to {}", act.word())
+}
+
+/// Retry's and allow's refusals of the job, in [Invoke-ChatqReply](src/phone.ps1)'s
+/// order: there, for allow a Claude job, and in a state the act takes.
+pub fn requeue_check(act: Requeue, job: Option<&Value>, label: &str) -> Result<(), String> {
+    let Some(job) = job else {
+        return Err(gone_say(label, act));
+    };
+    let seq = field(Some(job), "seq");
+    let state = field(Some(job), "state");
+    match act {
+        Requeue::Retry if !state_in(job, &["failed", "needs-input"]) => {
+            Err(format!("#{seq} is {state} - nothing to retry"))
+        }
+        Requeue::Allow if !ieq(&field(Some(job), "provider"), "claude") => {
+            Err("allow is Claude only - use retry".into())
+        }
+        Requeue::Allow if !state_in(job, &["needs-input"]) => Err(format!(
+            "#{seq} is {state} - allow is for a job that needs input"
+        )),
+        _ => Ok(()),
+    }
+}
+
+/// The push for an act on a chat typed into at the PC since the alert.
+pub fn typed_say(job: Option<&Value>, entry: &AlertEntry, act: &str) -> String {
+    let title = job.and_then(|j| get(Some(j), "title"));
+    let name = if truthy(title) {
+        to_ps_string(title)
+    } else {
+        let t = entry.title.clone().unwrap_or_default();
+        if t.is_empty() { "that chat".into() } else { t }
+    };
+    format!("{name} moved on at the PC since that alert - nothing to {act}")
+}
+
+/// The push for an act on a job answered in its chat at the PC.
+pub fn answered_say(job: &Value, act: &str) -> String {
+    format!(
+        "#{} was answered in the chat at the PC and is closed - nothing to {act}",
+        field(Some(job), "seq")
     )
 }
 
@@ -260,6 +432,13 @@ pub fn wake(
 /// gets `permit: the answer could not be saved - <why>`.
 pub const PERMIT_UNSAVED: &str = "that answer could not be handed on - try again";
 
+/// A chat's own prompt that was answered at the PC before the phone, and one
+/// whose wait ran out: the dialog stays either way.
+const LIVE_PC: &str = "answered at the PC first";
+/// One the PC did not show while it was held, let go as the user came back.
+const LIVE_BACK: &str = "you came back first - the prompt is on the PC";
+const LIVE_LATE: &str = "too late - the PC's prompt is still open";
+
 /// What a permit or refuse came to.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PermitSaid {
@@ -283,6 +462,8 @@ pub struct PermitAsk<'a> {
     pub zone: Zone,
     pub culture: &'a Culture,
     pub fl: Flavour,
+    /// data/permit-live, where a chat's own request has its lock
+    pub live_dir: &'a Path,
 }
 
 fn verb(payload: &Value) -> &'static str {
@@ -311,6 +492,8 @@ pub fn permit_none(entry: &AlertEntry, payload: &Value) -> Option<String> {
 /// data/permit/<jobId>/<rid>.req.json as Read-ChatqJson does; `write` saves
 /// the answer file ([permit_answer_file]) as <rid>.ans.json beside it. The
 /// entry says answered only once `write` answered Ok; its Err saves nothing.
+/// An alert of a chat the user runs has no job: both are in data/permit-live
+/// (native/SPEC.md 5.5.9).
 pub fn permit_reply<E>(
     st: &mut ReplyState,
     ask: &PermitAsk,
@@ -327,22 +510,42 @@ pub fn permit_reply<E>(
         return Ok(none());
     };
     let pre = ask.entry.permit.as_ref();
+    let live = pre
+        .and_then(|p| p.run.as_deref())
+        .is_some_and(|r| ieq(r, permitlive::LIVE));
     let line = |what: &str| {
         let rid = pre.and_then(|p| p.rid.as_deref()).unwrap_or("");
         let tool = pre.and_then(|p| p.tool.as_deref()).unwrap_or("");
+        if live {
+            return format!("permit {rid} {tool}: {what}");
+        }
         let seq = ask.entry.seq.map_or(String::new(), |n| n.to_string());
         format!("permit {rid} #{seq} {tool}: {what}")
     };
     let said = |say: String, what: Option<&str>| {
         Ok(PermitSaid {
             say,
-            log: what.map(&line),
+            log: what.map(line),
         })
     };
     let hhmm =
         |t: Option<Instant>| t.map_or("?".to_string(), |t| ask.culture.hh_mm(&ask.zone.wall(t)));
     let state = pe.state.clone().unwrap_or_default();
-    let late = |until| format!("too late - at {until} nobody had answered, so Claude was told no");
+    let late = |until| {
+        if live {
+            LIVE_LATE.to_string()
+        } else {
+            format!("too late - at {until} nobody had answered, so Claude was told no")
+        }
+    };
+    // what says the prompt is no longer anyone's to answer
+    let ended = || {
+        if live {
+            format!("that chat has ended - nothing to {verb}")
+        } else {
+            format!("that run is over - nothing to {verb}")
+        }
+    };
     if ieq(&state, "allowed") {
         return said(
             format!("already answered - allowed at {}", hhmm(pe.answered_at)),
@@ -358,8 +561,14 @@ pub fn permit_reply<E>(
     if ieq(&state, "timeout") {
         return said(late(hhmm(pe.until)), None);
     }
-    if ieq(&state, "gone") {
-        return said(format!("that run is over - nothing to {verb}"), None);
+    if live && ieq(&state, "pc") {
+        return said(LIVE_PC.to_string(), None);
+    }
+    if live && ieq(&state, "back") {
+        return said(LIVE_BACK.to_string(), None);
+    }
+    if ieq(&state, "gone") || (live && ieq(&state, "off")) {
+        return said(ended(), None);
     }
     if pe.until.is_none_or(|u| u < ask.now) {
         pe.state = Some("timeout".into());
@@ -374,6 +583,43 @@ pub fn permit_reply<E>(
     }
     let rid = pe.rid.clone().unwrap_or_default();
     let rq = request(&rid).filter(|r| truthy(Some(r)));
+    if live {
+        let is = rq
+            .as_ref()
+            .map_or(String::new(), |r| field(Some(r), "state"));
+        if ieq(&is, "pc") {
+            pe.state = Some("pc".into());
+            return said(LIVE_PC.to_string(), Some("pc"));
+        }
+        if ieq(&is, "back") {
+            pe.state = Some("back".into());
+            return said(LIVE_BACK.to_string(), Some("back"));
+        }
+        if ieq(&is, "allowed") || ieq(&is, "refused") {
+            let word = if ieq(&is, "allowed") {
+                "allowed"
+            } else {
+                "denied"
+            };
+            pe.state = Some(is.clone());
+            pe.answered_at = Some(ask.now);
+            return said(
+                format!("already answered - {word} at {}", hhmm(pe.answered_at)),
+                Some(&is),
+            );
+        }
+        if ieq(&is, "timeout") {
+            pe.state = Some("timeout".into());
+            return said(LIVE_LATE.to_string(), Some("timeout"));
+        }
+        if !rq
+            .as_ref()
+            .is_some_and(|r| permitlive::is_open(r, ask.live_dir, ask.now, ask.fl, ask.zone))
+        {
+            pe.state = Some("gone".into());
+            return said(ended(), Some("gone"));
+        }
+    }
     // settled by the bridge from a device answer, before a tick said so
     let done = rq
         .as_ref()
@@ -391,16 +637,17 @@ pub fn permit_reply<E>(
             Some(&done),
         );
     }
-    let over = ask.job.is_none_or(|j| {
-        !ieq(&field(Some(j), "state"), "running")
-            || !prefix_matches(
-                &field(Some(j), "runId"),
-                pe.run.as_deref().unwrap_or(""),
-                ask.fl,
-            )
-    }) || rq
-        .as_ref()
-        .is_none_or(|r| truthy(get(Some(r), "withdrawn")));
+    let over = !live
+        && (ask.job.is_none_or(|j| {
+            !ieq(&field(Some(j), "state"), "running")
+                || !prefix_matches(
+                    &field(Some(j), "runId"),
+                    pe.run.as_deref().unwrap_or(""),
+                    ask.fl,
+                )
+        }) || rq
+            .as_ref()
+            .is_none_or(|r| truthy(get(Some(r), "withdrawn"))));
     if over {
         pe.state = Some("gone".into());
         return said(
@@ -421,14 +668,22 @@ pub fn permit_reply<E>(
     let n = ask.job.map_or("the job".to_string(), |j| {
         format!("#{}", field(Some(j), "seq"))
     });
-    let say = if allow {
+    let note = if field(Some(ask.payload), "text").trim().is_empty() {
+        ""
+    } else {
+        " (with your note)"
+    };
+    let say = if live {
+        let title = ask.entry.title.as_deref().filter(|t| !t.is_empty());
+        let title = title.unwrap_or("the chat");
+        if allow {
+            format!("sent - Allow once for {tool} in {title}")
+        } else {
+            format!("sent - Deny for {tool} in {title}{note}")
+        }
+    } else if allow {
         format!("allowed - {tool} for {n}, the run goes on")
     } else {
-        let note = if field(Some(ask.payload), "text").trim().is_empty() {
-            ""
-        } else {
-            " (with your note)"
-        };
         format!("denied - {tool} for {n}; Claude was told{note}")
     };
     said(say, Some(new))
@@ -452,15 +707,27 @@ pub fn ask_rid_ok(rid: &str) -> bool {
     rid.len() == 10 && rid.bytes().all(|b| matches!(b, b'a'..=b'z' | b'2'..=b'7'))
 }
 
+/// The chat an answer is for: an alert's entry, or a board handle's pick.
+pub struct AskSource<'a> {
+    /// its sessionId, "" for none
+    pub session_id: &'a str,
+    /// its title, "" for none
+    pub title: &'a str,
+    /// its transcript, folder and config dir, by which the caller finds the
+    /// transcript ([Get-ChatqAskTranscript](src/ask.ps1))
+    pub path: Option<&'a str>,
+    pub cwd: Option<&'a str>,
+    pub home: Option<&'a str>,
+}
+
 /// What [ask_reply] reads.
 pub struct AskAsk<'a> {
     /// config.json
     pub config: &'a Value,
     pub payload: &'a Value,
-    /// the entry's sessionId, "" for none
-    pub session_id: &'a str,
-    /// the entry's title, "" for none
-    pub title: &'a str,
+    pub source: &'a AskSource<'a>,
+    /// `-Via`: `alert` or `board`
+    pub via: &'a str,
     /// data/ask/<rid>.req.json as Read-ChatqJson read it; None for none, or
     /// an rid [ask_rid_ok] refuses
     pub req: Option<&'a Value>,
@@ -516,7 +783,7 @@ pub fn ask_reply(
         return no(held.into());
     };
     let session = field(Some(req), "session");
-    if !ieq(&session, a.session_id) {
+    if !ieq(&session, a.source.session_id) {
         return AskSaid::No {
             say: held.into(),
             log: Some(format!("ask {rid} - an answer for another chat's question")),
@@ -586,16 +853,16 @@ pub fn ask_reply(
         Ok(v) => v,
         Err(why) => return no(format!("answer every question - nothing sent ({why})")),
     };
-    let name = if a.title.is_empty() {
+    let name = if a.source.title.is_empty() {
         "the chat"
     } else {
-        a.title
+        a.source.title
     };
     AskSaid::Send {
         say: format!(
             "sent your answer to {name} - it goes on, unless it was answered at the PC first"
         ),
-        log: format!("ask {rid} - answer sent to the hook (alert)"),
+        log: format!("ask {rid} - answer sent to the hook ({})", a.via),
         tool_use_id: p.tool_use_id,
         answers,
         rid,
@@ -645,11 +912,195 @@ mod tests {
         );
     }
 
+    /// The phone's answer to a chat's own prompt: the alert's state `alert`,
+    /// the request's `request`, its hook holding the lock while `held`.
+    #[cfg(windows)]
+    fn live(name: &str, alert: &str, request: &str, held: bool, act: &str, note: &str) -> String {
+        use crate::paths::Paths;
+        use crate::permitbridge::digest;
+        use crate::replystate::try_use_state;
+        use std::os::windows::fs::OpenOptionsExt;
+        let d = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../target/test-data")
+            .join(format!("replyacts-live-{name}"));
+        let _ = std::fs::remove_dir_all(&d);
+        let p = Paths::new(&std::path::absolute(&d).unwrap().to_string_lossy());
+        let dir = p.permit_live_dir();
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::create_dir_all(p.queue_dir()).unwrap();
+        let now = chrono::Utc::now();
+        let until = stamp_utc(now + TimeDelta::hours(1));
+        let dig = digest("r", "Bash", "{}");
+        let entry = json!({"at": stamp_utc(now), "expires": until, "event": "permission",
+            "uses": 0, "title": "the build", "permit": {"rid": "r", "run": "live",
+            "digest": dig, "state": alert, "tool": "Bash", "until": until}});
+        std::fs::write(
+            p.replies(),
+            json!({"alerts": {"aaaaaaaaaa": entry}}).to_string(),
+        )
+        .unwrap();
+        let rq = json!({"v": 1, "rid": "r", "state": request, "tool": "Bash", "inputRaw": "{}",
+            "digest": dig, "until": until, "lock": true});
+        let _lock = held.then(|| {
+            std::fs::OpenOptions::new()
+                .write(true)
+                .create(true)
+                .truncate(false)
+                .share_mode(0)
+                .open(dir.join("r.lock"))
+                .unwrap()
+        });
+        let payload = json!({"act": act, "h": dig, "text": note});
+        let culture = Culture::invariant();
+        let mut wrote = false;
+        let said = try_use_state(&p, 0.0, now, Flavour::Core, Zone::Local, |st| {
+            let entry = st.alert("aaaaaaaaaa").unwrap().clone();
+            let ask = PermitAsk {
+                aid: "aaaaaaaaaa",
+                entry: &entry,
+                payload: &payload,
+                raw: "sealed",
+                job: None,
+                now,
+                zone: Zone::Local,
+                culture: &culture,
+                fl: Flavour::Core,
+                live_dir: &dir,
+            };
+            permit_reply::<crate::replystate::Error>(
+                st,
+                &ask,
+                |_| Some(rq.clone()),
+                |_, _| {
+                    wrote = true;
+                    Ok(())
+                },
+            )
+        })
+        .unwrap();
+        assert_eq!(wrote, said.say.starts_with("sent - "), "{}", said.say);
+        said.say
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_chats_own_prompt_is_answered_while_its_hook_waits() {
+        for (name, alert, request, held, act, note, say) in [
+            (
+                "allow",
+                "open",
+                "open",
+                true,
+                "permit",
+                "",
+                "sent - Allow once for Bash in the build",
+            ),
+            (
+                "deny",
+                "open",
+                "open",
+                true,
+                "refuse",
+                "",
+                "sent - Deny for Bash in the build",
+            ),
+            (
+                "note",
+                "open",
+                "open",
+                true,
+                "refuse",
+                "no",
+                "sent - Deny for Bash in the build (with your note)",
+            ),
+            (
+                "pc",
+                "pc",
+                "pc",
+                false,
+                "permit",
+                "",
+                "answered at the PC first",
+            ),
+            (
+                "pc-file",
+                "open",
+                "pc",
+                false,
+                "permit",
+                "",
+                "answered at the PC first",
+            ),
+            (
+                "back",
+                "back",
+                "back",
+                false,
+                "permit",
+                "",
+                "you came back first - the prompt is on the PC",
+            ),
+            (
+                "back-file",
+                "open",
+                "back",
+                false,
+                "permit",
+                "",
+                "you came back first - the prompt is on the PC",
+            ),
+            (
+                "timeout",
+                "open",
+                "timeout",
+                false,
+                "permit",
+                "",
+                "too late - the PC's prompt is still open",
+            ),
+            (
+                "gone",
+                "gone",
+                "gone",
+                false,
+                "permit",
+                "",
+                "that chat has ended - nothing to allow",
+            ),
+            (
+                "off",
+                "off",
+                "off",
+                false,
+                "refuse",
+                "",
+                "that chat has ended - nothing to deny",
+            ),
+            (
+                "dead",
+                "open",
+                "open",
+                false,
+                "refuse",
+                "",
+                "that chat has ended - nothing to deny",
+            ),
+        ] {
+            assert_eq!(live(name, alert, request, held, act, note), say, "{name}");
+        }
+        let said = live("done", "open", "allowed", false, "permit", "");
+        assert!(said.starts_with("already answered - allowed at "), "{said}");
+    }
+
     #[test]
     fn acts_route_case_blind() {
         assert_eq!(route("SKIP"), Route::Native(Act::Skip));
-        assert_eq!(route("Prompt"), Route::HandOver);
-        assert_eq!(route("moved-on"), Route::HandOver);
+        assert_eq!(route("Prompt"), Route::Prompt);
+        assert_eq!(route("RETRY"), Route::Requeue(Requeue::Retry));
+        assert_eq!(route("Allow"), Route::Requeue(Requeue::Allow));
+        assert_eq!(route("Status"), Route::Status);
+        assert_eq!(route("Read"), Route::Read);
+        assert_eq!(route("Moved-On"), Route::Native(Act::MovedOn));
         assert_eq!(route("compose"), Route::Unknown);
         assert_eq!(route(""), Route::Unknown);
     }

@@ -106,7 +106,7 @@ const FLAT: usize = 9;
 /// Character view's startup loading screen (hud::loading_screen), at the
 /// work area's bottom centre; click-through
 const LOAD: usize = 10;
-/// the skin's line beside the panel, folded or in Panel view (aside.rs)
+/// the skin's line beside the panel, in Panel view, folded or not (aside.rs)
 const ASIDE: usize = 11;
 /// the notes' strip above the panel, in Panel view (notes.rs): its lines
 /// alone take the pointer
@@ -448,6 +448,9 @@ struct CardUp {
     /// the reply of its foot under the pointer, by id (card::In::reply_lit):
     /// set and cleared by the hit's enter and leave
     reply_lit: Option<String>,
+    /// the mark line under the pointer and the tooltip it asked for, by id
+    /// and words: hidden by these, as the row's figures move under a rest
+    meta_tip: Option<(String, String)>,
     /// the reply clicked: its row's key, its id, and the row's state
     /// (reply_state) when it was (card::In::reply_sent). Drawn as sending
     /// until the state
@@ -671,6 +674,18 @@ pub(crate) struct App {
     /// the key of the gauge the press under way is on: let go unmoved, it
     /// asks for usage now (App::refresh_usage)
     gauge_press: Option<String>,
+    /// a press on the folded panel's marks: a click if it is let go unmoved
+    summary_press: bool,
+    /// a press on a project's title: its folder (`hud::new_key`) and where
+    title_press: Option<(String, (i32, i32))>,
+    /// the press under way shut a swiped row or a pulled slot, and does only
+    /// that
+    press_shut: bool,
+    /// Character view's titles that open something: each folder's
+    /// `hud::new_key` and rect, in the quest window's units
+    quest_titles: Vec<(String, [f64; 4])>,
+    /// the quest window takes the pointer, the pointer being on such a title
+    title_over: bool,
     /// the part of the card a press under way is on, the card or one of
     /// its keys: let go on it, it is a click (App::card_hit)
     card_press: Option<String>,
@@ -681,6 +696,9 @@ pub(crate) struct App {
     gauge_items: Vec<panel::Item>,
     /// the notes' strip's lines, in its window's units (notes.rs)
     notes_items: Vec<panel::Item>,
+    /// the gauge window shows every provider's card, not the first one's
+    /// alone (App::gauges_check)
+    gauges_open: bool,
     /// the gauge window has something drawn: cards or status boxes
     gauge_drawn: bool,
     /// the quest window's rows, in its units (card::quest_list)
@@ -728,7 +746,11 @@ pub(crate) struct App {
     warps: std::cell::RefCell<std::collections::HashMap<usize, crate::visor::WarpCache>>,
     /// what the panel's window last showed: the switch's old look
     last_prims: Vec<Prim>,
-    /// Windows' animations on (win32::animations_on)
+    /// whether the overlay moves (win32::animations_on: Settings'
+    /// Animations, or Windows' own where it says so). For animation frames
+    /// only, never a wait or a pace: the reply rows' wait was once gated on
+    /// it, passed its tests with it forced true, and did nothing with
+    /// animations off. Test what the user sees timed both ways
     motion: bool,
     /// the stage's boot-in under way (hud::boot), since when, epoch ms
     boot_at: Option<i64>,
@@ -857,8 +879,12 @@ pub fn run(data: PathBuf, since: Option<i64>) {
         .unwrap();
     }
     slint::run_event_loop_until_quit().unwrap();
+    // two lines that place a crash on the way out: a Mac's first run
+    // aborted on an Objective-C exception somewhere after the quit
+    selflog::line("ui: event loop returned");
     let app = APP.with(|a| a.borrow_mut().take());
     drop(app);
+    selflog::line("ui: app dropped");
 }
 
 /// No overlay window is resized by hand: only the app sizes them. Slint
@@ -1228,10 +1254,16 @@ impl App {
             pokes: pointer::Pokes::default(),
             mascot_press: false,
             gauge_press: None,
+            summary_press: false,
+            title_press: None,
+            press_shut: false,
+            quest_titles: Vec::new(),
+            title_over: false,
             card_press: None,
             card_keys_on: false,
             gauge_items: Vec::new(),
             notes_items: Vec::new(),
+            gauges_open: false,
             gauge_drawn: false,
             quest_items: Vec::new(),
             log: picklog::Log::default(),
@@ -1921,12 +1953,12 @@ impl App {
         }
     }
 
-    /// The speech box as the HUD's box says it (App::say_content): opened
-    /// out, while the slot holds the skin's line, its turns moved on to
-    /// now. A said gone from the slot takes the box with it.
+    /// The speech box as the HUD's box says it (App::say_content): not from
+    /// the tile panel's strip, while the slot holds the skin's line, its
+    /// turns moved on to now. A said gone from the slot takes the box with it.
     fn speech_view(&mut self, now: i64) -> Option<speech::View> {
         let v = self.line_view(now);
-        v.filter(|_| !self.st.collapsed)
+        v.filter(|_| !self.strip())
     }
 
     /// The skin's line as the slot holds it, its turns moved on to now,
@@ -1950,7 +1982,7 @@ impl App {
         })
     }
 
-    /// Show lines in Panel view and folded: the skin's line on a
+    /// Show lines in Panel view: the skin's line on a
     /// card beside the panel (aside.rs) instead of only its marker.
     fn panel_lines(&self) -> bool {
         self.pref(Key::PanelLines).flag()
@@ -2010,15 +2042,15 @@ impl App {
     }
 
     /// The box's timer: a single shot to its next turn - a scene's box's,
-    /// else the skin line's (App::turns) - only while it shows - opened
-    /// out, the panel shown, the box drawn - or the side card saying the
-    /// skin's line (Show lines in Panel view and folded) - and
+    /// else the skin line's (App::turns) - only while it shows - Character
+    /// view, the panel shown, the box drawn - or the side card saying the
+    /// skin's line (Show lines in Panel view) - and
     /// has one to come - the card, too, the slot's end (App::aside_end) - or
     /// the dialog's go node a move to make (dialog.rs);
     /// stopped otherwise, so an idle panel runs none.
     fn sync_speech(&mut self) {
         let now = ui::epoch_ms();
-        let up = self.shown && !self.st.collapsed && self.hud_shown;
+        let up = self.shown && !self.strip() && self.hud_shown;
         let on = (up && self.say_shown()) || self.aside_on();
         let wake = match &self.talk {
             // the dialog's: its next turn or stage. The box is no window
@@ -2174,12 +2206,12 @@ impl App {
                     if !tray.register(id, &hk) {
                         if id == trayicon::MAIN {
                             selflog::line(&format!("hotkey {text} is taken by another program"));
-                            self.local_balloon(&format!("{text} is taken by another program - chatoverlay -Hotkey picks another"), 8000, "Info");
+                            self.local_balloon(&format!("{text} is taken by another program - cyberdeck -Hotkey picks another"), 8000, "Info");
                         } else if id == trayicon::NEXT {
                             selflog::line(&format!(
                                 "next hotkey {text} is taken by another program"
                             ));
-                            self.local_balloon(&format!("{text} is taken by another program - chatoverlay -NextHotkey picks another"), 8000, "Info");
+                            self.local_balloon(&format!("{text} is taken by another program - cyberdeck -NextHotkey picks another"), 8000, "Info");
                         } else {
                             selflog::line(&format!(
                                 "console hotkey {text} is taken by another program"
@@ -2381,15 +2413,13 @@ impl App {
     /// Set-ChatOverlayCollapsed.
     fn set_collapsed(&mut self, on: bool) {
         self.st.collapsed = on;
-        if on {
+        // the stage's dialog ends where the strip takes its place; folded,
+        // Character view keeps it, and unfolding it boots nothing in
+        if self.strip() {
             self.talk_close();
         }
         self.hide_chip();
         self.save_place();
-        // unfolded, the HUD flickers in
-        if !on && self.st.disguise.is_none() && self.shown {
-            self.boot_start();
-        }
         self.redraw();
         self.queue_sync();
     }
@@ -2414,8 +2444,6 @@ impl App {
             version: &version,
             hotkey_text: &self.keys[0],
             hotkey_held: self.tray.as_ref().is_some_and(|t| t.held(trayicon::MAIN)),
-            next_text: &self.keys[2],
-            next_held: self.tray.as_ref().is_some_and(|t| t.held(trayicon::NEXT)),
             skins: &self.skins,
             // disguised, the pick that comes back, not the built-in worn
             skin_on: if self.st.disguise.is_some() {
@@ -2669,16 +2697,13 @@ impl App {
     }
 
     /// The mascot's timer on while the HUD shows (App::hud_on) and its
-    /// atlas has frames to step, off otherwise - hidden, folded, disguised
-    /// (the tile panel draws no character), out of a full screen's way -
+    /// atlas has frames to step, off otherwise - hidden, disguised (the
+    /// tile panel draws no character), out of a full screen's way -
     /// and started again at a new face's fps (anim::tick); the menu open
     /// stops none of it.
     fn sync_mascot(&mut self) {
-        let want = (self.shown
-            && !self.st.collapsed
-            && self.st.disguise.is_none()
-            && self.anim.animates())
-        .then(|| self.anim.interval());
+        let want =
+            (self.shown && self.hud_on() && self.anim.animates()).then(|| self.anim.interval());
         let running = self
             .mascot_timer
             .running()
@@ -2843,10 +2868,13 @@ impl App {
         // an open dialog was in the old skin's voice
         self.talk_close();
         self.redraw();
+        // the view may have changed with it: folded, only Panel view's strip
+        // takes the queue's column
+        self.queue_sync();
     }
 
     /// The lines' voice in Panel view: with the disguise on and Settings'
-    /// Show lines in Panel view and folded on, the state's skin's - loaded
+    /// Show lines in Panel view on, the state's skin's - loaded
     /// as skin::load_or_default has it - while the built-in stays worn,
     /// held only while it is another skin than the worn one and let go
     /// otherwise. Ids compared, the pack read from disk only on a change.
@@ -3050,7 +3078,7 @@ impl App {
         let inp = panel::Input {
             snap: &self.snap,
             look: self.look(),
-            collapsed: self.st.collapsed,
+            collapsed: self.strip(),
             max_rows: self.max_rows(),
             recent: self.recent_count(),
             cap: Some(self.cap()),
@@ -3206,7 +3234,7 @@ impl App {
                 look,
                 f64::from(r.w) / px,
                 f64::from(r.h) / px,
-                self.st.collapsed,
+                self.strip(),
                 &self.hint,
             );
             self.size_px(EDGES, r.w, r.h);
@@ -3756,13 +3784,7 @@ impl App {
             && (self.in_gauges(e) && eq(&model::s(&e.row, "kind"), "usage")
                 || model::row_new(&e.row));
         let talk_max = c.talk.map_or(0.0, |t| t.max);
-        let w = if chara {
-            c.hud_width()
-        } else if c.below {
-            model::CARD_WIDTH
-        } else {
-            card::WIDTH
-        };
+        let w = if chara { c.hud_width() } else { card::WIDTH };
         // Character view's keys under the card (App::card_keys): the
         // window as wide as they need; a row with none has no keys' strip
         let ks: Vec<card::Key> = self
@@ -3820,14 +3842,9 @@ impl App {
             rect_of(self.work),
             (f64::from(model::CARD_GAP) * at_px).round() as i32,
             (0, 0),
-            c.below,
             pull,
         );
-        let tip = if c.below {
-            f64::from(at.tip_x) / px
-        } else {
-            (f64::from(e.rect.y) + f64::from(e.rect.h) / 2.0 - f64::from(at.y)) / px
-        };
+        let tip = (f64::from(e.rect.y) + f64::from(e.rect.h) / 2.0 - f64::from(at.y)) / px;
         // the whole card takes the click that opens its chat (App::card_hit)
         let hit = scene::hit(
             "card",
@@ -3840,7 +3857,7 @@ impl App {
             0,
         );
         let Some(head) = &inp.head else {
-            let (prims, _) = card::face(&c, self.look(), self.opacity(), at.left, at.above, tip);
+            let (prims, _) = card::face(&c, self.look(), self.opacity(), at.left, tip);
             let face = CardAt {
                 prims,
                 size,
@@ -3857,7 +3874,7 @@ impl App {
         // marker's slides in
         let own = c.animates();
         let times = self.card.shown_at.map(|at| {
-            let body = if c.below { Some(at) } else { self.card.body_at };
+            let body = if c.usage { Some(at) } else { self.card.body_at };
             (at, body)
         });
         let (k, prims) = if own {
@@ -3918,9 +3935,9 @@ impl App {
 
     /// The chip gone, the card with it (Hide-ChatOverlayChip).
     fn hide_chip(&mut self) {
-        // a reply's tooltip goes with it: a window taken from under a still
-        // pointer sends no leave
-        if self.card.reply_lit.is_some() {
+        // a reply's tooltip goes with it, and a mark line's: a window taken
+        // from under a still pointer sends no leave
+        if self.card.meta_tip.take().is_some() || self.card.reply_lit.is_some() {
             self.hide_tip();
         }
         self.compose_leave_now();
@@ -4798,10 +4815,9 @@ mod tests {
 
     /// A quest swiped away in Character view puts its banner in the DONE
     /// window at the work area's left edge (banner::corner), bent and held
-    /// inside the work area; a fold to Panel view takes it away and hides
-    /// the window.
+    /// inside the work area; Panel view takes it away and hides the window.
     #[test]
-    fn the_done_banner_stands_at_the_left_edge_and_a_fold_ends_it() {
+    fn the_done_banner_stands_at_the_left_edge_and_panel_view_ends_it() {
         let mut a = test_app("done-window");
         a.shown = true;
         a.hud_shown = true;
@@ -4847,17 +4863,17 @@ mod tests {
         a.placed = false;
         a.switch_look(false);
         assert!(a.banner.is_none());
-        assert!(!a.visible[DONE], "hidden by the fold");
+        assert!(!a.visible[DONE], "hidden in Panel view");
     }
 
     /// The pickup log in its window at the lower left: what the first
     /// snapshot holds is old news; a new one shows, its line is an entry
     /// with its chat's row, under a stage row laid over it; a rest holds it
     /// past its time and brings the card with its titles, which follows the
-    /// line as a newer one pushes it up; the speech box over it hides it; a
-    /// fold drops it. While a scene is on, real chats' lines do not show.
+    /// line as a newer one pushes it up; the speech box over it hides it;
+    /// Panel view drops it. While a scene is on, real chats' lines do not show.
     #[test]
-    fn the_pickup_log_shows_new_lines_and_a_fold_drops_them() {
+    fn the_pickup_log_shows_new_lines_and_panel_view_drops_them() {
         let mut a = test_app("pickup-log");
         a.shown = true;
         a.hud_shown = true;
@@ -4995,7 +5011,7 @@ mod tests {
         assert!(a.log_items.is_empty() && !a.visible[LOG]);
         a.switch_look(true);
         a.redraw_hud(now);
-        assert!(a.log_items.is_empty(), "old news after the fold");
+        assert!(a.log_items.is_empty(), "old news after Panel view");
     }
 
     /// A new quest whose row still shows its first prompt (`titled` false)
@@ -5134,7 +5150,7 @@ mod tests {
         a.switch_look(false);
         assert!(
             a.banner.is_none() && a.banners.is_empty() && !a.visible[DONE],
-            "a fold ends them"
+            "Panel view ends them"
         );
     }
 
@@ -5683,8 +5699,8 @@ mod tests {
         a.snap = json!({ "config": { "panelLines": v } }).into();
     }
 
-    /// The side card says a skin's line only with `panelLines` on, folded
-    /// or in Panel view, and the line's marker steps aside for it alone.
+    /// The side card says a skin's line only with `panelLines` on, in Panel
+    /// view, folded or not, and the line's marker steps aside for it alone.
     #[test]
     fn the_card_says_the_line_only_with_panel_lines_on() {
         let mut a = test_app("aside-option");
@@ -5697,13 +5713,14 @@ mod tests {
         panel_lines_on(&mut a, true);
         assert!(a.aside_on(), "Panel view");
         assert!(a.foot_said().is_none(), "its marker steps aside");
-        a.st.disguise = None;
         a.st.collapsed = true;
-        assert!(a.aside_on(), "folded");
+        assert!(a.aside_on(), "folded, in Panel view");
+        a.st.disguise = None;
+        assert!(!a.aside_on(), "folded, Character view's box has it");
     }
 
     /// A host's said keeps its marker, the card's rule or not; a line in
-    /// Character view opened out is the HUD's box's, and keeps its marker.
+    /// Character view, folded or not, is the HUD's box's, and keeps its marker.
     #[test]
     fn the_marker_hides_only_when_the_card_shows() {
         let mut a = test_app("aside-marker");
@@ -5729,7 +5746,10 @@ mod tests {
         assert!(!a.aside_on(), "Character view opened out");
         assert_eq!(a.foot_said().map(|s| s.kind.as_str()), Some("line"));
         a.st.collapsed = true;
-        assert!(a.aside_on(), "folded in Character view");
+        assert!(!a.aside_on(), "folded in Character view");
+        assert_eq!(a.foot_said().map(|s| s.kind.as_str()), Some("line"));
+        a.st.disguise = Some(0);
+        assert!(a.aside_on(), "folded in Panel view");
         assert!(a.foot_said().is_none());
     }
 
@@ -5783,7 +5803,7 @@ mod tests {
         assert!(!a.speech_timer.running());
     }
 
-    /// Character view opened out is as it was, the option on or off: the
+    /// Character view, folded or not, is as it was, the option on or off: the
     /// HUD's box shows the line and its timer is the box's.
     #[test]
     fn the_hud_box_is_as_it_was() {
@@ -5792,9 +5812,10 @@ mod tests {
         a.shown = true;
         a.hud_shown = true;
         a.st.disguise = None;
-        for on in [false, true] {
+        for (on, folded) in [(false, false), (true, false), (false, true), (true, true)] {
             panel_lines_on(&mut a, on);
-            assert!(!a.aside_on(), "option {on}");
+            a.st.collapsed = folded;
+            assert!(!a.aside_on(), "option {on}, folded {folded}");
             assert_eq!(a.foot_said().map(|s| s.kind.as_str()), Some("line"));
             let v = a.speech_view(ui::epoch_ms()).expect("the box's line");
             assert_eq!((v.text.as_str(), v.warn), ("One.", true));

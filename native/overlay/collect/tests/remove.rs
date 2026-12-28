@@ -15,23 +15,25 @@
 //!
 //! Cases 9 and 10 of the arm (a prompt queued for the chat) are the step's:
 //! they are checked to be sent there (`needs_step`), not run.
-
-#![cfg(windows)]
+//!
+//! Off Windows the made files and the index's paths have this system's
+//! separators, and the cases with a file another process holds open are left
+//! out: only Windows can refuse a move that way.
 
 mod common;
 
+use chatq_core::fsx::try_lock;
 use chatq_core::time::{Flavour, Instant, Zone, parse_stamp_in, stamp_in};
 use chatq_overlay_collect::remove::store::{self, Reload, csv_records};
 use chatq_overlay_collect::remove::{
-    RemoveEnv, RemoveSeams, answer, claude_tab_label, close_tabs, deletable, leftovers, needs_step,
-    said,
+    RemoveEnv, RemoveSeams, answer, claude_tab_label, close_tabs, deletable, guard, leftovers,
+    needs_step, said,
 };
 use chatq_overlay_collect::types::Proc;
 use chrono::{Duration, FixedOffset, TimeZone, Utc};
 use common::{Case, Report, load};
 use serde_json::{Map, Value, json};
-use std::fs::{self, File, OpenOptions};
-use std::os::windows::fs::OpenOptionsExt;
+use std::fs::{self, File};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::Duration as Wait;
@@ -67,7 +69,7 @@ fn fresh(i: usize, fl: Flavour) -> PathBuf {
 }
 
 fn at(dir: &Path, rel: &str) -> PathBuf {
-    dir.join(rel.replace('/', "\\"))
+    dir.join(common::native(rel))
 }
 
 fn put(p: &Path, bytes: &[u8]) {
@@ -78,6 +80,12 @@ fn put(p: &Path, bytes: &[u8]) {
 /// FILETIME of a Unix time in ms.
 fn filetime(ms: i64) -> u64 {
     u64::try_from(ms * 10_000 + 116_444_736_000_000_000).unwrap()
+}
+
+/// data/chat-index.csv, its paths under `{D}` this system's.
+fn put_index(dir: &Path, t: &str) {
+    let t = common::native_template(t, false).replace("{D}", &dir.to_string_lossy());
+    put(&dir.join("chat-index.csv"), t.as_bytes());
 }
 
 /// Set-NvOverlayRemoveFiles: what a case's input names, under `dir`.
@@ -130,10 +138,7 @@ fn make(inp: &Value, dir: &Path, now: Instant) {
         );
     }
     if let Some(t) = inp.get("index").and_then(Value::as_str) {
-        put(
-            &dir.join("chat-index.csv"),
-            t.replace("{D}", &dir.to_string_lossy()).as_bytes(),
-        );
+        put_index(dir, t);
     }
     if let Some(d) = inp.get("dest").and_then(Value::as_str) {
         put(
@@ -218,6 +223,7 @@ fn seams(inp: &Value, real: bool, dir: &Path) -> (RemoveSeams, Arc<Mutex<Option<
             Arc::new(pinned)
         },
         asked: Some(Arc::new(asked)),
+        bin: Arc::new(guard::remove),
     };
     (sm, kept)
 }
@@ -285,7 +291,10 @@ fn norm(v: &Value, dir: &Path) -> Value {
     }
 }
 
-/// Get-NvOverlayRemoveTree.
+/// Get-NvOverlayRemoveTree. A path is its components joined by `/`, never its
+/// text with `\` rewritten: off Windows a `\` is part of a name, so an archived
+/// file named `files\0-x` must not pass for `files/0-x`. On Windows `\` is a
+/// separator and the two are one path, so only a run off Windows can see that.
 fn tree(dir: &Path) -> Value {
     fn walk(d: &Path, root: &Path, out: &mut Vec<String>) {
         for e in fs::read_dir(d).into_iter().flatten().flatten() {
@@ -296,9 +305,14 @@ fn tree(dir: &Path) -> Value {
                 let rel = p
                     .strip_prefix(root)
                     .unwrap()
-                    .to_string_lossy()
-                    .replace('\\', "/");
-                if !(rel.starts_with("logs") || rel.starts_with("signal.lock")) {
+                    .components()
+                    .map(|c| c.as_os_str().to_string_lossy())
+                    .collect::<Vec<_>>()
+                    .join("/");
+                if !(rel.starts_with("logs")
+                    || rel.starts_with("signal.lock")
+                    || rel.starts_with("index.lock"))
+                {
                     out.push(rel);
                 }
             }
@@ -441,10 +455,12 @@ fn tomb_of(dir: &Path) -> Value {
 
 /// Holds a file open for reading only: it cannot be removed or moved, as
 /// another process's open does.
+#[cfg(windows)]
 fn hold(inp: &Value, dir: &Path) -> Option<File> {
+    use std::os::windows::fs::OpenOptionsExt;
     let rel = inp.get("hold")?.as_str()?;
     Some(
-        OpenOptions::new()
+        fs::OpenOptions::new()
             .read(true)
             .share_mode(1)
             .open(at(dir, rel))
@@ -452,22 +468,22 @@ fn hold(inp: &Value, dir: &Path) -> Option<File> {
     )
 }
 
+/// Never asked for: [run] leaves those cases out.
+#[cfg(not(windows))]
+fn hold(_: &Value, _: &Path) -> Option<File> {
+    None
+}
+
 fn lock(inp: &Value, dir: &Path) -> Option<File> {
     inp["lock"].as_bool().filter(|b| *b)?;
-    Some(
-        OpenOptions::new()
-            .read(true)
-            .write(true)
-            .create(true)
-            .truncate(false)
-            .share_mode(0)
-            .open(dir.join("signal.lock"))
-            .unwrap(),
-    )
+    Some(try_lock(&dir.join("signal.lock")).unwrap())
 }
 
 fn run(case: &Case, i: usize, fl: Flavour, rep: &mut Report) {
     let inp = &case.input;
+    if !cfg!(windows) && has(inp, "hold") {
+        return;
+    }
     let kind = case.name.split([':', ' ']).next().unwrap();
     let got = match kind {
         "deletable" => json!(deletable(Some(&inp["row"]))),
@@ -555,10 +571,7 @@ fn run(case: &Case, i: usize, fl: Flavour, rep: &mut Report) {
                 }
                 "index" => {
                     if let Some(t) = inp.get("text").and_then(Value::as_str) {
-                        put(
-                            &dir.join("chat-index.csv"),
-                            t.replace("{D}", &dir.to_string_lossy()).as_bytes(),
-                        );
+                        put_index(&dir, t);
                     }
                     let before = fs::read(dir.join("chat-index.csv")).ok();
                     store::drop_index_row(&env.index_path, &transcript(inp["n"].as_i64().unwrap()));
@@ -642,6 +655,7 @@ fn a_process_table_that_will_not_read_refuses_the_verb() {
         alive: None,
         now: Arc::new(pinned),
         asked: None,
+        bin: Arc::new(guard::remove),
     };
     let row = json!({ "key": "k1", "kind": "session", "sessionId": sid, "status": "idle",
         "where": "panel", "cwd": "C:/p/hc", "title": "t" });
@@ -677,6 +691,7 @@ fn an_antigravity_row_is_kept_and_its_store_untouched() {
         alive: None,
         now: Arc::new(pinned),
         asked: None,
+        bin: Arc::new(guard::remove),
     };
     let row = json!({ "key": "k1", "kind": "session", "provider": "antigravity", "sessionId": sid,
         "status": "idle", "where": "panel", "cwd": "C:/p/hc", "title": "t" });
@@ -751,6 +766,7 @@ fn quiet() -> RemoveSeams {
         alive: None,
         now: Arc::new(pinned),
         asked: None,
+        bin: Arc::new(guard::remove),
     }
 }
 
@@ -780,6 +796,47 @@ fn a_delete_drops_the_chats_parked_jobs() {
         q.join("20261208-025821-0004.json").exists(),
         "another chat's stays"
     );
+}
+
+/// A deleted chat's transcript and what it leaves go through the seam that is
+/// the Recycle Bin outside a test. A transcript it does not take is kept with
+/// all it has, never removed another way; a leftover it does not take is
+/// removed.
+#[test]
+fn a_delete_goes_to_the_bin_and_a_kept_transcript_keeps_all() {
+    let fl = Flavour::Core;
+    let sid = "aaaaaaaa-0000-4000-8000-000000000006";
+    let inp = json!({ "files": [
+        { "path": format!("home/projects/C--p-hc/{sid}.jsonl"), "text": "{}\n" },
+        { "path": format!("home/projects/C--p-hc/{sid}/subagents/a.jsonl"), "text": "{}\n" },
+    ] });
+    let row = json!({ "key": "k1", "kind": "session", "sessionId": sid, "status": "idle",
+        "where": "panel", "cwd": "C:/p/hc", "title": "t" });
+    for (n, takes_file) in [(9006, true), (9007, false)] {
+        let dir = fresh(n, fl);
+        make(&inp, &dir, pinned());
+        let env = env_of(&inp, &dir, fl);
+        let transcript = dir.join(format!("home/projects/C--p-hc/{sid}.jsonl"));
+        let sidecar = transcript.with_extension("");
+        let asked = Arc::new(Mutex::new(Vec::new()));
+        let log = asked.clone();
+        let sm = RemoveSeams {
+            bin: Arc::new(move |p, roots| {
+                log.lock().unwrap().push(p.to_path_buf());
+                if takes_file && p.is_file() {
+                    return guard::remove(p, roots);
+                }
+                Err(std::io::Error::other("not taken"))
+            }),
+            ..quiet()
+        };
+        let r = answer("delete k1", Some(&row), &env, &sm, &mut |_| {}).expect("answered");
+        assert_eq!(r.done, takes_file);
+        assert_eq!(transcript.exists(), !takes_file);
+        assert_eq!(sidecar.exists(), !takes_file);
+        let asked = asked.lock().unwrap();
+        assert_eq!(asked.len(), if takes_file { 2 } else { 1 }, "{asked:?}");
+    }
 }
 
 /// A delete the panel refuses (the chat is busy) and an archive (not a

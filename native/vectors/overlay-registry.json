@@ -1334,6 +1334,132 @@
       ]
     },
     {
+      "name": "read status words",
+      "input": {
+        "kind": "read",
+        "passes": [
+          {
+            "files": [
+              {
+                "name": "96.json",
+                "text": "{\"pid\":96,\"sessionId\":\"shell\",\"status\":\"shell\",\"version\":\"2.1.358\"}",
+                "ticks": 638900000000000001
+              },
+              {
+                "name": "97.json",
+                "text": "{\"pid\":97,\"sessionId\":\"new\",\"status\":\"compacting\",\"version\":\"2.1.400\"}",
+                "ticks": 638900000000000002
+              },
+              {
+                "name": "98.json",
+                "text": "{\"pid\":98,\"sessionId\":\"case\",\"status\":\"Busy\"}",
+                "ticks": 638900000000000003
+              },
+              {
+                "name": "99.json",
+                "text": "{\"pid\":99,\"sessionId\":\"empty\",\"status\":\"\"}",
+                "ticks": 638900000000000004
+              },
+              {
+                "name": "100.json",
+                "text": "{\"pid\":100,\"sessionId\":\"number\",\"status\":5}",
+                "ticks": 638900000000000005
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "error": false,
+          "entries": [
+            {
+              "pid": 100,
+              "sessionId": "number",
+              "cwd": "",
+              "status": "5",
+              "waitingFor": null,
+              "name": "",
+              "kind": "",
+              "procStart": null,
+              "startedAt": null,
+              "updatedAt": null,
+              "statusUpdatedAt": null,
+              "pidDomain": "",
+              "entrypoint": "",
+              "version": ""
+            },
+            {
+              "pid": 96,
+              "sessionId": "shell",
+              "cwd": "",
+              "status": "shell",
+              "waitingFor": null,
+              "name": "",
+              "kind": "",
+              "procStart": null,
+              "startedAt": null,
+              "updatedAt": null,
+              "statusUpdatedAt": null,
+              "pidDomain": "",
+              "entrypoint": "",
+              "version": "2.1.358"
+            },
+            {
+              "pid": 97,
+              "sessionId": "new",
+              "cwd": "",
+              "status": "busy",
+              "waitingFor": null,
+              "name": "",
+              "kind": "",
+              "procStart": null,
+              "startedAt": null,
+              "updatedAt": null,
+              "statusUpdatedAt": null,
+              "pidDomain": "",
+              "entrypoint": "",
+              "version": "2.1.400",
+              "statusWord": "compacting"
+            },
+            {
+              "pid": 98,
+              "sessionId": "case",
+              "cwd": "",
+              "status": "Busy",
+              "waitingFor": null,
+              "name": "",
+              "kind": "",
+              "procStart": null,
+              "startedAt": null,
+              "updatedAt": null,
+              "statusUpdatedAt": null,
+              "pidDomain": "",
+              "entrypoint": "",
+              "version": ""
+            },
+            {
+              "pid": 99,
+              "sessionId": "empty",
+              "cwd": "",
+              "status": "",
+              "waitingFor": null,
+              "name": "",
+              "kind": "",
+              "procStart": null,
+              "startedAt": null,
+              "updatedAt": null,
+              "statusUpdatedAt": null,
+              "pidDomain": "",
+              "entrypoint": "",
+              "version": ""
+            }
+          ],
+          "cached": ["100.json", "96.json", "97.json", "98.json", "99.json"]
+        }
+      ]
+    },
+    {
       "name": "read ISO stamps",
       "input": {
         "kind": "read",

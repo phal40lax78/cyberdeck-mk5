@@ -586,6 +586,7 @@ mod wic {
 mod tests {
     use super::*;
     use crate::device::testkit;
+    #[cfg(windows)]
     use crate::skin::DEFAULT;
     use chatq_core::wire::b64url_decode;
 
@@ -756,6 +757,8 @@ mod tests {
         assert_eq!([sof[7], sof[10], sof[13]], [0x22, 0x11, 0x11], "4:2:0");
     }
 
+    // a pack is encoded on Windows alone (wic)
+    #[cfg(windows)]
     #[test]
     fn the_builtin_skin_converts() {
         let data = testkit::data_dir("pack-builtin");
@@ -814,6 +817,8 @@ mod tests {
         }
     }
 
+    // a pack is encoded on Windows alone (wic)
+    #[cfg(windows)]
     #[test]
     fn a_pack_of_the_data_folder_and_what_its_src_follows() {
         let data = testkit::data_dir("pack-own");
@@ -836,6 +841,8 @@ mod tests {
         assert_ne!(src_of(&data, "small").unwrap(), boxed);
     }
 
+    // a pack is encoded on Windows alone (wic)
+    #[cfg(windows)]
     #[test]
     fn a_swap_atlas_goes_along_as_a_clip_of_its_own() {
         let data = testkit::data_dir("pack-swap");
@@ -866,6 +873,8 @@ mod tests {
         assert_eq!(build(&data, "small").unwrap(), plain);
     }
 
+    // a pack is encoded on Windows alone (wic)
+    #[cfg(windows)]
     #[test]
     fn a_packs_own_device_file_goes_as_it_is() {
         let data = testkit::data_dir("pack-ready");

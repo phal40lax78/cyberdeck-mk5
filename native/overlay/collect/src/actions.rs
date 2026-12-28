@@ -1,6 +1,6 @@
 //! The panel's settings, the chip's reload answer, the crash and auto-continue
-//! switches and the answered-jobs close, done by the host itself: the
-//! `config`, `reload-answer`, `crash-on`/`crash-off`, `auto-on`/`auto-ask`/
+//! switches, the answered-jobs close and the host's start, done by the host
+//! itself: the `startup`, `config`, `reload-answer`, `crash-on`/`crash-off`, `auto-on`/`auto-ask`/
 //! `auto-off`, `auto-notice` and `answered-jobs` ops of
 //! [Invoke-ChatOverlayActStep](src/overlay-host.ps1), as it carries them out
 //! with [Invoke-ChatOverlayPanelVerb](src/overlay-host.ps1),
@@ -34,12 +34,15 @@ use crate::config::{auto_continue, auto_continue_crash, parse_double, ps_int_rou
 use crate::host::act::Acted;
 use crate::host::events::{Balloon, cut};
 use crate::marks;
+use crate::outbox::Outbox;
 use crate::respawn::Respawn;
 use crate::types::CiMap;
 use chatq_core::fsx;
+use chatq_core::gates::unroll;
 use chatq_core::jobs::{Written, find_exact, finish_job, get_jobs};
-use chatq_core::json::{get, ieq, to_pretty, to_ps_string, truthy};
+use chatq_core::json::{eq_true, get, ieq, to_pretty, to_ps_string, truthy};
 use chatq_core::paths::{Paths, join};
+use chatq_core::replystate;
 use chatq_core::time::{Flavour, Instant, Zone, stamp_utc};
 use serde_json::{Map, Value, json};
 use std::fs::File;
@@ -62,6 +65,8 @@ pub struct ActEnv {
     pub nap: Arc<dyn Fn(Duration) + Send + Sync>,
     /// the watcher [ask_watch] starts again
     pub respawn: Respawn,
+    /// how the outbox's sender is started ([crate::outbox::kick])
+    pub outbox: Outbox,
     /// the `not queued` lines the look-queue step said: `$script:ChatqAutoSaid`,
     /// kept as long as the host
     pub said: crate::lookqueue::Said,
@@ -81,6 +86,7 @@ impl ActEnv {
             now: Arc::new(chrono::Utc::now),
             nap: Arc::new(std::thread::sleep),
             respawn: Respawn::unwired(),
+            outbox: Outbox::unwired(),
             said: Default::default(),
             racer: Arc::new(|_, _| {}),
         }
@@ -537,41 +543,84 @@ pub fn ask_watch(env: &ActEnv, alive: bool) -> Result<Acted, String> {
 /// Start-ChatqReplyStanding's gate: replies on, a topic and key, and
 /// `reply.listen` always.
 fn standing_wanted(cfg: &Map<String, Value>) -> bool {
-    let Some(Value::Object(rp)) = find_ci(cfg, "reply") else {
+    // `$rp = if (...) { $Cfg.reply }`: a list of one is its item
+    let Some(Value::Object(rp)) = unroll(find_ci(cfg, "reply")) else {
         return false;
     };
-    find_ci(rp, "on") == Some(&Value::Bool(true))
+    eq_true(find_ci(rp, "on"))
         && truthy(find_ci(rp, "topic"))
         && truthy(find_ci(rp, "key"))
         && ieq(&to_ps_string(find_ci(rp, "listen")), "always")
 }
 
-/// The reply standing, and the watcher it asks for, are the step's; a
-/// config that will not read is left to it too.
-pub fn startup_needs_step(env: &ActEnv) -> bool {
-    read_cfg(env).map_or(true, |m| standing_wanted(&m))
+/// [Start-ChatqReplyStanding](src/phone-down.ps1): replies.json marked as
+/// standing where the config wants it. A lock not had, a file that will not
+/// read and a save that fails are false, as its `catch`.
+fn reply_standing(env: &ActEnv, cfg: &Map<String, Value>) -> bool {
+    if !standing_wanted(cfg) {
+        return false;
+    }
+    let path = env.paths.replies();
+    // standing already is one read, with no lock
+    if fsx::read_json(&path, env.fl).is_some_and(|j| eq_true(get(Some(&j), "standing"))) {
+        return true;
+    }
+    let now = (env.now)();
+    replystate::use_state(&env.paths, 0.0, now, env.fl, env.zone, |s| {
+        // polling that was not going on starts a minute back, as a window
+        // that opens does
+        if !s.standing && s.open_until.is_none_or(|u| u <= now) {
+            s.since = Some(now.timestamp() - 60);
+            s.last_id = None;
+        }
+        s.standing = true;
+    })
+    .is_ok()
 }
 
-/// `startup` where no reply standing is wanted: the switch's notice. Err
-/// where one is.
+/// The start is the step's only where PowerShell alone reads what it rests
+/// on: a config that will not read, and, where a standing is wanted, a
+/// replies.json or a reply.hours it reads its own way.
+pub fn startup_needs_step(env: &ActEnv) -> bool {
+    let Ok(cfg) = read_cfg(env) else {
+        return true;
+    };
+    if !standing_wanted(&cfg) {
+        return false;
+    }
+    let file = replystate::read(&env.paths.replies(), env.fl, env.zone);
+    matches!(file, Err(replystate::Error::PsOnly(_)))
+        || matches!(
+            replystate::reply_hours(&Value::Object(cfg)),
+            Err(replystate::Error::PsOnly(_))
+        )
+}
+
+/// `startup`: the reply standing, the watcher asked for when it stands (its
+/// failure let go), and the switch's notice. Err where it is the step's.
 pub fn startup(env: &ActEnv, out: &mut Out) -> Result<Acted, String> {
     if startup_needs_step(env) {
-        return Err("the reply standing is the step's".into());
+        return Err("the start is the step's".into());
+    }
+    let standing = reply_standing(env, &read_cfg(env)?);
+    if standing {
+        let _ = crate::jobrow::request_watcher(env, "poke");
     }
     let mut say = Vec::new();
     notice(env, &mut say, out);
     Ok(Acted {
         done: true,
         say,
-        request: json!({ "standing": false }),
+        request: json!({ "standing": standing }),
     })
 }
 
 /// `ask-answer` leave (Complete-ChatqResetAsk): the chats of `ask` named by
 /// `keys` marked answered in data/auto (Save-ChatqAskAnswer, created
 /// new - one answered before is left as it is) and logged. None of `keys`
-/// in the ask, or no ask: stale, nothing done. A continue is the step's.
-/// Done: not stale. request {stale, queued, watcher}.
+/// in the ask, or no ask: stale, nothing done. A continue is
+/// [crate::lookstep::ask_go]'s. Done: not stale. request {stale, queued,
+/// watcher}.
 pub fn ask_leave(
     env: &ActEnv,
     keys: &[String],

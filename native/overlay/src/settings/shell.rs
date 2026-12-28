@@ -295,6 +295,18 @@ impl Shell {
         }
     }
 
+    /// The footer's bar: a counted step of the Maintenance page shown, while
+    /// its line is still what the status says.
+    fn progress(&self) {
+        let maint = self.in_prefs.get().is_none() && self.maint_started.get();
+        let step = maint.then(|| self.state.borrow().progress().cloned());
+        let step = step.flatten();
+        let at = step.as_ref().map_or(-1, |s| i32::from(s.percent));
+        self.ui
+            .set_progress_words(step.map_or_else(String::new, |s| s.words).into());
+        self.ui.set_progress_at(at);
+    }
+
     /// The page's rows on the window: a row that stays is kept
     /// ([view::set_rows]), so a field being typed in or an open list keeps the
     /// keys through a line from the worker. A button or icon that was pressed
@@ -343,6 +355,7 @@ impl Shell {
             self.ui.invoke_focus_id("".into());
         }
         self.ui.set_status(status.into());
+        self.progress();
         self.head();
     }
 
@@ -1367,7 +1380,7 @@ mod tests {
     /// back.
     #[test]
     fn general_saves_a_dirty_phone_on_ctrl_s_and_writes_with_no_overlay() {
-        use crate::phone::model::{Flag, Op, update};
+        use crate::phone::model::{Op, update};
         assert_eq!(first_prefs(None), Some(PageId::General));
         assert_eq!(first_prefs(Some(PageId::Export)), None);
         let (ui, _win) = crate::scene::golden::component(|| SettingsWindow::new().unwrap());
@@ -1376,11 +1389,7 @@ mod tests {
         std::fs::create_dir_all(&data).unwrap();
         let shell = shell_in(ui, &dir, &data, |phone| {
             let mut form = crate::phone::testkit::read_state();
-            update(
-                &mut form,
-                Msg::Flag(Flag::Present, true),
-                chrono::Utc::now(),
-            );
+            update(&mut form, Msg::AtPc(None), chrono::Utc::now());
             phone.seed(form, &dir);
         });
         shell.page_pick("general");
@@ -2049,11 +2058,11 @@ mod tests {
 
     /// A phone read and, with `dirty`, changed on its Alerts tab.
     fn read_phone(dir: &Path, dirty: bool) -> impl FnOnce(&mut Phone) {
-        use crate::phone::model::{Flag, update};
+        use crate::phone::model::update;
         move |phone| {
             let mut form = crate::phone::testkit::read_state();
             if dirty {
-                let on = Msg::Flag(Flag::Present, true);
+                let on = Msg::AtPc(None);
                 update(&mut form, on, chrono::Utc::now());
             }
             phone.seed(form, dir);

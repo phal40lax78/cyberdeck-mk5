@@ -33,7 +33,7 @@ constexpr float kOldPull = 36;       // a pull at the top this long asks for the
 constexpr float kJump = 32, kJumpX = kX + kW - 14 - kJump, kJumpY = kBottom - 4 - 12 - kJump;
 constexpr uint32_t kMine = 0x3FD99A, kTheirs = 0x6E9C98;
 
-enum class What : uint8_t { Text, Bubble };
+enum class What : uint8_t { Text, Bubble, Wait };
 struct Item {
   What what;
   uint8_t tone;  // Bubble: 0 the chat's, 1 mine, 2 tools
@@ -110,6 +110,19 @@ Item* add(What what, float x, float y, uint32_t rgb, const char* text = "", bool
   return &g_items[g_n++];
 }
 
+// What stands for a read under way: a solid cyan hourglass about (x, y), `z` pixels to
+// a step of the marks' 10 x 10 grid. Two halves, as pen::poly takes no hollow side;
+// on whole pixels, or a seam shows at the waist where they meet.
+void hourglass(lv_layer_t* l, float x, float y, float z) {
+  x = roundf(x), y = roundf(y);
+  const float w = roundf(3.2f * z), h = roundf(4.4f * z), bar = roundf(1.6f * z), waist = roundf(0.9f * z);
+  for (const float up : {-1.0f, 1.0f}) {
+    const pen::Pt p[6] = {{x - w, y + up * h},         {x + w, y + up * h},  {x + w, y + up * (h - bar)},
+                          {x + waist, y},              {x - waist, y},       {x - w, y + up * (h - bar)}};
+    pen::poly(l, p, 6, pen::kCyan);
+  }
+}
+
 // The talk's lines, from its top. Drawing then only moves and clips them.
 void layOut() {
   g_n = 0;
@@ -119,10 +132,12 @@ void layOut() {
   uint16_t at[kTurnLines];
   const cqlink::Card& c = *g_card;
   g_feetN = 0;
-  if (g_old != Old::More) {
+  if (g_old == Old::Loading) {
+    add(What::Wait, kX + kW / 2, y + 14, pen::kCyan);
+    y += 28;
+  } else if (g_old != Old::More) {
     add(What::Text, 62, y + 18, pen::kFaint,
-        g_old == Old::Loading  ? "Loading earlier messages\xE2\x80\xA6"
-        : g_old == Old::Failed ? "Could not read them. Pull to try again."
+        g_old == Old::Failed   ? "Could not read them. Pull to try again."
         : g_old == Old::Start  ? "Start of chat"
                                : "The rest is on the PC",
         true);
@@ -209,6 +224,7 @@ void drawBody(lv_layer_t* l, float top) {
     if (y > l->_clip_area.y2 + 30 || y + it.h < l->_clip_area.y1 - 30) continue;
     switch (it.what) {
       case What::Text: pen::text(l, it.text, it.small ? &font_s : &font_m, it.x, y, it.rgb, it.al); break;
+      case What::Wait: hourglass(l, it.x, y, 3); break;
       case What::Bubble: {
         const bool me = it.tone == 1;
         pen::Pt p[8];
@@ -431,8 +447,14 @@ bool cardTick() {
     layAgain();
   }
 
-  uint32_t h = kit::idOf(r.title) ^ kit::idOf(r.sign) * 3 ^ r.acts * 77u ^ chats() * 1031u;
+  uint32_t h = kit::idOf(r.title) ^ kit::idOf(r.sign) * 3 ^ r.acts * 77u ^ chats() * 1031u ^ r.quiet * 8191u;
   h ^= static_cast<uint32_t>(!g_have && g_asked && g.ms - g_asked >= kLateMs) << 30;
+  // the neighbours on the rim, whose signs may change under the same own row
+  for (int j = -2; j <= 2; j++) {
+    if (!j || !isChat(g_row + j)) continue;
+    const cqlink::Row& o = snap().rows[g_row + j];
+    h = h * 31 + (static_cast<uint32_t>(signOf(o)) << 1 | static_cast<uint32_t>(o.quiet));
+  }
   if (h != g_look) {
     g_look = h;
     g_titleN = pen::wrap(&font_m, r.title, 224, 2, g_title, sizeof(g_title), g_titleAt);
@@ -532,7 +554,7 @@ void drawCard(lv_layer_t* l) {
     pen::mark(l, kHeadX + pen::width(&font_m, line) + 18, 53, m, pen::kYellow);
   }
   pen::crosshair(l, kHeadX + kHeadW, 54, 16);
-  pen::sign(l, kHeadX + kBoxIn, 82, kBox, s);
+  pen::sign(l, kHeadX + kBoxIn, 82, kBox, s, {}, r->quiet);
   for (int i = 0; i < g_titleN; i++) {
     pen::text(l, g_title + g_titleAt[i], &font_m, kHeadX + kTextIn, 88 + i * kTitleLine, pen::ink(s));
   }
@@ -543,7 +565,7 @@ void drawCard(lv_layer_t* l) {
     const cqlink::Row& o = snap().rows[g_row + j];
     const float y = kC - 14 + j * kPitch, x = rimX(y) - 12;
     if (signOf(o) == Sign::Queue) pen::fill(l, x - 3, y - 3, 6, 6, pen::kGreen, j ? 140 : 255);
-    else pen::sign(l, x, y, j ? 6.5f : 9.5f, signOf(o));
+    else pen::sign(l, x, y, j ? 6.5f : 9.5f, signOf(o), {}, o.quiet);
     if (!j) pen::fill(l, x - 16, y - 8, 2, 16, pen::kCyan);
   }
 
@@ -555,8 +577,11 @@ void drawCard(lv_layer_t* l) {
   pen::loop(l, p, n, 1.4f, pen::kFrame);
   pen::fill(l, kX + 9, y0, kW - 9, 2, pen::kFrame);
   if (!g_have) {
-    const bool late = g_asked && g.ms - g_asked >= kLateMs;
-    pen::text(l, late ? "Could not read this chat" : "Reading...", &font_m, kC - 22, 222, pen::kFaint, Al::Mid);
+    if (g_asked && g.ms - g_asked >= kLateMs) {
+      pen::text(l, "Could not read this chat", &font_m, kC - 22, 222, pen::kFaint, Al::Mid);
+    } else {
+      hourglass(l, kX + kW / 2, (y0 + kBottom) / 2, 5);
+    }
   } else {
     const float vy = viewTop(), vh = viewHigh();
     const lv_area_t view = {static_cast<int32_t>(kX) + 2, static_cast<int32_t>(vy),

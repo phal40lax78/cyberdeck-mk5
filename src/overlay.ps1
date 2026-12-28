@@ -8,7 +8,7 @@ function Test-ChatOverlayAlive {
 }
 
 function Test-ChatOverlayAutoStart {
-    # on a system with a panel to draw, unless chatoverlay -AutoStart off -
+    # on a system with a panel to draw, unless cyberdeck -AutoStart off -
     # on by default on Windows (Get-ChatOverlayConfig), so a missing
     # config.json, or one with no such key, reads as on there too. One that
     # is there but does not read is off: it may be the file that says off,
@@ -23,7 +23,7 @@ function Test-ChatOverlayAutoStart {
 }
 
 function Test-ChatOverlayVsCodeOnly {
-    # chatoverlay -AutoStart vscode: autoStart kept as that word, which
+    # cyberdeck -AutoStart vscode: autoStart kept as that word, which
     # every other reader takes as on - [bool] of a non-empty string, as
     # config.rs's flag and the extension do - so a VS Code window starts the
     # overlay and a shell's start (Start-ChatShellDuties, Test-ChatShellDuty)
@@ -51,8 +51,8 @@ function Start-ChatOverlayAuto {
     try {
         if (-not (Test-ChatOverlayAutoStart)) { $say = 'off' }
         elseif (Test-ChatOverlayAlive) { $say = 'running' }
-        # the x, the tray's Quit or chatoverlay -Stop, since this sign-in:
-        # closed until the next, or until chatoverlay starts it
+        # the x, the tray's Quit or cyberdeck -Stop, since this sign-in:
+        # closed until the next, or until cyberdeck starts it
         elseif (Test-ChatOverlayClosedByHand) { $say = 'off' }
         else {
             # Write-Host is the information stream: taken apart from what
@@ -154,6 +154,25 @@ function Get-ChatOverlayPanelVersion {
     return [string]$ver
 }
 
+function Get-ChatOverlayPanelLeaf {
+    # under bin/<version>/: this system's folder and exe. Literals, not
+    # $ChatqNativeTarget: a shell may not have loaded src/watcher.ps1's values
+    if ($script:ChatIsMac -and -not $script:ChatqIsWindows) { return 'universal-apple-darwin/chatq-overlay' }
+    return 'x86_64-pc-windows-msvc\chatq-overlay.exe'
+}
+
+function Test-ChatOverlayMacRust {
+    # a Mac that asked for the Rust host: overlay.host rust, CHATQ_ENGINE_LAUNCH
+    # not ps. A config that cannot be read is PowerShell's host
+    if ($script:ChatqIsWindows -or -not $script:ChatIsMac) { return $false }
+    if (([string]$env:CHATQ_ENGINE_LAUNCH).Trim() -eq 'ps') { return $false }
+    if (-not (Test-Path -LiteralPath $script:ChatqConfigPath)) { return $false }
+    $cfg = Read-ChatqJson $script:ChatqConfigPath
+    if ($null -eq $cfg) { return $false }
+    try { return ((Get-ChatOverlayConfig $cfg).host -ceq 'rust') }
+    catch { return $false }
+}
+
 # Deferred: DEFERRED.md "Signing chatq-overlay.exe"
 function Get-ChatOverlayPanelExe {
     <#
@@ -163,12 +182,36 @@ function Get-ChatOverlayPanelExe {
     script on disk says, so a restart onto new code starts the new code's
     exe. Only that one: a checkout's own cargo build is never started, so a
     working-tree build cannot sit unstaged looking like the release -
-    powershell -File native\stage.ps1 builds and stages it. '' off Windows,
-    or where it is not there - Start-ChatOverlayProcess says so
+    powershell -File native\stage.ps1 builds and stages it. On a Mac,
+    bin/<version>/universal-apple-darwin/chatq-overlay, and only where it was
+    asked for (Test-ChatOverlayMacRust). '' on any other system, or where it
+    is not there - Start-ChatOverlayProcess says so
     (Get-ChatOverlayPanelMissing).
     #>
-    if (-not $script:ChatqIsWindows -or -not $script:ChatRoot) { return '' }
+    if (-not $script:ChatRoot) { return '' }
+    if (-not $script:ChatqIsWindows -and -not (Test-ChatOverlayMacRust)) { return '' }
     return (Find-ChatOverlayPanelExe $script:ChatRoot (Get-ChatOverlayPanelVersion))
+}
+
+function Get-ChatOverlayExeVersion {
+    # what -Path says to --version, `chatq-overlay <version>`
+    # (native/overlay/src/main.rs): '' where it will not start, says none or
+    # has not ended in 10 s, when it is ended
+    param([string]$Path)
+    try {
+        $si = New-Object System.Diagnostics.ProcessStartInfo
+        $si.FileName = $Path
+        $si.Arguments = '--version'
+        $si.UseShellExecute = $false
+        $si.CreateNoWindow = $true
+        $si.RedirectStandardOutput = $true
+        $p = [System.Diagnostics.Process]::Start($si)
+        $out = $p.StandardOutput.ReadToEndAsync()
+        if (-not $p.WaitForExit(10000)) { $p.Kill(); return '' }
+        if ($out.Wait(1000) -and $out.Result -match '^chatq-overlay (\d+\.\d+\.\d+)') { return $Matches[1] }
+    }
+    catch {}
+    return ''
 }
 
 function Find-ChatOverlayPanelExe {
@@ -177,9 +220,14 @@ function Find-ChatOverlayPanelExe {
     # Rust host's, through Start-ChatOverlayProcess) both ask here, so they
     # agree.
     param([string]$Root, [string]$Version)
-    $exe = [System.IO.Path]::Combine($Root, 'bin', $Version, 'x86_64-pc-windows-msvc', 'chatq-overlay.exe')
-    if ([System.IO.File]::Exists($exe)) { return $exe }
-    return ''
+    # a Mac's wants its exec bit too, and is asked its version: it may be put
+    # there by hand, and the host one of another version starts restarts on the
+    # loader's for ever
+    $exe = [System.IO.Path]::Combine($Root, 'bin', $Version, (Get-ChatOverlayPanelLeaf))
+    if (-not [System.IO.File]::Exists($exe)) { return '' }
+    if ($script:ChatIsMac -and -not $script:ChatqIsWindows -and
+        (-not (Test-ChatqNativeRunnable $exe) -or (Get-ChatOverlayExeVersion $exe) -cne $Version)) { return '' }
+    return $exe
 }
 
 function Get-ChatOverlayPanelMissing {
@@ -189,10 +237,12 @@ function Get-ChatOverlayPanelMissing {
     versions' exes under bin/, a bump nothing staged for - and the
     what-to-do alone, for the shell: in a git checkout native\stage.ps1,
     which builds and stages it, else the VS Code extension or the exe's
-    path (install.ps1 says itself that running it again tries again).
+    path (install.ps1 says itself that running it again tries again). A Mac's
+    checkout stages it with native/stage-mac.sh, and no package carries it.
     #>
     param([string]$Version)
-    $leaf = 'x86_64-pc-windows-msvc\chatq-overlay.exe'
+    $leaf = Get-ChatOverlayPanelLeaf
+    $mac = $script:ChatIsMac -and -not $script:ChatqIsWindows
     $bin = Join-Path ([string]$script:ChatRoot) 'bin'
     $want = Join-Path (Join-Path $bin $Version) $leaf
     $others = @(Get-ChildItem -LiteralPath $bin -Directory -EA SilentlyContinue | Where-Object { $_.Name -cne $Version -and [System.IO.File]::Exists((Join-Path $_.FullName $leaf)) } | ForEach-Object { $_.Name })
@@ -201,6 +251,20 @@ function Get-ChatOverlayPanelMissing {
     $had = @()
     if ($others.Count) { $had += "bin has $($others -join ', ')" }
     $fix = if ($repo) { "build and stage it from $($script:ChatRoot): $cmd" } else { "install the VS Code extension, or put chatq-overlay.exe at $want" }
+    if ($mac) {
+        if ([System.IO.File]::Exists($want) -and -not (Test-ChatqNativeRunnable $want)) {
+            $fix = "$want is not executable - chmod 755 $want"
+            return [pscustomobject]@{ Log = "no overlay for $Version - $fix"; Fix = $fix }
+        }
+        $fix = if ($repo) { "build and stage it from $($script:ChatRoot): sh native/stage-mac.sh" } else { "put chatq-overlay at $want, chmod 755" }
+        if ([System.IO.File]::Exists($want)) {
+            $says = Get-ChatOverlayExeVersion $want
+            if ($says -cne $Version) {
+                $fix = "$want is not $Version's (it says $(if ($says) { $says } else { 'no version' })) - $fix"
+                return [pscustomobject]@{ Log = "no overlay for $Version - $fix"; Fix = $fix }
+            }
+        }
+    }
     return [pscustomobject]@{
         Log = "no overlay for $Version - $want is not there$(if ($had.Count) { " and $($had -join '; ')" }) - $fix"
         Fix = $fix
@@ -208,7 +272,7 @@ function Get-ChatOverlayPanelMissing {
 }
 
 function Clear-ChatOverlayHostFuse {
-    # chatoverlay started by name: the Rust host's unclean starts forgotten
+    # cyberdeck started by name: the Rust host's unclean starts forgotten
     # (host-starts.json), so a start asked for always tries - it would
     # otherwise give up at once on the 3 it counted (native/overlay/collect/src/host)
     Remove-Item -LiteralPath (Get-ChatqNativeFile 'host-starts.json') -Force -EA SilentlyContinue
@@ -244,48 +308,113 @@ function Write-ChatOverlayPsHostNote {
     catch { Write-ChatOverlayLog "host note: $($_.Exception.Message)" }
 }
 
+function Test-ChatOverlayLaunchNative {
+    # whether the exe is the launcher: on Windows and a Mac, unless
+    # CHATQ_ENGINE_LAUNCH=ps
+    return (($script:ChatqIsWindows -or $script:ChatIsMac) -and ([string]$env:CHATQ_ENGINE_LAUNCH).Trim() -ne 'ps')
+}
+
+function Test-ChatOverlayRustPanel {
+    # whether the overlay that runs draws the Rust panel, which takes every
+    # click: Windows' always; a Mac's by the process in overlay.pid, which is
+    # PowerShell's after a fallback. With none to ask yet, by the one a start
+    # would choose
+    if ($script:ChatqIsWindows) { return $true }
+    $id = 0
+    try { $id = [int]([System.IO.File]::ReadAllText($script:ChatOverlayPidPath).Trim()) } catch {}
+    $p = if ($id -gt 0) { Get-Process -Id $id -EA SilentlyContinue }
+    if ($p) { return ($p.ProcessName -eq 'chatq-overlay') }
+    return [bool](Get-ChatOverlayPanelExe)
+}
+
+function Start-ChatOverlayLauncher {
+    <#
+    The start through the exe itself: -Exe given --launch, which starts it as
+    the host, watches it until it holds overlay.lock and logs a start that
+    died, so no PowerShell stays for that. $true: the launcher has it - done,
+    logged, or still watching after ChatOverlayLauncherMs. $false: start it
+    the old way (Get-ChatOverlayLaunch -Rust) - it would not start, which
+    PowerShell then tries and logs in Windows' own words, or it ended without
+    having started a host (any code but 0, 4 and 5). On a Mac a 4 has had
+    PowerShell's host started by the launcher itself.
+    #>
+    param([string]$Exe, [string]$Open = '')
+    if ($script:ChatOverlayLauncherSeam) { return (& $script:ChatOverlayLauncherSeam $Exe $Open) }   # tests
+    try {
+        # a window to hide on Windows alone: pwsh refuses -WindowStyle off it.
+        # A Mac's launcher is given files of its own, not the caller's streams:
+        # the extension's call would wait for the whole of its watch
+        $how = @{}
+        if ($script:ChatqIsWindows) { $how.WindowStyle = 'Hidden' }
+        else {
+            New-ChatqDir $script:ChatqLogDir
+            $how.RedirectStandardOutput = Join-Path $script:ChatqLogDir 'overlay-launch.out'
+            $how.RedirectStandardError = Join-Path $script:ChatqLogDir 'overlay-launch.err'
+        }
+        $p = Start-Process -FilePath $Exe -ArgumentList ((Get-ChatOverlayRustArgs $Open) -replace '^--host', '--launch') @how -WorkingDirectory ([WildcardPattern]::Escape($HOME)) -PassThru -EA Stop
+        $null = $p.Handle   # Windows PowerShell 5.1 keeps ExitCode only once the handle is taken
+        if (-not $p.WaitForExit($script:ChatOverlayLauncherMs)) { return $true }
+        return ($p.ExitCode -in 0, 4, 5)
+    }
+    catch { return $false }
+}
+
 function Start-ChatOverlayProcess {
-    # just the launch; chatoverlay decides whether one is needed. On Windows
+    # just the launch; cyberdeck decides whether one is needed. On Windows
     # the Rust host: chatq-overlay.exe (Get-ChatOverlayPanelExe) given --host
     # and the data folder, -Open console as --open console, which takes the
-    # same lock - its restarts come back through here. Its start is watched
-    # until it holds the lock or exits (Get-ChatOverlayLaunch -Rust): this
-    # returns once the hidden watcher is spawned, never waiting for the
-    # watch, and an exe that dies first is a line in overlay.log. No exe for
-    # this version starts nothing: one line a version in overlay.log, the
+    # same lock. Its start is watched until it holds the lock or exits, by the
+    # exe's own launcher (Start-ChatOverlayLauncher), waited for
+    # ChatOverlayLauncherMs at most, else by a hidden PowerShell
+    # (Get-ChatOverlayLaunch -Rust), never waited for; either way an exe that
+    # dies first is a line in overlay.log. No exe for this version starts
+    # nothing: one line a version and reason in overlay.log, the
     # same at the shell, $false - and ChatOverlayNoExe, for
-    # Start-ChatOverlayAuto, which says off for it. On macOS the Mac host.
+    # Start-ChatOverlayAuto, which says off for it. On macOS the Mac host, or
+    # the Rust one where it was asked for (Test-ChatOverlayMacRust): with no
+    # exe for this version, or one that will not start, the Mac host still.
     # -UiExe and -Wpf: ignored, there for the launch text of a copy older
     # than 0.12.0 - the Rust host's restart sent -Wpf.
     param([string]$Open = '', [string]$UiExe = '', [switch]$Wpf)
     $script:ChatOverlayNoExe = $false
     $exe = Get-ChatOverlayPanelExe
-    $kind = if ($script:ChatqIsWindows) { 'rust' } else { 'ps' }
+    $kind = if ($script:ChatqIsWindows -or $exe) { 'rust' } else { 'ps' }
     if ($script:ChatOverlaySpawn) { return (& $script:ChatOverlaySpawn $Open $exe $kind) }   # tests: no real process
     if (-not $script:ChatqIsWindows -and -not $script:ChatIsMac) { return $false }
-    if ($script:ChatqIsWindows) {
-        Write-ChatOverlayPsHostNote
-        if (-not $exe) {
-            $script:ChatOverlayNoExe = $true
-            $ver = Get-ChatOverlayPanelVersion
-            $miss = Get-ChatOverlayPanelMissing $ver
-            try {
-                $said = Get-ChatqNativeFile 'panel-missing.json'
-                $was = Read-ChatqJson $said
-                if (-not ($was -and [string]$was.version -ceq $ver)) {
-                    Save-ChatqJson $said ([ordered]@{ version = $ver; at = Get-ChatqStamp })
-                    Write-ChatOverlayLog $miss.Log -Always
-                }
+    if ($script:ChatqIsWindows) { Write-ChatOverlayPsHostNote }
+    # no exe: Windows has nothing else to start; a Mac that asked for one has
+    # PowerShell's host, and goes on to it
+    if (-not $exe -and ($script:ChatqIsWindows -or (Test-ChatOverlayMacRust))) {
+        $ver = Get-ChatOverlayPanelVersion
+        $miss = Get-ChatOverlayPanelMissing $ver
+        $then = if (-not $script:ChatqIsWindows) { " - PowerShell's overlay is started instead" }
+        try {
+            $said = Get-ChatqNativeFile 'panel-missing.json'
+            $was = Read-ChatqJson $said
+            # again under one version where the reason is another
+            $why = if ($was -and $was.PSObject.Properties['why']) { [string]$was.why }
+            if (-not ($was -and [string]$was.version -ceq $ver -and $why -ceq $miss.Log)) {
+                Save-ChatqJson $said ([ordered]@{ version = $ver; why = $miss.Log; at = Get-ChatqStamp })
+                Write-ChatOverlayLog "$($miss.Log)$then" -Always
             }
-            catch { Write-ChatOverlayLog "panel missing note: $($_.Exception.Message)" }
+        }
+        catch { Write-ChatOverlayLog "panel missing note: $($_.Exception.Message)" }
+        if ($script:ChatqIsWindows) {
+            $script:ChatOverlayNoExe = $true
             Write-Host "  cannot start the overlay: no chatq-overlay.exe for $ver - $($miss.Fix)" -ForegroundColor Yellow
             return $false
         }
+        Write-Host "  no chatq-overlay for $ver - $($miss.Fix); starting PowerShell's overlay" -ForegroundColor Yellow
     }
     $path = $script:ChatqScriptPath
     if (-not $path -or -not (Test-Path -LiteralPath $path)) {
         Write-Host '  cannot start the overlay: this shell does not know where Chat-Session-Agent-Mk5.ps1 is' -ForegroundColor Yellow
         return $false
+    }
+    # nothing set in the environment first: the exe gets the caller's
+    if ($exe -and (Test-ChatOverlayLaunchNative)) {
+        if (Start-ChatOverlayLauncher $exe $Open) { return $true }
+        if (-not $script:ChatqIsWindows) { Write-ChatOverlayLog "the Rust host would not start - PowerShell's overlay is started instead" -Always }
     }
     $l = if ($script:ChatqIsWindows) { Get-ChatOverlayLaunch $path -Open $Open -UiExe $exe -Rust } else { Get-ChatOverlayLaunch $path -Open $Open }
     # in your home folder, never the caller's, escaped, and -EA Stop, for
@@ -293,7 +422,8 @@ function Start-ChatOverlayProcess {
     # or VS Code that started it, and every copy it restarts into
     $wd = [WildcardPattern]::Escape($HOME)
     try {
-        # the Rust host's too: the hidden PowerShell starts its exe and watches it
+        # the Rust host's, where its own launcher could not: the hidden
+        # PowerShell starts its exe and watches it
         if ($script:ChatqIsWindows) { Start-Process -FilePath $l.Exe -ArgumentList $l.Args -WindowStyle Hidden -WorkingDirectory $wd -EA Stop | Out-Null }
         else {
             New-ChatqDir $script:ChatqLogDir
@@ -391,14 +521,14 @@ function Wait-ChatOverlayRustStart {
 
 function Watch-ChatOverlayRustStart {
     # what the hidden watcher runs (Get-ChatOverlayLaunch -Rust): $true where
-    # the Rust host started; else a line in overlay.log - chatoverlay or the
+    # the Rust host started; else a line in overlay.log - cyberdeck or the
     # next shell tries again - and $false. -UiExe, -Open and -Fallback: ignored,
     # there for the launch text of a copy older than 0.12.0, whose failed
     # start fell back to PowerShell's host.
     param($Proc, [string]$UiExe, [string]$Open = '', [switch]$Fallback)
     $why = Wait-ChatOverlayRustStart $Proc
     if (-not $why) { return $true }
-    Write-ChatOverlayLog "the Rust host did not start ($why) - chatoverlay tries again" -Always
+    Write-ChatOverlayLog "the Rust host did not start ($why) - cyberdeck tries again" -Always
     return $false
 }
 
@@ -414,7 +544,7 @@ function Stop-ChatOverlay {
     return $false
 }
 
-function chatoverlay {
+function cyberdeck {
     <#
     .SYNOPSIS
     A small always-on-top panel: usage live at the top, every open Claude chat and the queue beneath. On Windows it starts with every shell and VS Code window unless -AutoStart off.
@@ -451,7 +581,7 @@ function chatoverlay {
     Clicks go through it and it never takes focus. On Windows a bar along
     its top strip is the exception: shown with the panel, it takes the
     mouse, so hold it anywhere off its buttons to drag the panel. Its
-    buttons are collapse to one line, refresh usage, settings (opacity,
+    buttons are collapse to the counts, refresh usage, settings (opacity,
     rows, theme, how many recent chats, and whether chats the limit cut
     off are asked about or only marked), then, as on any window, minimize
     (to the tray - the tray icon shows it again), the queue's button
@@ -473,7 +603,7 @@ function chatoverlay {
     .PARAMETER Reset
     Back to the main screen's top-right corner.
     .PARAMETER Collapse
-    Down to one line: how many chats wait, work or idle, and usage. -Expand undoes it.
+    Fold to the counts: how many chats wait, work or idle, and usage - marks with figures on Windows, one line of words elsewhere. In Character view only the quest list folds, to a title a project. -Expand undoes it.
     .PARAMETER Refresh
     Ask Claude's usage endpoint now - unless it said to wait, which the panel shows.
     .PARAMETER Print
@@ -517,21 +647,21 @@ function chatoverlay {
     .PARAMETER ServiceStatus
     on (the default): on Windows, the overlay asks status.claude.com about every 2 minutes, and status.openai.com too when Codex is installed, and shows a STATUS note and a small box when Claude Code or Claude API, or Codex's CLI or API, is not operational. chatqlist and chatdoctor say it too. off: nothing is asked.
     .EXAMPLE
-    chatoverlay
+    cyberdeck
     .EXAMPLE
-    chatoverlay -ServiceStatus off
+    cyberdeck -ServiceStatus off
     .EXAMPLE
-    chatoverlay -AutoStart off
+    cyberdeck -AutoStart off
     .EXAMPLE
-    chatoverlay -Theme system -Opacity 85
+    cyberdeck -Theme system -Opacity 85
     .EXAMPLE
-    chatoverlay -Theme vscode
+    cyberdeck -Theme vscode
     .EXAMPLE
-    chatoverlay -Rows 12
+    cyberdeck -Rows 12
     .EXAMPLE
-    chatoverlay -Compact on -ChipDelay 250
+    cyberdeck -Compact on -ChipDelay 250
     .EXAMPLE
-    chatoverlay -Recent 10
+    cyberdeck -Recent 10
     #>
     [CmdletBinding()]
     param(
@@ -565,7 +695,7 @@ function chatoverlay {
         # none runs. What stays closed is said only where the auto start
         # would otherwise have brought it back.
         $auto = (Get-ChatOverlayConfig).autoStart
-        $until = " - it stays closed until you next sign in, or chatoverlay starts it"
+        $until = " - it stays closed until you next sign in, or cyberdeck starts it"
         if (-not $alive) {
             $kept = Set-ChatOverlayClosed
             Write-Host "  the overlay is not running$(if ($kept -and $auto) { $until })" -ForegroundColor DarkGray
@@ -706,7 +836,7 @@ function chatoverlay {
             $cxSay = if ((Get-ChatOverlayConfig).codexUsage) { ' Codex is asked too.' } else { " Codex's moves only when Codex runs (-CodexUsage off)." }
             Write-Host "  asked Claude for usage now - it shows within a few seconds.$cxSay" -ForegroundColor DarkGray
         }
-        else { Write-Host '  the overlay is not running - chatoverlay -Print asks once' -ForegroundColor DarkGray }
+        else { Write-Host '  the overlay is not running - cyberdeck -Print asks once' -ForegroundColor DarkGray }
     }
     if ($Console) {
         if (-not $script:ChatqIsWindows) { Write-Host '  the console is Windows only for now - chatq, chatqlist and chatqrm do the same from a shell' -ForegroundColor Yellow; return }
@@ -720,7 +850,7 @@ function chatoverlay {
 
     # Deferred: DEFERRED.md "The overlay on Linux"
     if (-not $script:ChatqIsWindows -and -not $script:ChatIsMac) {
-        Write-Host '  the panel is Windows and macOS only - chatoverlay -Print shows the same here' -ForegroundColor Yellow
+        Write-Host '  the panel is Windows and macOS only - cyberdeck -Print shows the same here' -ForegroundColor Yellow
         return
     }
     if ($alive) {
@@ -747,18 +877,18 @@ function chatoverlay {
         if ($script:ChatIsMac) { Write-Host '  macOS support is untested - TESTING.md lists what to check' -ForegroundColor DarkGray }
     }
     # the Rust host's panel has no lock: it takes every click
-    if ($script:ChatqIsWindows) { Write-Host '  drag its frame to move it, swipe a chat sideways and click its bin to delete it; its bar collapses, hides and closes it' -ForegroundColor DarkGray }
+    if (Test-ChatOverlayRustPanel) { Write-Host '  drag its frame to move it, swipe a chat sideways and click its bin to delete it; its bar collapses, hides and closes it' -ForegroundColor DarkGray }
     else { Write-Host '  clicks go through it - the CQ menu bar item unlocks it to drag' -ForegroundColor DarkGray }
     # what comes back by itself, as config.json has it now
     # a close kept until the next sign-in is Windows' alone: a Mac's
     # sign-in is not looked for (Get-ChatqSignInAt)
     if ((Get-ChatOverlayConfig).autoStart -and $script:ChatqIsWindows) {
-        Write-Host "  chatoverlay -Stop, or its x, closes it until you next sign in $($script:ChatqDot) -AutoStart off keeps it to when you start it" -ForegroundColor DarkGray
+        Write-Host "  cyberdeck -Stop, or its x, closes it until you next sign in $($script:ChatqDot) -AutoStart off keeps it to when you start it" -ForegroundColor DarkGray
     }
     elseif ((Get-ChatOverlayConfig).autoStart) {
-        Write-Host "  chatoverlay -Stop closes it $($script:ChatqDot) it starts again with every $(if (-not (Test-ChatOverlayVsCodeOnly)) { 'shell and ' })VS Code window unless -AutoStart off" -ForegroundColor DarkGray
+        Write-Host "  cyberdeck -Stop closes it $($script:ChatqDot) it starts again with every $(if (-not (Test-ChatOverlayVsCodeOnly)) { 'shell and ' })VS Code window unless -AutoStart off" -ForegroundColor DarkGray
     }
-    else { Write-Host "  chatoverlay -Stop closes it $($script:ChatqDot) -AutoStart on brings it back with every shell and VS Code window" -ForegroundColor DarkGray }
+    else { Write-Host "  cyberdeck -Stop closes it $($script:ChatqDot) -AutoStart on brings it back with every shell and VS Code window" -ForegroundColor DarkGray }
 }
 
 function chatconsole {
@@ -778,11 +908,12 @@ function chatconsole {
     tray menu, or Ctrl+Alt+Shift+Q with the column in front (behind another
     window the key brings it forward). Alt+F4 closes it too. Esc never does:
     it shuts the open box, else clears the search. Open or closed is
-    remembered, and folding or hiding the panel takes the column with it.
+    remembered, and folding Panel view or hiding the panel takes the column
+    with it.
     This starts the overlay if it is not running. Windows only.
     #>
     Set-StrictMode -Off
-    chatoverlay -Console
+    cyberdeck -Console
 }
 
 #endregion

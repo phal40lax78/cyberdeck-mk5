@@ -88,7 +88,33 @@ impl OtherAddr {
             && !name.ends_with(".local");
         ok.then_some(OtherAddr::Name(name))
     }
+
+    /// Up to [MOST] of them with commas between, each kept once; None when one
+    /// is not taken. Empty text is none of them.
+    pub fn list(text: &str) -> Option<Vec<OtherAddr>> {
+        let mut out = Vec::new();
+        if text.trim().is_empty() {
+            return Some(out);
+        }
+        for one in text.split(',') {
+            let one = OtherAddr::parse(one)?;
+            if !out.contains(&one) {
+                out.push(one);
+            }
+        }
+        (out.len() <= MOST).then_some(out)
+    }
+
+    /// A list as it is saved.
+    pub fn text(list: &[OtherAddr]) -> String {
+        let all: Vec<String> = list.iter().map(OtherAddr::to_string).collect();
+        all.join(", ")
+    }
 }
+
+/// How many other addresses are kept: each one that does not answer makes a
+/// round longer.
+const MOST: usize = 4;
 
 /// As it is saved.
 impl fmt::Display for OtherAddr {
@@ -401,6 +427,27 @@ mod tests {
     }
 
     #[test]
+    fn several_other_addresses_have_commas_between() {
+        let list = |t: &str| OtherAddr::list(t).map(|l| OtherAddr::text(&l));
+        assert_eq!(list(" "), Some(String::new()));
+        assert_eq!(list("other-pc").as_deref(), Some("other-pc"));
+        assert_eq!(
+            list("Other-PC,third-pc , 192.168.0.31,other-pc").as_deref(),
+            Some("other-pc, third-pc, 192.168.0.31")
+        );
+        assert!(list("a, b, c, d").is_some());
+        for bad in [
+            "a, b, c, d, e",
+            "other-pc,",
+            "other-pc, 8.8.8.8",
+            "a b",
+            ",",
+        ] {
+            assert_eq!(list(bad), None, "{bad:?}");
+        }
+    }
+
+    #[test]
     fn a_lookup_keeps_only_its_own_range() {
         let answers = |keep: fn(&IpAddr) -> bool| {
             let (tx, rx) = std::sync::mpsc::channel();
@@ -456,16 +503,16 @@ mod tests {
             classify(&e(io::ErrorKind::ConnectionRefused)),
             DialFail::Refused
         );
-        assert_eq!(
-            classify(&io::Error::from_raw_os_error(10061)),
-            DialFail::Refused
-        );
         assert_eq!(classify(&e(io::ErrorKind::TimedOut)), DialFail::Timeout);
-        assert_eq!(
-            classify(&io::Error::from_raw_os_error(10060)),
-            DialFail::Timeout
-        );
         assert_eq!(classify(&e(io::ErrorKind::NotFound)), DialFail::Other);
+        // the system's own numbers for the same two
+        #[cfg(windows)]
+        let (refused, timed_out) = (10061, 10060);
+        #[cfg(not(windows))]
+        let (refused, timed_out) = (libc::ECONNREFUSED, libc::ETIMEDOUT);
+        let raw = |n| classify(&io::Error::from_raw_os_error(n));
+        assert_eq!(raw(refused), DialFail::Refused);
+        assert_eq!(raw(timed_out), DialFail::Timeout);
     }
 
     #[test]

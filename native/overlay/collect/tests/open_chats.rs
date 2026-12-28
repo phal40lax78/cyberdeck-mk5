@@ -99,6 +99,7 @@ fn seams_at(born: &str) -> Seams {
         p(TERM_CHILD, 200, "codex"),
     ];
     Seams {
+        sender: std::sync::Arc::new(|_, _| Ok(())),
         procs: Box::new(move || Some(list.clone())),
         is_windows: true,
         ..Seams::real()

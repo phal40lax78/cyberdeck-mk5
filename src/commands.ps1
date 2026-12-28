@@ -694,6 +694,258 @@ function New-ChatqJob {
     return [pscustomobject]@{ Error = $null; Code = $null; Job = $job; Files = $reg.Files; Missed = $reg.Missed }
 }
 
+# chatq's job has two writers: chatqd.exe (`job create`, and `job slot` and
+# `job register` for the editor's, native/crates/chatqd/src/jobcli.rs, the
+# store the console and the phone use) and PowerShell, for what the exe cannot
+# do and for all of it where the exe is not used. CHATQ_ENGINE_JOBS=ps leaves
+# every job to PowerShell.
+# What the request and the record have to be, jobcli.rs' FORMAT: both go up
+# with any change to either, so an exe older than the scripts refuses
+$script:ChatqJobFormat = 1
+# how long the exe may take: files of any size are copied in it
+$script:ChatqJobExeSeconds = 600
+# a slot copies nothing, and the editor's tab waits for it
+$script:ChatqJobSlotSeconds = 30
+# an exe that refused these arguments, not started again by this session
+$script:ChatqJobExeRefused = $null
+
+function Get-ChatqJobExe {
+    # the exe of the version that is running, or '' for PowerShell to write
+    if (-not $script:ChatqIsWindows -or ([string]$env:CHATQ_ENGINE_JOBS).Trim() -eq 'ps') { return '' }
+    # the exe writes the root's own data/queue, whatever this says
+    if ($script:ChatqQueueDir -ne (Join-Path (Join-Path $script:ChatRoot 'data') 'queue')) { return '' }
+    $exe = Get-ChatqNativePath
+    if (-not $exe -or $exe -eq $script:ChatqJobExeRefused -or -not [System.IO.File]::Exists($exe)) { return '' }
+    return $exe
+}
+
+function Invoke-ChatqJobExe {
+    # `chatqd job <Verb>` on $Request. State: made (Answer is its line), said
+    # (Text is why nothing is queued), powershell (no job was written:
+    # PowerShell does it), doubt (a job may have been written: never again,
+    # unless it can be looked for). Ended is false only where the process is
+    # still there, and may write yet
+    param([string]$Verb, $Request)
+    $was = @{ Process = $null }
+    $is = {
+        param($s, $a, $t)
+        $ended = -not $was.Process -or $(try { $was.Process.HasExited } catch { $false })
+        [pscustomobject]@{ State = $s; Answer = $a; Text = $t; Ended = [bool]$ended }
+    }
+    $exe = Get-ChatqJobExe
+    if (-not $exe) { return & $is 'powershell' }
+    $seconds = if ($Verb -eq 'slot') { $script:ChatqJobSlotSeconds } else { $script:ChatqJobExeSeconds }
+    try {
+        # a full path: a relative one is taken from $PWD here, and would be
+        # from the process's folder there
+        $root = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($script:ChatRoot)
+        $json = ConvertTo-Json -InputObject $Request -Depth 10 -Compress
+        $said = [System.Collections.Generic.List[string]]::new()
+        $r = Invoke-ChatqProcess -Exe $exe -ArgList @('job', $Verb, '--format', [string]$script:ChatqJobFormat, '--root', $root) `
+            -StdIn $json -TimeoutSec $seconds -TimedStdIn -OnSpawn { param($proc) $was.Process = $proc } -OnLine { param($line) $said.Add($line) }
+        if ($r.Stopped) { return & $is 'doubt' }
+        # 3 another format, 64 arguments it does not read: nothing is written,
+        # and it would say so again
+        if ($r.ExitCode -in 3, 64) { $script:ChatqJobExeRefused = $exe; return & $is 'powershell' }
+        if ($r.ExitCode -eq 2) { return & $is 'powershell' }
+        $a = ($said -join "`n") | ConvertFrom-Json
+        # 1 is also what a process ended from outside can leave: only with
+        # its reason is it an answer
+        $why = [string](Get-ChatField $a 'error')
+        if ($r.ExitCode -eq 1 -and $why) { return & $is 'said' $null $why }
+        # the slot's line is the slot itself; the others hold the job
+        $made = if ($Verb -eq 'slot') { if (Get-ChatField $a 'file') { $a } } else { Get-ChatField $a 'job' }
+        if ($r.ExitCode -eq 0 -and (Get-ChatField $made 'id') -and (Get-ChatField $made 'seq')) { return & $is 'made' $a }
+        return & $is 'doubt'
+    }
+    catch {
+        if (-not $was.Process) { return & $is 'powershell' }
+        return & $is 'doubt'
+    }
+}
+
+function ConvertTo-ChatqJobRequest {
+    # New-ChatqShellJob's parameters as jobcli.rs reads them, or $null where
+    # one of them cannot be carried as PowerShell would have stored it.
+    # -Verb register: Register-ChatqShellJob's, where a new chat has its row
+    # and info already.
+    # A string is cast: 5.1 writes one read from a file, which carries note
+    # properties, as an object. A null stays null.
+    param($Bound, [string]$Verb = 'create')
+    $P = @{}
+    foreach ($k in $Bound.Keys) { $P[$k] = $Bound[$k] }
+    $text = { param($v) if ($null -eq $v) { $null } else { [string]$v } }
+    $plain = { param($v) $null -eq $v -or $v -is [string] }
+    $given = { param($v) if ($v) { [string]$v } else { $null } }
+    $kind = if ($P.Kind) { [string]$P.Kind } else { 'prompt' }
+    $row = $P.Row
+    $info = $P.Info
+    $toBeMade = $kind -eq 'new' -and $Verb -eq 'create'
+    $provider = if ($toBeMade) { 'claude' } else { [string]$row.Provider }
+    $req = [ordered]@{ ps = $(if ($PSVersionTable.PSEdition -eq 'Core') { 'core' } else { 'desktop' }); kind = $kind }
+    if ($toBeMade) {
+        $req.newChat = [ordered]@{ cwd = [string]$P.Cwd; title = [string]$P.Title; claudeHome = [string]$script:ChatClaudeHome }
+    }
+    else {
+        if (-not $row -or -not $info -or $info.Error -or $P.Title) { return $null }
+        foreach ($v in $row.Id, $row.Titled, $row.Path, $row.When, $info.Mode, $info.Model, $info.Sandbox, $info.Effort, $info.SandboxUnknown) {
+            if (-not (& $plain $v)) { return $null }
+        }
+        foreach ($v in $row.Provider, $row.Title, $row.Group, $info.Cwd) { if ($v -isnot [string]) { return $null } }
+        if ($null -ne $info.Network -and $info.Network -isnot [bool]) { return $null }
+        $req.row = [ordered]@{
+            provider = [string]$row.Provider; id = & $text $row.Id; title = [string]$row.Title
+            titled = & $text $row.Titled; group = [string]$row.Group; path = & $text $row.Path
+        }
+        $req.info = [ordered]@{
+            cwd = [string]$info.Cwd; mode = & $text $info.Mode; model = & $text $info.Model; sandbox = & $text $info.Sandbox
+            network = $info.Network; effort = & $text $info.Effort; sandboxUnknown = & $text $info.SandboxUnknown
+        }
+    }
+    $req.prompt = [string]$P.Prompt
+    $req.rule = if ($P.Resolve) { [string]$P.Resolve.Rule } elseif ($kind -eq 'new') { 'new' } else { '' }
+    $req.mode = & $given $P.Mode
+    $req.model = & $given $P.Model
+    # New-ChatqJobRecord's rule, taken here: the exe has this process's
+    # environment, but the rule stays in one language
+    $req.home = & $given $(if ($provider -eq 'codex') { $env:CODEX_HOME }
+        elseif ($provider -eq 'copilotcli') { $env:COPILOT_HOME }
+        elseif ($provider -ne 'antigravity') { $env:CLAUDE_CONFIG_DIR })
+    $req.files = [string[]]@(if ($P.Sources) { $P.Sources.Files | Where-Object { $_ } })
+    # the record's fields this shell alone knows, put on the job as -Set is
+    $set = [System.Collections.Generic.List[object]]::new()
+    if (-not $toBeMade) { $set.Add(@('chatWhen', (& $text $row.When))) }
+    $set.Add(@('typed', (& $given $P.Typed)))
+    $score = if ($P.Resolve) { $P.Resolve.Score } else { $null }
+    $set.Add(@('score', $score))
+    $set.Add(@('runnerUp', $(if ($P.Resolve -and $P.Resolve.RunnerUp) { & $text $P.Resolve.RunnerUp.Title } else { $null })))
+    $set.Add(@('first', $(if ($P.First) { [string](Get-ChatqStamp) } else { $null })))
+    $set.Add(@('notBefore', $(if ($P.NotBefore) { ([datetime]$P.NotBefore).ToUniversalTime().ToString('o') } else { $null })))
+    if ($P.Set) {
+        foreach ($k in @($P.Set.Keys | Sort-Object)) {
+            $v = $P.Set[$k]
+            if ($v -is [string]) { $v = [string]$v }
+            elseif ($v -is [System.Management.Automation.PSCustomObject]) {
+                $o = [ordered]@{}
+                foreach ($f in $v.PSObject.Properties) { $o[$f.Name] = & $text $f.Value }
+                $v = $o
+            }
+            $set.Add(@([string]$k, $v))
+        }
+    }
+    $req.set = $set.ToArray()
+    return $req
+}
+
+function Test-ChatqJobMine {
+    # a job PowerShell keeps whatever the exe: a pasted image is in memory,
+    # and agy's and copilot's new chats are described here
+    # (Get-ChatqNewChatTarget)
+    param($Sources, [string]$Kind, [string]$Provider)
+    return [bool](($Sources -and ($Sources.Image -or ($Sources -is [hashtable] -and $Sources['Images']))) -or
+        ($Kind -eq 'new' -and $Provider -and $Provider -ne 'claude'))
+}
+
+function New-ChatqShellJob {
+    # New-ChatqJob for a shell's chatq, written by the exe where it can be:
+    # the same parameters and the same answer. Code 'doubt': the exe ended
+    # with no word on whether it wrote the job, so nothing writes it again.
+    # Deferred: DEFERRED.md "What the shell's chatq still leaves to PowerShell"
+    param($Row, [string]$Prompt, [ValidateSet('prompt', 'continue', 'new')][string]$Kind = 'prompt', $Info,
+        [string]$Mode, [string]$Model, $NotBefore, [switch]$First, $Sources,
+        [string]$Typed, $Resolve, [string]$Title, [string]$Cwd, [hashtable]$Set, [string]$Provider)
+    if (-not (Test-ChatqJobMine $Sources $Kind $Provider) -and (Get-ChatqJobExe)) {
+        # a request that cannot be built has written nothing
+        $req = try { ConvertTo-ChatqJobRequest $PSBoundParameters } catch { $null }
+        if ($req) {
+            $said = Invoke-ChatqJobExe 'create' $req
+            if ($said.State -eq 'made') {
+                return [pscustomobject]@{ Error = $null; Code = $null; Job = $said.Answer.job; Files = @($said.Answer.files); Missed = @($said.Answer.missed) }
+            }
+            if ($said.State -ne 'powershell') {
+                $why = if ($said.State -eq 'said') { $said.Text }
+                else { "chatq's program ended without an answer - the prompt may be queued. Look at chatqlist before you send it again." }
+                return [pscustomobject]@{ Error = $why; Code = $said.State; Job = $null; Files = @(); Missed = @() }
+            }
+        }
+    }
+    return New-ChatqJob @PSBoundParameters
+}
+
+function New-ChatqShellSlot {
+    # New-ChatqJobSlot for chatq's editor, taken by the exe where it can be.
+    # $null when the exe said why there is none. A doubt takes another here:
+    # no job can be there yet, and the worst left is a prompt file of the
+    # exe's that no job claims.
+    param($Row, [string]$Title, [bool]$Mine)
+    if (-not $Mine -and (Get-ChatqJobExe)) {
+        $said = Invoke-ChatqJobExe 'slot' ([ordered]@{
+                ps = $(if ($PSVersionTable.PSEdition -eq 'Core') { 'core' } else { 'desktop' }); kind = 'prompt'
+                row = [ordered]@{ provider = [string]$Row.Provider; id = $(if ($Row.Id) { [string]$Row.Id } else { $null }); title = [string]$Row.Title }
+                title = [string]$Title
+            })
+        if ($said.State -eq 'made') {
+            $a = $said.Answer
+            return [pscustomobject]@{
+                Seq = [int]$a.seq; Id = [string]$a.id; File = [string]$a.file
+                Path = (Join-Path $script:ChatqQueueDir ([string]$a.file)); Dir = (Join-Path $script:ChatqQueueDir ([string]$a.id))
+                Header = [string]$a.header
+            }
+        }
+        if ($said.State -eq 'said') { Write-Host "  $($said.Text)" -ForegroundColor Yellow; return $null }
+    }
+    return New-ChatqJobSlot $Row $Title
+}
+
+function Register-ChatqShellJob {
+    # The job of a slot whose prompt is written: New-ChatqJobRecord,
+    # Set-ChatqProp for -Set's keys in their order, and Register-ChatqJob, or
+    # the exe's `job register` for all three. Answers as New-ChatqShellJob
+    # does. Unlike `create`, a doubt here can be settled: the id is known, so
+    # once the process has ended <id>.json is there or it is not.
+    param($Slot, $Row, $Info, [string]$Kind = 'prompt', [string]$Mode, [string]$Model, $NotBefore, [switch]$First,
+        [string]$Typed, $Resolve, [System.Collections.IDictionary]$Set, [bool]$Mine)
+    $answer = { param($job, $files, $missed) [pscustomobject]@{ Error = $null; Code = $null; Job = $job; Files = @($files); Missed = @($missed) } }
+    $none = { param($why, $code) [pscustomobject]@{ Error = $why; Code = $code; Job = $null; Files = @(); Missed = @() } }
+    if (-not $Mine -and (Get-ChatqJobExe)) {
+        $req = try { ConvertTo-ChatqJobRequest $PSBoundParameters -Verb register } catch { $null }
+        if ($req) {
+            $req.slot = [ordered]@{ seq = [int]$Slot.Seq; id = [string]$Slot.Id; file = [string]$Slot.File }
+            $said = Invoke-ChatqJobExe 'register' $req
+            if ($said.State -eq 'made') { return & $answer $said.Answer.job $said.Answer.files $said.Answer.missed }
+            if ($said.State -eq 'said') { return & $none $said.Text 'said' }
+            if ($said.State -eq 'doubt') {
+                $unsettled = "chatq's program ended without an answer - the prompt may be queued. Look at chatqlist before you send it again."
+                if (-not $said.Ended) { return & $none $unsettled 'doubt' }
+                $file = Join-Path $script:ChatqQueueDir "$($Slot.Id).json"
+                if (Test-Path -LiteralPath $file) {
+                    $job = Read-ChatqJson $file
+                    if (-not $job) { return & $none $unsettled 'doubt' }
+                    return & $answer $job @(Get-ChatqAttachments $job) @()
+                }
+            }
+        }
+    }
+    $how = @{ Kind = $Kind; Mode = $Mode; Model = $Model; NotBefore = $NotBefore; First = $First; Typed = $Typed; Resolve = $Resolve }
+    # a new chat is named by now, and says how it came to be
+    if ($Kind -eq 'new') { $how.Rule = 'new'; $how.Title = $Row.Title }
+    $job = New-ChatqJobRecord $Slot $Row $Info @how
+    if ($Set) { foreach ($k in @($Set.Keys)) { Set-ChatqProp $job $k $Set[$k] } }
+    $reg = Register-ChatqJob $job
+    return & $answer $job $reg.Files $reg.Missed
+}
+
+function Write-ChatqNotMade {
+    # why chatq queued nothing; after a doubt the watcher is started all the
+    # same, for the job that may be there - where one is queued, as chatqrun
+    # looks: with an empty queue it ends at once, which is no failure to say
+    param($Made)
+    Write-Host "  $($Made.Error)" -ForegroundColor Yellow
+    if ($Made.Code -eq 'doubt' -and @(Get-ChatqJobs | Where-Object { $_.state -eq 'queued' }) -and -not (Start-ChatqWatcher)) {
+        Write-Host '  the watcher did not start - chatqrun to try again, chatqrun -Foreground to see why' -ForegroundColor Yellow
+    }
+}
+
 function Get-ChatqRowById {
     <#
     The index's row for a chat known by its id: the console picks chats from
@@ -816,6 +1068,38 @@ function Format-ChatqContinueSay {
     return "queued $Queued continue$(if ($Queued -ne 1) { 's' })$how$(if ($Had) { "; $Had had one already" })"
 }
 
+function New-ChatqRemovedMark {
+    # A waiting continue about to be removed marks the cut-off it was for as
+    # answered, so auto-continue does not queue it again. An auto job's
+    # marker is there from before its job; one you queued, or a prompt a run
+    # left at the limit (retryAs), has none, and the next scan put it back
+    # within seconds. The marker's path when this made it, for the caller to
+    # take away where the job stays; $null where the chat's last turn is no
+    # cut-off, or there is a marker already. Never throws.
+    param($Job, [string]$By)
+    if ([string]$Job.state -ne 'queued' -or ([string](Get-ChatField $Job 'kind') -ne 'continue' -and [string](Get-ChatField $Job 'retryAs') -ne 'continue')) { return $null }
+    if ([string](Get-ChatField $Job 'provider') -notin '', 'claude') { return $null }
+    $path = [string](Get-ChatField $Job 'path')
+    if (-not $path) { return $null }
+    try {
+        $last = Get-ChatqLastTurn $path
+        if (-not $last -or -not ($last.Limit -or $last.Overloaded)) { return $null }
+        $sid = [string](Get-ChatField $Job 'sessionId')
+        $cut = [pscustomobject]@{ Id = $sid; LimitUuid = [string]$last.Uuid; At = $last.At }
+        $key = Get-ChatqCutKey $cut
+        if (-not $key) { return $null }
+        $utc = { param($x) if ($x) { $x.ToUniversalTime().ToString('o') } else { $null } }
+        $made = New-ChatqAutoMarker $key ([ordered]@{
+                at = (Get-ChatqStamp); answer = 'continue'; source = $By; seq = @($Job.seq); sessionId = $sid; cutUuid = (Get-ChatqCutId $cut)
+                cutAt = (& $utc $last.At); resetsAt = $(if ($last.Limit) { & $utc $last.ResetsAt } else { $null }); jobId = [string]$Job.id
+                why = $(if ($last.Limit) { 'limit' } else { 'overloaded' })
+            })
+        if ($made) { return (Join-Path $script:ChatqAutoDir "$key.json") }
+    }
+    catch {}
+    return $null
+}
+
 function Remove-ChatqJob {
     # A job and everything it has: its file, prompt, log, and the copies of
     # its files - the originals were never touched - and a run's own
@@ -833,6 +1117,8 @@ function Remove-ChatqJob {
     if ($same.Count) { $Job = $same[0] }
     $file = Get-ChatqJobPath $Job
     if ($Job.state -eq 'running') { return $false }
+    # before its file goes: a scan between the two would queue it again
+    $mark = New-ChatqRemovedMark $Job $By
     # its file first, and only on: a reader holding it open (the watcher,
     # a board write) is waited out, as Read-ChatqJson waits - and a file
     # that stays is said, never logged as removed
@@ -840,7 +1126,10 @@ function Remove-ChatqJob {
         Remove-Item -LiteralPath $file -Force -EA SilentlyContinue
         if (Test-Path -LiteralPath $file) { Start-Sleep -Milliseconds 100 }
     }
-    if (Test-Path -LiteralPath $file) { return $false }
+    if (Test-Path -LiteralPath $file) {
+        if ($mark) { Remove-Item -LiteralPath $mark -Force -EA SilentlyContinue }
+        return $false
+    }
     foreach ($p in @((Get-ChatqPromptPath $Job), (Join-Path $script:ChatqLogDir "$($Job.id).jsonl"),
             (Join-Path $script:ChatqRunSettingsDir "$($Job.id).json"))) {
         # files only: a job with no promptFile names the queue folder
@@ -1558,8 +1847,8 @@ function chatq {
         $set = if ($repeat) { @{ Set = @{ every = $repeat.Text } } } else { @{} }
         if ($repeat -and $useName) { $set.Set.use = $useName }
         if ($spareMin) { if (-not $set.Set) { $set.Set = @{} }; $set.Set.whenSpare = $spareMin }
-        $made = New-ChatqJob -Row $res.Row -Prompt $Prompt -Kind $(if ($Continue) { 'continue' } else { 'prompt' }) -Info $info -Sources $got -Resolve $res @how @set
-        if ($made.Error) { Write-Host "  $($made.Error)" -ForegroundColor Yellow; return }
+        $made = New-ChatqShellJob -Row $res.Row -Prompt $Prompt -Kind $(if ($Continue) { 'continue' } else { 'prompt' }) -Info $info -Sources $got -Resolve $res @how @set
+        if ($made.Error) { Write-ChatqNotMade $made; return }
         $job = $made.Job
         $missed = $made.Missed
     }
@@ -1569,7 +1858,9 @@ function chatq {
         # The files go in before the tab opens: a copy that fails - one moved
         # or locked since it was checked - then stops the job before a word of
         # it has been typed, rather than after.
-        $slot = New-ChatqJobSlot $res.Row
+        $mine = Test-ChatqJobMine $got 'prompt' ''
+        $slot = New-ChatqShellSlot $res.Row -Mine $mine
+        if (-not $slot) { return }
         if (-not (Initialize-ChatqEditorSlot $slot $got)) { return }
         Invoke-ChatqEditor $slot.Path
         $text = Read-ChatqEditorSlot $slot
@@ -1592,10 +1883,13 @@ function chatq {
                 }
             }
         }
-        $job = New-ChatqJobRecord $slot $res.Row $info -Kind 'prompt' -Resolve $res @how
-        if ($repeat) { Set-ChatqProp $job 'every' $repeat.Text }
-        if ($spareMin) { Set-ChatqProp $job 'whenSpare' $spareMin }
-        $missed = (Register-ChatqJob $job).Missed
+        $set = [ordered]@{}
+        if ($repeat) { $set.every = $repeat.Text }
+        if ($spareMin) { $set.whenSpare = $spareMin }
+        $made = Register-ChatqShellJob -Slot $slot -Row $res.Row -Info $info -Resolve $res -Set $set -Mine $mine @how
+        if ($made.Error) { Write-ChatqNotMade $made; return }
+        $job = $made.Job
+        $missed = $made.Missed
     }
     Write-ChatqQueued $job $missed
 }
@@ -1813,7 +2107,7 @@ function Invoke-ChatqNewChat {
     prompt's first line. The prompt comes from -Prompt, the
     clipboard's text (-Paste) or the editor tab, and the files from -Attach
     and -Paste, as for any chat; -Mode, -Model, -At, -In, -First and
-    -WhatIf as well. A given prompt is New-ChatqJob -Kind new; with the
+    -WhatIf as well. A given prompt is New-ChatqShellJob -Kind new; with the
     editor the slot is made first, as chatq's own, and the title taken
     from the first line once the tab closes. -Folder is absolute already:
     chatq resolves it against the shell's folder. Prints as chatq does.
@@ -1873,14 +2167,16 @@ function Invoke-ChatqNewChat {
     if ($given) {
         $set = if ($WhenSpare) { @{ Set = @{ whenSpare = $WhenSpare } } } else { @{} }
         if ($wtField) { if (-not $set.Set) { $set.Set = @{} }; $set.Set.worktree = $wtField }
-        $made = New-ChatqJob -Kind new -Provider $prov -Cwd $info.Cwd -Title $title -Prompt $Prompt -Sources $got @how @set
-        if ($made.Error) { Write-Host "  $($made.Error)" -ForegroundColor Yellow; return }
+        $made = New-ChatqShellJob -Kind new -Provider $prov -Cwd $info.Cwd -Title $title -Prompt $Prompt -Sources $got @how @set
+        if ($made.Error) { Write-ChatqNotMade $made; return }
         Write-ChatqQueued $made.Job $made.Missed
         return
     }
     # the editor, as chatq's own: the slot - and the files - before the tab
     $leaf = Split-Path $info.Cwd -Leaf
-    $slot = New-ChatqJobSlot $row $(if ($title) { $title } else { "a new chat in $(if ($leaf) { $leaf } else { $info.Cwd })" })
+    $mine = Test-ChatqJobMine $got 'new' $prov
+    $slot = New-ChatqShellSlot $row $(if ($title) { $title } else { "a new chat in $(if ($leaf) { $leaf } else { $info.Cwd })" }) -Mine $mine
+    if (-not $slot) { return }
     if (-not (Initialize-ChatqEditorSlot $slot $got)) { return }
     Invoke-ChatqEditor $slot.Path
     $text = Read-ChatqEditorSlot $slot
@@ -1895,10 +2191,12 @@ function Invoke-ChatqNewChat {
         $slot.Path = $to
         Write-Host "     named '$($row.Title)', its first line" -ForegroundColor DarkGray
     }
-    $job = New-ChatqJobRecord $slot $row $info -Kind new -Rule 'new' -Title $row.Title @how
-    if ($WhenSpare) { Set-ChatqProp $job 'whenSpare' $WhenSpare }
-    if ($wtField) { Set-ChatqProp $job 'worktree' $wtField }
-    Write-ChatqQueued $job (Register-ChatqJob $job).Missed
+    $set = [ordered]@{}
+    if ($WhenSpare) { $set.whenSpare = $WhenSpare }
+    if ($wtField) { $set.worktree = $wtField }
+    $made = Register-ChatqShellJob -Slot $slot -Row $row -Info $info -Kind new -Set $set -Mine $mine @how
+    if ($made.Error) { Write-ChatqNotMade $made; return }
+    Write-ChatqQueued $made.Job $made.Missed
 }
 
 function Write-ChatqQueued {
@@ -2330,10 +2628,178 @@ function Test-ChatqCanAsk {
     try {
         if ($env:CHATQ_WATCHER -eq '1' -or -not [Environment]::UserInteractive -or $Host.Name -ne 'ConsoleHost') { return $false }
         if ([Console]::IsInputRedirected) { return $false }
-        if (@([Environment]::GetCommandLineArgs() | Where-Object { $_ -match '^[-/]noni' }).Count) { return $false }
+        if (@([Environment]::GetCommandLineArgs() | Where-Object { $_ -match '^(--?|/)noni' }).Count) { return $false }
         return $true
     }
     catch { return $false }
+}
+
+# Pairing has two engines: chatqd.exe (`pair`, native/SPEC.md "The pair verb")
+# and the functions of src/phone.ps1, for what the exe cannot do and for all of
+# it where the exe is not used. CHATQ_ENGINE_PAIR=ps leaves pairing to
+# PowerShell. The five below Invoke-ChatqPairExe take the originals' parameters
+# and answer with their objects; the originals stay, for the fallback, the
+# setup window's helper and the vectors.
+# paircli.rs' FORMAT: goes up with any change to the request or the answer
+$script:ChatqPairFormat = 1
+# how long the exe may take: a pairing alert retried on a slow network is in it
+$script:ChatqPairExeSeconds = 300
+# an exe that refused these arguments, not started again by this session
+$script:ChatqPairExeRefused = $null
+
+function Get-ChatqPairExe {
+    # the exe of the version that is running, or '' for PowerShell to do it
+    if (-not $script:ChatqIsWindows -or ([string]$env:CHATQ_ENGINE_PAIR).Trim() -eq 'ps') { return '' }
+    # the exe reads and writes the root's own data/config.json, whatever this says
+    if ($script:ChatqConfigPath -ne (Join-Path (Join-Path $script:ChatRoot 'data') 'config.json')) { return '' }
+    $exe = Get-ChatqNativePath
+    if (-not $exe -or $exe -eq $script:ChatqPairExeRefused -or -not [System.IO.File]::Exists($exe)) { return '' }
+    return $exe
+}
+
+function Invoke-ChatqPairExe {
+    # `chatqd pair <Verb>`. State: done (Answer is its line: done, or refused
+    # with a code), powershell (nothing was written: PowerShell does it), doubt
+    # (it may have acted: never again by itself). Ended is false only where the
+    # process is still there, and may write yet. $Id and $Code stay untyped:
+    # [string] would make '' of none
+    param([string]$Verb, $Id = $null, $Code = $null)
+    Set-StrictMode -Off
+    $was = @{ Process = $null }
+    $is = {
+        param($s, $a)
+        $ended = -not $was.Process -or $(try { $was.Process.HasExited } catch { $false })
+        [pscustomobject]@{ State = $s; Answer = $a; Ended = [bool]$ended }
+    }
+    $exe = Get-ChatqPairExe
+    if (-not $exe) { return & $is 'powershell' }
+    try {
+        $root = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($script:ChatRoot)
+        $request = [ordered]@{ ps = $(if ($PSVersionTable.PSEdition -eq 'Core') { 'core' } else { 'desktop' }); from = 'shell'; id = $Id; code = $Code }
+        $said = [System.Collections.Generic.List[string]]::new()
+        $r = Invoke-ChatqProcess -Exe $exe -ArgList @('pair', $Verb, '--format', [string]$script:ChatqPairFormat, '--root', $root, '--culture', (Get-ChatqCultureArg)) `
+            -StdIn (ConvertTo-Json -InputObject $request -Compress) -TimeoutSec $script:ChatqPairExeSeconds -TimedStdIn `
+            -OnSpawn { param($proc) $was.Process = $proc } -OnLine { param($line) $said.Add($line) }
+        if ($r.Stopped) { return & $is 'doubt' }
+        if ($r.ExitCode -in 3, 64) { $script:ChatqPairExeRefused = $exe; return & $is 'powershell' }
+        if ($r.ExitCode -eq 2) { return & $is 'powershell' }
+        $a = ($said -join "`n") | ConvertFrom-Json
+        $ok = Get-ChatField $a 'ok'
+        if (($r.ExitCode -eq 0 -and $ok -eq $true) -or ($r.ExitCode -eq 1 -and $ok -eq $false -and (Get-ChatField $a 'code'))) { return & $is 'done' $a }
+        return & $is 'doubt'
+    }
+    catch {
+        if (-not $was.Process) { return & $is 'powershell' }
+        return & $is 'doubt'
+    }
+}
+
+function Start-ChatqPairing {
+    # Start-ChatqReplyPairing by either engine. Its Link is $null through the
+    # exe, which never hands it out. A doubt is never made again here: a start
+    # cuts off the phone paired before and sends a push
+    param([switch]$Qr)
+    Set-StrictMode -Off
+    $fail = { param($e, $c) [pscustomobject]@{ Error = $e; Code = $c; Sent = $false; Shown = $false; Until = $null; Trusted = $false } }
+    $x = Invoke-ChatqPairExe $(if ($Qr) { 'qr' } else { 'start' })
+    if ($x.State -eq 'powershell') { return Start-ChatqReplyPairing -Qr:$Qr }
+    $script:ChatqAlertReport = [System.Collections.Generic.List[string]]::new()
+    if ($x.State -eq 'doubt') {
+        return (& $fail 'chatq''s program ended without an answer - a phone paired before may be cut off. Pair again (chatnotify -Pair)' 'doubt')
+    }
+    $a = $x.Answer
+    foreach ($l in @($a.lines)) { $script:ChatqAlertReport.Add([string]$l) }
+    if ($a.watcher) { Write-Host "  cannot start the watcher: $($a.watcher)" -ForegroundColor Yellow }
+    if (-not $a.ok) { return (& $fail ([string]$a.error) ([string]$a.code)) }
+    $made = $null
+    if ($a.qr) {
+        $size = [int]$a.qr.size
+        $modules = New-Object 'byte[]' ($size * $size)
+        $i = 0
+        foreach ($row in @($a.qr.rows)) { foreach ($m in ([string]$row).ToCharArray()) { if ($m -eq [char]'1') { $modules[$i] = 1 }; $i++ } }
+        $made = @{ Version = [int]$a.qr.version; Size = $size; Modules = $modules }
+    }
+    return [pscustomobject]@{ Error = $null; Code = $null; Sent = [bool]$a.sent; Shown = [bool]$Qr; Until = (ConvertTo-ChatqDate $a.until); Trusted = [bool]$a.trusted; Link = $null; Qr = $made }
+}
+
+function Get-ChatqPairingMark {
+    # what a doubt is judged by, out of config.json: the open pairing's id
+    # ('' for none), the phone's key and when it was paired
+    Set-StrictMode -Off
+    $cfg = Get-ChatqConfig
+    $rp = if ($cfg.PSObject.Properties['reply']) { $cfg.reply } else { $null }
+    $pairing = if ($rp) { $rp.pairing } else { $null }
+    $x = if ($pairing) { ConvertTo-ChatqDate $pairing.expires } else { $null }
+    return [pscustomobject]@{
+        Id = $(if ($pairing) { [string]$pairing.id } else { '' })
+        Open = [bool]($pairing -and $pairing.id -and $x -and $x -gt (Get-Date))
+        Key = $(if ($rp -and $rp.key) { [string]$rp.key.value } else { '' })
+        At = $(if ($rp) { [string]$rp.pairedAt } else { '' })
+        Phone = $(if ($rp) { [string]$rp.phone } else { '' })
+    }
+}
+
+function Confirm-ChatqPairing {
+    # Confirm-ChatqPairCandidate by either engine. After a doubt the phone was
+    # paired only where that pairing was open before, is gone now, and left a
+    # key or a pairedAt that is new: a PC paired long ago looks paired too
+    param([string]$Code, [string]$Id)
+    Set-StrictMode -Off
+    $fail = { param($e, $c) [pscustomobject]@{ Error = $e; Code = $c; Label = $null; Sent = $false } }
+    $before = Get-ChatqPairingMark
+    $x = if ($Id) { Invoke-ChatqPairExe 'confirm' -Id $Id } else { Invoke-ChatqPairExe 'confirm' -Code $Code }
+    if ($x.State -eq 'done') {
+        $a = $x.Answer
+        if (-not $a.ok) { return (& $fail ([string]$a.error) ([string]$a.code)) }
+        return [pscustomobject]@{ Error = $null; Code = $null; Label = [string]$a.label; Sent = [bool]$a.sent }
+    }
+    if ($x.State -eq 'doubt') {
+        $now = Get-ChatqPairingMark
+        if ($before.Open -and $now.Id -cne $before.Id -and $now.Key -and ($now.Key -cne $before.Key -or $now.At -cne $before.At)) {
+            # what follows the save may not have run: both again, so the alert
+            # may arrive twice
+            $null = Start-ChatqReplyStanding
+            $sent = Send-ChatqAlert 'reply' "paired - $($now.Phone). Tap an alert to answer it." 1 -Loud
+            return [pscustomobject]@{ Error = $null; Code = $null; Label = $now.Phone; Sent = [bool]$sent }
+        }
+        if (-not $x.Ended) { return (& $fail 'chatq''s program ended without an answer - try the code again' 'doubt') }
+    }
+    return Confirm-ChatqPairCandidate -Code $Code -Id $Id
+}
+
+function Stop-ChatqPairing { return (Stop-ChatqPairingBy 'cancel') }
+function Remove-ChatqPhone { return (Stop-ChatqPairingBy 'forget') }
+
+function Stop-ChatqPairingBy {
+    # Stop-ChatqReplyPairing or Remove-ChatqReplyPhone by either engine. Doing
+    # either again does no harm, so after a doubt PowerShell does it, and Was
+    # is what config.json showed before
+    param([string]$Verb)
+    Set-StrictMode -Off
+    $before = Get-ChatqPairingMark
+    $x = Invoke-ChatqPairExe $Verb
+    if ($x.State -eq 'done') {
+        $a = $x.Answer
+        return [pscustomobject]@{ Error = $(if ($a.ok) { $null } else { [string]$a.error }); Code = $(if ($a.ok) { $null } else { [string]$a.code }); Was = [bool]$a.was }
+    }
+    if ($x.State -eq 'doubt' -and -not $x.Ended) {
+        return [pscustomobject]@{ Error = 'chatq''s program ended without an answer - run it again'; Code = 'doubt'; Was = $false }
+    }
+    $r = if ($Verb -eq 'forget') { Remove-ChatqReplyPhone } else { Stop-ChatqReplyPairing }
+    if ($x.State -eq 'doubt') { $r.Was = [bool]($r.Was -or $(if ($Verb -eq 'forget') { $before.Key } else { $before.Open })) }
+    return $r
+}
+
+function Confirm-ChatqTrustedPhone {
+    # Confirm-ChatqTrustedPairing by either engine. After a doubt nothing: the
+    # wait loop looks again
+    Set-StrictMode -Off
+    $x = Invoke-ChatqPairExe 'trusted'
+    if ($x.State -eq 'powershell') { return Confirm-ChatqTrustedPairing }
+    if ($x.State -eq 'doubt') { return $null }
+    $a = $x.Answer
+    if ($a.ok -and -not $a.label) { return $null }
+    return [pscustomobject]@{ Error = $(if ($a.ok) { $null } else { [string]$a.error }); Code = $(if ($a.ok) { $null } else { [string]$a.code }); Label = $a.label; Sent = [bool]$a.sent }
 }
 
 function Wait-ChatqPairCandidates {
@@ -2365,7 +2831,7 @@ function Wait-ChatqPairCandidates {
             # the two) would wait here unseen: after 10 s this pairs it
             if (@(Get-ChatqPairCandidates $cfg).Count) {
                 if (-not $trustedSeen) { $trustedSeen = Get-Date }
-                elseif (((Get-Date) - $trustedSeen).TotalSeconds -ge 10) { $null = Confirm-ChatqTrustedPairing; $trustedSeen = $null }
+                elseif (((Get-Date) - $trustedSeen).TotalSeconds -ge 10) { $null = Confirm-ChatqTrustedPhone; $trustedSeen = $null }
             }
             if ($script:ChatqPairWaitSeam) { & $script:ChatqPairWaitSeam } else { Start-Sleep -Seconds 1 }   # tests
             continue
@@ -2375,12 +2841,16 @@ function Wait-ChatqPairCandidates {
             $asked[$pc.Id] = $true
             Write-Host "  $($pc.Label) answered - code $($pc.Code)" -ForegroundColor Cyan
             $q = 'same code on the phone? (y/n)'
-            $a = if ($script:ChatqAskSeam -is [scriptblock]) { [string](& $script:ChatqAskSeam $q) } else { Read-Host "  $q" }
-            if ($a.Trim() -notmatch '^(y|yes)$') {
+            # a Read-Host that fails (no console, -NonInteractive) ends only its
+            # own statement: with no empty answer first the if below was skipped
+            # and the phone paired unasked
+            $a = ''
+            try { $a = if ($script:ChatqAskSeam -is [scriptblock]) { [string](& $script:ChatqAskSeam $q) } else { Read-Host "  $q" } } catch {}
+            if ("$a".Trim() -notmatch '^(y|yes)$') {
                 Write-Host '  not that one - still waiting (an answer you do not recognise is someone else''s)' -ForegroundColor DarkGray
                 continue
             }
-            $cr = Confirm-ChatqPairCandidate -Id $pc.Id
+            $cr = Confirm-ChatqPairing -Id $pc.Id
             if ($cr.Error) { Write-Host "  $($cr.Error)" -ForegroundColor Yellow; return }
             Write-Host "  paired - $($cr.Label)$(if ($cr.Sent) { ' - a push says so on the phone' })" -ForegroundColor Green
             return
@@ -2414,6 +2884,10 @@ function chatnotify {
     ntfy instead of, or as well as, Join: -Ntfy <topic>. Anyone who knows the
     topic can read the alerts, so treat it as a password - a long random one on
     ntfy.sh, or your own server with -NtfyServer and -NtfyToken.
+
+    Web Push sends alerts to the phone's browser, with no app between: it is
+    turned on from the reply page on a paired phone, shows here with the
+    phone's name, and -Push off forgets it. It needs the native program.
 
     -Command runs your own PowerShell on every alert, with the alert in
     $env:CHATQ_EVENT, CHATQ_TITLE, CHATQ_TEXT, CHATQ_PRIORITY, CHATQ_JOB and
@@ -2525,6 +2999,19 @@ function chatnotify {
     phone may approve (default: Bash, PowerShell, Edit, Write, MultiEdit,
     NotebookEdit, WebFetch; mcp__server__* for an MCP server's tools).
 
+    -PermitChats off: a permission prompt in a chat you run yourself, in the
+    VS Code panel or a terminal, is answered at the PC alone. On by default
+    once a phone is paired: the phone can answer it too, the PC's prompt
+    stays and the first answer counts. It needs chatqd. chatq adds a hook to
+    the plugin chatq-ask; a chat already open picks it up after the VS Code
+    window reloads or the terminal chat restarts.
+
+    -PermitIn codex, copilotcli: while -PermitChats is on, the same in Codex and
+    GitHub Copilot CLI chats, by a hook chatq adds to each one's own file.
+    Those CLIs show their prompt only once the hook returns, so it holds one
+    only while you are away, and lets go at your first key or click. Copilot
+    CLI's hook runs before its own rules: read docs/guide-alerts.md first.
+
     A chat you run yourself that asks a question (AskUserQuestion) shows it
     on the board and its needs input alert's page, every option with its
     description. -Ask on lets the phone answer it too: chatq adds a small
@@ -2574,6 +3061,8 @@ function chatnotify {
     .EXAMPLE
     chatnotify -CommandLinks on
     .EXAMPLE
+    chatnotify -Push off
+    .EXAMPLE
     chatnotify -Buttons off
     .EXAMPLE
     chatnotify -Test
@@ -2589,6 +3078,8 @@ function chatnotify {
     chatnotify -Say 'needs input', failed
     .EXAMPLE
     chatnotify -Permit on -PermitWait 15
+.EXAMPLE
+    chatnotify -PermitChats off
     .EXAMPLE
     chatnotify -Reping 30
     .EXAMPLE
@@ -2597,28 +3088,28 @@ function chatnotify {
     param(
         [string]$ApiKey, [string[]]$Device, [switch]$Test, [switch]$Off,
         [string]$Ntfy, [string]$NtfyServer, [string]$NtfyToken,
-        [string]$Command, [ValidateSet('on', 'off')][string]$CommandLinks, [ValidateSet('on', 'off')][string]$Buttons, [ValidateSet('on', 'off')][string]$Toast, [int]$QuietMinutes = -1,
+        [string]$Command, [ValidateSet('on', 'off')][string]$CommandLinks, [ValidateSet('off')][string]$Push, [ValidateSet('on', 'off')][string]$Buttons, [ValidateSet('on', 'off')][string]$Toast, [int]$QuietMinutes = -1,
         [switch]$Setup, [ValidateSet('on', 'off', 'renew')][string]$Reply, [string[]]$Events, [switch]$Devices, [switch]$Pair,
         [string]$Confirm, [string]$ReplyPage, [ValidateSet('on', 'off')][string]$LiveAlerts,
         [ValidateSet('on', 'off')][string]$WhilePresent, [ValidateSet('on', 'off')][string]$TrustJoin,
         [ValidateSet('on', 'off')][string]$UsageAlerts, [string[]]$UsageAt, [ValidateSet('on', 'off')][string]$UsageReset,
         [ValidateSet('on', 'off')][string]$TaskAlerts, [string]$TaskMinSeconds,
         [string]$QuietHours, [string[]]$Urgent, [string[]]$Say, [string]$SayLanguage,
-        [ValidateSet('on', 'off')][string]$Permit, [string]$PermitWait, [string[]]$PermitTools,
+        [ValidateSet('on', 'off')][string]$Permit, [string]$PermitWait, [string[]]$PermitTools, [ValidateSet('on', 'off')][string]$PermitChats, [string[]]$PermitIn,
         [ValidateSet('on', 'off')][string]$Ask, [string]$AskWait, [switch]$Manual,
         [ValidateSet('on', 'off')][string]$FullText, [ValidateSet('on', 'off')][string]$Compose, [ValidateSet('alerts', 'always')][string]$Listen, [string]$NewMode,
         [string]$ReplyMaxMode, [string]$Reping, [switch]$Qr, [string]$Tunnel, [string]$Relay, [switch]$Forget, [switch]$CancelPair
     )
     Set-StrictMode -Off
     if ($PSBoundParameters.ContainsKey('Confirm')) {
-        $cr = Confirm-ChatqPairCandidate -Code $Confirm
+        $cr = Confirm-ChatqPairing -Code $Confirm
         if ($cr.Error) { Write-Host "  $($cr.Error)" -ForegroundColor Yellow; return }
         Write-Host "  paired - $($cr.Label)$(if ($cr.Sent) { ' - a push says so on the phone' })" -ForegroundColor Green
         return
     }
     if ($Forget -or $CancelPair) {
         # Forget first when both are given: it removes any pairing too
-        $fr = if ($Forget) { Remove-ChatqReplyPhone } else { Stop-ChatqReplyPairing }
+        $fr = if ($Forget) { Remove-ChatqPhone } else { Stop-ChatqPairing }
         if ($fr.Error) { Write-Host "  $($fr.Error)" -ForegroundColor Yellow; return }
         if ($Forget) { Write-Host $(if ($fr.Was) { '  phone forgotten - chatnotify -Pair pairs one again' } else { '  no phone was paired' }) -ForegroundColor $(if ($fr.Was) { 'Green' } else { 'DarkGray' }) }
         else { Write-Host $(if ($fr.Was) { '  pairing cancelled' } else { '  no pairing was waiting' }) -ForegroundColor $(if ($fr.Was) { 'Green' } else { 'DarkGray' }) }
@@ -2640,10 +3131,13 @@ function chatnotify {
         Write-Host '      chatnotify -Ntfy <topic> [-NtfyServer <url>] / -Command <ps>   other channels' -ForegroundColor Cyan
         Write-Host '      chatnotify -CommandLinks on|off                              the command carries the reply link' -ForegroundColor Cyan
         Write-Host '      chatnotify -Buttons on|off                                   answers as buttons on the ntfy notification' -ForegroundColor Cyan
+        Write-Host '      chatnotify -Push off                                         stop Web Push to the phone''s browser' -ForegroundColor Cyan
         Write-Host '      chatnotify -LiveAlerts on|off / -WhilePresent on|off / -ReplyPage <https URL>' -ForegroundColor Cyan
         Write-Host '      chatnotify -TrustJoin on|off                                 pair at once when Join alone carries the pairing alert' -ForegroundColor Cyan
         Write-Host '      chatnotify -UsageAt 90 / -UsageReset on|off / -TaskAlerts on|off / -QuietHours 00:00-07:00 / -Say ''needs input''' -ForegroundColor Cyan
         Write-Host '      chatnotify -Permit on|off [-PermitWait <min>]                 approve tool calls from the phone' -ForegroundColor Cyan
+        Write-Host '      chatnotify -PermitChats on|off                               the same in chats you run yourself (needs chatqd)' -ForegroundColor Cyan
+        Write-Host '      chatnotify -PermitIn codex,copilotcli|none                   and in Codex and Copilot CLI chats, while you are away' -ForegroundColor Cyan
         Write-Host '      chatnotify -Ask on|off [-AskWait <min>] [-Manual]              answer Claude''s questions from the phone' -ForegroundColor Cyan
         Write-Host '      chatnotify -FullText on|off / -Compose on|off / -Listen alerts|always / -NewMode <mode>' -ForegroundColor Cyan
         Write-Host '      chatnotify -ReplyMaxMode keep|<mode>                           the mode a phone reply runs in at most' -ForegroundColor Cyan
@@ -2672,7 +3166,7 @@ function chatnotify {
     if ($Off) { $ch['Off'] = $true }
     if ($QuietMinutes -ge 0) { $ch['QuietMinutes'] = $QuietMinutes }
     # given at all, empty too: an empty -Command or -ReplyPage takes it away
-    foreach ($xn in 'Command', 'Events', 'ReplyPage', 'UsageAlerts', 'UsageAt', 'UsageReset', 'TaskAlerts', 'TaskMinSeconds', 'QuietHours', 'Urgent', 'Say', 'SayLanguage', 'PermitWait', 'PermitTools', 'AskWait', 'Reping') {
+    foreach ($xn in 'Command', 'Events', 'ReplyPage', 'UsageAlerts', 'UsageAt', 'UsageReset', 'TaskAlerts', 'TaskMinSeconds', 'QuietHours', 'Urgent', 'Say', 'SayLanguage', 'PermitWait', 'PermitTools', 'PermitIn', 'AskWait', 'Reping') {
         if ($PSBoundParameters.ContainsKey($xn)) { $ch[$xn] = $PSBoundParameters[$xn] }
     }
     # given and not empty. Ask: answering Claude's questions from the phone
@@ -2680,7 +3174,7 @@ function chatnotify {
     # board and new chats, listening all the time. ReplyMaxMode: the phone's
     # mode cap - keep (the chat's own) or a mode on the ladder. Tunnel: the
     # VS Code Remote Tunnel the board links to, or off
-    foreach ($xn in 'ApiKey', 'Device', 'Ntfy', 'NtfyServer', 'NtfyToken', 'CommandLinks', 'Buttons', 'Toast', 'LiveAlerts', 'WhilePresent', 'TrustJoin', 'Permit', 'Ask', 'FullText', 'Compose', 'Listen', 'NewMode', 'ReplyMaxMode', 'Tunnel', 'Relay') {
+    foreach ($xn in 'ApiKey', 'Device', 'Ntfy', 'NtfyServer', 'NtfyToken', 'CommandLinks', 'Push', 'Buttons', 'Toast', 'LiveAlerts', 'WhilePresent', 'TrustJoin', 'Permit', 'PermitChats', 'Ask', 'FullText', 'Compose', 'Listen', 'NewMode', 'ReplyMaxMode', 'Tunnel', 'Relay') {
         if ($PSBoundParameters[$xn]) { $ch[$xn] = $PSBoundParameters[$xn] }
     }
     if ($Ask) { $ch['AskManual'] = [bool]$Manual }
@@ -2722,7 +3216,7 @@ function chatnotify {
         }
         $qc = Test-ChatqQrConsole $qp.Cols $qp.Rows
         if (-not $qc.Ok) { Write-Host "  pairing: $($qc.Why)" -ForegroundColor Yellow; & $qrStill; return }
-        $pr = Start-ChatqReplyPairing -Qr
+        $pr = Start-ChatqPairing -Qr
         if ($pr.Error) { Write-Host "  pairing: $($pr.Error)" -ForegroundColor Yellow; & $qrStill; return }
         $hm = $pr.Until.ToString('HH:mm')
         Write-Host "  scan this with the phone's camera by $hm, then Pair on the page that opens" -ForegroundColor Green
@@ -2737,7 +3231,7 @@ function chatnotify {
         if (-not $Test) { return }
     }
     elseif ($Pair -or $res.NeedsPairing) {
-        $pr = Start-ChatqReplyPairing
+        $pr = Start-ChatqPairing
         foreach ($r in @($script:ChatqAlertReport)) { Write-Host "  $r" -ForegroundColor $(if ($r -match ': (sent|shown|ran)$') { 'Green' } else { 'Yellow' }) }
         if ($pr.Error) { Write-Host "  pairing: $($pr.Error)" -ForegroundColor Yellow; return }
         Write-Host "  pairing alert sent - tap it on the phone by $($pr.Until.ToString('HH:mm')), then Pair on the page that opens" -ForegroundColor Green
@@ -2770,6 +3264,12 @@ function chatnotify {
         if ($cfg.PSObject.Properties['join'] -and $cfg.join -and $cfg.join.apiKey) { $any = $true; Write-Host "  Join on $($script:ChatqDot) device $($cfg.join.device)" -ForegroundColor DarkGray }
         if ($cfg.PSObject.Properties['ntfy'] -and $cfg.ntfy -and $cfg.ntfy.topic) { $any = $true; Write-Host "  ntfy on $($script:ChatqDot) $(if ($cfg.ntfy.server) { $cfg.ntfy.server } else { 'https://ntfy.sh' })" -ForegroundColor DarkGray }
         if ($cfg.PSObject.Properties['command'] -and $cfg.command) { Write-Host "  command on$(if (Test-ChatqCommandLinks $cfg) { " $($script:ChatqDot) carries the reply link, as a phone channel" })" -ForegroundColor DarkGray }
+        if (Test-ChatqPushReady $cfg) {
+            $any = $true
+            $who = @(Get-ChatqPushSubs $cfg | ForEach-Object { if ($_.name) { [string]$_.name } else { 'a phone' } }) -join ', '
+            Write-Host "  push on $($script:ChatqDot) $who (-Push off)" -ForegroundColor DarkGray
+        }
+        else { Write-Host '  push off - turned on from the reply page on the phone' -ForegroundColor DarkGray }
         $toastOn = -not ($cfg.PSObject.Properties['toast'] -and $cfg.toast -eq $false)
         $qm = if ($cfg.PSObject.Properties['quietMinutes']) { [int]$cfg.quietMinutes } else { 5 }
         Write-Host "  toast $(if ($toastOn) { 'on' } else { 'off' }) $($script:ChatqDot) phone quiet while at the PC: $(if ($qm) { "$qm min" } else { 'off' })" -ForegroundColor DarkGray
@@ -2796,6 +3296,8 @@ function chatnotify {
         $btnText = if (-not $btnOn) { 'off (-Buttons on)' } elseif ($btnShown) { 'on (-Buttons off)' } else { 'on, but none show - they need ntfy over https and a paired phone' }
         Write-Host "  buttons on the ntfy notification: $btnText" -ForegroundColor DarkGray
         Write-Host "  permissions from the phone: $(Get-ChatqPermitStatusText $cfg)" -ForegroundColor DarkGray
+        Write-Host "  approvals in your own chats: $(Get-ChatqPermitChatsStatusText $cfg)" -ForegroundColor DarkGray
+        if (@(Get-ChatqPermitChatsIn $cfg).Count) { Write-Host "  in Codex and Copilot CLI chats: $(Get-ChatqPermitCliStatusText $cfg)" -ForegroundColor DarkGray }
         Write-Host "  questions from the phone: $(Get-ChatqAskStatusText $cfg)" -ForegroundColor DarkGray
         Write-ChatqBoardNotifyStatus $cfg
         if ($any) { Write-Host '  chatnotify -Test sends one' -ForegroundColor DarkGray }
@@ -2827,7 +3329,7 @@ function Write-ChatqCheatSheet {
     Write-Host '  chatqrun [<n>] [-Now]       requeue n / stop waiting and try now' -ForegroundColor Cyan
     Write-Host '  chatqlog <n>                what a run did' -ForegroundColor Cyan
     Write-Host '  chatnotify                  alerts: toast here, Join or ntfy on the phone' -ForegroundColor Cyan
-    Write-Host '  chatoverlay                     every open chat, the queue and usage, always on top' -ForegroundColor Cyan
+    Write-Host '  cyberdeck                       every open chat, the queue and usage, always on top' -ForegroundColor Cyan
     Write-Host '  chatconsole                 all of the above in a window: write, drop files, new chats' -ForegroundColor Cyan
     Write-Host ''
     Write-Host '  -WhatIf shows the pick only   -Mode auto|acceptEdits|...   -At 13:00 / -In 2h' -ForegroundColor DarkGray

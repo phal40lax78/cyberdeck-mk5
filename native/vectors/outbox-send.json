@@ -1,0 +1,661 @@
+{
+  "about": "Send-ChatqOutbox and Send-ChatqOutboxFile (src/phone.ps1) over a data folder of the case's own, Send-ChatqAlert and Send-ChatqHeldSummary stubs, the clock 2026-10-15T05:00Z and the zone UTC. calls: what the stubs were asked, in order; left: the files still in data/outbox; log: data/logs/outbox.log's lines",
+  "cases": [
+    {
+      "name": "nothing to send",
+      "input": {"jobs": [], "files": [], "locks": [], "send": {"sent": true, "report": ["toast"]}},
+      "expect": {"sent": 0, "calls": [], "left": [], "log": []}
+    },
+    {
+      "name": "a usage heads-up",
+      "input": {
+        "jobs": [],
+        "files": [
+          {
+            "path": "outbox/a.json",
+            "text": "{\"event\":\"usage\",\"text\":\"5h at 91%\",\"priority\":1,\"kind\":\"soon\",\"at\":\"2026-10-15T04:59:00.000Z\"}",
+            "ago": 1
+          }
+        ],
+        "locks": [],
+        "send": {"sent": true, "report": ["toast"]}
+      },
+      "expect": {
+        "sent": 1,
+        "calls": [
+          {
+            "event": "usage",
+            "text": "5h at 91%",
+            "priority": 1,
+            "job": null,
+            "usageKind": "soon",
+            "seenAt": "2026-10-15T04:59:00.000Z"
+          }
+        ],
+        "left": [],
+        "log": ["a.json: usage sent - toast"]
+      }
+    },
+    {
+      "name": "the oldest first, then by name",
+      "input": {
+        "jobs": [],
+        "files": [
+          {
+            "path": "outbox/b.json",
+            "text": "{\"event\":\"done\",\"text\":\"third\",\"priority\":1,\"at\":\"2026-10-15T04:59:00.000Z\"}",
+            "ago": 1
+          },
+          {
+            "path": "outbox/c.json",
+            "text": "{\"event\":\"done\",\"text\":\"first\",\"priority\":1,\"at\":\"2026-10-15T04:55:00.000Z\"}",
+            "ago": 5
+          },
+          {
+            "path": "outbox/a.json",
+            "text": "{\"event\":\"done\",\"text\":\"second\",\"priority\":1,\"at\":\"2026-10-15T04:59:00.000Z\"}",
+            "ago": 1
+          }
+        ],
+        "locks": [],
+        "send": {"sent": true, "report": ["toast"]}
+      },
+      "expect": {
+        "sent": 3,
+        "calls": [
+          {
+            "event": "done",
+            "text": "first",
+            "priority": 1,
+            "job": null,
+            "usageKind": "",
+            "seenAt": "2026-10-15T04:55:00.000Z"
+          },
+          {
+            "event": "done",
+            "text": "second",
+            "priority": 1,
+            "job": null,
+            "usageKind": "",
+            "seenAt": "2026-10-15T04:59:00.000Z"
+          },
+          {
+            "event": "done",
+            "text": "third",
+            "priority": 1,
+            "job": null,
+            "usageKind": "",
+            "seenAt": "2026-10-15T04:59:00.000Z"
+          }
+        ],
+        "left": [],
+        "log": ["c.json: done sent - toast", "a.json: done sent - toast", "b.json: done sent - toast"]
+      }
+    },
+    {
+      "name": "no event",
+      "input": {
+        "jobs": [],
+        "files": [{"path": "outbox/a.json", "text": "{\"text\":\"x\"}", "ago": 1}],
+        "locks": [],
+        "send": {"sent": true, "report": ["toast"]}
+      },
+      "expect": {"sent": 0, "calls": [], "left": [], "log": ["a.json: not an alert - dropped"]}
+    },
+    {
+      "name": "an empty event",
+      "input": {
+        "jobs": [],
+        "files": [{"path": "outbox/a.json", "text": "{\"event\":\"\",\"text\":\"x\"}", "ago": 1}],
+        "locks": [],
+        "send": {"sent": true, "report": ["toast"]}
+      },
+      "expect": {"sent": 0, "calls": [], "left": [], "log": ["a.json: not an alert - dropped"]}
+    },
+    {
+      "name": "an empty file",
+      "input": {
+        "jobs": [],
+        "files": [{"path": "outbox/a.json", "text": "", "ago": 1}],
+        "locks": [],
+        "send": {"sent": true, "report": ["toast"]}
+      },
+      "expect": {"sent": 0, "calls": [], "left": [], "log": ["a.json: not an alert - dropped"]}
+    },
+    {
+      "name": "not a json file left alone",
+      "input": {
+        "jobs": [],
+        "files": [{"path": "outbox/a.json.tmp", "text": "{", "ago": 1}],
+        "locks": [],
+        "send": {"sent": true, "report": ["toast"]}
+      },
+      "expect": {"sent": 0, "calls": [], "left": ["a.json.tmp"], "log": []}
+    },
+    {
+      "name": "30 minutes old",
+      "input": {
+        "jobs": [],
+        "files": [
+          {
+            "path": "outbox/a.json",
+            "text": "{\"event\":\"done\",\"text\":\"it is done\",\"priority\":1,\"at\":\"2026-10-15T04:30:00.000Z\"}",
+            "ago": 30
+          }
+        ],
+        "locks": [],
+        "send": {"sent": true, "report": ["toast"]}
+      },
+      "expect": {
+        "sent": 1,
+        "calls": [
+          {
+            "event": "done",
+            "text": "it is done",
+            "priority": 1,
+            "job": null,
+            "usageKind": "",
+            "seenAt": "2026-10-15T04:30:00.000Z"
+          }
+        ],
+        "left": [],
+        "log": ["a.json: done sent - toast"]
+      }
+    },
+    {
+      "name": "31 minutes old",
+      "input": {
+        "jobs": [],
+        "files": [
+          {
+            "path": "outbox/a.json",
+            "text": "{\"event\":\"done\",\"text\":\"it is done\",\"priority\":1,\"at\":\"2026-10-15T04:29:00.000Z\"}",
+            "ago": 31
+          }
+        ],
+        "locks": [],
+        "send": {"sent": true, "report": ["toast"]}
+      },
+      "expect": {"sent": 0, "calls": [], "left": [], "log": ["a.json: done dropped unsent - 31 min old"]}
+    },
+    {
+      "name": "no at, the write time",
+      "input": {
+        "jobs": [],
+        "files": [
+          {
+            "path": "outbox/a.json",
+            "text": "{\"event\":\"done\",\"text\":\"x\",\"priority\":1}",
+            "ago": 2
+          }
+        ],
+        "locks": [],
+        "send": {"sent": true, "report": ["toast"]}
+      },
+      "expect": {
+        "sent": 1,
+        "calls": [
+          {
+            "event": "done",
+            "text": "x",
+            "priority": 1,
+            "job": null,
+            "usageKind": "",
+            "seenAt": "2026-10-15T04:58:00.000Z"
+          }
+        ],
+        "left": [],
+        "log": ["a.json: done sent - toast"]
+      }
+    },
+    {
+      "name": "no at, an old write time",
+      "input": {
+        "jobs": [],
+        "files": [
+          {
+            "path": "outbox/a.json",
+            "text": "{\"event\":\"done\",\"text\":\"x\",\"priority\":1}",
+            "ago": 45
+          }
+        ],
+        "locks": [],
+        "send": {"sent": true, "report": ["toast"]}
+      },
+      "expect": {"sent": 0, "calls": [], "left": [], "log": ["a.json: done dropped unsent - 45 min old"]}
+    },
+    {
+      "name": "no priority",
+      "input": {
+        "jobs": [],
+        "files": [{"path": "outbox/a.json", "text": "{\"event\":\"done\",\"text\":\"x\"}", "ago": 2}],
+        "locks": [],
+        "send": {"sent": true, "report": ["toast"]}
+      },
+      "expect": {
+        "sent": 1,
+        "calls": [
+          {
+            "event": "done",
+            "text": "x",
+            "priority": 0,
+            "job": null,
+            "usageKind": "",
+            "seenAt": "2026-10-15T04:58:00.000Z"
+          }
+        ],
+        "left": [],
+        "log": ["a.json: done sent - toast"]
+      }
+    },
+    {
+      "name": "a live chat",
+      "input": {
+        "jobs": [],
+        "files": [
+          {
+            "path": "outbox/a.json",
+            "text": "{\"event\":\"needs input\",\"text\":\"it is done\",\"priority\":2,\"sessionId\":\"11111111-2222-3333-4444-555555555555\",\"title\":\"the chat\",\"path\":\"C:\\\\nv\\\\t.jsonl\",\"cwd\":\"C:\\\\nv\\\\app\",\"home\":null,\"provider\":\"claude\",\"at\":\"2026-10-15T04:59:00.000Z\"}",
+            "ago": 1
+          }
+        ],
+        "locks": [],
+        "send": {"sent": true, "report": ["toast"]}
+      },
+      "expect": {
+        "sent": 1,
+        "calls": [
+          {
+            "event": "needs input",
+            "text": "it is done",
+            "priority": 2,
+            "job": {
+              "id": null,
+              "seq": null,
+              "state": "live",
+              "sessionId": "11111111-2222-3333-4444-555555555555",
+              "provider": "claude",
+              "title": "the chat",
+              "path": "C:\\nv\\t.jsonl",
+              "cwd": "C:\\nv\\app",
+              "home": null,
+              "live": true
+            },
+            "usageKind": "",
+            "seenAt": "2026-10-15T04:59:00.000Z"
+          }
+        ],
+        "left": [],
+        "log": ["a.json: needs input sent - toast"]
+      }
+    },
+    {
+      "name": "a live chat with no provider",
+      "input": {
+        "jobs": [],
+        "files": [
+          {
+            "path": "outbox/a.json",
+            "text": "{\"event\":\"done\",\"text\":\"it is done\",\"priority\":1,\"sessionId\":\"11111111-2222-3333-4444-555555555555\",\"at\":\"2026-10-15T04:59:00.000Z\"}",
+            "ago": 1
+          }
+        ],
+        "locks": [],
+        "send": {"sent": true, "report": ["toast"]}
+      },
+      "expect": {
+        "sent": 1,
+        "calls": [
+          {
+            "event": "done",
+            "text": "it is done",
+            "priority": 1,
+            "job": {
+              "id": null,
+              "seq": null,
+              "state": "live",
+              "sessionId": "11111111-2222-3333-4444-555555555555",
+              "provider": "claude",
+              "title": null,
+              "path": null,
+              "cwd": null,
+              "home": null,
+              "live": true
+            },
+            "usageKind": "",
+            "seenAt": "2026-10-15T04:59:00.000Z"
+          }
+        ],
+        "left": [],
+        "log": ["a.json: done sent - toast"]
+      }
+    },
+    {
+      "name": "a queued job",
+      "input": {
+        "jobs": [
+          {
+            "id": "j1",
+            "seq": 1,
+            "state": "queued",
+            "provider": "claude",
+            "kind": "prompt",
+            "sessionId": "11111111-2222-3333-4444-555555555555",
+            "title": "the job",
+            "createdAt": "2026-10-15T04:00:00.000Z"
+          }
+        ],
+        "files": [
+          {
+            "path": "outbox/a.json",
+            "text": "{\"event\":\"done\",\"text\":\"it is done\",\"priority\":1,\"sessionId\":\"11111111-2222-3333-4444-555555555555\",\"jobId\":\"j1\",\"at\":\"2026-10-15T04:59:00.000Z\"}",
+            "ago": 1
+          }
+        ],
+        "locks": [],
+        "send": {"sent": true, "report": ["toast"]}
+      },
+      "expect": {
+        "sent": 1,
+        "calls": [
+          {
+            "event": "done",
+            "text": "it is done",
+            "priority": 1,
+            "job": {
+              "id": "j1",
+              "seq": 1,
+              "state": "queued",
+              "sessionId": "11111111-2222-3333-4444-555555555555",
+              "provider": "claude",
+              "title": "the job"
+            },
+            "usageKind": "",
+            "seenAt": "2026-10-15T04:59:00.000Z"
+          }
+        ],
+        "left": [],
+        "log": ["a.json: done sent - toast"]
+      }
+    },
+    {
+      "name": "a job no longer queued",
+      "input": {
+        "jobs": [
+          {
+            "id": "j1",
+            "seq": 1,
+            "state": "done",
+            "provider": "claude",
+            "kind": "prompt",
+            "sessionId": "11111111-2222-3333-4444-555555555555",
+            "title": "the job",
+            "createdAt": "2026-10-15T04:00:00.000Z"
+          }
+        ],
+        "files": [
+          {
+            "path": "outbox/a.json",
+            "text": "{\"event\":\"done\",\"text\":\"it is done\",\"priority\":1,\"sessionId\":\"11111111-2222-3333-4444-555555555555\",\"jobId\":\"j1\",\"at\":\"2026-10-15T04:59:00.000Z\"}",
+            "ago": 1
+          }
+        ],
+        "locks": [],
+        "send": {"sent": true, "report": ["toast"]}
+      },
+      "expect": {
+        "sent": 1,
+        "calls": [
+          {
+            "event": "done",
+            "text": "it is done",
+            "priority": 1,
+            "job": {
+              "id": null,
+              "seq": null,
+              "state": "live",
+              "sessionId": "11111111-2222-3333-4444-555555555555",
+              "provider": "claude",
+              "title": null,
+              "path": null,
+              "cwd": null,
+              "home": null,
+              "live": true
+            },
+            "usageKind": "",
+            "seenAt": "2026-10-15T04:59:00.000Z"
+          }
+        ],
+        "left": [],
+        "log": ["a.json: done sent - toast"]
+      }
+    },
+    {
+      "name": "a job that is gone",
+      "input": {
+        "jobs": [],
+        "files": [
+          {
+            "path": "outbox/a.json",
+            "text": "{\"event\":\"done\",\"text\":\"it is done\",\"priority\":1,\"sessionId\":\"11111111-2222-3333-4444-555555555555\",\"jobId\":\"j1\",\"at\":\"2026-10-15T04:59:00.000Z\"}",
+            "ago": 1
+          }
+        ],
+        "locks": [],
+        "send": {"sent": true, "report": ["toast"]}
+      },
+      "expect": {
+        "sent": 1,
+        "calls": [
+          {
+            "event": "done",
+            "text": "it is done",
+            "priority": 1,
+            "job": {
+              "id": null,
+              "seq": null,
+              "state": "live",
+              "sessionId": "11111111-2222-3333-4444-555555555555",
+              "provider": "claude",
+              "title": null,
+              "path": null,
+              "cwd": null,
+              "home": null,
+              "live": true
+            },
+            "usageKind": "",
+            "seenAt": "2026-10-15T04:59:00.000Z"
+          }
+        ],
+        "left": [],
+        "log": ["a.json: done sent - toast"]
+      }
+    },
+    {
+      "name": "a queued job and no chat",
+      "input": {
+        "jobs": [
+          {
+            "id": "j1",
+            "seq": 1,
+            "state": "queued",
+            "provider": "claude",
+            "kind": "prompt",
+            "sessionId": "11111111-2222-3333-4444-555555555555",
+            "title": "the job",
+            "createdAt": "2026-10-15T04:00:00.000Z"
+          }
+        ],
+        "files": [
+          {
+            "path": "outbox/a.json",
+            "text": "{\"event\":\"done\",\"text\":\"it is done\",\"priority\":1,\"jobId\":\"j1\",\"at\":\"2026-10-15T04:59:00.000Z\"}",
+            "ago": 1
+          }
+        ],
+        "locks": [],
+        "send": {"sent": true, "report": ["toast"]}
+      },
+      "expect": {
+        "sent": 1,
+        "calls": [
+          {
+            "event": "done",
+            "text": "it is done",
+            "priority": 1,
+            "job": {
+              "id": "j1",
+              "seq": 1,
+              "state": "queued",
+              "sessionId": "11111111-2222-3333-4444-555555555555",
+              "provider": "claude",
+              "title": "the job"
+            },
+            "usageKind": "",
+            "seenAt": "2026-10-15T04:59:00.000Z"
+          }
+        ],
+        "left": [],
+        "log": ["a.json: done sent - toast"]
+      }
+    },
+    {
+      "name": "a task",
+      "input": {
+        "jobs": [],
+        "files": [
+          {
+            "path": "outbox/a.json",
+            "text": "{\"event\":\"done\",\"text\":\"finished in 2 min\",\"priority\":1,\"title\":\"Package\",\"kind\":\"task\",\"at\":\"2026-10-15T04:59:00.000Z\"}",
+            "ago": 1
+          }
+        ],
+        "locks": [],
+        "send": {"sent": true, "report": ["toast"]}
+      },
+      "expect": {
+        "sent": 1,
+        "calls": [
+          {
+            "event": "done",
+            "text": "finished in 2 min",
+            "priority": 1,
+            "job": {"title": "Package", "task": true},
+            "usageKind": "",
+            "seenAt": "2026-10-15T04:59:00.000Z"
+          }
+        ],
+        "left": [],
+        "log": ["a.json: done sent - toast"]
+      }
+    },
+    {
+      "name": "a reset",
+      "input": {
+        "jobs": [],
+        "files": [
+          {
+            "path": "outbox/a.json",
+            "text": "{\"event\":\"usage\",\"text\":\"reset\",\"priority\":0,\"kind\":\"reset\",\"at\":\"2026-10-15T04:59:00.000Z\"}",
+            "ago": 1
+          }
+        ],
+        "locks": [],
+        "send": {"sent": true, "report": ["toast"]}
+      },
+      "expect": {
+        "sent": 1,
+        "calls": [
+          {
+            "event": "usage",
+            "text": "reset",
+            "priority": 0,
+            "job": null,
+            "usageKind": "reset",
+            "seenAt": "2026-10-15T04:59:00.000Z"
+          }
+        ],
+        "left": [],
+        "log": ["a.json: usage sent - toast"]
+      }
+    },
+    {
+      "name": "not sent",
+      "input": {
+        "jobs": [],
+        "files": [
+          {
+            "path": "outbox/a.json",
+            "text": "{\"event\":\"done\",\"text\":\"it is done\",\"priority\":1,\"at\":\"2026-10-15T04:59:00.000Z\"}",
+            "ago": 1
+          }
+        ],
+        "locks": [],
+        "send": {"sent": false, "report": ["quiet hours", "held"]}
+      },
+      "expect": {
+        "sent": 1,
+        "calls": [
+          {
+            "event": "done",
+            "text": "it is done",
+            "priority": 1,
+            "job": null,
+            "usageKind": "",
+            "seenAt": "2026-10-15T04:59:00.000Z"
+          }
+        ],
+        "left": [],
+        "log": ["a.json: done not sent - quiet hours, held"]
+      }
+    },
+    {
+      "name": "the sender holds its lock",
+      "input": {
+        "jobs": [],
+        "files": [
+          {
+            "path": "outbox/a.json",
+            "text": "{\"event\":\"done\",\"text\":\"it is done\",\"priority\":1,\"at\":\"2026-10-15T04:59:00.000Z\"}",
+            "ago": 1
+          }
+        ],
+        "locks": ["outbox.lock"],
+        "send": {"sent": true, "report": ["toast"]}
+      },
+      "expect": {"sent": 0, "calls": [], "left": ["a.json"], "log": []}
+    },
+    {
+      "name": "something held, then the outbox",
+      "input": {
+        "jobs": [],
+        "files": [
+          {"path": "held.jsonl", "text": "{}\n", "ago": 1},
+          {
+            "path": "outbox/a.json",
+            "text": "{\"event\":\"done\",\"text\":\"it is done\",\"priority\":1,\"at\":\"2026-10-15T04:59:00.000Z\"}",
+            "ago": 1
+          }
+        ],
+        "locks": [],
+        "send": {"sent": true, "report": ["toast"]}
+      },
+      "expect": {
+        "sent": 1,
+        "calls": [
+          {"summary": true},
+          {
+            "event": "done",
+            "text": "it is done",
+            "priority": 1,
+            "job": null,
+            "usageKind": "",
+            "seenAt": "2026-10-15T04:59:00.000Z"
+          }
+        ],
+        "left": [],
+        "log": ["a.json: done sent - toast"]
+      }
+    }
+  ]
+}

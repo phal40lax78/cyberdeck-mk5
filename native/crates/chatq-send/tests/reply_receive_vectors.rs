@@ -1,5 +1,5 @@
-//! native/vectors/reply-receive.json through [ReplyState::receive] and
-//! [chatq_core::replyacts]: each case's replies.json, jobs and requests laid
+//! native/vectors/reply-receive.json through [ReplyState::receive],
+//! [chatq_core::replyacts] and [chatq_core::phonejob]: each case's replies.json, jobs and requests laid
 //! down under a data folder, the reply judged and acted on in the order
 //! Receive-ChatqReply and Invoke-ChatqReply (src/phone.ps1) have, and the
 //! alerts, state, jobs, files and replies.log lines checked against both
@@ -11,17 +11,23 @@ mod common;
 
 use chatq_core::askhook::questions::of_raw;
 use chatq_core::askpending::Pending;
+use chatq_core::autoscan;
 use chatq_core::autoscan::scan::auto_when;
+use chatq_core::board::read_prompt;
 use chatq_core::culture::Culture;
 use chatq_core::fsx::read_json;
 use chatq_core::paths::Paths;
+use chatq_core::phonejob::{plan_reply, plan_requeue, read_job};
 use chatq_core::prelive::auto_marker_path;
 use chatq_core::replyacts::{self as acts, Act, AskSaid, Route, Wake};
+use chatq_core::replyconfig;
 use chatq_core::replystate::{self, AlertEntry, Error, Receive};
 use chatq_core::time::{Flavour, Instant, Zone};
 use chatq_core::{jobedit, jobs};
 use chatq_send::answer::ts_double;
+use chatq_send::down::{Ctx, ReplyText, read_end};
 use chatq_send::reply::job_mark;
+use chatq_send::transport::{Request, Transport};
 use chrono::{DateTime, FixedOffset, Utc};
 use common::{Case, Report};
 use serde_json::{Map, Value, json};
@@ -83,9 +89,8 @@ struct World<'a> {
 impl World<'_> {
     fn job(&self, id: Option<&str>) -> Option<Value> {
         let id = id.filter(|s| !s.is_empty())?;
-        jobs::read_jobs(&self.p.queue_dir(), self.fl)
-            .into_iter()
-            .find(|j| j["id"].as_str() == Some(id))
+        let all = jobs::get_jobs(&self.p.queue_dir(), self.fl, self.zone);
+        jobs::find_exact(&all, id).cloned()
     }
 
     /// One native act: the push's words.
@@ -167,6 +172,7 @@ impl World<'_> {
                     zone,
                     culture: &culture,
                     fl,
+                    live_dir: std::path::Path::new(""),
                 };
                 let dir = data(&self.p)
                     .join("permit")
@@ -186,6 +192,8 @@ impl World<'_> {
                 self.log.extend(said.log);
                 said.say
             }
+            Act::MovedOn => acts::typed_say(job.as_ref(), entry, name),
+            Act::LiveRefused => acts::live_refused_say(name),
             Act::Answer => {
                 let rid = text(payload, "rid");
                 let dir = data(&self.p).join("ask");
@@ -193,11 +201,18 @@ impl World<'_> {
                     .then(|| read_json(&dir.join(format!("{rid}.req.json")), fl))
                     .flatten();
                 let config = read_json(&self.p.config(), fl).unwrap_or_else(|| json!({}));
+                let source = acts::AskSource {
+                    session_id: entry.session_id.as_deref().unwrap_or(""),
+                    title: entry.title.as_deref().unwrap_or(""),
+                    path: None,
+                    cwd: None,
+                    home: None,
+                };
                 let ask = acts::AskAsk {
                     config: &config,
                     payload,
-                    session_id: entry.session_id.as_deref().unwrap_or(""),
-                    title: entry.title.as_deref().unwrap_or(""),
+                    source: &source,
+                    via: "alert",
                     req: req.as_ref(),
                     now,
                     zone,
@@ -262,8 +277,75 @@ fn written(root: &Path, dir: &Path, out: &mut Vec<(String, Value)>) {
     }
 }
 
+/// A `read` from where the send is through, as [read_end] ends it: what it
+/// says, whether the ack goes, and the lines it logged.
+fn read(
+    p: &Paths,
+    input: &Value,
+    done: ReplyText,
+    now: Instant,
+    zone: Zone,
+) -> (String, bool, Vec<String>) {
+    let fl = Flavour::Desktop;
+    let mut reply = json!({"on": true, "downPerDay": input["downPerDay"]});
+    if input["keep"] == true {
+        reply["relay"] = json!("https://relay.invalid");
+    }
+    let rc = replyconfig::read_in(&json!({"reply": reply}), now, fl, zone);
+    let culture = Culture::invariant();
+    let random = |_: &mut [u8]| panic!("nothing is sealed");
+    let ask = |_: &Value| None;
+    let log = |_: &str| {};
+    let cx = Ctx {
+        paths: p,
+        rc: &rc,
+        transport: &NoNet,
+        now,
+        fl,
+        zone,
+        culture: &culture,
+        random: &random,
+        log: &log,
+        ask: &ask,
+    };
+    let (say, ack) = read_end(&cx, done);
+    let written = fs::read_to_string(p.log_dir().join("replies.log")).unwrap_or_default();
+    let lines = written
+        .lines()
+        .map(|l| l.split_once("  ").unwrap().1.to_string())
+        .collect();
+    (say, ack, lines)
+}
+
+struct NoNet;
+
+impl Transport for NoNet {
+    fn send(&self, _: &Request) -> Result<chatq_send::transport::Reply, String> {
+        panic!("a request");
+    }
+}
+
+/// The job a prompt made, as the vector's `made`: the queue's one the case
+/// did not put there.
+fn made(p: &Paths, fl: Flavour, had: &[&Value]) -> Option<Value> {
+    let j = jobs::read_jobs(&p.queue_dir(), fl)
+        .into_iter()
+        .find(|j| !had.iter().any(|h| h["id"] == j["id"]))?;
+    let prompt = read_prompt(&p.queue_dir().to_string_lossy(), &j).unwrap();
+    Some(json!({
+        "seq": j["seq"], "state": j["state"], "kind": j["kind"], "rule": j["rule"],
+        "mode": j["mode"], "title": j["title"], "sessionId": j["sessionId"],
+        "provider": j["provider"], "home": j["home"], "behindAsk": j["behindAsk"],
+        "prompt": prompt,
+    }))
+}
+
 fn run(report: &mut Report, case: &Case, fl: Flavour, dir: &Path) {
-    let input = &case.input;
+    // %ROOT%: a prompt's case has a real transcript under the case's folder
+    let root = dir.to_str().unwrap().replace('\\', "/");
+    let input: Value =
+        serde_json::from_str(&case.input.to_string().replace("%ROOT%", &root)).unwrap();
+    let input = &input;
     let _ = fs::remove_dir_all(dir);
     fs::create_dir_all(dir).unwrap();
     let p = Paths::new(dir.to_str().unwrap());
@@ -276,16 +358,32 @@ fn run(report: &mut Report, case: &Case, fl: Flavour, dir: &Path) {
     if !input["entry"].is_null() {
         state["alerts"]["a1"] = input["entry"].clone();
     }
+    // the written transcript's length: each line and its newline
+    if input["lenOfChat"] == true {
+        let lines = input["chat"].as_array().expect("a chat");
+        let len: usize = lines.iter().map(|l| l.as_str().unwrap().len() + 1).sum();
+        state["alerts"]["a1"]["len"] = len.into();
+    }
     if input["seen"] == true {
         state["seen"]["n-1"] = minutes(-1).into();
     }
     if let Some(m) = input["refusedAgo"].as_i64() {
         state["refused"]["a1"] = minutes(-m).into();
     }
+    if input["used"] == true {
+        let day = zone.wall(now).format("%Y-%m-%d").to_string();
+        state["down"] = json!({"day": day, "full": 0, "other": 500});
+    }
     put(&p.replies(), &state);
     let jobs_in: Vec<&Value> = input["jobs"].as_array().into_iter().flatten().collect();
     for j in &jobs_in {
         put(&p.queue_dir().join(format!("{}.json", text(j, "id"))), j);
+    }
+    for (name, prompt) in input["prompts"].as_object().into_iter().flatten() {
+        fs::write(p.queue_dir().join(name), prompt.as_str().unwrap()).unwrap();
+    }
+    if input["twin"] == true {
+        put(&p.queue_dir().join("twin.json"), jobs_in[0]);
     }
     if !input["marker"].is_null() {
         let path = auto_marker_path(&p.auto_dir(), jobs_in[0]).expect("a marker path");
@@ -307,6 +405,25 @@ fn run(report: &mut Report, case: &Case, fl: Flavour, dir: &Path) {
         .join(format!("{}.req.json", text(&input["ask"], "rid")));
     if !input["ask"].is_null() {
         put(&ask_path, &input["ask"]);
+    }
+
+    if let Some(chat) = input["chat"].as_array() {
+        fs::create_dir_all(dir.join("work")).unwrap();
+        let lines: Vec<&str> = chat.iter().filter_map(Value::as_str).collect();
+        fs::write(
+            dir.join(text(input, "chatFile")),
+            format!("{}\n", lines.join("\n")),
+        )
+        .unwrap();
+    }
+    if let Some(rows) = input["index"].as_array() {
+        let lines: Vec<&str> = rows.iter().filter_map(Value::as_str).collect();
+        fs::create_dir_all(data(&p)).unwrap();
+        fs::write(
+            data(&p).join("chat-index.csv"),
+            format!("{}\r\n", lines.join("\r\n")),
+        )
+        .unwrap();
     }
 
     let mut payload = Map::new();
@@ -344,6 +461,41 @@ fn run(report: &mut Report, case: &Case, fl: Flavour, dir: &Path) {
         hours,
         zone,
     };
+    // a prompt, a retry and an allow are planned before the save, as chatqd
+    // plans them
+    let name = text(&payload, "act");
+    let env = autoscan::Env {
+        fl,
+        zone,
+        claude_home: dir.join("claude"),
+    };
+    let cap = input["maxMode"].as_str().unwrap_or("keep");
+    let requeue = match acts::route(&name) {
+        Route::Requeue(a) => {
+            let st = replystate::read(&p.replies(), fl, zone).unwrap();
+            let entry = st.alert("a1").expect("the alert");
+            Some(plan_requeue(&p, entry, a, &name, cap, &env, now))
+        }
+        _ => None,
+    };
+    let plan = (acts::route(&name) == Route::Prompt).then(|| {
+        let st = replystate::read(&p.replies(), fl, zone).unwrap();
+        let entry = st.alert("a1").expect("the alert");
+        // the environment's, for a job whose alert names no config dir
+        let var = |n: &str| {
+            let dir = input["configDir"].as_str().map(String::from);
+            dir.filter(|_| n == "CLAUDE_CONFIG_DIR")
+        };
+        plan_reply(&p, entry, &payload, cap, &env, &var, now)
+    });
+    // one the step takes: nothing is planned, so nothing is saved here
+    if input["handed"] == true {
+        return if matches!(plan, Some(None)) || matches!(requeue, Some(None)) {
+            report.pass()
+        } else {
+            report.fail(case, fl, "an act that is PowerShell's was planned")
+        };
+    }
     let got = replystate::try_use_state(&p, hours, now, fl, zone, |s| s.receive(&m, now));
 
     let mut w = World {
@@ -355,6 +507,8 @@ fn run(report: &mut Report, case: &Case, fl: Flavour, dir: &Path) {
         log: Vec::new(),
     };
     let mut sent = Vec::new();
+    // what a read's send was told, and the acks it left
+    let (mut asked, mut acks) = (Vec::new(), Vec::new());
     let result = match got {
         Err(_) => Some("unsaved"),
         Ok(rec) => {
@@ -364,10 +518,70 @@ fn run(report: &mut Report, case: &Case, fl: Flavour, dir: &Path) {
                 None
             } else {
                 let entry = rec.entry.expect("an alert taken has its entry");
-                let name = text(&payload, "act");
                 w.log.push(acts::reply_line(&id, &entry, &name));
                 match acts::route(&name) {
-                    Route::HandOver => return report.fail(case, fl, "an act handed over"),
+                    // chatqd scans the lanes and builds the report
+                    // (phone_status_vectors.rs); here what follows it
+                    Route::Status => {
+                        let say = input["report"].as_str().expect("a report").to_string();
+                        w.log.push(format!("-> {say}").replace('\n', " "));
+                        let job = w.job(entry.job_id.as_deref());
+                        let about = job.or_else(|| {
+                            acts::about_live(false, &entry, false).then(|| acts::live_job(&entry))
+                        });
+                        sent.push(alert(&say, false, about.as_ref()));
+                        Some("acted")
+                    }
+                    Route::Prompt => {
+                        let Some(plan) = plan.flatten() else {
+                            return report.fail(case, fl, "no plan for the prompt");
+                        };
+                        let waits = |_: &str, sid: &str| {
+                            input["sessions"]
+                                .as_array()
+                                .into_iter()
+                                .flatten()
+                                .any(|s| s["sessionId"] == sid && s["status"] == "waiting")
+                        };
+                        let done = plan.run(&w.p, fl, zone, now, waits);
+                        w.log.extend(done.trouble);
+                        w.log.push(format!("-> {}", done.say));
+                        let queued = done.about.is_some();
+                        let about = done
+                            .about
+                            .or_else(|| w.job(entry.job_id.as_deref()))
+                            .or_else(|| entry.live.then(|| acts::live_job(&entry)));
+                        sent.push(alert(&done.say, queued, about.as_ref()));
+                        Some("acted")
+                    }
+                    Route::Requeue(_) => {
+                        let Some(plan) = requeue.flatten() else {
+                            return report.fail(case, fl, "no plan for the requeue");
+                        };
+                        let done = plan.run(&w.p, &entry, fl, zone, now).unwrap();
+                        w.log.push(format!("-> {}", done.say));
+                        let about = w.job(entry.job_id.as_deref()).or_else(|| {
+                            acts::about_live(false, &entry, done.moved)
+                                .then(|| acts::live_job(&entry))
+                        });
+                        sent.push(alert(&done.say, false, about.as_ref()));
+                        Some("acted")
+                    }
+                    Route::Read => {
+                        let job = read_job(&w.p, &entry, fl, zone);
+                        asked.push(json!({"event": entry.event, "again": true,
+                            "job": alert("", false, job.as_ref())["about"]}));
+                        let done = ReplyText {
+                            sent: input["read"]["sent"] == true,
+                            why: input["read"]["why"].as_str().map(String::from),
+                        };
+                        let (say, ack, lines) = read(&w.p, input, done, now, zone);
+                        w.log.extend(lines);
+                        if ack {
+                            acks.push(json!({"ref": "a1", "act": "read", "ok": false, "say": say}));
+                        }
+                        Some("acted")
+                    }
                     Route::Unknown => {
                         w.log.push(acts::UNKNOWN_ACT.into());
                         None
@@ -376,8 +590,9 @@ fn run(report: &mut Report, case: &Case, fl: Flavour, dir: &Path) {
                         let say = w.act(a, &name, &payload, &entry);
                         w.log.push(format!("-> {say}"));
                         let job = w.job(entry.job_id.as_deref());
+                        let moved = a == Act::MovedOn;
                         let about = job.or_else(|| {
-                            acts::about_live(false, &entry, false).then(|| acts::live_job(&entry))
+                            acts::about_live(false, &entry, moved).then(|| acts::live_job(&entry))
                         });
                         sent.push(alert(&say, false, about.as_ref()));
                         Some("acted")
@@ -405,7 +620,8 @@ fn run(report: &mut Report, case: &Case, fl: Flavour, dir: &Path) {
     let after: Vec<Value> = jobs_in
         .iter()
         .map(|j| {
-            let j = w.job(j["id"].as_str()).expect("the job stays");
+            let file = w.p.queue_dir().join(format!("{}.json", text(j, "id")));
+            let j = read_json(&file, fl).expect("the job stays");
             let why = j["history"]
                 .as_array()
                 .and_then(|h| h.last())
@@ -419,7 +635,7 @@ fn run(report: &mut Report, case: &Case, fl: Flavour, dir: &Path) {
     let files: Map<String, Value> = files.into_iter().collect();
     let ask_state = (!input["ask"].is_null())
         .then(|| read_json(&ask_path, fl).expect("the request")["state"].clone());
-    let got = json!({
+    let mut got = json!({
         "result": result,
         "sent": sent,
         "lastId": saved["lastId"],
@@ -433,6 +649,43 @@ fn run(report: &mut Report, case: &Case, fl: Flavour, dir: &Path) {
         "askState": ask_state,
         "log": w.log.iter().map(|l| hide(l)).collect::<Vec<_>>(),
     });
+    if !input["read"].is_null() {
+        got["asked"] = json!(asked);
+        got["acks"] = json!(acks);
+        got["counted"] = saved["down"]["other"].clone();
+    }
+    if input["chat"].is_array() {
+        got["made"] = json!(made(&w.p, fl, &jobs_in));
+    }
+    if ["retry", "allow"]
+        .iter()
+        .any(|a| name.eq_ignore_ascii_case(a))
+    {
+        let fields = [
+            "mode",
+            "retryAs",
+            "autoContinue",
+            "deferUntil",
+            "retryAt",
+            "limitTries",
+        ];
+        let requeued: Vec<Value> = jobs_in
+            .iter()
+            .map(|j| {
+                let file = w.p.queue_dir().join(format!("{}.json", text(j, "id")));
+                let j = read_json(&file, fl).expect("the job stays");
+                let pairs = fields.map(|f| (f.to_string(), j[f].clone()));
+                Value::Object(pairs.into_iter().collect())
+            })
+            .collect();
+        got["requeued"] = requeued.into();
+        let jobs_log = fs::read_to_string(w.p.log_dir().join("jobs.log")).unwrap_or_default();
+        got["jobsLog"] = jobs_log
+            .lines()
+            .map(|l| l.split_once("  ").map_or(l, |x| x.1))
+            .collect::<Vec<_>>()
+            .into();
+    }
     report.check(case, fl, &got);
 }
 

@@ -136,6 +136,11 @@ const LINE_WRAP: f64 = 785.0 * SAY_K;
 const LINE_GAP: f64 = 13.0 * SAY_K;
 const PAD: [f64; 4] = [13.0 * SAY_K, 30.0 * SAY_K, 19.0 * SAY_K, 17.0 * SAY_K];
 const FEATHER: f64 = 9.0 * SAY_K;
+// a mark in the words' place: its square, how far over the first baseline
+// its top stands, and the space after it
+const SAY_MARK: f64 = 22.0 * SAY_K;
+const SAY_MARK_RISE: f64 = 20.0 * SAY_K;
+const SAY_MARK_GAP: f64 = 12.0 * SAY_K;
 /// The line's appear, a step each 30th of a second: the name's x offset,
 /// the name's and the text's strength, the name's bloom; the last its rest.
 /// The x offsets are game px (times `SAY_K` in the box, `CARD_K` in the card).
@@ -959,10 +964,12 @@ pub struct GaugesIn<'a> {
     pub fx: &'a crate::bars::Fx,
     /// device pixels a unit: the gauge window's scale factor
     pub scale: f64,
+    /// every provider's card, not the first one's alone (App::gauges_open)
+    pub open: bool,
 }
 
-/// The gauge window drawn: a card a provider, stacked edge to edge from the
-/// top, Claude first.
+/// The gauge window drawn: the card of the provider nearest its limit, and
+/// `open` the others' stacked edge to edge under it.
 pub struct Gauges {
     pub prims: Vec<Prim>,
     pub w: f64,
@@ -976,8 +983,8 @@ pub struct Gauges {
 }
 
 /// The gauge window: the Character view card (card::ram) of each provider
-/// with a chat open or usage spent lately (model::active_usage), shown
-/// permanently, top to bottom, clicks passing through. A usage ask out takes
+/// with a chat open or usage spent lately, in model::usage_order: the first
+/// permanently, the others while `open`; clicks passing through. A usage ask out takes
 /// the bars away for bars::VANISH_MS, then they come back as the dialog's
 /// picker enters (card::Appear's body), the badge and the red drawings
 /// standing; no blink.
@@ -994,10 +1001,8 @@ pub fn gauges(inp: &GaugesIn, m: &dyn Measure) -> Gauges {
         // the titles long at rest; the body from the vanish's end
         card::appear(at - 60_000, Some(at + crate::bars::VANISH_MS), inp.now_ms)
     });
-    let mut usage = model::active_usage(inp.snap);
-    usage.sort_by_key(|u| !eq(&s(u, "provider"), "claude"));
     let mut y = 0.0;
-    for u in usage {
+    for (i, u) in model::usage_order(inp.snap).into_iter().enumerate() {
         let row = crate::panel::usage_row(u);
         let head = card_head(inp.c, &row, inp.snap, inp.now_ms, None);
         let ci = card::In {
@@ -1026,6 +1031,12 @@ pub fn gauges(inp: &GaugesIn, m: &dyn Measure) -> Gauges {
         let Some(c) = card::build(&ci, m) else {
             continue;
         };
+        let w = c.hud_width();
+        // a hidden card's width too: opening the window moves no status box
+        out.w = out.w.max(w);
+        if i > 0 && !inp.open {
+            continue;
+        }
         // a frame at the EXP line's reset, so its level-up plays on time
         out.wake = out
             .wake
@@ -1033,7 +1044,6 @@ pub fn gauges(inp: &GaugesIn, m: &dyn Measure) -> Gauges {
             .chain(card::exp_reset(u, inp.now_ms))
             .min();
         let Some(head) = &ci.head else { continue };
-        let w = c.hud_width();
         let dy = dev(y, inp.scale) as f32;
         for mut p in card::face_hud(&c, ci.look, head, inp.opacity, appear) {
             p.y += dy;
@@ -1059,7 +1069,6 @@ pub fn gauges(inp: &GaugesIn, m: &dyn Measure) -> Gauges {
             tip: String::new(),
         });
         out.region.push(rect);
-        out.w = out.w.max(w);
         y += c.height;
     }
     // the status boxes, to the right of the bars (at the window's left with
@@ -1152,18 +1161,22 @@ pub struct StatusBox {
     pub row: Option<Value>,
 }
 
-/// The header's notes of one marker word (model::note_notice's), as one
-/// row: the first's, its text all of theirs, a line each.
+/// The header's notes of the marker words (model::note_notice's), as one
+/// row: the first's, its text all of theirs, a line each. In the order of
+/// `words`, whatever the header's: the first word is the head, and a long
+/// text is cut from the end.
 fn note_row(snap: &Value, words: &[&str]) -> Option<Value> {
     let header = model::get(snap, "header")?;
     let notes = model::list(header, "notes");
-    let rows: Vec<Value> = notes
+    let place = |r: &Value| words.iter().position(|w| eq(&s(r, "word"), w));
+    let mut rows: Vec<Value> = notes
         .iter()
         .enumerate()
         .filter(|(_, n)| crate::clock::truthy(Some(n)))
         .map(|(i, n)| model::note_notice(n, i as i64))
-        .filter(|r| words.iter().any(|w| eq(&s(r, "word"), w)))
+        .filter(|r| place(r).is_some())
         .collect();
+    rows.sort_by_key(place);
     let mut row = rows.first()?.clone();
     row["text"] = Value::String(
         rows.iter()
@@ -1192,8 +1205,9 @@ fn tip_row(key: &str, word: &str, tone: &str, text: &str) -> Value {
 /// its text the seconds left (an ask with no `seenAt` has no timer, so no
 /// box). Service: one pulse for the host's service notes (a provider's
 /// status page in trouble), no text, a full ring, red only while one is an
-/// error (a major outage), its row those notes; never the `!`'s. Alert: one `!` for a watcher or an error note, a full red ring, its
-/// row those notes.
+/// error (a major outage), its row those notes; never the `!`'s. Alert: one `!`
+/// for a watcher, an error or a state note (a status word not known), a full
+/// red ring, its row those notes.
 pub fn status_boxes(snap: &Value, now_ms: i64) -> Vec<StatusBox> {
     let mut out = Vec::new();
     let header = model::get(snap, "header");
@@ -1277,7 +1291,7 @@ pub fn status_boxes(snap: &Value, now_ms: i64) -> Vec<StatusBox> {
             row: Some(row),
         });
     }
-    if let Some(row) = note_row(snap, &["WATCHER", "ERROR"]) {
+    if let Some(row) = note_row(snap, &["WATCHER", "ERROR", "STATE"]) {
         out.push(StatusBox {
             kind: BoxKind::Alert,
             text: String::new(),
@@ -2237,6 +2251,8 @@ pub struct SayIn<'a> {
     pub label: String,
     pub status: bool,
     pub text: String,
+    /// a mark before `text`, standing for the words it left out
+    pub mark: Option<&'static str>,
     /// a P1's line: the red tone
     pub warn: bool,
     pub picker: Option<&'a Picker>,
@@ -2264,6 +2280,15 @@ fn label_gap(label: &str) -> f64 {
     if label.is_empty() { 0.0 } else { LINE_GAP }
 }
 
+/// The room a mark takes before the words, its own width and the gap.
+fn mark_room(mark: Option<&str>) -> f64 {
+    if mark.is_some() {
+        SAY_MARK + SAY_MARK_GAP
+    } else {
+        0.0
+    }
+}
+
 /// The box laid out: the turn wrapped at the text's column, its lines
 /// hung under the text's start, not the name's, and the plate round them.
 /// No name (a scene's, App::scene_content) is no label and no gap.
@@ -2276,13 +2301,14 @@ pub fn say_laid(inp: &SayIn, m: &dyn Measure) -> SayLaid {
         format!("{}:", inp.label)
     };
     let label_w = m.size(&label, LINE_FONT, None, 0).0.ceil();
-    let lines = speech::wrap(&inp.text, LINE_WRAP, LINE_FONT, m);
+    let room = mark_room(inp.mark);
+    let lines = speech::wrap(&inp.text, LINE_WRAP - room, LINE_FONT, m);
     let text_w = lines
         .iter()
         .map(|l| m.size(l, LINE_FONT, None, 0).0)
         .fold(0.0, f64::max);
     let [pl, pt, pr, pb] = PAD;
-    let box_w = (pl + label_w + label_gap(&label) + text_w + pr).ceil();
+    let box_w = (pl + label_w + label_gap(&label) + room + text_w + pr).ceil();
     let n = lines.len().max(1) as f64;
     let box_h = pt + (n - 1.0) * LINE_PITCH + pb;
     let rows = inp.picker.map_or(Vec::new(), |p| {
@@ -2783,7 +2809,17 @@ pub fn say(inp: &SayIn, laid: &SayLaid, m: &dyn Measure) -> Say {
         LINE_FONT,
         na,
     );
-    let tx = pl + laid.label_w + label_gap(&laid.label);
+    let mut tx = pl + laid.label_w + label_gap(&laid.label);
+    if let Some(name) = inp.mark {
+        let top = pt - SAY_MARK_RISE;
+        for (dx, col) in [(SAY_K.max(0.5), c.shadow), (0.0, c.words)] {
+            if let Some(mut p) = scene::canon(name, tx + dx, top + dx, SAY_MARK, col) {
+                p.opacity = ta as f32;
+                d.add(p);
+            }
+        }
+        tx += mark_room(inp.mark);
+    }
     let mut lines = Vec::new();
     for (k, t) in laid.lines.iter().enumerate() {
         let y = top_of(pt + k as f64 * LINE_PITCH, LINE_FONT);
@@ -3115,11 +3151,25 @@ mod tests {
             label: "Mira".into(),
             status: false,
             text: text.into(),
+            mark: None,
             warn: false,
             picker: None,
             timer: None,
             motion: Motion::STILL,
             scale: 1.0,
+        }
+    }
+
+    /// Quiet is a mark on the row, not a state of it: its tier and its
+    /// sign stay.
+    #[test]
+    fn a_quiet_chat_keeps_its_tier_and_sign() {
+        for status in ["busy", "running"] {
+            let plain = json!({ "key": "a", "kind": "session", "status": status });
+            let mut quiet = plain.clone();
+            quiet["quiet"] = json!({ "since": NOW, "call": "", "at": null });
+            assert_eq!(tier(&quiet), tier(&plain));
+            assert!(row_sign(&quiet) == row_sign(&plain));
         }
     }
 
@@ -4696,6 +4746,37 @@ mod tests {
         assert_eq!(kinds, [BoxKind::Memory, BoxKind::Reload, BoxKind::Alert]);
     }
 
+    /// A status word not known is said in the `!` box, so Character view and
+    /// the desk device say it as the panel does.
+    #[test]
+    fn a_state_note_raises_the_bang() {
+        let note = json!({ "kind": "state", "tone": "warn",
+            "text": "Claude Code says a chat is \"x\": not known here\nrest" });
+        assert_eq!(model::note_notice(&note, 0)["word"], "STATE");
+        let b = status_boxes(&json!({ "header": { "notes": [note] } }), NOW);
+        assert_eq!(b.len(), 1);
+        assert_eq!(b[0].kind, BoxKind::Alert);
+        let row = b[0].row.as_ref().unwrap();
+        assert_eq!(s(row, "word"), "STATE");
+        assert!(s(row, "text").starts_with("Claude Code says a chat is \"x\""));
+    }
+
+    #[test]
+    fn a_stopped_watcher_is_said_before_an_unknown_state() {
+        let notes = json!([
+            { "kind": "state", "tone": "warn", "text": "Claude Code says a chat is \"x\"" },
+            { "kind": "", "tone": "error", "text": "boom" },
+            { "kind": "", "tone": "warn", "text": "watcher stopped" },
+        ]);
+        let b = status_boxes(&json!({ "header": { "notes": notes } }), NOW);
+        let row = b[0].row.as_ref().unwrap();
+        assert_eq!(s(row, "word"), "WATCHER");
+        assert_eq!(
+            s(row, "text"),
+            "watcher stopped\nboom\nClaude Code says a chat is \"x\""
+        );
+    }
+
     /// A service note is the SVC box: a pulse between RLD and `!`, no text, a
     /// full ring, red only for tone error, its card the notes' lines; and
     /// it never raises the `!`, whatever its tone.
@@ -5247,6 +5328,23 @@ mod tests {
         golden_say("hud-say-right", |i| i.warn = true);
     }
 
+    /// A snooze, an archive and a delete as the box says them: the solid
+    /// mark, then what is left of the words.
+    #[test]
+    fn golden_hud_say_marks() {
+        for (kind, text) in [
+            ("snooze", "snoozed 'Cast the blade' until tomorrow 08:00"),
+            ("archive", "Archived \"Cast the blade\"."),
+            ("delete", "Deleted \"Cast the blade\"."),
+        ] {
+            let (mark, words) = crate::brief::said_mark(kind, "dim", text).unwrap();
+            golden_say(&format!("hud-say-{kind}"), |i| {
+                i.mark = Some(mark);
+                i.text = words.clone();
+            });
+        }
+    }
+
     /// A scene's box (App::scene_content): no name, so no label and no gap
     /// (label_gap), two sentences and three replies, the first primary, no
     /// asking chat and no timer.
@@ -5458,6 +5556,10 @@ mod tests {
     }
 
     fn gauges_fx(snap: &Value, m: &dyn Measure, fx: &crate::bars::Fx) -> Gauges {
+        gauges_at(snap, m, fx, true)
+    }
+
+    fn gauges_at(snap: &Value, m: &dyn Measure, fx: &crate::bars::Fx, open: bool) -> Gauges {
         let c = colours();
         let wall = |ms| utc(ms);
         let inp = GaugesIn {
@@ -5468,6 +5570,7 @@ mod tests {
             opacity: 1.0,
             fx,
             scale: 1.0,
+            open,
         };
         gauges(&inp, m)
     }
@@ -5476,10 +5579,32 @@ mod tests {
         gauges_with(snap, &Fixed)
     }
 
-    /// One card a provider with a chat open, Claude first whatever the
-    /// usage's order, each below the last, each with its hit and region.
+    /// At rest the one card of the provider nearest its limit; open, the
+    /// others under it, and neither it nor a status box moves.
     #[test]
-    fn gauges_stack_claude_first_one_card_each() {
+    fn one_gauge_stands_and_the_others_open_under_it() {
+        let mut snap = gauge_snap(&["codex", "claude"], gauge_usage());
+        snap["header"]["memoryPct"] = json!(92);
+        let at = |snap: &Value, open| gauges_at(snap, &Fixed, &Default::default(), open);
+        let (rest, open) = (at(&snap, false), at(&snap, true));
+        let of = |g: &Gauges| -> Vec<(String, [f64; 4])> {
+            g.items.iter().map(|i| (i.key.clone(), i.rect)).collect()
+        };
+        let (r, o) = (of(&rest), of(&open));
+        assert_eq!((r.len(), o.len()), (2, 3), "{r:?} {o:?}");
+        assert_eq!(r[0].0, "usage:claude");
+        assert_eq!(r[0], o[0], "the first stays");
+        assert_eq!(r[1], o[2], "the memory box stays");
+        assert_eq!(rest.w, open.w);
+        // Codex further on than Claude's 81%
+        snap["header"]["usage"][0]["windows"][0]["percent"] = json!(90);
+        assert_eq!(of(&at(&snap, false))[0].0, "usage:codex");
+    }
+
+    /// Open, one card a provider with a chat open, the nearest its limit
+    /// first, each below the last, each with its hit and region.
+    #[test]
+    fn open_gauges_stack_one_card_each() {
         let g = gauges_of(&gauge_snap(&["codex", "claude"], gauge_usage()));
         let keys: Vec<&str> = g.items.iter().map(|i| i.key.as_str()).collect();
         assert_eq!(keys, ["usage:claude", "usage:codex"]);

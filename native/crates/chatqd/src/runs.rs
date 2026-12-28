@@ -335,9 +335,15 @@ mod tests {
         // a live supervisor outlives a script update, and a completion says
         // nothing
         let id = "20261206-101500-a3f1";
+        // off Windows a supervisor is refused for the system instead
+        let held = if cfg!(windows) {
+            ""
+        } else {
+            "runs are Windows only for now\n"
+        };
         assert_eq!(
             call(&["held", "--id", id, "--root", r], exe),
-            (1, String::new())
+            (1, held.to_string())
         );
         assert_eq!(
             call(&["complete", "x", "--root", r], exe),

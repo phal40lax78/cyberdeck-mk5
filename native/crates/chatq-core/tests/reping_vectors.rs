@@ -11,7 +11,7 @@ use chatq_core::paths::Paths;
 use chatq_core::reping::{Io, Ping, run};
 use chatq_core::time::{Instant, Zone, stamp_utc};
 use chrono::{DateTime, FixedOffset, Utc};
-use common::{Report, load};
+use common::{Report, SEP, load, swap_seps};
 use serde_json::{Map, Value, json};
 use std::fs;
 use std::path::Path;
@@ -64,10 +64,14 @@ fn a_reminder_goes_when_powershell_sends_it() {
             fs::create_dir_all(p.queue_dir()).unwrap();
             let dir = root
                 .to_string_lossy()
-                .replace('/', "\\")
+                .replace(['\\', '/'], SEP)
                 .replace('\\', "\\\\");
             for j in list(&c.input, "jobs") {
-                let body = text(j, "text").replace("{D}", &dir);
+                let mut body = text(j, "text").to_string();
+                if !cfg!(windows) {
+                    body = swap_seps(&body, r"\\", "/");
+                }
+                let body = body.replace("{D}", &dir);
                 fs::write(p.queue_dir().join(text(j, "name")), body).unwrap();
             }
             for chat in list(&c.input, "chats") {

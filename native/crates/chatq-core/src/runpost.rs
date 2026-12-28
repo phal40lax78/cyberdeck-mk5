@@ -513,7 +513,7 @@ pub fn policy(
         if has(out, "hookDenied") {
             x = format!(" {DOT} a hook blocked {}{x}", joined(out, "hookDenied"));
         }
-        // what it still waited on as the run ended - the 4 h deadline or
+        // what it still waited on as the run ended - a deadline or
         // print mode's own ceiling - was cut
         if has(out, "note") {
             x = format!(" {DOT} {}{x}", text(out, "note"));

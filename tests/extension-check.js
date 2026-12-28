@@ -2403,6 +2403,24 @@ check('an old chatManagerReload setting is read where the new one is unset, and 
     check('pick: what runs each chat - a panel idle is open, busy or waiting is working, a terminal wins, and nothing is closed',
         st(S.custom) === 'open' && st(S.prompt) === 'working' && st(S.inB) === 'working' && st(S.ai) === 'terminal' && st(S.bigHead) === 'closed',
         [S.custom, S.prompt, S.inB, S.ai, S.bigHead].map(st).join());
+    // a status word this version does not know: at work, the word kept. A
+    // home of its own, so no other check sees these entries
+    {
+        const wordHome = fs.mkdtempSync(path.join(home, 'word-'));
+        fs.mkdirSync(path.join(wordHome, 'sessions'));
+        const words = ['compacting', 'shell', 'Busy', '', undefined];
+        words.forEach((status, i) => {
+            fs.writeFileSync(path.join(wordHome, 'sessions', (999101 + i) + '.json'),
+                JSON.stringify({ pid: 999101, sessionId: G(60 + i), startedAt: pnow, status, entrypoint: 'claude-vscode' }));
+        });
+        const by = ext._readRegistry(wordHome, Date.now());
+        const got = words.map((w, i) => {
+            const e = (by.get(G(60 + i)) || [])[0] || {};
+            return [e.status === undefined ? '-' : e.status, e.statusWord || '', ext._chatState(by.get(G(60 + i)))].join('/');
+        }).join(' ');
+        check('registry: a status word not known reads busy, the word kept - so the chat counts as working; busy, shell, empty and none as before',
+            got === 'busy/compacting/working shell//open busy//working //open -//open', got);
+    }
     check('pick: an entry whose pid is gone, whose startedAt is ahead, or from before the machine started, runs nothing',
         st(S.sidecar) === 'closed' && st(S.long) === 'closed' && st(S.big) === 'closed' && !reg1.has('999108'), [S.sidecar, S.long, S.big].map(st).join());
     check('pick: a run nobody types in - a kind set and not interactive, as chatq\'s claude -p - is running, never a terminal; an interactive one still is',
@@ -4045,17 +4063,17 @@ check('an old chatManagerReload setting is read where the new one is unset, and 
     const midday = new Date(2026, 9, 1, 12, 0, 0).getTime();
     const qt = (q, up) => ext._queueText(q, up === undefined ? true : up, midday);
     check('queue: the item\'s words, the board\'s - next, after #seq, a time today, a weekday before one later, when Claude is back; the watcher stopped said instead; none queued, no item',
-        qt({ count: 2, next: 'now' }).text === '$(clock) chatq 2 queued' + dotSp + 'next' &&
-        qt({ count: 1, next: 'after', seq: 7 }).text === '$(clock) chatq 1 queued' + dotSp + 'after #7' &&
-        qt({ count: 1, next: 'at', at: new Date(2026, 9, 1, 16, 5).getTime() }).text === '$(clock) chatq 1 queued' + dotSp + '16:05' &&
-        qt({ count: 1, next: 'at', at: new Date(2026, 9, 2, 9, 0).getTime() }).text === '$(clock) chatq 1 queued' + dotSp + 'Fri 09:00' &&
-        qt({ count: 3, next: 'back' }).text === '$(clock) chatq 3 queued' + dotSp + 'when Claude is back' &&
-        qt({ count: 2, next: 'now' }, false).text === '$(clock) chatq 2 queued' + dotSp + 'watcher stopped' && /chatqrun/.test(qt({ count: 2, next: 'now' }, false).tooltip) &&
+        qt({ count: 2, next: 'now' }).text === '$(clock) 2' + dotSp + 'next' &&
+        qt({ count: 1, next: 'after', seq: 7 }).text === '$(clock) 1' + dotSp + 'after #7' &&
+        qt({ count: 1, next: 'at', at: new Date(2026, 9, 1, 16, 5).getTime() }).text === '$(clock) 1' + dotSp + '16:05' &&
+        qt({ count: 1, next: 'at', at: new Date(2026, 9, 2, 9, 0).getTime() }).text === '$(clock) 1' + dotSp + 'Fri 09:00' &&
+        qt({ count: 3, next: 'back' }).text === '$(clock) 3' + dotSp + 'when Claude is back' &&
+        qt({ count: 2, next: 'now' }, false).text === '$(clock) 2' + dotSp + 'watcher stopped' && /chatqrun/.test(qt({ count: 2, next: 'now' }, false).tooltip) &&
         /Click for the queue/.test(qt({ count: 1, next: 'after', seq: 7 }).tooltip) && qt(null) === null,
         [qt({ count: 1, next: 'at', at: new Date(2026, 9, 2, 9, 0).getTime() }).text, qt({ count: 2, next: 'now' }, false).tooltip].join(' | '));
     const qtw = qt({ count: 1, next: 'waits', words: 'waits for you to leave its tab' });
     check('queue: a wait of no time in the board\'s words - and the tooltip promises no send time',
-        qtw.text === '$(clock) chatq 1 queued' + dotSp + 'waits for you to leave its tab' && /waits for you to leave its tab/.test(qtw.tooltip) && !/sends at/.test(qtw.tooltip),
+        qtw.text === '$(clock) 1' + dotSp + 'waits for you to leave its tab' && /waits for you to leave its tab/.test(qtw.tooltip) && !/sends at/.test(qtw.tooltip),
         qtw.text + ' | ' + qtw.tooltip);
     // a Codex lane's outage is Codex's, never Claude's - as Get-ChatqEta
     // says it on the board and in chatqlist; both down, both named
@@ -4069,8 +4087,8 @@ check('an old chatManagerReload setting is read where the new one is unset, and 
     const qtc = qt(qcx), qtb = qt(qboth);
     check('queue: a Codex overload says when Codex is back, text and tooltip, with no word of Claude; both down names both; a q with no who stays Claude\'s',
         qx7.who === 'Claude' && qcx.next === 'back' && qcx.who === 'Codex' && qcxh.who === 'Codex' && qboth.who === 'Claude and Codex' &&
-        qtc.text === '$(clock) chatq 1 queued' + dotSp + 'when Codex is back' && /when Codex is back from its overload/.test(qtc.tooltip) && !/Claude/.test(qtc.text + qtc.tooltip) &&
-        qtb.text === '$(clock) chatq 2 queued' + dotSp + 'when Claude and Codex are back' && /from their overloads/.test(qtb.tooltip),
+        qtc.text === '$(clock) 1' + dotSp + 'when Codex is back' && /when Codex is back from its overload/.test(qtc.tooltip) && !/Claude/.test(qtc.text + qtc.tooltip) &&
+        qtb.text === '$(clock) 2' + dotSp + 'when Claude and Codex are back' && /from their overloads/.test(qtb.tooltip),
         [JSON.stringify([qcx, qcxh, qboth]), qtc.text, qtc.tooltip, qtb.text, qtb.tooltip].join(' | '));
     // the item itself, from data/: the watcher's lock, its state, each job
     // file read again only once it changed
@@ -4088,7 +4106,7 @@ check('an old chatManagerReload setting is read where the new one is unset, and 
     qState({});
     const qu1 = ext._updateQueueItem(qnow);
     const qi = ext._queueItem();
-    const qu1Item = qi ? { text: qi.text, shown: qi.shown, command: qi.command, pr: qi.pr } : null;
+    const qu1Item = qi ? { text: qi.text, label: qi.accessibilityInformation.label, shown: qi.shown, command: qi.command, pr: qi.pr } : null;
     // the cache, by file reads: nothing changed, no job file read again;
     // one rewritten, only that one
     const jobReads = [];
@@ -4119,9 +4137,9 @@ check('an old chatManagerReload setting is read where the new one is unset, and 
     const qu4 = ext._updateQueueItem(qnow);
     const qu4Shown = qi && qi.shown;
     check('queue: the item from data/ - none before anything is queued; shown, the board\'s command on a click, beside the run\'s item; a job file changed read again; the watcher\'s lock down said; nothing queued, hidden',
-        qu0 === 'hidden' && qItems.length === 1 && qu1Item && qu1Item.shown && qu1Item.command === 'chatManager.showQueue' && qu1Item.pr === 49 &&
-        qu1 === '$(clock) chatq 1 queued' + dotSp + ext._queueText({ count: 1, next: 'at', at: Date.parse(iso(qnow + 2 * HOUR)) }, true, qnow).text.split(dotSp)[1] &&
-        readsBefore === 2 && qu2 === '$(clock) chatq 1 queued' + dotSp + 'after #1' && qu3 === '$(clock) chatq 1 queued' + dotSp + 'watcher stopped' &&
+        qu0 === 'hidden' && qItems.length === 1 && qu1Item && qu1Item.shown && qu1Item.command === 'chatManager.showQueue' && qu1Item.pr === 49 && qu1Item.label === qu1.replace('$(clock) 1', 'chatq 1 queued') &&
+        qu1 === '$(clock) 1' + dotSp + ext._queueText({ count: 1, next: 'at', at: Date.parse(iso(qnow + 2 * HOUR)) }, true, qnow).text.split(dotSp)[1] &&
+        readsBefore === 2 && qu2 === '$(clock) 1' + dotSp + 'after #1' && qu3 === '$(clock) 1' + dotSp + 'watcher stopped' &&
         lockAsked.every(f => f === path.join(qData, 'watcher.lock')) && qu4 === 'hidden' && qu4Shown === false,
         [qu0, qu1, qu2, qu3, qu4].join(' | ') + ' ' + qItems.length);
     // off Windows the lock is only advisory: the pid the state saved answers
@@ -5089,11 +5107,11 @@ check('an old chatManagerReload setting is read where the new one is unset, and 
         putRs({ phase: 'running', hostPids: [999991] });
         await runOnce();
         const item = sbItems[sbItems.length - 1] || {};
-        const sb1 = [item.shown, item.text, item.tooltip, item.command, item.backgroundColor];
+        const sb1 = [item.shown, item.text, item.tooltip, item.command, item.backgroundColor, item.accessibilityInformation];
         putJob({ permitWaiting: { tool: 'Bash', until: '2026-09-28T10:05:00Z' } });
         fire(jobF);
         await settle();
-        const sb2 = [item.shown, item.text, item.tooltip, item.backgroundColor && item.backgroundColor.id];
+        const sb2 = [item.shown, item.text, item.tooltip, item.backgroundColor && item.backgroundColor.id, item.accessibilityInformation];
         putJob({});
         putRs({ phase: 'running', hostPids: [999991], cwd: path.resolve('/elsewhere') });
         await runOnce();
@@ -5105,10 +5123,10 @@ check('an old chatManagerReload setting is read where the new one is unset, and 
         aliveSet.add(RUNNER);
         putRs({ phase: 'ended', hostPids: [999991] });
         await runOnce();
-        check('status bar: a run into a chat of this window\'s folders - "chatq #15 running", a click watches it; waiting on the phone - said, in the warning colour',
-            sb1[0] === true && sb1[1] === '$(play-circle) chatq #15 running' && sb1[2] === 'T - click to watch it live' && sb1[3] === 'chatManager.watchRun' && !sb1[4] &&
-            sb2[0] === true && sb2[1] === '$(bell) chatq #15 waits for your answer' && sb2[3] === 'statusBarItem.warningBackground' &&
-            sb2[2] === 'T - waits for your answer on the phone: Bash, until ' + wv.hhmm('2026-09-28T10:05:00Z') + ' - click to watch it live',
+        check('status bar: a run into a chat of this window\'s folders - a play mark and "#15", a click watches it; waiting on the phone - a bell, in the warning colour; the words in the tooltip and the screen reader\'s label',
+            sb1[0] === true && sb1[1] === '$(play-circle) #15' && sb1[2] === 'chatq #15 T - running - click to watch it live' && sb1[3] === 'chatManager.watchRun' && !sb1[4] && sb1[5].label === 'chatq #15 running' && sb2[4].label === 'chatq #15 waits for your answer' &&
+            sb2[0] === true && sb2[1] === '$(bell) #15' && sb2[3] === 'statusBarItem.warningBackground' &&
+            sb2[2] === 'chatq #15 T - waits for your answer on the phone: Bash, until ' + wv.hhmm('2026-09-28T10:05:00Z') + ' - click to watch it live',
             JSON.stringify([sb1, sb2]));
         check('status bar: none for another folder\'s run, for one whose watcher is gone, or once it ended', sb3 === false && sb4 === false && item.shown === false,
             [sb3, sb4, item.shown].join());
@@ -5213,12 +5231,12 @@ check('an old chatManagerReload setting is read where the new one is unset, and 
             putJob2({ state: 'done' });
             putRsOf(JOB2, { phase: 'ended', state: 'done' });
             await runOnce();
-            check('status bar: several runs of this window - "chatq #15 #17 running", the tooltip listing them; one waiting on the phone - its seq alone, in the warning colour; two - both, "wait"',
-                m1[0] === true && m1[1] === '$(play-circle) chatq #15 #17 running' && m1[2] === '#15 T\n#17 U\nclick to pick one to watch live' &&
-                m2[0] === '$(bell) chatq #17 waits for your answer' && m2[1] === 'statusBarItem.warningBackground' && m3 === '$(bell) chatq #15 #17 wait for your answer',
+            check('status bar: several runs of this window - "#15 #17", the tooltip listing them; one waiting on the phone - its seq alone, in the warning colour; two - both',
+                m1[0] === true && m1[1] === '$(play-circle) #15 #17' && m1[2] === 'chatq #15 T - running\nchatq #17 U - running\nclick to pick one to watch live' &&
+                m2[0] === '$(bell) #17' && m2[1] === 'statusBarItem.warningBackground' && m3 === '$(bell) #15 #17',
                 JSON.stringify([m1, m2, m3]));
             check('status bar: another folder\'s run is not counted and its job file not watched; a run that ended leaves it and its job file unwatched, the other goes on; none left - hidden',
-                m4[0] === '$(bell) chatq #15 waits for your answer' && m4[1] === false && m5[0] === '$(play-circle) chatq #17 running' && !m5[1] && m5[2] === false && m5[3] === true && item.shown === false,
+                m4[0] === '$(bell) #15' && m4[1] === false && m5[0] === '$(play-circle) #17' && !m5[1] && m5[2] === false && m5[3] === true && item.shown === false,
                 JSON.stringify([m4, m5, item.shown]));
             check('the run\'s job file watched for each run of this window, both at once', wBoth, String(wBoth));
 
@@ -7252,9 +7270,9 @@ check('an old chatManagerReload setting is read where the new one is unset, and 
         cmds.includes('chatManager.watchRun') && !!wr['chatManager.watchRuns'] && wr['chatManager.watchRuns'].type === 'boolean' && wr['chatManager.watchRuns'].default === true &&
         (pkg.activationEvents || []).includes('onWebviewPanel:chatManager.watch'), ignored.join() + ' / ' + JSON.stringify(pkg.activationEvents));
     // the package's files, as vsce takes them: every file under extension/
-    // that no .vscodeignore line names. store-icon.png among them, the one
-    // package.json names, a 512 px PNG; not icon.png, which Join alerts and
-    // the Claude Desktop pack take; nothing from a data/ folder or a skin pack -
+    // that no .vscodeignore line names. icon.png among them, the one
+    // package.json names, a 256 px PNG (scaled from its master by
+    // skins/tools/make_icon.py); nothing from a data/ folder or a skin pack -
     // a pack picked on this PC stays in data/skins, never in the package
     const extDir = path.join(__dirname, '..', 'extension');
     const ignRx = ignored.map(p => new RegExp('^' + p.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*\*/g, '\0').replace(/\*/g, '[^/]*').replace(/\0/g, '.*') + '(/.*)?$'));
@@ -7263,12 +7281,12 @@ check('an old chatManagerReload setting is read where the new one is unset, and 
         return e.isDirectory() ? walkExt(path.join(d, e.name), r) : [r];
     });
     const packed = walkExt(extDir, '').filter(r => !ignRx.some(rx => rx.test(r)));
-    const iconBuf = fs.readFileSync(path.join(extDir, 'store-icon.png'));
+    const iconBuf = fs.readFileSync(path.join(extDir, 'icon.png'));
     const iconPng = iconBuf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) && iconBuf.toString('latin1', 12, 16) === 'IHDR';
     const iconWH = iconPng ? iconBuf.readUInt32BE(16) + 'x' + iconBuf.readUInt32BE(20) : 'not a PNG';
     const strays = packed.filter(r => /(^|\/)(data|skins|design)\//i.test(r));
-    check('package: store-icon.png packed - the file package.json names, a 512x512 PNG - and not icon.png, nor anything from a data/ folder or a skin pack',
-        pkg.icon === 'store-icon.png' && packed.includes('store-icon.png') && !packed.includes('icon.png') && iconWH === '512x512' && packed.includes('package.json') && strays.length === 0,
+    check('package: icon.png packed - the file package.json names, a 256x256 PNG - and nothing from a data/ folder or a skin pack',
+        pkg.icon === 'icon.png' && packed.includes('icon.png') && iconWH === '256x256' && packed.includes('package.json') && strays.length === 0,
         pkg.icon + ' / ' + iconWH + ' / ' + packed.length + ' files / ' + strays.join());
     // the hook VS Code runs once the extension is gone: plain Node, so no
     // vscode module, and the note it reads is never packed
@@ -7509,7 +7527,7 @@ check('an old chatManagerReload setting is read where the new one is unset, and 
     // Smart App Control blocks the unsigned exe: overlay.log has Windows'
     // words, and the window says so once (overlay.log 2026-12-11, this PC)
     const blLine = (iso) => iso + '  the Rust host did not start (it would not start: This command cannot be run due to the error: ' +
-        'An Application Control policy has blocked this file.) - chatoverlay tries again';
+        'An Application Control policy has blocked this file.) - cyberdeck tries again';
     const bl = blLine('2026-12-11T15:10:25.3431041+09:00');
     const blAt = Date.parse('2026-12-11T15:10:25.343+09:00');
     check('overlay blocked: a blocked line stamped at or after the start is found, 7 fraction digits and all; an older one or another line is not',
@@ -7553,7 +7571,7 @@ check('an old chatManagerReload setting is read where the new one is unset, and 
         [ob1, blQueued, blRequeued, blOld, blSaid, ob2, blErrs.length, ob3, blRunning, ob4, blMac].join(' '));
 
     // Chat Manager: Overlay: start by itself... - On or Off picked, set
-    // through the loader as chatoverlay -AutoStart sets it; Off closes a
+    // through the loader as cyberdeck -AutoStart sets it; Off closes a
     // running overlay too. PowerShell stood in for, answering as the script
     // prints.
     const ovRunPs = su._runPs;
@@ -7561,12 +7579,12 @@ check('an old chatManagerReload setting is read where the new one is unset, and 
     let asPick = 'on', asStop = 'overlay closed', asWorks = true;
     su._runPs = async (exe, loader, cmd) => {
         asRan.push(exe + ':' + cmd + ':' + loader);
-        if (/^chatoverlay -AutoStart (on|off|vscode)\b/.test(cmd)) {
+        if (/^cyberdeck -AutoStart (on|off|vscode)\b/.test(cmd)) {
             const w = /-AutoStart (on|off|vscode)/.exec(cmd)[1];
             const line = w === 'vscode' ? 'start with every VS Code window, not a shell: vscode' : 'start with every shell and VS Code window: ' + w;
             return { ok: true, stdout: asWorks ? '  ' + line + '\r\n' : 'Set-ChatOverlayConfig : Access to the path is denied.\r\n' };
         }
-        if (/^chatoverlay -Stop\b/.test(cmd)) return { ok: true, stdout: '  ' + asStop + '\r\n' };
+        if (/^cyberdeck -Stop\b/.test(cmd)) return { ok: true, stdout: '  ' + asStop + '\r\n' };
         return { ok: true, stdout: '' };
     };
     stub.window.showQuickPick = async (items, o) => { asPicks.push(o && o.placeHolder); return items.find(i => i.value === asPick); };
@@ -7581,8 +7599,8 @@ check('an old chatManagerReload setting is read where the new one is unset, and 
     const ldr = path.join(ov, su.LOADER);
     logged.length = 0;
     const as1 = await asRun({ pick: 'on' });
-    check('autostart: On - chatoverlay -AutoStart on through the tool folder\'s loader, nothing stopped, said, and logged',
-        as1 === 'on' && asRan.length === 1 && asRan[0] === 'PS:chatoverlay -AutoStart on *>&1 | Out-String -Width 200:' + ldr &&
+    check('autostart: On - cyberdeck -AutoStart on through the tool folder\'s loader, nothing stopped, said, and logged',
+        as1 === 'on' && asRan.length === 1 && asRan[0] === 'PS:cyberdeck -AutoStart on *>&1 | Out-String -Width 200:' + ldr &&
         asPicks[0] === ext._texts.autoStartAsk && asSaid.join() === ext._texts.autoStartOn && logged.includes('overlay autoStart: on'),
         as1 + ' ' + asRan.join(' / ') + ' | ' + asSaid.join(' | '));
     const as2 = await asRun({ pick: 'off' });
@@ -7590,16 +7608,16 @@ check('an old chatManagerReload setting is read where the new one is unset, and 
     const as3 = await asRun({ pick: 'off', stop: 'asked the overlay to close - it has not yet; data/logs/overlay.log may say why' });
     const as3Said = asSaid.slice();
     const as4 = await asRun({ pick: 'off', stop: 'the overlay is not running' });
-    check('autostart: Off - set off, then chatoverlay -Stop closes a running overlay; what it did said',
-        as2 === 'off, the overlay closed' && as2Ran.length === 2 && as2Ran[0] === 'PS:chatoverlay -AutoStart off *>&1 | Out-String -Width 200:' + ldr &&
-        as2Ran[1] === 'PS:chatoverlay -Stop *>&1 | Out-String -Width 200:' + ldr && as2Said.join() === ext._texts.autoStartOff('closed') &&
+    check('autostart: Off - set off, then cyberdeck -Stop closes a running overlay; what it did said',
+        as2 === 'off, the overlay closed' && as2Ran.length === 2 && as2Ran[0] === 'PS:cyberdeck -AutoStart off *>&1 | Out-String -Width 200:' + ldr &&
+        as2Ran[1] === 'PS:cyberdeck -Stop *>&1 | Out-String -Width 200:' + ldr && as2Said.join() === ext._texts.autoStartOff('closed') &&
         as3 === 'off, the overlay not yet' && as3Said.join() === ext._texts.autoStartOff('not yet') &&
         as4 === 'off, the overlay not running' && asSaid.join() === ext._texts.autoStartOff('not running') &&
         /, and was closed\.$/.test(ext._texts.autoStartOff('closed')) && /by itself\.$/.test(ext._texts.autoStartOff('not running')),
         as2 + ' ' + as3 + ' ' + as4 + ' | ' + as2Ran.join(' / ') + ' | ' + as2Said.join(' | '));
     const asV = await asRun({ pick: 'vscode' });
-    check('autostart: VS Code only - chatoverlay -AutoStart vscode, nothing stopped, said',
-        asV === 'vscode' && asRan.length === 1 && asRan[0] === 'PS:chatoverlay -AutoStart vscode *>&1 | Out-String -Width 200:' + ldr &&
+    check('autostart: VS Code only - cyberdeck -AutoStart vscode, nothing stopped, said',
+        asV === 'vscode' && asRan.length === 1 && asRan[0] === 'PS:cyberdeck -AutoStart vscode *>&1 | Out-String -Width 200:' + ldr &&
         asSaid.join() === ext._texts.autoStartVsCode, asV + ' ' + asRan.join(' / ') + ' | ' + asSaid.join(' | '));
     const asV2 = await asRun({ pick: 'vscode', works: false });
     check('autostart: VS Code only on a tool folder that does not take it - failed, said', asV2 === 'vscode - failed' &&
@@ -7623,6 +7641,41 @@ check('an old chatManagerReload setting is read where the new one is unset, and 
     const asPkg = (pkg.contributes.commands || []).find(c => c.command === 'chatManager.overlayAutoStart') || {};
     check('autostart: in the palette as Chat Manager: Overlay: start by itself...', asPkg.title === 'Overlay: start by itself...' && asPkg.category === 'Chat Manager',
         JSON.stringify(asPkg));
+
+    // Chat Manager: Overlay: open - a bare cyberdeck through the loader;
+    // only a failure is said, in the script's words
+    let opOut = '', opOk = true;
+    su._runPs = async (exe, loader, cmd) => { asRan.push(exe + ':' + cmd + ':' + loader); return { ok: opOk, stdout: opOut }; };
+    const opRun = async (out, platform, ok) => {
+        asRan.length = 0; asSaid.length = 0; opOut = out; opOk = ok !== false;
+        ext._overlayIo.platform = () => platform || 'win32';
+        return ext._overlayOpen();
+    };
+    const op1 = await opRun('  overlay started - top right of the main screen\r\n  drag its frame to move it\r\n');
+    const op1Ran = asRan.join(), op1Said = asSaid.length;
+    const op2 = await opRun('  the overlay is running - shown\r\n');
+    const op2Said = asSaid.length;
+    check('overlay open: a bare cyberdeck through the tool folder\'s loader; started or shown, and nothing said',
+        op1 === 'started' && op1Ran === 'PS:cyberdeck *>&1 | Out-String -Width 200:' + ldr && op1Said === 0 && op2 === 'shown' && op2Said === 0,
+        op1 + ' ' + op1Said + ' / ' + op2 + ' ' + op2Said + ' | ' + op1Ran);
+    const op3 = await opRun('\r\n  the overlay did not start - data/logs/overlay.log may say why\r\n');
+    const op3Said = asSaid.join();
+    const op4 = await opRun('', 'win32', false);
+    const op4Said = asSaid.join();
+    cfgVals['chatManager.folder'] = path.join(sbx, 'no-loader');
+    const op5 = await opRun('');
+    const op5Said = asSaid.join(), op5Ran = asRan.length;
+    cfgVals['chatManager.folder'] = ov;
+    const op6 = await opRun('', 'linux');
+    check('overlay open: a start that failed is said in the script\'s words, one with none without; no loader and no panel are said, nothing run',
+        op3 === 'failed' && op3Said === 'warn:' + ext._texts.overlayNotOpened('the overlay did not start - data/logs/overlay.log may say why.') &&
+        op4 === 'failed' && op4Said === 'warn:' + ext._texts.overlayNotOpened('') &&
+        op5 === 'no loader in ' + path.join(sbx, 'no-loader') && op5Ran === 0 && op5Said === 'warn:' + ext._texts.overlayNoLoader(path.join(sbx, 'no-loader')) &&
+        op6 === 'no panel' && asRan.length === 0 && asSaid.join() === ext._texts.autoStartNoPanel,
+        [op3, op3Said, op4, op4Said, op5, op5Said, op6, asSaid.join()].join(' | '));
+    const opPkg = (pkg.contributes.commands || []).find(c => c.command === 'chatManager.overlayOpen') || {};
+    check('overlay open: in the palette as Chat Manager: Overlay: open', opPkg.title === 'Overlay: open' && opPkg.category === 'Chat Manager',
+        JSON.stringify(opPkg));
 
     // Chat Manager: Phone alerts... - chatnotify -Setup through the loader,
     // as a terminal opens the window; the script's one "phone setup" line
@@ -7887,7 +7940,7 @@ check('an old chatManagerReload setting is read where the new one is unset, and 
         watched[0] === path.join(tool, 'data', 'reload-request') && watched[1] === path.join(tool, 'data', 'open-request') &&
         watched[2] === ext._closeRequestFile() && watched[3] === path.join(tool, 'data', 'run-state') && watched[4] === ext._answerFile(), watched.join());
     check('and the palette has every command - the autostart switch and Uninstall everything among them',
-        ['chatManager.installTerminal', 'chatManager.showLog', 'chatManager.openChat', 'chatManager.overlayAutoStart', 'chatManager.phoneAlerts', 'chatManager.uninstallAll'].every(c => registered.includes(c)),
+        ['chatManager.installTerminal', 'chatManager.showLog', 'chatManager.openChat', 'chatManager.overlayOpen', 'chatManager.overlayAutoStart', 'chatManager.phoneAlerts', 'chatManager.uninstallAll'].every(c => registered.includes(c)),
         registered.join());
     check('activation writes the tool folder to data/uninstall.json in the extension\'s own folder, for uninstall.js',
         JSON.stringify(su.readJson(noteFile)) === JSON.stringify({ folder: ext._toolFolder() }), JSON.stringify(su.readJson(noteFile)) + ' / ' + ext._toolFolder());

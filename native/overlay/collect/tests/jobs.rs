@@ -83,13 +83,18 @@ impl Data {
         let dir = root.join("data");
         fs::create_dir_all(&dir).expect("the case folder makes");
         Data {
-            dir: dir.to_string_lossy().replace('/', "\\"),
+            dir: common::native(&dir.to_string_lossy()),
         }
     }
 
     fn expand(&self, v: &Value) -> Value {
         match v.as_str().and_then(|s| s.strip_prefix("@/")) {
-            Some(rest) => Value::from(format!("{}\\{}", self.dir, rest.replace('/', "\\"))),
+            Some(rest) => Value::from(format!(
+                "{}{}{}",
+                self.dir,
+                common::SEP,
+                common::native(rest)
+            )),
             None => v.clone(),
         }
     }
@@ -104,11 +109,16 @@ impl Data {
     }
 
     fn queue(&self) -> PathBuf {
-        PathBuf::from(format!("{}\\queue", self.dir))
+        PathBuf::from(&self.dir).join("queue")
     }
 
     fn back(&self, s: &str) -> String {
-        s.replace(&self.dir, "@")
+        let s = s.replace(&self.dir, "@");
+        // `@\x` in the vector, whatever joined it here
+        match s.split_once('@') {
+            Some((head, path)) if !cfg!(windows) => format!("{head}@{}", path.replace('/', "\\")),
+            _ => s,
+        }
     }
 
     fn paths(&self) -> OverlayPaths {
@@ -207,7 +217,7 @@ fn write_files(input: &Value, data: &Data, now: Instant) {
     }
     if let Some(s) = input.get("state") {
         write(
-            &PathBuf::from(format!("{}\\state.json", data.dir)),
+            &PathBuf::from(&data.dir).join("state.json"),
             &serde_json::to_string_pretty(s).expect("state serialises"),
             None,
         );
@@ -216,7 +226,7 @@ fn write_files(input: &Value, data: &Data, now: Instant) {
 
 fn env_of(input: &Value, fl: Flavour, data: &Data) -> Env {
     let off = input["utcOffsetMinutes"].as_i64().expect("an offset") as i32;
-    let home = PathBuf::from(format!("{}\\home", data.dir));
+    let home = PathBuf::from(&data.dir).join("home");
     Env {
         fl,
         zone: Zone::Fixed(FixedOffset::east_opt(off * 60).expect("an offset")),

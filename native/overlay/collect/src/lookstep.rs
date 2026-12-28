@@ -6,6 +6,10 @@
 //! restart rows) and `auto` (the cut-off rows) - so that one vector
 //! (native/vectors/overlay-lookqueue-step.json) feeds both.
 //!
+//! The continues someone asks for write it here too: the console's
+//! ([ask_continue]) and the reset ask's, from the panel, the tray, the menu
+//! or its timer ([ask_go]).
+//!
 //! The crash continue is [crash_continue]
 //! ([Invoke-ChatqCrashContinue](src/overlay-data.ps1)). The auto scan is
 //! [overlay_auto] ([Update-ChatOverlayAuto](src/auto-continue.ps1) with
@@ -22,11 +26,12 @@
 //!   The step's `crash continue: <msg>` line, for a throw out of
 //!   Invoke-ChatqCrashContinue, has no Rust twin: that function catches all.
 
-use crate::actions::{ActEnv, Out, balloon, update_auto};
+use crate::actions::{ActEnv, Out, ask_watch, balloon, update_auto};
 use crate::autostate::{AutoCtx, PassIn, held_for_ask, read_auto, wanted};
+use crate::config::{Plat, read_overlay_config};
 use crate::cutoff::{cut_key, ticks_of_instant};
 use crate::host::act::Acted;
-use crate::jobrow::{Continued, continue_chats};
+use crate::jobrow::{Continued, Requested, continue_chats};
 use crate::marks;
 use crate::paths::OverlayPaths;
 use crate::queue::{eta_send_at, get_blocks, slots};
@@ -34,6 +39,7 @@ use crate::registry::{RegistryCache, is_session_alive, read_registry};
 use crate::types::{
     AutoState, CiMap, CiSet, CutOff, Entry, Env, JobView, Proc, RestartTask, Seams,
 };
+use crate::words::continue_say;
 use chatq_core::autoscan::scan::{Inputs as ScanInputs, Row};
 use chatq_core::autoscan::{AutoEnv, Source};
 use chatq_core::jobs::{get_jobs, ps_int};
@@ -430,6 +436,178 @@ pub fn ask_continue(
         say: Vec::new(),
         request: json!({ "stale": false, "queued": res.queued.len(), "had": res.had.len(),
             "fails": res.fails, "watcher": "none" }),
+    }
+}
+
+/// The panel's and the timer's Continue, the `ask-answer` step's `continue`
+/// ([Invoke-ChatOverlayActStep](src/overlay-host.ps1),
+/// [Complete-ChatqResetAsk](src/overlay-data.ps1)): the chats of `ask`
+/// (ask::Ask::to_step_json, null with none) named by `keys` continued
+/// ([continue_chats]), the watcher asked once if any got a job, each chat
+/// with a job marked answered - one that had one already with every seq it
+/// has waiting or running - the words said, and the watcher asked for watched
+/// ([ask_watch]). None of `keys` in the ask: stale, nothing done. Done: not
+/// stale. request {stale, queued, watcher}. Not [ask_continue], whose chats
+/// are the console's and which follows no watcher of its own. Vector:
+/// native/vectors/overlay-ask-answer.json.
+///
+/// One difference from the step, on purpose: where the watcher cannot be
+/// asked (its wake file not written) the step logs that, and marks and says
+/// nothing, though the jobs are queued. Here it is logged, and the chats are
+/// still marked and the words still said, as the crash continue does.
+pub fn ask_go(
+    act: &ActEnv,
+    env: &Env,
+    keys: &[String],
+    source: &str,
+    ask: &Value,
+    watcher: &dyn Fn(&str) -> Result<Requested, String>,
+    out: &mut Out,
+) -> Acted {
+    let auto = auto_dir(act);
+    // the step reads the answers before it looks at the ask, and that read
+    // prunes (Read-ChatqAskState): on a stale answer too
+    marks::prune(&auto, (act.now)());
+    let (rows, aks): (Vec<Row>, Vec<String>) = list(ask, "items")
+        .into_iter()
+        .zip(list(ask, "keys"))
+        .filter_map(|(r, k)| {
+            let k = to_ps_string(Some(k));
+            (!k.is_empty() && keys.iter().any(|w| ieq(w, &k))).then(|| (cut_off_row(act, r), k))
+        })
+        .unzip();
+    if rows.is_empty() {
+        return Acted {
+            done: false,
+            say: Vec::new(),
+            request: json!({ "stale": true, "queued": 0, "watcher": "none" }),
+        };
+    }
+    let source = if source.is_empty() { "overlay" } else { source };
+    if ieq(source, "timer") {
+        // as config.json has it now, as the step read it; 0 where it will not
+        let plat = Plat {
+            windows: cfg!(windows),
+            mac: cfg!(target_os = "macos"),
+        };
+        let secs = read_overlay_config(&act.paths.config(), plat, act.fl)
+            .map_or(0, |c| c.ask_auto_seconds);
+        (out.always)(format!(
+            "ask: no answer in {secs} s - continuing them (overlay.askAutoSeconds)"
+        ));
+    }
+    let cuts: Vec<CutOff> = rows.iter().map(|r| r.cut.clone()).collect();
+    let res = continue_chats(act, env, &cuts);
+    let mut requested = None;
+    if !res.queued.is_empty() {
+        match watcher("poke") {
+            Ok(r) => requested = Some(r),
+            Err(e) => (out.always)(format!("ask: the watcher: {e}")),
+        }
+    }
+    // the jobs each chat now has: the ones just made, and for one that had
+    // one already, those waiting or running, in the queue's order
+    let seq = |j: &Value| i64::from(ps_int(get(Some(j), "seq"), act.fl).unwrap_or(0));
+    let mut seq_of: CiMap<Vec<i64>> = CiMap::new();
+    for j in &res.queued {
+        let sid = to_ps_string(get(Some(j), "sessionId"));
+        if !sid.is_empty() {
+            seq_of.insert(sid, vec![seq(j)]);
+        }
+    }
+    let mut older = CiSet::new();
+    for id in res.had.iter().filter(|id| !seq_of.contains_key(id)) {
+        older.insert(id.clone(), ());
+    }
+    if !older.is_empty() {
+        for j in get_jobs(&act.paths.queue_dir(), act.fl, act.zone) {
+            let sid = to_ps_string(get(Some(&j), "sessionId"));
+            let state = to_ps_string(get(Some(&j), "state"));
+            if (ieq(&state, "queued") || ieq(&state, "running")) && older.contains_key(&sid) {
+                match seq_of.get_mut(&sid) {
+                    Some(s) => s.push(seq(&j)),
+                    None => {
+                        seq_of.insert(sid, vec![seq(&j)]);
+                    }
+                }
+            }
+        }
+    }
+    // marked only once it has a job, so one that failed is asked about again
+    let mut done: Vec<String> = Vec::new();
+    let mut seqs = CiMap::new();
+    for (r, k) in rows.iter().zip(&aks) {
+        if let Some(s) = seq_of.get(&r.cut.id) {
+            done.push(k.clone());
+            seqs.insert(k.clone(), s.clone());
+        }
+    }
+    let saved = if done.is_empty() {
+        0
+    } else {
+        let all: Vec<&Row> = rows.iter().collect();
+        marks::save_answer(
+            &auto,
+            &done,
+            "continue",
+            source,
+            &seqs,
+            &ask_extra(&all, &aks),
+            (act.now)(),
+        )
+        .len()
+    };
+    let (n, had) = (res.queued.len(), res.had.len());
+    let fails = res.fails.join("; ");
+    let text = if n > 0 || had > 0 {
+        let restart = rows.iter().all(|r| ieq(&r.cut.why, "restart"));
+        let paths = OverlayPaths {
+            core: act.paths.clone(),
+        };
+        let mut t = continue_say(n as i64, had as i64, restart, slots(&paths, env));
+        if !res.fails.is_empty() {
+            t = format!("{t}; {fails}");
+        }
+        t
+    } else {
+        format!("could not continue: {fails}")
+    };
+    let mut line = format!("ask: continued {n}");
+    if n > 0 {
+        let nums: Vec<String> = res
+            .queued
+            .iter()
+            .map(|j| format!("#{}", to_ps_string(get(Some(j), "seq"))))
+            .collect();
+        line.push_str(&format!(" - {}", nums.join(" ")));
+    }
+    if had > 0 {
+        line.push_str(&format!("; {had} had one already"));
+    }
+    if !res.fails.is_empty() {
+        line.push_str(&format!("; failed: {fails}"));
+    }
+    (out.always)(line);
+    if saved < done.len() {
+        (out.always)(format!(
+            "ask: {} to mark answered, {saved} marked - data/auto",
+            done.len()
+        ));
+    }
+    // the words first, then what became of the watcher, which may take 10 s
+    let mut say = vec![balloon(&text, 6000)];
+    let mut up = json!("none");
+    if let Some(r) = requested
+        // ask_watch never fails: its Result is act_native's shape
+        && let Ok(w) = ask_watch(act, r.alive)
+    {
+        say.extend(w.say);
+        up = w.request["watcher"].clone();
+    }
+    Acted {
+        done: true,
+        say,
+        request: json!({ "stale": false, "queued": n, "watcher": up }),
     }
 }
 
@@ -954,6 +1132,170 @@ mod tests {
             !r.data("auto").exists()
                 || fs::read_dir(r.data("auto")).expect("a folder").count() == 0
         );
+    }
+
+    /// [ask_go] over `keys` of `ask`, from the panel: the answer and the
+    /// lines logged (text, always). The watcher answers as `watcher` says.
+    fn asked(
+        r: &Rig,
+        keys: &[&str],
+        ask: &Value,
+        watcher: Result<Requested, String>,
+    ) -> (Acted, Vec<(String, bool)>) {
+        let lines = RefCell::new(Vec::new());
+        let mut always = |t: String| lines.borrow_mut().push((t, true));
+        let mut quiet = |t: String| lines.borrow_mut().push((t, false));
+        let mut log = Out {
+            always: &mut always,
+            quiet: &mut quiet,
+        };
+        let keys: Vec<String> = keys.iter().map(|k| k.to_string()).collect();
+        let got = ask_go(
+            &r.act,
+            &r.env,
+            &keys,
+            "mac",
+            ask,
+            &|_| watcher.clone(),
+            &mut log,
+        );
+        (got, lines.into_inner())
+    }
+
+    fn said(a: &Acted) -> Vec<&str> {
+        a.say.iter().filter_map(|m| m["text"].as_str()).collect()
+    }
+
+    #[test]
+    fn a_stale_continue_queues_and_logs_nothing() {
+        let r = rig("ask-go-stale");
+        r.chat(SID1, "Fix the build");
+        let row = r.row(SID1, "Fix the build", "oom");
+        let ask = json!({ "items": [row], "keys": [format!("{SID1}_h4242")] });
+        for a in [&ask, &Value::Null] {
+            let (got, lines) = asked(&r, &["other_key"], a, Err("not asked".into()));
+            assert!(!got.done && got.say.is_empty() && lines.is_empty());
+            assert_eq!(
+                got.request,
+                json!({ "stale": true, "queued": 0, "watcher": "none" })
+            );
+        }
+        assert!(r.jobs().is_empty());
+        assert!(!r.data("auto").exists());
+    }
+
+    #[test]
+    fn a_continue_of_a_chat_that_had_one_marks_every_seq_it_has() {
+        let r = rig("ask-go-had");
+        r.chat(SID1, "Fix the build");
+        for (id, seq, state) in [
+            ("j-a", 7, "queued"),
+            ("j-b", 2, "running"),
+            ("j-c", 1, "done"),
+        ] {
+            r.put(
+                &format!("queue/{id}.json"),
+                &json!({ "id": id, "seq": seq, "state": state, "kind": "prompt",
+                    "sessionId": SID1, "createdAt": "2026-10-19T01:00:00.0000000Z" })
+                .to_string(),
+            );
+        }
+        let key = format!("{SID1}_h4242");
+        let row = r.row(SID1, "Fix the build", "oom");
+        let ask = json!({ "items": [row], "keys": [key] });
+        // the queue's own order, not the numbers'
+        let order: Vec<i64> = r
+            .jobs()
+            .iter()
+            .filter(|j| j["state"] != "done")
+            .map(|j| j["seq"].as_i64().expect("seq"))
+            .collect();
+        let (got, lines) = asked(&r, &[&key], &ask, Err("not asked".into()));
+        assert!(got.done);
+        assert_eq!(
+            got.request,
+            json!({ "stale": false, "queued": 0, "watcher": "none" })
+        );
+        assert_eq!(said(&got), ["queued 0 continues; 1 had one already"]);
+        assert_eq!(
+            lines,
+            [("ask: continued 0; 1 had one already".to_string(), true)]
+        );
+        assert_eq!(r.jobs().len(), 3);
+        assert_eq!(r.marker(&key).expect("marked")["seq"], json!(order));
+    }
+
+    #[test]
+    fn a_continue_leaves_a_failed_chat_unanswered_and_follows_the_watcher() {
+        let mut r = rig("ask-go-failed");
+        // a clock only the waits move, past the watcher's 10 s
+        let at = Arc::new(std::sync::Mutex::new(r.now));
+        let seen = at.clone();
+        r.act.now = Arc::new(move || *seen.lock().expect("the clock"));
+        r.act.nap = Arc::new(move |d| {
+            *at.lock().expect("the clock") += Duration::from_std(d).expect("a wait");
+        });
+        r.chat(SID1, "Fix the build");
+        let a = r.row(SID1, "Fix the build", "oom");
+        // no transcript for this one
+        let b = r.row(SID2, "Lost chat", "oom");
+        let (ka, kb) = (format!("{SID1}_h4242"), format!("{SID2}_h4242"));
+        let ask = json!({ "items": [a, b], "keys": [ka, kb] });
+        let never = Requested {
+            alive: false,
+            spawned: true,
+        };
+        let (got, lines) = asked(&r, &[&ka, &kb], &ask, Ok(never));
+        assert_eq!(
+            got.request,
+            json!({ "stale": false, "queued": 1, "watcher": "failed" })
+        );
+        assert_eq!(
+            said(&got),
+            [
+                "queued 1 continue ahead of the prompts waiting; Lost chat: not found",
+                "the watcher did not start - chatqrun -Foreground shows why",
+            ]
+        );
+        let seq = r.jobs()[0]["seq"].as_i64().expect("seq");
+        assert_eq!(
+            lines,
+            [(
+                format!("ask: continued 1 - #{seq}; failed: Lost chat: not found"),
+                true
+            )]
+        );
+        assert_eq!(r.marker(&ka).expect("marked")["source"], "mac");
+        assert!(r.marker(&kb).is_none());
+    }
+
+    /// On purpose not the step's, which marks and says nothing then.
+    #[test]
+    fn a_continue_whose_watcher_cannot_be_asked_still_marks_and_says_so() {
+        let r = rig("ask-go-no-wake");
+        r.chat(SID1, "Fix the build");
+        let key = format!("{SID1}_h4242");
+        let row = r.row(SID1, "Fix the build", "oom");
+        let ask = json!({ "items": [row], "keys": [key] });
+        let (got, lines) = asked(&r, &[&key], &ask, Err("boom".into()));
+        assert!(got.done);
+        assert_eq!(
+            got.request,
+            json!({ "stale": false, "queued": 1, "watcher": "none" })
+        );
+        assert_eq!(
+            said(&got),
+            ["queued 1 continue ahead of the prompts waiting"]
+        );
+        let seq = r.jobs()[0]["seq"].as_i64().expect("seq");
+        assert_eq!(
+            lines,
+            [
+                ("ask: the watcher: boom".to_string(), true),
+                (format!("ask: continued 1 - #{seq}"), true),
+            ]
+        );
+        assert_eq!(r.marker(&key).expect("marked")["seq"], json!([seq]));
     }
 
     fn request(a: &Acted) -> (bool, i64, i64) {

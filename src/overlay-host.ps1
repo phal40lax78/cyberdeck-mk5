@@ -310,7 +310,7 @@ function Get-ChatOverlayOpenBalloon {
 
 function Remove-ChatOverlayRow {
     <#
-    A row's chat deleted for good, as chatrm does (Remove-ChatSessionById,
+    A row's chat deleted, as chatrm does (Remove-ChatSessionById,
     which asks the registry again as it acts): what both hosts' delete
     does once its "sure?" is answered - the WPF chip's
     (Invoke-ChatOverlayDeleteChip (removed at C5)) and the native panel's verb

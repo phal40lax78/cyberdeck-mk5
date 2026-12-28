@@ -2032,6 +2032,39 @@ try { $tjSaid = (chatnotify -Pair 6>&1 | Out-String -Width 400) }
 finally { $script:ChatqAskSeam = $false; $script:ChatqPairWaitSeam = $null }
 Check 'chatnotify -Pair through Join alone: says so, asks no y/n, and prints paired once the poll pairs the first answer' ($script:TjAsks.Count -eq 0 -and $script:TjTicks -le 2 -and
     $tjSaid -like '*sent through Join alone: the first phone to answer is paired, no code*' -and $tjSaid -like '*paired - Pair phone*' -and $tjSaid -notlike '*same code on the phone*') $tjSaid
+# 13. a question that cannot be put - Read-Host under -NonInteractive fails
+# its own statement - is a no: nothing is paired
+[System.IO.File]::WriteAllText($script:ChatqConfigPath, '{}', $utf8)
+Remove-Item -LiteralPath $script:ChatqReplyPath -Force -EA SilentlyContinue
+$null = Set-ChatqNotifyConfig @{ ApiKey = 'e' * 32 }
+$null = Set-ChatqNotifyConfig @{ Reply = 'on' }
+$tjPr = Start-ChatqReplyPairing
+$null = & $phSay 'tjnoask1' (New-PhPairMessage (& $phLastJoin).F (New-ChatqRandomBytes 32) 'Unasked phone')
+$script:TjTicks = 0
+$script:ChatqAskSeam = $null
+$script:ChatqPairWaitSeam = {
+    $script:TjTicks++
+    $cc = Get-ChatqConfig; $cc.reply.PSObject.Properties.Remove('pairing'); Save-ChatqJson $script:ChatqConfigPath $cc
+}
+function Read-Host {
+    [CmdletBinding()] param($Prompt)
+    $PSCmdlet.ThrowTerminatingError([System.Management.Automation.ErrorRecord]::new(
+            [System.InvalidOperationException]::new('PowerShell is in NonInteractive mode'), 'nonint', 'InvalidOperation', $null))
+}
+# a shell's own preference: under the suite's Stop the failure would end the run,
+# and inside a try it would unwind instead of going on to the next statement
+$tjEap = $ErrorActionPreference
+$ErrorActionPreference = 'Continue'
+Wait-ChatqPairCandidates $tjPr.Until 2>$null 6>$null
+$ErrorActionPreference = $tjEap
+Remove-Item function:Read-Host
+$script:ChatqAskSeam = $false; $script:ChatqPairWaitSeam = $null
+Check 'a yes/no question that fails (no console, -NonInteractive) is a no: the answer is not paired' (-not (Get-ChatqReplyConfig).Paired -and $script:TjTicks -eq 1) "$((Get-ChatqReplyConfig).Phone), ticks $($script:TjTicks)"
+# Test-ChatqCanAsk's look at the command line: pwsh takes two dashes too
+$tjNoni = [regex]::Match(${function:Test-ChatqCanAsk}.ToString(), "-match '([^']*noni)'").Groups[1].Value
+Check 'a shell started -NonInteractive is known by one dash, two or a slash' ($tjNoni -and
+    -not @('-NonInteractive', '--NonInteractive', '/noni', '-noni' | Where-Object { $_ -notmatch $tjNoni }).Count -and
+    -not @('-NoProfile', '---noni', 'noni', 'x-noni' | Where-Object { $_ -match $tjNoni }).Count) $tjNoni
 [System.IO.File]::WriteAllText($script:ChatqConfigPath, $tjCfgWas, $utf8)
 Restore-TestFile $script:ChatqReplyPath $tjRepWas
 
@@ -2084,6 +2117,30 @@ Check 'cancel: reply.pairing and the candidates gone, the window shut with no ph
     (Get-ChatqPhoneStatusText) -eq 'not paired' -and (& $phLog) -like '*pairing cancelled*') "$($fgK.Error) $($fgK.Was) $($fgS.openUntil)"
 $fgK2 = Stop-ChatqReplyPairing
 Check 'cancel with no pairing waiting: Was false, no error' (-not $fgK2.Error -and -not $fgK2.Was) "$($fgK2.Error) $($fgK2.Was)"
+# a run that ended between the two saves: config.json done, replies.json not.
+# Asking again finishes it, though config.json has nothing left to remove
+$null = Start-ChatqReplyPairing
+$fgPj = & $phLastJoin
+$null = & $phSay 'fgcand3' (New-PhPairMessage $fgPj.F (New-ChatqRandomBytes 32) 'Waiting phone')
+$fgCfg = Get-ChatqConfig
+$fgCfg.reply.PSObject.Properties.Remove('pairing')
+Save-ChatqJson $script:ChatqConfigPath $fgCfg
+$fgW3 = @((Get-ChatqReplyState).pairCandidates).Count
+$fgLeft = [bool](Get-ChatqReplyState).openUntil
+$fgK3 = Stop-ChatqReplyPairing
+$fgS = Get-ChatqReplyState
+Check 'cancel again after a run ended between the saves: the candidates left in replies.json go and the window shuts, Was false' ($fgW3 -eq 1 -and $fgLeft -and -not $fgK3.Error -and
+    -not $fgK3.Was -and -not @($fgS.pairCandidates).Count -and -not $fgS.openUntil) "$fgW3 $($fgK3.Error) $($fgK3.Was) $($fgS.openUntil)"
+& $fgPaired
+$null = Use-ChatqReplyState { param($s) $s.openUntil = $fgOpen; $s.standing = $true; $s.pairCandidates = @([pscustomobject]@{ id = 'fgleft'; pid = 'x'; d = 'x'; label = 'x'; code = '000000'; at = $fgOpen; expires = $fgOpen }) }
+$fgCfg = Get-ChatqConfig
+foreach ($fgName in 'key', 'phone', 'pairedAt', 'pairedRelay') { $fgCfg.reply.PSObject.Properties.Remove($fgName) }
+Save-ChatqJson $script:ChatqConfigPath $fgCfg
+$fgW4 = @((Get-ChatqReplyState).pairCandidates).Count
+$fgR4 = Remove-ChatqReplyPhone
+$fgS = Get-ChatqReplyState
+Check 'forget again after a run ended between the saves: the window shuts, listening all the time ends and the candidates go, Was false' ($fgW4 -eq 1 -and -not $fgR4.Error -and
+    -not $fgR4.Was -and -not $fgS.openUntil -and -not $fgS.standing -and -not @($fgS.pairCandidates).Count) "$fgW4 $($fgR4.Error) $($fgR4.Was) $($fgS.openUntil) $($fgS.standing)"
 # a phone paired and a pairing waiting (a state a hand edit can make): cancel keeps the phone and the window
 & $fgPaired
 $fgCfg = Get-ChatqConfig
@@ -2333,6 +2390,23 @@ $a = if ($r2.Count) { $r2[0] } else { $null }
 Check 'waiting on you 20 s: one needs input alert, priority 2, with what it waits for and the folder - not at 19 s, not twice' ($r1.Count -eq 0 -and $r2.Count -eq 1 -and
     $a.event -eq 'needs input' -and $a.priority -eq 2 -and $a.text -eq "Live chat title $([char]0xB7) waiting on you: permission (Bash) $([char]0xB7) projA" -and
     $a.sessionId -eq $idLive -and $a.title -eq 'Live chat title' -and $a.cwd -eq $projA -and $a.path -eq $pLive -and $a.home -eq $claudeHome) "$($r1.Count)/$($r2.Count): $($a | ConvertTo-Json -Compress) $(& $lvOvLog)"
+# a request the approval hook waits on (native/SPEC.md 5.5.9) is pushed by the hook
+$null = New-Item -ItemType Directory -Path $script:ChatqPermitLiveDir -Force
+$lvRid = 'lvlive'
+Save-ChatqJson (Join-Path $script:ChatqPermitLiveDir "$lvRid.req.json") ([ordered]@{ v = 1; rid = $lvRid; state = 'open'; session = $idLive; tool = 'Bash'; inputRaw = '{}'
+        digest = (Get-ChatqPermitDigest $lvRid 'Bash' '{}'); until = (Get-Date).AddHours(1).ToUniversalTime().ToString('o'); lock = $true })
+[System.IO.File]::WriteAllText((Join-Path $script:ChatqPermitLiveDir "$lvRid.lock"), '')
+$lvHeld = [System.IO.File]::Open((Join-Path $script:ChatqPermitLiveDir "$lvRid.lock"), 'Open', 'ReadWrite', 'None')
+try {
+    $c = & $lvCtx
+    $lvQ = & $lvRun $c @(@(0, 'idle'), @(2, 'waiting'), @(30, 'waiting'))
+}
+finally { $lvHeld.Dispose() }
+# answered from the phone: the chat reads as waiting a moment longer
+$lvQ2 = & $lvRun $c @(@(36, 'waiting'), @(49, 'waiting'))
+$lvQ3 = & $lvRun $c @(, @(50, 'waiting'))
+Remove-Item -LiteralPath $script:ChatqPermitLiveDir -Recurse -Force
+Check 'a chat whose approval request waits gets no needs input alert; still waiting 20 s after nothing holds it, the alert goes' ($lvQ.Count -eq 0 -and $lvQ2.Count -eq 0 -and $lvQ3.Count -eq 1 -and $lvQ3[0].event -eq 'needs input') "$($lvQ.Count) $($lvQ2.Count) $($lvQ3.Count) $(& $lvOvLog)"
 $c = & $lvCtx
 $r1 = & $lvRun $c @(@(0, 'idle'), @(2, 'busy'), @(4, 'idle'), @(8, 'idle'))
 $r2 = & $lvRun $c @(, @(10, 'idle'))
@@ -2508,7 +2582,7 @@ $re1 = & $lvRun (& $lvCtx) $lvWait
 $re2 = & $lvRun (& $lvCtx) $lvBusyIdle
 chatnotify -Events all *> $null
 Check 'no phone channel: no alert; phoneEvents holds needs input back from live alerts too, done still goes' ($rn.Count -eq 0 -and $re1.Count -eq 0 -and $re2.Count -eq 1) "$($rn.Count) $($re1.Count) $($re2.Count)"
-Check 'the overlay''s own context never sends by itself: only the Windows host sets WantPhone (chatoverlay -Print and the macOS collector do not)' (-not (New-ChatOverlayContext).WantPhone)
+Check 'the overlay''s own context never sends by itself: only the Windows host sets WantPhone (cyberdeck -Print and the macOS collector do not)' (-not (New-ChatOverlayContext).WantPhone)
 
 # the sender: the alert's file sent through Send-ChatqAlert as about its chat,
 # with a reply link that says j=live, then deleted
@@ -2621,6 +2695,41 @@ $script:ChatForegroundSeam = $lvWas.Fg
 $script:ChatProcessTableSeam = $lvWas.Table
 $script:ChatqIdleSeam = $lvWas.Idle
 Remove-Item -LiteralPath $pLive -Force -EA SilentlyContinue
+
+# --- Web Push (native/SPEC.md 2.13): what PowerShell does of it -------------------
+# the endpoints pushconf.rs's test takes and refuses
+$puTake = 'https://fcm.googleapis.com/fcm/send/a', 'https://updates.push.services.mozilla.com/wpush/v2/a',
+    'https://x.push.services.mozilla.com/a', 'https://web.push.apple.com/a', 'https://db5.notify.windows.com/w/?t=1',
+    'https://FCM.googleapis.com:443/a'
+$puRefuse = 'http://fcm.googleapis.com/a', 'https://u@fcm.googleapis.com/a', 'https://fcm.googleapis.com:8443/a',
+    'https://fcm.googleapis.com.evil.example/a', 'https://evil.example/fcm.googleapis.com', 'https://push.apple.com/a',
+    'https://fcm.googleapis.com\@evil.example/a', 'https://.push.apple.com/a', ''
+Check 'push endpoints: the known push services over https on the default port, and no other' (
+    @($puTake | Where-Object { Test-ChatqPushEndpoint $_ }).Count -eq $puTake.Count -and
+    @($puRefuse | Where-Object { Test-ChatqPushEndpoint $_ }).Count -eq 0) (@($puRefuse | Where-Object { Test-ChatqPushEndpoint $_ }) -join ' ')
+$puCfgWas = Read-TestFile $script:ChatqConfigPath
+$puEnd = 'https://fcm.googleapis.com/fcm/send/ps-test'
+$puPush = @{ on = $true; key = @{ value = 'k'; protected = $false }; subs = @(@{ endpoint = $puEnd; p256dh = 'p'; auth = @{ value = 'a'; protected = $false }; name = 'Test Pixel' }) }
+[System.IO.File]::WriteAllText($script:ChatqConfigPath, (@{ push = $puPush; toast = $false } | ConvertTo-Json -Depth 6), $utf8)
+Check 'push alone is a phone channel that carries a link, but not the pairing link' ((Test-ChatqPushReady) -and (Test-ChatqPhoneChannel) -and
+    (Test-ChatqLinkChannel) -and -not (Test-ChatqLinkChannel -NoPush)) ''
+$script:PuSent = @()
+$script:ChatqPushSeam = { param($j) $script:PuSent += $j; $null }
+$puOk = Send-ChatqAlert 'test' (U 'push \uD55C\uAE00') 1 -Loud
+$puJ = if ($script:PuSent.Count) { $script:PuSent[0] | ConvertFrom-Json } else { $null }
+Check 'an alert with push alone goes to chatqd push, its Hangul whole' ($puOk -and @($script:ChatqAlertReport) -contains 'push: sent' -and
+    $puJ.text -like (U '*push \uD55C\uAE00*') -and $puJ.event -eq 'test' -and $puJ.loud -eq $true) (($script:PuSent -join ' ') + ' | ' + (@($script:ChatqAlertReport) -join '; '))
+$script:ChatqPushSeam = { param($j) 'fcm.googleapis.com: the request timed out' }
+$puBad = Send-ChatqAlert 'test' 'again' 1 -Loud
+Check 'a push that fails is one report line and no sent alert' (-not $puBad -and @($script:ChatqAlertReport) -contains 'push: fcm.googleapis.com: the request timed out') (@($script:ChatqAlertReport) -join '; ')
+$script:ChatqPushSeam = $null
+$puStat = (chatnotify 6>&1 | Out-String -Width 400)
+Check 'chatnotify says push is on and for which phone, and shows no endpoint' ($puStat -like '*push on*Test Pixel*-Push off*' -and $puStat -notlike '*ps-test*') $puStat
+$puOff = (chatnotify -Push off 6>&1 | Out-String -Width 400)
+$puNow = Get-ChatqConfig
+Check 'chatnotify -Push off forgets the phones and keeps the key' ($puOff -like '*push off*' -and -not (Test-ChatqPushReady $puNow) -and
+    -not $puNow.push.PSObject.Properties['subs'] -and $puNow.push.key.value -eq 'k') $puOff
+Restore-TestFile $script:ChatqConfigPath $puCfgWas
 
 # --- put it all back ------------------------------------------------------------
 foreach ($j in @(Get-ChatqJobs | Where-Object { $_.id -notin $phJobsBefore })) { $null = Remove-ChatqJob $j 'test' }

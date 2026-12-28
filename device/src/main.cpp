@@ -26,6 +26,7 @@
 #include "sys/wifi.h"
 #include "ui/glass.h"
 #include "ui/hud.h"
+#include "ui/loading.h"
 #include "ui/screens.h"
 
 namespace {
@@ -373,16 +374,25 @@ void setup() {
 
   g_uiOk = buffersOk && hw::gfx && ui::init();
   if (!g_uiOk) Serial.println("LVGL: init failed, the screens are not available");
+  if (g_uiOk) loading::step(10);
 
   store::begin();
+  hw::brightness(store::bright());
   wlan::begin();  // the radio on before the first code (spec 10.2, random bytes)
-  if (g_uiOk) screens::init();
-  screens::tick();
+  if (g_uiOk) {
+    loading::step(35);
+    screens::init();
+    loading::step(65);
+  }
 
   g_fsOk = fsStart();
   dlog::mounted(g_fsOk);
   skin::store::begin(g_fsOk);  // before the link task, which writes to it
   cqlink::tcp::begin(skin::store::freeBytes());
+  if (g_uiOk) {
+    loading::step(100);
+    loading::chip(!store::anim());
+  }
   addLoopTaskToWatchdog();
   report::printHeap("end of setup");
   Serial.println("ready. commands: " COMMANDS);

@@ -1,11 +1,9 @@
 chatq desk device firmware (device/): third-party material
 
 Versions and licences below were read from each library's own source or
-licence file, at the version the build uses. "not read" means nobody has
-opened that licence yet; M0 is not done until that line is filled in.
-(The pioarduino platform and ESP-IDF licence files are not among the
-downloaded material; read them from the installed platform at the first
-build.)
+licence file, at the version the build uses. The installed core holds no
+ESP-IDF licence file, so ESP-IDF's was read from its repository, at the tag
+the core's versions.txt names (2026-12-26).
 
 Copied into the repo with their licence files. No file is edited; files the
 build never compiles were removed to keep the repo small (2026-12-22):
@@ -55,12 +53,21 @@ Fetched by PlatformIO at build time (platformio.ini, lib_deps), by tag:
 Toolchain, not copied into the repo:
 
   pioarduino platform       55.03.311
-      licence: not read
+      licence: Apache-2.0 (LICENSE, which names no copyright holder)
   Arduino-ESP32 core        3.3.11 (comes with the platform; includes
                                     LittleFS, ESPmDNS, Wire and the rest)
       licence: LGPL-2.1 (LICENSE.md)
-  ESP-IDF                   5.5.5 (inside the core's prebuilt libraries)
-      licence: not read
+  ESP-IDF                   5.5.5 (inside the core's prebuilt libraries;
+                                    tag v5.5.5, commit b774170ff46)
+      licence: Apache-2.0, "Copyright (C) 2015-2023 Espressif Systems"
+      (LICENSE, docs/en/COPYRIGHT.rst). The prebuilt radio libraries it
+      takes in are Apache-2.0 too, each by its own LICENSE: esp32-wifi-lib,
+      esp-phy-lib, esp-coex-lib, esp32c3-bt-lib (the ESP32-S3's Bluetooth).
+      Third-party parts keep their own licences, BSD, MIT and Apache-2.0
+      among them (Newlib, FreeRTOS, lwIP, wpa_supplicant, Mbed TLS and
+      more); COPYRIGHT.rst lists them. Which of them the firmware links has
+      not been worked out: a firmware binary given to others needs the
+      notices of those it holds.
 
 Vendor example code that M0 read but did not copy:
 

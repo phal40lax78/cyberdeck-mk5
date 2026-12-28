@@ -1,0 +1,2579 @@
+{
+  "about": "Discover, Describe and Test-ChatIndexRowCurrent of the gemini and copilotcli providers, and Read-CopilotCliWorkspace: native/overlay/collect/src/index/gemini.rs and copilotcli.rs, chatq_core::copilot::workspace (tests/vectors/index-describe.ps1)",
+  "cases": [
+    {
+      "name": "gemini: no tmp folder, no chats",
+      "input": {
+        "kind": "chats",
+        "provider": "gemini",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [],
+        "after": [],
+        "remove": []
+      },
+      "expect": {"found": [], "csv": null, "current": []}
+    },
+    {
+      "name": "gemini: only tmp/<project>/chats/session-*.jsonl is listed",
+      "input": {
+        "kind": "chats",
+        "provider": "gemini",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "tmp/a/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"sessionId\":\"11111111-2222-3333-4444-555555555555\",\"projectHash\":\"h\",\"startTime\":\"2026-11-01T00:59:00.000Z\",\"kind\":\"main\"}",
+              "{\"id\":\"m\",\"timestamp\":\"2026-11-01T01:00:00.000Z\",\"type\":\"user\",\"content\":[{\"text\":\"in a\"}]}"
+            ]
+          },
+          {
+            "at": "tmp/a/chats/SESSION-upper.JSONL",
+            "mtime": "2026-11-02T01:00:00Z",
+            "lines": [
+              "{\"id\":\"m\",\"timestamp\":\"2026-11-01T01:00:00.000Z\",\"type\":\"user\",\"content\":[{\"text\":\"upper\"}]}"
+            ]
+          },
+          {
+            "at": "tmp/a/chats/session-old.json",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"id\":\"m\",\"timestamp\":\"2026-11-01T01:00:00.000Z\",\"type\":\"user\",\"content\":[{\"text\":\"old form\"}]}"
+            ]
+          },
+          {
+            "at": "tmp/a/chats/session-x.jsonl.tmp-12",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"id\":\"m\",\"timestamp\":\"2026-11-01T01:00:00.000Z\",\"type\":\"user\",\"content\":[{\"text\":\"half written\"}]}"
+            ]
+          },
+          {
+            "at": "tmp/a/chats/session-x.jsonl.unreadable-1",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"id\":\"m\",\"timestamp\":\"2026-11-01T01:00:00.000Z\",\"type\":\"user\",\"content\":[{\"text\":\"unreadable\"}]}"
+            ]
+          },
+          {
+            "at": "tmp/a/chats/notes.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"id\":\"m\",\"timestamp\":\"2026-11-01T01:00:00.000Z\",\"type\":\"user\",\"content\":[{\"text\":\"not a session\"}]}"
+            ]
+          },
+          {
+            "at": "tmp/a/chats/sub/session-deep.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"id\":\"m\",\"timestamp\":\"2026-11-01T01:00:00.000Z\",\"type\":\"user\",\"content\":[{\"text\":\"a subagent\"}]}"
+            ]
+          },
+          {
+            "at": "tmp/a/logs/session-elsewhere.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"id\":\"m\",\"timestamp\":\"2026-11-01T01:00:00.000Z\",\"type\":\"user\",\"content\":[{\"text\":\"not in chats\"}]}"
+            ]
+          },
+          {"at": "tmp/b/logs.json", "mtime": "2026-11-02T00:00:00Z", "lines": ["[]"]},
+          {
+            "at": "tmp/session-top.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"id\":\"m\",\"timestamp\":\"2026-11-01T01:00:00.000Z\",\"type\":\"user\",\"content\":[{\"text\":\"at the top\"}]}"
+            ]
+          },
+          {
+            "at": "tmp/c/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"sessionId\":\"11111111-2222-3333-4444-555555555555\",\"projectHash\":\"h\",\"startTime\":\"2026-11-01T00:59:00.000Z\",\"kind\":\"main\"}",
+              "{\"id\":\"m\",\"timestamp\":\"2026-11-01T01:00:00.000Z\",\"type\":\"user\",\"content\":[{\"text\":\"in c\"}]}"
+            ]
+          }
+        ],
+        "after": [],
+        "remove": []
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": [
+            "tmp/a/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl",
+            "tmp/a/chats/SESSION-upper.JSONL",
+            "tmp/c/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl"
+          ],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"gemini\",\"{D}\\.gemini\\tmp\\a\\chats\\session-2026-11-01T01-00-0a1b2c3d.jsonl\",\"216\",\"639291744000000000\",\"11111111-2222-3333-4444-555555555555\",\"in a\",\"first message\",\"gemini\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"in a\",\"in a\",,\"False\"\r\n\"gemini\",\"{D}\\.gemini\\tmp\\a\\chats\\SESSION-upper.JSONL\",\"93\",\"639291780000000000\",\"SESSION-upper\",\"upper\",\"first message\",\"gemini\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"upper\",\"upper\",,\"False\"\r\n\"gemini\",\"{D}\\.gemini\\tmp\\c\\chats\\session-2026-11-01T01-00-0a1b2c3d.jsonl\",\"216\",\"639291744000000000\",\"11111111-2222-3333-4444-555555555555\",\"in c\",\"first message\",\"gemini\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"in c\",\"in c\",,\"False\"\r\n",
+          "current": [true, true, true]
+        },
+        "Core": {
+          "found": [
+            "tmp/a/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl",
+            "tmp/a/chats/SESSION-upper.JSONL",
+            "tmp/c/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl"
+          ],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"gemini\",\"{D}\\.gemini\\tmp\\a\\chats\\session-2026-11-01T01-00-0a1b2c3d.jsonl\",\"216\",\"639291744000000000\",\"11111111-2222-3333-4444-555555555555\",\"in a\",\"first message\",\"gemini\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"in a\",\"in a\",,\"False\"\r\n\"gemini\",\"{D}\\.gemini\\tmp\\a\\chats\\SESSION-upper.JSONL\",\"93\",\"639291780000000000\",\"SESSION-upper\",\"upper\",\"first message\",\"gemini\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"upper\",\"upper\",,\"False\"\r\n\"gemini\",\"{D}\\.gemini\\tmp\\c\\chats\\session-2026-11-01T01-00-0a1b2c3d.jsonl\",\"216\",\"639291744000000000\",\"11111111-2222-3333-4444-555555555555\",\"in c\",\"first message\",\"gemini\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"in c\",\"in c\",,\"False\"\r\n",
+          "current": [true, true, true]
+        }
+      }
+    },
+    {
+      "name": "gemini: the id is line 1's sessionId",
+      "input": {
+        "kind": "chats",
+        "provider": "gemini",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"sessionId\":\"11111111-2222-3333-4444-555555555555\",\"projectHash\":\"h\",\"startTime\":\"2026-11-01T00:59:00.000Z\",\"kind\":\"main\"}",
+              "{\"id\":\"m\",\"timestamp\":\"2026-11-01T01:00:00.000Z\",\"type\":\"user\",\"content\":[{\"text\":\"hello gemini\"}]}"
+            ]
+          }
+        ],
+        "after": [],
+        "remove": []
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": ["tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl"],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"gemini\",\"{D}\\.gemini\\tmp\\proj\\chats\\session-2026-11-01T01-00-0a1b2c3d.jsonl\",\"224\",\"639291744000000000\",\"11111111-2222-3333-4444-555555555555\",\"hello gemini\",\"first message\",\"gemini\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello gemini\",\"hello gemini\",,\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": ["tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl"],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"gemini\",\"{D}\\.gemini\\tmp\\proj\\chats\\session-2026-11-01T01-00-0a1b2c3d.jsonl\",\"224\",\"639291744000000000\",\"11111111-2222-3333-4444-555555555555\",\"hello gemini\",\"first message\",\"gemini\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello gemini\",\"hello gemini\",,\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "gemini: no sessionId, the 8 hex digits the name ends in",
+      "input": {
+        "kind": "chats",
+        "provider": "gemini",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"kind\":\"main\"}",
+              "{\"id\":\"m\",\"timestamp\":\"2026-11-01T01:00:00.000Z\",\"type\":\"user\",\"content\":[{\"text\":\"hello gemini\"}]}"
+            ]
+          }
+        ],
+        "after": [],
+        "remove": []
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": ["tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl"],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"gemini\",\"{D}\\.gemini\\tmp\\proj\\chats\\session-2026-11-01T01-00-0a1b2c3d.jsonl\",\"116\",\"639291744000000000\",\"0a1b2c3d\",\"hello gemini\",\"first message\",\"gemini\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello gemini\",\"hello gemini\",,\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": ["tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl"],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"gemini\",\"{D}\\.gemini\\tmp\\proj\\chats\\session-2026-11-01T01-00-0a1b2c3d.jsonl\",\"116\",\"639291744000000000\",\"0a1b2c3d\",\"hello gemini\",\"first message\",\"gemini\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello gemini\",\"hello gemini\",,\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "gemini: line 1 is no JSON, the name's hex digits",
+      "input": {
+        "kind": "chats",
+        "provider": "gemini",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"sessionId\":\"cut",
+              "{\"id\":\"m\",\"timestamp\":\"2026-11-01T01:00:00.000Z\",\"type\":\"user\",\"content\":[{\"text\":\"hello gemini\"}]}"
+            ]
+          }
+        ],
+        "after": [],
+        "remove": []
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": ["tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl"],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"gemini\",\"{D}\\.gemini\\tmp\\proj\\chats\\session-2026-11-01T01-00-0a1b2c3d.jsonl\",\"118\",\"639291744000000000\",\"0a1b2c3d\",\"hello gemini\",\"first message\",\"gemini\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello gemini\",\"hello gemini\",,\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": ["tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl"],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"gemini\",\"{D}\\.gemini\\tmp\\proj\\chats\\session-2026-11-01T01-00-0a1b2c3d.jsonl\",\"118\",\"639291744000000000\",\"0a1b2c3d\",\"hello gemini\",\"first message\",\"gemini\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello gemini\",\"hello gemini\",,\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "gemini: a mark before line 1 is no JSON",
+      "input": {
+        "kind": "chats",
+        "provider": "gemini",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "\ufeff{\"sessionId\":\"11111111-2222-3333-4444-555555555555\",\"projectHash\":\"h\",\"startTime\":\"2026-11-01T00:59:00.000Z\",\"kind\":\"main\"}",
+              "{\"id\":\"m\",\"timestamp\":\"2026-11-01T01:00:00.000Z\",\"type\":\"user\",\"content\":[{\"text\":\"hello gemini\"}]}"
+            ]
+          }
+        ],
+        "after": [],
+        "remove": []
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": ["tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl"],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"gemini\",\"{D}\\.gemini\\tmp\\proj\\chats\\session-2026-11-01T01-00-0a1b2c3d.jsonl\",\"227\",\"639291744000000000\",\"0a1b2c3d\",\"hello gemini\",\"first message\",\"gemini\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello gemini\",\"hello gemini\",,\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": ["tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl"],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"gemini\",\"{D}\\.gemini\\tmp\\proj\\chats\\session-2026-11-01T01-00-0a1b2c3d.jsonl\",\"227\",\"639291744000000000\",\"0a1b2c3d\",\"hello gemini\",\"first message\",\"gemini\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello gemini\",\"hello gemini\",,\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "gemini: a name with no hex digits is the id",
+      "input": {
+        "kind": "chats",
+        "provider": "gemini",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "tmp/proj/chats/session-none.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"id\":\"m\",\"timestamp\":\"2026-11-01T01:00:00.000Z\",\"type\":\"user\",\"content\":[{\"text\":\"hello gemini\"}]}"
+            ]
+          }
+        ],
+        "after": [],
+        "remove": []
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": ["tmp/proj/chats/session-none.jsonl"],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"gemini\",\"{D}\\.gemini\\tmp\\proj\\chats\\session-none.jsonl\",\"100\",\"639291744000000000\",\"session-none\",\"hello gemini\",\"first message\",\"gemini\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello gemini\",\"hello gemini\",,\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": ["tmp/proj/chats/session-none.jsonl"],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"gemini\",\"{D}\\.gemini\\tmp\\proj\\chats\\session-none.jsonl\",\"100\",\"639291744000000000\",\"session-none\",\"hello gemini\",\"first message\",\"gemini\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello gemini\",\"hello gemini\",,\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "gemini: CRLF line ends",
+      "input": {
+        "kind": "chats",
+        "provider": "gemini",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"sessionId\":\"11111111-2222-3333-4444-555555555555\",\"projectHash\":\"h\",\"startTime\":\"2026-11-01T00:59:00.000Z\",\"kind\":\"main\"}",
+              "{\"id\":\"m\",\"timestamp\":\"2026-11-01T01:00:00.000Z\",\"type\":\"user\",\"content\":[{\"text\":\"hello gemini\"}]}",
+              "{\"$set\":{\"summary\":\"Over CRLF\"}}"
+            ]
+          }
+        ],
+        "after": [],
+        "remove": []
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": ["tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl"],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"gemini\",\"{D}\\.gemini\\tmp\\proj\\chats\\session-2026-11-01T01-00-0a1b2c3d.jsonl\",\"257\",\"639291744000000000\",\"11111111-2222-3333-4444-555555555555\",\"Over CRLF\",\"auto\",\"gemini\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello gemini\",\"hello gemini\",,\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": ["tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl"],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"gemini\",\"{D}\\.gemini\\tmp\\proj\\chats\\session-2026-11-01T01-00-0a1b2c3d.jsonl\",\"257\",\"639291744000000000\",\"11111111-2222-3333-4444-555555555555\",\"Over CRLF\",\"auto\",\"gemini\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello gemini\",\"hello gemini\",,\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "gemini: the last $set summary is the title",
+      "input": {
+        "kind": "chats",
+        "provider": "gemini",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"sessionId\":\"11111111-2222-3333-4444-555555555555\",\"projectHash\":\"h\",\"startTime\":\"2026-11-01T00:59:00.000Z\",\"kind\":\"main\",\"summary\":\"On line one\"}",
+              "{\"id\":\"m\",\"timestamp\":\"2026-11-01T01:00:00.000Z\",\"type\":\"user\",\"content\":[{\"text\":\"hello gemini\"}]}",
+              "{\"$set\":{\"summary\":\"First summary\"}}",
+              "{\"$set\":{\"summary\":\"Last summary\"}}"
+            ]
+          }
+        ],
+        "after": [],
+        "remove": []
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": ["tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl"],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"gemini\",\"{D}\\.gemini\\tmp\\proj\\chats\\session-2026-11-01T01-00-0a1b2c3d.jsonl\",\"321\",\"639291744000000000\",\"11111111-2222-3333-4444-555555555555\",\"Last summary\",\"auto\",\"gemini\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello gemini\",\"hello gemini\",,\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": ["tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl"],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"gemini\",\"{D}\\.gemini\\tmp\\proj\\chats\\session-2026-11-01T01-00-0a1b2c3d.jsonl\",\"321\",\"639291744000000000\",\"11111111-2222-3333-4444-555555555555\",\"Last summary\",\"auto\",\"gemini\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello gemini\",\"hello gemini\",,\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "gemini: line 1's summary where no $set has one",
+      "input": {
+        "kind": "chats",
+        "provider": "gemini",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"sessionId\":\"11111111-2222-3333-4444-555555555555\",\"projectHash\":\"h\",\"startTime\":\"2026-11-01T00:59:00.000Z\",\"kind\":\"main\",\"summary\":\"On line one\"}",
+              "{\"id\":\"m\",\"timestamp\":\"2026-11-01T01:00:00.000Z\",\"type\":\"user\",\"content\":[{\"text\":\"hello gemini\"}]}"
+            ]
+          }
+        ],
+        "after": [],
+        "remove": []
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": ["tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl"],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"gemini\",\"{D}\\.gemini\\tmp\\proj\\chats\\session-2026-11-01T01-00-0a1b2c3d.jsonl\",\"248\",\"639291744000000000\",\"11111111-2222-3333-4444-555555555555\",\"On line one\",\"auto\",\"gemini\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello gemini\",\"hello gemini\",,\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": ["tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl"],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"gemini\",\"{D}\\.gemini\\tmp\\proj\\chats\\session-2026-11-01T01-00-0a1b2c3d.jsonl\",\"248\",\"639291744000000000\",\"11111111-2222-3333-4444-555555555555\",\"On line one\",\"auto\",\"gemini\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello gemini\",\"hello gemini\",,\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "gemini: an empty or blank $set summary is passed over",
+      "input": {
+        "kind": "chats",
+        "provider": "gemini",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"sessionId\":\"11111111-2222-3333-4444-555555555555\",\"projectHash\":\"h\",\"startTime\":\"2026-11-01T00:59:00.000Z\",\"kind\":\"main\"}",
+              "{\"id\":\"m\",\"timestamp\":\"2026-11-01T01:00:00.000Z\",\"type\":\"user\",\"content\":[{\"text\":\"hello gemini\"}]}",
+              "{\"$set\":{\"summary\":\"The one kept\"}}",
+              "{\"$set\":{\"summary\":\"\"}}",
+              "{\"$set\":{\"summary\":\"   \"}}",
+              "{\"$set\":{\"summary\":7}}",
+              "{\"$set\":{\"other\":\"x\"}}"
+            ]
+          }
+        ],
+        "after": [],
+        "remove": []
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": ["tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl"],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"gemini\",\"{D}\\.gemini\\tmp\\proj\\chats\\session-2026-11-01T01-00-0a1b2c3d.jsonl\",\"357\",\"639291744000000000\",\"11111111-2222-3333-4444-555555555555\",\"The one kept\",\"auto\",\"gemini\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello gemini\",\"hello gemini\",,\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": ["tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl"],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"gemini\",\"{D}\\.gemini\\tmp\\proj\\chats\\session-2026-11-01T01-00-0a1b2c3d.jsonl\",\"357\",\"639291744000000000\",\"11111111-2222-3333-4444-555555555555\",\"The one kept\",\"auto\",\"gemini\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello gemini\",\"hello gemini\",,\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "gemini: a summary outside a $set line is not one",
+      "input": {
+        "kind": "chats",
+        "provider": "gemini",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"sessionId\":\"11111111-2222-3333-4444-555555555555\",\"projectHash\":\"h\",\"startTime\":\"2026-11-01T00:59:00.000Z\",\"kind\":\"main\"}",
+              "{\"id\":\"m\",\"timestamp\":\"2026-11-01T01:00:00.000Z\",\"type\":\"user\",\"content\":[{\"text\":\"hello gemini\"}]}",
+              "{\"id\":\"t\",\"type\":\"gemini\",\"toolCalls\":[{\"args\":{\"summary\":\"of a tool\"}}]}",
+              " {\"$set\":{\"summary\":\"led by a space\"}}"
+            ]
+          }
+        ],
+        "after": [],
+        "remove": []
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": ["tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl"],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"gemini\",\"{D}\\.gemini\\tmp\\proj\\chats\\session-2026-11-01T01-00-0a1b2c3d.jsonl\",\"337\",\"639291744000000000\",\"11111111-2222-3333-4444-555555555555\",\"hello gemini\",\"first message\",\"gemini\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello gemini\",\"hello gemini\",,\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": ["tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl"],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"gemini\",\"{D}\\.gemini\\tmp\\proj\\chats\\session-2026-11-01T01-00-0a1b2c3d.jsonl\",\"337\",\"639291744000000000\",\"11111111-2222-3333-4444-555555555555\",\"hello gemini\",\"first message\",\"gemini\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello gemini\",\"hello gemini\",,\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "gemini: a summary on a line holding a skip word is read",
+      "input": {
+        "kind": "chats",
+        "provider": "gemini",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"sessionId\":\"11111111-2222-3333-4444-555555555555\",\"projectHash\":\"h\",\"startTime\":\"2026-11-01T00:59:00.000Z\",\"kind\":\"main\"}",
+              "{\"id\":\"m\",\"timestamp\":\"2026-11-01T01:00:00.000Z\",\"type\":\"user\",\"content\":[{\"text\":\"hello gemini\"}]}",
+              "{\"$set\":{\"summary\":\"Fix the system-reminder of \\\"tool_result\\\"\"}}"
+            ]
+          }
+        ],
+        "after": [],
+        "remove": []
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": ["tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl"],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"gemini\",\"{D}\\.gemini\\tmp\\proj\\chats\\session-2026-11-01T01-00-0a1b2c3d.jsonl\",\"290\",\"639291744000000000\",\"11111111-2222-3333-4444-555555555555\",\"Fix the system-reminder of \"\"tool_result\"\"\",\"auto\",\"gemini\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello gemini\",\"hello gemini\",,\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": ["tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl"],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"gemini\",\"{D}\\.gemini\\tmp\\proj\\chats\\session-2026-11-01T01-00-0a1b2c3d.jsonl\",\"290\",\"639291744000000000\",\"11111111-2222-3333-4444-555555555555\",\"Fix the system-reminder of \"\"tool_result\"\"\",\"auto\",\"gemini\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello gemini\",\"hello gemini\",,\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "gemini: a $set line that is no JSON is passed over",
+      "input": {
+        "kind": "chats",
+        "provider": "gemini",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"sessionId\":\"11111111-2222-3333-4444-555555555555\",\"projectHash\":\"h\",\"startTime\":\"2026-11-01T00:59:00.000Z\",\"kind\":\"main\"}",
+              "{\"id\":\"m\",\"timestamp\":\"2026-11-01T01:00:00.000Z\",\"type\":\"user\",\"content\":[{\"text\":\"hello gemini\"}]}",
+              "{\"$set\":{\"summary\":\"Good\"}}",
+              "{\"$set\":{\"summary\":\"cut"
+            ]
+          }
+        ],
+        "after": [],
+        "remove": []
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": ["tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl"],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"gemini\",\"{D}\\.gemini\\tmp\\proj\\chats\\session-2026-11-01T01-00-0a1b2c3d.jsonl\",\"276\",\"639291744000000000\",\"11111111-2222-3333-4444-555555555555\",\"Good\",\"auto\",\"gemini\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello gemini\",\"hello gemini\",,\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": ["tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl"],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"gemini\",\"{D}\\.gemini\\tmp\\proj\\chats\\session-2026-11-01T01-00-0a1b2c3d.jsonl\",\"276\",\"639291744000000000\",\"11111111-2222-3333-4444-555555555555\",\"Good\",\"auto\",\"gemini\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello gemini\",\"hello gemini\",,\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "gemini: a long Hangul summary is cut at 60",
+      "input": {
+        "kind": "chats",
+        "provider": "gemini",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"sessionId\":\"11111111-2222-3333-4444-555555555555\",\"projectHash\":\"h\",\"startTime\":\"2026-11-01T00:59:00.000Z\",\"kind\":\"main\"}",
+              "{\"id\":\"m\",\"timestamp\":\"2026-11-01T01:00:00.000Z\",\"type\":\"user\",\"content\":[{\"text\":\"hello gemini\"}]}",
+              "{\"$set\":{\"summary\":\"\ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9 \"}}"
+            ]
+          }
+        ],
+        "after": [],
+        "remove": []
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": ["tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl"],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"gemini\",\"{D}\\.gemini\\tmp\\proj\\chats\\session-2026-11-01T01-00-0a1b2c3d.jsonl\",\"416\",\"639291744000000000\",\"11111111-2222-3333-4444-555555555555\",\"\ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9...\",\"auto\",\"gemini\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello gemini\",\"hello gemini\",,\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": ["tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl"],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"gemini\",\"{D}\\.gemini\\tmp\\proj\\chats\\session-2026-11-01T01-00-0a1b2c3d.jsonl\",\"416\",\"639291744000000000\",\"11111111-2222-3333-4444-555555555555\",\"\ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9...\",\"auto\",\"gemini\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello gemini\",\"hello gemini\",,\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "gemini: a summary of white space runs",
+      "input": {
+        "kind": "chats",
+        "provider": "gemini",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"sessionId\":\"11111111-2222-3333-4444-555555555555\",\"projectHash\":\"h\",\"startTime\":\"2026-11-01T00:59:00.000Z\",\"kind\":\"main\"}",
+              "{\"id\":\"m\",\"timestamp\":\"2026-11-01T01:00:00.000Z\",\"type\":\"user\",\"content\":[{\"text\":\"hello gemini\"}]}",
+              "{\"$set\":{\"summary\":\"  spaced \\t out\\nsummary  \"}}"
+            ]
+          }
+        ],
+        "after": [],
+        "remove": []
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": ["tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl"],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"gemini\",\"{D}\\.gemini\\tmp\\proj\\chats\\session-2026-11-01T01-00-0a1b2c3d.jsonl\",\"274\",\"639291744000000000\",\"11111111-2222-3333-4444-555555555555\",\"spaced out summary\",\"auto\",\"gemini\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello gemini\",\"hello gemini\",,\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": ["tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl"],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"gemini\",\"{D}\\.gemini\\tmp\\proj\\chats\\session-2026-11-01T01-00-0a1b2c3d.jsonl\",\"274\",\"639291744000000000\",\"11111111-2222-3333-4444-555555555555\",\"spaced out summary\",\"auto\",\"gemini\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello gemini\",\"hello gemini\",,\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "gemini: a split file, the tail's summary over the head's",
+      "input": {
+        "kind": "chats",
+        "provider": "gemini",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"sessionId\":\"11111111-2222-3333-4444-555555555555\",\"projectHash\":\"h\",\"startTime\":\"2026-11-01T00:59:00.000Z\",\"kind\":\"main\"}",
+              "{\"id\":\"m\",\"timestamp\":\"2026-11-01T01:00:00.000Z\",\"type\":\"user\",\"content\":[{\"text\":\"hello gemini\"}]}",
+              "{\"$set\":{\"summary\":\"In the head\"}}",
+              {
+                "head": "{\"type\":\"gemini\",\"content\":\"",
+                "repeat": "y",
+                "count": 190000,
+                "tail": "\"}"
+              },
+              {
+                "head": "{\"type\":\"gemini\",\"content\":\"",
+                "repeat": "y",
+                "count": 190000,
+                "tail": "\"}"
+              },
+              {
+                "head": "{\"type\":\"gemini\",\"content\":\"",
+                "repeat": "y",
+                "count": 190000,
+                "tail": "\"}"
+              },
+              {
+                "head": "{\"type\":\"gemini\",\"content\":\"",
+                "repeat": "y",
+                "count": 190000,
+                "tail": "\"}"
+              },
+              {
+                "head": "{\"type\":\"gemini\",\"content\":\"",
+                "repeat": "y",
+                "count": 190000,
+                "tail": "\"}"
+              },
+              {
+                "head": "{\"type\":\"gemini\",\"content\":\"",
+                "repeat": "y",
+                "count": 190000,
+                "tail": "\"}"
+              },
+              "{\"$set\":{\"summary\":\"In the tail\"}}",
+              "{\"id\":\"m\",\"timestamp\":\"2026-11-01T01:00:00.000Z\",\"type\":\"user\",\"content\":[{\"text\":\"hello gemini\"}]}"
+            ]
+          }
+        ],
+        "after": [],
+        "remove": []
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": ["tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl"],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"gemini\",\"{D}\\.gemini\\tmp\\proj\\chats\\session-2026-11-01T01-00-0a1b2c3d.jsonl\",\"1140580\",\"639291744000000000\",\"11111111-2222-3333-4444-555555555555\",\"In the tail\",\"auto\",\"gemini\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello gemini\",\"hello gemini\",,\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": ["tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl"],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"gemini\",\"{D}\\.gemini\\tmp\\proj\\chats\\session-2026-11-01T01-00-0a1b2c3d.jsonl\",\"1140580\",\"639291744000000000\",\"11111111-2222-3333-4444-555555555555\",\"In the tail\",\"auto\",\"gemini\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello gemini\",\"hello gemini\",,\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "gemini: a split file, a summary in the head only",
+      "input": {
+        "kind": "chats",
+        "provider": "gemini",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"sessionId\":\"11111111-2222-3333-4444-555555555555\",\"projectHash\":\"h\",\"startTime\":\"2026-11-01T00:59:00.000Z\",\"kind\":\"main\"}",
+              "{\"id\":\"m\",\"timestamp\":\"2026-11-01T01:00:00.000Z\",\"type\":\"user\",\"content\":[{\"text\":\"hello gemini\"}]}",
+              "{\"$set\":{\"summary\":\"Head only\"}}",
+              {
+                "head": "{\"type\":\"gemini\",\"content\":\"",
+                "repeat": "y",
+                "count": 190000,
+                "tail": "\"}"
+              },
+              {
+                "head": "{\"type\":\"gemini\",\"content\":\"",
+                "repeat": "y",
+                "count": 190000,
+                "tail": "\"}"
+              },
+              {
+                "head": "{\"type\":\"gemini\",\"content\":\"",
+                "repeat": "y",
+                "count": 190000,
+                "tail": "\"}"
+              },
+              {
+                "head": "{\"type\":\"gemini\",\"content\":\"",
+                "repeat": "y",
+                "count": 190000,
+                "tail": "\"}"
+              },
+              {
+                "head": "{\"type\":\"gemini\",\"content\":\"",
+                "repeat": "y",
+                "count": 190000,
+                "tail": "\"}"
+              },
+              {
+                "head": "{\"type\":\"gemini\",\"content\":\"",
+                "repeat": "y",
+                "count": 190000,
+                "tail": "\"}"
+              },
+              "{\"id\":\"m\",\"timestamp\":\"2026-11-01T01:00:00.000Z\",\"type\":\"user\",\"content\":[{\"text\":\"the end\"}]}"
+            ]
+          }
+        ],
+        "after": [],
+        "remove": []
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": ["tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl"],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"gemini\",\"{D}\\.gemini\\tmp\\proj\\chats\\session-2026-11-01T01-00-0a1b2c3d.jsonl\",\"1140538\",\"639291744000000000\",\"11111111-2222-3333-4444-555555555555\",\"Head only\",\"auto\",\"gemini\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello gemini\",\"the end\",,\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": ["tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl"],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"gemini\",\"{D}\\.gemini\\tmp\\proj\\chats\\session-2026-11-01T01-00-0a1b2c3d.jsonl\",\"1140538\",\"639291744000000000\",\"11111111-2222-3333-4444-555555555555\",\"Head only\",\"auto\",\"gemini\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello gemini\",\"the end\",,\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "gemini: displayContent over content",
+      "input": {
+        "kind": "chats",
+        "provider": "gemini",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"sessionId\":\"11111111-2222-3333-4444-555555555555\",\"projectHash\":\"h\",\"startTime\":\"2026-11-01T00:59:00.000Z\",\"kind\":\"main\"}",
+              "{\"type\":\"user\",\"content\":\"what the model got\",\"displayContent\":\"what was shown\"}"
+            ]
+          }
+        ],
+        "after": [],
+        "remove": []
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": ["tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl"],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"gemini\",\"{D}\\.gemini\\tmp\\proj\\chats\\session-2026-11-01T01-00-0a1b2c3d.jsonl\",\"205\",\"639291744000000000\",\"11111111-2222-3333-4444-555555555555\",\"what was shown\",\"first message\",\"gemini\",\"False\",\"2026-11-02T09:00:00.0000000+09:00\",\"what was shown\",\"what was shown\",,\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": ["tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl"],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"gemini\",\"{D}\\.gemini\\tmp\\proj\\chats\\session-2026-11-01T01-00-0a1b2c3d.jsonl\",\"205\",\"639291744000000000\",\"11111111-2222-3333-4444-555555555555\",\"what was shown\",\"first message\",\"gemini\",\"False\",\"2026-11-02T09:00:00.0000000+09:00\",\"what was shown\",\"what was shown\",,\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "gemini: content as a string",
+      "input": {
+        "kind": "chats",
+        "provider": "gemini",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"sessionId\":\"11111111-2222-3333-4444-555555555555\",\"projectHash\":\"h\",\"startTime\":\"2026-11-01T00:59:00.000Z\",\"kind\":\"main\"}",
+              "{\"type\":\"user\",\"content\":\"  a   plain string  \"}"
+            ]
+          }
+        ],
+        "after": [],
+        "remove": []
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": ["tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl"],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"gemini\",\"{D}\\.gemini\\tmp\\proj\\chats\\session-2026-11-01T01-00-0a1b2c3d.jsonl\",\"173\",\"639291744000000000\",\"11111111-2222-3333-4444-555555555555\",\"a plain string\",\"first message\",\"gemini\",\"False\",\"2026-11-02T09:00:00.0000000+09:00\",\"a plain string\",\"a plain string\",,\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": ["tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl"],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"gemini\",\"{D}\\.gemini\\tmp\\proj\\chats\\session-2026-11-01T01-00-0a1b2c3d.jsonl\",\"173\",\"639291744000000000\",\"11111111-2222-3333-4444-555555555555\",\"a plain string\",\"first message\",\"gemini\",\"False\",\"2026-11-02T09:00:00.0000000+09:00\",\"a plain string\",\"a plain string\",,\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "gemini: content as parts, strings and objects",
+      "input": {
+        "kind": "chats",
+        "provider": "gemini",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"sessionId\":\"11111111-2222-3333-4444-555555555555\",\"projectHash\":\"h\",\"startTime\":\"2026-11-01T00:59:00.000Z\",\"kind\":\"main\"}",
+              "{\"type\":\"user\",\"content\":[\"one\",{\"text\":\"two\"},{\"inlineData\":\"x\"},\"\",{\"text\":\"\"},\"three\"]}"
+            ]
+          }
+        ],
+        "after": [],
+        "remove": []
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": ["tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl"],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"gemini\",\"{D}\\.gemini\\tmp\\proj\\chats\\session-2026-11-01T01-00-0a1b2c3d.jsonl\",\"215\",\"639291744000000000\",\"11111111-2222-3333-4444-555555555555\",\"one two three\",\"first message\",\"gemini\",\"False\",\"2026-11-02T09:00:00.0000000+09:00\",\"one two three\",\"one two three\",,\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": ["tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl"],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"gemini\",\"{D}\\.gemini\\tmp\\proj\\chats\\session-2026-11-01T01-00-0a1b2c3d.jsonl\",\"215\",\"639291744000000000\",\"11111111-2222-3333-4444-555555555555\",\"one two three\",\"first message\",\"gemini\",\"False\",\"2026-11-02T09:00:00.0000000+09:00\",\"one two three\",\"one two three\",,\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "gemini: displayContent as parts, an empty one falls to content",
+      "input": {
+        "kind": "chats",
+        "provider": "gemini",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"sessionId\":\"11111111-2222-3333-4444-555555555555\",\"projectHash\":\"h\",\"startTime\":\"2026-11-01T00:59:00.000Z\",\"kind\":\"main\"}",
+              "{\"type\":\"user\",\"content\":\"fell back\",\"displayContent\":[]}",
+              "{\"type\":\"user\",\"content\":\"not read\",\"displayContent\":[{\"text\":\"shown part\"}]}"
+            ]
+          }
+        ],
+        "after": [],
+        "remove": []
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": ["tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl"],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"gemini\",\"{D}\\.gemini\\tmp\\proj\\chats\\session-2026-11-01T01-00-0a1b2c3d.jsonl\",\"260\",\"639291744000000000\",\"11111111-2222-3333-4444-555555555555\",\"fell back\",\"first message\",\"gemini\",\"False\",\"2026-11-02T09:00:00.0000000+09:00\",\"fell back\u001fshown part\",\"fell back\u001fshown part\",,\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": ["tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl"],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"gemini\",\"{D}\\.gemini\\tmp\\proj\\chats\\session-2026-11-01T01-00-0a1b2c3d.jsonl\",\"260\",\"639291744000000000\",\"11111111-2222-3333-4444-555555555555\",\"fell back\",\"first message\",\"gemini\",\"False\",\"2026-11-02T09:00:00.0000000+09:00\",\"fell back\u001fshown part\",\"fell back\u001fshown part\",,\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "gemini: noise, other types and no text are no prompts",
+      "input": {
+        "kind": "chats",
+        "provider": "gemini",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"sessionId\":\"11111111-2222-3333-4444-555555555555\",\"projectHash\":\"h\",\"startTime\":\"2026-11-01T00:59:00.000Z\",\"kind\":\"main\"}",
+              "{\"type\":\"user\",\"content\":\"<hint>\"}",
+              "{\"type\":\"user\",\"content\":\"Caveat: below\"}",
+              "{\"type\":\"user\"}",
+              "{\"type\":\"info\",\"content\":\"not \\\"type\\\":\\\"user\\\"\"}",
+              "{\"type\":\"user\",\"content\":[{\"inlineData\":\"x\"}]}",
+              "{\"type\":\"user\",\"content\":\"a system-reminder\"}",
+              "{\"id\":\"m\",\"timestamp\":\"2026-11-01T01:00:00.000Z\",\"type\":\"user\",\"content\":[{\"text\":\"the real one\"}]}"
+            ]
+          }
+        ],
+        "after": [],
+        "remove": []
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": ["tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl"],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"gemini\",\"{D}\\.gemini\\tmp\\proj\\chats\\session-2026-11-01T01-00-0a1b2c3d.jsonl\",\"460\",\"639291744000000000\",\"11111111-2222-3333-4444-555555555555\",\"the real one\",\"first message\",\"gemini\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"the real one\",\"the real one\",,\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": ["tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl"],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"gemini\",\"{D}\\.gemini\\tmp\\proj\\chats\\session-2026-11-01T01-00-0a1b2c3d.jsonl\",\"460\",\"639291744000000000\",\"11111111-2222-3333-4444-555555555555\",\"the real one\",\"first message\",\"gemini\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"the real one\",\"the real one\",,\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "gemini: no prompt at all is (empty)",
+      "input": {
+        "kind": "chats",
+        "provider": "gemini",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"sessionId\":\"11111111-2222-3333-4444-555555555555\",\"projectHash\":\"h\",\"startTime\":\"2026-11-01T00:59:00.000Z\",\"kind\":\"main\"}"
+            ]
+          }
+        ],
+        "after": [],
+        "remove": []
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": ["tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl"],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"gemini\",\"{D}\\.gemini\\tmp\\proj\\chats\\session-2026-11-01T01-00-0a1b2c3d.jsonl\",\"124\",\"639291744000000000\",\"11111111-2222-3333-4444-555555555555\",\"(empty)\",\"first message\",\"gemini\",\"False\",\"2026-11-02T09:00:00.0000000+09:00\",\"\",\"\",,\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": ["tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl"],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"gemini\",\"{D}\\.gemini\\tmp\\proj\\chats\\session-2026-11-01T01-00-0a1b2c3d.jsonl\",\"124\",\"639291744000000000\",\"11111111-2222-3333-4444-555555555555\",\"(empty)\",\"first message\",\"gemini\",\"False\",\"2026-11-02T09:00:00.0000000+09:00\",\"\",\"\",,\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "gemini: a title from the first prompt, and the last three",
+      "input": {
+        "kind": "chats",
+        "provider": "gemini",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"sessionId\":\"11111111-2222-3333-4444-555555555555\",\"projectHash\":\"h\",\"startTime\":\"2026-11-01T00:59:00.000Z\",\"kind\":\"main\"}",
+              "{\"id\":\"m\",\"timestamp\":\"2026-11-01T01:00:00.000Z\",\"type\":\"user\",\"content\":[{\"text\":\"one\"}]}",
+              "{\"id\":\"m\",\"timestamp\":\"2026-11-01T01:00:00.000Z\",\"type\":\"user\",\"content\":[{\"text\":\"two\"}]}",
+              "{\"id\":\"m\",\"timestamp\":\"2026-11-01T01:00:00.000Z\",\"type\":\"user\",\"content\":[{\"text\":\"three\"}]}",
+              "{\"id\":\"m\",\"timestamp\":\"2026-11-01T05:00:00.000Z\",\"type\":\"user\",\"content\":[{\"text\":\"four\"}]}"
+            ]
+          }
+        ],
+        "after": [],
+        "remove": []
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": ["tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl"],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"gemini\",\"{D}\\.gemini\\tmp\\proj\\chats\\session-2026-11-01T01-00-0a1b2c3d.jsonl\",\"491\",\"639291744000000000\",\"11111111-2222-3333-4444-555555555555\",\"one\",\"first message\",\"gemini\",\"False\",\"2026-11-01T14:00:00.0000000+09:00\",\"one\u001ftwo\u001fthree\",\"two\u001fthree\u001ffour\",,\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": ["tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl"],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"gemini\",\"{D}\\.gemini\\tmp\\proj\\chats\\session-2026-11-01T01-00-0a1b2c3d.jsonl\",\"491\",\"639291744000000000\",\"11111111-2222-3333-4444-555555555555\",\"one\",\"first message\",\"gemini\",\"False\",\"2026-11-01T14:00:00.0000000+09:00\",\"one\u001ftwo\u001fthree\",\"two\u001fthree\u001ffour\",,\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "gemini: the folder projects.json names for the slug",
+      "input": {
+        "kind": "chats",
+        "provider": "gemini",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"sessionId\":\"11111111-2222-3333-4444-555555555555\",\"projectHash\":\"h\",\"startTime\":\"2026-11-01T00:59:00.000Z\",\"kind\":\"main\"}",
+              "{\"id\":\"m\",\"timestamp\":\"2026-11-01T01:00:00.000Z\",\"type\":\"user\",\"content\":[{\"text\":\"hello gemini\"}]}"
+            ]
+          },
+          {
+            "at": "projects.json",
+            "mtime": "2026-11-01T00:00:00Z",
+            "lines": ["{\"projects\":{\"D:\\\\work\\\\app\":\"proj\"}}"]
+          }
+        ],
+        "after": [],
+        "remove": []
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": ["tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl"],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"gemini\",\"{D}\\.gemini\\tmp\\proj\\chats\\session-2026-11-01T01-00-0a1b2c3d.jsonl\",\"224\",\"639291744000000000\",\"11111111-2222-3333-4444-555555555555\",\"hello gemini\",\"first message\",\"app\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello gemini\",\"hello gemini\",\"D:\\work\\app\",\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": ["tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl"],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"gemini\",\"{D}\\.gemini\\tmp\\proj\\chats\\session-2026-11-01T01-00-0a1b2c3d.jsonl\",\"224\",\"639291744000000000\",\"11111111-2222-3333-4444-555555555555\",\"hello gemini\",\"first message\",\"app\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello gemini\",\"hello gemini\",\"D:\\work\\app\",\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "gemini: the slug is matched in any case, the last folder of two wins",
+      "input": {
+        "kind": "chats",
+        "provider": "gemini",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"sessionId\":\"11111111-2222-3333-4444-555555555555\",\"projectHash\":\"h\",\"startTime\":\"2026-11-01T00:59:00.000Z\",\"kind\":\"main\"}",
+              "{\"id\":\"m\",\"timestamp\":\"2026-11-01T01:00:00.000Z\",\"type\":\"user\",\"content\":[{\"text\":\"hello gemini\"}]}"
+            ]
+          },
+          {
+            "at": "projects.json",
+            "mtime": "2026-11-01T00:00:00Z",
+            "lines": [
+              "{\"Projects\":{\"D:\\\\work\\\\first\":\"proj\",\"D:\\\\work\\\\Second\\\\\":\"PROJ\",\"D:\\\\x\":\"\"}}"
+            ]
+          }
+        ],
+        "after": [],
+        "remove": []
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": ["tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl"],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"gemini\",\"{D}\\.gemini\\tmp\\proj\\chats\\session-2026-11-01T01-00-0a1b2c3d.jsonl\",\"224\",\"639291744000000000\",\"11111111-2222-3333-4444-555555555555\",\"hello gemini\",\"first message\",\"Second\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello gemini\",\"hello gemini\",\"D:\\work\\Second\\\",\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": ["tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl"],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"gemini\",\"{D}\\.gemini\\tmp\\proj\\chats\\session-2026-11-01T01-00-0a1b2c3d.jsonl\",\"224\",\"639291744000000000\",\"11111111-2222-3333-4444-555555555555\",\"hello gemini\",\"first message\",\"Second\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello gemini\",\"hello gemini\",\"D:\\work\\Second\\\",\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "gemini: projects.json over .project_root",
+      "input": {
+        "kind": "chats",
+        "provider": "gemini",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"sessionId\":\"11111111-2222-3333-4444-555555555555\",\"projectHash\":\"h\",\"startTime\":\"2026-11-01T00:59:00.000Z\",\"kind\":\"main\"}",
+              "{\"id\":\"m\",\"timestamp\":\"2026-11-01T01:00:00.000Z\",\"type\":\"user\",\"content\":[{\"text\":\"hello gemini\"}]}"
+            ]
+          },
+          {
+            "at": "projects.json",
+            "mtime": "2026-11-01T00:00:00Z",
+            "lines": ["{\"projects\":{\"D:\\\\work\\\\app\":\"proj\"}}"]
+          },
+          {
+            "at": "tmp/proj/.project_root",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": ["D:\\other\\root"]
+          }
+        ],
+        "after": [],
+        "remove": []
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": ["tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl"],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"gemini\",\"{D}\\.gemini\\tmp\\proj\\chats\\session-2026-11-01T01-00-0a1b2c3d.jsonl\",\"224\",\"639291744000000000\",\"11111111-2222-3333-4444-555555555555\",\"hello gemini\",\"first message\",\"app\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello gemini\",\"hello gemini\",\"D:\\work\\app\",\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": ["tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl"],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"gemini\",\"{D}\\.gemini\\tmp\\proj\\chats\\session-2026-11-01T01-00-0a1b2c3d.jsonl\",\"224\",\"639291744000000000\",\"11111111-2222-3333-4444-555555555555\",\"hello gemini\",\"first message\",\"app\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello gemini\",\"hello gemini\",\"D:\\work\\app\",\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "gemini: the .project_root, trimmed, with a mark",
+      "input": {
+        "kind": "chats",
+        "provider": "gemini",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"sessionId\":\"11111111-2222-3333-4444-555555555555\",\"projectHash\":\"h\",\"startTime\":\"2026-11-01T00:59:00.000Z\",\"kind\":\"main\"}",
+              "{\"id\":\"m\",\"timestamp\":\"2026-11-01T01:00:00.000Z\",\"type\":\"user\",\"content\":[{\"text\":\"hello gemini\"}]}"
+            ]
+          },
+          {
+            "at": "tmp/proj/.project_root",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": ["  D:\\marked\\root\\  "],
+            "bom": true
+          }
+        ],
+        "after": [],
+        "remove": []
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": ["tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl"],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"gemini\",\"{D}\\.gemini\\tmp\\proj\\chats\\session-2026-11-01T01-00-0a1b2c3d.jsonl\",\"224\",\"639291744000000000\",\"11111111-2222-3333-4444-555555555555\",\"hello gemini\",\"first message\",\"root\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello gemini\",\"hello gemini\",\"D:\\marked\\root\\\",\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": ["tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl"],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"gemini\",\"{D}\\.gemini\\tmp\\proj\\chats\\session-2026-11-01T01-00-0a1b2c3d.jsonl\",\"224\",\"639291744000000000\",\"11111111-2222-3333-4444-555555555555\",\"hello gemini\",\"first message\",\"root\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello gemini\",\"hello gemini\",\"D:\\marked\\root\\\",\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "gemini: an empty .project_root is an empty Cwd",
+      "input": {
+        "kind": "chats",
+        "provider": "gemini",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"sessionId\":\"11111111-2222-3333-4444-555555555555\",\"projectHash\":\"h\",\"startTime\":\"2026-11-01T00:59:00.000Z\",\"kind\":\"main\"}",
+              "{\"id\":\"m\",\"timestamp\":\"2026-11-01T01:00:00.000Z\",\"type\":\"user\",\"content\":[{\"text\":\"hello gemini\"}]}"
+            ]
+          },
+          {"at": "tmp/proj/.project_root", "mtime": "2026-11-02T00:00:00Z", "lines": [" "]}
+        ],
+        "after": [],
+        "remove": []
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": ["tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl"],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"gemini\",\"{D}\\.gemini\\tmp\\proj\\chats\\session-2026-11-01T01-00-0a1b2c3d.jsonl\",\"224\",\"639291744000000000\",\"11111111-2222-3333-4444-555555555555\",\"hello gemini\",\"first message\",\"gemini\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello gemini\",\"hello gemini\",\"\",\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": ["tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl"],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"gemini\",\"{D}\\.gemini\\tmp\\proj\\chats\\session-2026-11-01T01-00-0a1b2c3d.jsonl\",\"224\",\"639291744000000000\",\"11111111-2222-3333-4444-555555555555\",\"hello gemini\",\"first message\",\"gemini\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello gemini\",\"hello gemini\",\"\",\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "gemini: no projects.json and no .project_root: no Cwd",
+      "input": {
+        "kind": "chats",
+        "provider": "gemini",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"sessionId\":\"11111111-2222-3333-4444-555555555555\",\"projectHash\":\"h\",\"startTime\":\"2026-11-01T00:59:00.000Z\",\"kind\":\"main\"}",
+              "{\"id\":\"m\",\"timestamp\":\"2026-11-01T01:00:00.000Z\",\"type\":\"user\",\"content\":[{\"text\":\"hello gemini\"}]}"
+            ]
+          }
+        ],
+        "after": [],
+        "remove": []
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": ["tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl"],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"gemini\",\"{D}\\.gemini\\tmp\\proj\\chats\\session-2026-11-01T01-00-0a1b2c3d.jsonl\",\"224\",\"639291744000000000\",\"11111111-2222-3333-4444-555555555555\",\"hello gemini\",\"first message\",\"gemini\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello gemini\",\"hello gemini\",,\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": ["tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl"],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"gemini\",\"{D}\\.gemini\\tmp\\proj\\chats\\session-2026-11-01T01-00-0a1b2c3d.jsonl\",\"224\",\"639291744000000000\",\"11111111-2222-3333-4444-555555555555\",\"hello gemini\",\"first message\",\"gemini\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello gemini\",\"hello gemini\",,\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "gemini: keys differing only in case empty the whole map",
+      "input": {
+        "kind": "chats",
+        "provider": "gemini",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"sessionId\":\"11111111-2222-3333-4444-555555555555\",\"projectHash\":\"h\",\"startTime\":\"2026-11-01T00:59:00.000Z\",\"kind\":\"main\"}",
+              "{\"id\":\"m\",\"timestamp\":\"2026-11-01T01:00:00.000Z\",\"type\":\"user\",\"content\":[{\"text\":\"hello gemini\"}]}"
+            ]
+          },
+          {
+            "at": "projects.json",
+            "mtime": "2026-11-01T00:00:00Z",
+            "lines": ["{\"projects\":{\"D:\\\\work\\\\app\":\"proj\",\"d:\\\\work\\\\app\":\"other\"}}"]
+          },
+          {"at": "tmp/proj/.project_root", "mtime": "2026-11-02T00:00:00Z", "lines": ["D:\\marker"]}
+        ],
+        "after": [],
+        "remove": []
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": ["tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl"],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"gemini\",\"{D}\\.gemini\\tmp\\proj\\chats\\session-2026-11-01T01-00-0a1b2c3d.jsonl\",\"224\",\"639291744000000000\",\"11111111-2222-3333-4444-555555555555\",\"hello gemini\",\"first message\",\"marker\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello gemini\",\"hello gemini\",\"D:\\marker\",\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": ["tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl"],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"gemini\",\"{D}\\.gemini\\tmp\\proj\\chats\\session-2026-11-01T01-00-0a1b2c3d.jsonl\",\"224\",\"639291744000000000\",\"11111111-2222-3333-4444-555555555555\",\"hello gemini\",\"first message\",\"marker\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello gemini\",\"hello gemini\",\"D:\\marker\",\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "gemini: a projects.json that is no JSON is passed over",
+      "input": {
+        "kind": "chats",
+        "provider": "gemini",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"sessionId\":\"11111111-2222-3333-4444-555555555555\",\"projectHash\":\"h\",\"startTime\":\"2026-11-01T00:59:00.000Z\",\"kind\":\"main\"}",
+              "{\"id\":\"m\",\"timestamp\":\"2026-11-01T01:00:00.000Z\",\"type\":\"user\",\"content\":[{\"text\":\"hello gemini\"}]}"
+            ]
+          },
+          {"at": "projects.json", "mtime": "2026-11-01T00:00:00Z", "lines": ["{\"projects\":"]}
+        ],
+        "after": [],
+        "remove": []
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": ["tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl"],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"gemini\",\"{D}\\.gemini\\tmp\\proj\\chats\\session-2026-11-01T01-00-0a1b2c3d.jsonl\",\"224\",\"639291744000000000\",\"11111111-2222-3333-4444-555555555555\",\"hello gemini\",\"first message\",\"gemini\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello gemini\",\"hello gemini\",,\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": ["tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl"],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"gemini\",\"{D}\\.gemini\\tmp\\proj\\chats\\session-2026-11-01T01-00-0a1b2c3d.jsonl\",\"224\",\"639291744000000000\",\"11111111-2222-3333-4444-555555555555\",\"hello gemini\",\"first message\",\"gemini\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello gemini\",\"hello gemini\",,\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "gemini: a Hangul folder",
+      "input": {
+        "kind": "chats",
+        "provider": "gemini",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"sessionId\":\"11111111-2222-3333-4444-555555555555\",\"projectHash\":\"h\",\"startTime\":\"2026-11-01T00:59:00.000Z\",\"kind\":\"main\"}",
+              "{\"id\":\"m\",\"timestamp\":\"2026-11-01T01:00:00.000Z\",\"type\":\"user\",\"content\":[{\"text\":\"hello gemini\"}]}"
+            ]
+          },
+          {
+            "at": "projects.json",
+            "mtime": "2026-11-01T00:00:00Z",
+            "lines": ["{\"projects\":{\"D:\\\\work\\\\\ud55c\uae00 \uc81c\ubaa9\":\"proj\"}}"]
+          }
+        ],
+        "after": [],
+        "remove": []
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": ["tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl"],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"gemini\",\"{D}\\.gemini\\tmp\\proj\\chats\\session-2026-11-01T01-00-0a1b2c3d.jsonl\",\"224\",\"639291744000000000\",\"11111111-2222-3333-4444-555555555555\",\"hello gemini\",\"first message\",\"\ud55c\uae00 \uc81c\ubaa9\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello gemini\",\"hello gemini\",\"D:\\work\\\ud55c\uae00 \uc81c\ubaa9\",\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": ["tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl"],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"gemini\",\"{D}\\.gemini\\tmp\\proj\\chats\\session-2026-11-01T01-00-0a1b2c3d.jsonl\",\"224\",\"639291744000000000\",\"11111111-2222-3333-4444-555555555555\",\"hello gemini\",\"first message\",\"\ud55c\uae00 \uc81c\ubaa9\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello gemini\",\"hello gemini\",\"D:\\work\\\ud55c\uae00 \uc81c\ubaa9\",\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "gemini: current, no Cwd and a newer projects.json",
+      "input": {
+        "kind": "chats",
+        "provider": "gemini",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"sessionId\":\"11111111-2222-3333-4444-555555555555\",\"projectHash\":\"h\",\"startTime\":\"2026-11-01T00:59:00.000Z\",\"kind\":\"main\"}",
+              "{\"id\":\"m\",\"timestamp\":\"2026-11-01T01:00:00.000Z\",\"type\":\"user\",\"content\":[{\"text\":\"hello gemini\"}]}"
+            ]
+          }
+        ],
+        "after": [{"at": "projects.json", "mtime": "2026-11-03T00:00:00Z", "lines": ["{\"projects\":{}}"]}],
+        "remove": []
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": ["tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl"],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"gemini\",\"{D}\\.gemini\\tmp\\proj\\chats\\session-2026-11-01T01-00-0a1b2c3d.jsonl\",\"224\",\"639291744000000000\",\"11111111-2222-3333-4444-555555555555\",\"hello gemini\",\"first message\",\"gemini\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello gemini\",\"hello gemini\",,\"False\"\r\n",
+          "current": [false]
+        },
+        "Core": {
+          "found": ["tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl"],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"gemini\",\"{D}\\.gemini\\tmp\\proj\\chats\\session-2026-11-01T01-00-0a1b2c3d.jsonl\",\"224\",\"639291744000000000\",\"11111111-2222-3333-4444-555555555555\",\"hello gemini\",\"first message\",\"gemini\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello gemini\",\"hello gemini\",,\"False\"\r\n",
+          "current": [false]
+        }
+      }
+    },
+    {
+      "name": "gemini: current, no Cwd and projects.json as old as the chat",
+      "input": {
+        "kind": "chats",
+        "provider": "gemini",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"sessionId\":\"11111111-2222-3333-4444-555555555555\",\"projectHash\":\"h\",\"startTime\":\"2026-11-01T00:59:00.000Z\",\"kind\":\"main\"}",
+              "{\"id\":\"m\",\"timestamp\":\"2026-11-01T01:00:00.000Z\",\"type\":\"user\",\"content\":[{\"text\":\"hello gemini\"}]}"
+            ]
+          }
+        ],
+        "after": [{"at": "projects.json", "mtime": "2026-11-02T00:00:00Z", "lines": ["{\"projects\":{}}"]}],
+        "remove": []
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": ["tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl"],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"gemini\",\"{D}\\.gemini\\tmp\\proj\\chats\\session-2026-11-01T01-00-0a1b2c3d.jsonl\",\"224\",\"639291744000000000\",\"11111111-2222-3333-4444-555555555555\",\"hello gemini\",\"first message\",\"gemini\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello gemini\",\"hello gemini\",,\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": ["tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl"],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"gemini\",\"{D}\\.gemini\\tmp\\proj\\chats\\session-2026-11-01T01-00-0a1b2c3d.jsonl\",\"224\",\"639291744000000000\",\"11111111-2222-3333-4444-555555555555\",\"hello gemini\",\"first message\",\"gemini\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello gemini\",\"hello gemini\",,\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "gemini: current, no Cwd and no projects.json",
+      "input": {
+        "kind": "chats",
+        "provider": "gemini",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"sessionId\":\"11111111-2222-3333-4444-555555555555\",\"projectHash\":\"h\",\"startTime\":\"2026-11-01T00:59:00.000Z\",\"kind\":\"main\"}",
+              "{\"id\":\"m\",\"timestamp\":\"2026-11-01T01:00:00.000Z\",\"type\":\"user\",\"content\":[{\"text\":\"hello gemini\"}]}"
+            ]
+          }
+        ],
+        "after": [],
+        "remove": []
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": ["tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl"],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"gemini\",\"{D}\\.gemini\\tmp\\proj\\chats\\session-2026-11-01T01-00-0a1b2c3d.jsonl\",\"224\",\"639291744000000000\",\"11111111-2222-3333-4444-555555555555\",\"hello gemini\",\"first message\",\"gemini\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello gemini\",\"hello gemini\",,\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": ["tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl"],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"gemini\",\"{D}\\.gemini\\tmp\\proj\\chats\\session-2026-11-01T01-00-0a1b2c3d.jsonl\",\"224\",\"639291744000000000\",\"11111111-2222-3333-4444-555555555555\",\"hello gemini\",\"first message\",\"gemini\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello gemini\",\"hello gemini\",,\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "gemini: current, a Cwd whatever projects.json says",
+      "input": {
+        "kind": "chats",
+        "provider": "gemini",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"sessionId\":\"11111111-2222-3333-4444-555555555555\",\"projectHash\":\"h\",\"startTime\":\"2026-11-01T00:59:00.000Z\",\"kind\":\"main\"}",
+              "{\"id\":\"m\",\"timestamp\":\"2026-11-01T01:00:00.000Z\",\"type\":\"user\",\"content\":[{\"text\":\"hello gemini\"}]}"
+            ]
+          },
+          {
+            "at": "projects.json",
+            "mtime": "2026-11-01T00:00:00Z",
+            "lines": ["{\"projects\":{\"D:\\\\work\\\\app\":\"proj\"}}"]
+          }
+        ],
+        "after": [{"at": "projects.json", "mtime": "2026-11-03T00:00:00Z", "lines": ["{\"projects\":{}}"]}],
+        "remove": []
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": ["tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl"],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"gemini\",\"{D}\\.gemini\\tmp\\proj\\chats\\session-2026-11-01T01-00-0a1b2c3d.jsonl\",\"224\",\"639291744000000000\",\"11111111-2222-3333-4444-555555555555\",\"hello gemini\",\"first message\",\"app\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello gemini\",\"hello gemini\",\"D:\\work\\app\",\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": ["tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl"],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"gemini\",\"{D}\\.gemini\\tmp\\proj\\chats\\session-2026-11-01T01-00-0a1b2c3d.jsonl\",\"224\",\"639291744000000000\",\"11111111-2222-3333-4444-555555555555\",\"hello gemini\",\"first message\",\"app\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello gemini\",\"hello gemini\",\"D:\\work\\app\",\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "gemini: current, an empty Cwd and a newer projects.json",
+      "input": {
+        "kind": "chats",
+        "provider": "gemini",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"sessionId\":\"11111111-2222-3333-4444-555555555555\",\"projectHash\":\"h\",\"startTime\":\"2026-11-01T00:59:00.000Z\",\"kind\":\"main\"}",
+              "{\"id\":\"m\",\"timestamp\":\"2026-11-01T01:00:00.000Z\",\"type\":\"user\",\"content\":[{\"text\":\"hello gemini\"}]}"
+            ]
+          },
+          {"at": "tmp/proj/.project_root", "mtime": "2026-11-02T00:00:00Z", "lines": [""]}
+        ],
+        "after": [{"at": "projects.json", "mtime": "2026-11-03T00:00:00Z", "lines": ["{}"]}],
+        "remove": []
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": ["tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl"],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"gemini\",\"{D}\\.gemini\\tmp\\proj\\chats\\session-2026-11-01T01-00-0a1b2c3d.jsonl\",\"224\",\"639291744000000000\",\"11111111-2222-3333-4444-555555555555\",\"hello gemini\",\"first message\",\"gemini\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello gemini\",\"hello gemini\",\"\",\"False\"\r\n",
+          "current": [false]
+        },
+        "Core": {
+          "found": ["tmp/proj/chats/session-2026-11-01T01-00-0a1b2c3d.jsonl"],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"gemini\",\"{D}\\.gemini\\tmp\\proj\\chats\\session-2026-11-01T01-00-0a1b2c3d.jsonl\",\"224\",\"639291744000000000\",\"11111111-2222-3333-4444-555555555555\",\"hello gemini\",\"first message\",\"gemini\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello gemini\",\"hello gemini\",\"\",\"False\"\r\n",
+          "current": [false]
+        }
+      }
+    },
+    {
+      "name": "copilotcli: no session-state folder, no chats",
+      "input": {
+        "kind": "chats",
+        "provider": "copilotcli",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [],
+        "after": [],
+        "remove": []
+      },
+      "expect": {"found": [], "csv": null, "current": []}
+    },
+    {
+      "name": "copilotcli: a dot folder, an empty one and a stray file are no chats",
+      "input": {
+        "kind": "chats",
+        "provider": "copilotcli",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/events.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"type\":\"user.message\",\"data\":{\"content\":\"hello copilot\",\"transformedContent\":\"<current_datetime>x</current_datetime>\"},\"timestamp\":\"2026-11-01T01:00:00.000Z\"}"
+            ]
+          },
+          {
+            "at": "session-state/.hidden/events.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"type\":\"user.message\",\"data\":{\"content\":\"hello copilot\",\"transformedContent\":\"<current_datetime>x</current_datetime>\"},\"timestamp\":\"2026-11-01T01:00:00.000Z\"}"
+            ]
+          },
+          {
+            "at": "session-state/empty/workspace.yaml",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": ["name: no events"]
+          },
+          {
+            "at": "session-state/events.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"type\":\"user.message\",\"data\":{\"content\":\"hello copilot\",\"transformedContent\":\"<current_datetime>x</current_datetime>\"},\"timestamp\":\"2026-11-01T01:00:00.000Z\"}"
+            ]
+          },
+          {
+            "at": "session-state/deeper/sub/events.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"type\":\"user.message\",\"data\":{\"content\":\"hello copilot\",\"transformedContent\":\"<current_datetime>x</current_datetime>\"},\"timestamp\":\"2026-11-01T01:00:00.000Z\"}"
+            ]
+          },
+          {
+            "at": "session-state/Second.Chat/events.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"type\":\"user.message\",\"data\":{\"content\":\"second\",\"transformedContent\":\"<current_datetime>x</current_datetime>\"},\"timestamp\":\"2026-11-01T01:00:00.000Z\"}"
+            ]
+          }
+        ],
+        "after": [],
+        "remove": []
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": [
+            "session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/events.jsonl",
+            "session-state/Second.Chat/events.jsonl"
+          ],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"copilotcli\",\"{D}\\.copilot\\session-state\\0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\\events.jsonl\",\"160\",\"639291744000000000\",\"0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\",\"hello copilot\",\"first message\",\"copilotcli\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello copilot\",\"hello copilot\",,\"False\"\r\n\"copilotcli\",\"{D}\\.copilot\\session-state\\Second.Chat\\events.jsonl\",\"153\",\"639291744000000000\",\"Second.Chat\",\"second\",\"first message\",\"copilotcli\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"second\",\"second\",,\"False\"\r\n",
+          "current": [true, true]
+        },
+        "Core": {
+          "found": [
+            "session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/events.jsonl",
+            "session-state/Second.Chat/events.jsonl"
+          ],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"copilotcli\",\"{D}\\.copilot\\session-state\\0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\\events.jsonl\",\"160\",\"639291744000000000\",\"0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\",\"hello copilot\",\"first message\",\"copilotcli\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello copilot\",\"hello copilot\",,\"False\"\r\n\"copilotcli\",\"{D}\\.copilot\\session-state\\Second.Chat\\events.jsonl\",\"153\",\"639291744000000000\",\"Second.Chat\",\"second\",\"first message\",\"copilotcli\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"second\",\"second\",,\"False\"\r\n",
+          "current": [true, true]
+        }
+      }
+    },
+    {
+      "name": "copilotcli: named by the CLI",
+      "input": {
+        "kind": "chats",
+        "provider": "copilotcli",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/events.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"type\":\"user.message\",\"data\":{\"content\":\"hello copilot\",\"transformedContent\":\"<current_datetime>x</current_datetime>\"},\"timestamp\":\"2026-11-01T01:00:00.000Z\"}"
+            ]
+          },
+          {
+            "at": "session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/workspace.yaml",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": ["id: x", "cwd: D:\\work\\app", "name: Named by the CLI", "user_named: false"]
+          }
+        ],
+        "after": [],
+        "remove": []
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": ["session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/events.jsonl"],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"copilotcli\",\"{D}\\.copilot\\session-state\\0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\\events.jsonl\",\"160\",\"639291744000000000\",\"0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\",\"Named by the CLI\",\"auto\",\"app\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello copilot\",\"hello copilot\",\"D:\\work\\app\",\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": ["session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/events.jsonl"],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"copilotcli\",\"{D}\\.copilot\\session-state\\0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\\events.jsonl\",\"160\",\"639291744000000000\",\"0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\",\"Named by the CLI\",\"auto\",\"app\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello copilot\",\"hello copilot\",\"D:\\work\\app\",\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "copilotcli: renamed by the user",
+      "input": {
+        "kind": "chats",
+        "provider": "copilotcli",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/events.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"type\":\"user.message\",\"data\":{\"content\":\"hello copilot\",\"transformedContent\":\"<current_datetime>x</current_datetime>\"},\"timestamp\":\"2026-11-01T01:00:00.000Z\"}"
+            ]
+          },
+          {
+            "at": "session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/workspace.yaml",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": ["cwd: D:\\work\\app", "name: My name", "user_named: true"]
+          }
+        ],
+        "after": [],
+        "remove": []
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": ["session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/events.jsonl"],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"copilotcli\",\"{D}\\.copilot\\session-state\\0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\\events.jsonl\",\"160\",\"639291744000000000\",\"0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\",\"My name\",\"renamed\",\"app\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello copilot\",\"hello copilot\",\"D:\\work\\app\",\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": ["session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/events.jsonl"],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"copilotcli\",\"{D}\\.copilot\\session-state\\0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\\events.jsonl\",\"160\",\"639291744000000000\",\"0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\",\"My name\",\"renamed\",\"app\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello copilot\",\"hello copilot\",\"D:\\work\\app\",\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "copilotcli: user_named in capitals is renamed too",
+      "input": {
+        "kind": "chats",
+        "provider": "copilotcli",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/events.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"type\":\"user.message\",\"data\":{\"content\":\"hello copilot\",\"transformedContent\":\"<current_datetime>x</current_datetime>\"},\"timestamp\":\"2026-11-01T01:00:00.000Z\"}"
+            ]
+          },
+          {
+            "at": "session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/workspace.yaml",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": ["Name: My name", "User_Named: TRUE", "CWD: D:\\work\\App\\"]
+          }
+        ],
+        "after": [],
+        "remove": []
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": ["session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/events.jsonl"],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"copilotcli\",\"{D}\\.copilot\\session-state\\0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\\events.jsonl\",\"160\",\"639291744000000000\",\"0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\",\"My name\",\"renamed\",\"App\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello copilot\",\"hello copilot\",\"D:\\work\\App\\\",\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": ["session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/events.jsonl"],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"copilotcli\",\"{D}\\.copilot\\session-state\\0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\\events.jsonl\",\"160\",\"639291744000000000\",\"0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\",\"My name\",\"renamed\",\"App\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello copilot\",\"hello copilot\",\"D:\\work\\App\\\",\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "copilotcli: no workspace.yaml",
+      "input": {
+        "kind": "chats",
+        "provider": "copilotcli",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/events.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"type\":\"user.message\",\"data\":{\"content\":\"hello copilot\",\"transformedContent\":\"<current_datetime>x</current_datetime>\"},\"timestamp\":\"2026-11-01T01:00:00.000Z\"}"
+            ]
+          }
+        ],
+        "after": [],
+        "remove": []
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": ["session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/events.jsonl"],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"copilotcli\",\"{D}\\.copilot\\session-state\\0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\\events.jsonl\",\"160\",\"639291744000000000\",\"0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\",\"hello copilot\",\"first message\",\"copilotcli\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello copilot\",\"hello copilot\",,\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": ["session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/events.jsonl"],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"copilotcli\",\"{D}\\.copilot\\session-state\\0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\\events.jsonl\",\"160\",\"639291744000000000\",\"0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\",\"hello copilot\",\"first message\",\"copilotcli\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello copilot\",\"hello copilot\",,\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "copilotcli: no name yet: the first prompt",
+      "input": {
+        "kind": "chats",
+        "provider": "copilotcli",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/events.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"type\":\"user.message\",\"data\":{\"content\":\"hello copilot\",\"transformedContent\":\"<current_datetime>x</current_datetime>\"},\"timestamp\":\"2026-11-01T01:00:00.000Z\"}"
+            ]
+          },
+          {
+            "at": "session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/workspace.yaml",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": ["cwd: D:\\work\\app", "user_named: true"]
+          }
+        ],
+        "after": [],
+        "remove": []
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": ["session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/events.jsonl"],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"copilotcli\",\"{D}\\.copilot\\session-state\\0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\\events.jsonl\",\"160\",\"639291744000000000\",\"0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\",\"hello copilot\",\"first message\",\"app\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello copilot\",\"hello copilot\",\"D:\\work\\app\",\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": ["session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/events.jsonl"],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"copilotcli\",\"{D}\\.copilot\\session-state\\0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\\events.jsonl\",\"160\",\"639291744000000000\",\"0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\",\"hello copilot\",\"first message\",\"app\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello copilot\",\"hello copilot\",\"D:\\work\\app\",\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "copilotcli: an empty name: the first prompt",
+      "input": {
+        "kind": "chats",
+        "provider": "copilotcli",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/events.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"type\":\"user.message\",\"data\":{\"content\":\"hello copilot\",\"transformedContent\":\"<current_datetime>x</current_datetime>\"},\"timestamp\":\"2026-11-01T01:00:00.000Z\"}"
+            ]
+          },
+          {
+            "at": "session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/workspace.yaml",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": ["name: \"\"", "cwd: \"\""]
+          }
+        ],
+        "after": [],
+        "remove": []
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": ["session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/events.jsonl"],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"copilotcli\",\"{D}\\.copilot\\session-state\\0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\\events.jsonl\",\"160\",\"639291744000000000\",\"0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\",\"hello copilot\",\"first message\",\"copilotcli\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello copilot\",\"hello copilot\",\"\",\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": ["session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/events.jsonl"],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"copilotcli\",\"{D}\\.copilot\\session-state\\0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\\events.jsonl\",\"160\",\"639291744000000000\",\"0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\",\"hello copilot\",\"first message\",\"copilotcli\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello copilot\",\"hello copilot\",\"\",\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "copilotcli: no cwd is no Cwd",
+      "input": {
+        "kind": "chats",
+        "provider": "copilotcli",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/events.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"type\":\"user.message\",\"data\":{\"content\":\"hello copilot\",\"transformedContent\":\"<current_datetime>x</current_datetime>\"},\"timestamp\":\"2026-11-01T01:00:00.000Z\"}"
+            ]
+          },
+          {
+            "at": "session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/workspace.yaml",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": ["name: No folder"]
+          }
+        ],
+        "after": [],
+        "remove": []
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": ["session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/events.jsonl"],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"copilotcli\",\"{D}\\.copilot\\session-state\\0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\\events.jsonl\",\"160\",\"639291744000000000\",\"0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\",\"No folder\",\"auto\",\"copilotcli\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello copilot\",\"hello copilot\",,\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": ["session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/events.jsonl"],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"copilotcli\",\"{D}\\.copilot\\session-state\\0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\\events.jsonl\",\"160\",\"639291744000000000\",\"0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\",\"No folder\",\"auto\",\"copilotcli\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello copilot\",\"hello copilot\",,\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "copilotcli: an empty cwd is an empty Cwd",
+      "input": {
+        "kind": "chats",
+        "provider": "copilotcli",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/events.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"type\":\"user.message\",\"data\":{\"content\":\"hello copilot\",\"transformedContent\":\"<current_datetime>x</current_datetime>\"},\"timestamp\":\"2026-11-01T01:00:00.000Z\"}"
+            ]
+          },
+          {
+            "at": "session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/workspace.yaml",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": ["name: Empty folder", "cwd:"]
+          }
+        ],
+        "after": [],
+        "remove": []
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": ["session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/events.jsonl"],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"copilotcli\",\"{D}\\.copilot\\session-state\\0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\\events.jsonl\",\"160\",\"639291744000000000\",\"0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\",\"Empty folder\",\"auto\",\"copilotcli\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello copilot\",\"hello copilot\",\"\",\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": ["session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/events.jsonl"],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"copilotcli\",\"{D}\\.copilot\\session-state\\0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\\events.jsonl\",\"160\",\"639291744000000000\",\"0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\",\"Empty folder\",\"auto\",\"copilotcli\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello copilot\",\"hello copilot\",\"\",\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "copilotcli: quoted values",
+      "input": {
+        "kind": "chats",
+        "provider": "copilotcli",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/events.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"type\":\"user.message\",\"data\":{\"content\":\"hello copilot\",\"transformedContent\":\"<current_datetime>x</current_datetime>\"},\"timestamp\":\"2026-11-01T01:00:00.000Z\"}"
+            ]
+          },
+          {
+            "at": "session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/workspace.yaml",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": ["name: \"Say: \\\"hi\\\", then go\"", "cwd: 'D:\\it''s\\'"]
+          }
+        ],
+        "after": [],
+        "remove": []
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": ["session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/events.jsonl"],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"copilotcli\",\"{D}\\.copilot\\session-state\\0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\\events.jsonl\",\"160\",\"639291744000000000\",\"0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\",\"Say: \"\"hi\"\", then go\",\"auto\",\"it's\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello copilot\",\"hello copilot\",\"D:\\it's\\\",\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": ["session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/events.jsonl"],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"copilotcli\",\"{D}\\.copilot\\session-state\\0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\\events.jsonl\",\"160\",\"639291744000000000\",\"0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\",\"Say: \"\"hi\"\", then go\",\"auto\",\"it's\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello copilot\",\"hello copilot\",\"D:\\it's\\\",\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "copilotcli: a long Hangul name is cut at 60",
+      "input": {
+        "kind": "chats",
+        "provider": "copilotcli",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/events.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"type\":\"user.message\",\"data\":{\"content\":\"hello copilot\",\"transformedContent\":\"<current_datetime>x</current_datetime>\"},\"timestamp\":\"2026-11-01T01:00:00.000Z\"}"
+            ]
+          },
+          {
+            "at": "session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/workspace.yaml",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "name: \ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9 "
+            ]
+          }
+        ],
+        "after": [],
+        "remove": []
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": ["session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/events.jsonl"],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"copilotcli\",\"{D}\\.copilot\\session-state\\0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\\events.jsonl\",\"160\",\"639291744000000000\",\"0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\",\"\ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9...\",\"auto\",\"copilotcli\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello copilot\",\"hello copilot\",,\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": ["session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/events.jsonl"],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"copilotcli\",\"{D}\\.copilot\\session-state\\0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\\events.jsonl\",\"160\",\"639291744000000000\",\"0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\",\"\ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9...\",\"auto\",\"copilotcli\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello copilot\",\"hello copilot\",,\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "copilotcli: a name that is not UTF-8",
+      "input": {
+        "kind": "chats",
+        "provider": "copilotcli",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/events.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"type\":\"user.message\",\"data\":{\"content\":\"hello copilot\",\"transformedContent\":\"<current_datetime>x</current_datetime>\"},\"timestamp\":\"2026-11-01T01:00:00.000Z\"}"
+            ]
+          },
+          {
+            "at": "session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/workspace.yaml",
+            "mtime": "2026-11-02T00:00:00Z",
+            "hex": "6e616d653a20636166e920e080800a6377643a20443a5c776f726b0a"
+          }
+        ],
+        "after": [],
+        "remove": []
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": ["session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/events.jsonl"],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"copilotcli\",\"{D}\\.copilot\\session-state\\0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\\events.jsonl\",\"160\",\"639291744000000000\",\"0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\",\"caf\ufffd \ufffd\ufffd\",\"auto\",\"work\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello copilot\",\"hello copilot\",\"D:\\work\",\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": ["session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/events.jsonl"],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"copilotcli\",\"{D}\\.copilot\\session-state\\0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\\events.jsonl\",\"160\",\"639291744000000000\",\"0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\",\"caf\ufffd \ufffd\ufffd\ufffd\",\"auto\",\"work\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello copilot\",\"hello copilot\",\"D:\\work\",\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "copilotcli: lines ended by a lone CR",
+      "input": {
+        "kind": "chats",
+        "provider": "copilotcli",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/events.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"type\":\"user.message\",\"data\":{\"content\":\"hello copilot\",\"transformedContent\":\"<current_datetime>x</current_datetime>\"},\"timestamp\":\"2026-11-01T01:00:00.000Z\"}"
+            ]
+          },
+          {
+            "at": "session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/workspace.yaml",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": ["cwd: D:\\work\\cr", "name: Split by CR", "user_named: true"],
+            "eol": "\r"
+          }
+        ],
+        "after": [],
+        "remove": []
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": ["session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/events.jsonl"],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"copilotcli\",\"{D}\\.copilot\\session-state\\0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\\events.jsonl\",\"160\",\"639291744000000000\",\"0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\",\"Split by CR\",\"renamed\",\"cr\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello copilot\",\"hello copilot\",\"D:\\work\\cr\",\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": ["session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/events.jsonl"],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"copilotcli\",\"{D}\\.copilot\\session-state\\0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\\events.jsonl\",\"160\",\"639291744000000000\",\"0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\",\"Split by CR\",\"renamed\",\"cr\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello copilot\",\"hello copilot\",\"D:\\work\\cr\",\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "copilotcli: a mark and CRLF",
+      "input": {
+        "kind": "chats",
+        "provider": "copilotcli",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/events.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"type\":\"user.message\",\"data\":{\"content\":\"hello copilot\",\"transformedContent\":\"<current_datetime>x</current_datetime>\"},\"timestamp\":\"2026-11-01T01:00:00.000Z\"}"
+            ]
+          },
+          {
+            "at": "session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/workspace.yaml",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": ["name: Marked", "cwd: D:\\work\\app"],
+            "bom": true,
+            "eol": "\r\n"
+          }
+        ],
+        "after": [],
+        "remove": []
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": ["session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/events.jsonl"],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"copilotcli\",\"{D}\\.copilot\\session-state\\0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\\events.jsonl\",\"160\",\"639291744000000000\",\"0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\",\"Marked\",\"auto\",\"app\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello copilot\",\"hello copilot\",\"D:\\work\\app\",\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": ["session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/events.jsonl"],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"copilotcli\",\"{D}\\.copilot\\session-state\\0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\\events.jsonl\",\"160\",\"639291744000000000\",\"0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\",\"Marked\",\"auto\",\"app\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello copilot\",\"hello copilot\",\"D:\\work\\app\",\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "copilotcli: prompts, noise and other types",
+      "input": {
+        "kind": "chats",
+        "provider": "copilotcli",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/events.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"type\":\"session.start\",\"data\":{\"context\":{\"cwd\":\"D:\\\\x\"}},\"timestamp\":\"2026-11-01T00:00:00.000Z\"}",
+              "{\"type\":\"user.message\",\"data\":{\"content\":\"<current_datetime>\",\"transformedContent\":\"<current_datetime>x</current_datetime>\"},\"timestamp\":\"2026-11-01T01:00:00.000Z\"}",
+              "{\"type\":\"user.message\",\"data\":{\"content\":7}}",
+              "{\"type\":\"user.message\",\"data\":{}}",
+              "{\"type\":\"user.message\",\"data\":{\"content\":\"one\",\"transformedContent\":\"<current_datetime>x</current_datetime>\"},\"timestamp\":\"2026-11-01T01:00:00.000Z\"}",
+              "{\"type\":\"user.message\",\"data\":{\"content\":\"  two   words  \",\"transformedContent\":\"<current_datetime>x</current_datetime>\"},\"timestamp\":\"2026-11-01T01:00:00.000Z\"}",
+              "{\"type\":\"user.message\",\"data\":{\"content\":\"three\",\"transformedContent\":\"<current_datetime>x</current_datetime>\"},\"timestamp\":\"2026-11-01T01:00:00.000Z\"}",
+              "{\"type\":\"user.message\",\"data\":{\"content\":\"four\",\"transformedContent\":\"<current_datetime>x</current_datetime>\"},\"timestamp\":\"2026-11-01T05:00:00.000Z\"}"
+            ]
+          }
+        ],
+        "after": [],
+        "remove": []
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": ["session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/events.jsonl"],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"copilotcli\",\"{D}\\.copilot\\session-state\\0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\\events.jsonl\",\"958\",\"639291744000000000\",\"0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\",\"one\",\"first message\",\"copilotcli\",\"False\",\"2026-11-01T14:00:00.0000000+09:00\",\"one\u001ftwo words\u001fthree\",\"two words\u001fthree\u001ffour\",,\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": ["session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/events.jsonl"],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"copilotcli\",\"{D}\\.copilot\\session-state\\0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\\events.jsonl\",\"958\",\"639291744000000000\",\"0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\",\"one\",\"first message\",\"copilotcli\",\"False\",\"2026-11-01T14:00:00.0000000+09:00\",\"one\u001ftwo words\u001fthree\",\"two words\u001fthree\u001ffour\",,\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "copilotcli: no prompt and no name is (empty)",
+      "input": {
+        "kind": "chats",
+        "provider": "copilotcli",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/events.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": ["{\"type\":\"session.start\"}"]
+          }
+        ],
+        "after": [],
+        "remove": []
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": ["session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/events.jsonl"],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"copilotcli\",\"{D}\\.copilot\\session-state\\0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\\events.jsonl\",\"25\",\"639291744000000000\",\"0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\",\"(empty)\",\"first message\",\"copilotcli\",\"False\",\"2026-11-02T09:00:00.0000000+09:00\",\"\",\"\",,\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": ["session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/events.jsonl"],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"copilotcli\",\"{D}\\.copilot\\session-state\\0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\\events.jsonl\",\"25\",\"639291744000000000\",\"0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\",\"(empty)\",\"first message\",\"copilotcli\",\"False\",\"2026-11-02T09:00:00.0000000+09:00\",\"\",\"\",,\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "copilotcli: a time past the file's write time is the file's",
+      "input": {
+        "kind": "chats",
+        "provider": "copilotcli",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/events.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"type\":\"user.message\",\"data\":{\"content\":\"late\",\"transformedContent\":\"<current_datetime>x</current_datetime>\"},\"timestamp\":\"2026-11-09T00:00:00.000Z\"}"
+            ]
+          }
+        ],
+        "after": [],
+        "remove": []
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": ["session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/events.jsonl"],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"copilotcli\",\"{D}\\.copilot\\session-state\\0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\\events.jsonl\",\"151\",\"639291744000000000\",\"0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\",\"late\",\"first message\",\"copilotcli\",\"False\",\"2026-11-02T09:00:00.0000000+09:00\",\"late\",\"late\",,\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": ["session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/events.jsonl"],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"copilotcli\",\"{D}\\.copilot\\session-state\\0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\\events.jsonl\",\"151\",\"639291744000000000\",\"0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\",\"late\",\"first message\",\"copilotcli\",\"False\",\"2026-11-02T09:00:00.0000000+09:00\",\"late\",\"late\",,\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "copilotcli: size and time are the file's own, not the folder's listing",
+      "input": {
+        "kind": "chats",
+        "provider": "copilotcli",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/events.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"type\":\"user.message\",\"data\":{\"content\":\"hello copilot\",\"transformedContent\":\"<current_datetime>x</current_datetime>\"},\"timestamp\":\"2026-11-01T01:00:00.000Z\"}"
+            ],
+            "via": "{\"type\":\"user.message\",\"data\":{\"content\":\"added later\",\"transformedContent\":\"<current_datetime>x</current_datetime>\"},\"timestamp\":\"2026-11-02T06:00:00.000Z\"}",
+            "viaMtime": "2026-11-03T00:00:00Z"
+          }
+        ],
+        "after": [],
+        "remove": []
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": ["session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/events.jsonl"],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"copilotcli\",\"{D}\\.copilot\\session-state\\0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\\events.jsonl\",\"318\",\"639292608000000000\",\"0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\",\"hello copilot\",\"first message\",\"copilotcli\",\"False\",\"2026-11-02T15:00:00.0000000+09:00\",\"hello copilot\u001fadded later\",\"hello copilot\u001fadded later\",,\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": ["session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/events.jsonl"],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"copilotcli\",\"{D}\\.copilot\\session-state\\0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\\events.jsonl\",\"318\",\"639292608000000000\",\"0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\",\"hello copilot\",\"first message\",\"copilotcli\",\"False\",\"2026-11-02T15:00:00.0000000+09:00\",\"hello copilot\u001fadded later\",\"hello copilot\u001fadded later\",,\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "copilotcli: current, nothing moved",
+      "input": {
+        "kind": "chats",
+        "provider": "copilotcli",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/events.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"type\":\"user.message\",\"data\":{\"content\":\"hello copilot\",\"transformedContent\":\"<current_datetime>x</current_datetime>\"},\"timestamp\":\"2026-11-01T01:00:00.000Z\"}"
+            ]
+          },
+          {
+            "at": "session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/workspace.yaml",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": ["id: x", "cwd: D:\\work\\app", "name: Named by the CLI", "user_named: false"]
+          }
+        ],
+        "after": [],
+        "remove": []
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": ["session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/events.jsonl"],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"copilotcli\",\"{D}\\.copilot\\session-state\\0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\\events.jsonl\",\"160\",\"639291744000000000\",\"0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\",\"Named by the CLI\",\"auto\",\"app\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello copilot\",\"hello copilot\",\"D:\\work\\app\",\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": ["session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/events.jsonl"],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"copilotcli\",\"{D}\\.copilot\\session-state\\0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\\events.jsonl\",\"160\",\"639291744000000000\",\"0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\",\"Named by the CLI\",\"auto\",\"app\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello copilot\",\"hello copilot\",\"D:\\work\\app\",\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "copilotcli: current, a rename that moves only the yaml",
+      "input": {
+        "kind": "chats",
+        "provider": "copilotcli",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/events.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"type\":\"user.message\",\"data\":{\"content\":\"hello copilot\",\"transformedContent\":\"<current_datetime>x</current_datetime>\"},\"timestamp\":\"2026-11-01T01:00:00.000Z\"}"
+            ]
+          },
+          {
+            "at": "session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/workspace.yaml",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": ["id: x", "cwd: D:\\work\\app", "name: Named by the CLI", "user_named: false"]
+          }
+        ],
+        "after": [
+          {
+            "at": "session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/workspace.yaml",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": ["cwd: D:\\work\\app", "name: Renamed since", "user_named: true"]
+          }
+        ],
+        "remove": []
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": ["session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/events.jsonl"],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"copilotcli\",\"{D}\\.copilot\\session-state\\0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\\events.jsonl\",\"160\",\"639291744000000000\",\"0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\",\"Named by the CLI\",\"auto\",\"app\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello copilot\",\"hello copilot\",\"D:\\work\\app\",\"False\"\r\n",
+          "current": [false]
+        },
+        "Core": {
+          "found": ["session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/events.jsonl"],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"copilotcli\",\"{D}\\.copilot\\session-state\\0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\\events.jsonl\",\"160\",\"639291744000000000\",\"0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\",\"Named by the CLI\",\"auto\",\"app\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello copilot\",\"hello copilot\",\"D:\\work\\app\",\"False\"\r\n",
+          "current": [false]
+        }
+      }
+    },
+    {
+      "name": "copilotcli: current, a rename of case only",
+      "input": {
+        "kind": "chats",
+        "provider": "copilotcli",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/events.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"type\":\"user.message\",\"data\":{\"content\":\"hello copilot\",\"transformedContent\":\"<current_datetime>x</current_datetime>\"},\"timestamp\":\"2026-11-01T01:00:00.000Z\"}"
+            ]
+          },
+          {
+            "at": "session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/workspace.yaml",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": ["id: x", "cwd: D:\\work\\app", "name: Named by the CLI", "user_named: false"]
+          }
+        ],
+        "after": [
+          {
+            "at": "session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/workspace.yaml",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": ["name: NAMED BY THE CLI"]
+          }
+        ],
+        "remove": []
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": ["session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/events.jsonl"],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"copilotcli\",\"{D}\\.copilot\\session-state\\0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\\events.jsonl\",\"160\",\"639291744000000000\",\"0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\",\"Named by the CLI\",\"auto\",\"app\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello copilot\",\"hello copilot\",\"D:\\work\\app\",\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": ["session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/events.jsonl"],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"copilotcli\",\"{D}\\.copilot\\session-state\\0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\\events.jsonl\",\"160\",\"639291744000000000\",\"0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\",\"Named by the CLI\",\"auto\",\"app\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello copilot\",\"hello copilot\",\"D:\\work\\app\",\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "copilotcli: current, the name gone from the yaml",
+      "input": {
+        "kind": "chats",
+        "provider": "copilotcli",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/events.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"type\":\"user.message\",\"data\":{\"content\":\"hello copilot\",\"transformedContent\":\"<current_datetime>x</current_datetime>\"},\"timestamp\":\"2026-11-01T01:00:00.000Z\"}"
+            ]
+          },
+          {
+            "at": "session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/workspace.yaml",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": ["id: x", "cwd: D:\\work\\app", "name: Named by the CLI", "user_named: false"]
+          }
+        ],
+        "after": [
+          {
+            "at": "session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/workspace.yaml",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": ["cwd: D:\\work\\app"]
+          }
+        ],
+        "remove": []
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": ["session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/events.jsonl"],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"copilotcli\",\"{D}\\.copilot\\session-state\\0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\\events.jsonl\",\"160\",\"639291744000000000\",\"0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\",\"Named by the CLI\",\"auto\",\"app\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello copilot\",\"hello copilot\",\"D:\\work\\app\",\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": ["session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/events.jsonl"],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"copilotcli\",\"{D}\\.copilot\\session-state\\0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\\events.jsonl\",\"160\",\"639291744000000000\",\"0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\",\"Named by the CLI\",\"auto\",\"app\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello copilot\",\"hello copilot\",\"D:\\work\\app\",\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "copilotcli: current, the yaml gone",
+      "input": {
+        "kind": "chats",
+        "provider": "copilotcli",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/events.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"type\":\"user.message\",\"data\":{\"content\":\"hello copilot\",\"transformedContent\":\"<current_datetime>x</current_datetime>\"},\"timestamp\":\"2026-11-01T01:00:00.000Z\"}"
+            ]
+          },
+          {
+            "at": "session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/workspace.yaml",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": ["id: x", "cwd: D:\\work\\app", "name: Named by the CLI", "user_named: false"]
+          }
+        ],
+        "after": [],
+        "remove": ["session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/workspace.yaml"]
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": ["session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/events.jsonl"],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"copilotcli\",\"{D}\\.copilot\\session-state\\0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\\events.jsonl\",\"160\",\"639291744000000000\",\"0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\",\"Named by the CLI\",\"auto\",\"app\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello copilot\",\"hello copilot\",\"D:\\work\\app\",\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": ["session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/events.jsonl"],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"copilotcli\",\"{D}\\.copilot\\session-state\\0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\\events.jsonl\",\"160\",\"639291744000000000\",\"0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\",\"Named by the CLI\",\"auto\",\"app\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello copilot\",\"hello copilot\",\"D:\\work\\app\",\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "copilotcli: current, a name of white space runs",
+      "input": {
+        "kind": "chats",
+        "provider": "copilotcli",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/events.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"type\":\"user.message\",\"data\":{\"content\":\"hello copilot\",\"transformedContent\":\"<current_datetime>x</current_datetime>\"},\"timestamp\":\"2026-11-01T01:00:00.000Z\"}"
+            ]
+          },
+          {
+            "at": "session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/workspace.yaml",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": ["name: \"two   words\""]
+          }
+        ],
+        "after": [],
+        "remove": []
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": ["session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/events.jsonl"],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"copilotcli\",\"{D}\\.copilot\\session-state\\0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\\events.jsonl\",\"160\",\"639291744000000000\",\"0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\",\"two words\",\"auto\",\"copilotcli\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello copilot\",\"hello copilot\",,\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": ["session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/events.jsonl"],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"copilotcli\",\"{D}\\.copilot\\session-state\\0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\\events.jsonl\",\"160\",\"639291744000000000\",\"0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\",\"two words\",\"auto\",\"copilotcli\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello copilot\",\"hello copilot\",,\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "copilotcli: current, a first-prompt row that gets a name",
+      "input": {
+        "kind": "chats",
+        "provider": "copilotcli",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/events.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"type\":\"user.message\",\"data\":{\"content\":\"hello copilot\",\"transformedContent\":\"<current_datetime>x</current_datetime>\"},\"timestamp\":\"2026-11-01T01:00:00.000Z\"}"
+            ]
+          }
+        ],
+        "after": [
+          {
+            "at": "session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/workspace.yaml",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": ["id: x", "cwd: D:\\work\\app", "name: Named by the CLI", "user_named: false"]
+          }
+        ],
+        "remove": []
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": ["session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/events.jsonl"],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"copilotcli\",\"{D}\\.copilot\\session-state\\0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\\events.jsonl\",\"160\",\"639291744000000000\",\"0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\",\"hello copilot\",\"first message\",\"copilotcli\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello copilot\",\"hello copilot\",,\"False\"\r\n",
+          "current": [false]
+        },
+        "Core": {
+          "found": ["session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/events.jsonl"],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"copilotcli\",\"{D}\\.copilot\\session-state\\0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\\events.jsonl\",\"160\",\"639291744000000000\",\"0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\",\"hello copilot\",\"first message\",\"copilotcli\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello copilot\",\"hello copilot\",,\"False\"\r\n",
+          "current": [false]
+        }
+      }
+    },
+    {"name": "workspace: no file", "input": {"kind": "workspace"}, "expect": {"map": []}},
+    {
+      "name": "workspace: plain keys and values",
+      "input": {
+        "kind": "workspace",
+        "file": {
+          "at": "workspace.yaml",
+          "mtime": "2026-11-02T00:00:00Z",
+          "lines": [
+            "id: a6171c72-fd75-4010-955e-f96f12b1b7c5",
+            "cwd: C:\\_Workspace\\work",
+            "created_at: 2026-12-24T15:31:47.659Z",
+            "name:nospace",
+            "empty:",
+            "two:  trailing   "
+          ]
+        }
+      },
+      "expect": {
+        "map": [
+          ["created_at", "2026-12-24T15:31:47.659Z"],
+          ["cwd", "C:\\_Workspace\\work"],
+          ["empty", ""],
+          ["id", "a6171c72-fd75-4010-955e-f96f12b1b7c5"],
+          ["name", "nospace"],
+          ["two", "trailing"]
+        ]
+      }
+    },
+    {
+      "name": "workspace: quotes and escapes",
+      "input": {
+        "kind": "workspace",
+        "file": {
+          "at": "workspace.yaml",
+          "mtime": "2026-11-02T00:00:00Z",
+          "lines": [
+            "a: \"Say: \\\"hi\\\"\"",
+            "b: 'it''s'",
+            "c: \"C:\\Users\\x\"",
+            "d: \"tab\\there\"",
+            "e: \"",
+            "f: '",
+            "g: \"a\" \"b\"",
+            "h: \"\\u00e9\\ud55c\"",
+            "i: '\"x\"'"
+          ]
+        }
+      },
+      "expect": {
+        "map": [
+          ["a", "Say: \"hi\""],
+          ["b", "it's"],
+          ["c", "C:\\Users\\x"],
+          ["d", "tab\there"],
+          ["e", "\""],
+          ["f", "'"],
+          ["g", "a\" \"b"],
+          ["h", "\u00e9\ud55c"],
+          ["i", "\"x\""]
+        ]
+      }
+    },
+    {
+      "name": "workspace: lines that are no key: value",
+      "input": {
+        "kind": "workspace",
+        "file": {
+          "at": "workspace.yaml",
+          "mtime": "2026-11-02T00:00:00Z",
+          "lines": [" indented: x", "a-b: x", "k2: x", "no colon", ": x", "# c: x", "- d: x", "ok: x"]
+        }
+      },
+      "expect": {"map": [["ok", "x"]]}
+    },
+    {
+      "name": "workspace: keys are case-blind, the last one wins",
+      "input": {
+        "kind": "workspace",
+        "file": {
+          "at": "workspace.yaml",
+          "mtime": "2026-11-02T00:00:00Z",
+          "lines": ["name: first", "Name: second", "NAME: third", "User_Named: true"]
+        }
+      },
+      "expect": {"map": [["name", "third"], ["user_named", "true"]]}
+    },
+    {
+      "name": "workspace: a lone CR ends a line",
+      "input": {
+        "kind": "workspace",
+        "file": {
+          "at": "workspace.yaml",
+          "mtime": "2026-11-02T00:00:00Z",
+          "lines": ["name: a", "cwd: b", "user_named: c"],
+          "eol": "\r"
+        }
+      },
+      "expect": {"map": [["cwd", "b"], ["name", "a"], ["user_named", "c"]]}
+    },
+    {
+      "name": "workspace: CRLF, a mark",
+      "input": {
+        "kind": "workspace",
+        "file": {
+          "at": "workspace.yaml",
+          "mtime": "2026-11-02T00:00:00Z",
+          "lines": ["name: a", "cwd: b"],
+          "bom": true,
+          "eol": "\r\n"
+        }
+      },
+      "expect": {"map": [["cwd", "b"], ["name", "a"]]}
+    },
+    {
+      "name": "workspace: two marks: line 1 is no key",
+      "input": {
+        "kind": "workspace",
+        "file": {
+          "at": "workspace.yaml",
+          "mtime": "2026-11-02T00:00:00Z",
+          "lines": ["\ufeffname: a", "cwd: b"],
+          "bom": true
+        }
+      },
+      "expect": {"map": [["cwd", "b"]]}
+    },
+    {
+      "name": "workspace: white space beyond ASCII around a value",
+      "input": {
+        "kind": "workspace",
+        "file": {
+          "at": "workspace.yaml",
+          "mtime": "2026-11-02T00:00:00Z",
+          "lines": ["name: \u00a0\u3000spaced\u2003", "cwd: \u0085x"]
+        }
+      },
+      "expect": {"map": [["cwd", "x"], ["name", "spaced"]]}
+    },
+    {
+      "name": "workspace: bytes that are not UTF-8, and a sequence the file ends in",
+      "input": {
+        "kind": "workspace",
+        "file": {
+          "at": "workspace.yaml",
+          "mtime": "2026-11-02T00:00:00Z",
+          "hex": "6e616d653a2061c3620a6377643a20e0808020eda08020f08080800a783a20e282"
+        }
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "map": [["cwd", "\ufffd\ufffd \ufffd\ufffd \ufffd\ufffd\ufffd"], ["name", "a\ufffdb"], ["x", ""]]
+        },
+        "Core": {
+          "map": [
+            ["cwd", "\ufffd\ufffd\ufffd \ufffd\ufffd\ufffd \ufffd\ufffd\ufffd\ufffd"],
+            ["name", "a\ufffdb"],
+            ["x", "\ufffd"]
+          ]
+        }
+      }
+    },
+    {
+      "name": "workspace: a UTF-16 file",
+      "input": {
+        "kind": "workspace",
+        "file": {
+          "at": "workspace.yaml",
+          "mtime": "2026-11-02T00:00:00Z",
+          "hex": "fffe6e0061006d0065003a00200077006900640065000d000a006300770064003a00200044003a005c0077000d000a00"
+        }
+      },
+      "expect": {"map": [["cwd", "D:\\w"], ["name", "wide"]]}
+    }
+  ]
+}

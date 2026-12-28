@@ -48,10 +48,12 @@
 #   added in: its answer would depend on the clock. Rust lists in the order
 #   added;
 # - a source that is a folder, hidden or a link (a reparse point), a name Windows
-#   reserves (CON), a ":" inside a link's path (a stream), and a path past
-#   259 characters: Windows PowerShell 5.1 and pwsh 7 differ there (GetFullPath
-#   throws only in 5.1) or Copy-Item and Move-Item do something else, and the
-#   port leaves such a Send to the step (attachsync::leave_to_step);
+#   reserves (CON), a link to a stream that is there ("dir\a.png:s"), and a path
+#   past 259 characters: Windows PowerShell 5.1 and pwsh 7 differ there
+#   (GetFullPath throws only in 5.1) or Copy-Item and Move-Item do something
+#   else, and the port leaves such a Send to the step
+#   (attachsync::leave_to_step). A ":" in a link's path that names no file, a
+#   line number after a name, is a case: no link in either edition;
 # - the words of a copy that failed for a reason other than a file gone or
 #   locked: they are Windows' own, and chatq-core says the OS's.
 #
@@ -190,6 +192,10 @@ Register-NvVector -Name 'jobs-attach-sync' -About 'New-ChatqJob (src/commands.ps
     New-NvJasCase 'a link whose name has a character no file can' -Prompt '![x](a|b.png) ![y](a?b.png)' -Queue @((New-NvJasFile 'shot.png' 'one'))
     New-NvJasCase 'an empty link' -Prompt '![x]()' -Queue @((New-NvJasFile 'shot.png' 'one'))
     New-NvJasCase 'angle brackets with nothing in them' -Prompt '![x](< >)' -Queue @((New-NvJasFile 'shot.png' 'one'))
+    New-NvJasCase 'a link with a line number after a project file' -Prompt 'see [x](src/main.rs:42)'
+    New-NvJasCase 'a link with a line number after a full path in the queue folder, no such file' -Prompt 'see [x](%Q%\main.rs:42)'
+    New-NvJasCase 'a link with a line number after a file in the queue folder' -Prompt 'see [x](%Q%\shot.png:42)' -Queue @((New-NvJasFile 'shot.png' 'one'))
+    New-NvJasCase 'a link with a line number beside a link to a file' -Prompt '[x](src/main.rs:42) and ![y](shot.png)' -Queue @((New-NvJasFile 'shot.png' 'one'))
 
     # --- a folder VS Code made, and another job's ---------------------------------------
     New-NvJasCase 'a link into a folder of its own: the folder goes' -Prompt '![x](paste1/image.png)' -Queue @((New-NvJasFile 'paste1/image.png' 'one'))

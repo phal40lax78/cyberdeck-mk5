@@ -36,17 +36,16 @@ fn every_plugin_text_as_powershell_writes_it() {
                 ps: &ps,
                 exe,
             };
-            let want = askplugin::wanted(&i["config"], i["saver"] == json!(true), fl);
+            let want = askplugin::wanted(&i["config"], i["saver"] == json!(true), fl).at(&site);
             let v = askplugin::version("9.9.9", want, &site);
             let files = askplugin::plugin_files("9.9.9", want, &site);
             let got = json!({
-                "want": {"ask": want.ask, "checkpoint": want.checkpoint, "saver": want.saver},
+                "want": {"ask": want.ask, "checkpoint": want.checkpoint, "saver": want.saver,
+                "permits": want.permits},
                 "psLine": askplugin::ps_line(&site),
                 "askCommand": askplugin::ask_command(&site),
                 "checkpointCommand": askplugin::checkpoint_command(&site),
-                // the checkpoint's text does not take the binary: the native
-                // case's is the PowerShell case's
-                "checkpointCommandPs": askplugin::checkpoint_command(&site),
+                "checkpointCommandPs": askplugin::checkpoint_command(&Site { exe: None, ..site }),
                 "saverCommand": askplugin::saver_command(root),
                 "manualCommand": askplugin::ps_line(&site),
                 "hash": v.strip_prefix("9.9.9-").unwrap_or(&v),

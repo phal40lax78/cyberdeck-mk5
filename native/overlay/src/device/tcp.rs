@@ -18,9 +18,13 @@ use super::frame::{End, From, Reader, clear};
 use super::link::Timing;
 use super::seal::{self, Opener, Sealer};
 
-/// How long the link waits for a write to go (a device that has stopped
-/// reading); the bye at the end is given less ([Timing::bye_wait]).
+/// How long a write through Bluetooth waits to go.
 pub const WRITE_LIMIT: Duration = Duration::from_secs(5);
+/// How long the link waits for a device that takes nothing more (it has
+/// stopped reading); the bye at the end is given less ([Timing::bye_wait]).
+/// The silence rule's 15 s: a slow one may take nothing for over 5 s and go
+/// on, as the test's fake on a Mac seems to have in the middle of a pack.
+pub const STUCK_LIMIT: Duration = Duration::from_secs(15);
 /// A read gives up this often, so the reader sees the stall rule, a stop and
 /// a deadline: the stream's own timeout, not a limit on the device.
 pub const TICK: Duration = Duration::from_millis(50);
@@ -31,7 +35,7 @@ pub const TICK: Duration = Duration::from_millis(50);
 pub fn dial(addr: SocketAddr, limit: Duration) -> io::Result<Conn> {
     let s = TcpStream::connect_timeout(&addr, limit)?;
     s.set_nodelay(true)?;
-    s.set_write_timeout(Some(WRITE_LIMIT))?;
+    s.set_write_timeout(Some(STUCK_LIMIT))?;
     s.set_read_timeout(Some(TICK))?;
     Ok(Conn::Tcp(s))
 }

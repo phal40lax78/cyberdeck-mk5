@@ -206,7 +206,7 @@ impl Prefs {
         Row {
             id: "lines".into(),
             on: self.holds.get(Key::PanelLines, &self.seen.cfg).flag(),
-            ..Row::new(Kind::Tick, "Show lines in Panel view and folded")
+            ..Row::new(Kind::Tick, "Show lines in Panel view")
         }
     }
 
@@ -659,6 +659,22 @@ mod tests {
             "characterSize": 150})
     }
 
+    /// A label that is already a word has no mark beside it: no row of General
+    /// or Skin asks for one.
+    #[test]
+    fn no_labelled_row_has_a_mark() {
+        for panel_only in [false, true] {
+            let p = Prefs::new(panel_only);
+            for page in [PageId::General, PageId::Skin] {
+                for r in p.rows(page) {
+                    if matches!(r.kind, Kind::Choice | Kind::Slider | Kind::Tick) {
+                        assert_eq!((r.icon, r.sign), ("", None), "{}", r.text);
+                    }
+                }
+            }
+        }
+    }
+
     #[test]
     fn general_shows_each_choice_with_the_configs_checked() {
         let p = prefs(Overlay::On, cfg());
@@ -739,7 +755,7 @@ mod tests {
         let lines = row(&rows, "lines");
         assert_eq!(
             (lines.kind, lines.on, lines.text.as_str()),
-            (Kind::Tick, false, "Show lines in Panel view and folded")
+            (Kind::Tick, false, "Show lines in Panel view")
         );
     }
 

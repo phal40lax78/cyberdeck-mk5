@@ -25,8 +25,32 @@ use std::time::SystemTime;
 /// 2026-10-20T03:00:00Z, 12:00 in Korea: the parse and files cases' now.
 const NOW: &str = "2026-10-20T03:00:00Z";
 
-/// The `$HOME` the path cases stand `~` for.
-const HOME: &str = "C:\\Users\\nv";
+/// The `$HOME` the path cases stand `~` for, and off Windows its POSIX form.
+const HOME: &str = if cfg!(windows) {
+    "C:\\Users\\nv"
+} else {
+    "/Users/nv"
+};
+
+/// A path case's Windows path as this platform writes it.
+fn here(p: &str) -> String {
+    if cfg!(windows) {
+        p.to_string()
+    } else {
+        p.strip_prefix("C:").unwrap_or(p).replace('\\', "/")
+    }
+}
+
+/// An answer's path as the vector writes it.
+fn as_vector(p: String) -> String {
+    if cfg!(windows) {
+        p
+    } else if p.starts_with('~') {
+        p.replace('/', "\\")
+    } else {
+        format!("C:{}", p.replace('/', "\\"))
+    }
+}
 
 fn stamp(s: &str) -> Instant {
     DateTime::parse_from_rfc3339(s)
@@ -95,13 +119,18 @@ impl Data {
         let dir = root.join("data");
         fs::create_dir_all(&dir).expect("the case folder makes");
         Data {
-            dir: dir.to_string_lossy().replace('/', "\\"),
+            dir: common::native(&dir.to_string_lossy()),
         }
     }
 
     fn path(&self, s: &str) -> PathBuf {
         match s.strip_prefix("@/") {
-            Some(rest) => PathBuf::from(format!("{}\\{}", self.dir, rest.replace('/', "\\"))),
+            Some(rest) => PathBuf::from(format!(
+                "{}{}{}",
+                self.dir,
+                common::SEP,
+                common::native(rest)
+            )),
             None => PathBuf::from(s),
         }
     }
@@ -231,13 +260,13 @@ fn files(case: &Case, fl: Flavour) -> Value {
                 Some(rest) => format!("{HOME}{rest}"),
                 None => h.to_string(),
             };
-            env.claude_home = PathBuf::from(h);
+            env.claude_home = PathBuf::from(here(&h));
             env.user_home = PathBuf::from(HOME);
             let got = usage::claude_json_path(&env);
-            json!(match got.strip_prefix(HOME) {
+            json!(as_vector(match got.strip_prefix(HOME) {
                 Some(rest) => format!("~{rest}"),
                 None => got,
-            })
+            }))
         }
         "cache" => {
             if input["text"].is_string() {
@@ -325,6 +354,11 @@ fn select(case: &Case, fl: Flavour) -> Value {
 fn run(name: &str, f: fn(&Case, Flavour) -> Value) {
     let mut r = Report::new(&format!("{name}.json"));
     for case in common::load(name) {
+        // `~/.claude` reads as another home on Windows alone: elsewhere it is
+        // the default one
+        if cfg!(not(windows)) && case.input["claudeHome"].as_str() == Some("~/.claude") {
+            continue;
+        }
         for fl in case.flavours() {
             r.check(&case, fl, &f(&case, fl));
         }
@@ -340,6 +374,14 @@ fn overlay_usage_parse_vectors() {
 #[test]
 fn overlay_usage_files_vectors() {
     run("overlay-usage-files", files);
+}
+
+#[test]
+fn a_path_cases_form_off_windows_goes_back_to_the_vectors() {
+    // on Windows both are the text itself
+    for p in [r"C:\cfg\.claude.json", r"~\.claude.json"] {
+        assert_eq!(as_vector(here(p)), p);
+    }
 }
 
 #[test]

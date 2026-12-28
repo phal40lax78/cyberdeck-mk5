@@ -154,6 +154,85 @@
       "expect": {"what": "ls", "detail": "d", "hidden": false}
     },
     {
+      "name": "bash: outside the sandbox",
+      "input": {
+        "tool": "Bash",
+        "inputRaw": "{\"command\":\"ls\",\"dangerouslyDisableSandbox\":true}",
+        "cwd": "C:\\work\\web"
+      },
+      "expect": {"what": "(outside the sandbox)\nls", "detail": "", "hidden": false}
+    },
+    {
+      "name": "bash: the sandbox kept",
+      "input": {
+        "tool": "Bash",
+        "inputRaw": "{\"command\":\"ls\",\"dangerouslyDisableSandbox\":false}",
+        "cwd": "C:\\work\\web"
+      },
+      "expect": {"what": "ls", "detail": "", "hidden": false}
+    },
+    {
+      "name": "patch: a line per file, then the patch",
+      "input": {
+        "tool": "apply_patch",
+        "inputRaw": "{\"command\":\"*** Begin Patch\\n*** Update File: C:/work/web/src/a.ts\\n*** Move to: src/b.ts\\n@@\\n-a\\n+b\\n*** Add File: c.txt\\n+x\\n*** Delete File: d\\n*** End Patch\"}",
+        "cwd": "C:\\work\\web"
+      },
+      "expect": {
+        "what": "edits src\\a.ts\nmoves it to src/b.ts\nadds c.txt\ndeletes d\n*** Begin Patch\n*** Update File: C:/work/web/src/a.ts\n*** Move to: src/b.ts\n@@\n-a\n+b\n*** Add File: c.txt\n+x\n\u2026",
+        "detail": "",
+        "hidden": true
+      }
+    },
+    {
+      "name": "patch: CRLF and spaces",
+      "input": {
+        "tool": "apply_patch",
+        "inputRaw": "{\"command\":\"*** Begin Patch\\r\\n  *** Add File:   a b.txt  \\r\\n+x\\r\\n*** End Patch\\r\\n\"}",
+        "cwd": "C:\\work\\web"
+      },
+      "expect": {
+        "what": "adds a b.txt\n*** Begin Patch\n  *** Add File:   a b.txt  \n+x\n*** End Patch\n",
+        "detail": "",
+        "hidden": false
+      }
+    },
+    {
+      "name": "patch: a line it does not know",
+      "input": {
+        "tool": "apply_patch",
+        "inputRaw": "{\"command\":\"*** Begin Patch\\n*** Add File: a\\n*** Rename: b\\n*** End Patch\"}",
+        "cwd": "C:\\work\\web"
+      },
+      "expect": {
+        "what": "*** Begin Patch\n*** Add File: a\n*** Rename: b\n*** End Patch",
+        "detail": "",
+        "hidden": false
+      }
+    },
+    {
+      "name": "patch: a file with no name",
+      "input": {
+        "tool": "apply_patch",
+        "inputRaw": "{\"command\":\"*** Begin Patch\\n*** Add File: \\n*** End Patch\"}",
+        "cwd": "C:\\work\\web"
+      },
+      "expect": {"what": "*** Begin Patch\n*** Add File: \n*** End Patch", "detail": "", "hidden": false}
+    },
+    {
+      "name": "patch: its files past the cut",
+      "input": {
+        "tool": "apply_patch",
+        "inputRaw": "{\"command\":\"*** Begin Patch\\n*** Delete File: src/folder/file-1.rs\\n*** Delete File: src/folder/file-2.rs\\n*** Delete File: src/folder/file-3.rs\\n*** Delete File: src/folder/file-4.rs\\n*** Delete File: src/folder/file-5.rs\\n*** Delete File: src/folder/file-6.rs\\n*** Delete File: src/folder/file-7.rs\\n*** Delete File: src/folder/file-8.rs\\n*** Delete File: src/folder/file-9.rs\\n*** Delete File: src/folder/file-10.rs\\n*** Delete File: src/folder/file-11.rs\\n*** Delete File: src/folder/file-12.rs\\n*** Delete File: src/folder/file-13.rs\\n*** Delete File: src/folder/file-14.rs\\n*** Delete File: src/folder/file-15.rs\\n*** Delete File: src/folder/file-16.rs\\n*** Delete File: src/folder/file-17.rs\\n*** Delete File: src/folder/file-18.rs\\n*** Delete File: src/folder/file-19.rs\\n*** Delete File: src/folder/file-20.rs\\n*** Delete File: src/folder/file-21.rs\\n*** Delete File: src/folder/file-22.rs\\n*** Delete File: src/folder/file-23.rs\\n*** Delete File: src/folder/file-24.rs\\n*** Delete File: src/folder/file-25.rs\\n*** Delete File: src/folder/file-26.rs\\n*** Delete File: src/folder/file-27.rs\\n*** Delete File: src/folder/file-28.rs\\n*** Delete File: src/folder/file-29.rs\\n*** Delete File: src/folder/file-30.rs\\n*** End Patch\"}",
+        "cwd": "C:\\work\\web"
+      },
+      "expect": {
+        "what": "deletes src/folder/file-1.rs\ndeletes src/folder/file-2.rs\ndeletes src/folder/file-3.rs\ndeletes src/folder/file-4.rs\ndeletes src/folder/file-5.rs\ndeletes src/folder/file-6.rs\ndeletes src/folder/file-7.rs\ndeletes src/folder/file-8.rs\ndeletes src/folder/file-9.rs\ndeletes src/folder/file-10.rs\ndeletes src/folder/file-11.rs\ndeletes src/folder/file-12.rs\ndeletes src/folder/file-13.rs\ndeletes src/folder/\u2026",
+        "detail": "",
+        "hidden": true
+      }
+    },
+    {
       "name": "powershell: a command",
       "input": {
         "tool": "PowerShell",
@@ -210,6 +289,37 @@
         "detail": "",
         "hidden": true
       }
+    },
+    {
+      "name": "edit: every place the old text is in",
+      "input": {
+        "tool": "Edit",
+        "inputRaw": "{\"file_path\":\"a\",\"old_string\":\"false\",\"new_string\":\"true\",\"replace_all\":true}",
+        "cwd": "C:\\work\\web"
+      },
+      "expect": {
+        "what": "a\nreplaces 1 line with 1, everywhere it appears\ntrue",
+        "detail": "",
+        "hidden": false
+      }
+    },
+    {
+      "name": "edit: replace_all false is one place",
+      "input": {
+        "tool": "Edit",
+        "inputRaw": "{\"file_path\":\"a\",\"old_string\":\"false\",\"new_string\":\"true\",\"replace_all\":false}",
+        "cwd": "C:\\work\\web"
+      },
+      "expect": {"what": "a\nreplaces 1 line with 1\ntrue", "detail": "", "hidden": false}
+    },
+    {
+      "name": "multiedit: the second edit is of every place",
+      "input": {
+        "tool": "MultiEdit",
+        "inputRaw": "{\"file_path\":\"a\",\"edits\":[{\"old_string\":\"x\",\"new_string\":\"y\"},{\"old_string\":\"p\",\"new_string\":\"q\",\"replace_all\":true}]}",
+        "cwd": "C:\\work\\web"
+      },
+      "expect": {"what": "a\nreplaces 2 lines with 2, everywhere it appears\ny", "detail": "", "hidden": true}
     },
     {
       "name": "edit: a secret in the new text",

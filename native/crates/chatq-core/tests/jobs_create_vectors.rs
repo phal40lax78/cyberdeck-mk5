@@ -11,10 +11,14 @@
 //! has the claude home and the folder a relative path is made absolute
 //! against. The session id, the id's last four characters and `<root>` are
 //! masked as the vector masks them, and `held` is data/held-titles.json read
-//! back. They need Windows' paths: elsewhere those cases are not run.
+//! back. A case with staged files (`newChat.sources`, moved in) or a link the
+//! sync takes answers `files` and `missed` too, and with sources `left`, those
+//! still where the case made them. They need Windows' paths: elsewhere those
+//! cases are not run.
 
 mod common;
 
+use chatq_core::attachsync::Attach;
 use chatq_core::fsx;
 use chatq_core::jobstore::{self, Info, Kind, NewChat, NewChatErr, NewJob, NewRow};
 use chatq_core::paths::Paths;
@@ -100,6 +104,8 @@ fn refusal_code(text: &str) -> &'static str {
         "provider"
     } else if text.starts_with("empty prompt") {
         "empty"
+    } else if text.starts_with("a file could not be copied") {
+        "copy"
     } else {
         "mode"
     }
@@ -321,7 +327,10 @@ fn run(case: &Case, root: &Path, fl: Flavour) -> (Value, Option<String>) {
         titled: text(r, "titled").into(),
         group: text(r, "group").into(),
         path: text(r, "path").into(),
-        when: opt(r, "when").map(instant),
+        // the shell's cases give it to `set`, as the text the index holds
+        when: opt(r, "when")
+            .filter(|_| input["shell"] != true)
+            .map(instant),
     };
     let i = &input["info"];
     let info = Info {
@@ -353,6 +362,35 @@ fn run(case: &Case, root: &Path, fl: Flavour) -> (Value, Option<String>) {
         set.push(("notBefore".into(), send["notBefore"].clone()));
         set.push(("sendNow".into(), json!(send["sendNow"] == true)));
     }
+    // the shell's chatq, as `chatqd job create` is given it
+    let mut rule = text(input, "rule");
+    if input["shell"] == true {
+        let resolve = &input["resolve"];
+        if resolve.is_object() {
+            rule = text(resolve, "rule");
+        }
+        // a new chat has no row: its record's chatWhen is null as it is
+        if !new_chat {
+            set.push(("chatWhen".into(), r["when"].clone()));
+        }
+        set.push((
+            "typed".into(),
+            json!(opt(input, "typed").filter(|t| !t.is_empty())),
+        ));
+        // a whole score is `1` as 5.1 writes it and `1.0` as pwsh 7 does
+        let score = match resolve["score"].as_f64() {
+            Some(s) if fl == Flavour::Desktop && s.fract() == 0.0 => json!(s as i64),
+            _ => resolve["score"].clone(),
+        };
+        set.push(("score".into(), score));
+        set.push(("runnerUp".into(), resolve["runnerUp"].clone()));
+        if input["first"] == true {
+            set.push(("first".into(), json!(chatq_core::time::stamp_utc(now))));
+        }
+        if input["notBefore"].is_string() {
+            set.push(("notBefore".into(), input["notBefore"].clone()));
+        }
+    }
     let job = NewJob {
         row: &row,
         info: &info,
@@ -362,7 +400,7 @@ fn run(case: &Case, root: &Path, fl: Flavour) -> (Value, Option<String>) {
             Kind::Prompt
         },
         prompt: text(input, "prompt"),
-        rule: text(input, "rule"),
+        rule,
         no_links: input["noLinks"] == true,
         set,
         log_note: opt(input, "logNote"),
@@ -395,7 +433,19 @@ fn run(case: &Case, root: &Path, fl: Flavour) -> (Value, Option<String>) {
             base: Path::new(&base),
             claude_home: &home,
         };
-        jobstore::create_new_chat_job(&p, &nc, &job, fl, zone, now)
+        // the console's staged files move in
+        let sources: Vec<String> = nc_in["sources"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(|s| under(s.as_str().unwrap()).to_str().unwrap().to_string())
+            .collect();
+        let att = Attach {
+            files: &sources,
+            moved: true,
+            step: true,
+        };
+        jobstore::create_new_chat_job(&p, &nc, &job, &att, fl, zone, now)
     } else {
         jobstore::create_job(&p, &job, fl, zone, now).map_err(NewChatErr::Refused)
     };
@@ -425,6 +475,31 @@ fn run(case: &Case, root: &Path, fl: Flavour) -> (Value, Option<String>) {
             "<rootslug>".into(),
         ));
     }
+    // what a new chat's files answer beside the rest: taken before the match,
+    // which moves `made`
+    let staged = input["newChat"]["sources"].as_array();
+    let linked = input["noLinks"] != true
+        && (text(input, "prompt").contains("](")
+            || text(&input["newChat"], "title").contains("]("));
+    let extra = (new_chat && (staged.is_some() || linked)).then(|| {
+        let (files, missed) = match &made {
+            Ok(c) => (
+                c.files
+                    .iter()
+                    .map(|a| json!({ "name": a.name, "length": a.length }))
+                    .collect::<Vec<_>>(),
+                c.missed.clone(),
+            ),
+            Err(_) => (Vec::new(), Vec::new()),
+        };
+        let left = staged.map(|s| {
+            s.iter()
+                .filter(|s| Path::new(&root_abs).join(s.as_str().unwrap()).exists())
+                .cloned()
+                .collect::<Vec<_>>()
+        });
+        (files, missed, left)
+    });
     let made_id = made.as_ref().ok().map(|c| c.id.clone());
     let queue_fix = |n: String| match (&made_id, locked, new_chat) {
         (Some(id), true, _) => n.replace(id.as_str(), "<id>"),
@@ -470,6 +545,13 @@ fn run(case: &Case, root: &Path, fl: Flavour) -> (Value, Option<String>) {
             )
         }
     };
+    if let Some((files, missed, left)) = extra {
+        answer["files"] = json!(files);
+        answer["missed"] = json!(missed);
+        if let Some(left) = left {
+            answer["left"] = json!(left);
+        }
+    }
     if new_chat {
         answer = masked(&answer, &masks);
         answer["held"] = held_answer(&p, &masks);
@@ -484,8 +566,11 @@ fn jobs_are_written_as_powershell_writes_them() {
     let mut report = Report::new("jobs-create.json");
     let mut first_file = None;
     for (n, case) in common::load("jobs-create").iter().enumerate() {
-        // a new chat's folders are Windows paths
-        if !cfg!(windows) && case.input["newChat"].is_object() {
+        // a new chat's folders are Windows paths, and a hidden attribute is
+        // Windows's alone
+        let windows_only = case.input["newChat"].is_object()
+            || case.input.to_string().contains(r#""hidden":true"#);
+        if !cfg!(windows) && windows_only {
             continue;
         }
         for fl in case.flavours() {

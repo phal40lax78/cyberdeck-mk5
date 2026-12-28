@@ -15155,6 +15155,96 @@
       }
     },
     {
+      "name": "notes state, one word",
+      "input": {
+        "kind": "notes",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "zone": "Korea Standard Time",
+        "culture": "en-US",
+        "header": {"unknownState": [{"word": "compacting", "version": "2.1.400"}]}
+      },
+      "expect": {
+        "notes": [
+          {
+            "text": "Claude Code says a chat is \"compacting\": not known here\nTaken as working, so nothing is sent into it by itself. Claude Code 2.1.400. Update Cyberdeck.",
+            "tone": "warn",
+            "kind": "state"
+          }
+        ]
+      }
+    },
+    {
+      "name": "notes state, two words and no version",
+      "input": {
+        "kind": "notes",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "zone": "Korea Standard Time",
+        "culture": "en-US",
+        "header": {
+          "unknownState": [
+            {"word": "compacting", "version": ""},
+            {"word": "Compacting", "version": ""},
+            {"word": "paused", "version": ""}
+          ],
+          "next": "13:00"
+        }
+      },
+      "expect": {
+        "notes": [
+          {
+            "text": "Claude Code says a chat is \"compacting\", \"paused\": not known here\nTaken as working, so nothing is sent into it by itself. Update Cyberdeck.",
+            "tone": "warn",
+            "kind": "state"
+          },
+          {"text": "next queued prompt: 13:00", "tone": "dim"}
+        ]
+      }
+    },
+    {
+      "name": "notes state, a long word with marks",
+      "input": {
+        "kind": "notes",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "zone": "Korea Standard Time",
+        "culture": "en-US",
+        "header": {
+          "unknownState": [
+            {
+              "word": "a\nb\u001b\u200b\u2028\ud83d\ude00xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+              "version": "2.1\t.400"
+            },
+            {"word": "y", "version": "2.2"}
+          ],
+          "memory": {"percent": 96, "freeGB": 1.2, "top": ["Code 9.8 GB", "", "claude 3.1 GB"]}
+        }
+      },
+      "expect": {
+        "notes": [
+          {
+            "text": "memory low: 96% used, 1.2 GB left - most: Code 9.8 GB, claude 3.1 GB",
+            "tone": "warn",
+            "kind": "memory"
+          },
+          {
+            "text": "Claude Code says a chat is \"abxxxxxxxxxxxxxxxxxxxxxx\", \"y\": not known here\nTaken as working, so nothing is sent into it by itself. Claude Code 2.1.400, 2.2. Update Cyberdeck.",
+            "tone": "warn",
+            "kind": "state"
+          }
+        ]
+      }
+    },
+    {
+      "name": "notes state, none",
+      "input": {
+        "kind": "notes",
+        "now": "2026-10-15T03:00:00.0000000Z",
+        "zone": "Korea Standard Time",
+        "culture": "en-US",
+        "header": {"unknownState": []}
+      },
+      "expect": {"notes": []}
+    },
+    {
       "name": "notes everything (de-DE)",
       "input": {
         "kind": "notes",

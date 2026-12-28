@@ -808,6 +808,9 @@ $script:ChatqHeldKickSeam = $null
 function Update-ChatqPhoneExtras {
     # the overlay's pass, for these features: threshold heads-ups, VS Code
     # tasks' alerts, and the held summary's once-a-minute look. Never throws.
+    # The overlay's host does this itself (phonesteps::extras,
+    # native/overlay/collect/src/phonesteps.rs), here only as its step where
+    # it cannot.
     param($Ctx, [object[]]$Usage, [object[]]$Jobs, [datetime]$Now = (Get-Date))
     Update-ChatqUsageAlerts $Ctx $Usage $Jobs $Now
     Update-ChatqTaskAlerts $Ctx $Now
@@ -1110,7 +1113,7 @@ function Get-ChatqNotifyExtrasStatus {
     $ut = if ($uc.Alerts) { "at $((@($uc.At) | ForEach-Object { "$_%" }) -join ', ') (the overlay checks)" } else { 'heads-ups off' }
     if ($uc.Alerts) {
         if (-not $script:ChatqIsWindows) { $ut += ' - only the Windows overlay checks' }
-        elseif (-not (Test-ChatqLockHeld $script:ChatOverlayLockPath)) { $ut += ' - the overlay is not running, so none go now (chatoverlay)' }
+        elseif (-not (Test-ChatqLockHeld $script:ChatOverlayLockPath)) { $ut += ' - the overlay is not running, so none go now (cyberdeck)' }
     }
     & $add "usage    $ut $d resets $(if ($uc.Reset) { 'on' } else { 'off' })"
     if (($uc.Alerts -or $uc.Reset) -and -not (Test-ChatqPhoneEvent $Cfg 'usage')) { & $add "    usage heads-ups are on, but 'usage' is not among the phone's events" 'Yellow' }
@@ -1118,7 +1121,7 @@ function Get-ChatqNotifyExtrasStatus {
     $tt = if ($tc.Alerts) { "over $($tc.MinSeconds) s (the overlay sends)" } else { 'off' }
     if ($tc.Alerts) {
         if (-not $script:ChatqIsWindows) { $tt += ' - only the Windows overlay checks' }
-        elseif (-not (Test-ChatqLockHeld $script:ChatOverlayLockPath)) { $tt += ' - the overlay is not running, so none go now (chatoverlay)' }
+        elseif (-not (Test-ChatqLockHeld $script:ChatOverlayLockPath)) { $tt += ' - the overlay is not running, so none go now (cyberdeck)' }
     }
     & $add "tasks    $tt"
     $qh = Get-ChatqQuietHours $Cfg

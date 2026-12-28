@@ -5,11 +5,69 @@
 use crate::json::Tolerant;
 use crate::time::Flavour;
 use serde_json::Value;
+use std::ffi::OsString;
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, Read, Write};
-use std::path::Path;
+use std::path::{Component, Path, PathBuf};
 use std::thread::sleep;
 use std::time::Duration;
+
+/// `fs::read_dir`'s entries, those that read, in the order `Get-ChildItem`
+/// lists them on Windows: the one every listing whose order reaches an
+/// answer goes through. NTFS gives names in order itself, so on Windows
+/// they are left as they come; no other file system promises any order
+/// (APFS's is arbitrary), and there they are put in it ([sort_listing]).
+pub fn list_dir(dir: &Path) -> io::Result<Vec<fs::DirEntry>> {
+    let entries: Vec<fs::DirEntry> = fs::read_dir(dir)?.flatten().collect();
+    #[cfg(not(windows))]
+    let entries = {
+        let mut entries = entries;
+        sort_listing(&mut entries, fs::DirEntry::file_name);
+        entries
+    };
+    Ok(entries)
+}
+
+/// NTFS's order of names: each letter upper-cased to one letter (its table
+/// maps one to one, so a `\u{df}` stays), then by UTF-16 unit. Two names that
+/// differ in case alone, which NTFS cannot hold in one folder, go by
+/// themselves, so the order is one whatever the listing gave.
+pub fn sort_listing<T>(entries: &mut [T], name: impl Fn(&T) -> OsString) {
+    entries.sort_by_cached_key(|e| {
+        let name = name(e);
+        let folded: Vec<u16> = name
+            .to_string_lossy()
+            .chars()
+            .map(|c| {
+                let mut up = c.to_uppercase();
+                match (up.next(), up.next()) {
+                    (Some(u), None) if c.len_utf16() == 1 => u,
+                    _ => c,
+                }
+            })
+            .collect::<String>()
+            .encode_utf16()
+            .collect();
+        (folded, name)
+    });
+}
+
+/// `.` dropped and `..` taking the name before it, by text, symlinks left
+/// alone: what .NET's GetFullPath does off Windows, where
+/// `std::path::absolute` keeps `..`. A root's `..` is the root.
+pub fn drop_dots(path: &Path) -> PathBuf {
+    let mut out = PathBuf::new();
+    for c in path.components() {
+        match c {
+            Component::ParentDir => {
+                out.pop();
+            }
+            Component::CurDir => {}
+            c => out.push(c.as_os_str()),
+        }
+    }
+    out
+}
 
 /// [Save-ChatqText](src/queue.ps1): UTF-8 without a BOM, written aside and
 /// swapped in, so a reader never sees half a file. Up to 5 tries, 100·n ms
@@ -81,19 +139,23 @@ fn replace(tmp: &Path, path: &Path) -> io::Result<()> {
 
 /// std has no ReplaceFileW, so this calls it directly: a plain rename would
 /// not keep the target's identity as .NET's File.Replace does. Nor has it a
-/// way to ask who holds a file, which Restart Manager answers. secret.rs's
-/// CryptUnprotectData is the crate's other Win32 call.
+/// way to ask who holds a file, which Restart Manager answers, or what kind
+/// of drive a letter is. secret.rs's CryptUnprotectData is the crate's other
+/// Win32 call.
 #[cfg(windows)]
 #[allow(unsafe_code)]
 mod win {
     use std::io;
     use std::path::Path;
     use windows::Win32::Foundation::{ERROR_MORE_DATA, ERROR_SUCCESS};
-    use windows::Win32::Storage::FileSystem::{GetLongPathNameW, REPLACE_FILE_FLAGS, ReplaceFileW};
+    use windows::Win32::Storage::FileSystem::{
+        GetDriveTypeW, GetLongPathNameW, REPLACE_FILE_FLAGS, ReplaceFileW,
+    };
     use windows::Win32::System::RestartManager::{
         CCH_RM_SESSION_KEY, RM_PROCESS_INFO, RmEndSession, RmGetList, RmRegisterResources,
         RmStartSession,
     };
+    use windows::Win32::System::WindowsProgramming::DRIVE_FIXED;
     use windows::core::{HSTRING, PCWSTR, PWSTR};
 
     /// The pids Restart Manager lists for one file.
@@ -144,6 +206,12 @@ mod win {
         (n > 0 && n <= buf.len()).then(|| String::from_utf16_lossy(&buf[..n]))
     }
 
+    pub fn fixed_drive(letter: char) -> bool {
+        let root = HSTRING::from(format!("{letter}:\\"));
+        // SAFETY: the string is NUL-terminated and outlives the call.
+        unsafe { GetDriveTypeW(&root) == DRIVE_FIXED }
+    }
+
     pub fn replace(tmp: &Path, path: &Path) -> io::Result<()> {
         let target = HSTRING::from(path.as_os_str());
         let source = HSTRING::from(tmp.as_os_str());
@@ -163,6 +231,22 @@ mod win {
         }
         .map_err(|e| io::Error::from_raw_os_error(e.code().0 & 0xFFFF))
     }
+}
+
+/// A drive Windows answers a folder test on at once: `GetDriveTypeW` says
+/// fixed. A mapped drive whose server is gone (or a card reader, a disc) can
+/// hold a `Path::is_dir` for the network's timeout, and neither the console's
+/// write thread nor chatqd's loop, which plans a new chat from the phone
+/// ([phonejob](crate::phonejob)), has a bound of its own: both leave such a
+/// folder to a step.
+#[cfg(windows)]
+pub fn is_fixed_drive(letter: char) -> bool {
+    letter.is_ascii_alphabetic() && win::fixed_drive(letter.to_ascii_uppercase())
+}
+
+#[cfg(not(windows))]
+pub fn is_fixed_drive(_letter: char) -> bool {
+    true
 }
 
 /// An 8.3 short name in `p` expanded where the path, or a folder above it, is
@@ -408,6 +492,80 @@ pub fn sha256_hex(bytes: &[u8]) -> String {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_listing_sorts_as_ntfs_names_do() {
+        // by upper case, so '_' is after every letter and case is nothing;
+        // '\u{df}' has no one upper-case letter and stays where it is
+        let mut names = vec![
+            "b.json",
+            "_x",
+            "A.json",
+            "a",
+            "c",
+            "99999999999.json",
+            "100.json",
+            "\u{df}",
+            "S",
+            "t",
+            "B",
+        ];
+        sort_listing(&mut names, |n| OsString::from(*n));
+        assert_eq!(
+            names,
+            [
+                "100.json",
+                "99999999999.json",
+                "a",
+                "A.json",
+                "B",
+                "b.json",
+                "c",
+                "S",
+                "t",
+                "_x",
+                "\u{df}"
+            ]
+        );
+        // two that differ in case alone: one order, whatever came in
+        let mut pair = vec!["x", "X"];
+        sort_listing(&mut pair, |n| OsString::from(*n));
+        assert_eq!(pair, ["X", "x"]);
+    }
+
+    #[test]
+    fn list_dir_gives_every_entry_in_that_order() {
+        let d = std::env::current_exe()
+            .expect("the test binary")
+            .parent()
+            .expect("its folder")
+            .join("list-dir-order");
+        let _ = fs::remove_dir_all(&d);
+        fs::create_dir_all(d.join("b")).expect("a folder");
+        for f in ["c", "A", "_d"] {
+            fs::write(d.join(f), "x").expect("a file");
+        }
+        let names: Vec<OsString> = list_dir(&d)
+            .expect("listed")
+            .iter()
+            .map(fs::DirEntry::file_name)
+            .collect();
+        assert_eq!(names, ["A", "b", "c", "_d"]);
+        assert!(list_dir(&d.join("none")).is_err());
+        let _ = fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn dots_are_dropped_by_text() {
+        for (from, to) in [
+            ("/h/claude/../claude/./projects", "/h/claude/projects"),
+            ("/h/..", "/"),
+            ("/..", "/"),
+            ("/a/b/", "/a/b"),
+        ] {
+            assert_eq!(drop_dots(Path::new(from)), PathBuf::from(to), "{from}");
+        }
+    }
+
     use super::*;
 
     #[test]

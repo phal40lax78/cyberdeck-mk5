@@ -14,8 +14,9 @@ folded panel comes back for it.
   up.
 - **Width:** 400 at first. Drag its outer edge, the one away from the panel,
   for 340 to 640; the width is kept.
-- **Open or closed is remembered.** Folding the panel, hiding it or a
+- **Open or closed is remembered.** Folding Panel view, hiding the panel or a
   full-screen app takes the column away, and it comes back with the panel.
+  Folding Character view's quest list leaves it up.
 - **More room:** where a job's box or the new-chat form needs more height than
   the column has, it grows downward, and goes back after.
 - **Keyboard:** click in it to type. It has no taskbar button and is not in
@@ -27,7 +28,10 @@ folded panel comes back for it.
 
 It follows the panel's opacity and **Theme** (chosen in the Settings window).
 How many jobs are queued and running, and how many chats are cut off, is at
-the right of its bottom line.
+the right of its bottom line: a clock, a triangle and a barred circle, each
+with its number and the words as its tooltip. A green dot at the left says the
+watcher runs (rest on it for the words); a watcher that is stopped or starting
+says so beside the dot.
 
 With the native panel (**The panel in Rust**, under
 [The overlay](guide-overlay.md#the-overlay)), the column is the overlay's own
@@ -52,13 +56,17 @@ The job you pick, or the form for a new chat, comes up in a box over the foot
 of the list. Esc or a press beside it shuts it.
 
 **Search**, at the top, looks in the queue and in every chat; every word must
-be in the title, the prompt's first line or the project. What it finds in the
+be in the title, the prompt's first line or the project (`new:` still finds the
+jobs that start a new chat). What it finds in the
 queue comes first, with the projects it names, open or not. Under them are the
 cut-off and open chats as the panel has them, then the newest Claude and Codex
 chats of the index. A click on a chat opens its card on the panel, its message
 box ready to type in; the column stays. Under the pointer a chat has
-**Open** (or **Watch**), as the chip's, and the **delete** bin, which asks as
-it does, red for 4 seconds.
+**Open** (or **Watch**), as the chip's.
+
+Nothing in this window deletes a chat, by a button or a key: it is the queue's,
+and a bin here only ever takes a job. [The panel](guide-overlay.md) and
+[`chatrm`](guide-find-delete.md) delete chats.
 
 **Chats cut off** - the ones the limit or a 529 stopped - are rows of the
 queue too, the first of their project, with the time they come back at the
@@ -75,14 +83,15 @@ signs, each with a tooltip, a row's there under the pointer:
   [auto-continue](guide-queue.md#auto-continue) will continue it - one click,
   since Continue undoes it. Such a job reads `auto-continues 13:01`, and its box
   says when the limit cut the chat off;
-- **Open** and the **delete** bin, as on a chat found.
+- **Open**, as on a chat found. There is no bin.
 
 A chat's own auto-continue setting (**Default**, **Always** or **Never**) is
 under **+** on its card.
 
 Messages waiting for a chat are managed here alone. Its card says only how
-many there are (`2 queued · next sends 13:01`); a click on that line opens the
-column at the first of them.
+many there are and when the first goes, in one line (`2 queued · next sends
+13:01`, as [marks](guide-overlay.md#write-to-a-chat-from-its-card)); a click on
+that line opens the column at the first of them.
 
 **+** on a project's heading asks what to queue there: **New chat** or
 **Queue a task...** (below, under VS Code's tasks).
@@ -127,10 +136,24 @@ terminal, reaches it, and the overlay's open chip offers the terminal. From a sh
 ([A new chat](guide-queue.md#a-new-chat)).
 
 **The jobs** - those still to go and those that ended in the last
-day, each saying where it stands (`sends 13:01`, `after #9`, `running since
-12:04`, `running since 12:04, with Ultracode, at effort max`, `waits for a
-background command (since 14:02)`, `needs you - Edit denied`, `done
-12:10`).
+day, each saying where it stands as a sign and a short figure at the right, in
+the state's colour. Rest on them for the words (`sends 13:01`, `after #9`,
+`running since 12:04, with Ultracode, at effort max`, `waits for a background
+command (since 14:02)`, `needs you - Edit denied`, `done 12:10`).
+
+| Sign | The job | Beside it |
+| --- | --- | --- |
+| triangle | running | since when |
+| clock | queued | when it sends, where that is known |
+| turning arrow | a continue auto-continue has waiting | when |
+| hourglass | held for something | what: the command, `its turn`, `leave its tab` |
+| speech bubble | needs you | what it asks or was denied |
+| check | done | when |
+| cross | failed | why |
+| barred circle | skipped, or a chat cut off | why, or when it comes back |
+
+A **+** before a title says the job starts a new chat. A chat found by a search
+carries the same signs for what it says of itself.
 
 A job under the pointer shows a **bin** at its right, over its words, that
 removes it - its prompt and files, never the chat. It asks first: the first
@@ -138,13 +161,15 @@ click turns it red with **sure?** beside it for 5 s, and the status line says
 so; a second click in that time removes the job, and after it the bin is as it
 was. The second half of a double-click is no answer, and says so. A click on
 the bin does not pick the job. **Delete** in the queue list does the same to
-the job the keys stand on, else the picked one, again without picking it. Every
-job has the bin but a running one (cancel it first) and a continue
+the job the keys stand on, else the picked one, again without picking it, and
+nothing on a chat's row. A continue removed while it waits is not queued again
+for that reset ([auto-continue](guide-queue.md#auto-continue)). Every job has the bin but a running one (cancel it first) and a continue
 auto-continue has waiting (**Don't continue** drops that).
 
 **VS Code's tasks** ([Queue a task](guide-alerts.md#queue-a-task)) stand
-above their project's jobs, marked `task` where a job has its number: `running since
-12:04, then Install`, `after Package`, or the question of one that holds its
+above their project's jobs, marked `task` where a job has its number, with the
+same signs: since when it runs and what follows (`12:04, then Install`), what
+it comes after (`after Package`), or the question of one that holds its
 queue. They share the list, not the order: a task waits only for the tasks of
 its own window, a job only for jobs. A task that ends leaves the list. It has
 no bin; pick it for what can be done now:
@@ -183,8 +208,12 @@ below the line saying what runs it and where: what it asks and until when,
 **Allow once** and **Deny**, and the whole call
 ([Approve a tool call from the phone](guide-alerts.md#approve-a-tool-call-from-the-phone)).
 
-Under the text are the job's outcome, the reply of a finished one, its last
-states, and what else can be done to it now:
+Under the text are a line with the provider and, at the right, the folder's
+name (the whole path is its tooltip, with the mode of a job whose mode cannot
+be changed any more); the files it sends, by name, with their size; the job's
+outcome, the reply of a finished one, its last states (a dot in each state's
+colour, the time and why); and what else can be done to it now. A button that is
+a sign says its words as its tooltip:
 - waiting - **When**, its place in the queue: **Now** (as the paper plane),
   **Next in line**
   (at the front, still waiting for a limit to reset) or **In turn** (behind
@@ -198,7 +227,8 @@ states, and what else can be done to it now:
   its place is fixed, and a choice says so. Under it, for a Claude chat,
   **Mode** and **Model** as lists, the same as in the new chat's form
   (**Sandbox** for a Codex chat) - a pick changes them for this job before it
-  sends;
+  sends. The three lists are marked by a clock, a shield and a chip, and share
+  a line where the column is wide enough;
 - running, for a Claude chat - **Watch in VS Code**, which
   opens the run's [live view](guide-vscode.md#a-queued-run-takes-the-tabs-place) in its
   window as the overlay's chip does;
@@ -209,6 +239,12 @@ states, and what else can be done to it now:
 An answer to the overlay's ask that comes after the cut-off chats changed -
 from the tray, say - does nothing; the console redraws the list and its
 status line says `the chats changed - here they are now`.
+
+Three things the status line says as marks: an hourglass while a job is
+being queued; a clock, the number and title once it is queued, with a page
+mark and the count where files went; a bin and `#12 · the chat itself
+stays` once it is removed. Its tooltip has the whole words. Anything that
+went wrong, a file left out included, is words.
 
 The column's width, recent folders, and the new chat's draft - the folder,
 the name, the text, the files, the choices - are kept in

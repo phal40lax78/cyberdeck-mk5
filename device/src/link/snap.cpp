@@ -172,6 +172,7 @@ void readPermit(JsonObjectConst m, PermitCard& c) {
   const bool cut = len >= 3 && !strcmp(c.tool + len - 3, "\xE2\x80\xA6");
   const bool whole = copyShown(c.what, m["what"], 600, true);
   copyShown(c.about, m["about"], 160);
+  strlcpy(c.risk, m["risk"] | "", sizeof(c.risk));
   copyShown(c.folder, m["folder"], kProjectChars);
   copyShown(c.chat, m["chat"], kTitleChars);
   c.n = m["n"] | 0;
@@ -341,6 +342,7 @@ void readSnap(JsonObjectConst m, Snapshot& s) {
     to.clockFrom = r["ck"]["from"].as<int64_t>();
     to.clockTo = r["ck"]["to"].as<int64_t>();
     to.acts = actBits(r["acts"]);
+    to.quiet = (r["q"] | 0) != 0;
   }
 
   if (m["ask"].is<JsonObjectConst>()) {

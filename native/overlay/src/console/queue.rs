@@ -5,8 +5,8 @@
 // the chats cut off, as the chat list has them ([cut_row]), and VS Code's
 // tasks, from the snapshot ([tasks](super::tasks)). All of them are under
 // their projects' headings, the panel's own ([grouped]). A row's bin, there under
-// the pointer as a chat line's is, removes its job: it asks "sure?" for 5 s,
-// as `Invoke-ChatConsoleJobAction` does.
+// the pointer, removes its job: it asks "sure?" for 5 s, as
+// `Invoke-ChatConsoleJobAction` does. A cut-off chat's row has no bin.
 //
 // What they show is read from disk on a worker thread, every 2 s and
 // after each write (a click's own look at the job files it is about to
@@ -37,6 +37,7 @@ use chatq_core::fsx::read_json;
 use chatq_core::joblog;
 use chatq_core::jobs::{find_exact, get_jobs, is_continue, state_in};
 use chatq_core::jobstore::{Removed, remove_job};
+use chatq_core::permitlive::LIVE;
 use chatq_core::time::Flavour;
 use chatq_overlay_collect::actions::ActEnv;
 use chatq_overlay_collect::autochip::auto_when;
@@ -51,14 +52,14 @@ use slint::{Model, ModelRc, VecModel};
 use super::chats::Entry;
 use super::compose::Dd;
 use super::details::{self, Facts, Head, Line, Words};
-use super::model::job_status::{Status, date, job_status};
+use super::model::job_status::{Short, Status, date, job_short, job_status};
 use super::model::remove_step::{KEEP_MS, RemoveStep, remove_step};
 use super::model::select::{Chat, select_chats};
 use super::send::{Native, Outcome, What, job_key};
 use super::state;
 use super::tasks::{self, is_task};
 use super::tips;
-use super::view::{BoxHead, ConsoleWindow, DetailRow, JobBtn, Opt, QueueRow};
+use super::view::{BoxHead, ConsoleWindow, DdAt, DetailRow, JobBtn, Opt, QueueRow};
 use super::{Answered, worker};
 use super::{Shell, keys, with_shell};
 use crate::device::cards::Pending;
@@ -104,6 +105,10 @@ pub struct Row {
     pub first: String,
     pub words: String,
     pub tone: &'static str,
+    /// `words` as a mark and a figure for the row's end, `words` their tooltip
+    pub short: Short,
+    /// a job that starts a new chat: a plus before its title
+    pub fresh: bool,
     pub selected: bool,
     /// the bin's words: `Remove`, `sure?` while it asks, "" for no bin
     pub del_label: &'static str,
@@ -121,9 +126,47 @@ pub fn is_cut(id: &str) -> bool {
     id.starts_with("cutoff:")
 }
 
+/// Whether a row's id is a chat's own request ([Ask::row]).
+pub fn is_live(id: &str) -> bool {
+    id.strip_prefix(LIVE).is_some_and(|r| r.starts_with(':'))
+}
+
+/// The requests of the user's own chats, the list's first lines under a
+/// heading of their own: no job to stand under, and each soon runs out.
+fn live_rows<Tz: TimeZone>(asks: &[Ask], sel: &str, zone: &Tz) -> Vec<Row> {
+    let mut out: Vec<Row> = asks
+        .iter()
+        .filter(|a| a.live())
+        .map(|a| {
+            let id = a.row();
+            let (words, tone, short) = ask_says(a, zone);
+            Row {
+                title: a.title.clone(),
+                selected: id == sel,
+                words,
+                tone,
+                short,
+                id,
+                ..Row::default()
+            }
+        })
+        .collect();
+    if !out.is_empty() {
+        let head = Row {
+            id: format!("{LIVE}:"),
+            head: true,
+            title: "Your chats ask".into(),
+            ..Row::default()
+        };
+        out.insert(0, head);
+    }
+    out
+}
+
 /// A chat cut off as a row of the queue, from the chat list's own line of it
 /// and the chat's folder: its title, what its state says (when it comes back
-/// is in it), and the line's buttons.
+/// is in it), and the line's buttons. No bin: a job's stands there, and here
+/// nothing deletes a chat.
 pub fn cut_row(e: &Entry, cwd: &str) -> Row {
     Row {
         id: e.key.clone(),
@@ -132,8 +175,7 @@ pub fn cut_row(e: &Entry, cwd: &str) -> Row {
         project: e.project.clone(),
         words: e.words.clone(),
         tone: e.tone,
-        del_label: e.del,
-        del_tip: e.del_tip,
+        short: e.short.clone(),
         go: e.go,
         go_tip: if e.go == "Continue" {
             e.tip.clone()
@@ -195,11 +237,6 @@ pub fn rows<Tz: TimeZone>(
             let id = s(j, "id");
             let eta = etas.get(&id).map_or("", String::as_str);
             let st = job_status(j, eta, now, zone);
-            let new = if s(j, "kind").eq_ignore_ascii_case("new") {
-                "new: "
-            } else {
-                ""
-            };
             let (del_label, del_tip) = match bin_offered(j) {
                 false => ("", ""),
                 true if !asking.is_empty() && id == asking => ("sure?", tips::REMOVE),
@@ -209,10 +246,12 @@ pub fn rows<Tz: TimeZone>(
                 del_label,
                 del_tip,
                 seq: s(j, "seq"),
-                title: format!("{new}{}", s(j, "title")),
+                title: s(j, "title"),
+                fresh: s(j, "kind").eq_ignore_ascii_case("new"),
                 first: firsts.get(&id).cloned().unwrap_or_default(),
                 words: st.text,
                 tone: st.tone,
+                short: job_short(j, eta, now, zone),
                 selected: !sel.is_empty() && id == sel,
                 cwd: s(j, "cwd"),
                 ended: !is_open(j),
@@ -297,7 +336,11 @@ pub fn grouped(
     let mut out = Vec::new();
     for (key, mut head, mut rows) in groups {
         if searched {
-            rows.retain(|r| has(format!("{} {}", r.title, r.first), &head.title));
+            rows.retain(|r| {
+                // the plus before a new chat's title is "new:" to a search
+                let new = if r.fresh { "new: " } else { "" };
+                has(format!("{new}{} {}", r.title, r.first), &head.title)
+            });
             if rows.is_empty() && !has(String::new(), &head.title) {
                 continue;
             }
@@ -321,6 +364,8 @@ impl Row {
             "cut".into()
         } else if is_task(&self.id) {
             "task".into()
+        } else if is_live(&self.id) {
+            "ask".into()
         } else {
             format!("#{}", self.seq)
         }
@@ -331,7 +376,7 @@ impl From<&Row> for QueueRow {
     fn from(r: &Row) -> QueueRow {
         QueueRow {
             id: r.id.as_str().into(),
-            seq: if is_cut(&r.id) || r.head {
+            seq: if is_cut(&r.id) || is_live(&r.id) || r.head {
                 String::new()
             } else {
                 r.mark()
@@ -341,6 +386,9 @@ impl From<&Row> for QueueRow {
             first: r.first.as_str().into(),
             words: r.words.as_str().into(),
             tone: r.tone.into(),
+            mark: r.short.mark.into(),
+            short: r.short.text.as_str().into(),
+            fresh: r.fresh,
             selected: r.selected,
             empty: false,
             cursor: false,
@@ -365,6 +413,7 @@ fn job_btn(b: Option<&details::Btn>) -> JobBtn {
         id: b.id.as_str().into(),
         off: b.off,
         tip: b.tip.as_str().into(),
+        icon: b.icon.into(),
     })
 }
 
@@ -375,6 +424,8 @@ impl BoxHead {
             title: h.title.as_str().into(),
             words: h.words.as_str().into(),
             tone: h.tone.into(),
+            mark: h.short.mark.into(),
+            short: h.short.text.as_str().into(),
             bin: job_btn(Some(&h.bin)),
         }
     }
@@ -390,6 +441,15 @@ impl From<&Line> for DetailRow {
             whole: l.whole,
             chips: l.chips,
             slot: 0,
+            mark: l.mark.into(),
+            dot: l.dot.into(),
+            right: l.right.as_str().into(),
+            right_mark: l.right_mark.into(),
+            tip: l.tip.as_str().into(),
+            // a dropdown line's boxes are [Runs]'s to set
+            d1: DdAt::default(),
+            d2: DdAt::default(),
+            d3: DdAt::default(),
             // a dropdown line's choices are its rows ([Runs]), not buttons
             b1: job_btn(l.btns.first().filter(|_| !l.chips)),
             b2: job_btn(l.btns.get(1).filter(|_| !l.chips)),
@@ -424,8 +484,16 @@ impl Runs {
 
     /// `lines` into the details' list: the dropdown lines take a slot each, in
     /// order, and their choices go to that slot's models. A choice's press id
-    /// is the chip's own (`jobact:mode=<v>:<job>`).
-    pub fn show(&self, ui: &ConsoleWindow, model: &VecModel<DetailRow>, lines: &[Line]) {
+    /// is the chip's own (`jobact:mode=<v>:<job>`). Dropdowns that follow one
+    /// another stand on one line where a window `window` pixels wide holds
+    /// them ([packed]).
+    pub fn show(
+        &self,
+        ui: &ConsoleWindow,
+        model: &VecModel<DetailRow>,
+        lines: &[Line],
+        window: f32,
+    ) {
         let mut chips = lines.iter().filter(|l| l.chips);
         let words: Vec<_> = self
             .0
@@ -452,22 +520,63 @@ impl Runs {
         ui.set_run_sum_1(words[0].clone());
         ui.set_run_sum_2(words[1].clone());
         ui.set_run_sum_3(words[2].clone());
-        let mut slot = 0;
-        fill(
-            model,
-            lines
-                .iter()
-                .map(|l| {
-                    let mut r = DetailRow::from(l);
-                    if l.chips {
-                        slot += 1;
-                        r.slot = slot;
-                    }
-                    r
-                })
-                .collect(),
-        );
+        fill(model, packed(lines, window - details::AROUND));
     }
+}
+
+/// What a dropdown's box takes of its line: the words chosen in it, at 6 px a
+/// character, the 36 px of its padding and chevron (widgets' `Pick`), and 2 px
+/// to spare.
+fn box_width(l: &Line) -> f32 {
+    let on = l
+        .btns
+        .iter()
+        .find(|b| b.on)
+        .map_or("", |b| b.label.as_str());
+    (on.chars().count() as f32 * 6.0 + 38.0).clamp(60.0, 170.0)
+}
+
+/// The details' rows of `lines`, in `room` pixels: a row a line, but for the
+/// dropdowns, which share one while their marks and boxes fit it. A row's
+/// dropdowns take its `slot` and the ones after it.
+fn packed(lines: &[Line], room: f32) -> Vec<DetailRow> {
+    // a box's mark and the gap to it, and the gap between two dropdowns
+    const MARK: f32 = 15.0;
+    const GAP: f32 = 8.0;
+    let mut rows: Vec<DetailRow> = Vec::new();
+    let (mut slot, mut used) = (0, 0.0);
+    for l in lines {
+        if !l.chips {
+            rows.push(DetailRow::from(l));
+            used = 0.0;
+            continue;
+        }
+        slot += 1;
+        let width = box_width(l);
+        let at = DdAt {
+            mark: l.mark.into(),
+            label: l.text.as_str().into(),
+            width,
+        };
+        let takes = MARK + width;
+        match rows.last_mut() {
+            Some(r) if used > 0.0 && used + GAP + takes <= room => {
+                if r.d2.label.is_empty() {
+                    r.d2 = at;
+                } else {
+                    r.d3 = at;
+                }
+                used += GAP + takes;
+            }
+            _ => {
+                let mut r = DetailRow::from(l);
+                (r.slot, r.d1) = (slot, at);
+                rows.push(r);
+                used = takes;
+            }
+        }
+    }
+    rows
 }
 
 /// `rows` into `model`: a row that changed is written, rows past the end of
@@ -505,6 +614,9 @@ struct Picked {
     auto_note: String,
     dont_tip: String,
     files: String,
+    /// `files`' names and size apart ([Facts::file_names])
+    file_names: String,
+    file_size: String,
     /// the job's transcript is a file ([Facts::chat_there])
     chat_there: bool,
     /// the prompt as the box's text starts from
@@ -755,11 +867,12 @@ fn pick_read(req: &Req, env: &Env, j: &Value, now: NaiveDateTime) -> Picked {
         );
     }
     let files = attach::list_for(core, &id);
-    let files = if files.is_empty() {
-        String::new()
+    let (file_names, file_size) = if files.is_empty() {
+        Default::default()
     } else {
-        attach::summary(&files, &env.culture, ".", env.fl)
+        attach::names_and_size(&files, &env.culture, ".", env.fl)
     };
+    let files = attach::summary(&files, &env.culture, ".", env.fl);
     // a finished job's reply in full: the job keeps only an excerpt of it
     let reply = get(j, "result").is_some_and(truthy).then(|| {
         let path = core.log_dir().join(format!("{id}.jsonl"));
@@ -780,6 +893,8 @@ fn pick_read(req: &Req, env: &Env, j: &Value, now: NaiveDateTime) -> Picked {
         auto_note,
         dont_tip,
         files,
+        file_names,
+        file_size,
         reply,
         chat_there: {
             let p = s(j, "path");
@@ -833,7 +948,7 @@ pub(super) struct QueueState {
     /// what was asked of a task's window and is not seen done yet
     pub asked: Option<tasks::Asked>,
     /// the job the keys stand on while the list has them (K55), "" for none
-    cursor: String,
+    pub(super) cursor: String,
     /// the job whose bin asked "sure?", `cancel:<id>` where it is a run's,
     /// `permit:<key>` for an Allow of that request (`Ask::key`),
     /// and when
@@ -916,12 +1031,30 @@ impl QueueState {
 }
 
 /// Where a job stands whose run waits on `asks`: for you, not on its work.
-fn asks_status<Tz: TimeZone>(asks: &[Ask], id: &str, zone: &Tz) -> Option<Status> {
-    let a = asks.iter().find(|a| a.job == id && !a.answered)?;
-    Some(Status {
-        text: format!("needs you - {}, until {}", a.tool, details::until(a, zone)),
-        tone: "waiting",
-    })
+fn asks_status<Tz: TimeZone>(asks: &[Ask], id: &str, zone: &Tz) -> Option<(Status, Short)> {
+    let a = asks.iter().find(|a| a.row() == id && !a.answered)?;
+    let (words, tone, short) = ask_says(a, zone);
+    let status = Status {
+        text: format!("needs you - {words}"),
+        tone,
+    };
+    Some((status, short))
+}
+
+/// A request's words, their tone and what a line shows of them. One with risk
+/// labels is red, the labels after its words and alone on the line: its end
+/// has room for one of the two, and the words are the tooltip.
+pub(super) fn ask_says<Tz: TimeZone>(a: &Ask, zone: &Tz) -> (String, &'static str, Short) {
+    let short = details::ask_short(a, zone);
+    let why = chatq_core::risk::words(&a.risk);
+    if a.answered {
+        (short.text.clone(), "dim", short)
+    } else if why.is_empty() {
+        (short.text.clone(), "waiting", short)
+    } else {
+        let words = format!("{} - {why}", short.text);
+        (words, "error", Short { text: why, ..short })
+    }
 }
 
 /// What a click on a button that asks says, by what the step answered; `what`
@@ -1004,8 +1137,7 @@ impl Shell {
                 _ => return,
             }
         };
-        let what = if is_cut(&id) { "delete" } else { "remove" };
-        self.act(&format!("{what}:{id}"));
+        self.act(&format!("remove:{id}"));
     }
 
     /// Once a second: a Remove asked and not answered in 5 s is put back to
@@ -1138,7 +1270,7 @@ impl Shell {
                 reply.text = old.reply.as_ref().and_then(|r| r.text.clone());
             }
             let held = |f: &Fresh| -> Vec<(String, bool)> {
-                (f.asks.iter().filter(|a| a.job == st.sel))
+                (f.asks.iter().filter(|a| a.row() == st.sel))
                     .map(|a| (a.key(), a.answered))
                     .collect()
             };
@@ -1174,7 +1306,9 @@ impl Shell {
         let asked = self.job_asked.borrow_mut().take();
         let session = self.chat_asked.borrow_mut().take();
         let job = (self.queue.borrow().fresh.as_ref()).and_then(|f| match &asked {
-            Some(id) => f.jobs.iter().any(|j| s(j, "id") == *id).then(|| id.clone()),
+            Some(id) => (f.jobs.iter().any(|j| s(j, "id") == *id)
+                || f.asks.iter().any(|a| a.row() == *id))
+            .then(|| id.clone()),
             None => first_waiting(&f.jobs, session.as_ref()?),
         });
         if let Some(id) = job {
@@ -1231,14 +1365,32 @@ impl Shell {
         if is_task(&st.sel) && task.is_none() {
             st.sel.clear();
         }
+        // a chat's request ends with its line too
+        if let Some(f) = &st.fresh
+            && is_live(&st.sel)
+            && f.asks.iter().all(|a| a.row() != st.sel)
+        {
+            st.sel.clear();
+        }
+        let asking_live = st
+            .fresh
+            .as_ref()
+            .map_or_else(Vec::new, |f| live_rows(&f.asks, &st.sel, &Local));
+        let live = st.fresh.as_ref().and_then(|f| {
+            let a = f.asks.iter().find(|a| a.live() && a.row() == st.sel)?;
+            let sure = (st.confirm.as_ref())
+                .is_some_and(|(k, _)| k.strip_prefix("permit:") == Some(a.key().as_str()));
+            let cols = details::columns(self.ui.get_win_w());
+            Some(details::live(a, sure, cols, &Local))
+        });
         let (jobs, job) = match &st.fresh {
             None => (Vec::new(), None),
             Some(f) => {
                 let asking = st.confirm.as_ref().map_or("", |(id, _)| id);
                 let mut rows = rows(&f.jobs, &f.etas, &f.firsts, now, &Local, &st.sel, asking);
                 for r in &mut rows {
-                    if let Some(st) = asks_status(&f.asks, &r.id, &Local) {
-                        (r.words, r.tone) = (st.text, st.tone);
+                    if let Some((st, short)) = asks_status(&f.asks, &r.id, &Local) {
+                        (r.words, r.tone, r.short) = (st.text, st.tone, short);
                     }
                 }
                 let cols = details::columns(self.ui.get_win_w());
@@ -1252,13 +1404,14 @@ impl Shell {
         } else {
             self.recent_folders()
         };
-        let rows = grouped(
+        let mut rows = asking_live;
+        rows.extend(grouped(
             cuts.chain(tasks).chain(jobs).collect(),
             self.windows_open().as_deref(),
             &known,
             &search,
-        );
-        let (head, lines) = task.or(job).unwrap_or_default();
+        ));
+        let (head, lines) = live.or(task).or(job).unwrap_or_default();
         let mut shown: Vec<QueueRow> = rows
             .iter()
             .map(|r| QueueRow {
@@ -1275,7 +1428,8 @@ impl Shell {
         }
         fill(&st.rows_model, shown);
         self.ui.set_box_head(BoxHead::of(&head));
-        st.runs.show(&self.ui, &st.lines_model, &lines);
+        st.runs
+            .show(&self.ui, &st.lines_model, &lines, self.ui.get_win_w());
         self.edit_show(st);
         st.rows = rows;
         st.head = head;
@@ -1501,12 +1655,17 @@ impl Shell {
             auto_note: p.map(|p| p.auto_note.clone()).unwrap_or_default(),
             dont_tip: p.map(|p| p.dont_tip.clone()).unwrap_or_default(),
             files: p.map(|p| p.files.clone()).unwrap_or_default(),
+            file_names: p.map(|p| p.file_names.clone()).unwrap_or_default(),
+            file_size: p.map(|p| p.file_size.clone()).unwrap_or_default(),
             chat_there: p.is_some_and(|p| p.chat_there),
             reply: p
                 .and_then(|p| p.reply.as_ref())
                 .and_then(|r| r.text.clone())
                 .unwrap_or_default(),
-            asks: f.asks.iter().filter(|a| a.job == st.sel).cloned().collect(),
+            asks: (f.asks.iter())
+                .filter(|a| a.row() == st.sel)
+                .cloned()
+                .collect(),
             sure: (st.confirm.as_ref())
                 .and_then(|(k, _)| k.strip_prefix("permit:"))
                 .unwrap_or_default()
@@ -1514,8 +1673,12 @@ impl Shell {
             now_asked: st.now_asked.contains(&st.sel),
             behind: running_beside(&f.jobs, job),
         };
-        let status = asks_status(&f.asks, &st.sel, &Local)
-            .unwrap_or_else(|| job_status(job, "", now, &Local));
+        let (status, short) = asks_status(&f.asks, &st.sel, &Local).unwrap_or_else(|| {
+            (
+                job_status(job, "", now, &Local),
+                job_short(job, "", now, &Local),
+            )
+        });
         // the ask is of the bin there now: a Remove asked of a job that has
         // started since is no answer to its Cancel
         let key = if state_in(job, &["running"]) {
@@ -1525,7 +1688,7 @@ impl Shell {
         };
         let asking = st.confirm.as_ref().is_some_and(|(id, _)| *id == key);
         Some((
-            details::head(job, &status, &facts, asking),
+            details::head(job, &status, short, &facts, asking),
             details::build(job, &facts, cols, now, &Local),
         ))
     }
@@ -1537,6 +1700,18 @@ impl Shell {
     pub(super) fn job_pick(&self, id: &str) -> Answered {
         if is_cut(id) {
             return self.pick(id);
+        }
+        if is_live(id) {
+            let there = (self.queue.borrow().fresh.as_ref())
+                .is_some_and(|f| f.asks.iter().any(|a| a.row() == id));
+            if !there {
+                return self.answer("that request is gone", "warn");
+            }
+            if !self.queue.borrow().sel_is(id) {
+                self.ui.set_detail_gen(self.ui.get_detail_gen() + 1);
+            }
+            self.queue_pick(id);
+            return Answered::Shown;
         }
         if is_task(id) {
             if !self.task_there(id) {
@@ -1677,8 +1852,8 @@ impl Shell {
         }
     }
 
-    /// Allow once or Deny of the permission request a run waits on,
-    /// `<allow|deny>=<rid>:<job id>` (permit.rs). The call allowed is the one the
+    /// Allow once or Deny of the permission request a run or a chat waits on,
+    /// `<allow|deny>=<rid>:<job id>`, `live` for a chat's (permit.rs). The call allowed is the one the
     /// pane shows, and an allow is asked twice, as a bin is. Nothing but these
     /// two buttons may come here.
     pub(super) fn permit_act(&self, key: &str) -> Answered {
@@ -1700,7 +1875,11 @@ impl Shell {
         if moved.is_some_and(|at| at.elapsed() < ASKS_STILL) {
             return self.answer("what it asks has just changed - look again", "warn");
         }
-        let what = format!("allow {} for #{}", ask.tool, ask.seq);
+        let what = if ask.live() {
+            format!("allow {} for {}", ask.tool, ask.title)
+        } else {
+            format!("allow {} for #{}", ask.tool, ask.seq)
+        };
         if allow && let Err(a) = self.sure(&format!("permit:{}", ask.key()), &what, "Allow") {
             return a;
         }
@@ -1718,7 +1897,7 @@ impl Shell {
             );
             let sent = end == End::Sent;
             Native::Said(Outcome {
-                text: end.words(ask.seq, &ask.tool, allow),
+                text: end.words(&ask, allow),
                 tone: if sent { "dim" } else { "warn" },
                 done: sent,
                 wake: None,
@@ -1939,6 +2118,43 @@ mod tests {
         j
     }
 
+    /// A waiting request that is risky is red and says why, on its line and
+    /// after its words, a chat's own and a run's.
+    #[test]
+    fn a_risky_requests_row_says_why_on_its_line_and_in_its_words() {
+        let until = 1_795_914_000_000 + 17 * 60_000;
+        let ask = |job: &str, risk: &str| {
+            let mut a = crate::permit::drawn(job, "r1", &["x"], until);
+            a.risk = risk.into();
+            a
+        };
+        let row = |a: Ask| live_rows(&[a], "", &kst()).remove(1);
+        let got = row(ask("live", "d"));
+        assert_eq!(
+            (got.words.as_str(), got.tone),
+            ("Bash, until 10:17 - DELETES FILES", "error")
+        );
+        assert_eq!(
+            (got.short.mark, got.short.text.as_str()),
+            ("waiting", "DELETES FILES")
+        );
+        let plain = row(ask("live", ""));
+        assert_eq!(
+            (plain.short.text.as_str(), plain.tone),
+            ("Bash, until 10:17", "waiting")
+        );
+        let mut sent = ask("live", "d");
+        sent.answered = true;
+        let sent = row(sent);
+        assert_eq!((sent.words.as_str(), sent.tone), ("sent", "dim"));
+        let (got, short) = asks_status(&[ask("j1", "i")], "j1", &kst()).unwrap();
+        assert_eq!(
+            (got.text.as_str(), got.tone),
+            ("needs you - Bash, until 10:17 - INSTALLS", "error")
+        );
+        assert_eq!(short.text, "INSTALLS");
+    }
+
     #[test]
     fn a_send_waits_for_the_run_of_its_chat_or_the_first_once_every_slot_is_taken() {
         let run = |seq: u32, sid: &str| {
@@ -2008,7 +2224,8 @@ mod tests {
         assert_eq!(r.len(), 2);
         assert_eq!((r[0].words.as_str(), r[0].tone), ("sends 14:30", "queued"));
         assert!(!r[0].selected);
-        assert_eq!(r[1].title, "new: job 2");
+        // a new chat's job: its plus, not a word of its title
+        assert_eq!((r[1].title.as_str(), r[1].fresh), ("job 2", true));
         assert_eq!(r[1].first, "write the notes");
         assert_eq!((r[1].words.as_str(), r[1].tone), ("done 09:30", "busy"));
         assert!(r[1].selected);
@@ -2542,6 +2759,57 @@ mod tests {
         assert_eq!(sh.ui.get_status(), "that request is gone");
         let answers = Path::new(&sh.paths.core.data).join("permit").join(JOB);
         assert!(!answers.join(format!("{PERMIT_RID}.ans.json")).exists());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// A chat's own request stands first, under its own heading, and is asked
+    /// twice as a run's is. Its line and box go with it.
+    #[test]
+    #[cfg(windows)]
+    fn a_chats_own_request_has_its_line_first_and_goes_with_it() {
+        use crate::device::testkit::LIVE_RID;
+        let (sh, dir) = shell_of("queue-live", &[told_job("j1", 1, "queued")]);
+        let data = std::path::PathBuf::from(&sh.paths.core.data);
+        let held = crate::device::testkit::live(&data);
+        let row = format!("live:{LIVE_RID}");
+        picked(&sh, "");
+        sh.act(&format!("job:{row}"));
+        let rows = sh.queue_text("jobs").unwrap();
+        assert!(
+            rows.starts_with(&format!("{row}\task\tTidy the notes\t\tBash, until ")),
+            "{rows}"
+        );
+        assert!(
+            sh.queue_text("groups")
+                .unwrap()
+                .starts_with("Your chats ask\t\t1")
+        );
+        assert_eq!(sh.queue_text("job").unwrap(), row);
+        assert!(sh.ui.get_sheet_shown());
+        let lines = sh.queue_text("job-lines").unwrap();
+        assert!(lines.contains("buttons\tAllow once\tDeny"), "{lines}");
+
+        sh.act(&format!("permit:allow={LIVE_RID}:live"));
+        assert_eq!(
+            sh.ui.get_status(),
+            "allow Bash for Tidy the notes? Click Allow again within 5 s"
+        );
+        assert!(
+            sh.queue_text("job-lines")
+                .unwrap()
+                .contains("Allow - sure?")
+        );
+        sh.act(&format!("permit:allow={LIVE_RID}:live"));
+        assert!(sh.ui.get_status().starts_with("a double-click is not"));
+        let answer = data
+            .join("permit-live")
+            .join(format!("{LIVE_RID}.ans.json"));
+        assert!(!answer.exists());
+        drop(held);
+        picked(&sh, &row);
+        assert_eq!(sh.queue_text("job").unwrap(), "");
+        assert!(!sh.queue_text("jobs").unwrap().contains(LIVE_RID));
+        assert!(!sh.ui.get_sheet_shown());
         let _ = std::fs::remove_dir_all(&dir);
     }
 

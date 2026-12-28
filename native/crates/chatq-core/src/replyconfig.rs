@@ -2,14 +2,17 @@
 //! it for the poll, and the pairing's private key as
 //! [Get-ChatqPairKey](src/phone.ps1) opens it (SPEC 3.7). What the poll and
 //! its triage read, and what the alert sender does:
-//! the page, whether alerts carry links and the down settings of
-//! [Get-ChatqDownSettings](src/phone-down.ps1). The phone's name, `PairedAt`,
-//! the mode cap and the compose settings stay PowerShell's. Vector:
+//! the page, whether alerts carry links, whether the board's acts are taken,
+//! the mode a new chat of the phone's starts in and the down settings of
+//! [Get-ChatqDownSettings](src/phone-down.ps1). The phone's name, `PairedAt`
+//! and the rest of the compose settings stay PowerShell's; the mode cap is
+//! read by [max_mode](crate::askhook::config::max_mode). Vector:
 //! native/vectors/reply-config.json.
 //!
 //! The topic, the phone's key and the pairing's key are secrets: held in
 //! [Zeroizing], never logged, and left out of every `Debug`.
 
+use crate::askhook::config::LADDER;
 use crate::gates::unroll;
 use crate::json;
 use crate::replystate;
@@ -30,6 +33,8 @@ pub struct ReplyConfig {
     pub on: bool,
     /// `Wanted`: `reply.on -eq $true`
     pub wanted: bool,
+    /// `Chosen`: reply.on is there and not null, true or false
+    pub chosen: bool,
     /// `Paired`: the phone's key reads back as 32 bytes. A key DPAPI cannot
     /// open is not paired
     pub paired: bool,
@@ -60,6 +65,12 @@ pub struct ReplyConfig {
     /// `Hours`, [replystate::reply_hours]; None where that is
     /// [replystate::Error::PsOnly]
     pub hours: Option<f64>,
+    /// `PairQr`: that pairing is shown as a QR code
+    pub pair_qr: bool,
+    /// `Listen` is `always`, not `alerts`
+    pub listen: bool,
+    /// `Tunnel`: reply.tunnel where it is a tunnel's name, else empty
+    pub tunnel: String,
     /// [Get-ChatqPairKey](src/phone.ps1) gives a text that is not empty
     pub pair_key: bool,
     /// `Page`: reply.page, else [DEFAULT_PAGE]; where an alert's link goes
@@ -67,6 +78,9 @@ pub struct ReplyConfig {
     /// `Links`: [ReplyConfig::on] and [ReplyConfig::paired]; alerts carry a
     /// reply link
     pub links: bool,
+    /// `Compose`: the phone's board may act on chats; on unless
+    /// reply.compose is false
+    pub compose: bool,
     /// `Full`: the whole answer goes down with done, needs input, failed
     /// and limited alerts; on unless reply.full is false
     pub full: bool,
@@ -75,6 +89,9 @@ pub struct ReplyConfig {
     /// `DownPerDay`: whole answers a day, 150 or reply.downPerDay, at most
     /// [DOWN_PER_DAY_MAX]
     pub down_per_day: i32,
+    /// `NewMode`: reply.newMode where it is a word of the ladder as spelled,
+    /// else `default`; a new chat from the phone, before the cap
+    pub new_mode: String,
     /// `DownTopic`: [down_topic] of the phone's key; a secret, as the key is
     pub down_topic: Option<Zeroizing<String>>,
 }
@@ -91,6 +108,10 @@ impl fmt::Debug for ReplyConfig {
         f.debug_struct("ReplyConfig")
             .field("on", &self.on)
             .field("wanted", &self.wanted)
+            .field("chosen", &self.chosen)
+            .field("pair_qr", &self.pair_qr)
+            .field("listen", &self.listen)
+            .field("tunnel", &self.tunnel)
             .field("paired", &self.paired)
             .field("topic", &redacted(self.topic.is_some()))
             .field("key", &redacted(self.key.is_some()))
@@ -105,9 +126,11 @@ impl fmt::Debug for ReplyConfig {
             .field("pair_key", &self.pair_key)
             .field("page", &self.page)
             .field("links", &self.links)
+            .field("compose", &self.compose)
             .field("full", &self.full)
             .field("full_max", &self.full_max)
             .field("down_per_day", &self.down_per_day)
+            .field("new_mode", &self.new_mode)
             .field("down_topic", &redacted(self.down_topic.is_some()))
             .finish()
     }
@@ -119,7 +142,7 @@ impl fmt::Debug for ReplyConfig {
 /// it does to an address a person would write: dot segments are taken out,
 /// port 443 is left unsaid, a character a path cannot hold is percent-encoded
 /// and an IPv6 host is written out in full by 5.1, short by pwsh 7.
-fn relay_url(value: &str, fl: Flavour) -> Option<String> {
+pub(crate) fn relay_url(value: &str, fl: Flavour) -> Option<String> {
     let s = value.trim();
     if s.contains(['?', '#']) {
         return None;
@@ -269,10 +292,22 @@ pub fn read_in(cfg: &Value, now: Instant, fl: Flavour, zone: Zone) -> ReplyConfi
         .and_then(ps_int)
         .filter(|n| *n >= 1)
         .map_or(150, |n| n.min(DOWN_PER_DAY_MAX));
+    let new_mode = set("newMode")
+        .map(|v| json::to_ps_string(Some(v)))
+        .filter(|m| LADDER.contains(&m.as_str()))
+        .unwrap_or_else(|| "default".into());
     let dt = master.as_deref().and_then(|m| down_topic(m));
     ReplyConfig {
         on,
         wanted,
+        chosen: has("on").is_some(),
+        pair_qr: pair_id.is_some()
+            && json::get(pairing, "qr").is_some_and(|v| json::eq_true(Some(v))),
+        listen: set("listen").is_some_and(|v| json::ieq(&json::to_ps_string(Some(v)), "always")),
+        tunnel: set("tunnel")
+            .map(|v| json::to_ps_string(Some(v)))
+            .filter(|t| tunnel_name(t))
+            .unwrap_or_default(),
         paired,
         topic,
         key,
@@ -287,18 +322,28 @@ pub fn read_in(cfg: &Value, now: Instant, fl: Flavour, zone: Zone) -> ReplyConfi
         pair_key,
         page,
         links: on && paired,
+        compose: !set("compose").is_some_and(eq_false),
         full: !set("full").is_some_and(eq_false),
         full_max,
         down_per_day,
+        new_mode,
         down_topic: dt,
     }
+}
+
+/// `-cmatch '^[A-Za-z0-9][A-Za-z0-9_-]{0,59}\z'`
+fn tunnel_name(t: &str) -> bool {
+    t.len() <= 60
+        && t.starts_with(|c: char| c.is_ascii_alphanumeric())
+        && t.bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
 }
 
 /// `$v -eq $false` as `-and` takes it, the left side deciding the comparison:
 /// false itself, a number that is 0 or the text `False` in any case. On a
 /// list `-eq` filters, and the matches are then tested as a value: one match
 /// is as true as it is itself (a lone `false` is not), two or more are true.
-fn eq_false(v: &Value) -> bool {
+pub fn eq_false(v: &Value) -> bool {
     fn same(v: &Value) -> bool {
         match v {
             Value::Bool(b) => !*b,

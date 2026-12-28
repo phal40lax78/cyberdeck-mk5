@@ -16,10 +16,11 @@ use crate::seal::{pick_tag, random_name, seal_card};
 use chatq_core::checkpoint::limit_text;
 use chatq_core::jobs::ps_int;
 use chatq_core::json::{get, ieq, to_ps_string, truthy};
+pub use chatq_core::movedon::job_mark;
 use chatq_core::paths::Paths;
 use chatq_core::replyconfig::ReplyConfig;
 use chatq_core::replystate::{self, AlertEntry, Permit};
-use chatq_core::time::{Flavour, Instant, Zone, date_of_in};
+use chatq_core::time::{Flavour, Instant, Zone};
 use chrono::{TimeDelta, Timelike};
 use serde_json::Value;
 use std::fs;
@@ -86,23 +87,6 @@ fn job_of(job: Option<&Value>) -> Option<&Value> {
 fn add_hours(now: Instant, hours: f64) -> Option<Instant> {
     TimeDelta::try_milliseconds((hours * 3_600_000.0).round() as i64)
         .and_then(|d| now.checked_add_signed(d))
-}
-
-/// [Get-ChatqJobMark](src/phone.ps1): "attempts|state|ended as epoch ms" of a
-/// job as an alert showed it, None for no job or a chat's stand-in for one
-/// (no id). Err where `[int]` of its attempts throws.
-pub fn job_mark(job: Option<&Value>, fl: Flavour, zone: Zone) -> Result<Option<String>, String> {
-    let job = job_of(job);
-    if !truthy(get(job, "id")) {
-        return Ok(None);
-    }
-    let attempts = ps_int(get(job, "attempts"), fl).ok_or("the job's attempts is no number")?;
-    let state = to_ps_string(get(job, "state"));
-    // ConvertTo-ChatOverlayMs of ConvertTo-ChatqDate: a time as epoch ms
-    let end = date_of_in(get(job, "endedAt"), fl, zone)
-        .map(|t| t.timestamp_millis().to_string())
-        .unwrap_or_default();
-    Ok(Some(format!("{attempts}|{state}|{end}")))
 }
 
 /// Get-ChatqReplyLink's parameters besides the config, the alert and the job.

@@ -1,9 +1,10 @@
 //! The host's life, around its passes: the lock, overlay.pid and the
 //! commands as the PowerShell host takes them; host-starts.json, the
 //! crash-loop guard on the host's starts; the loader's version; and the
-//! relaunch, which goes through PowerShell's launcher
-//! ([Start-ChatOverlayProcess](src/overlay.ps1)), so that the next host is
-//! the exe of whichever version is then on disk.
+//! relaunch, which starts this exe as the launcher ([super::launch]), so
+//! that the next host is the exe of whichever version is then on disk -
+//! and PowerShell's ([Start-ChatOverlayProcess](src/overlay.ps1)) where
+//! that cannot be done.
 
 use super::verbs;
 use crate::paths::OverlayPaths;
@@ -65,7 +66,7 @@ pub struct Starts {
     /// the phone ([crate::pager]): every shell, window or launcher that
     /// starts the host while it holds finds it and pages no more. Written
     /// where the drive lets it (a full one pages again, which is the safe
-    /// side), and gone with the file, as `chatoverlay` deletes it.
+    /// side), and gone with the file, as `cyberdeck` deletes it.
     pub gave_up_paged: i64,
 }
 
@@ -387,11 +388,83 @@ pub fn powershell_exe_of(root: Option<&str>) -> String {
     )
 }
 
-/// Starts [relaunch_command] in a PowerShell with no window, in the user's
-/// home, and leaves it: it outlives this host.
+/// Whether the launcher is this exe: unless CHATQ_ENGINE_LAUNCH, `engine`,
+/// says `ps`.
+pub fn launch_native(engine: Option<&str>) -> bool {
+    !engine.is_some_and(|e| e.trim().eq_ignore_ascii_case("ps"))
+}
+
+/// The launcher's words ([super::launch::relaunch]): `pid` is the host it
+/// waits for.
+pub fn relaunch_words(data: &str, pid: u32, open: bool) -> Vec<String> {
+    let mut w = vec![
+        "--relaunch".to_string(),
+        data.into(),
+        "--pid".into(),
+        pid.to_string(),
+    ];
+    if open {
+        w.extend(["--open".into(), "console".into()]);
+    }
+    w
+}
+
+/// Starts the next host and leaves: this exe as `--relaunch`, which waits
+/// for this process to go; [relaunch_ps] under CHATQ_ENGINE_LAUNCH=ps, where
+/// the launcher cannot be started, and on a system that is neither Windows
+/// nor a Mac.
+/// CHATQ_OVERLAY goes with it, as the host PowerShell started here had it.
 pub fn relaunch(paths: &OverlayPaths, open: bool) -> io::Result<()> {
     use std::process::{Command, Stdio};
-    let mut c = Command::new(powershell_exe());
+    let engine = std::env::var("CHATQ_ENGINE_LAUNCH").ok();
+    if cfg!(any(windows, target_os = "macos"))
+        && launch_native(engine.as_deref())
+        && let Ok(exe) = std::env::current_exe()
+        && Command::new(exe)
+            .args(relaunch_words(&paths.core.data, std::process::id(), open))
+            .env("CHATQ_OVERLAY", "1")
+            .current_dir(crate::paths::user_home())
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .is_ok()
+    {
+        return Ok(());
+    }
+    relaunch_ps(paths, open)
+}
+
+/// Starts [relaunch_command] in a PowerShell with no window, in the user's
+/// home, and leaves it: it outlives this process.
+pub fn relaunch_ps(paths: &OverlayPaths, open: bool) -> io::Result<()> {
+    ps_command(paths, open).spawn().map(drop)
+}
+
+/// [relaunch_ps] under CHATQ_ENGINE_LAUNCH=ps, so that it cannot choose this
+/// exe again: a Mac's way out of a Rust host that did not start. The host it
+/// starts inherits it, and so restarts as PowerShell's until a shell starts
+/// an overlay afresh.
+pub fn relaunch_ps_forced(paths: &OverlayPaths, open: bool) -> io::Result<()> {
+    forced_command(paths, open).spawn().map(drop)
+}
+
+fn forced_command(paths: &OverlayPaths, open: bool) -> std::process::Command {
+    let mut c = ps_command(paths, open);
+    c.env("CHATQ_ENGINE_LAUNCH", "ps");
+    c
+}
+
+/// Windows PowerShell on Windows; elsewhere the steps' own
+/// ([super::act::step_ps]), pwsh 7 being all a Mac has.
+fn ps_command(paths: &OverlayPaths, open: bool) -> std::process::Command {
+    use std::process::{Command, Stdio};
+    let exe = if cfg!(windows) {
+        powershell_exe()
+    } else {
+        super::act::step_ps(&paths.core.config(), chatq_core::time::Flavour::Core)
+    };
+    let mut c = Command::new(exe);
     c.args(["-NoProfile", "-NonInteractive", "-EncodedCommand"])
         .arg(encode_command(&relaunch_command(paths, open)))
         .current_dir(crate::paths::user_home())
@@ -403,7 +476,7 @@ pub fn relaunch(paths: &OverlayPaths, open: bool) -> io::Result<()> {
         use std::os::windows::process::CommandExt;
         c.creation_flags(0x0800_0000);
     }
-    c.spawn().map(drop)
+    c
 }
 
 #[cfg(test)]
@@ -629,6 +702,23 @@ mod tests {
     }
 
     #[test]
+    fn the_relaunch_starts_this_exe_as_the_launcher_unless_ps_is_asked() {
+        assert!(launch_native(None));
+        assert!(launch_native(Some("")));
+        assert!(launch_native(Some("native")));
+        assert!(!launch_native(Some("ps")));
+        assert!(!launch_native(Some(" PS ")));
+        assert_eq!(
+            relaunch_words(r"C:\t\data", 7, false),
+            ["--relaunch", r"C:\t\data", "--pid", "7"]
+        );
+        assert_eq!(
+            relaunch_words(r"C:\t\data", 7, true)[4..],
+            ["--open", "console"]
+        );
+    }
+
+    #[test]
     fn the_relaunch_loads_the_loader_and_runs_the_launcher() {
         let paths = OverlayPaths::from_data(r"C:\it's\data");
         let c = relaunch_command(&paths, false);
@@ -648,6 +738,21 @@ mod tests {
             "{o}"
         );
         assert!(powershell_exe().ends_with(r"\System32\WindowsPowerShell\v1.0\powershell.exe"));
+    }
+
+    #[test]
+    fn the_forced_relaunch_alone_cannot_choose_this_exe() {
+        let paths = OverlayPaths::from_data(r"C:\t\data");
+        let engine = |c: &std::process::Command| {
+            c.get_envs()
+                .find(|(k, _)| *k == "CHATQ_ENGINE_LAUNCH")
+                .and_then(|(_, v)| v.map(|v| v.to_os_string()))
+        };
+        assert_eq!(engine(&ps_command(&paths, false)), None);
+        let c = forced_command(&paths, false);
+        assert_eq!(engine(&c), Some("ps".into()));
+        assert!(!launch_native(Some("ps")));
+        assert_eq!(c.get_args().count(), 4);
     }
 
     #[test]

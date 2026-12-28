@@ -323,8 +323,17 @@ impl Root {
             .collect()
     }
 
+    /// A file chatqd is putting anew can be missing for a moment.
     fn json(&self, path: &Path) -> Value {
-        serde_json::from_str(&fs::read_to_string(path).unwrap()).unwrap()
+        let t0 = Instant::now();
+        let text = loop {
+            match fs::read_to_string(path) {
+                Ok(t) => break t,
+                Err(e) if t0.elapsed() > Duration::from_secs(2) => panic!("{path:?}: {e}"),
+                Err(_) => sleep(Duration::from_millis(20)),
+            }
+        };
+        serde_json::from_str(&text).unwrap()
     }
 
     fn spawns(&self) -> Vec<Value> {
@@ -797,6 +806,24 @@ fn a_job_that_cannot_be_failed_is_held_for_a_minute() {
     assert_eq!(w.exit_within(30), 0);
     assert_eq!(r.json(&r.job_file())["state"], "failed");
     assert_eq!(tries(), 3);
+}
+
+// started as PowerShell's nohup starts it: in its parent's session
+#[cfg(unix)]
+#[test]
+fn a_watcher_takes_a_session_of_its_own() {
+    let Some((r, mut c)) = waiting("wait-session") else {
+        return;
+    };
+    let mut w = r.start(&mut c);
+    r.until(60, || {
+        r.p.state().exists() && r.json(&r.p.state())["next"].is_string()
+    });
+    let pid = w.0.id() as libc::pid_t;
+    // SAFETY: getsid only reads.
+    assert_eq!(unsafe { libc::getsid(pid) }, pid);
+    fs::write(r.p.stop(), "").unwrap();
+    assert_eq!(w.exit_within(10), 0);
 }
 
 #[test]
@@ -1798,9 +1825,25 @@ fn a_permission_is_asked_and_settled_natively() {
     assert!(url.contains("chatq-p-aaaa1111"), "its own tag: {url}");
     assert!(!url.contains("npm"), "the command goes sealed only: {url}");
 
+    // the bridge took an answer the watcher did not carry, the desk device's:
+    // the registry learns of it, and the phone is told under the alert's id
+    let told = || {
+        fs::read_dir(r.capture())
+            .unwrap()
+            .flatten()
+            .filter(|e| e.file_name().to_string_lossy().starts_with("down-"))
+            .filter(|e| {
+                fs::read_to_string(e.path())
+                    .unwrap_or_default()
+                    .contains(&format!("\"{aid}\""))
+            })
+            .count()
+    };
+    assert_eq!(told(), 0);
     write("aaaa1111", "toolu_1", Some("allowed"));
     r.until(60, || waiting().is_none());
     assert_eq!(entry(aid)["permit"]["state"], "allowed");
+    r.until(60, || told() == 1);
 
     // a call the stream never showed
     write("bbbb2222", "toolu_9", None);

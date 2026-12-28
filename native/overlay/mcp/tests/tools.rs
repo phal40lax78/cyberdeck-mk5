@@ -110,7 +110,7 @@ fn a_dead_pid_or_an_old_snapshot_is_an_overlay_that_is_not_running() {
         note.starts_with("The overlay is not running; this board is from "),
         "{note}"
     );
-    assert!(note.ends_with(". Start it with chatoverlay."), "{note}");
+    assert!(note.ends_with(". Start it with cyberdeck."), "{note}");
     assert_eq!(
         a["chats"].as_array().unwrap().len(),
         1,
@@ -145,7 +145,7 @@ fn no_snapshot_is_an_empty_board_and_not_an_error() {
     for tool in ["chat_board", "usage"] {
         let a = ok(&f, tool, json!({}));
         assert_eq!(
-            a["note"], "No board yet: the overlay has never run. Start it with chatoverlay.",
+            a["note"], "No board yet: the overlay has never run. Start it with cyberdeck.",
             "{tool}"
         );
         assert_eq!(a["snapshot"]["overlayRunning"], false);

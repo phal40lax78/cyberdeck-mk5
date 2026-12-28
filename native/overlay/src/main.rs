@@ -26,7 +26,21 @@
 //   --host DATA        the collector as the overlay's host, no window: the
 //                      lock, a pass every 2 s saved to DATA/overlay.json,
 //                      this exe as its panel (collect/src/host/, SPEC 3.10);
-//                      started only by Start-ChatOverlayProcess
+//                      started only by Start-ChatOverlayProcess, --launch and --relaunch
+//   --launch DATA [--open console]
+//                      the overlay's launcher at a start, no window: starts
+//                      this exe as --host and watches it until it holds the
+//                      lock or ends (launchcli.rs, collect/src/host/launch.rs)
+//   --relaunch DATA --pid PID [--open console]
+//                      the overlay's launcher after a restart, no window:
+//                      waits for the host PID to end, starts the loader's
+//                      version's exe as --host and watches it until it holds
+//                      the lock; 0 good or handed to PowerShell, 4 it did not
+//                      start (overlay.log says why), 5 the watch failed after
+//                      the start, 64 usage; started only by the ending host
+//                      (launchcli.rs, collect/src/host/launch.rs)
+//   --start DATA       the overlay shown, or started as `cyberdeck` starts it:
+//                      the Start menu's shortcut (launchcli.rs, startmenu.rs)
 //   --device DATA      the desk device's link, no window: one sealed session
 //                      with the device over TCP, reading DATA/overlay.json,
 //                      appending to DATA/overlay-cmd, state in DATA/device.json,
@@ -63,6 +77,14 @@
 //                      line and an exit code (0 answered; 2 nothing ended,
 //                      PowerShell may judge; 3 a process was ended first)
 //                      (showcli.rs)
+//   --index-sync --format N --data DIR --claude-home DIR --codex-home DIR
+//             --gemini-home DIR --copilot-home DIR [--force] --provider NAMES
+//                      the shell's chat index sync, no window: one JSON line
+//                      and an exit code (0 done; 1 not saved; 3 refused,
+//                      nothing written; 64 usage) (indexcli.rs)
+//   --recycle PATH...  files and folders into the Recycle Bin, for the
+//                      shell's chatrm, no window: an exit code (0 gone; 1
+//                      one is still there; 64 usage) (recyclecli.rs)
 //   --console-of PID   (Windows) the window and the title of PID's console,
 //                      for a click on a terminal's chat (terminal.rs)
 //   --floor           one empty, fully transparent window: the memory floor
@@ -132,6 +154,7 @@ mod art;
 mod aside;
 mod banner;
 mod bars;
+mod brief;
 // on Windows for its tests alone
 #[cfg(any(test, not(windows)))]
 #[path = "mac/calc.rs"]
@@ -159,7 +182,9 @@ mod gate;
 mod glue;
 mod glyphs;
 mod hud;
+mod indexcli;
 mod kit;
+mod launchcli;
 mod look;
 #[cfg(windows)]
 mod maint;
@@ -188,6 +213,7 @@ mod picklog;
 mod prefs;
 #[cfg(test)]
 mod readme_frames;
+mod recyclecli;
 mod scene;
 #[cfg(test)]
 mod scratch;
@@ -198,6 +224,8 @@ mod showcli;
 mod skin;
 mod snapshot;
 mod speech;
+#[cfg(windows)]
+mod startmenu;
 mod talk;
 #[cfg_attr(not(windows), path = "mac/terminal.rs")]
 mod terminal;
@@ -437,6 +465,18 @@ fn overlay() {
     if packcli::wants(&argv) {
         std::process::exit(packcli::main(&argv));
     }
+    // `--index-sync ...`: the shell's chat index sync (indexcli.rs)
+    if indexcli::wants(&argv) {
+        std::process::exit(indexcli::main(&argv));
+    }
+    // `--recycle ...`: the shell's deleted chats into the bin (recyclecli.rs)
+    if recyclecli::wants(&argv) {
+        std::process::exit(recyclecli::main(&argv));
+    }
+    // `--relaunch ...`: the overlay's launcher (launchcli.rs), in every build
+    if launchcli::wants(&argv) {
+        std::process::exit(launchcli::main(&argv));
+    }
     // `--show-it ...`: the extension's Show it, before `host_args` so its
     // `--host-pid` stays away from the panel's own (showcli.rs)
     if showcli::wants(&argv) {
@@ -445,6 +485,8 @@ fn overlay() {
     // `--host <data>`: the overlay's host, before any Slint as well - its
     // panel is this exe again, on the data folder
     if let Some((data, open)) = host_args(std::env::args().skip(1)) {
+        #[cfg(windows)]
+        startmenu::ensure(&data);
         std::process::exit(chatq_overlay_collect::host::run(
             &data,
             env!("CARGO_PKG_VERSION"),
@@ -658,20 +700,31 @@ fn han_fallbacks() {
         "Yu Gothic",
     ];
     // the same order on a Mac: Hangul's face first, then simplified,
-    // traditional, Japanese
+    // traditional, Japanese. Not PingFang: fontique cannot draw it, takes
+    // Heiti in its place when it asks the system, and a list of our own
+    // stops it asking
     #[cfg(not(windows))]
     let names = [
         "Apple SD Gothic Neo",
-        "PingFang SC",
-        "PingFang TC",
+        "Heiti SC",
+        "Heiti TC",
         "Hiragino Sans",
     ];
-    let families: Vec<_> = names
-        .iter()
-        .filter_map(|name| collection.family_id(name))
-        .collect();
+    let mut families = Vec::new();
+    let mut missing = Vec::new();
+    for name in names {
+        match collection.family_id(name) {
+            Some(id) => families.push(id),
+            None => missing.push(name),
+        }
+    }
+    let not_found = if missing.is_empty() {
+        String::new()
+    } else {
+        format!(", not {}", missing.join(", "))
+    };
     selflog::line(&format!(
-        "han fallbacks: {} of {} families found",
+        "han fallbacks: {} of {} families found{not_found}",
         families.len(),
         names.len()
     ));

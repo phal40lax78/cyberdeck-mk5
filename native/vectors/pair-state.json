@@ -1,0 +1,5100 @@
+{
+  "about": "What pairing changes (src/phone.ps1): config.json and replies.json after a start, an answer to it, a confirm, a cancel and a forget, and what each answers; the pairing link, the channels that can carry it and whether a pairing is trusted. A time in an input is @+n seconds from now and in an answer now+n to the minute; a secret is {seal: text}; a private key is *; this PC is PC.",
+  "cases": [
+    {
+      "name": "a link",
+      "input": {
+        "kind": "link",
+        "server": "https://ntfy.sh",
+        "relay": null,
+        "topic": "chatq-topic",
+        "page": "https://pages.example/reply.html",
+        "joinOnly": false
+      },
+      "expect": {
+        "link": "https://pages.example/reply.html#v=2&m=pair&s=https%3A%2F%2Fntfy.sh&t=chatq-topic&a=pairidabcd&n=yWipop0Bv2dDwoVF0jvHCqF2K7wzp4Fqwj6-H-hOp4xDZBmDNtS1B5VZ-LVO1jCNOYk98p0VdIOiCrj1dbAfeVZpDxZCm2l0PvLpzZyr3griu2su02kcwGTJKIG4Ept7IlhU5ZBr_4kO7bApOXW131nMZHVq57nRH1mYMIWB5GWfWQrhtvlDJKsuX2qwe5la7qT8UwZucNdKRnda6aWebRdKOzLtI4w2wLPTaodrEQ9qESC4Pzb5WnkdCEb5gKV_tjqFI54Ag5u2kXxlfZFFN5fxoOOHxAHSfz43o64qJbraP6LBSjM9weZGjeG_4gNawyHMykbN-MYBC44b0OvSuQ&x=AQAB&h=PC"
+      }
+    },
+    {
+      "name": "a link, Join alone",
+      "input": {
+        "kind": "link",
+        "server": "https://ntfy.example/x y",
+        "relay": null,
+        "topic": "chatq-topic",
+        "page": "https://pages.example/reply.html",
+        "joinOnly": true
+      },
+      "expect": {
+        "link": "https://pages.example/reply.html#v=2&m=pair&s=https%3A%2F%2Fntfy.example%2Fx%20y&t=chatq-topic&a=pairidabcd&n=yWipop0Bv2dDwoVF0jvHCqF2K7wzp4Fqwj6-H-hOp4xDZBmDNtS1B5VZ-LVO1jCNOYk98p0VdIOiCrj1dbAfeVZpDxZCm2l0PvLpzZyr3griu2su02kcwGTJKIG4Ept7IlhU5ZBr_4kO7bApOXW131nMZHVq57nRH1mYMIWB5GWfWQrhtvlDJKsuX2qwe5la7qT8UwZucNdKRnda6aWebRdKOzLtI4w2wLPTaodrEQ9qESC4Pzb5WnkdCEb5gKV_tjqFI54Ag5u2kXxlfZFFN5fxoOOHxAHSfz43o64qJbraP6LBSjM9weZGjeG_4gNawyHMykbN-MYBC44b0OvSuQ&x=AQAB&h=PC&j=1"
+      }
+    },
+    {
+      "name": "a link through a relay",
+      "input": {
+        "kind": "link",
+        "server": "https://ntfy.sh",
+        "relay": "https://relay.example/a&b=#",
+        "topic": "chatq-topic",
+        "page": "https://pages.example/reply.html",
+        "joinOnly": false
+      },
+      "expect": {
+        "link": "https://pages.example/reply.html#v=2&m=pair&s=https%3A%2F%2Frelay.example%2Fa%26b%3D%23&t=chatq-topic&a=pairidabcd&n=yWipop0Bv2dDwoVF0jvHCqF2K7wzp4Fqwj6-H-hOp4xDZBmDNtS1B5VZ-LVO1jCNOYk98p0VdIOiCrj1dbAfeVZpDxZCm2l0PvLpzZyr3griu2su02kcwGTJKIG4Ept7IlhU5ZBr_4kO7bApOXW131nMZHVq57nRH1mYMIWB5GWfWQrhtvlDJKsuX2qwe5la7qT8UwZucNdKRnda6aWebRdKOzLtI4w2wLPTaodrEQ9qESC4Pzb5WnkdCEb5gKV_tjqFI54Ag5u2kXxlfZFFN5fxoOOHxAHSfz43o64qJbraP6LBSjM9weZGjeG_4gNawyHMykbN-MYBC44b0OvSuQ&x=AQAB&h=PC"
+      }
+    },
+    {
+      "name": "channels: nothing",
+      "input": {"kind": "channels", "config": {}},
+      "expect": {"link": false, "channels": [], "trusted": false}
+    },
+    {
+      "name": "channels: join",
+      "input": {"kind": "channels", "config": {"join": {"apiKey": "k", "device": "d"}}},
+      "expect": {"link": true, "channels": ["join"], "trusted": false}
+    },
+    {
+      "name": "channels: join with no device",
+      "input": {"kind": "channels", "config": {"join": {"apiKey": "k"}}},
+      "expect": {"link": false, "channels": ["join"], "trusted": false}
+    },
+    {
+      "name": "channels: ntfy on its own server",
+      "input": {"kind": "channels", "config": {"ntfy": {"topic": "t"}}},
+      "expect": {"link": true, "channels": ["ntfy"], "trusted": false}
+    },
+    {
+      "name": "channels: ntfy over https in capitals",
+      "input": {"kind": "channels", "config": {"ntfy": {"topic": "t", "server": "HTTPS://n.example"}}},
+      "expect": {"link": true, "channels": ["ntfy"], "trusted": false}
+    },
+    {
+      "name": "channels: ntfy over http",
+      "input": {"kind": "channels", "config": {"ntfy": {"topic": "t", "server": "http://n.example"}}},
+      "expect": {"link": false, "channels": [], "trusted": false}
+    },
+    {
+      "name": "channels: ntfy with no topic",
+      "input": {"kind": "channels", "config": {"ntfy": {"server": "https://n.example"}}},
+      "expect": {"link": false, "channels": ["ntfy"], "trusted": false}
+    },
+    {
+      "name": "channels: a command without the link",
+      "input": {"kind": "channels", "config": {"command": "x"}},
+      "expect": {"link": false, "channels": [], "trusted": false}
+    },
+    {
+      "name": "channels: a command with the link",
+      "input": {"kind": "channels", "config": {"command": "x", "commandLinks": true}},
+      "expect": {"link": true, "channels": ["command"], "trusted": false}
+    },
+    {
+      "name": "channels: Web Push alone",
+      "input": {
+        "kind": "channels",
+        "config": {"push": {"on": true, "subs": [{"endpoint": "https://p.example/1"}]}}
+      },
+      "expect": {"link": false, "channels": [], "trusted": false}
+    },
+    {
+      "name": "channels: join and ntfy",
+      "input": {
+        "kind": "channels",
+        "config": {"join": {"apiKey": "k", "device": "d"}, "ntfy": {"topic": "t"}}
+      },
+      "expect": {"link": true, "channels": ["join", "ntfy"], "trusted": false}
+    },
+    {
+      "name": "trusted",
+      "input": {
+        "kind": "channels",
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "trustJoin": true,
+            "pairing": {
+              "id": "pairidabcd",
+              "key": {"seal": "{\"Modulus\":\"AQAB\"}"},
+              "expires": "@+600",
+              "relay": "",
+              "joinOnly": true
+            }
+          }
+        }
+      },
+      "expect": {"link": true, "channels": ["join"], "trusted": true}
+    },
+    {
+      "name": "trustJoin off since",
+      "input": {
+        "kind": "channels",
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "pairing": {
+              "id": "pairidabcd",
+              "key": {"seal": "{\"Modulus\":\"AQAB\"}"},
+              "expires": "@+600",
+              "relay": "",
+              "joinOnly": true
+            }
+          }
+        }
+      },
+      "expect": {"link": true, "channels": ["join"], "trusted": false}
+    },
+    {
+      "name": "not marked Join-only",
+      "input": {
+        "kind": "channels",
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "trustJoin": true,
+            "pairing": {
+              "id": "pairidabcd",
+              "key": {"seal": "{\"Modulus\":\"AQAB\"}"},
+              "expires": "@+600",
+              "relay": ""
+            }
+          }
+        }
+      },
+      "expect": {"link": true, "channels": ["join"], "trusted": false}
+    },
+    {
+      "name": "a trusted pairing run out",
+      "input": {
+        "kind": "channels",
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "trustJoin": true,
+            "pairing": {
+              "id": "pairidabcd",
+              "key": {"seal": "{\"Modulus\":\"AQAB\"}"},
+              "expires": "@-60",
+              "relay": "",
+              "joinOnly": true
+            }
+          }
+        }
+      },
+      "expect": {"link": true, "channels": ["join"], "trusted": false}
+    },
+    {
+      "name": "start, no reply block",
+      "input": {
+        "kind": "start",
+        "qr": false,
+        "sent": true,
+        "via": ["join"],
+        "config": {"join": {"apiKey": "k", "device": "d"}}
+      },
+      "expect": {
+        "code": null,
+        "trusted": false,
+        "link": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html#v=2&m=pair&s=https%3A%2F%2Fntfy.sh&t=chatq-abcdefghijklmnopqrstuvwx&a=abcdefghij&n=yWipop0Bv2dDwoVF0jvHCqF2K7wzp4Fqwj6-H-hOp4xDZBmDNtS1B5VZ-LVO1jCNOYk98p0VdIOiCrj1dbAfeVZpDxZCm2l0PvLpzZyr3griu2su02kcwGTJKIG4Ept7IlhU5ZBr_4kO7bApOXW131nMZHVq57nRH1mYMIWB5GWfWQrhtvlDJKsuX2qwe5la7qT8UwZucNdKRnda6aWebRdKOzLtI4w2wLPTaodrEQ9qESC4Pzb5WnkdCEb5gKV_tjqFI54Ag5u2kXxlfZFFN5fxoOOHxAHSfz43o64qJbraP6LBSjM9weZGjeG_4gNawyHMykbN-MYBC44b0OvSuQ&x=AQAB&h=PC",
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "topic": {"seal": "chatq-abcdefghijklmnopqrstuvwx"},
+            "pairing": {"id": "abcdefghij", "key": {"seal": "*"}, "expires": "now+900", "relay": ""},
+            "on": true
+          }
+        },
+        "replies": {
+          "openUntil": "now+900",
+          "since": "now-60",
+          "lastId": null,
+          "lastPolledAt": null,
+          "lastReplyAt": null,
+          "alerts": {},
+          "seen": {},
+          "refused": {},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "start over a paired phone, its alerts and its Web Push",
+      "input": {
+        "kind": "start",
+        "qr": false,
+        "sent": true,
+        "via": ["join"],
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "key": {"seal": "CQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQk"},
+            "phone": "old",
+            "pairedAt": "@-600",
+            "pairedRelay": ""
+          },
+          "push": {"on": true, "vapid": "kept", "subs": [{"endpoint": "https://p.example/1"}]}
+        },
+        "replies": {
+          "openUntil": "@+1800",
+          "lastId": "before",
+          "alerts": {
+            "al1": {
+              "at": "@-60",
+              "expires": "@+3600",
+              "event": "done",
+              "jobId": "j1",
+              "seq": 1,
+              "sessionId": "s",
+              "provider": "claude",
+              "title": "t",
+              "uses": 0,
+              "path": "",
+              "cwd": ""
+            }
+          },
+          "refused": {"al1": "@-60"},
+          "pairCandidates": [
+            {
+              "id": "c1",
+              "pid": "pairidabcd",
+              "d": {"seal": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE"},
+              "label": "phone 1",
+              "code": "605 658",
+              "at": "@-60",
+              "expires": "@+600"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "code": null,
+        "trusted": false,
+        "link": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html#v=2&m=pair&s=https%3A%2F%2Fntfy.sh&t=chatq-abcdefghijklmnopqrstuvwx&a=abcdefghij&n=yWipop0Bv2dDwoVF0jvHCqF2K7wzp4Fqwj6-H-hOp4xDZBmDNtS1B5VZ-LVO1jCNOYk98p0VdIOiCrj1dbAfeVZpDxZCm2l0PvLpzZyr3griu2su02kcwGTJKIG4Ept7IlhU5ZBr_4kO7bApOXW131nMZHVq57nRH1mYMIWB5GWfWQrhtvlDJKsuX2qwe5la7qT8UwZucNdKRnda6aWebRdKOzLtI4w2wLPTaodrEQ9qESC4Pzb5WnkdCEb5gKV_tjqFI54Ag5u2kXxlfZFFN5fxoOOHxAHSfz43o64qJbraP6LBSjM9weZGjeG_4gNawyHMykbN-MYBC44b0OvSuQ&x=AQAB&h=PC",
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "chatq-abcdefghijklmnopqrstuvwx"},
+            "pairing": {"id": "abcdefghij", "key": {"seal": "*"}, "expires": "now+900", "relay": ""}
+          },
+          "push": {"on": false, "vapid": "kept"}
+        },
+        "replies": {
+          "openUntil": "now+900",
+          "since": "now-60",
+          "lastId": null,
+          "lastPolledAt": null,
+          "lastReplyAt": null,
+          "alerts": {},
+          "seen": {},
+          "refused": {},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "start with a relay",
+      "input": {
+        "kind": "start",
+        "qr": false,
+        "sent": true,
+        "via": ["join"],
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {"on": true, "topic": {"seal": "topic-old"}, "relay": "HTTPS://Relay.Example/"}
+        }
+      },
+      "expect": {
+        "code": null,
+        "trusted": false,
+        "link": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html#v=2&m=pair&s=https%3A%2F%2Frelay.example&t=chatq-abcdefghijklmnopqrstuvwx&a=abcdefghij&n=yWipop0Bv2dDwoVF0jvHCqF2K7wzp4Fqwj6-H-hOp4xDZBmDNtS1B5VZ-LVO1jCNOYk98p0VdIOiCrj1dbAfeVZpDxZCm2l0PvLpzZyr3griu2su02kcwGTJKIG4Ept7IlhU5ZBr_4kO7bApOXW131nMZHVq57nRH1mYMIWB5GWfWQrhtvlDJKsuX2qwe5la7qT8UwZucNdKRnda6aWebRdKOzLtI4w2wLPTaodrEQ9qESC4Pzb5WnkdCEb5gKV_tjqFI54Ag5u2kXxlfZFFN5fxoOOHxAHSfz43o64qJbraP6LBSjM9weZGjeG_4gNawyHMykbN-MYBC44b0OvSuQ&x=AQAB&h=PC",
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "chatq-abcdefghijklmnopqrstuvwx"},
+            "relay": "HTTPS://Relay.Example/",
+            "pairing": {
+              "id": "abcdefghij",
+              "key": {"seal": "*"},
+              "expires": "now+900",
+              "relay": "https://relay.example"
+            }
+          }
+        },
+        "replies": {
+          "openUntil": "now+900",
+          "since": "now-60",
+          "lastId": null,
+          "lastPolledAt": null,
+          "lastReplyAt": null,
+          "alerts": {},
+          "seen": {},
+          "refused": {},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "start, Join alone and trusted",
+      "input": {
+        "kind": "start",
+        "qr": false,
+        "sent": true,
+        "via": ["join"],
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {"on": true, "topic": {"seal": "topic-old"}, "trustJoin": true}
+        }
+      },
+      "expect": {
+        "code": null,
+        "trusted": true,
+        "link": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html#v=2&m=pair&s=https%3A%2F%2Fntfy.sh&t=chatq-abcdefghijklmnopqrstuvwx&a=abcdefghij&n=yWipop0Bv2dDwoVF0jvHCqF2K7wzp4Fqwj6-H-hOp4xDZBmDNtS1B5VZ-LVO1jCNOYk98p0VdIOiCrj1dbAfeVZpDxZCm2l0PvLpzZyr3griu2su02kcwGTJKIG4Ept7IlhU5ZBr_4kO7bApOXW131nMZHVq57nRH1mYMIWB5GWfWQrhtvlDJKsuX2qwe5la7qT8UwZucNdKRnda6aWebRdKOzLtI4w2wLPTaodrEQ9qESC4Pzb5WnkdCEb5gKV_tjqFI54Ag5u2kXxlfZFFN5fxoOOHxAHSfz43o64qJbraP6LBSjM9weZGjeG_4gNawyHMykbN-MYBC44b0OvSuQ&x=AQAB&h=PC&j=1",
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "chatq-abcdefghijklmnopqrstuvwx"},
+            "trustJoin": true,
+            "pairing": {
+              "id": "abcdefghij",
+              "key": {"seal": "*"},
+              "expires": "now+900",
+              "relay": "",
+              "joinOnly": true
+            }
+          }
+        },
+        "replies": {
+          "openUntil": "now+900",
+          "since": "now-60",
+          "lastId": null,
+          "lastPolledAt": null,
+          "lastReplyAt": null,
+          "alerts": {},
+          "seen": {},
+          "refused": {},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "start trusted, sent by more than Join",
+      "input": {
+        "kind": "start",
+        "qr": false,
+        "sent": true,
+        "via": ["join", "ntfy"],
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {"on": true, "topic": {"seal": "topic-old"}, "trustJoin": true}
+        }
+      },
+      "expect": {
+        "code": null,
+        "trusted": false,
+        "link": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html#v=2&m=pair&s=https%3A%2F%2Fntfy.sh&t=chatq-abcdefghijklmnopqrstuvwx&a=abcdefghij&n=yWipop0Bv2dDwoVF0jvHCqF2K7wzp4Fqwj6-H-hOp4xDZBmDNtS1B5VZ-LVO1jCNOYk98p0VdIOiCrj1dbAfeVZpDxZCm2l0PvLpzZyr3griu2su02kcwGTJKIG4Ept7IlhU5ZBr_4kO7bApOXW131nMZHVq57nRH1mYMIWB5GWfWQrhtvlDJKsuX2qwe5la7qT8UwZucNdKRnda6aWebRdKOzLtI4w2wLPTaodrEQ9qESC4Pzb5WnkdCEb5gKV_tjqFI54Ag5u2kXxlfZFFN5fxoOOHxAHSfz43o64qJbraP6LBSjM9weZGjeG_4gNawyHMykbN-MYBC44b0OvSuQ&x=AQAB&h=PC&j=1",
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "chatq-abcdefghijklmnopqrstuvwx"},
+            "trustJoin": true,
+            "pairing": {"id": "abcdefghij", "key": {"seal": "*"}, "expires": "now+900", "relay": ""}
+          }
+        },
+        "replies": {
+          "openUntil": "now+900",
+          "since": "now-60",
+          "lastId": null,
+          "lastPolledAt": null,
+          "lastReplyAt": null,
+          "alerts": {},
+          "seen": {},
+          "refused": {},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "start, the alert not sent",
+      "input": {
+        "kind": "start",
+        "qr": false,
+        "sent": false,
+        "via": [],
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "key": {"seal": "CQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQk"},
+            "phone": "old",
+            "pairedAt": "@-600",
+            "pairedRelay": ""
+          }
+        }
+      },
+      "expect": {
+        "code": "not-sent",
+        "trusted": false,
+        "link": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html#v=2&m=pair&s=https%3A%2F%2Fntfy.sh&t=chatq-abcdefghijklmnopqrstuvwx&a=abcdefghij&n=yWipop0Bv2dDwoVF0jvHCqF2K7wzp4Fqwj6-H-hOp4xDZBmDNtS1B5VZ-LVO1jCNOYk98p0VdIOiCrj1dbAfeVZpDxZCm2l0PvLpzZyr3griu2su02kcwGTJKIG4Ept7IlhU5ZBr_4kO7bApOXW131nMZHVq57nRH1mYMIWB5GWfWQrhtvlDJKsuX2qwe5la7qT8UwZucNdKRnda6aWebRdKOzLtI4w2wLPTaodrEQ9qESC4Pzb5WnkdCEb5gKV_tjqFI54Ag5u2kXxlfZFFN5fxoOOHxAHSfz43o64qJbraP6LBSjM9weZGjeG_4gNawyHMykbN-MYBC44b0OvSuQ&x=AQAB&h=PC",
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {"on": true, "topic": {"seal": "chatq-abcdefghijklmnopqrstuvwx"}}
+        },
+        "replies": {
+          "openUntil": "now+900",
+          "since": "now-60",
+          "lastId": null,
+          "lastPolledAt": null,
+          "lastReplyAt": null,
+          "alerts": {},
+          "seen": {},
+          "refused": {},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "start as a QR code, never trusted",
+      "input": {
+        "kind": "start",
+        "qr": true,
+        "sent": false,
+        "via": [],
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {"on": true, "topic": {"seal": "topic-old"}, "trustJoin": true}
+        }
+      },
+      "expect": {
+        "code": null,
+        "trusted": false,
+        "link": "https://phal40lax78.github.io/cyberdeck-mk5/reply.html#v=2&m=pair&s=https%3A%2F%2Fntfy.sh&t=chatq-abcdefghijklmnopqrstuvwx&a=abcdefghij&n=yWipop0Bv2dDwoVF0jvHCqF2K7wzp4Fqwj6-H-hOp4xDZBmDNtS1B5VZ-LVO1jCNOYk98p0VdIOiCrj1dbAfeVZpDxZCm2l0PvLpzZyr3griu2su02kcwGTJKIG4Ept7IlhU5ZBr_4kO7bApOXW131nMZHVq57nRH1mYMIWB5GWfWQrhtvlDJKsuX2qwe5la7qT8UwZucNdKRnda6aWebRdKOzLtI4w2wLPTaodrEQ9qESC4Pzb5WnkdCEb5gKV_tjqFI54Ag5u2kXxlfZFFN5fxoOOHxAHSfz43o64qJbraP6LBSjM9weZGjeG_4gNawyHMykbN-MYBC44b0OvSuQ&x=AQAB&h=PC",
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "chatq-abcdefghijklmnopqrstuvwx"},
+            "trustJoin": true,
+            "pairing": {
+              "id": "abcdefghij",
+              "key": {"seal": "*"},
+              "expires": "now+900",
+              "relay": "",
+              "qr": true
+            }
+          }
+        },
+        "replies": {
+          "openUntil": "now+900",
+          "since": "now-60",
+          "lastId": null,
+          "lastPolledAt": null,
+          "lastReplyAt": null,
+          "alerts": {},
+          "seen": {},
+          "refused": {},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "start with no channel",
+      "input": {"kind": "start", "qr": false, "sent": true, "via": [], "config": {"reply": {"on": false}}},
+      "expect": {
+        "code": "no-link-channel",
+        "trusted": false,
+        "link": null,
+        "config": {"reply": {"on": false}},
+        "replies": null
+      }
+    },
+    {
+      "name": "answer good",
+      "input": {
+        "kind": "receive",
+        "id": "msg1",
+        "payload": {"d": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE", "label": "Pixel 9", "age": 0},
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "pairing": {
+              "id": "pairidabcd",
+              "key": {"seal": "{\"Modulus\":\"AQAB\"}"},
+              "expires": "@+600",
+              "relay": ""
+            }
+          }
+        },
+        "replies": {
+          "openUntil": "@+1800",
+          "lastId": "before",
+          "alerts": {
+            "al1": {
+              "at": "@-60",
+              "expires": "@+3600",
+              "event": "done",
+              "jobId": "j1",
+              "seq": 1,
+              "sessionId": "s",
+              "provider": "claude",
+              "title": "t",
+              "uses": 0,
+              "path": "",
+              "cwd": ""
+            }
+          },
+          "refused": {"al1": "@-60"},
+          "pairCandidates": []
+        }
+      },
+      "expect": {
+        "taken": "added",
+        "label": "Pixel 9",
+        "codeShown": "605 658",
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "pairing": {"id": "pairidabcd", "key": {"seal": "*"}, "expires": "now+600", "relay": ""}
+          }
+        },
+        "replies": {
+          "openUntil": "now+1800",
+          "since": null,
+          "lastId": "msg1",
+          "lastPolledAt": "now+0",
+          "lastReplyAt": null,
+          "alerts": {
+            "al1": {
+              "at": "now-60",
+              "expires": "now+3600",
+              "event": "done",
+              "jobId": "j1",
+              "seq": 1,
+              "sessionId": "s",
+              "provider": "claude",
+              "title": "t",
+              "uses": 0,
+              "path": null,
+              "cwd": null
+            }
+          },
+          "seen": {},
+          "refused": {"al1": "now-60"},
+          "pairCandidates": [
+            {
+              "id": "abcdef",
+              "pid": "pairidabcd",
+              "d": {"seal": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE"},
+              "label": "Pixel 9",
+              "code": "605 658",
+              "at": "now+0",
+              "expires": "now+600"
+            }
+          ],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "answer with no label",
+      "input": {
+        "kind": "receive",
+        "id": "msg1",
+        "payload": {"d": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE", "age": 5},
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "pairing": {
+              "id": "pairidabcd",
+              "key": {"seal": "{\"Modulus\":\"AQAB\"}"},
+              "expires": "@+600",
+              "relay": ""
+            }
+          }
+        },
+        "replies": {
+          "openUntil": "@+1800",
+          "lastId": "before",
+          "alerts": {
+            "al1": {
+              "at": "@-60",
+              "expires": "@+3600",
+              "event": "done",
+              "jobId": "j1",
+              "seq": 1,
+              "sessionId": "s",
+              "provider": "claude",
+              "title": "t",
+              "uses": 0,
+              "path": "",
+              "cwd": ""
+            }
+          },
+          "refused": {"al1": "@-60"},
+          "pairCandidates": []
+        }
+      },
+      "expect": {
+        "taken": "added",
+        "label": "a phone",
+        "codeShown": "605 658",
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "pairing": {"id": "pairidabcd", "key": {"seal": "*"}, "expires": "now+600", "relay": ""}
+          }
+        },
+        "replies": {
+          "openUntil": "now+1800",
+          "since": null,
+          "lastId": "msg1",
+          "lastPolledAt": "now+0",
+          "lastReplyAt": null,
+          "alerts": {
+            "al1": {
+              "at": "now-60",
+              "expires": "now+3600",
+              "event": "done",
+              "jobId": "j1",
+              "seq": 1,
+              "sessionId": "s",
+              "provider": "claude",
+              "title": "t",
+              "uses": 0,
+              "path": null,
+              "cwd": null
+            }
+          },
+          "seen": {},
+          "refused": {"al1": "now-60"},
+          "pairCandidates": [
+            {
+              "id": "abcdef",
+              "pid": "pairidabcd",
+              "d": {"seal": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE"},
+              "label": "a phone",
+              "code": "605 658",
+              "at": "now+0",
+              "expires": "now+600"
+            }
+          ],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "answer with control and format characters",
+      "input": {
+        "kind": "receive",
+        "id": "msg1",
+        "payload": {
+          "d": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE",
+          "label": "\u202e a\tb\u200bc\r\n ",
+          "age": 0
+        },
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "pairing": {
+              "id": "pairidabcd",
+              "key": {"seal": "{\"Modulus\":\"AQAB\"}"},
+              "expires": "@+600",
+              "relay": ""
+            }
+          }
+        },
+        "replies": {
+          "openUntil": "@+1800",
+          "lastId": "before",
+          "alerts": {
+            "al1": {
+              "at": "@-60",
+              "expires": "@+3600",
+              "event": "done",
+              "jobId": "j1",
+              "seq": 1,
+              "sessionId": "s",
+              "provider": "claude",
+              "title": "t",
+              "uses": 0,
+              "path": "",
+              "cwd": ""
+            }
+          },
+          "refused": {"al1": "@-60"},
+          "pairCandidates": []
+        }
+      },
+      "expect": {
+        "taken": "added",
+        "label": "abc",
+        "codeShown": "605 658",
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "pairing": {"id": "pairidabcd", "key": {"seal": "*"}, "expires": "now+600", "relay": ""}
+          }
+        },
+        "replies": {
+          "openUntil": "now+1800",
+          "since": null,
+          "lastId": "msg1",
+          "lastPolledAt": "now+0",
+          "lastReplyAt": null,
+          "alerts": {
+            "al1": {
+              "at": "now-60",
+              "expires": "now+3600",
+              "event": "done",
+              "jobId": "j1",
+              "seq": 1,
+              "sessionId": "s",
+              "provider": "claude",
+              "title": "t",
+              "uses": 0,
+              "path": null,
+              "cwd": null
+            }
+          },
+          "seen": {},
+          "refused": {"al1": "now-60"},
+          "pairCandidates": [
+            {
+              "id": "abcdef",
+              "pid": "pairidabcd",
+              "d": {"seal": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE"},
+              "label": "abc",
+              "code": "605 658",
+              "at": "now+0",
+              "expires": "now+600"
+            }
+          ],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "answer with a label of 50, an emoji across the cut",
+      "input": {
+        "kind": "receive",
+        "id": "msg1",
+        "payload": {
+          "d": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE",
+          "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\ud83d\ude00yyyy",
+          "age": 0
+        },
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "pairing": {
+              "id": "pairidabcd",
+              "key": {"seal": "{\"Modulus\":\"AQAB\"}"},
+              "expires": "@+600",
+              "relay": ""
+            }
+          }
+        },
+        "replies": {
+          "openUntil": "@+1800",
+          "lastId": "before",
+          "alerts": {
+            "al1": {
+              "at": "@-60",
+              "expires": "@+3600",
+              "event": "done",
+              "jobId": "j1",
+              "seq": 1,
+              "sessionId": "s",
+              "provider": "claude",
+              "title": "t",
+              "uses": 0,
+              "path": "",
+              "cwd": ""
+            }
+          },
+          "refused": {"al1": "@-60"},
+          "pairCandidates": []
+        }
+      },
+      "expect": {
+        "taken": "added",
+        "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "codeShown": "605 658",
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "pairing": {"id": "pairidabcd", "key": {"seal": "*"}, "expires": "now+600", "relay": ""}
+          }
+        },
+        "replies": {
+          "openUntil": "now+1800",
+          "since": null,
+          "lastId": "msg1",
+          "lastPolledAt": "now+0",
+          "lastReplyAt": null,
+          "alerts": {
+            "al1": {
+              "at": "now-60",
+              "expires": "now+3600",
+              "event": "done",
+              "jobId": "j1",
+              "seq": 1,
+              "sessionId": "s",
+              "provider": "claude",
+              "title": "t",
+              "uses": 0,
+              "path": null,
+              "cwd": null
+            }
+          },
+          "seen": {},
+          "refused": {"al1": "now-60"},
+          "pairCandidates": [
+            {
+              "id": "abcdef",
+              "pid": "pairidabcd",
+              "d": {"seal": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE"},
+              "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+              "code": "605 658",
+              "at": "now+0",
+              "expires": "now+600"
+            }
+          ],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "answer with a number for a label",
+      "input": {
+        "kind": "receive",
+        "id": "msg1",
+        "payload": {"d": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE", "label": 7, "age": 0},
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "pairing": {
+              "id": "pairidabcd",
+              "key": {"seal": "{\"Modulus\":\"AQAB\"}"},
+              "expires": "@+600",
+              "relay": ""
+            }
+          }
+        },
+        "replies": {
+          "openUntil": "@+1800",
+          "lastId": "before",
+          "alerts": {
+            "al1": {
+              "at": "@-60",
+              "expires": "@+3600",
+              "event": "done",
+              "jobId": "j1",
+              "seq": 1,
+              "sessionId": "s",
+              "provider": "claude",
+              "title": "t",
+              "uses": 0,
+              "path": "",
+              "cwd": ""
+            }
+          },
+          "refused": {"al1": "@-60"},
+          "pairCandidates": []
+        }
+      },
+      "expect": {
+        "taken": "added",
+        "label": "7",
+        "codeShown": "605 658",
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "pairing": {"id": "pairidabcd", "key": {"seal": "*"}, "expires": "now+600", "relay": ""}
+          }
+        },
+        "replies": {
+          "openUntil": "now+1800",
+          "since": null,
+          "lastId": "msg1",
+          "lastPolledAt": "now+0",
+          "lastReplyAt": null,
+          "alerts": {
+            "al1": {
+              "at": "now-60",
+              "expires": "now+3600",
+              "event": "done",
+              "jobId": "j1",
+              "seq": 1,
+              "sessionId": "s",
+              "provider": "claude",
+              "title": "t",
+              "uses": 0,
+              "path": null,
+              "cwd": null
+            }
+          },
+          "seen": {},
+          "refused": {"al1": "now-60"},
+          "pairCandidates": [
+            {
+              "id": "abcdef",
+              "pid": "pairidabcd",
+              "d": {"seal": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE"},
+              "label": "7",
+              "code": "605 658",
+              "at": "now+0",
+              "expires": "now+600"
+            }
+          ],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "answer 19 minutes old",
+      "input": {
+        "kind": "receive",
+        "id": "msg1",
+        "payload": {"d": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE", "age": 1140},
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "pairing": {
+              "id": "pairidabcd",
+              "key": {"seal": "{\"Modulus\":\"AQAB\"}"},
+              "expires": "@+600",
+              "relay": ""
+            }
+          }
+        },
+        "replies": {
+          "openUntil": "@+1800",
+          "lastId": "before",
+          "alerts": {
+            "al1": {
+              "at": "@-60",
+              "expires": "@+3600",
+              "event": "done",
+              "jobId": "j1",
+              "seq": 1,
+              "sessionId": "s",
+              "provider": "claude",
+              "title": "t",
+              "uses": 0,
+              "path": "",
+              "cwd": ""
+            }
+          },
+          "refused": {"al1": "@-60"},
+          "pairCandidates": []
+        }
+      },
+      "expect": {
+        "taken": "added",
+        "label": "a phone",
+        "codeShown": "605 658",
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "pairing": {"id": "pairidabcd", "key": {"seal": "*"}, "expires": "now+600", "relay": ""}
+          }
+        },
+        "replies": {
+          "openUntil": "now+1800",
+          "since": null,
+          "lastId": "msg1",
+          "lastPolledAt": "now+0",
+          "lastReplyAt": null,
+          "alerts": {
+            "al1": {
+              "at": "now-60",
+              "expires": "now+3600",
+              "event": "done",
+              "jobId": "j1",
+              "seq": 1,
+              "sessionId": "s",
+              "provider": "claude",
+              "title": "t",
+              "uses": 0,
+              "path": null,
+              "cwd": null
+            }
+          },
+          "seen": {},
+          "refused": {"al1": "now-60"},
+          "pairCandidates": [
+            {
+              "id": "abcdef",
+              "pid": "pairidabcd",
+              "d": {"seal": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE"},
+              "label": "a phone",
+              "code": "605 658",
+              "at": "now+0",
+              "expires": "now+600"
+            }
+          ],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "answer 19 minutes ahead",
+      "input": {
+        "kind": "receive",
+        "id": "msg1",
+        "payload": {"d": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE", "age": -1140},
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "pairing": {
+              "id": "pairidabcd",
+              "key": {"seal": "{\"Modulus\":\"AQAB\"}"},
+              "expires": "@+600",
+              "relay": ""
+            }
+          }
+        },
+        "replies": {
+          "openUntil": "@+1800",
+          "lastId": "before",
+          "alerts": {
+            "al1": {
+              "at": "@-60",
+              "expires": "@+3600",
+              "event": "done",
+              "jobId": "j1",
+              "seq": 1,
+              "sessionId": "s",
+              "provider": "claude",
+              "title": "t",
+              "uses": 0,
+              "path": "",
+              "cwd": ""
+            }
+          },
+          "refused": {"al1": "@-60"},
+          "pairCandidates": []
+        }
+      },
+      "expect": {
+        "taken": "added",
+        "label": "a phone",
+        "codeShown": "605 658",
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "pairing": {"id": "pairidabcd", "key": {"seal": "*"}, "expires": "now+600", "relay": ""}
+          }
+        },
+        "replies": {
+          "openUntil": "now+1800",
+          "since": null,
+          "lastId": "msg1",
+          "lastPolledAt": "now+0",
+          "lastReplyAt": null,
+          "alerts": {
+            "al1": {
+              "at": "now-60",
+              "expires": "now+3600",
+              "event": "done",
+              "jobId": "j1",
+              "seq": 1,
+              "sessionId": "s",
+              "provider": "claude",
+              "title": "t",
+              "uses": 0,
+              "path": null,
+              "cwd": null
+            }
+          },
+          "seen": {},
+          "refused": {"al1": "now-60"},
+          "pairCandidates": [
+            {
+              "id": "abcdef",
+              "pid": "pairidabcd",
+              "d": {"seal": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE"},
+              "label": "a phone",
+              "code": "605 658",
+              "at": "now+0",
+              "expires": "now+600"
+            }
+          ],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "answer too old",
+      "input": {
+        "kind": "receive",
+        "id": "msg1",
+        "payload": {"d": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE", "age": 5000},
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "pairing": {
+              "id": "pairidabcd",
+              "key": {"seal": "{\"Modulus\":\"AQAB\"}"},
+              "expires": "@+600",
+              "relay": ""
+            }
+          }
+        },
+        "replies": {
+          "openUntil": "@+1800",
+          "lastId": "before",
+          "alerts": {
+            "al1": {
+              "at": "@-60",
+              "expires": "@+3600",
+              "event": "done",
+              "jobId": "j1",
+              "seq": 1,
+              "sessionId": "s",
+              "provider": "claude",
+              "title": "t",
+              "uses": 0,
+              "path": "",
+              "cwd": ""
+            }
+          },
+          "refused": {"al1": "@-60"},
+          "pairCandidates": []
+        }
+      },
+      "expect": {
+        "taken": "refused",
+        "why": "sent # s ago",
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "pairing": {"id": "pairidabcd", "key": {"seal": "*"}, "expires": "now+600", "relay": ""}
+          }
+        },
+        "replies": {
+          "openUntil": "now+1800",
+          "since": null,
+          "lastId": "msg1",
+          "lastPolledAt": "now+0",
+          "lastReplyAt": null,
+          "alerts": {
+            "al1": {
+              "at": "now-60",
+              "expires": "now+3600",
+              "event": "done",
+              "jobId": "j1",
+              "seq": 1,
+              "sessionId": "s",
+              "provider": "claude",
+              "title": "t",
+              "uses": 0,
+              "path": null,
+              "cwd": null
+            }
+          },
+          "seen": {},
+          "refused": {"al1": "now-60"},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "answer too far ahead",
+      "input": {
+        "kind": "receive",
+        "id": "msg1",
+        "payload": {"d": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE", "age": -5000},
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "pairing": {
+              "id": "pairidabcd",
+              "key": {"seal": "{\"Modulus\":\"AQAB\"}"},
+              "expires": "@+600",
+              "relay": ""
+            }
+          }
+        },
+        "replies": {
+          "openUntil": "@+1800",
+          "lastId": "before",
+          "alerts": {
+            "al1": {
+              "at": "@-60",
+              "expires": "@+3600",
+              "event": "done",
+              "jobId": "j1",
+              "seq": 1,
+              "sessionId": "s",
+              "provider": "claude",
+              "title": "t",
+              "uses": 0,
+              "path": "",
+              "cwd": ""
+            }
+          },
+          "refused": {"al1": "@-60"},
+          "pairCandidates": []
+        }
+      },
+      "expect": {
+        "taken": "refused",
+        "why": "# s ahead",
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "pairing": {"id": "pairidabcd", "key": {"seal": "*"}, "expires": "now+600", "relay": ""}
+          }
+        },
+        "replies": {
+          "openUntil": "now+1800",
+          "since": null,
+          "lastId": "msg1",
+          "lastPolledAt": "now+0",
+          "lastReplyAt": null,
+          "alerts": {
+            "al1": {
+              "at": "now-60",
+              "expires": "now+3600",
+              "event": "done",
+              "jobId": "j1",
+              "seq": 1,
+              "sessionId": "s",
+              "provider": "claude",
+              "title": "t",
+              "uses": 0,
+              "path": null,
+              "cwd": null
+            }
+          },
+          "seen": {},
+          "refused": {"al1": "now-60"},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "answer with no ts",
+      "input": {
+        "kind": "receive",
+        "id": "msg1",
+        "payload": {"d": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE"},
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "pairing": {
+              "id": "pairidabcd",
+              "key": {"seal": "{\"Modulus\":\"AQAB\"}"},
+              "expires": "@+600",
+              "relay": ""
+            }
+          }
+        },
+        "replies": {
+          "openUntil": "@+1800",
+          "lastId": "before",
+          "alerts": {
+            "al1": {
+              "at": "@-60",
+              "expires": "@+3600",
+              "event": "done",
+              "jobId": "j1",
+              "seq": 1,
+              "sessionId": "s",
+              "provider": "claude",
+              "title": "t",
+              "uses": 0,
+              "path": "",
+              "cwd": ""
+            }
+          },
+          "refused": {"al1": "@-60"},
+          "pairCandidates": []
+        }
+      },
+      "expect": {
+        "taken": "refused",
+        "why": "sent # s ago",
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "pairing": {"id": "pairidabcd", "key": {"seal": "*"}, "expires": "now+600", "relay": ""}
+          }
+        },
+        "replies": {
+          "openUntil": "now+1800",
+          "since": null,
+          "lastId": "msg1",
+          "lastPolledAt": "now+0",
+          "lastReplyAt": null,
+          "alerts": {
+            "al1": {
+              "at": "now-60",
+              "expires": "now+3600",
+              "event": "done",
+              "jobId": "j1",
+              "seq": 1,
+              "sessionId": "s",
+              "provider": "claude",
+              "title": "t",
+              "uses": 0,
+              "path": null,
+              "cwd": null
+            }
+          },
+          "seen": {},
+          "refused": {"al1": "now-60"},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "answer with a ts that is no number",
+      "input": {
+        "kind": "receive",
+        "id": "msg1",
+        "payload": {"d": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE", "ts": "soon"},
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "pairing": {
+              "id": "pairidabcd",
+              "key": {"seal": "{\"Modulus\":\"AQAB\"}"},
+              "expires": "@+600",
+              "relay": ""
+            }
+          }
+        },
+        "replies": {
+          "openUntil": "@+1800",
+          "lastId": "before",
+          "alerts": {
+            "al1": {
+              "at": "@-60",
+              "expires": "@+3600",
+              "event": "done",
+              "jobId": "j1",
+              "seq": 1,
+              "sessionId": "s",
+              "provider": "claude",
+              "title": "t",
+              "uses": 0,
+              "path": "",
+              "cwd": ""
+            }
+          },
+          "refused": {"al1": "@-60"},
+          "pairCandidates": []
+        }
+      },
+      "expect": {
+        "taken": "refused",
+        "why": "no time in it",
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "pairing": {"id": "pairidabcd", "key": {"seal": "*"}, "expires": "now+600", "relay": ""}
+          }
+        },
+        "replies": {
+          "openUntil": "now+1800",
+          "since": null,
+          "lastId": "msg1",
+          "lastPolledAt": "now+0",
+          "lastReplyAt": null,
+          "alerts": {
+            "al1": {
+              "at": "now-60",
+              "expires": "now+3600",
+              "event": "done",
+              "jobId": "j1",
+              "seq": 1,
+              "sessionId": "s",
+              "provider": "claude",
+              "title": "t",
+              "uses": 0,
+              "path": null,
+              "cwd": null
+            }
+          },
+          "seen": {},
+          "refused": {"al1": "now-60"},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "answer with a ts far past what [int] holds",
+      "input": {
+        "kind": "receive",
+        "id": "msg1",
+        "payload": {"d": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE", "ts": 1E+300},
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "pairing": {
+              "id": "pairidabcd",
+              "key": {"seal": "{\"Modulus\":\"AQAB\"}"},
+              "expires": "@+600",
+              "relay": ""
+            }
+          }
+        },
+        "replies": {
+          "openUntil": "@+1800",
+          "lastId": "before",
+          "alerts": {
+            "al1": {
+              "at": "@-60",
+              "expires": "@+3600",
+              "event": "done",
+              "jobId": "j1",
+              "seq": 1,
+              "sessionId": "s",
+              "provider": "claude",
+              "title": "t",
+              "uses": 0,
+              "path": "",
+              "cwd": ""
+            }
+          },
+          "refused": {"al1": "@-60"},
+          "pairCandidates": []
+        }
+      },
+      "expect": {
+        "taken": "refused",
+        "why": " s ahead",
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "pairing": {"id": "pairidabcd", "key": {"seal": "*"}, "expires": "now+600", "relay": ""}
+          }
+        },
+        "replies": {
+          "openUntil": "now+1800",
+          "since": null,
+          "lastId": "msg1",
+          "lastPolledAt": "now+0",
+          "lastReplyAt": null,
+          "alerts": {
+            "al1": {
+              "at": "now-60",
+              "expires": "now+3600",
+              "event": "done",
+              "jobId": "j1",
+              "seq": 1,
+              "sessionId": "s",
+              "provider": "claude",
+              "title": "t",
+              "uses": 0,
+              "path": null,
+              "cwd": null
+            }
+          },
+          "seen": {},
+          "refused": {"al1": "now-60"},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "answer with a ts far before what [int] holds",
+      "input": {
+        "kind": "receive",
+        "id": "msg1",
+        "payload": {"d": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE", "ts": -1E+300},
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "pairing": {
+              "id": "pairidabcd",
+              "key": {"seal": "{\"Modulus\":\"AQAB\"}"},
+              "expires": "@+600",
+              "relay": ""
+            }
+          }
+        },
+        "replies": {
+          "openUntil": "@+1800",
+          "lastId": "before",
+          "alerts": {
+            "al1": {
+              "at": "@-60",
+              "expires": "@+3600",
+              "event": "done",
+              "jobId": "j1",
+              "seq": 1,
+              "sessionId": "s",
+              "provider": "claude",
+              "title": "t",
+              "uses": 0,
+              "path": "",
+              "cwd": ""
+            }
+          },
+          "refused": {"al1": "@-60"},
+          "pairCandidates": []
+        }
+      },
+      "expect": {
+        "taken": "refused",
+        "why": "sent  s ago",
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "pairing": {"id": "pairidabcd", "key": {"seal": "*"}, "expires": "now+600", "relay": ""}
+          }
+        },
+        "replies": {
+          "openUntil": "now+1800",
+          "since": null,
+          "lastId": "msg1",
+          "lastPolledAt": "now+0",
+          "lastReplyAt": null,
+          "alerts": {
+            "al1": {
+              "at": "now-60",
+              "expires": "now+3600",
+              "event": "done",
+              "jobId": "j1",
+              "seq": 1,
+              "sessionId": "s",
+              "provider": "claude",
+              "title": "t",
+              "uses": 0,
+              "path": null,
+              "cwd": null
+            }
+          },
+          "seen": {},
+          "refused": {"al1": "now-60"},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "answer with no key",
+      "input": {
+        "kind": "receive",
+        "id": "msg1",
+        "payload": {"age": 0},
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "pairing": {
+              "id": "pairidabcd",
+              "key": {"seal": "{\"Modulus\":\"AQAB\"}"},
+              "expires": "@+600",
+              "relay": ""
+            }
+          }
+        },
+        "replies": {
+          "openUntil": "@+1800",
+          "lastId": "before",
+          "alerts": {
+            "al1": {
+              "at": "@-60",
+              "expires": "@+3600",
+              "event": "done",
+              "jobId": "j1",
+              "seq": 1,
+              "sessionId": "s",
+              "provider": "claude",
+              "title": "t",
+              "uses": 0,
+              "path": "",
+              "cwd": ""
+            }
+          },
+          "refused": {"al1": "@-60"},
+          "pairCandidates": []
+        }
+      },
+      "expect": {
+        "taken": "refused",
+        "why": "the key is not 32 bytes",
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "pairing": {"id": "pairidabcd", "key": {"seal": "*"}, "expires": "now+600", "relay": ""}
+          }
+        },
+        "replies": {
+          "openUntil": "now+1800",
+          "since": null,
+          "lastId": "msg1",
+          "lastPolledAt": "now+0",
+          "lastReplyAt": null,
+          "alerts": {
+            "al1": {
+              "at": "now-60",
+              "expires": "now+3600",
+              "event": "done",
+              "jobId": "j1",
+              "seq": 1,
+              "sessionId": "s",
+              "provider": "claude",
+              "title": "t",
+              "uses": 0,
+              "path": null,
+              "cwd": null
+            }
+          },
+          "seen": {},
+          "refused": {"al1": "now-60"},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "answer with a key of 31 bytes",
+      "input": {
+        "kind": "receive",
+        "id": "msg1",
+        "payload": {"d": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "age": 0},
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "pairing": {
+              "id": "pairidabcd",
+              "key": {"seal": "{\"Modulus\":\"AQAB\"}"},
+              "expires": "@+600",
+              "relay": ""
+            }
+          }
+        },
+        "replies": {
+          "openUntil": "@+1800",
+          "lastId": "before",
+          "alerts": {
+            "al1": {
+              "at": "@-60",
+              "expires": "@+3600",
+              "event": "done",
+              "jobId": "j1",
+              "seq": 1,
+              "sessionId": "s",
+              "provider": "claude",
+              "title": "t",
+              "uses": 0,
+              "path": "",
+              "cwd": ""
+            }
+          },
+          "refused": {"al1": "@-60"},
+          "pairCandidates": []
+        }
+      },
+      "expect": {
+        "taken": "refused",
+        "why": "the key is not 32 bytes",
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "pairing": {"id": "pairidabcd", "key": {"seal": "*"}, "expires": "now+600", "relay": ""}
+          }
+        },
+        "replies": {
+          "openUntil": "now+1800",
+          "since": null,
+          "lastId": "msg1",
+          "lastPolledAt": "now+0",
+          "lastReplyAt": null,
+          "alerts": {
+            "al1": {
+              "at": "now-60",
+              "expires": "now+3600",
+              "event": "done",
+              "jobId": "j1",
+              "seq": 1,
+              "sessionId": "s",
+              "provider": "claude",
+              "title": "t",
+              "uses": 0,
+              "path": null,
+              "cwd": null
+            }
+          },
+          "seen": {},
+          "refused": {"al1": "now-60"},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "answer with a key that is no base64url",
+      "input": {
+        "kind": "receive",
+        "id": "msg1",
+        "payload": {"d": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQ=", "age": 0},
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "pairing": {
+              "id": "pairidabcd",
+              "key": {"seal": "{\"Modulus\":\"AQAB\"}"},
+              "expires": "@+600",
+              "relay": ""
+            }
+          }
+        },
+        "replies": {
+          "openUntil": "@+1800",
+          "lastId": "before",
+          "alerts": {
+            "al1": {
+              "at": "@-60",
+              "expires": "@+3600",
+              "event": "done",
+              "jobId": "j1",
+              "seq": 1,
+              "sessionId": "s",
+              "provider": "claude",
+              "title": "t",
+              "uses": 0,
+              "path": "",
+              "cwd": ""
+            }
+          },
+          "refused": {"al1": "@-60"},
+          "pairCandidates": []
+        }
+      },
+      "expect": {
+        "taken": "refused",
+        "why": "the key is not 32 bytes",
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "pairing": {"id": "pairidabcd", "key": {"seal": "*"}, "expires": "now+600", "relay": ""}
+          }
+        },
+        "replies": {
+          "openUntil": "now+1800",
+          "since": null,
+          "lastId": "msg1",
+          "lastPolledAt": "now+0",
+          "lastReplyAt": null,
+          "alerts": {
+            "al1": {
+              "at": "now-60",
+              "expires": "now+3600",
+              "event": "done",
+              "jobId": "j1",
+              "seq": 1,
+              "sessionId": "s",
+              "provider": "claude",
+              "title": "t",
+              "uses": 0,
+              "path": null,
+              "cwd": null
+            }
+          },
+          "seen": {},
+          "refused": {"al1": "now-60"},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "answer beside another pairing's",
+      "input": {
+        "kind": "receive",
+        "id": "msg1",
+        "payload": {"d": "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI", "age": 0},
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "pairing": {
+              "id": "pairidabcd",
+              "key": {"seal": "{\"Modulus\":\"AQAB\"}"},
+              "expires": "@+600",
+              "relay": ""
+            }
+          }
+        },
+        "replies": {
+          "openUntil": "@+1800",
+          "lastId": "before",
+          "alerts": {
+            "al1": {
+              "at": "@-60",
+              "expires": "@+3600",
+              "event": "done",
+              "jobId": "j1",
+              "seq": 1,
+              "sessionId": "s",
+              "provider": "claude",
+              "title": "t",
+              "uses": 0,
+              "path": "",
+              "cwd": ""
+            }
+          },
+          "refused": {"al1": "@-60"},
+          "pairCandidates": [
+            {
+              "id": "c0",
+              "pid": "pairolder0",
+              "d": {"seal": "CQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQk"},
+              "label": "phone 9",
+              "code": "400 710",
+              "at": "@-60",
+              "expires": "@+600"
+            },
+            {
+              "id": "c1",
+              "pid": "pairidabcd",
+              "d": {"seal": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE"},
+              "label": "phone 1",
+              "code": "605 658",
+              "at": "@-60",
+              "expires": "@+600"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "taken": "added",
+        "label": "a phone",
+        "codeShown": "052 101",
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "pairing": {"id": "pairidabcd", "key": {"seal": "*"}, "expires": "now+600", "relay": ""}
+          }
+        },
+        "replies": {
+          "openUntil": "now+1800",
+          "since": null,
+          "lastId": "msg1",
+          "lastPolledAt": "now+0",
+          "lastReplyAt": null,
+          "alerts": {
+            "al1": {
+              "at": "now-60",
+              "expires": "now+3600",
+              "event": "done",
+              "jobId": "j1",
+              "seq": 1,
+              "sessionId": "s",
+              "provider": "claude",
+              "title": "t",
+              "uses": 0,
+              "path": null,
+              "cwd": null
+            }
+          },
+          "seen": {},
+          "refused": {"al1": "now-60"},
+          "pairCandidates": [
+            {
+              "id": "c1",
+              "pid": "pairidabcd",
+              "d": {"seal": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE"},
+              "label": "phone 1",
+              "code": "605 658",
+              "at": "now-60",
+              "expires": "now+600"
+            },
+            {
+              "id": "abcdef",
+              "pid": "pairidabcd",
+              "d": {"seal": "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI"},
+              "label": "a phone",
+              "code": "052 101",
+              "at": "now+0",
+              "expires": "now+600"
+            }
+          ],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "answer again",
+      "input": {
+        "kind": "receive",
+        "id": "msg2",
+        "payload": {"d": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE", "label": "Pixel 9", "age": 0},
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "pairing": {
+              "id": "pairidabcd",
+              "key": {"seal": "{\"Modulus\":\"AQAB\"}"},
+              "expires": "@+600",
+              "relay": ""
+            }
+          }
+        },
+        "replies": {
+          "openUntil": "@+1800",
+          "lastId": "before",
+          "alerts": {
+            "al1": {
+              "at": "@-60",
+              "expires": "@+3600",
+              "event": "done",
+              "jobId": "j1",
+              "seq": 1,
+              "sessionId": "s",
+              "provider": "claude",
+              "title": "t",
+              "uses": 0,
+              "path": "",
+              "cwd": ""
+            }
+          },
+          "refused": {"al1": "@-60"},
+          "pairCandidates": [
+            {
+              "id": "c1",
+              "pid": "pairidabcd",
+              "d": {"seal": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE"},
+              "label": "phone 1",
+              "code": "605 658",
+              "at": "@-60",
+              "expires": "@+600"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "taken": "again",
+        "label": "Pixel 9",
+        "codeShown": "605 658",
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "pairing": {"id": "pairidabcd", "key": {"seal": "*"}, "expires": "now+600", "relay": ""}
+          }
+        },
+        "replies": {
+          "openUntil": "now+1800",
+          "since": null,
+          "lastId": "msg2",
+          "lastPolledAt": "now+0",
+          "lastReplyAt": null,
+          "alerts": {
+            "al1": {
+              "at": "now-60",
+              "expires": "now+3600",
+              "event": "done",
+              "jobId": "j1",
+              "seq": 1,
+              "sessionId": "s",
+              "provider": "claude",
+              "title": "t",
+              "uses": 0,
+              "path": null,
+              "cwd": null
+            }
+          },
+          "seen": {},
+          "refused": {"al1": "now-60"},
+          "pairCandidates": [
+            {
+              "id": "c1",
+              "pid": "pairidabcd",
+              "d": {"seal": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE"},
+              "label": "phone 1",
+              "code": "605 658",
+              "at": "now-60",
+              "expires": "now+600"
+            }
+          ],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "a sixth answer",
+      "input": {
+        "kind": "receive",
+        "id": "msg6",
+        "payload": {"d": "BgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgY", "age": 0},
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "pairing": {
+              "id": "pairidabcd",
+              "key": {"seal": "{\"Modulus\":\"AQAB\"}"},
+              "expires": "@+600",
+              "relay": ""
+            }
+          }
+        },
+        "replies": {
+          "openUntil": "@+1800",
+          "lastId": "before",
+          "alerts": {
+            "al1": {
+              "at": "@-60",
+              "expires": "@+3600",
+              "event": "done",
+              "jobId": "j1",
+              "seq": 1,
+              "sessionId": "s",
+              "provider": "claude",
+              "title": "t",
+              "uses": 0,
+              "path": "",
+              "cwd": ""
+            }
+          },
+          "refused": {"al1": "@-60"},
+          "pairCandidates": [
+            {
+              "id": "c1",
+              "pid": "pairidabcd",
+              "d": {"seal": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE"},
+              "label": "phone 1",
+              "code": "605 658",
+              "at": "@-60",
+              "expires": "@+600"
+            },
+            {
+              "id": "c2",
+              "pid": "pairidabcd",
+              "d": {"seal": "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI"},
+              "label": "phone 2",
+              "code": "052 101",
+              "at": "@-60",
+              "expires": "@+600"
+            },
+            {
+              "id": "c3",
+              "pid": "pairidabcd",
+              "d": {"seal": "AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwM"},
+              "label": "phone 3",
+              "code": "472 380",
+              "at": "@-60",
+              "expires": "@+600"
+            },
+            {
+              "id": "c4",
+              "pid": "pairidabcd",
+              "d": {"seal": "BAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQ"},
+              "label": "phone 4",
+              "code": "593 592",
+              "at": "@-60",
+              "expires": "@+600"
+            },
+            {
+              "id": "c5",
+              "pid": "pairidabcd",
+              "d": {"seal": "BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQU"},
+              "label": "phone 5",
+              "code": "027 616",
+              "at": "@-60",
+              "expires": "@+600"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "taken": "full",
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "pairing": {"id": "pairidabcd", "key": {"seal": "*"}, "expires": "now+600", "relay": ""}
+          }
+        },
+        "replies": {
+          "openUntil": "now+1800",
+          "since": null,
+          "lastId": "msg6",
+          "lastPolledAt": "now+0",
+          "lastReplyAt": null,
+          "alerts": {
+            "al1": {
+              "at": "now-60",
+              "expires": "now+3600",
+              "event": "done",
+              "jobId": "j1",
+              "seq": 1,
+              "sessionId": "s",
+              "provider": "claude",
+              "title": "t",
+              "uses": 0,
+              "path": null,
+              "cwd": null
+            }
+          },
+          "seen": {},
+          "refused": {"al1": "now-60"},
+          "pairCandidates": [
+            {
+              "id": "c1",
+              "pid": "pairidabcd",
+              "d": {"seal": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE"},
+              "label": "phone 1",
+              "code": "605 658",
+              "at": "now-60",
+              "expires": "now+600"
+            },
+            {
+              "id": "c2",
+              "pid": "pairidabcd",
+              "d": {"seal": "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI"},
+              "label": "phone 2",
+              "code": "052 101",
+              "at": "now-60",
+              "expires": "now+600"
+            },
+            {
+              "id": "c3",
+              "pid": "pairidabcd",
+              "d": {"seal": "AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwM"},
+              "label": "phone 3",
+              "code": "472 380",
+              "at": "now-60",
+              "expires": "now+600"
+            },
+            {
+              "id": "c4",
+              "pid": "pairidabcd",
+              "d": {"seal": "BAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQ"},
+              "label": "phone 4",
+              "code": "593 592",
+              "at": "now-60",
+              "expires": "now+600"
+            },
+            {
+              "id": "c5",
+              "pid": "pairidabcd",
+              "d": {"seal": "BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQU"},
+              "label": "phone 5",
+              "code": "027 616",
+              "at": "now-60",
+              "expires": "now+600"
+            }
+          ],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "the fifth of five again",
+      "input": {
+        "kind": "receive",
+        "id": "msg6",
+        "payload": {"d": "BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQU", "age": 0},
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "pairing": {
+              "id": "pairidabcd",
+              "key": {"seal": "{\"Modulus\":\"AQAB\"}"},
+              "expires": "@+600",
+              "relay": ""
+            }
+          }
+        },
+        "replies": {
+          "openUntil": "@+1800",
+          "lastId": "before",
+          "alerts": {
+            "al1": {
+              "at": "@-60",
+              "expires": "@+3600",
+              "event": "done",
+              "jobId": "j1",
+              "seq": 1,
+              "sessionId": "s",
+              "provider": "claude",
+              "title": "t",
+              "uses": 0,
+              "path": "",
+              "cwd": ""
+            }
+          },
+          "refused": {"al1": "@-60"},
+          "pairCandidates": [
+            {
+              "id": "c1",
+              "pid": "pairidabcd",
+              "d": {"seal": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE"},
+              "label": "phone 1",
+              "code": "605 658",
+              "at": "@-60",
+              "expires": "@+600"
+            },
+            {
+              "id": "c2",
+              "pid": "pairidabcd",
+              "d": {"seal": "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI"},
+              "label": "phone 2",
+              "code": "052 101",
+              "at": "@-60",
+              "expires": "@+600"
+            },
+            {
+              "id": "c3",
+              "pid": "pairidabcd",
+              "d": {"seal": "AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwM"},
+              "label": "phone 3",
+              "code": "472 380",
+              "at": "@-60",
+              "expires": "@+600"
+            },
+            {
+              "id": "c4",
+              "pid": "pairidabcd",
+              "d": {"seal": "BAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQ"},
+              "label": "phone 4",
+              "code": "593 592",
+              "at": "@-60",
+              "expires": "@+600"
+            },
+            {
+              "id": "c5",
+              "pid": "pairidabcd",
+              "d": {"seal": "BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQU"},
+              "label": "phone 5",
+              "code": "027 616",
+              "at": "@-60",
+              "expires": "@+600"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "taken": "again",
+        "label": "a phone",
+        "codeShown": "027 616",
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "pairing": {"id": "pairidabcd", "key": {"seal": "*"}, "expires": "now+600", "relay": ""}
+          }
+        },
+        "replies": {
+          "openUntil": "now+1800",
+          "since": null,
+          "lastId": "msg6",
+          "lastPolledAt": "now+0",
+          "lastReplyAt": null,
+          "alerts": {
+            "al1": {
+              "at": "now-60",
+              "expires": "now+3600",
+              "event": "done",
+              "jobId": "j1",
+              "seq": 1,
+              "sessionId": "s",
+              "provider": "claude",
+              "title": "t",
+              "uses": 0,
+              "path": null,
+              "cwd": null
+            }
+          },
+          "seen": {},
+          "refused": {"al1": "now-60"},
+          "pairCandidates": [
+            {
+              "id": "c1",
+              "pid": "pairidabcd",
+              "d": {"seal": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE"},
+              "label": "phone 1",
+              "code": "605 658",
+              "at": "now-60",
+              "expires": "now+600"
+            },
+            {
+              "id": "c2",
+              "pid": "pairidabcd",
+              "d": {"seal": "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI"},
+              "label": "phone 2",
+              "code": "052 101",
+              "at": "now-60",
+              "expires": "now+600"
+            },
+            {
+              "id": "c3",
+              "pid": "pairidabcd",
+              "d": {"seal": "AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwM"},
+              "label": "phone 3",
+              "code": "472 380",
+              "at": "now-60",
+              "expires": "now+600"
+            },
+            {
+              "id": "c4",
+              "pid": "pairidabcd",
+              "d": {"seal": "BAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQ"},
+              "label": "phone 4",
+              "code": "593 592",
+              "at": "now-60",
+              "expires": "now+600"
+            },
+            {
+              "id": "c5",
+              "pid": "pairidabcd",
+              "d": {"seal": "BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQU"},
+              "label": "phone 5",
+              "code": "027 616",
+              "at": "now-60",
+              "expires": "now+600"
+            }
+          ],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "answer by a relay id",
+      "input": {
+        "kind": "receive",
+        "id": "keep0000000000000000000000000000",
+        "payload": {"d": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE", "age": 0},
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "pairing": {
+              "id": "pairidabcd",
+              "key": {"seal": "{\"Modulus\":\"AQAB\"}"},
+              "expires": "@+600",
+              "relay": ""
+            }
+          }
+        },
+        "replies": {
+          "openUntil": "@+1800",
+          "lastId": "before",
+          "alerts": {
+            "al1": {
+              "at": "@-60",
+              "expires": "@+3600",
+              "event": "done",
+              "jobId": "j1",
+              "seq": 1,
+              "sessionId": "s",
+              "provider": "claude",
+              "title": "t",
+              "uses": 0,
+              "path": "",
+              "cwd": ""
+            }
+          },
+          "refused": {"al1": "@-60"},
+          "pairCandidates": []
+        }
+      },
+      "expect": {
+        "taken": "added",
+        "label": "a phone",
+        "codeShown": "605 658",
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "pairing": {"id": "pairidabcd", "key": {"seal": "*"}, "expires": "now+600", "relay": ""}
+          }
+        },
+        "replies": {
+          "openUntil": "now+1800",
+          "since": null,
+          "lastId": "before",
+          "lastPolledAt": "now+0",
+          "lastReplyAt": null,
+          "alerts": {
+            "al1": {
+              "at": "now-60",
+              "expires": "now+3600",
+              "event": "done",
+              "jobId": "j1",
+              "seq": 1,
+              "sessionId": "s",
+              "provider": "claude",
+              "title": "t",
+              "uses": 0,
+              "path": null,
+              "cwd": null
+            }
+          },
+          "seen": {},
+          "refused": {"al1": "now-60"},
+          "pairCandidates": [
+            {
+              "id": "abcdef",
+              "pid": "pairidabcd",
+              "d": {"seal": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE"},
+              "label": "a phone",
+              "code": "605 658",
+              "at": "now+0",
+              "expires": "now+600"
+            }
+          ],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "confirm by code",
+      "input": {
+        "kind": "confirm",
+        "code": "605658",
+        "id": null,
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "pairing": {
+              "id": "pairidabcd",
+              "key": {"seal": "{\"Modulus\":\"AQAB\"}"},
+              "expires": "@+600",
+              "relay": ""
+            }
+          }
+        },
+        "replies": {
+          "openUntil": "@+1800",
+          "lastId": "before",
+          "alerts": {
+            "al1": {
+              "at": "@-60",
+              "expires": "@+3600",
+              "event": "done",
+              "jobId": "j1",
+              "seq": 1,
+              "sessionId": "s",
+              "provider": "claude",
+              "title": "t",
+              "uses": 0,
+              "path": "",
+              "cwd": ""
+            }
+          },
+          "refused": {"al1": "@-60"},
+          "pairCandidates": [
+            {
+              "id": "c1",
+              "pid": "pairidabcd",
+              "d": {"seal": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE"},
+              "label": "phone 1",
+              "code": "605 658",
+              "at": "@-60",
+              "expires": "@+600"
+            },
+            {
+              "id": "c2",
+              "pid": "pairidabcd",
+              "d": {"seal": "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI"},
+              "label": "phone 2",
+              "code": "052 101",
+              "at": "@-60",
+              "expires": "@+600"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "code": null,
+        "error": null,
+        "label": "phone 1",
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "key": {"seal": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE"},
+            "phone": "phone 1",
+            "pairedAt": "now+0",
+            "pairedRelay": ""
+          }
+        },
+        "replies": {
+          "openUntil": "now+1800",
+          "since": "now-60",
+          "lastId": null,
+          "lastPolledAt": null,
+          "lastReplyAt": null,
+          "alerts": {},
+          "seen": {},
+          "refused": {},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "confirm by code with a space",
+      "input": {
+        "kind": "confirm",
+        "code": "605 658",
+        "id": null,
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "pairing": {
+              "id": "pairidabcd",
+              "key": {"seal": "{\"Modulus\":\"AQAB\"}"},
+              "expires": "@+600",
+              "relay": ""
+            }
+          }
+        },
+        "replies": {
+          "openUntil": "@+1800",
+          "lastId": "before",
+          "alerts": {
+            "al1": {
+              "at": "@-60",
+              "expires": "@+3600",
+              "event": "done",
+              "jobId": "j1",
+              "seq": 1,
+              "sessionId": "s",
+              "provider": "claude",
+              "title": "t",
+              "uses": 0,
+              "path": "",
+              "cwd": ""
+            }
+          },
+          "refused": {"al1": "@-60"},
+          "pairCandidates": [
+            {
+              "id": "c1",
+              "pid": "pairidabcd",
+              "d": {"seal": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE"},
+              "label": "phone 1",
+              "code": "605 658",
+              "at": "@-60",
+              "expires": "@+600"
+            },
+            {
+              "id": "c2",
+              "pid": "pairidabcd",
+              "d": {"seal": "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI"},
+              "label": "phone 2",
+              "code": "052 101",
+              "at": "@-60",
+              "expires": "@+600"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "code": null,
+        "error": null,
+        "label": "phone 1",
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "key": {"seal": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE"},
+            "phone": "phone 1",
+            "pairedAt": "now+0",
+            "pairedRelay": ""
+          }
+        },
+        "replies": {
+          "openUntil": "now+1800",
+          "since": "now-60",
+          "lastId": null,
+          "lastPolledAt": null,
+          "lastReplyAt": null,
+          "alerts": {},
+          "seen": {},
+          "refused": {},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "confirm by id",
+      "input": {
+        "kind": "confirm",
+        "code": null,
+        "id": "c2",
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "pairing": {
+              "id": "pairidabcd",
+              "key": {"seal": "{\"Modulus\":\"AQAB\"}"},
+              "expires": "@+600",
+              "relay": ""
+            }
+          }
+        },
+        "replies": {
+          "openUntil": "@+1800",
+          "lastId": "before",
+          "alerts": {
+            "al1": {
+              "at": "@-60",
+              "expires": "@+3600",
+              "event": "done",
+              "jobId": "j1",
+              "seq": 1,
+              "sessionId": "s",
+              "provider": "claude",
+              "title": "t",
+              "uses": 0,
+              "path": "",
+              "cwd": ""
+            }
+          },
+          "refused": {"al1": "@-60"},
+          "pairCandidates": [
+            {
+              "id": "c1",
+              "pid": "pairidabcd",
+              "d": {"seal": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE"},
+              "label": "phone 1",
+              "code": "605 658",
+              "at": "@-60",
+              "expires": "@+600"
+            },
+            {
+              "id": "c2",
+              "pid": "pairidabcd",
+              "d": {"seal": "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI"},
+              "label": "phone 2",
+              "code": "052 101",
+              "at": "@-60",
+              "expires": "@+600"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "code": null,
+        "error": null,
+        "label": "phone 2",
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "key": {"seal": "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI"},
+            "phone": "phone 2",
+            "pairedAt": "now+0",
+            "pairedRelay": ""
+          }
+        },
+        "replies": {
+          "openUntil": "now+1800",
+          "since": "now-60",
+          "lastId": null,
+          "lastPolledAt": null,
+          "lastReplyAt": null,
+          "alerts": {},
+          "seen": {},
+          "refused": {},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "confirm, replies.listen always",
+      "input": {
+        "kind": "confirm",
+        "code": "605658",
+        "id": null,
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "listen": "always",
+            "pairing": {
+              "id": "pairidabcd",
+              "key": {"seal": "{\"Modulus\":\"AQAB\"}"},
+              "expires": "@+600",
+              "relay": ""
+            }
+          }
+        },
+        "replies": {
+          "openUntil": "@+1800",
+          "lastId": "before",
+          "alerts": {
+            "al1": {
+              "at": "@-60",
+              "expires": "@+3600",
+              "event": "done",
+              "jobId": "j1",
+              "seq": 1,
+              "sessionId": "s",
+              "provider": "claude",
+              "title": "t",
+              "uses": 0,
+              "path": "",
+              "cwd": ""
+            }
+          },
+          "refused": {"al1": "@-60"},
+          "pairCandidates": [
+            {
+              "id": "c1",
+              "pid": "pairidabcd",
+              "d": {"seal": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE"},
+              "label": "phone 1",
+              "code": "605 658",
+              "at": "@-60",
+              "expires": "@+600"
+            },
+            {
+              "id": "c2",
+              "pid": "pairidabcd",
+              "d": {"seal": "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI"},
+              "label": "phone 2",
+              "code": "052 101",
+              "at": "@-60",
+              "expires": "@+600"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "code": null,
+        "error": null,
+        "label": "phone 1",
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "listen": "always",
+            "key": {"seal": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE"},
+            "phone": "phone 1",
+            "pairedAt": "now+0",
+            "pairedRelay": ""
+          }
+        },
+        "replies": {
+          "openUntil": "now+1800",
+          "since": "now-60",
+          "lastId": null,
+          "lastPolledAt": null,
+          "lastReplyAt": null,
+          "alerts": {},
+          "seen": {},
+          "refused": {},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": true,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "confirm over a relay's pairing",
+      "input": {
+        "kind": "confirm",
+        "code": "605658",
+        "id": null,
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "pairing": {
+              "id": "pairidabcd",
+              "key": {"seal": "{\"Modulus\":\"AQAB\"}"},
+              "expires": "@+600",
+              "relay": "https://relay.example"
+            }
+          }
+        },
+        "replies": {
+          "openUntil": "@+1800",
+          "lastId": "before",
+          "alerts": {
+            "al1": {
+              "at": "@-60",
+              "expires": "@+3600",
+              "event": "done",
+              "jobId": "j1",
+              "seq": 1,
+              "sessionId": "s",
+              "provider": "claude",
+              "title": "t",
+              "uses": 0,
+              "path": "",
+              "cwd": ""
+            }
+          },
+          "refused": {"al1": "@-60"},
+          "pairCandidates": [
+            {
+              "id": "c1",
+              "pid": "pairidabcd",
+              "d": {"seal": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE"},
+              "label": "phone 1",
+              "code": "605 658",
+              "at": "@-60",
+              "expires": "@+600"
+            },
+            {
+              "id": "c2",
+              "pid": "pairidabcd",
+              "d": {"seal": "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI"},
+              "label": "phone 2",
+              "code": "052 101",
+              "at": "@-60",
+              "expires": "@+600"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "code": null,
+        "error": null,
+        "label": "phone 1",
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "key": {"seal": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE"},
+            "phone": "phone 1",
+            "pairedAt": "now+0",
+            "pairedRelay": "https://relay.example"
+          }
+        },
+        "replies": {
+          "openUntil": "now+1800",
+          "since": "now-60",
+          "lastId": null,
+          "lastPolledAt": null,
+          "lastReplyAt": null,
+          "alerts": {},
+          "seen": {},
+          "refused": {},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "confirm a pairing that names no relay",
+      "input": {
+        "kind": "confirm",
+        "code": "605658",
+        "id": null,
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "pairedRelay": "https://old.example",
+            "pairing": {"id": "pairidabcd", "key": {"seal": "{\"Modulus\":\"AQAB\"}"}, "expires": "@+600"}
+          }
+        },
+        "replies": {
+          "openUntil": "@+1800",
+          "lastId": "before",
+          "alerts": {
+            "al1": {
+              "at": "@-60",
+              "expires": "@+3600",
+              "event": "done",
+              "jobId": "j1",
+              "seq": 1,
+              "sessionId": "s",
+              "provider": "claude",
+              "title": "t",
+              "uses": 0,
+              "path": "",
+              "cwd": ""
+            }
+          },
+          "refused": {"al1": "@-60"},
+          "pairCandidates": [
+            {
+              "id": "c1",
+              "pid": "pairidabcd",
+              "d": {"seal": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE"},
+              "label": "phone 1",
+              "code": "605 658",
+              "at": "@-60",
+              "expires": "@+600"
+            },
+            {
+              "id": "c2",
+              "pid": "pairidabcd",
+              "d": {"seal": "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI"},
+              "label": "phone 2",
+              "code": "052 101",
+              "at": "@-60",
+              "expires": "@+600"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "code": null,
+        "error": null,
+        "label": "phone 1",
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "key": {"seal": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE"},
+            "phone": "phone 1",
+            "pairedAt": "now+0"
+          }
+        },
+        "replies": {
+          "openUntil": "now+1800",
+          "since": "now-60",
+          "lastId": null,
+          "lastPolledAt": null,
+          "lastReplyAt": null,
+          "alerts": {},
+          "seen": {},
+          "refused": {},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "confirm with five digits",
+      "input": {
+        "kind": "confirm",
+        "code": "12345",
+        "id": null,
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "pairing": {
+              "id": "pairidabcd",
+              "key": {"seal": "{\"Modulus\":\"AQAB\"}"},
+              "expires": "@+600",
+              "relay": ""
+            }
+          }
+        },
+        "replies": {
+          "openUntil": "@+1800",
+          "lastId": "before",
+          "alerts": {
+            "al1": {
+              "at": "@-60",
+              "expires": "@+3600",
+              "event": "done",
+              "jobId": "j1",
+              "seq": 1,
+              "sessionId": "s",
+              "provider": "claude",
+              "title": "t",
+              "uses": 0,
+              "path": "",
+              "cwd": ""
+            }
+          },
+          "refused": {"al1": "@-60"},
+          "pairCandidates": [
+            {
+              "id": "c1",
+              "pid": "pairidabcd",
+              "d": {"seal": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE"},
+              "label": "phone 1",
+              "code": "605 658",
+              "at": "@-60",
+              "expires": "@+600"
+            },
+            {
+              "id": "c2",
+              "pid": "pairidabcd",
+              "d": {"seal": "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI"},
+              "label": "phone 2",
+              "code": "052 101",
+              "at": "@-60",
+              "expires": "@+600"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "code": "bad-code",
+        "error": "the code is six digits, as the phone shows it",
+        "label": null,
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "pairing": {"id": "pairidabcd", "key": {"seal": "*"}, "expires": "now+600", "relay": ""}
+          }
+        },
+        "replies": {
+          "openUntil": "now+1800",
+          "lastId": "before",
+          "alerts": {
+            "al1": {
+              "at": "now-60",
+              "expires": "now+3600",
+              "event": "done",
+              "jobId": "j1",
+              "seq": 1,
+              "sessionId": "s",
+              "provider": "claude",
+              "title": "t",
+              "uses": 0,
+              "path": "",
+              "cwd": ""
+            }
+          },
+          "refused": {"al1": "now-60"},
+          "pairCandidates": [
+            {
+              "id": "c1",
+              "pid": "pairidabcd",
+              "d": {"seal": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE"},
+              "label": "phone 1",
+              "code": "605 658",
+              "at": "now-60",
+              "expires": "now+600"
+            },
+            {
+              "id": "c2",
+              "pid": "pairidabcd",
+              "d": {"seal": "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI"},
+              "label": "phone 2",
+              "code": "052 101",
+              "at": "now-60",
+              "expires": "now+600"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "confirm with an id of another",
+      "input": {
+        "kind": "confirm",
+        "code": null,
+        "id": "zz",
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "pairing": {
+              "id": "pairidabcd",
+              "key": {"seal": "{\"Modulus\":\"AQAB\"}"},
+              "expires": "@+600",
+              "relay": ""
+            }
+          }
+        },
+        "replies": {
+          "openUntil": "@+1800",
+          "lastId": "before",
+          "alerts": {
+            "al1": {
+              "at": "@-60",
+              "expires": "@+3600",
+              "event": "done",
+              "jobId": "j1",
+              "seq": 1,
+              "sessionId": "s",
+              "provider": "claude",
+              "title": "t",
+              "uses": 0,
+              "path": "",
+              "cwd": ""
+            }
+          },
+          "refused": {"al1": "@-60"},
+          "pairCandidates": [
+            {
+              "id": "c1",
+              "pid": "pairidabcd",
+              "d": {"seal": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE"},
+              "label": "phone 1",
+              "code": "605 658",
+              "at": "@-60",
+              "expires": "@+600"
+            },
+            {
+              "id": "c2",
+              "pid": "pairidabcd",
+              "d": {"seal": "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI"},
+              "label": "phone 2",
+              "code": "052 101",
+              "at": "@-60",
+              "expires": "@+600"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "code": "no-answer",
+        "error": "no answer zz to this pairing - 2 waiting, none with it",
+        "label": null,
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "pairing": {"id": "pairidabcd", "key": {"seal": "*"}, "expires": "now+600", "relay": ""}
+          }
+        },
+        "replies": {
+          "openUntil": "now+1800",
+          "lastId": "before",
+          "alerts": {
+            "al1": {
+              "at": "now-60",
+              "expires": "now+3600",
+              "event": "done",
+              "jobId": "j1",
+              "seq": 1,
+              "sessionId": "s",
+              "provider": "claude",
+              "title": "t",
+              "uses": 0,
+              "path": "",
+              "cwd": ""
+            }
+          },
+          "refused": {"al1": "now-60"},
+          "pairCandidates": [
+            {
+              "id": "c1",
+              "pid": "pairidabcd",
+              "d": {"seal": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE"},
+              "label": "phone 1",
+              "code": "605 658",
+              "at": "now-60",
+              "expires": "now+600"
+            },
+            {
+              "id": "c2",
+              "pid": "pairidabcd",
+              "d": {"seal": "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI"},
+              "label": "phone 2",
+              "code": "052 101",
+              "at": "now-60",
+              "expires": "now+600"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "confirm a code nobody has",
+      "input": {
+        "kind": "confirm",
+        "code": "000000",
+        "id": null,
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "pairing": {
+              "id": "pairidabcd",
+              "key": {"seal": "{\"Modulus\":\"AQAB\"}"},
+              "expires": "@+600",
+              "relay": ""
+            }
+          }
+        },
+        "replies": {
+          "openUntil": "@+1800",
+          "lastId": "before",
+          "alerts": {
+            "al1": {
+              "at": "@-60",
+              "expires": "@+3600",
+              "event": "done",
+              "jobId": "j1",
+              "seq": 1,
+              "sessionId": "s",
+              "provider": "claude",
+              "title": "t",
+              "uses": 0,
+              "path": "",
+              "cwd": ""
+            }
+          },
+          "refused": {"al1": "@-60"},
+          "pairCandidates": [
+            {
+              "id": "c1",
+              "pid": "pairidabcd",
+              "d": {"seal": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE"},
+              "label": "phone 1",
+              "code": "605 658",
+              "at": "@-60",
+              "expires": "@+600"
+            },
+            {
+              "id": "c2",
+              "pid": "pairidabcd",
+              "d": {"seal": "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI"},
+              "label": "phone 2",
+              "code": "052 101",
+              "at": "@-60",
+              "expires": "@+600"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "code": "no-answer",
+        "error": "no answer with the code 000 000 to this pairing - 2 waiting, none with it",
+        "label": null,
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "pairing": {"id": "pairidabcd", "key": {"seal": "*"}, "expires": "now+600", "relay": ""}
+          }
+        },
+        "replies": {
+          "openUntil": "now+1800",
+          "lastId": "before",
+          "alerts": {
+            "al1": {
+              "at": "now-60",
+              "expires": "now+3600",
+              "event": "done",
+              "jobId": "j1",
+              "seq": 1,
+              "sessionId": "s",
+              "provider": "claude",
+              "title": "t",
+              "uses": 0,
+              "path": "",
+              "cwd": ""
+            }
+          },
+          "refused": {"al1": "now-60"},
+          "pairCandidates": [
+            {
+              "id": "c1",
+              "pid": "pairidabcd",
+              "d": {"seal": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE"},
+              "label": "phone 1",
+              "code": "605 658",
+              "at": "now-60",
+              "expires": "now+600"
+            },
+            {
+              "id": "c2",
+              "pid": "pairidabcd",
+              "d": {"seal": "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI"},
+              "label": "phone 2",
+              "code": "052 101",
+              "at": "now-60",
+              "expires": "now+600"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "confirm with nothing in yet",
+      "input": {
+        "kind": "confirm",
+        "code": "000000",
+        "id": null,
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "pairing": {
+              "id": "pairidabcd",
+              "key": {"seal": "{\"Modulus\":\"AQAB\"}"},
+              "expires": "@+600",
+              "relay": ""
+            }
+          }
+        },
+        "replies": {
+          "openUntil": "@+1800",
+          "lastId": "before",
+          "alerts": {
+            "al1": {
+              "at": "@-60",
+              "expires": "@+3600",
+              "event": "done",
+              "jobId": "j1",
+              "seq": 1,
+              "sessionId": "s",
+              "provider": "claude",
+              "title": "t",
+              "uses": 0,
+              "path": "",
+              "cwd": ""
+            }
+          },
+          "refused": {"al1": "@-60"},
+          "pairCandidates": []
+        }
+      },
+      "expect": {
+        "code": "no-answer",
+        "error": "no answer with the code 000 000 to this pairing - none has come in yet",
+        "label": null,
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "pairing": {"id": "pairidabcd", "key": {"seal": "*"}, "expires": "now+600", "relay": ""}
+          }
+        },
+        "replies": {
+          "openUntil": "now+1800",
+          "lastId": "before",
+          "alerts": {
+            "al1": {
+              "at": "now-60",
+              "expires": "now+3600",
+              "event": "done",
+              "jobId": "j1",
+              "seq": 1,
+              "sessionId": "s",
+              "provider": "claude",
+              "title": "t",
+              "uses": 0,
+              "path": "",
+              "cwd": ""
+            }
+          },
+          "refused": {"al1": "now-60"},
+          "pairCandidates": []
+        }
+      }
+    },
+    {
+      "name": "confirm with no pairing",
+      "input": {
+        "kind": "confirm",
+        "code": "605658",
+        "id": null,
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {"on": true, "topic": {"seal": "topic-old"}}
+        },
+        "replies": {
+          "openUntil": "@+1800",
+          "lastId": "before",
+          "alerts": {
+            "al1": {
+              "at": "@-60",
+              "expires": "@+3600",
+              "event": "done",
+              "jobId": "j1",
+              "seq": 1,
+              "sessionId": "s",
+              "provider": "claude",
+              "title": "t",
+              "uses": 0,
+              "path": "",
+              "cwd": ""
+            }
+          },
+          "refused": {"al1": "@-60"},
+          "pairCandidates": [
+            {
+              "id": "c1",
+              "pid": "pairidabcd",
+              "d": {"seal": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE"},
+              "label": "phone 1",
+              "code": "605 658",
+              "at": "@-60",
+              "expires": "@+600"
+            },
+            {
+              "id": "c2",
+              "pid": "pairidabcd",
+              "d": {"seal": "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI"},
+              "label": "phone 2",
+              "code": "052 101",
+              "at": "@-60",
+              "expires": "@+600"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "code": "no-pairing",
+        "error": "no pairing is waiting - chatnotify -Pair starts one",
+        "label": null,
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {"on": true, "topic": {"seal": "topic-old"}}
+        },
+        "replies": {
+          "openUntil": "now+1800",
+          "lastId": "before",
+          "alerts": {
+            "al1": {
+              "at": "now-60",
+              "expires": "now+3600",
+              "event": "done",
+              "jobId": "j1",
+              "seq": 1,
+              "sessionId": "s",
+              "provider": "claude",
+              "title": "t",
+              "uses": 0,
+              "path": "",
+              "cwd": ""
+            }
+          },
+          "refused": {"al1": "now-60"},
+          "pairCandidates": [
+            {
+              "id": "c1",
+              "pid": "pairidabcd",
+              "d": {"seal": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE"},
+              "label": "phone 1",
+              "code": "605 658",
+              "at": "now-60",
+              "expires": "now+600"
+            },
+            {
+              "id": "c2",
+              "pid": "pairidabcd",
+              "d": {"seal": "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI"},
+              "label": "phone 2",
+              "code": "052 101",
+              "at": "now-60",
+              "expires": "now+600"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "confirm a pairing run out",
+      "input": {
+        "kind": "confirm",
+        "code": "605658",
+        "id": null,
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "pairing": {
+              "id": "pairidabcd",
+              "key": {"seal": "{\"Modulus\":\"AQAB\"}"},
+              "expires": "@-60",
+              "relay": ""
+            }
+          }
+        },
+        "replies": {
+          "openUntil": "@+1800",
+          "lastId": "before",
+          "alerts": {
+            "al1": {
+              "at": "@-60",
+              "expires": "@+3600",
+              "event": "done",
+              "jobId": "j1",
+              "seq": 1,
+              "sessionId": "s",
+              "provider": "claude",
+              "title": "t",
+              "uses": 0,
+              "path": "",
+              "cwd": ""
+            }
+          },
+          "refused": {"al1": "@-60"},
+          "pairCandidates": [
+            {
+              "id": "c1",
+              "pid": "pairidabcd",
+              "d": {"seal": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE"},
+              "label": "phone 1",
+              "code": "605 658",
+              "at": "@-60",
+              "expires": "@+600"
+            },
+            {
+              "id": "c2",
+              "pid": "pairidabcd",
+              "d": {"seal": "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI"},
+              "label": "phone 2",
+              "code": "052 101",
+              "at": "@-60",
+              "expires": "@+600"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "code": "no-pairing",
+        "error": "no pairing is waiting - chatnotify -Pair starts one",
+        "label": null,
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "pairing": {"id": "pairidabcd", "key": {"seal": "*"}, "expires": "now-60", "relay": ""}
+          }
+        },
+        "replies": {
+          "openUntil": "now+1800",
+          "lastId": "before",
+          "alerts": {
+            "al1": {
+              "at": "now-60",
+              "expires": "now+3600",
+              "event": "done",
+              "jobId": "j1",
+              "seq": 1,
+              "sessionId": "s",
+              "provider": "claude",
+              "title": "t",
+              "uses": 0,
+              "path": "",
+              "cwd": ""
+            }
+          },
+          "refused": {"al1": "now-60"},
+          "pairCandidates": [
+            {
+              "id": "c1",
+              "pid": "pairidabcd",
+              "d": {"seal": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE"},
+              "label": "phone 1",
+              "code": "605 658",
+              "at": "now-60",
+              "expires": "now+600"
+            },
+            {
+              "id": "c2",
+              "pid": "pairidabcd",
+              "d": {"seal": "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI"},
+              "label": "phone 2",
+              "code": "052 101",
+              "at": "now-60",
+              "expires": "now+600"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "confirm two with one code",
+      "input": {
+        "kind": "confirm",
+        "code": "605658",
+        "id": null,
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "pairing": {
+              "id": "pairidabcd",
+              "key": {"seal": "{\"Modulus\":\"AQAB\"}"},
+              "expires": "@+600",
+              "relay": ""
+            }
+          }
+        },
+        "replies": {
+          "openUntil": "@+1800",
+          "lastId": "before",
+          "alerts": {
+            "al1": {
+              "at": "@-60",
+              "expires": "@+3600",
+              "event": "done",
+              "jobId": "j1",
+              "seq": 1,
+              "sessionId": "s",
+              "provider": "claude",
+              "title": "t",
+              "uses": 0,
+              "path": "",
+              "cwd": ""
+            }
+          },
+          "refused": {"al1": "@-60"},
+          "pairCandidates": [
+            {
+              "id": "c1",
+              "pid": "pairidabcd",
+              "d": {"seal": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE"},
+              "label": "phone 1",
+              "code": "605 658",
+              "at": "@-60",
+              "expires": "@+600"
+            },
+            {
+              "id": "c3",
+              "pid": "pairidabcd",
+              "d": {"seal": "AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwM"},
+              "label": "phone 3",
+              "code": "605 658",
+              "at": "@-60",
+              "expires": "@+600"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "code": "same-code",
+        "error": "2 answers have that code - pair again (chatnotify -Pair)",
+        "label": null,
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "pairing": {"id": "pairidabcd", "key": {"seal": "*"}, "expires": "now+600", "relay": ""}
+          }
+        },
+        "replies": {
+          "openUntil": "now+1800",
+          "lastId": "before",
+          "alerts": {
+            "al1": {
+              "at": "now-60",
+              "expires": "now+3600",
+              "event": "done",
+              "jobId": "j1",
+              "seq": 1,
+              "sessionId": "s",
+              "provider": "claude",
+              "title": "t",
+              "uses": 0,
+              "path": "",
+              "cwd": ""
+            }
+          },
+          "refused": {"al1": "now-60"},
+          "pairCandidates": [
+            {
+              "id": "c1",
+              "pid": "pairidabcd",
+              "d": {"seal": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE"},
+              "label": "phone 1",
+              "code": "605 658",
+              "at": "now-60",
+              "expires": "now+600"
+            },
+            {
+              "id": "c3",
+              "pid": "pairidabcd",
+              "d": {"seal": "AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwM"},
+              "label": "phone 3",
+              "code": "605 658",
+              "at": "now-60",
+              "expires": "now+600"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "confirm a key that does not open",
+      "input": {
+        "kind": "confirm",
+        "code": "605658",
+        "id": null,
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "pairing": {
+              "id": "pairidabcd",
+              "key": {"seal": "{\"Modulus\":\"AQAB\"}"},
+              "expires": "@+600",
+              "relay": ""
+            }
+          }
+        },
+        "replies": {
+          "openUntil": "@+1800",
+          "lastId": "before",
+          "alerts": {
+            "al1": {
+              "at": "@-60",
+              "expires": "@+3600",
+              "event": "done",
+              "jobId": "j1",
+              "seq": 1,
+              "sessionId": "s",
+              "provider": "claude",
+              "title": "t",
+              "uses": 0,
+              "path": "",
+              "cwd": ""
+            }
+          },
+          "refused": {"al1": "@-60"},
+          "pairCandidates": [
+            {
+              "id": "c1",
+              "pid": "pairidabcd",
+              "d": {"value": "414243", "protected": true},
+              "label": "phone 1",
+              "code": "605 658",
+              "at": "@-60",
+              "expires": "@+600"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "code": "key-unreadable",
+        "error": "that answer's key cannot be read here - pair again",
+        "label": null,
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "pairing": {"id": "pairidabcd", "key": {"seal": "*"}, "expires": "now+600", "relay": ""}
+          }
+        },
+        "replies": {
+          "openUntil": "now+1800",
+          "lastId": "before",
+          "alerts": {
+            "al1": {
+              "at": "now-60",
+              "expires": "now+3600",
+              "event": "done",
+              "jobId": "j1",
+              "seq": 1,
+              "sessionId": "s",
+              "provider": "claude",
+              "title": "t",
+              "uses": 0,
+              "path": "",
+              "cwd": ""
+            }
+          },
+          "refused": {"al1": "now-60"},
+          "pairCandidates": [
+            {
+              "id": "c1",
+              "pid": "pairidabcd",
+              "d": {"seal": ""},
+              "label": "phone 1",
+              "code": "605 658",
+              "at": "now-60",
+              "expires": "now+600"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "cancel, a pairing waiting",
+      "input": {
+        "kind": "cancel",
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "pairing": {
+              "id": "pairidabcd",
+              "key": {"seal": "{\"Modulus\":\"AQAB\"}"},
+              "expires": "@+600",
+              "relay": ""
+            }
+          }
+        },
+        "replies": {
+          "openUntil": "@+1800",
+          "lastId": "before",
+          "alerts": {
+            "al1": {
+              "at": "@-60",
+              "expires": "@+3600",
+              "event": "done",
+              "jobId": "j1",
+              "seq": 1,
+              "sessionId": "s",
+              "provider": "claude",
+              "title": "t",
+              "uses": 0,
+              "path": "",
+              "cwd": ""
+            }
+          },
+          "refused": {"al1": "@-60"},
+          "pairCandidates": [
+            {
+              "id": "c1",
+              "pid": "pairidabcd",
+              "d": {"seal": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE"},
+              "label": "phone 1",
+              "code": "605 658",
+              "at": "@-60",
+              "expires": "@+600"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "code": null,
+        "was": true,
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {"on": true, "topic": {"seal": "topic-old"}}
+        },
+        "replies": {
+          "openUntil": null,
+          "since": null,
+          "lastId": "before",
+          "lastPolledAt": null,
+          "lastReplyAt": null,
+          "alerts": {
+            "al1": {
+              "at": "now-60",
+              "expires": "now+3600",
+              "event": "done",
+              "jobId": "j1",
+              "seq": 1,
+              "sessionId": "s",
+              "provider": "claude",
+              "title": "t",
+              "uses": 0,
+              "path": null,
+              "cwd": null
+            }
+          },
+          "seen": {},
+          "refused": {"al1": "now-60"},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "cancel, a pairing waiting beside a phone",
+      "input": {
+        "kind": "cancel",
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "key": {"seal": "CQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQk"},
+            "phone": "old",
+            "pairedAt": "@-600",
+            "pairedRelay": "",
+            "pairing": {
+              "id": "pairidabcd",
+              "key": {"seal": "{\"Modulus\":\"AQAB\"}"},
+              "expires": "@+600",
+              "relay": ""
+            }
+          },
+          "push": {"on": true, "vapid": "kept", "subs": [{"endpoint": "https://p.example/1"}]}
+        },
+        "replies": {
+          "openUntil": "@+1800",
+          "lastId": "before",
+          "alerts": {
+            "al1": {
+              "at": "@-60",
+              "expires": "@+3600",
+              "event": "done",
+              "jobId": "j1",
+              "seq": 1,
+              "sessionId": "s",
+              "provider": "claude",
+              "title": "t",
+              "uses": 0,
+              "path": "",
+              "cwd": ""
+            }
+          },
+          "refused": {"al1": "@-60"},
+          "pairCandidates": [
+            {
+              "id": "c1",
+              "pid": "pairidabcd",
+              "d": {"seal": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE"},
+              "label": "phone 1",
+              "code": "605 658",
+              "at": "@-60",
+              "expires": "@+600"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "code": null,
+        "was": true,
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "key": {"seal": "CQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQk"},
+            "phone": "old",
+            "pairedAt": "now-600",
+            "pairedRelay": ""
+          },
+          "push": {"on": true, "vapid": "kept", "subs": [{"endpoint": "https://p.example/1"}]}
+        },
+        "replies": {
+          "openUntil": "now+1800",
+          "since": null,
+          "lastId": "before",
+          "lastPolledAt": null,
+          "lastReplyAt": null,
+          "alerts": {
+            "al1": {
+              "at": "now-60",
+              "expires": "now+3600",
+              "event": "done",
+              "jobId": "j1",
+              "seq": 1,
+              "sessionId": "s",
+              "provider": "claude",
+              "title": "t",
+              "uses": 0,
+              "path": null,
+              "cwd": null
+            }
+          },
+          "seen": {},
+          "refused": {"al1": "now-60"},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "cancel, a phone and no pairing",
+      "input": {
+        "kind": "cancel",
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "key": {"seal": "CQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQk"},
+            "phone": "old",
+            "pairedAt": "@-600",
+            "pairedRelay": ""
+          }
+        },
+        "replies": {
+          "openUntil": "@+1800",
+          "lastId": "before",
+          "alerts": {
+            "al1": {
+              "at": "@-60",
+              "expires": "@+3600",
+              "event": "done",
+              "jobId": "j1",
+              "seq": 1,
+              "sessionId": "s",
+              "provider": "claude",
+              "title": "t",
+              "uses": 0,
+              "path": "",
+              "cwd": ""
+            }
+          },
+          "refused": {"al1": "@-60"},
+          "pairCandidates": [
+            {
+              "id": "c1",
+              "pid": "pairidabcd",
+              "d": {"seal": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE"},
+              "label": "phone 1",
+              "code": "605 658",
+              "at": "@-60",
+              "expires": "@+600"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "code": null,
+        "was": false,
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "key": {"seal": "CQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQk"},
+            "phone": "old",
+            "pairedAt": "now-600",
+            "pairedRelay": ""
+          }
+        },
+        "replies": {
+          "openUntil": "now+1800",
+          "since": null,
+          "lastId": "before",
+          "lastPolledAt": null,
+          "lastReplyAt": null,
+          "alerts": {
+            "al1": {
+              "at": "now-60",
+              "expires": "now+3600",
+              "event": "done",
+              "jobId": "j1",
+              "seq": 1,
+              "sessionId": "s",
+              "provider": "claude",
+              "title": "t",
+              "uses": 0,
+              "path": null,
+              "cwd": null
+            }
+          },
+          "seen": {},
+          "refused": {"al1": "now-60"},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "cancel, a pairing run out",
+      "input": {
+        "kind": "cancel",
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "pairing": {
+              "id": "pairidabcd",
+              "key": {"seal": "{\"Modulus\":\"AQAB\"}"},
+              "expires": "@-60",
+              "relay": ""
+            }
+          }
+        },
+        "replies": {
+          "openUntil": "@+1800",
+          "lastId": "before",
+          "alerts": {
+            "al1": {
+              "at": "@-60",
+              "expires": "@+3600",
+              "event": "done",
+              "jobId": "j1",
+              "seq": 1,
+              "sessionId": "s",
+              "provider": "claude",
+              "title": "t",
+              "uses": 0,
+              "path": "",
+              "cwd": ""
+            }
+          },
+          "refused": {"al1": "@-60"},
+          "pairCandidates": [
+            {
+              "id": "c1",
+              "pid": "pairidabcd",
+              "d": {"seal": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE"},
+              "label": "phone 1",
+              "code": "605 658",
+              "at": "@-60",
+              "expires": "@+600"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "code": null,
+        "was": false,
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {"on": true, "topic": {"seal": "topic-old"}}
+        },
+        "replies": {
+          "openUntil": null,
+          "since": null,
+          "lastId": "before",
+          "lastPolledAt": null,
+          "lastReplyAt": null,
+          "alerts": {
+            "al1": {
+              "at": "now-60",
+              "expires": "now+3600",
+              "event": "done",
+              "jobId": "j1",
+              "seq": 1,
+              "sessionId": "s",
+              "provider": "claude",
+              "title": "t",
+              "uses": 0,
+              "path": null,
+              "cwd": null
+            }
+          },
+          "seen": {},
+          "refused": {"al1": "now-60"},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "cancel, a run that ended between the saves",
+      "input": {
+        "kind": "cancel",
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {"on": true, "topic": {"seal": "topic-old"}}
+        },
+        "replies": {
+          "openUntil": "@+1800",
+          "lastId": "before",
+          "alerts": {
+            "al1": {
+              "at": "@-60",
+              "expires": "@+3600",
+              "event": "done",
+              "jobId": "j1",
+              "seq": 1,
+              "sessionId": "s",
+              "provider": "claude",
+              "title": "t",
+              "uses": 0,
+              "path": "",
+              "cwd": ""
+            }
+          },
+          "refused": {"al1": "@-60"},
+          "pairCandidates": [
+            {
+              "id": "c1",
+              "pid": "pairidabcd",
+              "d": {"seal": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE"},
+              "label": "phone 1",
+              "code": "605 658",
+              "at": "@-60",
+              "expires": "@+600"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "code": null,
+        "was": false,
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {"on": true, "topic": {"seal": "topic-old"}}
+        },
+        "replies": {
+          "openUntil": null,
+          "since": null,
+          "lastId": "before",
+          "lastPolledAt": null,
+          "lastReplyAt": null,
+          "alerts": {
+            "al1": {
+              "at": "now-60",
+              "expires": "now+3600",
+              "event": "done",
+              "jobId": "j1",
+              "seq": 1,
+              "sessionId": "s",
+              "provider": "claude",
+              "title": "t",
+              "uses": 0,
+              "path": null,
+              "cwd": null
+            }
+          },
+          "seen": {},
+          "refused": {"al1": "now-60"},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "cancel, no reply block",
+      "input": {
+        "kind": "cancel",
+        "config": {},
+        "replies": {
+          "openUntil": "@+1800",
+          "lastId": "before",
+          "alerts": {
+            "al1": {
+              "at": "@-60",
+              "expires": "@+3600",
+              "event": "done",
+              "jobId": "j1",
+              "seq": 1,
+              "sessionId": "s",
+              "provider": "claude",
+              "title": "t",
+              "uses": 0,
+              "path": "",
+              "cwd": ""
+            }
+          },
+          "refused": {"al1": "@-60"},
+          "pairCandidates": [
+            {
+              "id": "c1",
+              "pid": "pairidabcd",
+              "d": {"seal": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE"},
+              "label": "phone 1",
+              "code": "605 658",
+              "at": "@-60",
+              "expires": "@+600"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "code": null,
+        "was": false,
+        "config": {},
+        "replies": {
+          "openUntil": null,
+          "since": null,
+          "lastId": "before",
+          "lastPolledAt": null,
+          "lastReplyAt": null,
+          "alerts": {
+            "al1": {
+              "at": "now-60",
+              "expires": "now+3600",
+              "event": "done",
+              "jobId": "j1",
+              "seq": 1,
+              "sessionId": "s",
+              "provider": "claude",
+              "title": "t",
+              "uses": 0,
+              "path": null,
+              "cwd": null
+            }
+          },
+          "seen": {},
+          "refused": {"al1": "now-60"},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "forget, a pairing waiting",
+      "input": {
+        "kind": "forget",
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "pairing": {
+              "id": "pairidabcd",
+              "key": {"seal": "{\"Modulus\":\"AQAB\"}"},
+              "expires": "@+600",
+              "relay": ""
+            }
+          }
+        },
+        "replies": {
+          "openUntil": "@+1800",
+          "lastId": "before",
+          "alerts": {
+            "al1": {
+              "at": "@-60",
+              "expires": "@+3600",
+              "event": "done",
+              "jobId": "j1",
+              "seq": 1,
+              "sessionId": "s",
+              "provider": "claude",
+              "title": "t",
+              "uses": 0,
+              "path": "",
+              "cwd": ""
+            }
+          },
+          "refused": {"al1": "@-60"},
+          "pairCandidates": [
+            {
+              "id": "c1",
+              "pid": "pairidabcd",
+              "d": {"seal": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE"},
+              "label": "phone 1",
+              "code": "605 658",
+              "at": "@-60",
+              "expires": "@+600"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "code": null,
+        "was": false,
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {"on": true, "topic": {"seal": "topic-old"}}
+        },
+        "replies": {
+          "openUntil": null,
+          "since": "now-60",
+          "lastId": null,
+          "lastPolledAt": null,
+          "lastReplyAt": null,
+          "alerts": {},
+          "seen": {},
+          "refused": {"al1": "now-60"},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "forget, a pairing waiting beside a phone",
+      "input": {
+        "kind": "forget",
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "key": {"seal": "CQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQk"},
+            "phone": "old",
+            "pairedAt": "@-600",
+            "pairedRelay": "",
+            "pairing": {
+              "id": "pairidabcd",
+              "key": {"seal": "{\"Modulus\":\"AQAB\"}"},
+              "expires": "@+600",
+              "relay": ""
+            }
+          },
+          "push": {"on": true, "vapid": "kept", "subs": [{"endpoint": "https://p.example/1"}]}
+        },
+        "replies": {
+          "openUntil": "@+1800",
+          "lastId": "before",
+          "alerts": {
+            "al1": {
+              "at": "@-60",
+              "expires": "@+3600",
+              "event": "done",
+              "jobId": "j1",
+              "seq": 1,
+              "sessionId": "s",
+              "provider": "claude",
+              "title": "t",
+              "uses": 0,
+              "path": "",
+              "cwd": ""
+            }
+          },
+          "refused": {"al1": "@-60"},
+          "pairCandidates": [
+            {
+              "id": "c1",
+              "pid": "pairidabcd",
+              "d": {"seal": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE"},
+              "label": "phone 1",
+              "code": "605 658",
+              "at": "@-60",
+              "expires": "@+600"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "code": null,
+        "was": true,
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {"on": true, "topic": {"seal": "topic-old"}},
+          "push": {"on": false, "vapid": "kept"}
+        },
+        "replies": {
+          "openUntil": null,
+          "since": "now-60",
+          "lastId": null,
+          "lastPolledAt": null,
+          "lastReplyAt": null,
+          "alerts": {},
+          "seen": {},
+          "refused": {"al1": "now-60"},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "forget, a phone and no pairing",
+      "input": {
+        "kind": "forget",
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "key": {"seal": "CQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQk"},
+            "phone": "old",
+            "pairedAt": "@-600",
+            "pairedRelay": ""
+          }
+        },
+        "replies": {
+          "openUntil": "@+1800",
+          "lastId": "before",
+          "alerts": {
+            "al1": {
+              "at": "@-60",
+              "expires": "@+3600",
+              "event": "done",
+              "jobId": "j1",
+              "seq": 1,
+              "sessionId": "s",
+              "provider": "claude",
+              "title": "t",
+              "uses": 0,
+              "path": "",
+              "cwd": ""
+            }
+          },
+          "refused": {"al1": "@-60"},
+          "pairCandidates": [
+            {
+              "id": "c1",
+              "pid": "pairidabcd",
+              "d": {"seal": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE"},
+              "label": "phone 1",
+              "code": "605 658",
+              "at": "@-60",
+              "expires": "@+600"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "code": null,
+        "was": true,
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {"on": true, "topic": {"seal": "topic-old"}}
+        },
+        "replies": {
+          "openUntil": null,
+          "since": "now-60",
+          "lastId": null,
+          "lastPolledAt": null,
+          "lastReplyAt": null,
+          "alerts": {},
+          "seen": {},
+          "refused": {"al1": "now-60"},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "forget, a pairing run out",
+      "input": {
+        "kind": "forget",
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "pairing": {
+              "id": "pairidabcd",
+              "key": {"seal": "{\"Modulus\":\"AQAB\"}"},
+              "expires": "@-60",
+              "relay": ""
+            }
+          }
+        },
+        "replies": {
+          "openUntil": "@+1800",
+          "lastId": "before",
+          "alerts": {
+            "al1": {
+              "at": "@-60",
+              "expires": "@+3600",
+              "event": "done",
+              "jobId": "j1",
+              "seq": 1,
+              "sessionId": "s",
+              "provider": "claude",
+              "title": "t",
+              "uses": 0,
+              "path": "",
+              "cwd": ""
+            }
+          },
+          "refused": {"al1": "@-60"},
+          "pairCandidates": [
+            {
+              "id": "c1",
+              "pid": "pairidabcd",
+              "d": {"seal": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE"},
+              "label": "phone 1",
+              "code": "605 658",
+              "at": "@-60",
+              "expires": "@+600"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "code": null,
+        "was": false,
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {"on": true, "topic": {"seal": "topic-old"}}
+        },
+        "replies": {
+          "openUntil": null,
+          "since": "now-60",
+          "lastId": null,
+          "lastPolledAt": null,
+          "lastReplyAt": null,
+          "alerts": {},
+          "seen": {},
+          "refused": {"al1": "now-60"},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "forget, a run that ended between the saves",
+      "input": {
+        "kind": "forget",
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {"on": true, "topic": {"seal": "topic-old"}}
+        },
+        "replies": {
+          "openUntil": "@+1800",
+          "lastId": "before",
+          "alerts": {
+            "al1": {
+              "at": "@-60",
+              "expires": "@+3600",
+              "event": "done",
+              "jobId": "j1",
+              "seq": 1,
+              "sessionId": "s",
+              "provider": "claude",
+              "title": "t",
+              "uses": 0,
+              "path": "",
+              "cwd": ""
+            }
+          },
+          "refused": {"al1": "@-60"},
+          "pairCandidates": [
+            {
+              "id": "c1",
+              "pid": "pairidabcd",
+              "d": {"seal": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE"},
+              "label": "phone 1",
+              "code": "605 658",
+              "at": "@-60",
+              "expires": "@+600"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "code": null,
+        "was": false,
+        "config": {
+          "join": {"apiKey": "k", "device": "d"},
+          "reply": {"on": true, "topic": {"seal": "topic-old"}}
+        },
+        "replies": {
+          "openUntil": null,
+          "since": "now-60",
+          "lastId": null,
+          "lastPolledAt": null,
+          "lastReplyAt": null,
+          "alerts": {},
+          "seen": {},
+          "refused": {"al1": "now-60"},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    },
+    {
+      "name": "forget, no reply block",
+      "input": {
+        "kind": "forget",
+        "config": {},
+        "replies": {
+          "openUntil": "@+1800",
+          "lastId": "before",
+          "alerts": {
+            "al1": {
+              "at": "@-60",
+              "expires": "@+3600",
+              "event": "done",
+              "jobId": "j1",
+              "seq": 1,
+              "sessionId": "s",
+              "provider": "claude",
+              "title": "t",
+              "uses": 0,
+              "path": "",
+              "cwd": ""
+            }
+          },
+          "refused": {"al1": "@-60"},
+          "pairCandidates": [
+            {
+              "id": "c1",
+              "pid": "pairidabcd",
+              "d": {"seal": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE"},
+              "label": "phone 1",
+              "code": "605 658",
+              "at": "@-60",
+              "expires": "@+600"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "code": null,
+        "was": false,
+        "config": {},
+        "replies": {
+          "openUntil": null,
+          "since": "now-60",
+          "lastId": null,
+          "lastPolledAt": null,
+          "lastReplyAt": null,
+          "alerts": {},
+          "seen": {},
+          "refused": {"al1": "now-60"},
+          "pairCandidates": [],
+          "picks": {},
+          "standing": false,
+          "compose": [],
+          "down": null,
+          "downSent": {},
+          "composeRefusedAt": null,
+          "hotUntil": null
+        }
+      }
+    }
+  ]
+}

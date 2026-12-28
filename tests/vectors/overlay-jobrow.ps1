@@ -406,6 +406,13 @@ Register-NvVector -Name 'overlay-jobrow' -About "What New-ChatqJob is given for 
     & $title 'when: a last stamp that is no time is the write time' @((Get-NvJobrowUser 'a' '2026-10-19T08:00:00.000Z'), '{"type":"x","timestamp":"soon"}')
     & $title 'when: the last stamp of the tail, not the head, of a big file' @((Get-NvJobrowUser 'a' '2026-10-19T01:00:00.000Z'), (Get-NvJobrowFiller 1100000), (Get-NvJobrowAsst 'claude-opus-4-1' '2026-10-19T07:00:00.000Z'))
     & $title 'when: a stamp with an offset' @((Get-NvJobrowUser 'a' '2026-10-19T12:00:00+09:00'))
+    # a prompt of white space reads as an empty one, which Describe passes over
+    & $title 'title: a first prompt of white space gives way to the next' @((Get-NvJobrowUser '   '), (Get-NvJobrowUser 'The real one'))
+    # the autumn clock change, 01:00 to 02:00 lived twice: written at 01:30 PDT,
+    # stamped at 01:10 PST. -gt compares the wall clock, so the later stamp stands
+    $c = & $title 'when: a stamp after the write time but before it on the clock stands' @((Get-NvJobrowUser 'a' '2026-11-01T09:10:00.000Z')) ([ordered]@{ mtime = '2026-11-01T08:30:00Z' })
+    $c['input']['zone'] = [ordered]@{ id = 'Pacific Standard Time'; change = '2026-11-01T09:00:00Z'; before = -420; after = -480 }
+    $c
 
     # --- Get-ChatqJobInfo -------------------------------------------------------
     $mode = { param($m) Get-NvJobrowUser 'a' '2026-10-19T09:00:00.000Z' (',"permissionMode":"' + $m + '"') }

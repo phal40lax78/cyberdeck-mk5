@@ -15,7 +15,14 @@
 //
 // Character view's quest window is click-through: its rows are neither
 // pressed nor swiped; a quest is deleted by the DELETE key under its card
-// (App::key_click).
+// (App::key_click). The one exception is a project's title with a chat that
+// needs the user: it takes the pointer while the pointer is on it
+// (App::title_check).
+//
+// A project's title with such a chat, pressed and let go without a move past
+// TILE_SLOP, opens its folder's next one (App::next_here), and a press that
+// shut a swiped row or a pulled slot does only that. The folded panel's
+// marks, clicked, are the key's walk over all of them (App::next_chat).
 //
 // A tile or a Recent line of the tile panel that moves past TILE_SLOP mostly
 // sideways is a swipe, either way: the row slides with the pointer, and from
@@ -85,6 +92,24 @@ use crate::{chip, clock, hud, menu, selflog, trayicon, ui, win32};
 
 /// A divider's tooltip, with its "+" up.
 const PLUS_TIP: &str = "New chat - or drag down";
+
+/// The first line of the tooltip of a title whose folder has a chat that
+/// needs the user.
+const TITLE_TIP: &str = "Open the next chat that needs you here";
+
+/// That tooltip: what a click does, the key that does the same over every
+/// project where its `chord` is held, and, where the folder can start a chat
+/// (`pulls`), the pull's words.
+fn title_tip(chord: Option<&str>, pulls: bool) -> String {
+    let mut lines = vec![TITLE_TIP.to_string()];
+    if let Some(chord) = chord {
+        lines.push(format!("All projects: {chord}"));
+    }
+    if pulls {
+        lines.push(PLUS_TIP.to_string());
+    }
+    lines.join("\n")
+}
 
 /// The tooltip of the card's line that counts what is queued for its chat.
 const QUEUED_TIP: &str = "Open in the queue";
@@ -458,7 +483,9 @@ impl App {
             self.hover_last = None;
             self.hud_bar_check(None);
             self.quest_new_check(None);
+            self.gauges_check(None);
             self.divider_check(None);
+            self.title_check(None);
             self.hover_pace(false);
             self.card_shortcuts(false);
             return;
@@ -471,7 +498,9 @@ impl App {
             return;
         }
         self.quest_new_check(Some(at));
+        self.gauges_check(Some(at));
         self.divider_check(Some(at));
+        self.title_check(Some(at));
         self.log_hold_check(at);
         let down = self.drive.is_none() && win32::any_button();
         self.rest_check(at);
@@ -533,7 +562,7 @@ impl App {
         let sizing = matches!(self.drag, Some(Drag::Size(_) | Drag::Move { .. }));
         let rested = self.enter_at.map_or(0.0, ms_since);
         let since = self.over_at.map_or(f64::MAX, ms_since);
-        let edges = !self.st.collapsed
+        let edges = !self.strip()
             && !self.hud_shown
             && model::controls_shown(self.edges_shown, rim, on_ctl, sizing, down, rested, since);
         let changed = edges != self.edges_shown;
@@ -589,7 +618,7 @@ impl App {
     }
 
     /// The pointer resting on the mascot: a poke once it has rested 1.5 s
-    /// (Pokes::hover). Not during a drag, folded or under the drive, nor
+    /// (Pokes::hover). Not during a drag, on the strip or under the drive, nor
     /// with the bar, the chip, the card or the menu over it there.
     fn rest_check(&mut self, at: (i32, i32)) {
         let covered = self.popup.is_some()
@@ -599,7 +628,7 @@ impl App {
         let on = self.drive.is_none()
             && self.drag.is_none()
             && !covered
-            && !self.st.collapsed
+            && !self.strip()
             && self.mascot_rect().is_some_and(|r| r.holds(at.0, at.1));
         if self.pokes.hover(on, ui::epoch_ms()) {
             self.poke();
@@ -709,22 +738,81 @@ impl App {
         }
     }
 
+    /// Character view's gauges: every provider's while the pointer is on one,
+    /// or while the card one brought is up, the way to it across the gap
+    /// included (the chip's grace); else the first alone. A status box beside
+    /// them opens none. A change draws the window anew.
+    pub(super) fn gauges_check(&mut self, at: Option<(i32, i32)>) {
+        let usage = |key: &str| key.starts_with("usage:");
+        let open = self.hud_shown
+            && self.visible[GAUGE]
+            && self.drag.is_none()
+            && self.popup.is_none()
+            && at.is_some_and(|at| {
+                usage(self.chip.key())
+                    || self
+                        .gauge_items
+                        .iter()
+                        .any(|it| usage(&it.key) && self.gauge_rect(it.rect).holds(at.0, at.1))
+            });
+        if open != self.gauges_open {
+            self.gauges_open = open;
+            // Panel view draws no gauge window
+            if self.hud_shown {
+                self.redraw();
+            }
+        }
+    }
+
+    /// A drive's verb for a gauge (`key`) that is not the one at rest: they
+    /// open first, as a rest on that one opens them.
+    fn drive_gauges(&mut self, key: &str) {
+        if self.hud_shown && key.starts_with("usage:") && !self.gauges_open {
+            self.gauges_open = true;
+            self.redraw();
+        }
+    }
+
+    /// Character view's quest window takes the pointer only while it is on a
+    /// title that opens something: everywhere else a click goes through it,
+    /// as ever.
+    pub(super) fn title_check(&mut self, at: Option<(i32, i32)>) {
+        let on = at
+            .filter(|_| {
+                self.hud_shown
+                    && self.visible[QUESTS]
+                    && self.drag.is_none()
+                    && self.popup.is_none()
+            })
+            .is_some_and(|at| {
+                self.quest_titles
+                    .iter()
+                    .any(|(_, r)| self.quest_rect(*r).holds(at.0, at.1))
+            });
+        // asked again while on it: a redraw's show puts the click-through back
+        if on || self.title_over {
+            win32::take_pointer(self.h(QUESTS), on);
+        }
+        self.title_over = on;
+    }
+
     /// The pointer on a folder's divider in Panel view: its "+" drawn, and
-    /// what it does in a tooltip. By the pointer's place, not the divider's
-    /// own enter and leave, which the redraw that brings the "+" sends anew.
-    /// A press keeps it as it is, so the "+" is there for its release.
+    /// what the divider does in a tooltip. By the pointer's place, not the
+    /// divider's own enter and leave, which the redraw that brings the "+"
+    /// sends anew. A press keeps it as it is, so the "+" is there for its
+    /// release.
     fn divider_check(&mut self, at: Option<(i32, i32)>) {
         if self.tile.is_some() {
             return;
         }
         let quiet = !self.shown
             || self.hud_shown
-            || self.st.collapsed
+            || self.strip()
             || self.popup.is_some()
             || self.drag.is_some()
             || self.pull_open.is_some()
             || self.pull_end.is_some();
-        let now = at
+        let over = at
             .filter(|_| !quiet)
             .filter(|at| {
                 ![BAR, CHIP, CARD]
@@ -736,20 +824,90 @@ impl App {
                     .iter()
                     .filter(|p| p.kind == 3 && self.prim_rect(p).holds(at.0, at.1))
                     .find_map(|p| p.id.strip_prefix("div:"))
-                    .map(str::to_string)
-            })
-            .filter(|g| {
-                self.pull_folder(g)
-                    .is_some_and(|cwd| !cwd.trim().is_empty())
+                    .map(|g| (g.to_string(), at))
             });
-        if now.is_some() && self.opening.is_none() {
-            self.want_tip(PLUS_TIP.into());
-        } else if self.tip_want.as_ref().is_some_and(|(t, _)| t == PLUS_TIP) {
+        let opens = over.as_ref().is_some_and(|(g, _)| {
+            self.pull_folder(g)
+                .is_some_and(|cwd| !cwd.trim().is_empty())
+        });
+        let tip = over
+            .as_ref()
+            .filter(|_| self.opening.is_none())
+            .and_then(|(g, at)| {
+                // over the "+", its own words
+                let plus = self
+                    .hit_rect(&format!("plus:{g}"))
+                    .is_some_and(|r| r.holds(at.0, at.1));
+                if !plus && self.title_opens(g) {
+                    let chord = self
+                        .tray
+                        .as_ref()
+                        .is_some_and(|t| t.held(trayicon::NEXT))
+                        .then_some(self.keys[2].as_str());
+                    Some(title_tip(chord, opens))
+                } else {
+                    opens.then(|| PLUS_TIP.to_string())
+                }
+            });
+        let ours = |t: &str| t.starts_with(TITLE_TIP) || t == PLUS_TIP;
+        if let Some(tip) = tip {
+            self.want_tip(tip);
+        } else if self.tip_want.as_ref().is_some_and(|(t, _)| ours(t)) {
             self.hide_tip();
         }
+        let now = over.filter(|_| opens).map(|(g, _)| g);
         if now != self.div_over {
             self.div_over = now;
             self.redraw();
+        }
+    }
+
+    /// The folder of `group` (a `hud::new_key`) has a chat that needs the
+    /// user.
+    fn title_opens(&self, group: &str) -> bool {
+        hud::folder_groups(&self.snap)
+            .into_iter()
+            .find(|g| hud::new_key(&g.key) == group)
+            .is_some_and(|g| model::most_urgent(&g.rows).is_some())
+    }
+
+    /// A project's title pressed and let go: unmoved and still on it (`on`,
+    /// screen pixels), its next chat that needs the user.
+    fn title_click(&mut self, group: &str, on: Option<Rect>) {
+        let Some((pressed, from)) = self.title_press.take() else {
+            return;
+        };
+        if pressed != group || self.drag.is_some() {
+            return;
+        }
+        let still = self.cursor().zip(on).is_some_and(|(at, r)| {
+            (at.0 - from.0).abs() <= TILE_SLOP
+                && (at.1 - from.1).abs() <= TILE_SLOP
+                && r.holds(at.0, at.1)
+        });
+        if still {
+            self.next_here(group);
+        }
+    }
+
+    /// The quest window's, while it takes the pointer (App::title_check): a
+    /// title clicked, and the menu on a right click, as elsewhere.
+    fn quest_hit(&mut self, id: &str, kind: &str) {
+        match (kind, id.strip_prefix("title:")) {
+            ("right", _) => self.open_menu(false),
+            ("down", Some(group)) => {
+                self.title_press = self.pressed_at().map(|at| (group.to_string(), at));
+            }
+            ("up", Some(group)) => {
+                let on = self
+                    .quest_titles
+                    .iter()
+                    .find(|(g, _)| g == group)
+                    .map(|(_, r)| self.quest_rect(*r));
+                self.title_click(group, on);
+            }
+            ("cancel", _) => self.title_press = None,
+            _ => {}
         }
     }
 
@@ -964,7 +1122,7 @@ impl App {
                     self.drag,
                     Some(Drag::Move { .. } | Drag::Size(_) | Drag::Swipe(_) | Drag::Pull { .. })
                 ),
-            collapsed: self.st.collapsed,
+            collapsed: self.strip(),
             delay: self.delay(),
         };
         match self.chip.update(&c) {
@@ -1005,6 +1163,7 @@ impl App {
         }
         if kind == "down" {
             self.hide_tip();
+            self.press_shut = false;
             if i != CARD {
                 self.compose_leave();
             }
@@ -1027,6 +1186,7 @@ impl App {
                 self.menu_shut = Some(Instant::now());
             }
             self.close_open();
+            self.press_shut = true;
         }
         // the same for the divider held open, but its "+"
         if kind == "down"
@@ -1036,6 +1196,7 @@ impl App {
                 .is_some_and(|o| i != PANEL || id != o.group)
         {
             self.close_open();
+            self.press_shut = true;
         }
         match i {
             PANEL => self.panel_hit(id, kind),
@@ -1047,6 +1208,7 @@ impl App {
             NOTES => self.notes_hit(id, kind),
             CARD => self.card_hit(id, kind),
             FLAT => self.flat_hit(id, kind),
+            QUESTS => self.quest_hit(id, kind),
             _ => {}
         }
     }
@@ -1161,7 +1323,8 @@ impl App {
                     .cursor()
                     .is_some_and(|at| self.win_rect(CARD).holds(at.0, at.1)) =>
             {
-                if id == "card" {
+                // the branch and context lines are the card's too
+                if id == "card" || id.starts_with("meta:") {
                     // a gauge's card has no chat to open: its ASK key asks
                     let usage = self
                         .chip
@@ -1197,8 +1360,28 @@ impl App {
                 // the queue's line says what a click on it does
                 if id == crate::card::compose::QUEUED {
                     if kind == "enter" {
-                        self.want_tip(QUEUED_TIP.into());
-                    } else if self.tip_want.as_ref().is_some_and(|(w, _)| w == QUEUED_TIP) {
+                        let tip = self.queued_tip();
+                        self.want_tip(tip);
+                    } else if self
+                        .tip_want
+                        .as_ref()
+                        .is_some_and(|(w, _)| w.ends_with(QUEUED_TIP))
+                    {
+                        self.hide_tip();
+                    }
+                    return;
+                }
+                // the branch and context lines say their words
+                if id.starts_with("meta:") {
+                    if kind == "enter" {
+                        let words = self.meta_words(id);
+                        if !words.is_empty() {
+                            self.card.meta_tip = Some((id.to_string(), words.clone()));
+                            self.want_tip(words);
+                        }
+                    } else if let Some((_, words)) = self.card.meta_tip.take_if(|m| m.0 == id)
+                        && self.tip_want.as_ref().is_some_and(|(w, _)| *w == words)
+                    {
                         self.hide_tip();
                     }
                     return;
@@ -1222,6 +1405,40 @@ impl App {
                 }
             }
             _ => {}
+        }
+    }
+
+    /// The queued line's tooltip: what a click does, under the line's own
+    /// words where marks say them.
+    fn queued_tip(&self) -> String {
+        let line = self
+            .chip
+            .entry
+            .as_ref()
+            .and_then(|e| self.compose_view(&e.row))
+            .map(|c| c.queued)
+            .filter(|l| crate::card::compose::queued_time(l).is_some());
+        match line {
+            Some(l) => format!("{l}\n{QUEUED_TIP}"),
+            None => QUEUED_TIP.into(),
+        }
+    }
+
+    /// The words a mark line of the card stands for, its tooltip: the
+    /// branch as the collector wrote it, or the context's (context_words);
+    /// any other mark's are in its id (card::META_SAY).
+    fn meta_words(&self, id: &str) -> String {
+        if let Some(words) = id.strip_prefix(crate::card::META_SAY) {
+            return words.to_string();
+        }
+        let Some(e) = self.chip.entry.as_ref() else {
+            return String::new();
+        };
+        let row = self.row_of(&e.key).unwrap_or(&e.row);
+        if id == crate::card::META_BRANCH {
+            model::s(row, "branch")
+        } else {
+            model::context_words(row)
         }
     }
 
@@ -1703,17 +1920,30 @@ impl App {
             }
             "up" if id.starts_with("plus:") => self.plus_click(&id["plus:".len()..]),
             // a folder's divider: a pull if it moves mostly up or down, the
-            // panel's move if sideways (tile_moves)
+            // panel's move if sideways (tile_moves); let go unmoved, its title's
+            // click
             "down" if id.starts_with("div:") && !self.hud_shown && self.cursor().is_some() => {
                 if let Some(at) = self.pressed_at() {
-                    self.press_divider(at, &id["div:".len()..]);
+                    let group = &id["div:".len()..];
+                    self.press_divider(at, group);
+                    self.title_press = (!self.press_shut).then(|| (group.to_string(), at));
                 }
+            }
+            "up" if id.starts_with("div:") => {
+                if self.drag.is_none() {
+                    self.tile = None;
+                }
+                let on = self.hit_rect(id);
+                self.title_click(&id["div:".len()..], on);
             }
             "down" => {
                 // a gauge pressed: a click if it is let go unmoved. No chip
                 // stands over one (a usage row has no actions, so Chip::show
                 // leaves it down): the press is the panel's, never chip_hit's
                 self.gauge_press = id.starts_with("usage:").then(|| id.to_string());
+                // the folded panel's marks, the same: the next chat that
+                // needs the user
+                self.summary_press = id == "summary";
                 // a tile or Recent line pressed: a swipe if it moves mostly
                 // sideways, else the panel's move, and the ring's click if
                 // it does not - the chip up over it or not, never the frame's
@@ -1747,6 +1977,8 @@ impl App {
             }
             "cancel" => {
                 self.gauge_press = None;
+                self.summary_press = false;
+                self.title_press = None;
                 self.plus_press = None;
                 // a row's press survives a cancel while the button is still
                 // down: a row's swipe starts a rebuild, and a rebuild under
@@ -1755,6 +1987,11 @@ impl App {
                 if self.tile.as_ref().is_some_and(|t| t.panel) && !self.button_down() {
                     self.tile = None;
                 }
+            }
+            // the marks say compact's words
+            "enter" if id == "summary" => {
+                let words = model::compact(&self.snap).1;
+                self.want_tip(words);
             }
             "leave" => self.hide_tip(),
             _ => {}
@@ -1968,7 +2205,7 @@ impl App {
         let edge = id.strip_prefix("edge:").unwrap_or("");
         match kind {
             "down" => self.start_size(edge == "n"),
-            "enter" if !self.st.collapsed => {
+            "enter" if !self.strip() => {
                 if self.hint != edge {
                     self.hint = edge.into();
                     self.layout(self.pos[PANEL]);
@@ -2095,7 +2332,7 @@ impl App {
     /// A press on an edge (Start-ChatOverlaySizeDrag): the rows and the
     /// Recent lines a drag comes to, from what is drawn now.
     fn start_size(&mut self, top: bool) {
-        if self.drag.is_some() || self.st.collapsed {
+        if self.drag.is_some() || self.strip() {
             return;
         }
         let (Some(b), Some(at)) = (self.built.as_ref(), self.pressed_at()) else {
@@ -2183,6 +2420,7 @@ impl App {
         let now = Instant::now();
         let poked = std::mem::take(&mut self.mascot_press);
         let gauge = self.gauge_press.take();
+        let summary = std::mem::take(&mut self.summary_press);
         match drag {
             Drag::Move { x, y, .. } => {
                 let moved = self.pos[PANEL] != (x, y);
@@ -2204,6 +2442,8 @@ impl App {
                     });
                 } else if gauge.is_some() {
                     self.refresh_usage();
+                } else if summary {
+                    self.next_chat();
                 } else if poked && self.shown {
                     // a click on the character: the dialog opens, or, open,
                     // shuts (app/dialog.rs). It opens even with the lines
@@ -3099,6 +3339,7 @@ impl App {
                 (t.row.take(), t.group.take())
             });
             self.plus_press = None;
+            self.title_press = None;
             self.chip.unpress();
             self.chip.ring.set(false, true, self.ms());
             match (row.filter(|_| swipes), group.filter(|_| pulls)) {
@@ -3215,6 +3456,7 @@ impl App {
         let (word, rest) = line.split_once(' ').unwrap_or((line, ""));
         match word {
             "hover" => {
+                self.drive_gauges(rest);
                 self.fake = match rest {
                     "-" => None,
                     "bar" => Some((
@@ -3392,6 +3634,7 @@ impl App {
             // itself lets clicks through)
             "gauge-click" => {
                 let key = format!("usage:{}", rest.to_lowercase());
+                self.drive_gauges(&key);
                 match self.entries().into_iter().find(|e| eq(&e.key, &key)) {
                     Some(e) => {
                         self.chip.st.key = e.key.clone();
@@ -6228,7 +6471,12 @@ mod tests {
 
     /// The quest window drawn from the snapshot as it stands, at (1200, 200).
     fn quests_drawn(a: &mut App) {
-        let q = crate::card::quest_list(
+        let list = if a.st.collapsed {
+            crate::card::quest_folded
+        } else {
+            crate::card::quest_list
+        };
+        let q = list(
             &crate::card::QuestsIn {
                 snap: &a.snap,
                 now_ms: T,
@@ -6246,6 +6494,7 @@ mod tests {
         a.sizes[QUESTS] = (q.w as i32, q.h as i32);
         a.quest_spots = q.spots;
         a.quest_items = q.items;
+        a.quest_titles = q.titles;
         a.visible[QUESTS] = true;
     }
 
@@ -6343,6 +6592,50 @@ mod tests {
         a.hit(CARD, "card", "up");
         assert!(open(&a), "clicked: OPEN blinks");
         assert_eq!(stamp(&a), was, "the row does not");
+    }
+
+    /// The card's branch and context lines are the card's to a click, and
+    /// say their words as a tooltip while the pointer is on them.
+    #[test]
+    fn the_cards_mark_lines_open_the_chat_and_tell_their_words() {
+        use crate::card::{META_BRANCH, META_CTX};
+        let mut a = card_app("card-mark-lines");
+        // the entry's own row, as the list no longer has its key
+        let e = a.chip.entry.as_mut().unwrap();
+        e.key = "s:gone".into();
+        e.row["branch"] = "branch main".into();
+        e.row["ctx"] = serde_json::json!({ "used": 155_000, "ceiling": 250_000, "compacts": true });
+        let tip = |a: &App| a.tip_want.as_ref().map(|(t, _)| t.clone());
+        for (id, words) in [
+            (META_BRANCH, "branch main"),
+            (META_CTX, "38% left before compact (155k of 250k)"),
+            // any other mark's words are in its id
+            ("meta:say:resets 10:53", "resets 10:53"),
+        ] {
+            a.card_hit(id, "enter");
+            assert_eq!(tip(&a).as_deref(), Some(words), "{id}");
+            a.card_hit(id, "leave");
+            assert_eq!(tip(&a), None, "{id}");
+        }
+        // the figures move under a resting pointer: the leave still hides
+        // what the enter asked for, and so does the card going with no leave
+        a.card_hit(META_CTX, "enter");
+        a.chip.entry.as_mut().unwrap().row["ctx"]["used"] = serde_json::json!(160_000);
+        a.card_hit(META_CTX, "leave");
+        assert_eq!(tip(&a), None, "moved figures");
+        a.card_hit(META_CTX, "enter");
+        a.hide_chip();
+        assert_eq!(tip(&a), None, "the card gone");
+
+        let mut a = card_app("card-mark-lines-click");
+        a.pos[CARD] = (100, 100);
+        a.sizes[CARD] = (200, 80);
+        a.fake = Some((150, 120));
+        let open = |a: &App| a.card.pressed.iter().any(|r| r.0 == "key:open");
+        a.hit(CARD, META_CTX, "down");
+        assert!(!open(&a), "a press alone is no click");
+        a.hit(CARD, META_CTX, "up");
+        assert!(open(&a), "clicked: the card's OPEN");
     }
 
     /// The pointer at `at` for one hover look, as the quick tick has it.
@@ -7845,5 +8138,137 @@ mod tests {
             std::thread::sleep(Duration::from_millis(10));
         }
         assert!(a.opening.is_none(), "the open ended");
+    }
+
+    /// The pull panel with the chat that waits one that cannot be opened:
+    /// a title's walk then only says so, and nothing is started.
+    fn title_app(name: &str) -> App {
+        let mut a = pull_app(name);
+        a.snap = serde_json::json!({
+            "rows": [
+                row_in("s:1", "idle", FA),
+                row_in("s:2", "busy", FA),
+                { "key": "j:1", "kind": "job", "status": "needs-input", "title": "j", "cwd": FB },
+            ],
+        })
+        .into();
+        rebuild(&mut a);
+        a
+    }
+
+    fn said_text(a: &App) -> String {
+        a.said
+            .as_ref()
+            .map_or_else(String::new, |x| x.said.text.clone())
+    }
+
+    const BLOCKED: &str =
+        "'j' needs you, but it cannot be opened from here - it has no chat to open.";
+
+    /// A press on a title let go where it was made walks that folder; moved
+    /// past the slop, or on a folder with nothing waiting, it does nothing,
+    /// and one that shut a swiped row does only that.
+    #[test]
+    fn a_titles_click_walks_its_folder() {
+        let click = |a: &mut App, folder: &str, moved: i32| {
+            let id = format!("div:{}", group(folder));
+            let r = a.hit_rect(&id).unwrap();
+            let at = (r.x + r.w / 2, r.y + r.h / 2);
+            a.fake = Some(at);
+            a.hit(PANEL, &id, "down");
+            a.fake = Some((at.0 + moved, at.1));
+            a.hit(PANEL, &id, "up");
+        };
+        let mut a = title_app("title-click");
+        click(&mut a, FA, 0);
+        assert_eq!(said_text(&a), "", "nothing waits there");
+        click(&mut a, FB, TILE_SLOP + 1);
+        assert_eq!(said_text(&a), "", "moved");
+        click(&mut a, FB, 0);
+        assert_eq!(said_text(&a), BLOCKED);
+
+        let mut a = title_app("title-shuts");
+        open_row(&mut a, "s:1", crate::panel::swipe_kill() + 8.0);
+        rebuild(&mut a);
+        assert!(a.swipe_open.is_some());
+        click(&mut a, FB, 0);
+        assert!(a.swipe_open.is_none(), "shut");
+        assert_eq!(said_text(&a), "", "and nothing more");
+        click(&mut a, FB, 0);
+        assert_eq!(said_text(&a), BLOCKED, "the next click is the title's");
+        assert!(a.opening.is_none());
+    }
+
+    /// The title of a folder that needs the user says what a click does,
+    /// with the pull's words after; over the "+" and on the other titles the
+    /// tooltip is the pull's alone.
+    #[test]
+    fn a_titles_tooltip_says_what_its_click_does() {
+        assert_eq!(title_tip(None, false), TITLE_TIP);
+        assert_eq!(
+            title_tip(Some("Ctrl+Alt+Shift+U"), true),
+            format!("{TITLE_TIP}\nAll projects: Ctrl+Alt+Shift+U\n{PLUS_TIP}")
+        );
+        let mut a = title_app("title-tip");
+        a.shown = true;
+        let tip = |a: &App| a.tip_want.as_ref().map(|(t, _)| t.clone());
+        let on = |a: &mut App, id: String| {
+            let r = a.hit_rect(&id).unwrap();
+            a.divider_check(Some((r.x + r.w / 2, r.y + r.h / 2)));
+            rebuild(a);
+        };
+        on(&mut a, format!("div:{}", group(FB)));
+        assert_eq!(tip(&a), Some(title_tip(None, true)));
+        on(&mut a, format!("plus:{}", group(FB)));
+        assert_eq!(tip(&a).as_deref(), Some(PLUS_TIP));
+        on(&mut a, format!("div:{}", group(FA)));
+        assert_eq!(tip(&a).as_deref(), Some(PLUS_TIP));
+        a.divider_check(None);
+        assert_eq!(tip(&a), None);
+    }
+
+    /// A still click on the folded panel's marks is the next chat of all
+    /// projects; a drag from them moves the panel and no more.
+    #[test]
+    fn the_folded_marks_click_is_the_next_chat() {
+        let mut a = title_app("summary-click");
+        a.st.disguise = Some(0);
+        a.st.collapsed = true;
+        a.fake = Some((450, 340));
+        a.hit(PANEL, "summary", "down");
+        a.pos[PANEL].0 += 30;
+        a.hit(PANEL, "summary", "up");
+        a.end_drag();
+        assert_eq!(said_text(&a), "", "moved: no click");
+        a.hit(PANEL, "summary", "down");
+        a.hit(PANEL, "summary", "up");
+        a.end_drag();
+        assert_eq!(said_text(&a), BLOCKED);
+    }
+
+    /// Character view's title: the pointer on it takes the click-through
+    /// off, and a click walks its project, the list open or folded.
+    #[test]
+    fn a_quest_title_takes_the_pointer_and_the_click() {
+        for (name, folded) in [("quest-title", false), ("quest-title-folded", true)] {
+            let mut a = quest_app(name);
+            a.st.collapsed = folded;
+            a.snap = serde_json::json!({ "rows": [
+                { "key": "j:1", "kind": "job", "status": "needs-input", "title": "j", "cwd": "C:/w/atlas" },
+            ] })
+            .into();
+            quests_drawn(&mut a);
+            let (g, r) = a.quest_titles[0].clone();
+            let r = a.quest_rect(r);
+            a.fake = Some((r.x + r.w / 2, r.y + r.h / 2));
+            a.title_check(a.fake);
+            assert!(a.title_over, "folded {folded}");
+            let id = format!("title:{g}");
+            a.hit(QUESTS, &id, "down");
+            a.hit(QUESTS, &id, "up");
+            assert_eq!(said_text(&a), BLOCKED, "folded {folded}");
+            a.title_check(None);
+            assert!(!a.title_over);
+        }
     }
 }

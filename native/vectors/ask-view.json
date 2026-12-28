@@ -1,0 +1,1037 @@
+{
+  "about": "Get-ChatqAskView (src/ask.ps1) over input.lines as the chat's transcript, input.config as config.json and input.requests as data/ask/, the hooks of input.alive still there, the clock 2026-10-15T05:00Z and the zone UTC. -> {view}: null when nothing is pending, else {k, at, more, cut, q} and can with rid, qh, until, or why. Rust: chatq_core::askview",
+  "cases": [
+    {
+      "name": "no file",
+      "input": {
+        "session": "11111111-2222-3333-4444-555555555555",
+        "lines": null,
+        "config": "{\"ntfy\":{\"topic\":{\"value\":\"t\",\"protected\":false}},\"reply\":{\"on\":true,\"topic\":{\"value\":\"r\",\"protected\":false},\"key\":{\"value\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\"protected\":false}}}",
+        "requests": [],
+        "alive": []
+      },
+      "expect": {"view": null}
+    },
+    {
+      "name": "no question",
+      "input": {
+        "session": "11111111-2222-3333-4444-555555555555",
+        "lines": [
+          "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"hi\"}]}}"
+        ],
+        "config": "{\"ntfy\":{\"topic\":{\"value\":\"t\",\"protected\":false}},\"reply\":{\"on\":true,\"topic\":{\"value\":\"r\",\"protected\":false},\"key\":{\"value\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\"protected\":false}}}",
+        "requests": [],
+        "alive": []
+      },
+      "expect": {"view": null}
+    },
+    {
+      "name": "a call with no questions",
+      "input": {
+        "session": "11111111-2222-3333-4444-555555555555",
+        "lines": [
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T04:00:00.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_0123456789abcdef\",\"name\":\"AskUserQuestion\",\"input\":{\"questions\":[]}}]}}"
+        ],
+        "config": "{\"ntfy\":{\"topic\":{\"value\":\"t\",\"protected\":false}},\"reply\":{\"on\":true,\"topic\":{\"value\":\"r\",\"protected\":false},\"key\":{\"value\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\"protected\":false}}}",
+        "requests": [],
+        "alive": []
+      },
+      "expect": {"view": null}
+    },
+    {
+      "name": "off: ask switched off",
+      "input": {
+        "session": "11111111-2222-3333-4444-555555555555",
+        "lines": [
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T04:00:00.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_0123456789abcdef\",\"name\":\"AskUserQuestion\",\"input\":{\"questions\":[{\"question\":\"Which one?\",\"header\":\"Pick\",\"multiSelect\":false,\"options\":[{\"label\":\"A\",\"description\":\"first\"},{\"label\":\"B\",\"description\":\"second\"}]}]}}]}}"
+        ],
+        "config": "{\"ntfy\":{\"topic\":{\"value\":\"t\",\"protected\":false}},\"reply\":{\"on\":true,\"topic\":{\"value\":\"r\",\"protected\":false},\"key\":{\"value\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\"protected\":false}},\"ask\":{\"on\":false}}",
+        "requests": [],
+        "alive": []
+      },
+      "expect": {
+        "view": {
+          "k": "456789abcdef",
+          "at": "2026-10-15T04:00:00.0000000Z",
+          "more": 0,
+          "cut": false,
+          "q": [
+            {
+              "h": "Pick",
+              "t": "Which one?",
+              "m": false,
+              "o": [{"l": "A", "d": "first"}, {"l": "B", "d": "second"}]
+            }
+          ],
+          "can": false,
+          "why": "off"
+        }
+      }
+    },
+    {
+      "name": "off: replies not paired",
+      "input": {
+        "session": "11111111-2222-3333-4444-555555555555",
+        "lines": [
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T04:00:00.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_0123456789abcdef\",\"name\":\"AskUserQuestion\",\"input\":{\"questions\":[{\"question\":\"Which one?\",\"header\":\"Pick\",\"multiSelect\":false,\"options\":[{\"label\":\"A\",\"description\":\"first\"},{\"label\":\"B\",\"description\":\"second\"}]}]}}]}}"
+        ],
+        "config": "{\"ntfy\":{\"topic\":{\"value\":\"t\",\"protected\":false}}}",
+        "requests": [],
+        "alive": []
+      },
+      "expect": {
+        "view": {
+          "k": "456789abcdef",
+          "at": "2026-10-15T04:00:00.0000000Z",
+          "more": 0,
+          "cut": false,
+          "q": [
+            {
+              "h": "Pick",
+              "t": "Which one?",
+              "m": false,
+              "o": [{"l": "A", "d": "first"}, {"l": "B", "d": "second"}]
+            }
+          ],
+          "can": false,
+          "why": "off"
+        }
+      }
+    },
+    {
+      "name": "off: no config",
+      "input": {
+        "session": "11111111-2222-3333-4444-555555555555",
+        "lines": [
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T04:00:00.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_0123456789abcdef\",\"name\":\"AskUserQuestion\",\"input\":{\"questions\":[{\"question\":\"Which one?\",\"header\":\"Pick\",\"multiSelect\":false,\"options\":[{\"label\":\"A\",\"description\":\"first\"},{\"label\":\"B\",\"description\":\"second\"}]}]}}]}}"
+        ],
+        "config": "{}",
+        "requests": [],
+        "alive": []
+      },
+      "expect": {
+        "view": {
+          "k": "456789abcdef",
+          "at": "2026-10-15T04:00:00.0000000Z",
+          "more": 0,
+          "cut": false,
+          "q": [
+            {
+              "h": "Pick",
+              "t": "Which one?",
+              "m": false,
+              "o": [{"l": "A", "d": "first"}, {"l": "B", "d": "second"}]
+            }
+          ],
+          "can": false,
+          "why": "off"
+        }
+      }
+    },
+    {
+      "name": "hook: no request",
+      "input": {
+        "session": "11111111-2222-3333-4444-555555555555",
+        "lines": [
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T04:00:00.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_0123456789abcdef\",\"name\":\"AskUserQuestion\",\"input\":{\"questions\":[{\"question\":\"Which one?\",\"header\":\"Pick\",\"multiSelect\":false,\"options\":[{\"label\":\"A\",\"description\":\"first\"},{\"label\":\"B\",\"description\":\"second\"}]}]}}]}}"
+        ],
+        "config": "{\"ntfy\":{\"topic\":{\"value\":\"t\",\"protected\":false}},\"reply\":{\"on\":true,\"topic\":{\"value\":\"r\",\"protected\":false},\"key\":{\"value\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\"protected\":false}}}",
+        "requests": [],
+        "alive": []
+      },
+      "expect": {
+        "view": {
+          "k": "456789abcdef",
+          "at": "2026-10-15T04:00:00.0000000Z",
+          "more": 0,
+          "cut": false,
+          "q": [
+            {
+              "h": "Pick",
+              "t": "Which one?",
+              "m": false,
+              "o": [{"l": "A", "d": "first"}, {"l": "B", "d": "second"}]
+            }
+          ],
+          "can": false,
+          "why": "hook"
+        }
+      }
+    },
+    {
+      "name": "open and alive",
+      "input": {
+        "session": "11111111-2222-3333-4444-555555555555",
+        "lines": [
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T04:00:00.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_0123456789abcdef\",\"name\":\"AskUserQuestion\",\"input\":{\"questions\":[{\"question\":\"Which one?\",\"header\":\"Pick\",\"multiSelect\":false,\"options\":[{\"label\":\"A\",\"description\":\"first\"},{\"label\":\"B\",\"description\":\"second\"}]}]}}]}}"
+        ],
+        "config": "{\"ntfy\":{\"topic\":{\"value\":\"t\",\"protected\":false}},\"reply\":{\"on\":true,\"topic\":{\"value\":\"r\",\"protected\":false},\"key\":{\"value\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\"protected\":false}}}",
+        "requests": [
+          {
+            "rid": "r1",
+            "session": "11111111-2222-3333-4444-555555555555",
+            "state": "open",
+            "toolUseId": "toolu_0123456789abcdef",
+            "at": "2026-10-15T04:00:01.000Z",
+            "until": "2026-10-15T06:00:00.000Z",
+            "lock": true,
+            "questionsRaw": "[{\"question\":\"Which one?\",\"header\":\"Pick\",\"multiSelect\":false,\"options\":[{\"label\":\"A\",\"description\":\"first\"},{\"label\":\"B\",\"description\":\"second\"}]}]"
+          }
+        ],
+        "alive": ["r1"]
+      },
+      "expect": {
+        "view": {
+          "k": "456789abcdef",
+          "at": "2026-10-15T04:00:00.0000000Z",
+          "more": 0,
+          "cut": false,
+          "q": [
+            {
+              "h": "Pick",
+              "t": "Which one?",
+              "m": false,
+              "o": [{"l": "A", "d": "first"}, {"l": "B", "d": "second"}]
+            }
+          ],
+          "can": true,
+          "rid": "r1",
+          "qh": "os4tA1YnkQIDeug0Zyb3Mw",
+          "until": "2026-10-15T06:00:00.0000000Z"
+        }
+      }
+    },
+    {
+      "name": "open, its hook gone",
+      "input": {
+        "session": "11111111-2222-3333-4444-555555555555",
+        "lines": [
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T04:00:00.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_0123456789abcdef\",\"name\":\"AskUserQuestion\",\"input\":{\"questions\":[{\"question\":\"Which one?\",\"header\":\"Pick\",\"multiSelect\":false,\"options\":[{\"label\":\"A\",\"description\":\"first\"},{\"label\":\"B\",\"description\":\"second\"}]}]}}]}}"
+        ],
+        "config": "{\"ntfy\":{\"topic\":{\"value\":\"t\",\"protected\":false}},\"reply\":{\"on\":true,\"topic\":{\"value\":\"r\",\"protected\":false},\"key\":{\"value\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\"protected\":false}}}",
+        "requests": [
+          {
+            "rid": "r1",
+            "session": "11111111-2222-3333-4444-555555555555",
+            "state": "open",
+            "toolUseId": "toolu_0123456789abcdef",
+            "at": "2026-10-15T04:00:01.000Z",
+            "until": "2026-10-15T06:00:00.000Z",
+            "lock": true,
+            "questionsRaw": "[{\"question\":\"Which one?\",\"header\":\"Pick\",\"multiSelect\":false,\"options\":[{\"label\":\"A\",\"description\":\"first\"},{\"label\":\"B\",\"description\":\"second\"}]}]"
+          }
+        ],
+        "alive": []
+      },
+      "expect": {
+        "view": {
+          "k": "456789abcdef",
+          "at": "2026-10-15T04:00:00.0000000Z",
+          "more": 0,
+          "cut": false,
+          "q": [
+            {
+              "h": "Pick",
+              "t": "Which one?",
+              "m": false,
+              "o": [{"l": "A", "d": "first"}, {"l": "B", "d": "second"}]
+            }
+          ],
+          "can": false,
+          "why": "late",
+          "until": "2026-10-15T06:00:00.0000000Z"
+        }
+      }
+    },
+    {
+      "name": "open, its time past",
+      "input": {
+        "session": "11111111-2222-3333-4444-555555555555",
+        "lines": [
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T04:00:00.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_0123456789abcdef\",\"name\":\"AskUserQuestion\",\"input\":{\"questions\":[{\"question\":\"Which one?\",\"header\":\"Pick\",\"multiSelect\":false,\"options\":[{\"label\":\"A\",\"description\":\"first\"},{\"label\":\"B\",\"description\":\"second\"}]}]}}]}}"
+        ],
+        "config": "{\"ntfy\":{\"topic\":{\"value\":\"t\",\"protected\":false}},\"reply\":{\"on\":true,\"topic\":{\"value\":\"r\",\"protected\":false},\"key\":{\"value\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\"protected\":false}}}",
+        "requests": [
+          {
+            "rid": "r1",
+            "session": "11111111-2222-3333-4444-555555555555",
+            "state": "open",
+            "toolUseId": "toolu_0123456789abcdef",
+            "at": "2026-10-15T04:00:01.000Z",
+            "until": "2026-10-15T04:30:00.000Z",
+            "lock": true,
+            "questionsRaw": "[{\"question\":\"Which one?\",\"header\":\"Pick\",\"multiSelect\":false,\"options\":[{\"label\":\"A\",\"description\":\"first\"},{\"label\":\"B\",\"description\":\"second\"}]}]"
+          }
+        ],
+        "alive": ["r1"]
+      },
+      "expect": {
+        "view": {
+          "k": "456789abcdef",
+          "at": "2026-10-15T04:00:00.0000000Z",
+          "more": 0,
+          "cut": false,
+          "q": [
+            {
+              "h": "Pick",
+              "t": "Which one?",
+              "m": false,
+              "o": [{"l": "A", "d": "first"}, {"l": "B", "d": "second"}]
+            }
+          ],
+          "can": false,
+          "why": "late",
+          "until": "2026-10-15T04:30:00.0000000Z"
+        }
+      }
+    },
+    {
+      "name": "answered already",
+      "input": {
+        "session": "11111111-2222-3333-4444-555555555555",
+        "lines": [
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T04:00:00.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_0123456789abcdef\",\"name\":\"AskUserQuestion\",\"input\":{\"questions\":[{\"question\":\"Which one?\",\"header\":\"Pick\",\"multiSelect\":false,\"options\":[{\"label\":\"A\",\"description\":\"first\"},{\"label\":\"B\",\"description\":\"second\"}]}]}}]}}"
+        ],
+        "config": "{\"ntfy\":{\"topic\":{\"value\":\"t\",\"protected\":false}},\"reply\":{\"on\":true,\"topic\":{\"value\":\"r\",\"protected\":false},\"key\":{\"value\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\"protected\":false}}}",
+        "requests": [
+          {
+            "rid": "r1",
+            "session": "11111111-2222-3333-4444-555555555555",
+            "state": "answered",
+            "toolUseId": "toolu_0123456789abcdef",
+            "at": "2026-10-15T04:00:01.000Z",
+            "until": "2026-10-15T06:00:00.000Z",
+            "lock": true,
+            "questionsRaw": "[{\"question\":\"Which one?\",\"header\":\"Pick\",\"multiSelect\":false,\"options\":[{\"label\":\"A\",\"description\":\"first\"},{\"label\":\"B\",\"description\":\"second\"}]}]"
+          }
+        ],
+        "alive": ["r1"]
+      },
+      "expect": {
+        "view": {
+          "k": "456789abcdef",
+          "at": "2026-10-15T04:00:00.0000000Z",
+          "more": 0,
+          "cut": false,
+          "q": [
+            {
+              "h": "Pick",
+              "t": "Which one?",
+              "m": false,
+              "o": [{"l": "A", "d": "first"}, {"l": "B", "d": "second"}]
+            }
+          ],
+          "can": false,
+          "why": "late",
+          "until": "2026-10-15T06:00:00.0000000Z"
+        }
+      }
+    },
+    {
+      "name": "no until",
+      "input": {
+        "session": "11111111-2222-3333-4444-555555555555",
+        "lines": [
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T04:00:00.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_0123456789abcdef\",\"name\":\"AskUserQuestion\",\"input\":{\"questions\":[{\"question\":\"Which one?\",\"header\":\"Pick\",\"multiSelect\":false,\"options\":[{\"label\":\"A\",\"description\":\"first\"},{\"label\":\"B\",\"description\":\"second\"}]}]}}]}}"
+        ],
+        "config": "{\"ntfy\":{\"topic\":{\"value\":\"t\",\"protected\":false}},\"reply\":{\"on\":true,\"topic\":{\"value\":\"r\",\"protected\":false},\"key\":{\"value\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\"protected\":false}}}",
+        "requests": [
+          {
+            "rid": "r1",
+            "session": "11111111-2222-3333-4444-555555555555",
+            "state": "answered",
+            "toolUseId": "toolu_0123456789abcdef",
+            "at": "2026-10-15T04:00:01.000Z",
+            "until": null,
+            "lock": true,
+            "questionsRaw": "[{\"question\":\"Which one?\",\"header\":\"Pick\",\"multiSelect\":false,\"options\":[{\"label\":\"A\",\"description\":\"first\"},{\"label\":\"B\",\"description\":\"second\"}]}]"
+          }
+        ],
+        "alive": ["r1"]
+      },
+      "expect": {
+        "view": {
+          "k": "456789abcdef",
+          "at": "2026-10-15T04:00:00.0000000Z",
+          "more": 0,
+          "cut": false,
+          "q": [
+            {
+              "h": "Pick",
+              "t": "Which one?",
+              "m": false,
+              "o": [{"l": "A", "d": "first"}, {"l": "B", "d": "second"}]
+            }
+          ],
+          "can": false,
+          "why": "late"
+        }
+      }
+    },
+    {
+      "name": "declined: mode",
+      "input": {
+        "session": "11111111-2222-3333-4444-555555555555",
+        "lines": [
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T04:00:00.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_0123456789abcdef\",\"name\":\"AskUserQuestion\",\"input\":{\"questions\":[{\"question\":\"Which one?\",\"header\":\"Pick\",\"multiSelect\":false,\"options\":[{\"label\":\"A\",\"description\":\"first\"},{\"label\":\"B\",\"description\":\"second\"}]}]}}]}}"
+        ],
+        "config": "{\"ntfy\":{\"topic\":{\"value\":\"t\",\"protected\":false}},\"reply\":{\"maxMode\":\" acceptedits \",\"on\":true,\"topic\":{\"value\":\"r\",\"protected\":false},\"key\":{\"value\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\"protected\":false}}}",
+        "requests": [
+          {
+            "rid": "r1",
+            "session": "11111111-2222-3333-4444-555555555555",
+            "state": "declined",
+            "toolUseId": "toolu_0123456789abcdef",
+            "at": "2026-10-15T04:00:01.000Z",
+            "until": "2026-10-15T06:00:00.000Z",
+            "lock": true,
+            "questionsRaw": "[{\"question\":\"Which one?\",\"header\":\"Pick\",\"multiSelect\":false,\"options\":[{\"label\":\"A\",\"description\":\"first\"},{\"label\":\"B\",\"description\":\"second\"}]}]",
+            "why": "mode",
+            "mode": "bypassPermissions"
+          }
+        ],
+        "alive": []
+      },
+      "expect": {
+        "view": {
+          "k": "456789abcdef",
+          "at": "2026-10-15T04:00:00.0000000Z",
+          "more": 0,
+          "cut": false,
+          "q": [
+            {
+              "h": "Pick",
+              "t": "Which one?",
+              "m": false,
+              "o": [{"l": "A", "d": "first"}, {"l": "B", "d": "second"}]
+            }
+          ],
+          "can": false,
+          "why": "mode",
+          "mode": "bypassPermissions",
+          "cap": "acceptEdits"
+        }
+      }
+    },
+    {
+      "name": "declined: cli",
+      "input": {
+        "session": "11111111-2222-3333-4444-555555555555",
+        "lines": [
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T04:00:00.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_0123456789abcdef\",\"name\":\"AskUserQuestion\",\"input\":{\"questions\":[{\"question\":\"Which one?\",\"header\":\"Pick\",\"multiSelect\":false,\"options\":[{\"label\":\"A\",\"description\":\"first\"},{\"label\":\"B\",\"description\":\"second\"}]}]}}]}}"
+        ],
+        "config": "{\"ntfy\":{\"topic\":{\"value\":\"t\",\"protected\":false}},\"reply\":{\"on\":true,\"topic\":{\"value\":\"r\",\"protected\":false},\"key\":{\"value\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\"protected\":false}}}",
+        "requests": [
+          {
+            "rid": "r1",
+            "session": "11111111-2222-3333-4444-555555555555",
+            "state": "declined",
+            "toolUseId": "toolu_0123456789abcdef",
+            "at": "2026-10-15T04:00:01.000Z",
+            "until": "2026-10-15T06:00:00.000Z",
+            "lock": true,
+            "questionsRaw": "[{\"question\":\"Which one?\",\"header\":\"Pick\",\"multiSelect\":false,\"options\":[{\"label\":\"A\",\"description\":\"first\"},{\"label\":\"B\",\"description\":\"second\"}]}]",
+            "why": "cli",
+            "cli": "2.1.1"
+          }
+        ],
+        "alive": ["r1"]
+      },
+      "expect": {
+        "view": {
+          "k": "456789abcdef",
+          "at": "2026-10-15T04:00:00.0000000Z",
+          "more": 0,
+          "cut": false,
+          "q": [
+            {
+              "h": "Pick",
+              "t": "Which one?",
+              "m": false,
+              "o": [{"l": "A", "d": "first"}, {"l": "B", "d": "second"}]
+            }
+          ],
+          "can": false,
+          "why": "cli",
+          "cli": "2.1.1"
+        }
+      }
+    },
+    {
+      "name": "declined: busy",
+      "input": {
+        "session": "11111111-2222-3333-4444-555555555555",
+        "lines": [
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T04:00:00.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_0123456789abcdef\",\"name\":\"AskUserQuestion\",\"input\":{\"questions\":[{\"question\":\"Which one?\",\"header\":\"Pick\",\"multiSelect\":false,\"options\":[{\"label\":\"A\",\"description\":\"first\"},{\"label\":\"B\",\"description\":\"second\"}]}]}}]}}"
+        ],
+        "config": "{\"ntfy\":{\"topic\":{\"value\":\"t\",\"protected\":false}},\"reply\":{\"on\":true,\"topic\":{\"value\":\"r\",\"protected\":false},\"key\":{\"value\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\"protected\":false}}}",
+        "requests": [
+          {
+            "rid": "r1",
+            "session": "11111111-2222-3333-4444-555555555555",
+            "state": "declined",
+            "toolUseId": "toolu_0123456789abcdef",
+            "at": "2026-10-15T04:00:01.000Z",
+            "until": "2026-10-15T06:00:00.000Z",
+            "lock": true,
+            "questionsRaw": "[{\"question\":\"Which one?\",\"header\":\"Pick\",\"multiSelect\":false,\"options\":[{\"label\":\"A\",\"description\":\"first\"},{\"label\":\"B\",\"description\":\"second\"}]}]",
+            "why": "busy"
+          }
+        ],
+        "alive": ["r1"]
+      },
+      "expect": {
+        "view": {
+          "k": "456789abcdef",
+          "at": "2026-10-15T04:00:00.0000000Z",
+          "more": 0,
+          "cut": false,
+          "q": [
+            {
+              "h": "Pick",
+              "t": "Which one?",
+              "m": false,
+              "o": [{"l": "A", "d": "first"}, {"l": "B", "d": "second"}]
+            }
+          ],
+          "can": false,
+          "why": "busy"
+        }
+      }
+    },
+    {
+      "name": "another chat's request",
+      "input": {
+        "session": "11111111-2222-3333-4444-555555555555",
+        "lines": [
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T04:00:00.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_0123456789abcdef\",\"name\":\"AskUserQuestion\",\"input\":{\"questions\":[{\"question\":\"Which one?\",\"header\":\"Pick\",\"multiSelect\":false,\"options\":[{\"label\":\"A\",\"description\":\"first\"},{\"label\":\"B\",\"description\":\"second\"}]}]}}]}}"
+        ],
+        "config": "{\"ntfy\":{\"topic\":{\"value\":\"t\",\"protected\":false}},\"reply\":{\"on\":true,\"topic\":{\"value\":\"r\",\"protected\":false},\"key\":{\"value\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\"protected\":false}}}",
+        "requests": [
+          {
+            "rid": "r1",
+            "session": "99999999-2222-3333-4444-555555555555",
+            "state": "open",
+            "toolUseId": "toolu_0123456789abcdef",
+            "at": "2026-10-15T04:00:01.000Z",
+            "until": "2026-10-15T06:00:00.000Z",
+            "lock": true,
+            "questionsRaw": "[{\"question\":\"Which one?\",\"header\":\"Pick\",\"multiSelect\":false,\"options\":[{\"label\":\"A\",\"description\":\"first\"},{\"label\":\"B\",\"description\":\"second\"}]}]"
+          }
+        ],
+        "alive": ["r1"]
+      },
+      "expect": {
+        "view": {
+          "k": "456789abcdef",
+          "at": "2026-10-15T04:00:00.0000000Z",
+          "more": 0,
+          "cut": false,
+          "q": [
+            {
+              "h": "Pick",
+              "t": "Which one?",
+              "m": false,
+              "o": [{"l": "A", "d": "first"}, {"l": "B", "d": "second"}]
+            }
+          ],
+          "can": false,
+          "why": "hook"
+        }
+      }
+    },
+    {
+      "name": "the session in another case",
+      "input": {
+        "session": "11111111-2222-3333-4444-555555555555",
+        "lines": [
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T04:00:00.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_0123456789abcdef\",\"name\":\"AskUserQuestion\",\"input\":{\"questions\":[{\"question\":\"Which one?\",\"header\":\"Pick\",\"multiSelect\":false,\"options\":[{\"label\":\"A\",\"description\":\"first\"},{\"label\":\"B\",\"description\":\"second\"}]}]}}]}}"
+        ],
+        "config": "{\"ntfy\":{\"topic\":{\"value\":\"t\",\"protected\":false}},\"reply\":{\"on\":true,\"topic\":{\"value\":\"r\",\"protected\":false},\"key\":{\"value\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\"protected\":false}}}",
+        "requests": [
+          {
+            "rid": "r1",
+            "session": "11111111-2222-3333-4444-555555555555",
+            "state": "open",
+            "toolUseId": "toolu_0123456789abcdef",
+            "at": "2026-10-15T04:00:01.000Z",
+            "until": "2026-10-15T06:00:00.000Z",
+            "lock": true,
+            "questionsRaw": "[{\"question\":\"Which one?\",\"header\":\"Pick\",\"multiSelect\":false,\"options\":[{\"label\":\"A\",\"description\":\"first\"},{\"label\":\"B\",\"description\":\"second\"}]}]"
+          }
+        ],
+        "alive": ["r1"]
+      },
+      "expect": {
+        "view": {
+          "k": "456789abcdef",
+          "at": "2026-10-15T04:00:00.0000000Z",
+          "more": 0,
+          "cut": false,
+          "q": [
+            {
+              "h": "Pick",
+              "t": "Which one?",
+              "m": false,
+              "o": [{"l": "A", "d": "first"}, {"l": "B", "d": "second"}]
+            }
+          ],
+          "can": true,
+          "rid": "r1",
+          "qh": "os4tA1YnkQIDeug0Zyb3Mw",
+          "until": "2026-10-15T06:00:00.0000000Z"
+        }
+      }
+    },
+    {
+      "name": "another call's request",
+      "input": {
+        "session": "11111111-2222-3333-4444-555555555555",
+        "lines": [
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T04:00:00.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_0123456789abcdef\",\"name\":\"AskUserQuestion\",\"input\":{\"questions\":[{\"question\":\"Which one?\",\"header\":\"Pick\",\"multiSelect\":false,\"options\":[{\"label\":\"A\",\"description\":\"first\"},{\"label\":\"B\",\"description\":\"second\"}]}]}}]}}"
+        ],
+        "config": "{\"ntfy\":{\"topic\":{\"value\":\"t\",\"protected\":false}},\"reply\":{\"on\":true,\"topic\":{\"value\":\"r\",\"protected\":false},\"key\":{\"value\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\"protected\":false}}}",
+        "requests": [
+          {
+            "rid": "r1",
+            "session": "11111111-2222-3333-4444-555555555555",
+            "state": "open",
+            "toolUseId": "toolu_other",
+            "at": "2026-10-15T04:00:01.000Z",
+            "until": "2026-10-15T06:00:00.000Z",
+            "lock": true,
+            "questionsRaw": "[{\"question\":\"Which one?\",\"header\":\"Pick\",\"multiSelect\":false,\"options\":[{\"label\":\"A\",\"description\":\"first\"},{\"label\":\"B\",\"description\":\"second\"}]}]"
+          }
+        ],
+        "alive": ["r1"]
+      },
+      "expect": {
+        "view": {
+          "k": "456789abcdef",
+          "at": "2026-10-15T04:00:00.0000000Z",
+          "more": 0,
+          "cut": false,
+          "q": [
+            {
+              "h": "Pick",
+              "t": "Which one?",
+              "m": false,
+              "o": [{"l": "A", "d": "first"}, {"l": "B", "d": "second"}]
+            }
+          ],
+          "can": false,
+          "why": "hook"
+        }
+      }
+    },
+    {
+      "name": "no call id, made after the call",
+      "input": {
+        "session": "11111111-2222-3333-4444-555555555555",
+        "lines": [
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T04:00:00.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_0123456789abcdef\",\"name\":\"AskUserQuestion\",\"input\":{\"questions\":[{\"question\":\"Which one?\",\"header\":\"Pick\",\"multiSelect\":false,\"options\":[{\"label\":\"A\",\"description\":\"first\"},{\"label\":\"B\",\"description\":\"second\"}]}]}}]}}"
+        ],
+        "config": "{\"ntfy\":{\"topic\":{\"value\":\"t\",\"protected\":false}},\"reply\":{\"on\":true,\"topic\":{\"value\":\"r\",\"protected\":false},\"key\":{\"value\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\"protected\":false}}}",
+        "requests": [
+          {
+            "rid": "r1",
+            "session": "11111111-2222-3333-4444-555555555555",
+            "state": "open",
+            "toolUseId": null,
+            "at": "2026-10-15T04:00:01.000Z",
+            "until": "2026-10-15T06:00:00.000Z",
+            "lock": true,
+            "questionsRaw": "[{\"question\":\"Which one?\",\"header\":\"Pick\",\"multiSelect\":false,\"options\":[{\"label\":\"A\",\"description\":\"first\"},{\"label\":\"B\",\"description\":\"second\"}]}]"
+          }
+        ],
+        "alive": ["r1"]
+      },
+      "expect": {
+        "view": {
+          "k": "456789abcdef",
+          "at": "2026-10-15T04:00:00.0000000Z",
+          "more": 0,
+          "cut": false,
+          "q": [
+            {
+              "h": "Pick",
+              "t": "Which one?",
+              "m": false,
+              "o": [{"l": "A", "d": "first"}, {"l": "B", "d": "second"}]
+            }
+          ],
+          "can": true,
+          "rid": "r1",
+          "qh": "os4tA1YnkQIDeug0Zyb3Mw",
+          "until": "2026-10-15T06:00:00.0000000Z"
+        }
+      }
+    },
+    {
+      "name": "no call id, made before the call",
+      "input": {
+        "session": "11111111-2222-3333-4444-555555555555",
+        "lines": [
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T04:00:00.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_0123456789abcdef\",\"name\":\"AskUserQuestion\",\"input\":{\"questions\":[{\"question\":\"Which one?\",\"header\":\"Pick\",\"multiSelect\":false,\"options\":[{\"label\":\"A\",\"description\":\"first\"},{\"label\":\"B\",\"description\":\"second\"}]}]}}]}}"
+        ],
+        "config": "{\"ntfy\":{\"topic\":{\"value\":\"t\",\"protected\":false}},\"reply\":{\"on\":true,\"topic\":{\"value\":\"r\",\"protected\":false},\"key\":{\"value\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\"protected\":false}}}",
+        "requests": [
+          {
+            "rid": "r1",
+            "session": "11111111-2222-3333-4444-555555555555",
+            "state": "open",
+            "toolUseId": null,
+            "at": "2026-10-15T03:00:00.000Z",
+            "until": "2026-10-15T06:00:00.000Z",
+            "lock": true,
+            "questionsRaw": "[{\"question\":\"Which one?\",\"header\":\"Pick\",\"multiSelect\":false,\"options\":[{\"label\":\"A\",\"description\":\"first\"},{\"label\":\"B\",\"description\":\"second\"}]}]"
+          }
+        ],
+        "alive": ["r1"]
+      },
+      "expect": {
+        "view": {
+          "k": "456789abcdef",
+          "at": "2026-10-15T04:00:00.0000000Z",
+          "more": 0,
+          "cut": false,
+          "q": [
+            {
+              "h": "Pick",
+              "t": "Which one?",
+              "m": false,
+              "o": [{"l": "A", "d": "first"}, {"l": "B", "d": "second"}]
+            }
+          ],
+          "can": false,
+          "why": "hook"
+        }
+      }
+    },
+    {
+      "name": "other questions",
+      "input": {
+        "session": "11111111-2222-3333-4444-555555555555",
+        "lines": [
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T04:00:00.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_0123456789abcdef\",\"name\":\"AskUserQuestion\",\"input\":{\"questions\":[{\"question\":\"Which one?\",\"header\":\"Pick\",\"multiSelect\":false,\"options\":[{\"label\":\"A\",\"description\":\"first\"},{\"label\":\"B\",\"description\":\"second\"}]}]}}]}}"
+        ],
+        "config": "{\"ntfy\":{\"topic\":{\"value\":\"t\",\"protected\":false}},\"reply\":{\"on\":true,\"topic\":{\"value\":\"r\",\"protected\":false},\"key\":{\"value\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\"protected\":false}}}",
+        "requests": [
+          {
+            "rid": "r1",
+            "session": "11111111-2222-3333-4444-555555555555",
+            "state": "open",
+            "toolUseId": "toolu_0123456789abcdef",
+            "at": "2026-10-15T04:00:01.000Z",
+            "until": "2026-10-15T06:00:00.000Z",
+            "lock": true,
+            "questionsRaw": "[{\"question\":\"Which one?\",\"header\":\"Pick\",\"multiSelect\":false,\"options\":[{\"label\":\"a\",\"description\":\"first\"},{\"label\":\"B\",\"description\":\"second\"}]}]"
+          }
+        ],
+        "alive": ["r1"]
+      },
+      "expect": {
+        "view": {
+          "k": "456789abcdef",
+          "at": "2026-10-15T04:00:00.0000000Z",
+          "more": 0,
+          "cut": false,
+          "q": [
+            {
+              "h": "Pick",
+              "t": "Which one?",
+              "m": false,
+              "o": [{"l": "A", "d": "first"}, {"l": "B", "d": "second"}]
+            }
+          ],
+          "can": false,
+          "why": "hook"
+        }
+      }
+    },
+    {
+      "name": "the newest of two requests",
+      "input": {
+        "session": "11111111-2222-3333-4444-555555555555",
+        "lines": [
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T04:00:00.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_0123456789abcdef\",\"name\":\"AskUserQuestion\",\"input\":{\"questions\":[{\"question\":\"Which one?\",\"header\":\"Pick\",\"multiSelect\":false,\"options\":[{\"label\":\"A\",\"description\":\"first\"},{\"label\":\"B\",\"description\":\"second\"}]}]}}]}}"
+        ],
+        "config": "{\"ntfy\":{\"topic\":{\"value\":\"t\",\"protected\":false}},\"reply\":{\"on\":true,\"topic\":{\"value\":\"r\",\"protected\":false},\"key\":{\"value\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\"protected\":false}}}",
+        "requests": [
+          {
+            "rid": "r1",
+            "session": "11111111-2222-3333-4444-555555555555",
+            "state": "open",
+            "toolUseId": "toolu_0123456789abcdef",
+            "at": "2026-10-15T04:00:01.000Z",
+            "until": "2026-10-15T06:00:00.000Z",
+            "lock": true,
+            "questionsRaw": "[{\"question\":\"Which one?\",\"header\":\"Pick\",\"multiSelect\":false,\"options\":[{\"label\":\"A\",\"description\":\"first\"},{\"label\":\"B\",\"description\":\"second\"}]}]"
+          },
+          {
+            "rid": "r2",
+            "session": "11111111-2222-3333-4444-555555555555",
+            "state": "open",
+            "toolUseId": "toolu_0123456789abcdef",
+            "at": "2026-10-15T04:00:02.000Z",
+            "until": "2026-10-15T06:00:00.000Z",
+            "lock": true,
+            "questionsRaw": "[{\"question\":\"Which one?\",\"header\":\"Pick\",\"multiSelect\":false,\"options\":[{\"label\":\"A\",\"description\":\"first\"},{\"label\":\"B\",\"description\":\"second\"}]}]"
+          }
+        ],
+        "alive": ["r1", "r2"]
+      },
+      "expect": {
+        "view": {
+          "k": "456789abcdef",
+          "at": "2026-10-15T04:00:00.0000000Z",
+          "more": 0,
+          "cut": false,
+          "q": [
+            {
+              "h": "Pick",
+              "t": "Which one?",
+              "m": false,
+              "o": [{"l": "A", "d": "first"}, {"l": "B", "d": "second"}]
+            }
+          ],
+          "can": true,
+          "rid": "r2",
+          "qh": "Lwzy1_X5Zr0U5nosPqoviA",
+          "until": "2026-10-15T06:00:00.0000000Z"
+        }
+      }
+    },
+    {
+      "name": "more questions and options than are shown",
+      "input": {
+        "session": "11111111-2222-3333-4444-555555555555",
+        "lines": [
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T04:00:00.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_0123456789abcdef\",\"name\":\"AskUserQuestion\",\"input\":{\"questions\":[{\"question\":\"Q1\",\"options\":[{\"label\":\"1\"},{\"label\":\"2\"},{\"label\":\"3\"},{\"label\":\"4\"},{\"label\":\"5\"}]},{\"question\":\"Q2\",\"options\":[{\"label\":\"1\"},{\"label\":\"2\"},{\"label\":\"3\"},{\"label\":\"4\"},{\"label\":\"5\"}]},{\"question\":\"Q3\",\"options\":[{\"label\":\"1\"},{\"label\":\"2\"},{\"label\":\"3\"},{\"label\":\"4\"},{\"label\":\"5\"}]},{\"question\":\"Q4\",\"options\":[{\"label\":\"1\"},{\"label\":\"2\"},{\"label\":\"3\"},{\"label\":\"4\"},{\"label\":\"5\"}]},{\"question\":\"Q5\",\"options\":[{\"label\":\"1\"},{\"label\":\"2\"},{\"label\":\"3\"},{\"label\":\"4\"},{\"label\":\"5\"}]}]}}]}}"
+        ],
+        "config": "{\"ntfy\":{\"topic\":{\"value\":\"t\",\"protected\":false}},\"reply\":{\"on\":true,\"topic\":{\"value\":\"r\",\"protected\":false},\"key\":{\"value\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\"protected\":false}}}",
+        "requests": [],
+        "alive": []
+      },
+      "expect": {
+        "view": {
+          "k": "456789abcdef",
+          "at": "2026-10-15T04:00:00.0000000Z",
+          "more": 5,
+          "cut": false,
+          "q": [
+            {
+              "h": "",
+              "t": "Q1",
+              "m": false,
+              "o": [{"l": "1", "d": ""}, {"l": "2", "d": ""}, {"l": "3", "d": ""}, {"l": "4", "d": ""}]
+            },
+            {
+              "h": "",
+              "t": "Q2",
+              "m": false,
+              "o": [{"l": "1", "d": ""}, {"l": "2", "d": ""}, {"l": "3", "d": ""}, {"l": "4", "d": ""}]
+            },
+            {
+              "h": "",
+              "t": "Q3",
+              "m": false,
+              "o": [{"l": "1", "d": ""}, {"l": "2", "d": ""}, {"l": "3", "d": ""}, {"l": "4", "d": ""}]
+            },
+            {
+              "h": "",
+              "t": "Q4",
+              "m": false,
+              "o": [{"l": "1", "d": ""}, {"l": "2", "d": ""}, {"l": "3", "d": ""}, {"l": "4", "d": ""}]
+            }
+          ],
+          "can": false,
+          "why": "hook"
+        }
+      }
+    },
+    {
+      "name": "each part cut",
+      "input": {
+        "session": "11111111-2222-3333-4444-555555555555",
+        "lines": [
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T04:00:00.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_0123456789abcdef\",\"name\":\"AskUserQuestion\",\"input\":{\"questions\":[{\"question\":\"%q2001%\",\"header\":\"%h61%\",\"options\":[{\"label\":\"%l301%\",\"description\":\"short\"},{\"label\":\"ok\",\"description\":\"%d2001%\"}]}]}}]}}"
+        ],
+        "config": "{\"ntfy\":{\"topic\":{\"value\":\"t\",\"protected\":false}},\"reply\":{\"on\":true,\"topic\":{\"value\":\"r\",\"protected\":false},\"key\":{\"value\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\"protected\":false}}}",
+        "requests": [],
+        "alive": []
+      },
+      "expect": {
+        "view": {
+          "k": "456789abcdef",
+          "at": "2026-10-15T04:00:00.0000000Z",
+          "more": 0,
+          "cut": true,
+          "q": [
+            {
+              "h": "hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh\u2026",
+              "t": "qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq\u2026",
+              "m": false,
+              "o": [
+                {
+                  "l": "llllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll\u2026",
+                  "d": "short",
+                  "x": 1
+                },
+                {
+                  "l": "ok",
+                  "d": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\u2026",
+                  "x": 1
+                }
+              ]
+            }
+          ],
+          "can": false,
+          "why": "hook"
+        }
+      }
+    },
+    {
+      "name": "a cut through a surrogate pair",
+      "input": {
+        "session": "11111111-2222-3333-4444-555555555555",
+        "lines": [
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T04:00:00.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_0123456789abcdef\",\"name\":\"AskUserQuestion\",\"input\":{\"questions\":[{\"question\":\"Q\",\"header\":\"%h59%\ud83d\ude00tail\",\"options\":[]}]}}]}}"
+        ],
+        "config": "{\"ntfy\":{\"topic\":{\"value\":\"t\",\"protected\":false}},\"reply\":{\"on\":true,\"topic\":{\"value\":\"r\",\"protected\":false},\"key\":{\"value\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\"protected\":false}}}",
+        "requests": [],
+        "alive": []
+      },
+      "expect": {
+        "view": {
+          "k": "456789abcdef",
+          "at": "2026-10-15T04:00:00.0000000Z",
+          "more": 0,
+          "cut": true,
+          "q": [
+            {
+              "h": "hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh\u2026",
+              "t": "Q",
+              "m": false,
+              "o": []
+            }
+          ],
+          "can": false,
+          "why": "hook"
+        }
+      }
+    },
+    {
+      "name": "a cut after spaces",
+      "input": {
+        "session": "11111111-2222-3333-4444-555555555555",
+        "lines": [
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T04:00:00.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_0123456789abcdef\",\"name\":\"AskUserQuestion\",\"input\":{\"questions\":[{\"question\":\"Q\",\"header\":\"%h50%          tail\",\"options\":[]}]}}]}}"
+        ],
+        "config": "{\"ntfy\":{\"topic\":{\"value\":\"t\",\"protected\":false}},\"reply\":{\"on\":true,\"topic\":{\"value\":\"r\",\"protected\":false},\"key\":{\"value\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\"protected\":false}}}",
+        "requests": [],
+        "alive": []
+      },
+      "expect": {
+        "view": {
+          "k": "456789abcdef",
+          "at": "2026-10-15T04:00:00.0000000Z",
+          "more": 0,
+          "cut": true,
+          "q": [
+            {
+              "h": "hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh\u2026",
+              "t": "Q",
+              "m": false,
+              "o": []
+            }
+          ],
+          "can": false,
+          "why": "hook"
+        }
+      }
+    },
+    {
+      "name": "past the total, the longest first",
+      "input": {
+        "session": "11111111-2222-3333-4444-555555555555",
+        "lines": [
+          "{\"type\":\"assistant\",\"timestamp\":\"2026-10-15T04:00:00.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_0123456789abcdef\",\"name\":\"AskUserQuestion\",\"input\":{\"questions\":[{\"question\":\"Q1\",\"options\":[{\"label\":\"a\",\"description\":\"%a1500%\"},{\"label\":\"b\",\"description\":\"%b2000%\"},{\"label\":\"c\",\"description\":\"%c1999%\"}]},{\"question\":\"Q2\",\"options\":[{\"label\":\"a\",\"description\":\"%a1500%\"},{\"label\":\"b\",\"description\":\"%b2000%\"},{\"label\":\"c\",\"description\":\"%c1999%\"}]},{\"question\":\"Q3\",\"options\":[{\"label\":\"a\",\"description\":\"%a1500%\"},{\"label\":\"b\",\"description\":\"%b2000%\"},{\"label\":\"c\",\"description\":\"%c1999%\"}]}]}}]}}"
+        ],
+        "config": "{\"ntfy\":{\"topic\":{\"value\":\"t\",\"protected\":false}},\"reply\":{\"on\":true,\"topic\":{\"value\":\"r\",\"protected\":false},\"key\":{\"value\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\"protected\":false}}}",
+        "requests": [],
+        "alive": []
+      },
+      "expect": {
+        "view": {
+          "k": "456789abcdef",
+          "at": "2026-10-15T04:00:00.0000000Z",
+          "more": 0,
+          "cut": true,
+          "q": [
+            {
+              "h": "",
+              "t": "Q1",
+              "m": false,
+              "o": [
+                {
+                  "l": "a",
+                  "d": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                },
+                {
+                  "l": "b",
+                  "d": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\u2026",
+                  "x": 1
+                },
+                {
+                  "l": "c",
+                  "d": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+                }
+              ]
+            },
+            {
+              "h": "",
+              "t": "Q2",
+              "m": false,
+              "o": [
+                {
+                  "l": "a",
+                  "d": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                },
+                {
+                  "l": "b",
+                  "d": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+                },
+                {
+                  "l": "c",
+                  "d": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+                }
+              ]
+            },
+            {
+              "h": "",
+              "t": "Q3",
+              "m": false,
+              "o": [
+                {
+                  "l": "a",
+                  "d": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                },
+                {
+                  "l": "b",
+                  "d": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+                },
+                {
+                  "l": "c",
+                  "d": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+                }
+              ]
+            }
+          ],
+          "can": false,
+          "why": "hook"
+        }
+      }
+    }
+  ]
+}

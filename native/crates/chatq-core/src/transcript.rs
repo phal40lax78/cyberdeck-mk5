@@ -18,8 +18,9 @@
 //! names, and [crate::autoscan]'s `read` module holds the rest of what
 //! they share (the noise and prompt readers, the JSON line finders, the
 //! sidecar title and `ps_sort`). native/vectors/run-live.json
-//! pins these readers under both PowerShells, and overlay-cutoff.json,
-//! overlay-unlisted.json and jobs-reset.json pin the overlay's use of them.
+//! pins these readers under both PowerShells, overlay-cutoff.json and
+//! overlay-unlisted.json pin the overlay's use of them, and jobs-reset.json
+//! [crate::requeue]'s.
 //! DEFERRED.md "The transcript readers' copies kept apart" lists what
 //! is still read in two places. Where a
 //! case is not ported it is in DEFERRED.md, each with a `Deferred:` comment
@@ -772,6 +773,11 @@ pub fn last_turn(path: &Path, fl: Flavour, zone: Zone) -> Result<Option<Last>, S
             let e = end as usize;
             end = nl.unwrap_or(-1);
             if !t[s..e].contains("\"message\":") {
+                continue;
+            }
+            // the request Claude Code is waiting on, its messages written again
+            // after the turn's own records: no turn, and long (600 KB seen)
+            if t[s..e].starts_with("{\"type\":\"api-request-blob\"") {
                 continue;
             }
             let line = net_trim(t[s..e].trim_start_matches('\u{FEFF}'));

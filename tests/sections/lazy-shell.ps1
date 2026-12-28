@@ -51,10 +51,10 @@ function Get-LzDetail($R) { ($R.All | Where-Object { $_ }) -join ' / ' }
 
 # the list the stand-ins are made from is every command a person types
 $lzTyped = @(foreach ($lzF in @(Get-ChildItem -LiteralPath (Join-Path $root 'src') -Filter '*.ps1') + @(Get-Item -LiteralPath (Join-Path $root 'Chat-Session-Agent-Mk5.ps1'))) {
-        [regex]::Matches([System.IO.File]::ReadAllText($lzF.FullName, $utf8), '(?m)^function (chat[a-z]*)\b') | ForEach-Object { $_.Groups[1].Value }
+        [regex]::Matches([System.IO.File]::ReadAllText($lzF.FullName, $utf8), '(?m)^function (chat[a-z]*|cyberdeck)\b') | ForEach-Object { $_.Groups[1].Value }
     }) | Sort-Object -Unique
 $lzListed = @($script:ChatShellCommands) | Sort-Object -Unique
-Check 'a lazy shell has a stand-in for every chat* command in src/, and for nothing else' (
+Check 'a lazy shell has a stand-in for every chat* command and cyberdeck in src/, and for nothing else' (
     ($lzTyped -join ',') -eq ($lzListed -join ',')) "src: $($lzTyped -join ',') / listed: $($lzListed -join ',')"
 
 # What the arrows were bound to, recorded off a fake bound list (no PSReadLine
@@ -232,7 +232,7 @@ Out-Lz reload (& $lzState)
         $lzFwd.mix -eq '10|') $lzFwd.mix
 
     # a load that stops part way - a part that throws, after chatq's but
-    # before chatoverlay's - leaves chatoverlay a stand-in, which says so once
+    # before cyberdeck's - leaves cyberdeck a stand-in, which says so once
     $lzBrokenDir = New-LzCopy 'broken'
     $lzOv = Join-Path $lzBrokenDir 'src\overlay.ps1'
     [System.IO.File]::WriteAllText($lzOv, "throw 'lz broken part'`n" + [System.IO.File]::ReadAllText($lzOv, $utf8), $utf8)
@@ -240,11 +240,11 @@ Out-Lz reload (& $lzState)
 . $PROFILE
 Out-Lz first (@(chatqlist *>&1 | ForEach-Object { "$_" }) -join ' / ')
 Out-Lz after (& $lzState)
-Out-Lz chatoverlay (@(try { chatoverlay *>&1 | ForEach-Object { "$_" } } catch { "ERR $($_.Exception.Message)" }) -join ' / ')
+Out-Lz cyberdeck (@(try { cyberdeck *>&1 | ForEach-Object { "$_" } } catch { "ERR $($_.Exception.Message)" }) -join ' / ')
 '@
     Check 'a load that stops part way says so, and a command it did not reach says it did not load rather than calling itself' (
         $lzBroken.first -like '*did not load*lz broken part*' -and $lzBroken.after -eq 'False|True|True' -and
-        $lzBroken.chatoverlay -like '*did not load chatoverlay*' -and $lzBroken.chatoverlay -notlike '*ERR*') (Get-LzDetail $lzBroken)
+        $lzBroken.cyberdeck -like '*did not load cyberdeck*' -and $lzBroken.cyberdeck -notlike '*ERR*') (Get-LzDetail $lzBroken)
     Check 'the profile dot-sourced again once the tool is loaded reloads it whole, as before' ($lzFwd.reload -eq 'False|True|True') $lzFwd.reload
     # Each lookup that misses files itself in $Error, even told to be
     # silent; a lazy shell files none a whole load does not

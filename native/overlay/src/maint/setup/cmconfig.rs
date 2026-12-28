@@ -28,6 +28,7 @@ pub const PORTABLE: &[&str] = &[
     "usage.reserve",
     "usage.checkpoint",
     "permit.on",
+    "permit.chats",
     "permit.waitMinutes",
     "permit.tools",
     "permit.maxPerRun",
@@ -197,6 +198,12 @@ mod tests {
         let (out, taken) = export(&cfg);
         assert_eq!(out.unwrap(), json!({"permit": {"on": true}}));
         assert_eq!(taken, ["permit.tools"]);
+    }
+
+    #[test]
+    fn the_own_chats_switch_travels() {
+        let (out, _) = export(&json!({"permit": {"chats": true}}));
+        assert_eq!(out.unwrap(), json!({"permit": {"chats": true}}));
     }
 
     #[test]

@@ -43,7 +43,7 @@ Ctrl+Space opens the full list. Hex matches ids. Subagent chats are left out
 unless `-All`, and `chatq` is never offered a Copilot chat. Opt out with
 `$ChatNoKeyBindings = $true` before the dot-source.
 
-## Deleting is permanent
+## Deleting a chat
 
 Titles match on **substring**, so part of a title is a search, not a choice —
 `chatrm Haiku` matches *Haiku ChatGPT Opus Astra*. So a fragment never deletes
@@ -51,17 +51,36 @@ on its own:
 
 - **Part of a title:** Enter fills the match in, the way Tab would, and has to be
   pressed again on the full title. Where no key handler reaches — a script,
-  `-NoProfile`, no VT — it asks `delete permanently? y / Enter = yes`.
+  `-NoProfile`, no VT — it asks first: `delete? y / Enter = yes`
+  with VT, and with no VT, redirected input or `-NonInteractive` a `(y/N)`
+  that anything but `y` or `yes` answers with no.
 - **A whole title** deletes. Typing all of it is the decision.
-- **An id** deletes. An id is exact.
-- **`-Force`** skips all of the above.
+- **A whole id** deletes. It names one chat; a Claude transcript of it in two
+  project folders goes from both.
+- **Part of an id** (6 or more characters) deletes when one chat holds it. When
+  several do, from any provider, they are walked as a title's matches are, and
+  one or none is taken. If a file that the part matches cannot be read just
+  then, it is named and the part takes nothing: type a whole id.
+- **`-Force`** skips all of the above, and takes every chat that part of an id
+  matches that it can read.
 
 Esc backs out. Two chats sharing a title and an age are the one case where the
 line adds the project and size, since nothing else tells them apart. With no VT
 it falls back to a numbered list and a typed y/N.
 
-There is no recycle bin. `chatrm` removes the transcript and everything it
-leaves behind — for Claude the sidecar folder (subagents, tool results),
+On Windows a deleted chat goes to the **Recycle Bin**, from `chatrm`, the panel
+and the boards alike. To have it back, open the bin, select the chat's
+`<id>.jsonl` and the folders and files deleted with it, and choose Restore.
+These are deleted for good instead:
+
+- an Antigravity chat: `agy` or its sidebar deletes it, not `chatrm`;
+- a file whose path is 260 characters or longer, which the bin does not take;
+- a chat on a drive whose bin is turned off, or that has none, as in Explorer;
+- with `chatrm`, any chat where `chatq-overlay.exe` (this version's copy under
+  `bin/`) is missing or does not run;
+- every chat on a Mac.
+
+`chatrm` removes the transcript and everything it leaves behind — for Claude the sidecar folder (subagents, tool results),
 `file-history`, `session-env`, `tasks`, `debug`, the security, telemetry and todo
 files, a background job's folder, and its plan file when no other chat in the
 project shares it; for Copilot `chatEditingSessions`. The inventory follows
@@ -79,7 +98,19 @@ A chat with a prompt queued for it by `chatq` is kept, and the job named;
 Titles match chats of the directory you are standing in — Claude by its project
 slug, Codex, Gemini CLI and Antigravity by the whole folder the chat ran in, Copilot by the
 folder name — so a sibling repo never answers for this one, not even `D:\b\app`
-for `D:\a\app` with Codex. `-AllProjects` widens it. Ids skip scoping: one id is one chat.
+for `D:\a\app` with Codex. `-AllProjects` widens it. Ids skip scoping: a whole id is one chat.
+
+## The chat index
+
+Searches and Tab read `data/chat-index.csv`. `chatfind`, `chatindex` and
+`chatrm` bring it up to date first, reading again only the chats whose file
+changed. On Windows the Claude, Codex, Gemini CLI and Copilot CLI chats are
+read by `chatq-overlay.exe` (this version's copy under `bin/`), VS Code
+Copilot's and Antigravity's by PowerShell. Where there is no such program, or it
+fails or takes over 120 s, PowerShell reads them all and nothing is said; a
+program that ran that long is not started again in that shell.
+`CHATQ_ENGINE_INDEX` set to `ps` keeps PowerShell for every one, to tell whether
+a wrong row comes from the program.
 
 ## Gemini CLI chats
 

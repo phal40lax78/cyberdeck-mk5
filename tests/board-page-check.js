@@ -16,7 +16,7 @@ const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
 const nodeCrypto = require('crypto');
-const { markedBlock, codeOnly, fakeElement, fakeIndexedDb } = require(path.join(__dirname, 'page-kit.js'));
+const { markedBlock, codeOnly, fakeElement, fakeIndexedDb, marksOn } = require(path.join(__dirname, 'page-kit.js'));
 const webcrypto = globalThis.crypto || nodeCrypto.webcrypto;
 let failed = 0, total = 0;
 const check = (name, ok, detail) => {
@@ -142,7 +142,10 @@ const psDown = fs.readFileSync(path.join(root, 'src', 'phone-down.ps1'), 'latin1
         open: 'v,act,h,id,nonce,ts', seen: 'v,act,h,id,nonce,ts', unseen: 'v,act,h,id,nonce,ts', archive: 'v,act,h,id,nonce,ts', delete: 'v,act,h,id,nonce,ts' };
     const wrongOrder = Object.keys(orders).filter((a) => Object.keys(JSON.parse(B.buildComposePayload(a, B.fieldsFor(a, { h: 'abcdef', id: 'x', text: 't', n: 3, name: 'n', from: 1048576 }), 'n', 1))).join() !== orders[a]);
     check('every act\'s fields in the order the watcher reads them', wrongOrder.length === 0, wrongOrder.join());
-    check('the page\'s acts are the watcher\'s ($script:ChatqComposeActs), both ways', watcherActs.length > 0 && B.ACTS.slice().sort().join() === watcherActs.join(), B.ACTS.slice().sort().join() + ' vs ' + watcherActs.join());
+    // push (notifications) is in the page whether or not the PC's side lists it
+    // among the compose acts
+    const wantActs = [...new Set(watcherActs.concat('push'))].sort().join();
+    check('the page\'s acts are the watcher\'s ($script:ChatqComposeActs) and push, both ways', watcherActs.length > 0 && B.ACTS.slice().sort().join() === wantActs, B.ACTS.slice().sort().join() + ' vs ' + wantActs);
     const psFull = (/\$Event -notin ([^)]*)\) \{ \$script:ChatqReplyTextWhy = "a \$Event alert has no answer to send"/.exec(psDown) || [])[1] || '';
     check('the events whose alert page asks for the whole answer (FULL_EVENTS) are the ones Send-ChatqReplyText sends it for - done, needs input, failed and limited, a turn the limit ended',
         B.FULL_EVENTS.join() === 'done,needs input,failed,limited' && psFull.split(',').map((e) => e.trim().replace(/'/g, '')).join() === B.FULL_EVENTS.join(), B.FULL_EVENTS.join() + ' vs ' + psFull);
@@ -270,6 +273,17 @@ const psDown = fs.readFileSync(path.join(root, 'src', 'phone-down.ps1'), 'latin1
         B.rowView('queue', { n: 3, t: 'T', f: 'qf', p: 'codex', k: 'continue', s: 'queued' }, Date.now()).proj === 'qf' &&
         B.rowView('queue', { n: 3, t: 'T', f: 'qf', p: 'codex', k: 'continue', s: 'queued' }, Date.now()).sub === 'codex \u00b7 continue' &&
         B.rowView('open', { t: 'T' }, Date.now()).proj === '');
+    const quietNow = Date.parse('2026-01-02T12:00:00Z');
+    const quietView = B.rowView('open', { t: 'T', state: 'busy', quiet: '2026-01-02T11:46:00Z', jobs: [] }, quietNow);
+    check('rowView: a chat gone quiet takes a chip saying for how long, any other none',
+        quietView.chips.length === 1 && quietView.chips[0].text === 'quiet 14m' && quietView.chips[0].tone === 'waiting' &&
+        B.rowView('open', { t: 'T', state: 'busy' }, quietNow).chips.length === 0,
+        JSON.stringify(quietView.chips));
+    const quietRun = B.rowView('queue', { n: 3, t: 'T', s: 'running', e: 'running now', quiet: '2026-01-02T11:46:00Z' }, quietNow);
+    check('rowView: a run gone quiet takes the same chip in the queue, before what it is doing; one that has not, none',
+        quietRun.chips.map((c) => c.text + ':' + c.tone).join() === 'quiet 14m:waiting,running now:' + B.rowView('queue', { n: 3, s: 'running' }, quietNow).chips[0].tone &&
+        B.rowView('queue', { n: 3, t: 'T', s: 'running', e: 'running now' }, quietNow).chips.length === 1,
+        JSON.stringify(quietRun.chips));
     // the PC's list (act list) under the board, as Older chats
     const lst = { chats: [{ h: 'aaaaaa', id: '1a2b3c4d', p: 'claude', t: 'on the board' }, { h: 'bbbbbb', id: '5e6f7a8b', p: 'codex', t: 'Codex thread', f: 'svc', m: 'workspace-write', mc: true, known: true, live: '', q: 2, ni: 0 },
         { h: 'cccccc', id: '9a8b7c6d', p: 'claude', t: 'Old', m: 'acceptEdits', known: false, live: 'busy', ni: 12 }, { id: 'nohandle' }], more: 40 };
@@ -325,13 +339,34 @@ const psDown = fs.readFileSync(path.join(root, 'src', 'phone-down.ps1'), 'latin1
     // the overlay's short words (d)
     const cap = { cap: 'acceptEdits' };
     const cutAuto = { h: 'cuauto', id8: '6c6c6c6c', t: 'Cut', f: 'proj', d: 'resets 13:00 \u00b7 by hand', al: 'cut off - resets 13:00 \u00b7 by hand', jobs: [] };
-    check('a board chat: its own mode once capped when the PC read it, else the cap; a cut-off\'s auto-continue words in full, its row\'s short',
+    check('a board chat: its own mode once capped when the PC read it, else the cap; a cut-off\'s auto-continue words in full, its row the reset time',
         B.modeText(cap, false, { m: 'plan', mc: false, known: true }) === 'plan' && B.modeText(cap, false, { m: 'acceptEdits', mc: true, known: true }) === 'acceptEdits (phone\'s limit)' &&
         B.modeText(cap, false, { state: 'idle' }) === 'at most acceptEdits' &&
         B.stateLine('cut', cutAuto) === 'cut off - resets 13:00 \u00b7 by hand - a message goes after the reset' &&
         B.stateLine('cut', { d: 'cut off - resets 13:00', jobs: [] }) === 'cut off - resets 13:00 - a message goes after the reset' &&
-        B.rowView('cut', cutAuto, Date.now()).sub === 'resets 13:00 \u00b7 by hand' && B.rowView('cut', cutAuto, Date.now()).proj === 'proj' && acts('cut', cutAuto) === 'continue,read',
-        B.stateLine('cut', cutAuto) + ' / ' + B.rowView('cut', cutAuto, Date.now()).sub);
+        B.rowView('cut', cutAuto, Date.now()).sub === '' && B.rowView('cut', cutAuto, Date.now()).cut === '13:00 \u00b7 by hand' && B.rowView('cut', cutAuto, Date.now()).proj === 'proj' && acts('cut', cutAuto) === 'continue,read',
+        B.stateLine('cut', cutAuto) + ' / ' + B.rowView('cut', cutAuto, Date.now()).cut);
+    // the mark is for a chat that works or was cut off, and no other state
+    const said = (type, row) => { const m = B.stateMark(type, Object.assign({ jobs: [] }, row)); return [m.mark, m.words, m.text].join('|'); };
+    const marks = [said('open', { state: 'busy' }), said('older', { live: 'busy' }), said('cut', {}), said('cut', { d: 'cut off - resets 13:00' }), said('cut', cutAuto),
+        said('cut', { d: '529 - waits for Claude' }), said('open', { state: 'waiting' }), said('open', { where: 'run' }), said('open', { state: 'idle' }), said('cut', { jobs: [{ n: 9, s: 'running' }] })];
+    check('the line\'s mark: run for a chat that works, cut for a cut off one, named with the words it replaces, what auto-continue does after it; every other state stays words',
+        marks.join('\n') === ['run|working now - a message|goes when this turn ends', 'run|working now - a message|goes when this turn ends',
+            'cut|cut off - a message|goes after the reset', 'cut|cut off|resets 13:00 - a message goes after the reset',
+            'cut|cut off|resets 13:00 \u00b7 by hand - a message goes after the reset', '||529 - waits for Claude - a message goes after the reset',
+            '||waits on you at the PC - a message goes once that is answered there', '||a queued prompt is running in it - a message goes after it',
+            '||goes in now, closes its tab', '||#9 is running now - a message goes after it'].join('\n'), marks.join(' / '));
+    const cutOf = (d) => { const v = B.rowView('cut', { d, where: 'vscode', jobs: [] }, Date.now()); return v.sub + '|' + v.cut; };
+    const cuts = ['cut off - resets 02:10', 'resets Mon 13:00', 'cut off - limit over', '529 - waits for Claude', 'cut off - VS Code ran out of memory', 'limit over \u00b7 never'].map(cutOf);
+    check('a cut off row: a reset\'s time stands apart, for the cut icon; what has no time stays in words',
+        cuts.join(' / ') === 'VS Code|02:10 / VS Code|Mon 13:00 / VS Code \u00b7 cut off - limit over| / VS Code \u00b7 529 - waits for Claude| / VS Code \u00b7 cut off - VS Code ran out of memory| / VS Code \u00b7 limit over \u00b7 never|', cuts.join(' / '));
+    const chipOf = (c) => [c.text, c.icon || '', c.label || '', c.tone].join(':');
+    const waits = [B.rowView('open', { jobs: [{ n: 12, s: 'needs-input' }] }, 0).chips[0], B.rowView('older', { t: 'O', ni: 12 }, 0).chips[0], B.rowView('queue', { n: 12, s: 'needs-input', e: 'needs you' }, 0).chips[0]].map(chipOf);
+    const behind = ['prompt', 'continue'].map((k) => B.rowView('open', { jobs: [{ n: 14, s: 'queued', e: 'after #13', k }] }, 0).chips[0].text);
+    check('a job that needs you: its number and the waiting icon, named "needs you" - on a queue row, whose title has the number, the icon alone; one behind another is "after #13"',
+        waits.join(' / ') === '#12:waiting:needs you:waiting / #12:waiting:needs you:waiting / :waiting:needs you:waiting' && behind.join(' / ') === '#14 after #13 / #14 continues after #13', waits.join(' / ') + ' / ' + behind.join(' / '));
+    check('the chat view\'s second line says what a message does, not where the chat is: that is the first line\'s',
+        B.stateLine('open', { where: 'vscode', state: 'idle', jobs: [] }) === 'goes in now, closes its tab' && B.stateLine('older', { live: 'open' }) === 'goes in now, closes its tab');
     check('the usage lines: the provider on its first window, its tone, "as of" when stale', JSON.stringify(B.usageLines([{ p: 'Claude', stale: true, asof: '2026-09-26T01:00:00Z', parts: [{ w: '5h', pct: 100, limited: true, reset: '2026-09-26T02:10:00Z' }, { w: 'week', pct: 18 }] }]).map((l) => [l.name, l.w, l.pct, l.tone, !!l.right])) ===
         JSON.stringify([['Claude', '5h', 100, 'bad', true], ['', 'week', 18, 'ok', false]]));
     const ulNow = new Date(2026, 8, 26, 12, 0).getTime();
@@ -343,6 +378,8 @@ const psDown = fs.readFileSync(path.join(root, 'src', 'phone-down.ps1'), 'latin1
         ulRight([{ w: '5h', pct: 40 }], ulIso(-1440)) === 'as of Fri 12:00',
         ulRight([{ w: '5h', pct: 40, limited: true, reset: ulIso(130) }], ulIso(-1440)));
     check('the footer: listens all the time, or until when', B.listenText({ listen: 'always' }) === 'Listens all the time' && /^Listens until \d\d:\d\d \(an alert is out\)$/.test(B.listenText({ listen: 'alerts', until: '2026-09-26T02:10:00Z' })));
+    check('beside the wifi icon: nothing for all the time, the time for until one; null, the words stay, with no time to give',
+        B.listenShort({ listen: 'always' }) === '' && /^until \d\d:\d\d$/.test(B.listenShort({ listen: 'alerts', until: '2026-09-26T02:10:00Z' })) && B.listenShort({ listen: 'alerts' }) === null && B.listenShort(null) === null);
     const tun = 'https://vscode.dev/tunnel/';
     check('the footer\'s Open in VS Code: the board\'s address when it is vscode.dev\'s tunnel page of one name, over TLS; none with no address, or any other',
         B.tunnelUrl({ tunnel: tun + 'my-pc_2' }) === tun + 'my-pc_2' && B.tunnelUrl({}) === '' && B.tunnelUrl(null) === '' && B.tunnelUrl({ tunnel: 7 }) === '' &&
@@ -477,8 +514,8 @@ const psDown = fs.readFileSync(path.join(root, 'src', 'phone-down.ps1'), 'latin1
     const lum = (h) => { const v = rgb(h).map((x) => { x /= 255; return x <= 0.04045 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
     const con = (a, b) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
     // every text the page draws, on every ground it draws it on
-    const PAIRS = [['fg', 'bg card row soft in s-fill pick-bg t-waiting t-cut t-working t-queued'], ['muted', 'bg card row soft t-waiting t-cut t-working t-queued'], ['q-age', 'row t-waiting t-cut t-working'], ['accent', 'bg card row'], ['accent-fg', 'accent'], ['send-ink', 'send'], ['armed-ink', 'bad'],
-        ['ok', 'bg card row'], ['warn', 'bg card row'], ['bad', 'bg card row'], ['need', 'row card t-waiting t-cut'], ['amber-ink', 'bg card row soft t-waiting'], ['green-ink', 'bg card row soft t-working'], ['purple-ink', 'bg card row soft t-queued t-working t-waiting'], ['title-ink', 'bg card'], ['opt-ink', 'opt'], ['m-ink', 'm-fill'], ['s-ink', 's-fill']];
+    const PAIRS = [['fg', 'bg card row soft s-fill t-waiting t-cut t-working t-queued'], ['muted', 'bg card row soft t-waiting t-cut t-working t-queued'], ['q-age', 'row t-waiting t-cut t-working'], ['accent', 'bg card row'], ['accent-fg', 'accent'], ['send-ink', 'send'], ['armed-ink', 'bad'],
+        ['ok', 'bg card row'], ['warn', 'bg card row'], ['bad', 'bg card row'], ['need', 'row card t-waiting t-cut'], ['amber-ink', 'bg card row soft t-waiting'], ['green-ink', 'bg card row soft t-working'], ['purple-ink', 'bg card row soft t-queued t-working t-waiting'], ['title-ink', 'bg card'], ['opt-ink', 'opt'], ['m-ink', 'm-fill'], ['s-ink', 's-fill'], ['mine-ink', 'mine-fill'], ['rest-ink', 'rest-fill']];
     const faint = (v) => { const out = []; PAIRS.forEach(([ink, on]) => on.split(' ').forEach((g) => { const c = con(v.vars['--' + ink], v.vars['--' + g]); if (!(c >= 4.5)) out.push(ink + ' on ' + g + ' ' + c.toFixed(2)); })); return out; };
     const VS = (k, c, h) => ({ t: 'vscode', k, h: !!h, c });
     const looks = {
@@ -510,7 +547,7 @@ const psDown = fs.readFileSync(path.join(root, 'src', 'phone-down.ps1'), 'latin1
     // --- the page itself -----------------------------------------------------------------------
     check('the page sets no markup from anything: no innerHTML, outerHTML, insertAdjacentHTML or document.write', !/innerHTML|outerHTML|insertAdjacentHTML|document\.write/.test(html));
     const csp = (html.match(/<meta\s+http-equiv="Content-Security-Policy"\s+content="([^"]*)"/i) || [])[1];
-    check('the CSP is 0.8.0\'s, unchanged', csp === "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https:; img-src data:; base-uri 'none'; form-action 'none'", csp);
+    check('the CSP is 0.8.0\'s, plus the app\'s own manifest, icons and worker', csp === "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https:; img-src data: 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'", csp);
     check('the page is ASCII still', /^[\x00-\x7f]*$/.test(html));
     await drive();
     finish();
@@ -622,7 +659,17 @@ async function drive() {
         page.row = (t) => page.rows().find((r) => page.text(r).indexOf(t) >= 0);
         // a section's head by its key; a project's head (data-proj) as "proj:" and its name
         page.heads = () => page.all('bList').filter((e) => e.className === 'shead').map((e) => e.getAttribute('data-proj') !== null && e.getAttribute('data-proj') !== undefined ? 'proj:' + e._text : e.getAttribute('data-sec'));
-        page.btn = (label) => page.$('cActs').kids.find((b) => b._text === label || b.getAttribute('data-label') === label);
+        // the act bubbles: Send stands among them, so it is left out
+        page.acts = (id) => doc.els[id].kids.filter((b) => b !== doc.els[id === 'cActs' ? 'cSend' : 'send']);
+        page.btn = (label) => page.acts('cActs').find((b) => b._text === label || b.getAttribute('data-label') === label);
+        // where Send stands: at the box, by an act's bubble, alone as that bubble, or none seen
+        page.place = (id) => {
+            const chat = id === 'cActs', send = doc.els[chat ? 'cSend' : 'send'], box = doc.els[id];
+            if (send.cls.has('none')) return 'none';
+            if (send.parentNode === doc.els[chat ? 'cmrow' : 'mrow']) return 'box';
+            if (send.parentNode !== box) return 'gone';
+            return send.cls.has('lone') ? 'alone' : 'by ' + box.kids[box.kids.indexOf(send) - 1].getAttribute('data-act');
+        };
         await waitFor(() => !doc.els.board.hidden || !doc.els.app.hidden || !doc.els.card.hidden);
         return page;
     };
@@ -631,8 +678,13 @@ async function drive() {
     const pg = await load('');
     await waitFor(() => pg.posts.length === 1);
     const q0 = pg.opened(0);
-    check('the bare page: the board, "chatq on DESKTOP-7", three grey rows while it asks, and one board act posted to the reply topic',
-        !pg.$('board').hidden && pg.$('app').hidden && pg.$('card').hidden && pg.$('bHost')._text === 'chatq on DESKTOP-7' && !!q0 && q0.json.act === 'board' &&
+    check('the marks: the hourglass in both looks, and the arrow stands still under prefers-reduced-motion',
+        /\n\.ic-hold \{ --m: url\(/.test(html) && /html\[data-look="panel"\] \.ic-hold \{ --m: url\(/.test(html) &&
+        /@media \(prefers-reduced-motion: reduce\) \{ \.ic\.turn \{ animation: none; \} \}/.test(html));
+    check('Refresh is an icon button, its word the name and title',
+        /<button id="bRefresh" class="ghost ibtn" type="button" aria-label="Refresh" title="Refresh"><span class="ic ic-again" aria-hidden="true"><\/span><\/button>/.test(html));
+    check('the bare page: the board, headed by the PC\'s name, three grey rows while it asks, and one board act posted to the reply topic',
+        !pg.$('board').hidden && pg.$('app').hidden && pg.$('card').hidden && pg.$('bHost')._text === 'DESKTOP-7' && !!q0 && q0.json.act === 'board' &&
         pg.posts[0].url === SERVER + '/' + TOPIC && pg.all('bList').filter((e) => e.className === 'skel').length === 3 && /Asking the PC for your chats/.test(pg.text(pg.$('bList'))));
     const iso = (ms) => new Date(ms).toISOString();
     const board = {
@@ -666,17 +718,24 @@ async function drive() {
     let busyRow = pg.row('Parser');
     check('a row: the title with its Hangul, where it runs, the newest prompt, its age, its job, the blue new-turn dot',
         !!busyRow && busyRow.getAttribute('data-sec') === 'working' && /Parser .* rewrite/.test(pg.text(busyRow)) && pg.text(busyRow).indexOf(HANGUL) > 0 &&
-        /terminal/.test(pg.text(busyRow)) && /"fix the tokenizer"/.test(pg.text(busyRow)) && /12m/.test(pg.text(busyRow)) && /#14 sends after #13/.test(pg.text(busyRow)) &&
+        /terminal/.test(pg.text(busyRow)) && /"fix the tokenizer"/.test(pg.text(busyRow)) && /12m/.test(pg.text(busyRow)) && /#14 after #13/.test(pg.text(busyRow)) &&
         pg.all('bList').some((e) => e.className === 'nd'), pg.text(busyRow || { kids: [], _text: '' }));
     const signOf = (r) => r.kids[0].className === 'qb' ? r.kids[0].getAttribute('data-sign') + (r.kids[0]._text ? ':' + r.kids[0]._text : '') : '?';
     const projOf = (r) => r.kids[1].kids[0].className === 'rj' ? r.kids[1].kids[0]._text : '';
-    const subOf = (r) => (r.kids[1].kids.find((k) => k.className === 'rs') || { _text: '' })._text;
+    const subOf = (r) => { const k = r.kids[1].kids.find((x) => x.className === 'rs'); return k ? pg.text(k).trim() : ''; };
+    // an icon that stands for words: its class, its role and both its names
+    const iconOf = (e) => [e.className, e.getAttribute('role'), e.getAttribute('aria-label'), e.title].join(':');
     check('a quest row: the badge first - ! for work, red for waiting and cut off, done for recent, dim for the queue and idle - no project line under a header that says it, nor on a job whose chat has a row above, still a button',
         signOf(busyRow) === 'work:!' && signOf(pg.row('Radar viewer')) === 'red' && signOf(pg.row('Plugin unification')) === 'red' && signOf(pg.row('Chat open investigation')) === 'done' &&
         signOf(pg.row('Notify feature')) === 'dim' && signOf(pg.rows().find((r) => r.getAttribute('data-sec') === 'queue')) === 'dim' && busyRow.tagName === 'BUTTON' && busyRow.className === 'row' &&
         projOf(busyRow) === '' && subOf(busyRow) === 'terminal' && projOf(pg.row('Radar viewer')) === '' && projOf(pg.row('Plugin unification')) === '' &&
         projOf(pg.rows().find((r) => r.getAttribute('data-sec') === 'queue')) === '' && pg.rows().filter((r) => r.getAttribute('data-merged') !== null).length === 2,
         [signOf(busyRow), projOf(busyRow), subOf(busyRow)].join(' / '));
+    const cutLine = pg.row('Plugin unification').kids[1].kids.find((k) => k.className === 'rs').kids;
+    const niChip = pg.row('Notify feature').kids[2].kids.find((k) => k.className === 'tag').kids;
+    check('a cut off row: the cut icon and the reset time; a job that needs you: #12 and the waiting icon - each icon named with the words it stands for',
+        cutLine.length === 2 && iconOf(cutLine[0]) === 'ic ic-cut:img:cut off, resets:cut off, resets' && cutLine[1]._text === '02:10' &&
+        niChip.length === 2 && niChip[0]._text === '#12' && iconOf(niChip[1]) === 'ic ic-waiting:img:needs you:needs you', cutLine.map(iconOf).concat(niChip.map(iconOf)).join(' / '));
     // a project's header says the project, so its chats drop their own project line; each state's colour stays on the row
     const listKids = pg.all('bList').filter((e) => e.className === 'shead' || e.className === 'row');
     const under = (name) => { const i = listKids.findIndex((e) => e.className === 'shead' && e._text === name); const out = []; for (let j = i + 1; j < listKids.length && listKids[j].className === 'row'; j++) out.push(listKids[j]); return out; };
@@ -692,7 +751,9 @@ async function drive() {
         !pg.$('bTunnel').hidden && pg.$('bTunnel').href === 'https://vscode.dev/tunnel/my-pc', headLink('parser') + ' / ' + alsoOpen() + ' / ' + headLink('as_viewer'));
     check('usage: a line per window, a bar each, the stale one "as of"', pg.$('bUsage').hidden === false && pg.all('bUsage').filter((e) => e.tagName === 'PROGRESS').length === 3 &&
         /as of (\w{3} )?\d\d:\d\d/.test(pg.text(pg.$('bUsage'))) && /^Claude/.test(pg.$('bUsage').kids[0]._text));
-    check('the footer: + New chat, listens all the time, Status; "+14 older chats"', !pg.$('bNew').hidden && pg.$('bListen')._text === 'Listens all the time' &&
+    const lis = pg.$('bListen');
+    check('the footer: + New chat, the wifi icon alone for listening all the time, Status; "+14 older chats"', !pg.$('bNew').hidden && lis.getAttribute('aria-label') === 'Listens all the time' &&
+        lis.title === 'Listens all the time' && lis.getAttribute('role') === 'img' && lis._text === '' && lis.kids.map((k) => k.className).join() === 'ic ic-wifi' &&
         /\+14 older chats are not listed\./.test(pg.text(pg.$('bList'))) && pg.$('bNote').hidden);
     type(pg.$('bSearch'), 'plugin');
     const afterSearch = pg.rows().length;
@@ -711,9 +772,12 @@ async function drive() {
     check('a row that waits on you says ANSWER or REPLY where the age is; the others keep the age; the tab\'s title counts them, the queued job\'s chat once',
         sideOf(pg.row('Radar viewer')) === 'ra turn:ANSWER' && /^ra turn:REPLY,/.test(sideOf(pg.row('Notify feature'))) && /^ra:12m,/.test(sideOf(busyRow)) && pg.doc.title === '(2) chatq board', sideOf(pg.row('Radar viewer')) + ' / ' + sideOf(busyRow) + ' / ' + pg.doc.title);
     pg.doc.activeElement = null;
-    const chips = () => pg.$('bFilter').kids.map((b) => b._text + (b.getAttribute('aria-pressed') === 'true' ? '*' : '')).join('|');
+    const chips = () => pg.$('bFilter').kids.map((b) => (b.getAttribute('aria-label') || b._text) + (b.getAttribute('aria-pressed') === 'true' ? '*' : '')).join('|');
     const chip = (k) => pg.$('bFilter').kids.find((b) => b.getAttribute('data-filter') === k);
     const all0 = chips();
+    check('the filters: All in words; the others an icon and the count, the words their name and title',
+        chip('all')._text === 'All' && ['need', 'queue'].map((k) => { const b = chip(k); return b.title + ':' + b.kids.map((x) => x.className + x._text + (x.getAttribute('aria-hidden') === 'true' ? ' (hidden)' : '')).join(); }).join('|') ===
+        'Needs you 2:ic ic-waiting (hidden),2|Queue 2:ic ic-queued (hidden),2');
     chip('need').fire('click');
     const need1 = chips() + ' ' + pg.heads().join() + ' ' + pg.rows().length + ' ' + /older chats/.test(pg.text(pg.$('bList'))) + alsoOpen();
     chip('queue').fire('click');
@@ -734,16 +798,20 @@ async function drive() {
     // a tap: the chat view, and each act sealed with the row's own handle
     busyRow = pg.row('Parser');
     busyRow.fire('click');
-    check('a tap: the chat view - its title, folder, where it runs, the cap, what a message waits on, the newest prompt, its choices as rows (My message first), the one Send',
-        !pg.$('chat').hidden && pg.$('board').hidden && pg.$('cTitle')._text === 'Parser ' + HANGUL + ' rewrite' && pg.$('cProj')._text === 'parser' && pg.$('cMeta')._text === 'claude \u00b7 terminal' &&
-        pg.$('cMode')._text === 'at most acceptEdits' && /^working now - .*#14 is queued - sends after #13$/.test(pg.$('cState')._text) && pg.$('cPrompt')._text === 'fix the tokenizer' &&
-        pg.$('cActs').kids.map((b) => b.getAttribute('data-act')).join() === 'message,now,skip' && pg.$('cActs').kids.map((b) => b._text).join('|') === 'My message|Send now|Skip #14' &&
+    // the chat view's second line: its mark, then the words left
+    const stateOf = (p) => p.$('cState').kids.length ? iconOf(p.$('cState').kids[0]) + '|' + p.$('cState').kids.slice(1).map((k) => k._text).join('') : p.$('cState')._text;
+    check('a tap: the chat view - its title, folder, where it runs, the cap, what a message waits on, the newest prompt, a bubble for each act but the message, the one Send at the box',
+        !pg.$('chat').hidden && pg.$('board').hidden && pg.$('cTitle')._text === 'Parser ' + HANGUL + ' rewrite' && pg.$('cProj')._text === 'parser' && pg.$('cMeta')._text === 'terminal' &&
+        pg.$('cMode')._text === 'at most acceptEdits' && stateOf(pg) === 'ic ic-run:img:working now - a message:working now - a message|goes when this turn ends; #14 is queued - sends after #13' && pg.$('cPrompt')._text === 'fix the tokenizer' &&
+        pg.acts('cActs').map((b) => b.getAttribute('data-act')).join() === 'now,skip' && pg.acts('cActs').map((b) => b._text).join('|') === 'Send now|Skip #14' &&
         !pg.$('cActs').hidden && pg.$('cActs').getAttribute('role') === 'radiogroup' && pg.$('cActs').getAttribute('aria-label') === 'What to send' &&
-        pg.$('cActs').kids.every((b) => b.getAttribute('role') === 'radio') && pg.$('cActs').kids.map((b) => b.getAttribute('aria-checked')).join() === 'true,false,false' &&
-        !pg.$('cSend').hidden && pg.$('cSend')._text === 'Send' && !pg.$('cCompose').hidden, pg.$('cState')._text + ' / ' + pg.$('cActs').kids.map((b) => b._text).join('|'));
+        pg.acts('cActs').every((b) => b.getAttribute('role') === 'radio') && pg.acts('cActs').map((b) => b.getAttribute('aria-checked')).join() === 'false,false' &&
+        !pg.$('cSend').hidden && pg.$('cSend').textContent === 'Send' && pg.place('cActs') === 'box' && !pg.$('cCompose').hidden, stateOf(pg) + ' / ' + pg.acts('cActs').map((b) => b._text).join('|'));
+    check('the chat\'s sentence is two lines: where and the mode, then what a message does',
+        /<p id="cLine" class="cline"><span id="cMeta"><\/span><span id="cMode" class="mchip"><\/span><span id="cState"><\/span><\/p>/.test(html) && /\.cline #cState \{ display: block; \}/.test(html));
     check('the chat view links to the chat\'s folder through the tunnel', !pg.$('cTunnel').hidden && pg.$('cTunnel').href === 'https://vscode.dev/tunnel/my-pc/D:/ws/Parser', pg.$('cTunnel').hidden + ' ' + pg.$('cTunnel').href);
     check('the chat view has one send button: no act button of its own, no status or read row - the last answer is read as the view opens',
-        pg.$('cActs').kids.every((b) => b.tagName === 'BUTTON' && ['message', 'now', 'skip'].indexOf(b.getAttribute('data-act')) >= 0) &&
+        pg.acts('cActs').every((b) => b.tagName === 'BUTTON' && ['now', 'skip'].indexOf(b.getAttribute('data-act')) >= 0) &&
         !/#cActs \[data-act="(status|read)"\]/.test(html) && !/Tap again to (skip|stop|allow)/.test(html));
     check('the chat view: the newest prompt is a sent bubble with YOU above it, before Claude\'s answer', !pg.$('cWho').hidden && /<p id="cWho" class="who you" hidden>YOU<[/]p>/.test(html) && /<p id="cPrompt" class="[^"]*msg[^"]*sent/.test(html) &&
         html.indexOf('id="cWho"') < html.indexOf('id="cPrompt"') && html.indexOf('id="cPrompt"') < html.indexOf('id="cAnswer"'));
@@ -752,21 +820,31 @@ async function drive() {
     const n0 = pg.posts.length;
     pg.btn('Send now').fire('click');
     await pg.run(200);
-    check('a row only picks: Send now ticked, nothing sent, Send on and saying Send now',
-        pg.posts.length === n0 && pg.btn('Send now').getAttribute('aria-checked') === 'true' && pg.btn('My message').getAttribute('aria-checked') === 'false' &&
-        pg.$('cSend')._text === 'Send now' && !pg.$('cSend').disabled);
+    check('a bubble only picks: Send now ticked, nothing sent, Send by it, on and saying Send now',
+        pg.posts.length === n0 && pg.btn('Send now').getAttribute('aria-checked') === 'true' && pg.place('cActs') === 'by now' &&
+        pg.$('cSend').textContent === 'Send now' && !pg.$('cSend').disabled);
     pg.$('cSend').fire('click');
     clock += 120;
     pg.$('cSend').fire('click');
     await waitFor(() => pg.posts.length === n0 + 1);
     await new Promise((r) => realSetTimeout(r, 30));
     const nowMsg = pg.opened(n0);
-    check('Send now: one tap on Send sends the act now (a double tap sends once), the job\'s handle and number', pg.posts.length === n0 + 1 && !!nowMsg && nowMsg.json.act === 'now' && nowMsg.json.h === 'hjobqa' && nowMsg.json.n === 14 && /Sent - waiting for the PC/.test(pg.$('cStatusText')._text));
+    check('Send now: one tap on Send sends the act now (a double tap sends once), the job\'s handle and number', pg.posts.length === n0 + 1 && !!nowMsg && nowMsg.json.act === 'now' && nowMsg.json.h === 'hjobqa' && nowMsg.json.n === 14 && /Sent - waiting for the PC/.test(pg.$('cStatusText').textContent));
+    check('waiting for the PC: a check and the hourglass, the words read out',
+        marksOn(pg.$('cStatusText')) === 'done+hold||true|Sent - waiting for the PC\u2026|Sent - waiting for the PC\u2026', marksOn(pg.$('cStatusText')));
     pg.answer(n0, { kind: 'ack', act: 'now', ok: true, say: '#14 goes next' });
     await pg.run(4000);
     check('its ack: said, in green', pg.$('cStatus').getAttribute('data-kind') === 'ok' && pg.$('cStatusText')._text === '#14 goes next');
-    check('after an act: the pick is back at the default, My message - a second tap on Send repeats nothing (off with the box empty)',
-        pg.btn('My message').getAttribute('aria-checked') === 'true' && pg.btn('Send now').getAttribute('aria-checked') === 'false' && pg.$('cSend').disabled && pg.$('cSend')._text === 'Send');
+    check('after an act: the pick is back at the default, the message - a second tap on Send repeats nothing (off with the box empty)',
+        pg.place('cActs') === 'box' && pg.btn('Send now').getAttribute('aria-checked') === 'false' && pg.$('cSend').disabled && pg.$('cSend').textContent === 'Send');
+    pg.btn('Send now').fire('click');
+    const picked1 = pg.place('cActs');
+    pg.$('cText').fire('click');
+    const back1 = pg.place('cActs') + ' ' + pg.btn('Send now').getAttribute('aria-checked');
+    pg.btn('Skip #14').fire('click');
+    type(pg.$('cText'), '');
+    check('the chat view: a tap in the box, or typing in it, picks the message again - Send back at the box, and nothing sent by any of the taps',
+        picked1 === 'by now' && back1 === 'box false' && pg.place('cActs') === 'box' && pg.btn('Skip #14').getAttribute('aria-checked') === 'false' && pg.posts.length === n0 + 1, [picked1, back1, pg.place('cActs')].join(' / '));
     const skip = pg.btn('Skip #14');
     skip.fire('click');
     await pg.run(200);
@@ -786,8 +864,8 @@ async function drive() {
         sendMsg.json.text === 'yes, commit it ' + HANGUL && Object.keys(sendMsg.json).join() === 'v,act,h,id,text,nonce,ts');
     await pg.run(50000);
     check('no ack in 45 s: said, and Send says Try again - the one button, none in the status box - the draft kept', /Sent, but no answer yet/.test(pg.$('cStatusText')._text) && !pg.$('cAgain') &&
-        store.get('chatq-cdraft:claude:2b3c4d5e') === 'yes, commit it ' + HANGUL && pg.$('cSend')._text === 'Try again',
-        pg.$('cStatusText')._text + ' | ' + pg.$('cSend')._text + ' | ' + store.get('chatq-cdraft:claude:2b3c4d5e'));
+        store.get('chatq-cdraft:claude:2b3c4d5e') === 'yes, commit it ' + HANGUL && pg.$('cSend').textContent === 'Try again',
+        pg.$('cStatusText')._text + ' | ' + pg.$('cSend').textContent + ' | ' + store.get('chatq-cdraft:claude:2b3c4d5e'));
     pg.$('cSend').fire('click');
     await waitFor(() => pg.posts.length === n0 + 4);
     check('Send, saying Try again, posts the very same message, so the PC drops a copy', pg.posts[n0 + 3].o.body === pg.posts[n0 + 2].o.body);
@@ -818,14 +896,14 @@ async function drive() {
     // C2: the talk is the one scroller, opened at the foot, kept there only if you were
     const cssHas = (re) => re.test(html);
     check('the chat view is the screen\'s height with the talk the one scroller; the 40vh answer box is gone',
-        cssHas(/#chat:has\(\.talk > :not\(\[hidden\]\)\) \{ height: 100vh; height: 100dvh; \}/) &&
+        cssHas(/#chat:has\(\.talk > :not\(\.more\):not\(\[hidden\]\)\) \{ height: 100vh; height: 100dvh; \}/) &&
         cssHas(/#chat \.talk \{ flex: 1 1 auto; min-height: 9rem; overflow-y: auto;/) && cssHas(/#chat > :not\(\.talk\) \{ flex-shrink: 0; \}/) &&
         !/\.chat \.answer \.abody \{ max-height: 40vh/.test(html) && /id="cTalk" class="talk"/.test(html));
     check('the talk keeps a box worth reading (9rem) with the keyboard down too, so a tall head and compose area cannot squeeze it to nothing',
         !/#chat \.talk \{[^}]*min-height: 0/.test(html) && !/@media \(max-height: 520px\) \{[^}]*#chat \.talk \{ min-height/.test(html));
     // D1: the alert page (#app) the same, in rules of its own - #chat's above stay as pinned
     check('the alert page is the screen\'s height with its talk the one scroller: four rules of #app\'s own, its talk "aTalk"',
-        cssHas(/#app:has\(\.talk > :not\(\[hidden\]\)\) \{ height: 100vh; height: 100dvh; \}/) && cssHas(/#app > :not\(\.talk\) \{ flex-shrink: 0; \}/) &&
+        cssHas(/#app:has\(\.talk > :not\(\.more\):not\(\[hidden\]\)\) \{ height: 100vh; height: 100dvh; \}/) && cssHas(/#app > :not\(\.talk\) \{ flex-shrink: 0; \}/) &&
         cssHas(/#app \.talk \{ flex: 1 1 auto; min-height: 9rem; overflow-y: auto; overflow-anchor: none; overscroll-behavior-y: contain; scrollbar-width: thin; padding-bottom: 8px; \}/) &&
         cssHas(/#app \.talk > \* \{ flex-shrink: 0; \}/) && /id="aTalk" class="talk"/.test(html) && !/<div class="talk">/.test(html));
     check('the alert\'s talk keeps its 9rem with the keyboard up too: no min-height 0, no #app .talk rule in a 520 px block; its scrollbar red in the dark look',
@@ -886,7 +964,7 @@ async function drive() {
     clock += 11 * 60000;
     p0 = pg.posts.length;
     await pg.run(31000);
-    check('after 10 minutes it stops, and says Paused - tap Refresh', pg.posts.length === p0 && !pg.$('bRefresh').disabled && /Paused - tap Refresh\./.test(pg.$('bNote')._text));
+    check('after 10 minutes it stops, and says Paused - tap the refresh button', pg.posts.length === p0 && !pg.$('bRefresh').disabled && /Paused - tap the refresh button\./.test(pg.$('bNote')._text));
     pg.$('bRefresh').fire('click');
     await waitFor(() => pg.posts.length === p0 + 1);
     check('Refresh asks again, and the budget starts over', pg.opened(p0).json.act === 'board');
@@ -1116,13 +1194,13 @@ async function drive() {
     // the ticked row. null when the answer is not a choice (no card, read-only,
     // late, sent).
     const sendOf = (pg, id) => {
-        const chat = id === 'cAsk', foot = pg.$(chat ? 'cSend' : 'send'), rows = pg.$(chat ? 'cActs' : 'more').kids;
+        const chat = id === 'cAsk', foot = pg.$(chat ? 'cSend' : 'send'), rows = pg.acts(chat ? 'cActs' : 'more');
         if (foot.hidden || !askMarked(pg, chat ? 'chat' : 'app')) return null;
         const ans = rows.find((b) => b.getAttribute('data-act') === 'answer');
         return rows.length ? (ans && ans.getAttribute('aria-checked') === 'true' ? foot : null) : foot;
     };
     // the answer's row in the list, when it is listed beside others
-    const ansRow = (pg, id) => pg.$(id === 'cAsk' ? 'cActs' : 'more').kids.find((b) => b.getAttribute('data-act') === 'answer');
+    const ansRow = (pg, id) => pg.acts(id === 'cAsk' ? 'cActs' : 'more').find((b) => b.getAttribute('data-act') === 'answer');
     // until passes while the card is shown: read-only on the minute's tick
     aBoard.row('Soon over').fire('click');
     const soonHad = !!sendOf(aBoard, 'cAsk') && askMarked(aBoard, 'chat');
@@ -1147,10 +1225,10 @@ async function drive() {
     const aSend = sendOf(aBoard, 'cAsk');
     check('answerable in the chat view: a radio group and Other for the single choice, checkboxes and Other for the multiple, Send answer off, the footer with the time',
         radios.length === 3 && boxes.length === 3 && texts.length === 2 && radios[0].name === radios[2].name && radios[0].name !== boxes[0].name && !!aSend && aSend.disabled &&
-        aSend._text === 'Send answer' && /The PC's dialog stays open too - the first answer wins\. Until \d\d:\d\d\./.test(aBoard.text(aBoard.$('cAsk'))) &&
+        aSend.textContent === 'Send answer' && /The PC's dialog stays open too - the first answer wins\. Until \d\d:\d\d\./.test(aBoard.text(aBoard.$('cAsk'))) &&
         /behind the relay/.test(aBoard.text(aBoard.$('cAsk'))) && askMarked(aBoard, 'chat'), radios.length + '/' + boxes.length + '/' + texts.length);
-    check('the question has no button of its own: the card holds no button, the answer is the only choice (no rows, hidden) and the footer\'s one Send, reading Send answer, is not hidden by the asking mark',
-        aBoard.all('cAsk').every((e) => e.tagName !== 'BUTTON') && aBoard.$('cActs').hidden && aBoard.$('cActs').kids.length === 0 && aSend === aBoard.$('cSend') && !aSend.hidden &&
+    check('the question has no button of its own: the card holds no button, the answer is the only choice (no radio) and the one Send, its own bubble reading Send answer, is not hidden by the asking mark',
+        aBoard.all('cAsk').every((e) => e.tagName !== 'BUTTON') && aBoard.acts('cActs').length === 0 && aBoard.place('cActs') === 'alone' && aSend === aBoard.$('cSend') && !aSend.hidden &&
         /\[data-asking\] \.compose, \[data-asking\] #prefill, \[data-asking\] #chosen \{ display: none; \}/.test(html) && !/\.asend/.test(html));
     pick(radios[0]);
     const offOne = aSend.disabled;
@@ -1198,12 +1276,12 @@ async function drive() {
     n1 = aBoard.posts.length;
     cSendA.fire('click');
     await waitFor(() => aBoard.posts.length === n1 + 1 && /Sent - waiting/.test(aBoard.$('cStatusText')._text));
-    check('sent again from the restored draft: the same answer', JSON.stringify(aBoard.opened(n1).json.a) === '[[0],[1]]' && /Sent - waiting for the PC/.test(aBoard.$('cStatusText')._text));
+    check('sent again from the restored draft: the same answer', JSON.stringify(aBoard.opened(n1).json.a) === '[[0],[1]]' && /Sent - waiting for the PC/.test(aBoard.$('cStatusText').textContent));
     aBoard.answer(n1, { kind: 'ack', act: 'answer', ok: true, say: 'sent your answer to Radar viewer - it goes on, unless it was answered at the PC first' });
     await aBoard.run(4000);
     check('its ack ok: said in the chat\'s status line, in green; the draft gone; the answer has left the choices - the prompt box is back, Send is the message\'s (off, the box empty), the inputs off', aBoard.$('cStatus').getAttribute('data-kind') === 'ok' &&
         aBoard.$('cStatusText')._text === 'sent your answer to Radar viewer - it goes on, unless it was answered at the PC first' && !store.has('chatq-adraft:' + RID) &&
-        !sendOf(aBoard, 'cAsk') && !askMarked(aBoard, 'chat') && !ansRow(aBoard, 'cAsk') && aBoard.$('cActs').hidden && aBoard.$('cSend')._text === 'Send' && aBoard.$('cSend').disabled &&
+        !sendOf(aBoard, 'cAsk') && !askMarked(aBoard, 'chat') && !ansRow(aBoard, 'cAsk') && aBoard.$('cActs').hidden && aBoard.place('cActs') === 'box' && aBoard.$('cSend').textContent === 'Send' && aBoard.$('cSend').disabled &&
         inputs(aBoard, 'cAsk').length > 0 && inputs(aBoard, 'cAsk').every((e) => e.disabled), aBoard.$('cStatusText')._text);
     check('and the answer cannot go twice: a tap on Send with nothing to send posts nothing', (() => { const n = aBoard.posts.length; aBoard.$('cSend').fire('click'); return aBoard.posts.length === n; })());
     // the chat view's own read leaves the row's question where it is
@@ -1233,18 +1311,18 @@ async function drive() {
         pick(rr0[0]);
         pick(rb0[0]);
         const word = 'Send answer', who = listed ? ' in a list' : ' alone';
-        check('chat view, the answer' + who + ': Send reads ' + word + ' and is on once the question is answered', cs._text === word && !cs.disabled && askMarked(rb, 'chat') && (listed ? ansRow(rb, 'cAsk').getAttribute('aria-checked') === 'true' : rb.$('cActs').hidden));
+        check('chat view, the answer' + who + ': Send reads ' + word + ' and is on once the question is answered', cs.textContent === word && !cs.disabled && askMarked(rb, 'chat') && (listed ? ansRow(rb, 'cAsk').getAttribute('aria-checked') === 'true' && rb.place('cActs') === 'by answer' : rb.place('cActs') === 'alone'));
         const n = rb.posts.length;
         rb.postAnswer = { ok: false, status: 503 };
         cs.fire('click');
         await waitFor(() => rb.posts.length === n + 1 && rb.$('cStatus').getAttribute('data-kind') === 'bad');
         const failed = rb.posts[n].o.body, fo = rb.opened(n);
-        check('chat view, a failed answer' + who + ': one post, the answer act for that rid, and Send says Try again - on, not busy', !!fo && fo.json.act === 'answer' && fo.json.rid === rid && cs._text === 'Try again' && !cs.disabled);
+        check('chat view, a failed answer' + who + ': one post, the answer act for that rid, and Send says Try again - on, not busy', !!fo && fo.json.act === 'answer' && fo.json.rid === rid && cs.textContent === 'Try again' && !cs.disabled);
         // other choices are another answer: Send says what it did before
         pick(rb0[1]);
-        const edited = cs._text;
+        const edited = cs.textContent;
         pick(rb0[1], false);
-        check('chat view, a failed answer' + who + ': changed, Send is not Try again; changed back to the very choices that failed, it is again', edited === word && cs._text === 'Try again', edited + ' / ' + cs._text);
+        check('chat view, a failed answer' + who + ': changed, Send is not Try again; changed back to the very choices that failed, it is again', edited === word && cs.textContent === 'Try again', edited + ' / ' + cs.textContent);
         if (!listed) {
             rb.postAnswer = null;
             cs.fire('click');
@@ -1267,9 +1345,9 @@ async function drive() {
     lBoard.answer(0, Object.assign({}, board, { open: [busyAsk] }));
     await lBoard.run(4000);
     lBoard.row('Asks and queues').fire('click');
-    const lRows = () => lBoard.$('cActs').kids;
+    const lRows = () => lBoard.acts('cActs');
     check('a chat with a question and a queued job: My answer first and ticked, then Send now and Skip - no message row while the question is open, Send says Send answer and waits for the answers',
-        lRows().map((b) => b._text).join('|') === 'My answer|Send now|Skip #21' && lRows().map((b) => b.getAttribute('aria-checked')).join() === 'true,false,false' && lBoard.$('cSend')._text === 'Send answer' &&
+        lRows().map((b) => b._text).join('|') === 'My answer|Send now|Skip #21' && lRows().map((b) => b.getAttribute('aria-checked')).join() === 'true,false,false' && lBoard.$('cSend').textContent === 'Send answer' && lBoard.place('cActs') === 'by answer' &&
         lBoard.$('cSend').disabled && askMarked(lBoard, 'chat'), lRows().map((b) => b._text).join('|'));
     lRows()[2].fire('click');
     check('picking Skip beside the open question: Send is on at once, the card still up and unanswered', !lBoard.$('cSend').disabled && !lBoard.$('cAsk').hidden && lRows()[2].getAttribute('aria-checked') === 'true');
@@ -1319,19 +1397,23 @@ async function drive() {
         const redrawn = line().getAttribute('aria-expanded') + ' ' + pres().join();
         const cc = vBoard.all('cAnswer').find((e) => e._text === 'Copy code');
         cc.fire('click');
-        const ccText = cc._text;
+        const ccText = cc.textContent;
+        check('"Copy is blocked here" keeps its words', marksOn(cc) === '', marksOn(cc));
         line().fire('click');
         check('a fence: a button, shut; a tap opens the whole code with a Copy of its own, a redraw (Copy) keeps it open, a tap shuts it',
             line().tagName === 'BUTTON' && shut === 'false0' && open1 === 'true one\ntwo' && redrawn === open1 && ccText === 'Copy is blocked here' && line().getAttribute('aria-expanded') === 'false', [shut, open1, redrawn, ccText].join(' / '));
-        const sent = () => vBoard.$('cSent').hidden ? '' : vBoard.$('cSent').kids.map((b) => b.className + ':' + b.kids.map((k) => k._text).join('|')).join();
+        const sent = () => vBoard.$('cSent').hidden ? '' : vBoard.$('cSent').kids.map((b) => b.className + ':' + b.kids.map((k) => k.textContent).join('|')).join();
+        const bubbleMarks = () => vBoard.$('cSent').kids.map((b) => marksOn(b.kids[1])).join();
         let nv = vBoard.posts.length;
         type(vBoard.$('cText'), 'go on');
         vBoard.$('cSend').fire('click');
         await waitFor(() => vBoard.posts.length === nv + 1);
-        const out1 = sent();
+        const out1 = sent(), mark1 = bubbleMarks();
         vBoard.answer(nv, { kind: 'ack', act: 'send', ok: true, say: 'sent' });
         await vBoard.run(4000);
-        const out2 = sent();
+        const out2 = sent(), mark2 = bubbleMarks();
+        check('the bubble\'s word is a mark: the hourglass while sending, the check once sent',
+            mark1 === 'hold||true|sending\u2026|sending\u2026' && mark2 === 'done||true|sent|sent', mark1 + ' / ' + mark2);
         nv = vBoard.posts.length;
         vBoard.postAnswer = { ok: false, status: 503 };
         type(vBoard.$('cText'), 'and more');
@@ -1413,7 +1495,9 @@ async function drive() {
             p.row(t).fire('click');
             await readOf(p, n);
         };
-        const tools = (p) => p.$('cTools').hidden ? '' : p.$('cTools').kids.map((b) => b._text).join('|');
+        // each button's title is its words; what it shows is its icon
+        const tools = (p) => p.$('cTools').hidden ? '' : p.$('cTools').kids.map((b) => b.title).join('|');
+        const faces = (p) => p.$('cTools').kids.map((b) => b._text + b.kids.map((k) => k.className).join()).join('|');
         const tool = (p, act) => p.$('cTools').kids.find((b) => b.getAttribute('data-act') === act);
         const actsSent = (p) => p.posts.map((x, i) => p.opened(i).json).filter((j) => ['open', 'seen', 'unseen', 'archive', 'delete'].indexOf(j.act) >= 0);
         const down = { isPrimary: true, button: 0, clientX: 10, clientY: 10, preventDefault() { } };
@@ -1424,6 +1508,9 @@ async function drive() {
         const tp = await open2();
         await view(tp, 'Notify feature');
         check('the chat view: Mark read, Open on PC, Archive, Delete', tools(tp) === 'Mark read|Open on PC|Archive|Delete', tools(tp));
+        const names = tp.$('cTools').kids.map((b) => b.getAttribute('aria-label')).join('|');
+        check('each tool an icon alone, the words its accessible name - a held one says to hold',
+            faces(tp) === 'ic ic-done|ic ic-monitor|ic ic-box|ic ic-bin' && names === 'Mark read|Open on PC|Archive, press and hold|Delete, press and hold', faces(tp) + ' / ' + names);
         // the HUD's hold: let go before 800 ms, nothing goes and the tip says how
         const del = tool(tp, 'delete');
         del.fire('pointerdown', down);
@@ -1478,7 +1565,7 @@ async function drive() {
         // one tap each: the dot, and Open
         const sp = await open2();
         await view(sp, 'Radar');
-        check('a waiting chat with no dot: Mark unread and Open on PC, no Archive or Delete', tools(sp) === 'Mark unread|Open on PC', tools(sp));
+        check('a waiting chat with no dot: Mark unread and Open on PC, no Archive or Delete', tools(sp) === 'Mark unread|Open on PC' && faces(sp) === 'ic ic-unread|ic ic-monitor', tools(sp) + ' / ' + faces(sp));
         tool(sp, 'unseen').fire('click');
         await waitFor(() => actsSent(sp).length === 1);
         sp.answer(sp.posts.length - 1, { kind: 'ack', act: 'unseen', ok: true, say: 'marked unread at the PC' });
@@ -1539,14 +1626,19 @@ async function drive() {
         await pp.run(1000);
         const heldP = actsSent(pp).length;
         tool(pp, 'archive').fire('click');
-        const askP = tool(pp, 'archive')._text;
+        const askP = tool(pp, 'archive')._text + ' ' + tool(pp, 'archive').getAttribute('aria-label');
+        await pp.run(3100);
+        const back = tool(pp, 'archive');
+        check('armed, the button says "Sure?", its name with the act; left alone it has its icon and name back',
+            askP === 'Sure? Archive, Sure?' && back.getAttribute('data-armed') === null && back._text === '' && back.kids.map((k) => k.className).join() === 'ic ic-box' && back.getAttribute('aria-label') === 'Archive', askP + ' / ' + faces(pp));
+        tool(pp, 'archive').fire('click');
         tool(pp, 'archive').fire('click');
         await pp.run(100);
         const bounce = actsSent(pp).length;
         await pp.run(700);
         tool(pp, 'archive').fire('click');
         await waitFor(() => actsSent(pp).length === 1);
-        check('the Panel look: a hold does nothing, the first tap asks, a bounce is not the second, the second does it', root.attrs['data-look'] === 'panel' && heldP === 0 && askP !== 'Archive' && bounce === 0 && actsSent(pp).length === 1, [heldP, askP, bounce, actsSent(pp).length].join());
+        check('the Panel look: a hold does nothing, the first tap asks, a bounce is not the second, the second does it', root.attrs['data-look'] === 'panel' && heldP === 0 && bounce === 0 && actsSent(pp).length === 1, [heldP, askP, bounce, actsSent(pp).length].join());
         store.clear(); kStore.forEach((v, k) => store.set(k, v));
         local.clear(); kLocal.forEach((v, k) => local.set(k, v));
     }
@@ -1570,7 +1662,7 @@ async function drive() {
     };
     const earlierPosts = () => eBoard.posts.map((p, i) => i).filter((i) => eBoard.opened(i).json.act === 'earlier');
     const nextEarlier = async (had) => { await waitFor(() => earlierPosts().length > had); return earlierPosts()[had]; };
-    const moreText = () => eBoard.$('cMore')._text;
+    const moreText = () => eBoard.$('cMore').textContent;
     const pageKinds = () => eBoard.$('cPages').kids.map((k) => k.className || k.tagName).join();
     const EARLY = { kind: 'earlier', top: false, cut: 0, parts: [{ t: 'you', s: 'older question' }, { t: 'text', s: 'older answer' }, { t: 'tool', s: 'Bash ls' }, { t: 'cmp', s: 'Conversation compacted \u00b7 13:02' }, { t: 'text', s: 'after it' }] };
     await openParserE({});
@@ -1586,6 +1678,8 @@ async function drive() {
     check('a tap on the line: one earlier act, the chat\'s handle and the from the read gave, in the wire\'s key order - a second tap while it loads sends nothing; the line says it is getting them',
         earlierPosts().length === 1 && eBoard.opened(e1).json.h === 'hbusya' && eBoard.opened(e1).json.from === 5000 && Object.keys(eBoard.opened(e1).json).join() === 'v,act,h,from,nonce,ts' &&
         moreText() === B.EARLIER.loading && eBoard.$('cMore').disabled);
+    check('getting them: the turning arrow in place of the line, which it still says',
+        marksOn(eBoard.$('cMore')) === 'again turn||true|' + B.EARLIER.loading + '|' + B.EARLIER.loading, marksOn(eBoard.$('cMore')));
     eBoard.answer(e1, Object.assign({ from: 2000 }, EARLY));
     await eBoard.run(4000);
     check('the page: you as a sent bubble, the run of text and tool a body, the compaction a rule line, the rest a body - above the last answer, oldest first', pageKinds() === 'cprompt msg sent,abody,cmp,abody' &&
@@ -1706,7 +1800,7 @@ async function drive() {
         await pgx.run(100);
         pgx.eaPosts = () => pgx.posts.map((p, i) => i).filter((i) => pgx.opened(i).json.act === 'earlier');
         pgx.nextEa = async (had) => { await waitFor(() => pgx.eaPosts().length > had); return pgx.eaPosts()[had]; };
-        pgx.moreText = () => pgx.$('aMore')._text;
+        pgx.moreText = () => pgx.$('aMore').textContent;
         pgx.pageKinds = () => pgx.$('aPages').kids.map((k) => k.className || k.tagName).join();
         pgx.tk = tk;
         return pgx;
@@ -1927,11 +2021,11 @@ async function drive() {
     aAlert.feed.set(qc, [{ message: sealDown(D, qc, { v: 3, kind: 'reply', ref: qc, ts: clock, event: 'needs input', title: 'Feed', at: null, cut: 0, parts: [], ask: askCan({ rid: ARID }) }) }]);
     await aAlert.run(100);
     const ar = inputs(aAlert, 'ask', 'radio'), ab = inputs(aAlert, 'ask', 'checkbox'), at = inputs(aAlert, 'ask', 'text'), aS = sendOf(aAlert, 'ask');
-    check('an answerable question on the alert\'s page: its controls, no button of its own, Send (the page\'s one) off with My answer ticked and the prompt not offered, the page marked asking - CSS hides the prompt box, the prefill and the chosen note, never Send',
+    check('an answerable question on the alert\'s page: its controls, no button of its own, Send (the page\'s one) off as the answer\'s and the prompt not offered, the page marked asking - CSS hides the prompt box, the prefill and the chosen note, never Send',
         !aAlert.$('ask').hidden && ar.length === 3 && ab.length === 3 && noBtn(aAlert, 'ask') && !!aS && aS === aAlert.$('send') && aS.disabled && !aS.hidden && askMarked(aAlert, 'app') &&
-        !aAlert.all('more').some((b) => b.getAttribute('data-act') === 'prompt') && (aAlert.$('more').hidden || aAlert.all('more').some((b) => b.getAttribute('data-act') === 'answer' && b.getAttribute('aria-checked') === 'true')) &&
+        !aAlert.acts('more').some((b) => b.getAttribute('data-act') === 'prompt') && (aAlert.acts('more').length ? aAlert.place('more') === 'by answer' && aAlert.acts('more').some((b) => b.getAttribute('data-act') === 'answer' && b.getAttribute('aria-checked') === 'true') : aAlert.place('more') === 'alone') &&
         /\[data-asking\] \.compose, \[data-asking\] #prefill, \[data-asking\] #chosen \{ display: none; \}/.test(html) && !/\[data-asking\][^{]*#(c?send)\b/.test(html),
-        aAlert.all('more').map((b) => b._text).join('|') + ' / ' + aS._text);
+        aAlert.acts('more').map((b) => b._text).join('|') + ' / ' + aS.textContent);
     pick(ar[1]);
     type(at[1], HANGUL.repeat(1000));
     const cnt = aAlert.all('ask').find((e) => /\bacount\b/.test(e.className || ''));
@@ -1947,7 +2041,7 @@ async function drive() {
         ansA.json.rid === ARID && ansA.json.qh === QH && JSON.stringify(ansA.json.a) === '[[1],[0]]' && JSON.stringify(ansA.json.o) === '["","x"]' &&
         Object.keys(ansA.json).join() === 'v,act,text,nonce,ts,rid,qh,a,o', ansA && JSON.stringify(ansA.json));
     check('after it: "Sent - the PC reads it within about 20 s.", the draft gone, the answer off the choices - Send is the prompt\'s again (off, the box empty)', aAlert.$('statusText')._text === 'Sent - the PC reads it within about 20 s.' &&
-        !store.has('chatq-adraft:' + ARID) && !sendOf(aAlert, 'ask') && !ansRow(aAlert, 'ask') && aAlert.$('send').disabled && aAlert.$('log').kids.length === 1, aAlert.$('statusText')._text + ' / ' + aAlert.$('send')._text);
+        !store.has('chatq-adraft:' + ARID) && !sendOf(aAlert, 'ask') && !ansRow(aAlert, 'ask') && aAlert.$('send').disabled && aAlert.$('log').kids.length === 1, aAlert.$('statusText')._text + ' / ' + aAlert.$('send').textContent);
     check('the answer cannot go twice: a tap on Send with nothing picked posts nothing, and the answer\'s inputs are off', (() => { aAlert.$('send').fire('click'); return aAlert.posts.length === 1; })() && inputs(aAlert, 'ask').every((e) => e.disabled));
     check('answered: the asking mark off, the prompt box back', !askMarked(aAlert, 'app') && !aAlert.$('compose').hidden);
     const aLate = await load('#v=2&a=kmnp234567&e=needs%20input&n=0&c=Feed&p=claude&j=live&f=1&o=' + Math.floor(clock / 1000));
@@ -1968,12 +2062,12 @@ async function drive() {
     await waitFor(() => sg.posts.length === 1 && sg.$('status').getAttribute('data-kind') === 'ok');
     sg.$('send').fire('click');
     await new Promise((r) => realSetTimeout(r, 20));
-    const sgOff = sg.$('send').disabled && sg.$('send').getAttribute('data-armed') === null && sg.$('send')._text === 'Send' && sg.posts.length === 1;
+    const sgOff = sg.$('send').disabled && sg.$('send').getAttribute('data-armed') === null && sg.$('send').textContent === 'Send' && sg.posts.length === 1;
     sg.feed.set(sgid, [{ message: sealDown(D, sgid, { v: 3, kind: 'reply', ref: sgid, ts: clock, event: 'done', title: 'Feed', at: null, cut: 0, parts: [], ask: askCan({ rid: 'sgaskridxy' }) }) }]);
     await sg.run(1000);
     check('the words just sent leave Send off (no second tap asked), then a question opens: Send is the answer\'s, off - and a tap sends nothing',
-        sgOff && !!sendOf(sg, 'ask') && sg.$('send').getAttribute('data-armed') === null && sg.$('send')._text === 'Send answer' && sg.$('send').disabled &&
-        (() => { sg.$('send').fire('click'); return sg.posts.length === 1; })(), sg.$('send')._text + ' / ' + sg.$('send').getAttribute('data-armed'));
+        sgOff && !!sendOf(sg, 'ask') && sg.$('send').getAttribute('data-armed') === null && sg.$('send').textContent === 'Send answer' && sg.$('send').disabled &&
+        (() => { sg.$('send').fire('click'); return sg.posts.length === 1; })(), sg.$('send').textContent + ' / ' + sg.$('send').getAttribute('data-armed'));
 
     // The page's own read on an alert's page with no f=1: its reply is the
     // PC's word now, and the question comes with it. No button asks again, so
@@ -2007,7 +2101,7 @@ async function drive() {
     await waitFor(() => reads.$('status').getAttribute('data-kind') === 'bad');
     const failedA = reads.posts[reads.posts.length - 1].o.body;
     check('a zero-width space alone in Other keeps Send off; a failed answer offers Try again - Send itself says so, the status box has none - for that question, once (the double tap sent one)', zwOff && reads.posts.length === 2 &&
-        reads.$('again').hidden && rs._text === 'Try again' && !rs.disabled && openAlert(failedA, D).json.rid === RID_A, rs._text);
+        reads.$('again').hidden && rs.textContent === 'Try again' && !rs.disabled && openAlert(failedA, D).json.rid === RID_A, rs.textContent);
     reads.postAnswer = null;
     rs.fire('click');
     await waitFor(() => reads.posts.length === 3 && reads.$('status').getAttribute('data-kind') === 'ok');
@@ -2023,12 +2117,12 @@ async function drive() {
     rs.fire('click');
     await waitFor(() => reads2.$('status').getAttribute('data-kind') === 'bad');
     const failedB = reads2.posts[reads2.posts.length - 1].o.body;
-    const offerB = rs._text;
+    const offerB = rs.textContent;
     pick(rb[1]);
     reads2.postAnswer = null;
     const n2 = reads2.posts.length;
     check('a failed answer, then another choice: Try again is dropped - Send says Send answer again - and what goes is sealed afresh, for the same rid',
-        offerB === 'Try again' && reads2.$('again').hidden && rs._text === 'Send answer');
+        offerB === 'Try again' && reads2.$('again').hidden && rs.textContent === 'Send answer');
     rs.fire('click');
     await waitFor(() => reads2.posts.length === n2 + 1 && reads2.$('status').getAttribute('data-kind') === 'ok');
     const sentB = openAlert(reads2.posts[n2].o.body, D);
@@ -2055,10 +2149,10 @@ async function drive() {
     reads3.postAnswer = { ok: false, status: 503 };
     rs.fire('click');
     await waitFor(() => reads3.$('status').getAttribute('data-kind') === 'bad');
-    const tryHad = reads3.$('again').hidden && rs._text === 'Try again';
+    const tryHad = reads3.$('again').hidden && rs.textContent === 'Try again';
     await reads3.run(125000);
     check('the question runs out with a failed answer waiting: read-only with the late words, the asking mark off, Try again gone - Send is the prompt\'s', tryHad && reads3.$('again').hidden && !askMarked(reads3, 'app') && inputs(reads3, 'ask').length === 0 &&
-        /the phone could answer until/.test(reads3.text(reads3.$('ask'))) && !sendOf(reads3, 'ask') && reads3.$('send')._text !== 'Try again', reads3.$('send')._text);
+        /the phone could answer until/.test(reads3.text(reads3.$('ask'))) && !sendOf(reads3, 'ask') && reads3.$('send').textContent !== 'Try again', reads3.$('send').textContent);
     // answered at the PC meanwhile: the reply comes without the question
     const reads4 = await readsPage({ parts: [{ t: 'text', s: 'Thanks, going on.' }] });
     check('an own read whose reply has no question: no card, no asking mark, the answer shown, the prompt box as it was', reads4.$('ask').hidden && !sendOf(reads4, 'ask') && !askMarked(reads4, 'app') &&
@@ -2081,7 +2175,7 @@ async function drive() {
         rowOf('LAPTOP').kids[0].fire('click');
         await waitFor(() => !two.$('board').hidden && two.posts.length === 1);
         check('a tap on a PC: its board, asked with its key on its topic, Other PC offered',
-            two.$('bHost')._text === 'chatq on LAPTOP' && !!openCompose(two.posts[0].o.body, D2) && openCompose(two.posts[0].o.body, D) === null &&
+            two.$('bHost')._text === 'LAPTOP' && !!openCompose(two.posts[0].o.body, D2) && openCompose(two.posts[0].o.body, D) === null &&
             two.posts[0].url === SERVER + '/' + TOPIC2 && !two.$('bOther').hidden);
         const cidA = openCompose(two.posts[0].o.body, D2).cid;
         two.feed.set(cidA, [{ message: sealDown(D2, cidA, Object.assign({ v: 3, ref: cidA, ts: clock }, board, { host: 'LAPTOP' })) }]);
@@ -2096,7 +2190,7 @@ async function drive() {
         rowOf('DESKTOP-7').kids[0].fire('click');
         await waitFor(() => !two.$('board').hidden && two.posts.length === 2);
         check('the other PC: its own key, its own topic, and none of the first PC\'s chats left on the screen',
-            two.$('bHost')._text === 'chatq on DESKTOP-7' && !!openCompose(two.posts[1].o.body, D) && openCompose(two.posts[1].o.body, D2) === null &&
+            two.$('bHost')._text === 'DESKTOP-7' && !!openCompose(two.posts[1].o.body, D) && openCompose(two.posts[1].o.body, D2) === null &&
             two.posts[1].url === SERVER + '/' + TOPIC && two.rows().length === 0 && two.all('bList').filter((e) => e.className === 'skel').length === 3);
         await two.run(4000);
         check('and it polls its own down topic from then on, never the first PC\'s',
@@ -2132,7 +2226,7 @@ async function drive() {
         clock += 600;
         gone.fire('click');
         await waitFor(() => slots.size === 1 && !again.$('board').hidden);
-        check('a second tap deletes that PC alone; one PC left is the board of it', [...slots.keys()].join() === 'phone' && again.$('bHost')._text === 'chatq on DESKTOP-7' && again.$('bOther').hidden);
+        check('a second tap deletes that PC alone; one PC left is the board of it', [...slots.keys()].join() === 'phone' && again.$('bHost')._text === 'DESKTOP-7' && again.$('bOther').hidden);
     }
 
     // nothing opened or the raw key is ever kept

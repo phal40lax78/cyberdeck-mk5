@@ -64,12 +64,12 @@ fn data_dir(case: &Case, fl: Flavour) -> String {
     }
     let dir = root.join("data");
     fs::create_dir_all(&dir).expect("the case folder makes");
-    dir.to_string_lossy().replace('/', "\\")
+    common::native(&dir.to_string_lossy())
 }
 
 fn at(dir: &str, s: &str) -> PathBuf {
     match s.strip_prefix("@/") {
-        Some(rest) => PathBuf::from(format!("{dir}\\{}", rest.replace('/', "\\"))),
+        Some(rest) => PathBuf::from(format!("{dir}{}{}", common::SEP, common::native(rest))),
         None => PathBuf::from(s),
     }
 }

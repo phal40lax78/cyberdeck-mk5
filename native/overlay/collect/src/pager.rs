@@ -66,7 +66,7 @@ const JOIN_BASE: &str = "https://joinjoaomgcd.appspot.com/_ah/api/messaging/v1/s
 
 /// chatq-send's `JOIN_ICON`: the icon a Join page carries unless
 /// `join.icon` says otherwise. Without one the phone shows Join's own.
-const JOIN_ICON: &str = "https://raw.githubusercontent.com/phal40lax78/cyberdeck-mk5/main/extension/icon.png?v=00d8423a";
+const JOIN_ICON: &str = "https://raw.githubusercontent.com/phal40lax78/cyberdeck-mk5/main/extension/icon.png?v=663fd86c";
 
 /// What a Join page's title starts with, as an alert's starts with its
 /// event's mark: the emoji of ntfy's `rotating_light` tag, which ntfy puts

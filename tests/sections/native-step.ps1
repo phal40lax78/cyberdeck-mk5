@@ -215,18 +215,20 @@ $nsAuVars = @{
     # each Send-ChatqAlert; ChatqReplyKept*, the relay's cursor and rests: one
     # begun afresh fetches its messages again, and their nonces drop the repeats
     recomputed = 'ChatIndexCache', 'ChatIndexStamp', 'ChatqSendingSummary', 'ChatqLastAlertError', 'ChatqAlertReport', 'ChatqLastAlertAid', 'ChatqLastPairVia', 'ChatqConfigLockDepth', 'ChatqConfigLockHandle', 'ChatqNativeLockHeld', 'ChatqJobFile', 'ChatqReplyTextWhy', 'ChatqReplyKeptId', 'ChatqReplyKeptRest', 'ChatqReplyKeptErrAt', 'ChatqAskDateKind', 'ChatSayRx',
-    'ChatSessionRx', 'ChatGhostWatcher', 'ChatOverlayBytesRead', 'ChatOverlayRecentReads', 'ChatOverlayRecentLists', 'ChatqCutOffReads'
+    'ChatSessionRx', 'ChatGhostWatcher', 'ChatOverlayBytesRead', 'ChatOverlayRecentReads', 'ChatOverlayRecentLists', 'ChatqCutOffReads',
+    # an index exe that refused: a fresh step asks it once again
+    'ChatIndexExeRefused'
     # what the tests (and native-step.ps1's seams file) set; the last five
     # are the step's own, from In and the command line
-    seam       = 'ChatCloseRequestSeam', 'ChatCodeExesSeam','ChatCodeProfilesSeam', 'ChatCodeSeam', 'ChatGraceSleepSeam', 'ChatHandoverAckSeconds', 'ChatHandoverOff', 'ChatHandoverPollMs', 'ChatNoGhostWatch', 'ChatOverlayFolderSeam',
+    seam       = 'ChatCloseRequestSeam', 'ChatCodeExesSeam','ChatCodeProfilesSeam', 'ChatCodeSeam', 'ChatGraceSleepSeam', 'ChatHandoverAckSeconds', 'ChatHandoverOff', 'ChatHandoverPollMs', 'ChatIndexExeSeconds', 'ChatNoGhostWatch', 'ChatOverlayFolderSeam',
     'ChatOverlayNetDriveSeam', 'ChatParentSeam', 'ChatProcessTableSeam', 'ChatRunStateSeam', 'ChatShellChildSeam', 'ChatStopSeam', 'ChatWindowTitlesSeam',
     'ChatqAliveSeam', 'ChatqAskAliveSeam', 'ChatCodexSidebarProcsSeam', 'ChatqClockSeam', 'ChatqDownSeam', 'ChatqExtHomeSeam', 'ChatqFooterSeam', 'ChatqHookTimeoutSec', 'ChatqIdleSeam',
-    'ChatqJoinSeam', 'ChatqNtfySeam', 'ChatqNtfyMaxBytes', 'ChatqPermitExeSeam', 'ChatqPermitWaitSeconds', 'ChatqReplyPollSeam', 'ChatqReplyServer', 'ChatqSpawn', 'ChatqStatusUrl',
+    'ChatqJoinSeam', 'ChatqNtfySeam', 'ChatqNtfyMaxBytes', 'ChatqPermitExeSeam', 'ChatqPermitWaitSeconds', 'ChatqPushSeam', 'ChatqReplyPollSeam', 'ChatqReplyServer', 'ChatqSpawn', 'ChatqStatusUrl',
     'ChatqToastSeam', 'ChatqCharacterViewSeam', 'ChatqAskCliSeam', 'ChatqGitBashSeam', 'ChatqWatcherPid', 'ChatqWatcherStartedAt', 'ChatqRunnerPid', 'ChatqStepParent', 'ChatqAlertJob'
     # paths, regexes, tables and numbers set at load; ChatqForeground too,
     # since only the loop sets it and a step is never in the foreground
     constant   = 'ChatArchiveDir', 'ChatCodexTurnStaleHours', 'ChatOverlayCmdPath', 'ChatBackgroundWords', 'ChatClaudeHome', 'ChatCloseAckDir', 'ChatCloseAckPollMs', 'ChatCloseAckSeconds', 'ChatCloseRequestPath','ChatCodeWindowsCode', 'ChatCodexHome', 'ChatCopilotCliHome', 'ChatConsoleStatePath', 'ChatEffortLevels', 'ChatGeminiHome', 'ChatAgyHome', 'ChatAgyStores', 'ChatAgyCleanSeconds',
-    'ChatHandoverLeaveSeconds', 'ChatIdleEndedPath', 'ChatIdleSeconds', 'ChatIndexPath', 'ChatIndexRead',
+    'ChatHandoverLeaveSeconds', 'ChatIdleEndedPath', 'ChatIdleSeconds', 'ChatIndexFormat', 'ChatIndexPath', 'ChatIndexRead',
     'ChatIndexSep', 'ChatIsMac', 'ChatListSpan', 'ChatOpenPath', 'ChatOverlayFolderTtlSeconds', 'ChatOverlayOpenTabsDir', 'ChatOverlayPath',
     'ChatOverlayPendingText', 'ChatOverlayScanBudget', 'ChatOverlaySliceMs', 'ChatProcSnapCode', 'ChatProcTableCode', 'ChatProviders', 'ChatqAlertMark',
     'ChatqAskCaps', 'ChatqAskDir', 'ChatqAskMarketName', 'ChatqAskPluginName', 'ChatqAuthRx', 'ChatqAutoDir', 'ChatqAutoHoldMinutes', 'ChatqAutoLateMinutes', 'ChatqAutoLockPath', 'ChatqAutoMarkerDays',
@@ -234,10 +236,10 @@ $nsAuVars = @{
     'ChatqCodexLimitRx', 'ChatqCodexOverloadRx', 'ChatqCodexWriterRx', 'ChatqCodexSandboxes', 'ChatqComposeActs', 'ChatqComposeLimits', 'ChatqComposeQuiet', 'ChatqConfigLockPath', 'ChatqConfigPath', 'ChatqContinueText',
     'ChatqData', 'ChatqDot', 'ChatqDownAttachMax', 'ChatqDownInline', 'ChatqEllipsis', 'ChatqEnvDrop', 'ChatqForeground', 'ChatqHeldLockPath', 'ChatqHeldPath',
     'ChatqHeldTitlesPath', 'ChatqHookDenyRx', 'ChatqImageExt', 'ChatqIsWindows', 'ChatqJoinIcon', 'ChatqKeepMode', 'ChatqLimitRx', 'ChatqLockPath', 'ChatqLogDir',
-    'ChatqModeLadder', 'ChatqNativeTarget', 'ChatqNetworkRx', 'ChatqOverloadRx', 'ChatqPermitDefaultTools', 'ChatqPermitDir', 'ChatqPermitFailPath',
+    'ChatqModeLadder', 'ChatqNativeTarget', 'ChatqNetworkRx', 'ChatqOverloadRx', 'ChatqPermitDefaultTools', 'ChatqPermitDir', 'ChatqPermitFailPath', 'ChatqPermitLive', 'ChatqPermitLiveDir',
     'ChatqPermitMin', 'ChatqPermitModes', 'ChatqPermitTool', 'ChatqPidPath', 'ChatqQueueDir', 'ChatqReplyActAge', 'ChatqReplyActAgeDefault',
     'ChatqReplyLockPath', 'ChatqReplyPage', 'ChatqReplyPath', 'ChatqRunEnv', 'ChatqRunSettingsDir', 'ChatqRunTimeoutSec', 'ChatqSafeSandboxes', 'ChatqSayKo', 'ChatqScriptPath',
-    'ChatqSeqLockPath', 'ChatqShellWaitMinutes', 'ChatqSpareRecheck','ChatqStatePath', 'ChatqStatusComponent', 'ChatqStopPath', 'ChatqStrayHours', 'ChatqTunnelNameRx', 'ChatqUsageAlertLockPath',
+    'ChatqSeqLockPath', 'ChatqShellWaitMinutes', 'ChatqSpareRecheck','ChatqStatePath', 'ChatqStatusComponent', 'ChatqStatusWords', 'ChatqStopPath', 'ChatqStrayHours', 'ChatqTunnelNameRx', 'ChatqUsageAlertLockPath',
     'ChatqUsageAlertPath', 'ChatqWakePath', 'ChatqWideLimits', 'ChatqWorktreesPath','ChatReloadPath', 'ChatRoot', 'ChatRunAckDir', 'ChatRunStatePath', 'ChatRunStatesDir', 'ChatRunStateKeepHours', 'ChatSdkEntrypoints',
     'ChatSessionScanBudget', 'ChatShellChildTtlSeconds', 'ChatShowHoldSeconds', 'ChatSignalCarryMax', 'ChatSignalCarrySeconds', 'ChatSignalLockPath',
     'ChatTombPath', 'ChatVersion', 'ChatqStepFields', 'ChatqStepCaches', 'ChatqStepCarry', 'ChatqCheckpointDir', 'ChatqCheckpointMark', 'ChatqCheckpointNoteMax', 'ChatqCheckpointLookSeconds'
@@ -371,9 +373,10 @@ $nsPnWant = [ordered]@{
     # the Code processes themselves, by name, with no parent in it
     window  = 'chatrm.ps1: Remove-ChatSessionById Get-Process -Name', 'chatrm.ps1: Write-ChatGhostAdvice Get-Process -Name', 'live-chats.ps1: Get-ChatCodePids Get-Process -Name',
     'live-chats.ps1: Get-ChatRunningCodeExes Get-Process -Name', 'live-chats.ps1: Test-ChatWindowTitleOn a process name', 'overlay-data.ps1: Invoke-ChatOverlayCycle Get-Process -Name'
-    # the watcher's own image, from the pid in its pid file: never an ancestor,
+    # the watcher's or the overlay's own image, from the pid in its pid file: never an ancestor,
     # so a chatqd above a CLI changes nothing for them
-    watcher = 'watcher.ps1: Test-ChatqNativeAlive .ProcessName', 'discoverability.ps1: Get-ChatDoctorChecks .ProcessName'
+    watcher = 'watcher.ps1: Test-ChatqNativeAlive .ProcessName', 'discoverability.ps1: Get-ChatDoctorChecks .ProcessName',
+    'overlay.ps1: Test-ChatOverlayRustPanel .ProcessName'
     # no test at all: a sum by name, the sign-in's start
     other   = 'overlay-data.ps1: Get-ChatMemorySums .ProcessName', 'shell.ps1: Get-ChatShellSignInAt a process name'
 }
@@ -784,8 +787,12 @@ function Invoke-NsOp([string]$Op, $ArgsJ, $AlertJob) {
         $v = Get-Variable -Name $n -Scope Script -EA SilentlyContinue
         $keep[$n] = if ($v) { @{ Value = $v.Value } } else { $null }
     }
-    # a step is a process of its own: no Send now of an earlier section's
+    # a step is a process of its own: no Send now or rate limit toast of an
+    # earlier section's
     $script:ChatqPhoneWakeAt = $null
+    $script:ChatqPhoneLimitedAt = $null
+    # a board an earlier step kept for a resend
+    $script:ChatqBoardCache = 'kept'
     Save-NsStepIn $nsOpIn $Op $script:nsOpWJ $ArgsJ $AlertJob
     Remove-Item -LiteralPath $nsOpOut -Force -EA SilentlyContinue
     try { $null = Invoke-ChatqNativeStep -In $nsOpIn -Out $nsOpOut }
@@ -818,6 +825,7 @@ $script:nsOpWJ = ConvertTo-NsStepW $nsOpW @{
 $nsOpTook = { param($d) $d.Caches.ChatqAskSent.Remove('r1') }
 $nsOpWake = (Get-Date).AddSeconds(-90)
 $nsOpWakeText = $nsOpWake.ToUniversalTime().ToString('o')
+$nsOpLimitedText = (Get-Date).AddHours(-1).ToUniversalTime().ToString('o')
 $nsOpCases = @(
     # chatqd's batch as -Text, or the step's own fetch; -Force either way
     @{ Op = 'reply'; Args = [ordered]@{ text = "{`"id`":`"m1`"}`n{`"id`":`"m2`"}"; maxMessages = 10; quick = $false; timeoutSec = 8 }
@@ -828,6 +836,12 @@ $nsOpCases = @(
     # chatqd's last Send now holds back one the step takes, and goes back
     @{ Op = 'reply'; Name = 'reply, a wake chatqd sent'; Args = [ordered]@{ text = 'wake'; wakeAt = $nsOpWakeText }
         Calls = 'reply True|True|wake|10|False|8 / asked 1 min ago - the watcher is on it'; Result = "acted=2;wakeAt=$nsOpWakeText"; Want = $nsOpTook }
+    # chatqd's rate limit toast of the day holds back the step's, and goes back
+    @{ Op = 'reply'; Name = 'reply, a toast chatqd showed'; Args = [ordered]@{ text = 'limited'; limitedAt = $nsOpLimitedText }
+        Calls = 'reply True|True|limited|10|False|8'; Result = "acted=2;limitedAt=$nsOpLimitedText"; Want = $nsOpTook }
+    # chatqd queued from the phone since the last step: that board is not sent again
+    @{ Op = 'reply'; Name = 'reply, a board kept'; Args = [ordered]@{ text = 'board' }; Calls = 'reply True|True|board|10|False|8 / board kept'; Result = 'acted=2'; Want = $nsOpTook }
+    @{ Op = 'reply'; Name = 'reply, the board dropped'; Args = [ordered]@{ text = 'board'; dropBoard = $true }; Calls = 'reply True|True|board|10|False|8 / board '; Result = 'acted=2'; Want = $nsOpTook }
 )
 $nsFnWas = @{}
 foreach ($k in 'Invoke-ChatqReplyPoll') { $nsFnWas[$k] = (Get-Item "function:$k").ScriptBlock }
@@ -838,6 +852,12 @@ try {
         param([switch]$Force, [int]$TimeoutSec = 8, [int]$MinSeconds = 15, [int]$MaxMessages = 10, [switch]$Quick, [string]$Text)
         $script:nsCalls.Add("reply $Force|$($PSBoundParameters.ContainsKey('Text'))|$Text|$MaxMessages|$Quick|$TimeoutSec"); $script:ChatqAskSent.Remove('r1')
         if ($Text -ceq 'wake') { $script:nsCalls.Add((Invoke-ChatqReplyWake @{ event = 'usage'; usage = 'soon' })) }
+        if ($Text -ceq 'board') { $script:nsCalls.Add("board $($script:ChatqBoardCache)") }
+        if ($Text -ceq 'limited') {
+            $toastWas = $script:ChatqToastSeam
+            $script:ChatqToastSeam = { param($t, $x) $script:nsCalls.Add("toast $t") }
+            try { Write-ChatqPhoneLimited 3 } finally { $script:ChatqToastSeam = $toastWas }
+        }
         2
     }
     foreach ($c in $nsOpCases) {
@@ -1388,7 +1408,7 @@ Check 'native-step.ps1 reads handoverOff and handoverWait: [bool] of the first; 
 $nsRtIfs = @($nsHwAst.FindAll({ param($n) $n -is [System.Management.Automation.Language.IfStatementAst] -and $n.Clauses[0].Item1.Extent.Text -match "stepHas 'runTimeout'" }, $false))
 $nsRtWas = $script:ChatqRunTimeoutSec
 function Invoke-NsRunTimeoutSeam([string]$Json) {
-    $script:ChatqRunTimeoutSec = 14400
+    $script:ChatqRunTimeoutSec = 0
     $stepSeams = $Json | ConvertFrom-Json
     $stepHas = { param($n) $stepSeams -and $stepSeams.PSObject.Properties[$n] }
     foreach ($i in $nsRtIfs) { . ([scriptblock]::Create($i.Extent.Text)) }
@@ -1401,5 +1421,41 @@ try {
     $nsRtHalf = Invoke-NsRunTimeoutSeam '{"runTimeout":2.5}'
 }
 finally { $script:ChatqRunTimeoutSec = $nsRtWas }
-Check 'native-step.ps1 reads runTimeout as [int] into ChatqRunTimeoutSec, and keeps the real deadline without it' (
-    $nsRtIfs.Count -eq 1 -and $nsRtNone -eq 14400 -and $nsRt3 -eq 3 -and $nsRtText -eq 4 -and $nsRtHalf -eq 2) "$($nsRtIfs.Count) / $nsRtNone / $nsRt3 / $nsRtText / $nsRtHalf"
+Check 'native-step.ps1 reads runTimeout as [int] into ChatqRunTimeoutSec, and keeps a run with no deadline without it' (
+    $nsRtIfs.Count -eq 1 -and $nsRtNone -eq 0 -and $nsRt3 -eq 3 -and $nsRtText -eq 4 -and $nsRtHalf -eq 2) "$($nsRtIfs.Count) / $nsRtNone / $nsRt3 / $nsRtText / $nsRtHalf"
+
+# --- the outbox's sender, the real exe (chatqd outbox, native/SPEC.md 3.10) --
+# End to end: a file in data/outbox, the send taken by the seams file's
+# capture, its line in outbox.log. No PowerShell is started for it.
+$nsObExe = if ($suiteChatqd) { $suiteChatqd } else { Get-RealChatqd }
+$nsObRoot = Join-Path $sb 'native-step-outbox'
+$nsObCap = Join-Path $nsObRoot 'capture'
+Remove-Item -LiteralPath $nsObRoot -Recurse -Force -EA SilentlyContinue
+foreach ($d in (Join-Path $nsObRoot 'data\outbox'), $nsObCap) { $null = New-Item -ItemType Directory -Path $d -Force }
+[System.IO.File]::WriteAllText((Join-Path $nsObRoot 'data\config.json'), '{}', $utf8)
+[System.IO.File]::WriteAllText((Join-Path $nsObRoot 'data\outbox\a.json'), '{"event":"done","text":"it is done","priority":1}', $utf8)
+$nsObSeams = Join-Path $nsObRoot 'seams.json'
+[System.IO.File]::WriteAllText($nsObSeams, ([ordered]@{ capture = $nsObCap; spawn = $true } | ConvertTo-Json), $utf8)
+$nsObCode = $null
+if ($script:ChatqIsWindows -and (Test-Path -LiteralPath $nsObExe)) {
+    $psi = New-Object System.Diagnostics.ProcessStartInfo
+    $psi.FileName = $nsObExe
+    $psi.Arguments = 'outbox --root "' + $nsObRoot + '"'
+    $psi.UseShellExecute = $false
+    $psi.CreateNoWindow = $true
+    $psi.EnvironmentVariables['CHATQ_NATIVE_SEAMS'] = $nsObSeams
+    $p = [System.Diagnostics.Process]::Start($psi)
+    if ($p.WaitForExit(60000)) { $nsObCode = $p.ExitCode } else { $p.Kill(); $nsObCode = 'timed out' }
+}
+# exit 64 is a build from before `outbox` was one of its subcommands
+if ($null -eq $nsObCode -or $nsObCode -eq 64) {
+    Write-Host '  skip  native-step: no chatqd build with `outbox` at native\target\release or native\target\x86_64-pc-windows-msvc\release' -ForegroundColor Yellow
+}
+else {
+    $nsObLog = Join-Path $nsObRoot 'data\logs\outbox.log'
+    $nsObSaid = if (Test-Path -LiteralPath $nsObLog) { [System.IO.File]::ReadAllText($nsObLog) } else { '' }
+    Check 'chatqd outbox: the alert''s file is sent to the captured toast, deleted and logged' (
+        $nsObCode -eq 0 -and -not (Test-Path -LiteralPath (Join-Path $nsObRoot 'data\outbox\a.json')) -and
+        (Test-Path -LiteralPath (Join-Path $nsObCap 'toast-1.json')) -and $nsObSaid -like '*a.json: done *') "exit $nsObCode, log: $nsObSaid"
+}
+Remove-Item -LiteralPath $nsObRoot -Recurse -Force -EA SilentlyContinue

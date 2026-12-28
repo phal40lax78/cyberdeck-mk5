@@ -154,6 +154,64 @@ pub fn ps_watcher_command_sep(
     )
 }
 
+/// The command [Get-ChatqOutboxLaunch](src/phone.ps1) encodes for Windows
+/// PowerShell: `script` dot-sourced and Send-ChatqOutbox run. `env` reads the
+/// variables that go along. Unlike PowerShell's, which only a pwsh host gives
+/// one, the command always begins with Windows PowerShell's own module path:
+/// the process inherits this one's, which may list pwsh 7's modules first.
+/// native/vectors/watcher-launch.json pins it.
+pub fn ps_outbox_command(
+    script: &str,
+    log_dir: &str,
+    env: &dyn Fn(&str) -> Option<String>,
+) -> String {
+    ps_outbox_command_sep(script, log_dir, env, SEP)
+}
+
+/// [ps_outbox_command] for a system whose separator is `sep`, as
+/// [ps_watcher_command_sep] is.
+pub fn ps_outbox_command_sep(
+    script: &str,
+    log_dir: &str,
+    env: &dyn Fn(&str) -> Option<String>,
+    sep: char,
+) -> String {
+    let mut pre = String::from(
+        "$env:PSModulePath = [Environment]::GetFolderPath('MyDocuments') + '\\WindowsPowerShell\\Modules;' + \
+         $env:ProgramFiles + '\\WindowsPowerShell\\Modules;' + $PSHOME + '\\Modules;' + \
+         [Environment]::GetEnvironmentVariable('PSModulePath', 'Machine'); $env:CHATQ_OVERLAY='1'; ",
+    );
+    for n in [
+        "CLAUDE_CONFIG_DIR",
+        "CODEX_HOME",
+        "CHATQ_CLAUDE",
+        "CHATQ_CODEX",
+        "CHATQ_GH",
+    ] {
+        if let Some(v) = env(n).filter(|v| !v.is_empty()) {
+            pre.push_str(&format!("$env:{n}={}; ", ps_quote(&v)));
+        }
+    }
+    format!(
+        "{pre}try {{ . {}; Remove-Item -LiteralPath 'env:PSExecutionPolicyPreference', 'env:CHATQ_OVERLAY' -EA SilentlyContinue; \
+         $null = Send-ChatqOutbox }} catch {{ try {{ [void][IO.Directory]::CreateDirectory({}); \
+         [IO.File]::AppendAllText({}, (Get-Date).ToString('o') + '  the sender failed: ' + $_.Exception.Message + [char]10) }} catch {{}} }}",
+        ps_quote(script),
+        ps_quote(log_dir),
+        ps_quote(&join_path(log_dir, "outbox.log", sep))
+    )
+}
+
+/// The outbox sender's arguments after its exe, [ps_watcher_args]'s with a
+/// hidden window asked for on Windows.
+pub fn ps_outbox_args(cmd: &str) -> Vec<String> {
+    let mut args = ps_watcher_args(cmd);
+    if cfg!(windows) {
+        args.splice(4..4, ["-WindowStyle".to_string(), "Hidden".to_string()]);
+    }
+    args
+}
+
 /// `[Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($cmd))`
 pub fn encode_command(cmd: &str) -> String {
     let bytes: Vec<u8> = cmd.encode_utf16().flat_map(u16::to_le_bytes).collect();
@@ -261,10 +319,10 @@ pub fn binary_path(p: &Paths, version: &str, chatqd_env: Option<&str>) -> PathBu
 }
 
 /// The version-stable copy `R/bin/current/<target>/chatqd(.exe)` that
-/// native/stage.ps1 keeps beside each `bin/<version>/` (SPEC 4.2, 4.7): one
-/// path for every release, so one firewall rule by path lasts across them.
+/// native/stage.ps1 (on a Mac stage-mac.sh --watcher) keeps beside each
+/// `bin/<version>/` (SPEC 4.2, 4.7): one path for every release, so one
+/// firewall rule by path lasts across them.
 /// Taken only when it says the loader's version ([decide]).
-/// Deferred: DEFERRED.md "The stable copy staged on a Mac"
 pub fn stable_path(p: &Paths) -> PathBuf {
     PathBuf::from(join(
         &join(&join(&join(&p.root, "bin"), "current"), TARGET),
@@ -514,8 +572,8 @@ impl Identity {
     /// The path as `Get-Item`'s FullName gives it: made absolute, separators
     /// and `..` resolved (GetFullPathNameW on Windows, as .NET calls it), so
     /// a root passed with forward slashes is the same binary to PS and Rust.
-    /// Off Windows `std::path::absolute` keeps `..`, so it is dropped here by
-    /// text, symlinks left alone, as .NET's GetFullPath drops it there.
+    /// Off Windows `std::path::absolute` keeps `..`, so it is dropped here
+    /// ([fsx::drop_dots]).
     /// 8.3 short names are expanded where the path is there, as FullName
     /// does ([fsx::long_form]).
     // Deferred: DEFERRED.md "A relative CHATQ_CHATQD"
@@ -524,20 +582,7 @@ impl Identity {
         #[cfg(windows)]
         let full = PathBuf::from(fsx::long_form(&full.to_string_lossy()));
         #[cfg(not(windows))]
-        let full = {
-            use std::path::{Component, PathBuf};
-            let mut n = PathBuf::new();
-            for c in full.components() {
-                match c {
-                    Component::ParentDir => {
-                        n.pop();
-                    }
-                    Component::CurDir => {}
-                    c => n.push(c.as_os_str()),
-                }
-            }
-            n
-        };
+        let full = fsx::drop_dots(&full);
         let m = fs::metadata(&full).ok()?;
         let t: chrono::DateTime<chrono::Utc> = m.modified().ok()?.into();
         Some(Identity {
@@ -788,6 +833,44 @@ pub fn hooks_exe(p: &Paths, version: &str, now: Instant, cfg: &Value) -> Option<
             native_os: cfg!(windows),
             bin: &bin,
             stable: (!named).then_some(stable.as_path()),
+            runnable: &runnable,
+            preflight: &mut pre,
+            strike: false,
+        },
+    )
+    .ok()
+}
+
+/// The chatqd the outbox's sender is started from ([chatqd's `outbox`]):
+/// the watcher's engine word and binary choice, as [hooks_exe] takes it,
+/// with no strike and no fuse - those belong to a watcher's launch. None for
+/// the PowerShell sender. `env` is `$env:NAME`.
+pub fn sender_exe(
+    p: &Paths,
+    version: &str,
+    now: Instant,
+    cfg: &Value,
+    env: &dyn Fn(&str) -> Option<String>,
+) -> Option<String> {
+    if !native_wanted(env("CHATQ_ENGINE").as_deref(), cfg)
+        || !cfg!(any(windows, target_os = "macos"))
+    {
+        return None;
+    }
+    let chatqd = env("CHATQ_CHATQD").filter(|s| !s.is_empty());
+    let bin = binary_path(p, version, chatqd.as_deref());
+    let stable = stable_path(p);
+    let mut pre = |b: &Path| preflight(b, &p.root, version);
+    choose(
+        p,
+        version,
+        now,
+        Ask {
+            engine_env: None,
+            cfg,
+            native_os: true,
+            bin: &bin,
+            stable: chatqd.is_none().then_some(stable.as_path()),
             runnable: &runnable,
             preflight: &mut pre,
             strike: false,

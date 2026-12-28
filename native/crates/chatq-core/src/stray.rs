@@ -27,9 +27,17 @@
 //! - a reparse point (junction or symlink, file or folder) is never
 //!   followed, entered or removed (D2);
 //! - the job-folder pattern is the regex crate's Unicode `\d`, as .NET's, not
-//!   [crate::gates]'s ASCII `job_id_shaped` (D3).
+//!   [crate::gates]'s ASCII `job_id_shaped` (D3);
+//! - off Windows a file that some link opens is kept whatever its path's text
+//!   says: one folder can be written two ways there (a symbolic link on the
+//!   way, `/var` and `/private/var`), and APFS takes a letter composed or not
+//!   as one name. Matching by text alone would remove a linked file. A path
+//!   and a `file:` link are tried as written and percent-decoded, with and
+//!   without a `?` or `#` tail, and a `file:` link that names no
+//!   path here, or a path that cannot be looked at, stops the sweep.
 
 use crate::attachsync;
+use crate::fsx::list_dir;
 use crate::gates::{extension, older_than};
 use crate::paths::Paths;
 use crate::time::Flavour;
@@ -37,6 +45,7 @@ use crate::utf8;
 use regex::Regex;
 use std::cmp::Reverse;
 use std::fs;
+use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 use std::time::{Duration, SystemTime};
@@ -85,11 +94,50 @@ fn units(p: &Path) -> usize {
     p.to_string_lossy().encode_utf16().count()
 }
 
-/// The prompts' links, lower-cased; or why they cannot be trusted.
-fn linked(paths: &Paths, root: &Path, fl: Flavour) -> Result<Vec<String>, &'static str> {
+/// Which file a path opens, its device and inode; None on Windows, where the
+/// links are matched by their text, as PowerShell matches them.
+#[cfg(unix)]
+fn identity(m: &fs::Metadata) -> Option<(u64, u64)> {
+    use std::os::unix::fs::MetadataExt;
+    Some((m.dev(), m.ino()))
+}
+
+#[cfg(not(unix))]
+fn identity(_: &fs::Metadata) -> Option<(u64, u64)> {
+    None
+}
+
+/// Whether this failure says a link's path opens no file. Any other (a folder
+/// that may not be looked into) leaves it unknown.
+fn no_file(e: &io::Error) -> bool {
+    use io::ErrorKind::{InvalidFilename, InvalidInput, NotADirectory, NotFound};
+    matches!(
+        e.kind(),
+        NotFound | NotADirectory | InvalidFilename | InvalidInput
+    )
+}
+
+/// What the prompts link to: the paths lower-cased, and off Windows the files
+/// they open.
+#[derive(Default)]
+struct Linked {
+    paths: Vec<String>,
+    files: Vec<(u64, u64)>,
+}
+
+impl Linked {
+    fn holds(&self, p: &Path, m: &fs::Metadata) -> bool {
+        self.paths.contains(&p.to_string_lossy().to_lowercase())
+            || identity(m).is_some_and(|i| self.files.contains(&i))
+    }
+}
+
+/// The prompts' links; or why they cannot be trusted.
+fn linked(paths: &Paths, root: &Path, fl: Flavour) -> Result<Linked, &'static str> {
     const UNREAD: &str = "a prompt could not be read";
-    let mut out = Vec::new();
-    for e in fs::read_dir(root).map_err(|_| UNREAD)?.flatten() {
+    let mut out = Linked::default();
+    // the first prompt that cannot be trusted says why
+    for e in list_dir(root).map_err(|_| UNREAD)? {
         let name = e.file_name().to_string_lossy().to_lowercase();
         let Ok(m) = e.metadata() else { continue };
         if !name.ends_with(".md") || m.is_dir() || hidden(&m) {
@@ -98,10 +146,21 @@ fn linked(paths: &Paths, root: &Path, fl: Flavour) -> Result<Vec<String>, &'stat
         let bytes = fs::read(e.path()).map_err(|_| UNREAD)?;
         let (text, _) = utf8::read_text(&bytes, fl);
         let found = attachsync::scan(paths, &text);
-        if let Some(why) = found.unsure {
+        // `unread` is never set on Windows
+        if let Some(why) = found.unsure.or(found.unread) {
             return Err(why);
         }
-        out.extend(found.links.iter().map(|l| l.path.to_lowercase()));
+        out.paths
+            .extend(found.links.iter().map(|l| l.path.to_lowercase()));
+        if cfg!(unix) {
+            for p in &found.named {
+                match fs::metadata(p) {
+                    Ok(m) => out.files.extend(identity(&m)),
+                    Err(e) if no_file(&e) => {}
+                    Err(_) => return Err("a link's file could not be looked at"),
+                }
+            }
+        }
     }
     Ok(out)
 }
@@ -114,8 +173,8 @@ fn walk(
     dirs: &mut Vec<(PathBuf, bool)>,
     files: &mut Vec<(PathBuf, fs::Metadata)>,
 ) {
-    let Ok(rd) = fs::read_dir(dir) else { return };
-    for e in rd.flatten() {
+    let Ok(rd) = list_dir(dir) else { return };
+    for e in rd {
         let Ok(m) = e.metadata() else { continue };
         if reparse(&m) {
             continue;
@@ -151,19 +210,18 @@ pub fn sweep(paths: &Paths, now: SystemTime, hours: u64, fl: Flavour) -> Sweep {
     };
     // `$drop`
     let mut drop_file = |p: &Path, m: &fs::Metadata| {
-        let key = p.to_string_lossy().to_lowercase();
-        if linked.contains(&key) || !older_than(m, cut) {
+        if linked.holds(p, m) || !older_than(m, cut) {
             return;
         }
         if fs::remove_file(p).is_ok() {
             out.removed.push(p.to_path_buf());
         }
     };
-    let Ok(rd) = fs::read_dir(&root) else {
+    let Ok(rd) = list_dir(&root) else {
         return out;
     };
     let mut folders = Vec::new();
-    for e in rd.flatten() {
+    for e in rd {
         let Ok(m) = e.metadata() else { continue };
         if reparse(&m) {
             continue;
@@ -208,6 +266,134 @@ pub fn sweep(paths: &Paths, now: SystemTime, hours: u64, fl: Flavour) -> Sweep {
         }
     }
     out
+}
+
+/// The links the sweep must honour, on every system: stray_vectors and the
+/// tests below are Windows only. A day-old file is had by asking the sweep
+/// three days on.
+#[cfg(test)]
+mod link_tests {
+    use super::*;
+
+    fn scratch(name: &str) -> PathBuf {
+        let dir = std::path::absolute(
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/test-data/stray_links"),
+        )
+        .unwrap()
+        .join(name);
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    fn write(path: &Path, text: &str) {
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, text).unwrap();
+    }
+
+    fn later(paths: &Paths) -> Sweep {
+        let now = SystemTime::now() + Duration::from_secs(3 * 24 * 3600);
+        sweep(paths, now, 24, Flavour::Core)
+    }
+
+    /// Relative and full links, with `/`, the system's own separator and
+    /// `..`, under the queue folder written plainly and through a `..`.
+    #[test]
+    fn a_linked_file_stays_however_the_link_is_written() {
+        for (name, root) in [("plain", "root"), ("dotted", "other/../root")] {
+            let dir = scratch(name);
+            fs::create_dir_all(dir.join("other")).unwrap();
+            let p = Paths::new(dir.join(root).to_str().unwrap());
+            let q = dir.join("root").join("data").join("queue");
+            let kept = [
+                "rel.png",
+                "dot.png",
+                "up.png",
+                "sub/deep.png",
+                "sub/full.png",
+                "sub/slash.png",
+                "a b.png",
+            ];
+            for f in kept {
+                write(&q.join(f), "x");
+            }
+            write(&q.join("stray.png"), "y");
+            write(&q.join("sub").join("stray.png"), "y");
+            let full = q.join("sub").join("full.png");
+            let slash = q.join("sub").join("slash.png");
+            let text = format!(
+                "![a](rel.png) ![b](./dot.png) ![c](sub/../up.png) [d](sub/deep.png)\n\
+                 ![e](<{}>) ![f](<{}>) ![g](a%20b.png)",
+                full.display(),
+                slash.to_string_lossy().replace('\\', "/"),
+            );
+            write(&q.join("#1 x.md"), &text);
+            let s = later(&p);
+            assert_eq!(s.stopped, None, "{name}");
+            for f in kept {
+                assert!(q.join(f).is_file(), "{name}: {f}");
+            }
+            assert!(!q.join("stray.png").exists(), "{name}");
+            assert!(!q.join("sub").join("stray.png").exists(), "{name}");
+        }
+    }
+
+    #[test]
+    fn only_a_path_that_surely_opens_nothing_is_passed_over() {
+        use io::ErrorKind::{NotADirectory, NotFound, PermissionDenied, TimedOut};
+        for k in [NotFound, NotADirectory] {
+            assert!(no_file(&k.into()), "{k:?}");
+        }
+        for k in [PermissionDenied, TimedOut] {
+            assert!(!no_file(&k.into()), "{k:?}");
+        }
+    }
+
+    /// An escaped full path and a `file:` link name the file as a plain one does.
+    #[cfg(unix)]
+    #[test]
+    fn a_file_linked_escaped_or_by_a_file_url_stays() {
+        let dir = scratch("escaped");
+        let p = Paths::new(dir.join("my root").to_str().unwrap());
+        let q = p.queue_dir();
+        for f in ["a.png", "b c.png", "d.png", "e%20f.png", "stray.png"] {
+            write(&q.join(f), "x");
+        }
+        let at = q.to_string_lossy().replace(' ', "%20");
+        write(
+            &q.join("#1 x.md"),
+            &format!(
+                "![a]({at}/a.png) ![b](file://{at}/b%20c.png) ![d]({at}/d.png#top) ![e](e%20f.png)"
+            ),
+        );
+        let s = later(&p);
+        assert_eq!(s.stopped, None);
+        assert_eq!(s.removed, vec![q.join("stray.png")]);
+        write(&q.join("#2 y.md"), "![a](file://nas/a.png)");
+        write(&q.join("late.png"), "x");
+        let s = later(&p);
+        assert_eq!(s.stopped, Some("a file: link that cannot be read"));
+        assert!(q.join("late.png").is_file());
+    }
+
+    /// A link by full path through a symbolic link to the tool's folder: the
+    /// text is not the queue's, the file is.
+    #[cfg(unix)]
+    #[test]
+    fn a_file_linked_by_another_name_of_its_folder_stays() {
+        let dir = scratch("alias");
+        let p = Paths::new(dir.join("root").to_str().unwrap());
+        let q = p.queue_dir();
+        write(&q.join("kept.png"), "x");
+        write(&q.join("stray.png"), "y");
+        std::os::unix::fs::symlink(dir.join("root"), dir.join("alias")).unwrap();
+        let link = dir.join("alias/data/queue/kept.png");
+        write(&q.join("#1 x.md"), &format!("![a]({})", link.display()));
+        let s = later(&p);
+        assert_eq!(s.stopped, None);
+        assert!(q.join("kept.png").is_file());
+        assert_eq!(s.removed, vec![q.join("stray.png")]);
+    }
 }
 
 /// The rules PowerShell and Rust differ on (D1, D2) and the stops; the rest
@@ -333,12 +519,16 @@ mod tests {
 
     #[test]
     fn each_link_scan_is_unsure_of_stops_the_sweep() {
-        unsure(
-            "colon",
-            "sub/a:b.png",
-            "a.png",
-            "a ':' inside a link's path",
-        );
+        // a ':' is doubted where it names a stream that is there, written after
+        // the file: writing the file again would take the stream with it
+        let w = world("colon");
+        old_file(&w.queue.join("a.png"), "x");
+        fs::write(w.queue.join("a.png:s"), "z").unwrap();
+        old_file(&w.queue.join("stray.png"), "y");
+        old_file(&w.queue.join("p.md"), "![a](./a.png:s)");
+        let s = run(&w);
+        assert_eq!(s.stopped, Some("a ':' inside a link's path"));
+        assert!(s.removed.is_empty() && w.queue.join("stray.png").exists());
         unsure(
             "reserved",
             "con.png",

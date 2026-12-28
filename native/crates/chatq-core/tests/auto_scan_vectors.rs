@@ -19,7 +19,7 @@ use chatq_core::live::types::CiMap;
 use chatq_core::paths::Paths;
 use chatq_core::time::{Flavour, Zone};
 use chrono::{DateTime, FixedOffset};
-use common::{Report, load};
+use common::{Report, SEP, load, swap_seps, vector_paths};
 use serde_json::{Map, Value, json};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -60,13 +60,24 @@ struct Names {
 
 impl Names {
     fn new(data: &Path, fl: Flavour) -> Names {
-        let raw = data.to_string_lossy().replace('/', "\\");
-        let mut it = raw.chars();
-        let first = it.next().expect("a path");
-        let rest: String = it.collect();
-        let up = format!("{}{rest}", first.to_ascii_uppercase());
-        let low = format!("{}{rest}", first.to_ascii_lowercase());
-        let slug = slug_in(&format!("{up}\\proj"), fl);
+        let raw = data.to_string_lossy().replace(['\\', '/'], SEP);
+        // the first letter: a drive's on Windows; elsewhere {D} is the root
+        // as it is and {d} has that letter's case turned
+        let at = raw.find(|c: char| c.is_ascii_alphabetic()).expect("a path");
+        let (head, tail) = raw.split_at(at);
+        let first = tail.chars().next().expect("a letter");
+        let with = |c: char| format!("{head}{c}{}", &tail[1..]);
+        let up = if cfg!(windows) {
+            with(first.to_ascii_uppercase())
+        } else {
+            raw.clone()
+        };
+        let low = if cfg!(windows) || first.is_ascii_uppercase() {
+            with(first.to_ascii_lowercase())
+        } else {
+            with(first.to_ascii_uppercase())
+        };
+        let slug = slug_in(&format!("{up}{SEP}proj"), fl);
         Names { up, low, slug }
     }
 
@@ -81,6 +92,10 @@ impl Names {
         } else {
             (self.up.clone(), self.low.clone())
         };
+        let mut t = t.to_string();
+        if !cfg!(windows) {
+            t = swap_seps(&t, if json { r"\\" } else { r"\" }, "/");
+        }
         t.replace("{D}", &up)
             .replace("{d}", &low)
             .replace("{G}", &self.slug)
@@ -88,9 +103,11 @@ impl Names {
 
     /// Convert-NvScnBack
     fn back(&self, t: &str) -> String {
-        t.replace(&self.up, "{D}")
-            .replace(&self.low, "{d}")
-            .replace(&self.slug, "{G}")
+        vector_paths(
+            t.replace(&self.up, "{D}")
+                .replace(&self.low, "{d}")
+                .replace(&self.slug, "{G}"),
+        )
     }
 
     /// ConvertTo-NvScnNorm: a value read back, its paths made {D}.

@@ -29,6 +29,7 @@
 //   config   the `device` block of config.json (never `answerKey`)
 //   state    data/device.json
 //   tcp      the dial and the PC's half of the handshake
+//   relay    the link through another computer's SSH
 //   ble      the Bluetooth carrier: the device heard and connected to (none
 //            on a Mac, mac/ble.rs)
 //   btaddr   a Bluetooth address as text
@@ -72,6 +73,7 @@ mod ltests;
 pub mod ops;
 pub mod pack;
 pub mod packets;
+pub mod relay;
 pub mod req;
 pub mod seal;
 pub mod session;
@@ -194,6 +196,7 @@ pub fn main(data: String) -> i32 {
         paths: paths.clone(),
         cfg,
         test_addr,
+        ssh: test_addr.is_none().then(relay::real),
         timing: link::Timing::REAL,
         host: link::host_name(),
         fl,
@@ -203,7 +206,8 @@ pub fn main(data: String) -> i32 {
     // The link runs on a thread, and this one watches for the stop. A stop
     // that lands in a name lookup, a dial or a handshake can take up to
     // resolve + connect + deadline (7 s; 12 s with the forwarded_deadline of a
-    // handshake through another computer), past the 5 s the host waits
+    // handshake through another computer, 10 s with the ssh_deadline of one
+    // through its SSH), past the 5 s the host waits
     // (STOP_WAIT) before it kills this process; it would then die with
     // device.json saying `searching` or `up` and a dead pid. So after
     // STOP_GRACE the `off` is written from here and the process ends, the

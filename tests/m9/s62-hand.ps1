@@ -20,8 +20,8 @@ Each step: press Enter, then within -WindowSeconds do what it says.
     2  press Ctrl+Alt+Shift+F10                              cold
     3  the tray icon's menu (the one that showed the S62 balloon), Open console   cold
     4  click the panel's console button again                warm
-    5  Enter only: this runs the sandbox's chatoverlay -Console  cold
-    6  Enter only: AllowSetForegroundWindow(data/overlay.pid), then chatoverlay -Console   cold
+    5  Enter only: this runs the sandbox's cyberdeck -Console  cold
+    6  Enter only: AllowSetForegroundWindow(data/overlay.pid), then cyberdeck -Console   cold
 Then asked: did the console come to the front with the cursor in its
 text box? Then console-back (Send-ChatOverlayCommand), and its row: the
 host's grant (allow, lastError), the console's own look at +0, +500 and
@@ -34,7 +34,7 @@ the decision rules; the host stopped with the stop verb (Stop-ChatOverlay),
 and anything it started still there ended.
 
 This process loads the tool, with CHATQ_OVERLAY set in its own
-environment (Set-S62Env), for chatoverlay -Console and the stop - as a shell
+environment (Set-S62Env), for cyberdeck -Console and the stop - as a shell
 has it, no key bindings or watches. Run with -File only: dot-sourced it
 refuses, and run with & from a shell its variables are put back as they
 were at the end (Save-S62Env, Restore-S62Env).
@@ -119,8 +119,8 @@ try {
         @{ N = 2; How = 'hotkey'; Next = 'cold'; Say = 'press Ctrl+Alt+Shift+F10' }
         @{ N = 3; How = 'tray'; Next = 'warm'; Say = 'right-click the tray icon that showed the S62 balloon and pick Open console' }
         @{ N = 4; How = 'panel warm'; Next = 'cold'; Say = "click the sandbox panel's console button again (the console is warm now)" }
-        @{ N = 5; How = 'chatoverlay'; Next = 'cold'; Say = 'nothing: Enter only - this script runs the sandbox''s chatoverlay -Console' }
-        @{ N = 6; How = 'grant + chatoverlay'; Next = 'cold'; Say = 'nothing: Enter only - this script grants overlay.pid the front, then runs chatoverlay -Console' }
+        @{ N = 5; How = 'cyberdeck'; Next = 'cold'; Say = 'nothing: Enter only - this script runs the sandbox''s cyberdeck -Console' }
+        @{ N = 6; How = 'grant + cyberdeck'; Next = 'cold'; Say = 'nothing: Enter only - this script grants overlay.pid the front, then runs cyberdeck -Console' }
     )
     foreach ($s in $steps) {
         if ($h.HasExited) { Write-Host 'the sandbox host has ended - no more steps' -ForegroundColor Yellow; break }
@@ -128,15 +128,15 @@ try {
         [void](Read-Host "Step $($s.N) of 6: press Enter, then within $WindowSeconds s $($s.Say)")
         $t0 = Get-S62Ms
         $g6 = $null
-        if ($s.How -in 'chatoverlay', 'grant + chatoverlay') {
+        if ($s.How -in 'cyberdeck', 'grant + cyberdeck') {
             if (-not (Test-ChatOverlayAlive)) { Write-Host '  the sandbox overlay is not running - skipped' -ForegroundColor Yellow }
             else {
-                if ($s.How -eq 'grant + chatoverlay') {
+                if ($s.How -eq 'grant + cyberdeck') {
                     $op6 = [int](([System.IO.File]::ReadAllText($P.PidFile)).Trim())
                     $g6 = Grant-S62Front $op6
                     Write-Host "  AllowSetForegroundWindow($op6): $($g6.Allow), lastError $($g6.LastError)" -ForegroundColor DarkGray
                 }
-                chatoverlay -Console
+                cyberdeck -Console
             }
         }
         $op = Wait-S62Event $hlog 'open' $t0 $WindowSeconds
@@ -203,8 +203,8 @@ else { $rules.Add('allow=false on steps 1-3 => Rust ASFW_ANY for console verbs: 
 $r1 = $byStep[1]; $r4 = $byStep[4]
 if ($r1 -and $r1.allow -eq $true -and -not (& $front $r1) -and (& $front $r4)) { $rules.Add('allow=true but not in front cold, warm in front => warm') }
 else { $rules.Add('allow=true but not in front cold, warm in front => warm: not met') }
-if ((& $front $byStep[6]) -and -not (& $front $byStep[5])) { $rules.Add('step 6 in front and step 5 not => chatoverlay -Console grants overlay.pid') }
-else { $rules.Add('step 6 in front and step 5 not => chatoverlay -Console grants overlay.pid: not met') }
+if ((& $front $byStep[6]) -and -not (& $front $byStep[5])) { $rules.Add('step 6 in front and step 5 not => cyberdeck -Console grants overlay.pid') }
+else { $rules.Add('step 6 in front and step 5 not => cyberdeck -Console grants overlay.pid: not met') }
 
 $json = Join-Path $P.S62 'hand.json'
 $out = [ordered]@{ at = (Get-Date).ToString('o'); root = $P.Root; exe = $Exe; terminalChain = $chain; steps = @($rows); rules = @($rules) }

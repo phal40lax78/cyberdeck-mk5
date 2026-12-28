@@ -5,13 +5,23 @@
 //! [Seams](crate::seams::Seams) already parsed, so no seam is parsed twice.
 
 use crate::http;
+use chatq_core::askhook::gates;
+use chatq_core::askhook::leftovers::{alive_by_process, read_requests};
+use chatq_core::askview;
+use chatq_core::config::read_config;
+use chatq_core::json::{get, to_ps_string};
+use chatq_core::live::procs;
+use chatq_core::live::types::Proc;
+use chatq_core::replyconfig;
 use chatq_core::time::{Instant, Zone};
+use chatq_core::wire::b64url_encode;
 use chatq_send::command::CommandPlan;
 use chatq_send::{Env, Method, Reply, Request, SystemEnv, Transport};
 use serde_json::{Map, Value, json};
+use std::collections::HashMap;
 use std::fs::OpenOptions;
 use std::io::{ErrorKind, Write};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 /// What the PowerShell steps' `Save-StepCapture` (native-step.ps1) does,
 /// done by chatqd itself: a record is `<dir>/<kind>-<n>.json`, `n` the first
@@ -50,7 +60,8 @@ impl Capture {
     /// A request recorded and answered without the network, as the step's
     /// seams answer it: GET is Join's push (`join`, answered `success`),
     /// a POST of JSON is ntfy's publish (`ntfy`), and the rest is the down
-    /// topic (`down`), both answered as a success with nothing in it.
+    /// topic (`down`), both answered as a success with nothing in it. A
+    /// POST of bytes is Web Push (`push`), its body in base64url.
     fn answer(&self, r: &Request) -> Result<Reply, String> {
         let headers: Map<String, Value> = r
             .headers
@@ -61,8 +72,14 @@ impl Capture {
         let json_post = r.method == Method::Post
             && r.content_type
                 .is_some_and(|c| c.to_ascii_lowercase().starts_with("application/json"));
+        let bytes = r.content_type == Some("application/octet-stream");
         let (kind, record, answer) = match r.method {
             Method::Get => ("join", json!({ "url": r.url }), r#"{"success": true}"#),
+            _ if bytes => (
+                "push",
+                json!({ "url": r.url, "headers": headers, "body": b64url_encode(r.body) }),
+                "",
+            ),
             _ if json_post => (
                 "ntfy",
                 json!({ "server": r.url, "body": body, "headers": headers }),
@@ -112,6 +129,23 @@ impl Transport for ChatqdTransport {
         .map(|(status, body)| Reply { status, body })
         .map_err(http::Fail::text)
     }
+
+    fn send_direct(&self, r: &Request) -> Result<Reply, String> {
+        if let Some(c) = &self.capture {
+            return c.answer(r);
+        }
+        http::send_following(
+            r.method,
+            r.url,
+            r.headers,
+            r.content_type,
+            r.body,
+            r.timeout,
+            0,
+        )
+        .map(|(status, body)| Reply { status, body })
+        .map_err(http::Fail::text)
+    }
 }
 
 /// chatqd's [Env]: [SystemEnv] for everything a seam does not replace. The
@@ -128,7 +162,11 @@ pub struct ChatqdEnv {
     alive: Option<bool>,
     capture: Option<Capture>,
     reply_server: Option<String>,
+    starter: Option<Starter>,
 }
+
+/// How a one-shot that is no watcher starts one: [SystemEnv] starts none.
+type Starter = Box<dyn Fn() + Send + Sync>;
 
 impl ChatqdEnv {
     pub fn new(
@@ -147,6 +185,7 @@ impl ChatqdEnv {
             alive,
             capture,
             reply_server: None,
+            starter: None,
         }
     }
 
@@ -155,6 +194,14 @@ impl ChatqdEnv {
     /// when config names none.
     pub fn with_reply_server(mut self, server: Option<String>) -> ChatqdEnv {
         self.reply_server = server;
+        self
+    }
+
+    /// What `start_watcher` does: the permit hook's ([crate::watch]), whose
+    /// answer needs a watcher to read it.
+    #[cfg(windows)]
+    pub fn with_starter(mut self, starter: Starter) -> ChatqdEnv {
+        self.starter = Some(starter);
         self
     }
 }
@@ -170,6 +217,42 @@ impl Env for ChatqdEnv {
 
     fn zone(&self) -> Zone {
         self.inner.zone()
+    }
+
+    /// The chat's own transcript and `data/ask/`
+    /// ([chatq_core::askview::view]); the requests and the process list are
+    /// read only for an alert that asks.
+    fn ask_view(&self, job: &Value) -> Option<Value> {
+        let text = |n: &str| to_ps_string(get(Some(job), n));
+        let (paths, fl, zone) = (self.inner.paths(), self.inner.flavour(), self.zone());
+        let (sid, path) = (text("sessionId"), text("path"));
+        let cfg = read_config(&paths.config(), fl);
+        let now = self.now();
+        let ask_dir = paths.ask_dir();
+        let requests: Vec<Value> = read_requests(&ask_dir, fl)
+            .into_iter()
+            .map(|(_, r)| r)
+            .collect();
+        let inputs = askview::Inputs {
+            session_id: &sid,
+            path: Path::new(&path),
+            links: replyconfig::read_in(&cfg, now, fl, zone).links,
+            cfg: &cfg,
+            requests: &requests,
+            now,
+            fl,
+            zone,
+        };
+        askview::view(&inputs, &|r: &Value| {
+            gates::alive_by_lock(r, &ask_dir).unwrap_or_else(|| {
+                let table: HashMap<u32, Proc> = procs::table()
+                    .unwrap_or_default()
+                    .into_iter()
+                    .map(|p| (p.pid, p))
+                    .collect();
+                alive_by_process(r, &table, fl, zone)
+            })
+        })
     }
 
     fn idle_seconds(&self) -> Option<f64> {
@@ -203,7 +286,10 @@ impl Env for ChatqdEnv {
     }
 
     fn start_watcher(&self) {
-        self.inner.start_watcher();
+        match &self.starter {
+            Some(s) => s(),
+            None => self.inner.start_watcher(),
+        }
     }
 
     fn reply_server(&self) -> Option<String> {
@@ -419,6 +505,53 @@ mod tests {
         assert_eq!(e.reply_server(), None);
         let e = e.with_reply_server(Some("http://127.0.0.1:9".into()));
         assert_eq!(e.reply_server().as_deref(), Some("http://127.0.0.1:9"));
+    }
+
+    /// [ChatqdEnv::ask_view] itself: the requests of `data/ask/`, the reply
+    /// config and the hook's lock are what let the phone answer.
+    #[test]
+    fn the_ask_view_reads_the_requests_and_whether_the_hook_is_there() {
+        let dir = scratch("ask-view");
+        let paths = Paths::new(dir.to_str().unwrap());
+        std::fs::create_dir_all(paths.ask_dir()).unwrap();
+        let paired = json!({"ntfy": {"topic": {"value": "t", "protected": false}}, "reply": {"on": true,
+            "topic": {"value": "r", "protected": false}, "key": {"value": "A".repeat(43), "protected": false}}});
+        std::fs::write(paths.config(), paired.to_string()).unwrap();
+        let sid = "11111111-2222-3333-4444-555555555555";
+        let questions = json!([{"question": "q?", "header": "h", "multiSelect": false,
+            "options": [{"label": "a", "description": "b"}]}]);
+        let asked = json!({"type": "assistant", "sessionId": sid, "timestamp": "2026-10-15T04:00:00.000Z",
+            "message": {"role": "assistant", "content": [{"type": "tool_use", "id": "toolu_1",
+                "name": "AskUserQuestion", "input": {"questions": questions}}]}});
+        let transcript = dir.join("asked.jsonl");
+        std::fs::write(&transcript, format!("{asked}\n")).unwrap();
+        let req = json!({"rid": "r1", "session": sid, "state": "open", "toolUseId": "toolu_1",
+            "at": "2026-10-15T04:00:01.000Z", "until": "2026-10-15T06:00:00.000Z", "lock": true,
+            "questionsRaw": questions.to_string()});
+        std::fs::write(paths.ask_dir().join("r1.req.json"), req.to_string()).unwrap();
+        // 2026-10-15T05:00:00Z
+        let now = at(1_792_040_400);
+        let e = ChatqdEnv::new(
+            SystemEnv::new(&paths, Flavour::Core),
+            Box::new(move || now),
+            None,
+            None,
+            None,
+            None,
+        );
+        let job = json!({"sessionId": sid, "path": transcript});
+        let lock =
+            chatq_core::fsx::try_lock(&paths.ask_dir().join("r1.lock")).expect("the hook's lock");
+        let view = e.ask_view(&job).expect("a question is open");
+        assert_eq!(view["can"], true, "{view}");
+        assert_eq!(view["rid"], "r1", "{view}");
+        drop(lock);
+        let view = e.ask_view(&job).expect("still open");
+        assert_eq!(
+            (&view["can"], &view["why"]),
+            (&json!(false), &json!("late")),
+            "{view}"
+        );
     }
 
     #[test]

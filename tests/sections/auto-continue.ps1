@@ -694,9 +694,9 @@ $null = Update-ChatqAutoState { param($v) $v.Since = (Get-Date).AddHours(-3) }
 # each Write-Host piece of a job's line comes back a line of its own
 $lsLine = if ($lsOn -match 'Autolist queued chat[^\n]*\n\s*(continue \(auto\))') { $Matches[1] } else { '' }
 Check 'chatqlist: nothing watching, said in yellow; with a watcher, the switch and its counts; off, how to turn it on; ask with no overlay, said' (
-    $lsNobody -like '*auto-continue on - but nothing is watching for cut-off chats: chatoverlay starts the overlay*' -and
+    $lsNobody -like '*auto-continue on - but nothing is watching for cut-off chats: cyberdeck starts the overlay*' -and
     $lsOn -match "auto-continue on $d \d+ queued $d 1 chat never" -and $lsOff -like "*auto-continue off $d chatq -AutoContinue ask|on turns it on*" -and
-    $lsAsk -like '*auto-continue ask - but no overlay runs to ask about cut-off chats: chatoverlay starts it*') "$lsNobody"
+    $lsAsk -like '*auto-continue ask - but no overlay runs to ask about cut-off chats: cyberdeck starts it*') "$lsNobody"
 Check 'chatqlist: an auto job reads continue (auto); a cut-off not continued is tagged' ($lsLine -like '*continue (auto)*' -and
     $lsOn -like '*Autolist never chat (limit *, never auto)*') "$lsLine | $lsOn"
 Write-ChatqBoard
@@ -746,7 +746,7 @@ $ro1 = @($snapA.rows | Where-Object { $_.sessionId -eq $idO1 })
 $ro2 = @($snapA.rows | Where-Object { $_.sessionId -eq $idO2 })
 $jo1 = @(Get-AcJobs $idO1)[0]
 $jo2 = @(Get-AcJobs $idO2)[0]
-Check 'a -Peek pass, and a context no host made (chatoverlay -Print), queue nothing' ($peekJobs -eq 0 -and $printJobs -eq 0) "$peekJobs $printJobs"
+Check 'a -Peek pass, and a context no host made (cyberdeck -Print), queue nothing' ($peekJobs -eq 0 -and $printJobs -eq 0) "$peekJobs $printJobs"
 Check 'the host''s pass queues; a closed chat keeps one magenta cut-off row carrying its job, and the job no row of its own' ($jo1 -and $ro1.Count -eq 1 -and
     $ro1[0].kind -eq 'cutoff' -and $ro1[0].status -eq 'cutoff' -and $ro1[0].rank -eq 0.5 -and $ro1[0].auto.state -eq 'armed' -and $ro1[0].job.seq -eq $jo1.seq -and
     # its time, or after a job queued earlier in this sandbox for the same
@@ -804,7 +804,7 @@ Check 'don''t continue from the chip removes the auto continue (by chip); contin
 Invoke-ChatOverlayAutoChip $Hu $rowO1 'continue'
 $twiceO1 = @(Get-AcJobs $idO1 | Where-Object { -not $_.auto -and $_.kind -eq 'continue' }).Count
 Check 'continue from the chip a second time, before the list is redrawn: no second continue queued' ($twiceO1 -eq 1) "$twiceO1"
-Check 'chatoverlay -Print words a cut-off in full, from the row''s auto' ((Get-Command Write-ChatOverlayPrint).Definition.Contains('if ($au -and $au.long) { $right = [string]$au.long }')) ''
+Check 'cyberdeck -Print words a cut-off in full, from the row''s auto' ((Get-Command Write-ChatOverlayPrint).Definition.Contains('if ($au -and $au.long) { $right = [string]$au.long }')) ''
 
 # --- the phone -----------------------------------------------------------------------------
 $stA = [pscustomobject]@{ State = 'armed'; At = '13:01'; Tag = '' }

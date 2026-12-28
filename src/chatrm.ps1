@@ -1300,6 +1300,31 @@ function Remove-ChatAgySession {
     return $true
 }
 
+function Get-ChatRecycleExe {
+    # the overlay's exe of the version that is running, as Get-ChatIndexExe
+    # looks for it, or '' for none
+    if (-not $script:ChatqIsWindows) { return '' }
+    $exe = [System.IO.Path]::Combine($script:ChatRoot, 'bin', $script:ChatVersion, 'x86_64-pc-windows-msvc', 'chatq-overlay.exe')
+    if ([System.IO.File]::Exists($exe)) { return $exe }
+    return ''
+}
+
+function Invoke-ChatRecycle {
+    # $Path into the Recycle Bin, by the exe (--recycle,
+    # native/overlay/src/recyclecli.rs). 'gone'; 'held' for one still there,
+    # which is not to be removed another way; '' where no exe answered, and
+    # the caller deletes as it did before there was a bin
+    param([string[]]$Path)
+    $exe = Get-ChatRecycleExe
+    if (-not $exe -or -not $Path) { return '' }
+    try { $r = Invoke-ChatqProcess -Exe $exe -ArgList (@('--recycle') + $Path) -TimeoutSec 60 -OnLine { } }
+    catch { return '' }
+    if ($r.Stopped) { return 'held' }
+    if ($r.ExitCode -eq 0) { return 'gone' }
+    if ($r.ExitCode -eq 1) { return 'held' }
+    return ''
+}
+
 function Remove-ChatSession {
     # Returns $true only if the transcript is actually gone. Windows refuses to
     # delete a file another process holds open, and Remove-Item reports that as
@@ -1320,12 +1345,14 @@ function Remove-ChatSession {
     # only once the transcript is really gone: a chat a live window still holds
     # keeps its leftovers along with itself.
     $extras = @(& $script:ChatProviders[$Hit.Provider].Extras $Hit.File $Hit.Record)
-    Remove-Item -LiteralPath $path -Force -EA SilentlyContinue
+    $bin = Invoke-ChatRecycle $path
+    if (-not $bin) { Remove-Item -LiteralPath $path -Force -EA SilentlyContinue }
     if (Test-Path -LiteralPath $path) {
         Write-Host "  LOCKED   $($Hit.Record.Title)" -ForegroundColor Yellow
         Write-Host '           still on disk - another process has it open' -ForegroundColor DarkGray
         return $false
     }
+    if ($bin -eq 'gone') { $null = Invoke-ChatRecycle @($extras | Where-Object { $_ -and (Test-Path -LiteralPath $_) }) }
     foreach ($p in $extras) {
         if ($p -and (Test-Path -LiteralPath $p)) { Remove-Item -LiteralPath $p -Recurse -Force -EA SilentlyContinue }
     }
@@ -3558,7 +3585,21 @@ function Test-ChatVT {
     # accepted and does nothing, so a redrawing list paints a fresh copy of
     # itself below the last one on every keypress. Relative moves work.
     if ([Console]::IsInputRedirected) { return $false }
+    # -NonInteractive keeps its console and says it has VT: a key loop there
+    # waits for a key nobody was asked to press
+    if (@([Environment]::GetCommandLineArgs() | Where-Object { $_ -match '^(--?|/)noni' }).Count) { return $false }
     try { return [bool]$Host.UI.SupportsVirtualTerminal } catch { return $false }
+}
+
+function Read-ChatAnswer {
+    # A typed answer, or '' - which every caller takes as no - where there is
+    # nobody to type it. A failed Read-Host (-NonInteractive) ends only its own
+    # statement, so asked inside an if it skipped the whole if and went on to
+    # the act; at the end of redirected input it returns nothing at all.
+    param([string]$Prompt)
+    $answer = ''
+    try { $answer = Read-Host $Prompt } catch {}
+    return "$answer".Trim()
 }
 
 function Invoke-ChatKeyLoop {
@@ -3642,7 +3683,7 @@ function Confirm-ChatOne {
     param($Item, [string]$Needle, [switch]$Archive)
     $width = [Math]::Max(20, $Host.UI.RawUI.WindowSize.Width - 1)
     $cmd = if ($Archive) { 'chatarchive' } else { 'chatrm' }
-    $ask = if ($Archive) { 'archive it' } else { 'delete it permanently' }
+    $ask = if ($Archive) { 'archive it' } else { 'delete it' }
     Write-Host ''
     Write-Host "  '$Needle' is part of this title, not all of it:" -ForegroundColor Yellow
     Write-Host (Format-ChatWalkRow $Item 1 1 $width -Command $cmd)
@@ -3651,12 +3692,12 @@ function Confirm-ChatOne {
     # leave the weakest hosts deleting unprompted - the bug in a new costume.
     if (-not (Test-ChatVT)) {
         Write-Host ''
-        return ((Read-Host "  $($ask)? (y/N)").Trim() -match '^(y|yes)$')
+        return ((Read-ChatAnswer "  $($ask)? (y/N)") -match '^(y|yes)$')
     }
 
     $esc = [char]27
     return Invoke-ChatKeyLoop -Paint {
-        Write-Host "  $(if ($Archive) { 'archive' } else { 'delete permanently' })?  y / Enter = yes,  n / Esc = no$esc[K"
+        Write-Host "  $(if ($Archive) { 'archive' } else { 'delete' })?  y / Enter = yes,  n / Esc = no$esc[K"
         1
     } -OnKey {
         param($key)
@@ -3785,15 +3826,15 @@ function Select-ChatNumbered {
         Write-Host (Format-ChatCell ('  {0,2}. {1}' -f ($i + 1), (Format-ChatRow $Items[$i])) $width)
     }
     if ($One) {
-        $answer = (Read-Host '  which one? (empty=cancel)').Trim()
+        $answer = Read-ChatAnswer '  which one? (empty=cancel)'
         if ($answer -match '^\d+$' -and [int]$answer -ge 1 -and [int]$answer -le $Items.Count) {
             return $Items[[int]$answer - 1]
         }
         return $null
     }
-    $answer = Read-Host '  delete which? (1,3-5 / a=all / empty=cancel)'
+    $answer = Read-ChatAnswer '  delete which? (1,3-5 / a=all / empty=cancel)'
     if (-not $answer) { return @() }
-    if ($answer.Trim() -eq 'a') { return $Items }
+    if ($answer -eq 'a') { return $Items }
     $idx = [System.Collections.Generic.List[int]]::new()
     foreach ($part in ($answer -split '[,\s]+' | Where-Object { $_ })) {
         if ($part -match '^(\d+)-(\d+)$') { [int]$Matches[1]..[int]$Matches[2] | ForEach-Object { $idx.Add($_ - 1) } }
@@ -3804,10 +3845,10 @@ function Select-ChatNumbered {
 function chatrm {
     <#
     .SYNOPSIS
-    Delete a local AI chat transcript, permanently.
+    Delete a local AI chat transcript - on Windows, into the Recycle Bin.
     .DESCRIPTION
-    An id is unambiguous, so it deletes outright. A title can match several
-    chats, so those are listed and walked one by one.
+    A whole id is unambiguous, so it deletes outright. A title, or part of an
+    id, can match several chats, so those are walked one by one.
 
     Titles match on substring, so part of a title is a search, not a choice.
     A single match found that way is shown in full and asked about before
@@ -3819,22 +3860,25 @@ function chatrm {
     Tab fills in the whole argument - title or id, quoted or not - from the
     index that chatfind keeps warm; run chatindex to rebuild it.
     Also removes what the transcript leaves behind - sidecars, file-history and
-    session-env for Claude, chatEditingSessions for Copilot. An Antigravity
+    session-env for Claude, chatEditingSessions for Copilot. On Windows they
+    all go to the Recycle Bin, which chatq-overlay.exe does: with no such exe
+    in bin/, and on a Mac, they are deleted for good. An Antigravity
     chat is deleted through agy: agy conversations clean --yes <id>, then the
     brain\<id> folder agy leaves - or, for a chat of the VS Code sidebar's
     store while the sidebar runs, through the sidebar itself. It is kept while
     agy has it open, or when chatq cannot tell, and when agy fails - chatq says
     only agy's exit code.
     .PARAMETER Target
-    One or more ids (prefixes are fine), or a chat title.
+    One or more ids (part of one is fine), or a chat title.
     .PARAMETER Provider
     Limit to claude, copilot, codex, gemini or antigravity. Defaults to all of
     them.
     .PARAMETER Force
-    Skip the confirmation prompts in title mode.
+    Skip the confirmation prompts. Part of an id then takes every chat it
+    matches, as part of a title does.
     .PARAMETER AllProjects
     Match titles from every project rather than the one this directory belongs
-    to. Ids are unambiguous and always reach any project.
+    to. Ids always reach any project.
     .PARAMETER NoWait
     Say whether the window is safe to reload and return, instead of waiting.
     By default, while a VS Code window is up, chatrm waits after deleting until
@@ -3894,19 +3938,20 @@ function chatarchive {
     in a VS Code window is archived and its tab asked to close, as chatrm
     does; where no window names its tab it is kept.
 
-    Picks its chats as chatrm does: an id outright, a title by substring,
+    Picks its chats as chatrm does: a whole id outright, a title by substring,
     shown in full and asked about when only part of it was typed, and Tab
     fills in the whole argument from the index.
     .PARAMETER Target
-    One or more ids (prefixes are fine), or a chat title.
+    One or more ids (part of one is fine), or a chat title.
     .PARAMETER Provider
     Limit to claude, copilot, codex, gemini or antigravity. Defaults to all of
     them; a Copilot, Gemini CLI or Antigravity chat is named and kept.
     .PARAMETER Force
-    Skip the confirmation prompts in title mode.
+    Skip the confirmation prompts. Part of an id then takes every chat it
+    matches, as part of a title does.
     .PARAMETER AllProjects
     Match titles from every project rather than the one this directory belongs
-    to. Ids are unambiguous and always reach any project.
+    to. Ids always reach any project.
     .PARAMETER NoWait
     Say whether the window is safe to reload and return, instead of waiting
     for this project's chats to go quiet, as chatrm does.
@@ -4037,18 +4082,25 @@ function Invoke-ChatTake {
         if ($WhatIf) { Write-Host '     -WhatIf: nothing changed' -ForegroundColor DarkGray; return }
         if (-not $Force) {
             Write-Host ''
-            if (([string](Read-Host "  Archive these $($old.Count) chats? [y/N]")).Trim() -notmatch '^(y|yes)$') { Write-Host 'nothing archived'; return }
+            if ((Read-ChatAnswer "  Archive these $($old.Count) chats? [y/N]") -notmatch '^(y|yes)$') { Write-Host 'nothing archived'; return }
         }
         foreach ($m in $old) {
             if (Test-ChatJobsHold $m -DropJobs:$DropJobs) { continue }
             if (& $take $m) { $deleted++; $lastTitle = $m.Record.Title; if ($m.Provider -ne 'antigravity') { $listed++ } }
         }
     }
-    # ids are not scoped to the project: an id names exactly one chat, so there
-    # is nothing for the current directory to disambiguate
+    # ids are not scoped to the project: a whole id names one chat wherever it
+    # is. Part of one can name several, and those are asked about as a title's
+    # several are.
     elseif ($byId) {
+        # every target is matched before anything goes: taking one chat first
+        # would leave a later fragment of it and another with one match
+        $picked = [ordered]@{}   # by file, so no chat is taken twice
+        $declined = $false
+        $uuid = '^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$'
         foreach ($id in $Target) {
-            $found = $false
+            $chats = [ordered]@{}
+            $unread = [System.Collections.Generic.List[string]]::new()
             foreach ($name in $names) {
                 $p = $script:ChatProviders[$name]
                 if (-not $p) { continue }
@@ -4063,15 +4115,48 @@ function Invoke-ChatTake {
                     $base = if ($name -eq 'antigravity') { $file.Directory.Parent.Parent.Name } elseif ($name -eq 'copilotcli') { $file.Directory.Name } else { $file.BaseName }
                     if ($base -notlike "*$key*") { continue }
                     $rec = & $p.Describe $file
-                    if (-not $rec) { continue }
+                    if (-not $rec) {
+                        # a killed Antigravity chat, hidden on purpose, or a
+                        # file that cannot be opened now, which part of an id
+                        # must not skip: it would leave one match, unasked
+                        if ($id -notmatch $uuid) {
+                            try { (Open-ChatRead $file.FullName).Dispose() }
+                            catch { if (Test-Path -LiteralPath $file.FullName) { $unread.Add($file.FullName) } }
+                        }
+                        continue
+                    }
                     if ($name -eq 'gemini' -and $rec.Id -notlike "$id*") { continue }
                     $hit = [pscustomobject]@{ Provider = $name; File = $file; Record = $rec }
-                    $found = $true
-                    if (Test-ChatJobsHold $hit -DropJobs:$DropJobs) { continue }
-                    if (& $take $hit) { $deleted++; $lastTitle = $hit.Record.Title; if ($hit.Provider -ne 'antigravity') { $listed++ } }
+                    # one chat can have two files - a Claude transcript in two
+                    # project folders - and both are it. Only a whole id says
+                    # so: a Gemini file with no first line has 8 characters
+                    $chat = if ($rec.Id -match $uuid) { "$name|$($rec.Id)" } else { $file.FullName }
+                    if (-not $chats.Contains($chat)) { $chats[$chat] = [System.Collections.Generic.List[object]]::new() }
+                    $chats[$chat].Add($hit)
                 }
             }
-            if (-not $found) { Write-Warning "no transcript for $id - already deleted, or wrong id" }
+            if ($unread.Count) {
+                $why = "cannot read $($unread -join ', ')"
+                if (-not $Force) {
+                    Write-Warning "$why - $id may name more than one chat, so none is taken for it: type a whole id"
+                    $declined = $true
+                    continue
+                }
+                Write-Warning "$why - left where it is"
+            }
+            elseif (-not $chats.Count) { Write-Warning "no transcript for $id - already deleted, or wrong id"; continue }
+            $of = @($chats.Values)
+            if ($of.Count -gt 1 -and -not $Force) {
+                $one = Select-ChatOne @($of | ForEach-Object { $_[0] }) -Command $cmd
+                if (-not $one) { $declined = $true; continue }
+                $of = @($of | Where-Object { $_[0] -eq $one })
+            }
+            foreach ($files in $of) { foreach ($h in $files) { $picked[$h.File.FullName] = $h } }
+        }
+        if ($declined -and -not $picked.Count) { Write-Host "nothing $(if ($Archive) { 'archived' } else { 'deleted' })"; return }
+        foreach ($h in @($picked.Values)) {
+            if (Test-ChatJobsHold $h -DropJobs:$DropJobs) { continue }
+            if (& $take $h) { $deleted++; $lastTitle = $h.Record.Title; if ($h.Provider -ne 'antigravity') { $listed++ } }
         }
     }
     else {

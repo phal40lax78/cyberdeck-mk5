@@ -6,6 +6,9 @@
 #   claude   Complete-ChatqUsageFetch over a recorded HTTP reply (status,
 #            Retry-After header, body)
 #   token    Get-ChatqClaudeToken over a .credentials.json's text
+#   keychain Get-ChatqClaudeToken on a Mac with no .credentials.json, over a
+#            security that is a function printing recorded text and exiting
+#            with a recorded code; the real Keychain is never read
 #   copilot  Complete-ChatqCopilotFetch over a gh that is a .cmd printing
 #            recorded text and exiting with a recorded code (CHATQ_GH)
 #   codex    Complete-ChatqCodexUsageFetch over a recorded app-server session
@@ -35,9 +38,10 @@ function Read-NvOverlayUsageFetchValue($V) {
     return ('{"v":' + (ConvertTo-NvJson $V -Compress) + '}' | ConvertFrom-Json).v
 }
 
-Register-NvVector -Name 'overlay-usage-fetch' -About 'Usage''s fetch (native/overlay/collect/src/usage_fetch/), golden: a provider''s recorded raw reply as PowerShell''s own fetch reads it, in the answer the host takes in. claude: {status, retryAfter (the header''s text), body} through Complete-ChatqUsageFetch, {ok, status, windows, why, retryAfter, auth}; token: {raw} a .credentials.json''s text (null: no file) through Get-ChatqClaudeToken, {token, why, auth}; copilot: {exit, out, err} through Complete-ChatqCopilotFetch with a gh that prints them, {ok, windows, why, quiet}; codex: {why, result, error} a codex app-server session''s end through Complete-ChatqCodexUsageFetch, {ok, windows, planType, why, quiet}; antigravity: {exit (null: no agy), out, err} through Complete-ChatqAgyUsageFetch with an agy that prints them, {ok, windows, why, quiet}, the why a fixed word that never holds agy''s text. A window is {label, percent, resetsAt, severity}, a reset UTC o. Korea Standard Time; a stamp with no zone is UTC to 5.1 and the zone''s wall clock to pwsh 7. The network, gh, codex and agy are never asked: only the reading of the reply is pinned.' -Cases {
+Register-NvVector -Name 'overlay-usage-fetch' -About 'Usage''s fetch (native/overlay/collect/src/usage_fetch/), golden: a provider''s recorded raw reply as PowerShell''s own fetch reads it, in the answer the host takes in. claude: {status, retryAfter (the header''s text), body} through Complete-ChatqUsageFetch, {ok, status, windows, why, retryAfter, auth}; token: {raw} a .credentials.json''s text (null: no file) through Get-ChatqClaudeToken, {token, why, auth}; keychain: {raw, exit} what a Mac''s security printed and its exit code, through Get-ChatqClaudeToken with no file, {token, why, auth}; copilot: {exit, out, err} through Complete-ChatqCopilotFetch with a gh that prints them, {ok, windows, why, quiet}; codex: {why, result, error} a codex app-server session''s end through Complete-ChatqCodexUsageFetch, {ok, windows, planType, why, quiet}; antigravity: {exit (null: no agy), out, err} through Complete-ChatqAgyUsageFetch with an agy that prints them, {ok, windows, why, quiet}, the why a fixed word that never holds agy''s text. A window is {label, percent, resetsAt, severity}, a reset UTC o. Korea Standard Time; a stamp with no zone is UTC to 5.1 and the zone''s wall clock to pwsh 7. The network, gh, codex, agy and the Keychain are never asked: only the reading of the reply is pinned.' -Cases {
     $c = { param($n, $status, $retry, $body) [ordered]@{ name = "claude: $n"; input = [ordered]@{ do = 'claude'; status = $status; retryAfter = $retry; body = $body } } }
     $t = { param($n, $raw) [ordered]@{ name = "token: $n"; input = [ordered]@{ do = 'token'; raw = $raw } } }
+    $k = { param($n, $raw, $exit) [ordered]@{ name = "keychain: $n"; input = [ordered]@{ do = 'keychain'; raw = $raw; exit = $exit } } }
     $g = { param($n, $exit, $out, $err) [ordered]@{ name = "copilot: $n"; input = [ordered]@{ do = 'copilot'; exit = $exit; out = $out; err = $err } } }
     $x = { param($n, $why, $result, $err) [ordered]@{ name = "codex: $n"; input = [ordered]@{ do = 'codex'; why = $why; result = $result; error = $err } } }
     $a = { param($n, $exit, $out, $err) [ordered]@{ name = "antigravity: $n"; input = [ordered]@{ do = 'antigravity'; exit = $exit; out = $out; err = $err } } }
@@ -65,6 +69,14 @@ Register-NvVector -Name 'overlay-usage-fetch' -About 'Usage''s fetch (native/ove
     & $t 'an empty token' '{"claudeAiOauth":{"accessToken":""}}'
     & $t 'not JSON' 'nope'
     & $t 'no file' $null
+
+    # --- a Mac's Keychain -------------------------------------------------------
+    & $k 'a whole login' '{"claudeAiOauth":{"accessToken":"kc-word-1","expiresAt":4102444800000}}' 0
+    & $k 'a login split over lines' "{`n  `"claudeAiOauth`": {`n    `"accessToken`": `"kc-word-2`"`n  }`n}" 0
+    & $k 'an expired one' '{"claudeAiOauth":{"accessToken":"kc-word-3","expiresAt":1}}' 0
+    & $k 'no such item' '' 44
+    & $k 'junk' 'nope' 0
+    & $k 'a JSON with no claudeAiOauth' '{"mcpOAuth":{}}' 0
 
     # --- gh ---------------------------------------------------------------------
     $q = '{"quota_reset_date":"2026-11-01","quota_snapshots":{"premium_interactions":{"entitlement":300,"percent_remaining":87.5,"unlimited":false},"chat":{"unlimited":true,"entitlement":0,"percent_remaining":100},"completions":{"entitlement":0,"percent_remaining":100}}}'
@@ -165,6 +177,22 @@ Register-NvVector -Name 'overlay-usage-fetch' -About 'Usage''s fetch (native/ove
                         if ($null -ne $In.raw) { [System.IO.File]::WriteAllText((Join-Path $home1 '.credentials.json'), [string]$In.raw, [System.Text.UTF8Encoding]::new($false)) }
                         $k = Get-ChatqClaudeToken -ClaudeHome $home1
                         return [ordered]@{ token = $(if ($k.Token) { [string]$k.Token } else { $null }); why = $(if ($k.Why) { [string]$k.Why } else { $null }); auth = [bool]$k.Auth }
+                    }
+                    'keychain' {
+                        $home1 = Join-Path $data 'claude-keychain'
+                        $null = New-Item -ItemType Directory -Path $home1 -Force
+                        $macWas = $script:ChatIsMac
+                        # found before any program of that name
+                        function security {
+                            if ([string]$In.raw) { ([string]$In.raw) -split "`n" }
+                            $global:LASTEXITCODE = [int]$In.exit
+                        }
+                        try {
+                            $script:ChatIsMac = $true
+                            $k1 = Get-ChatqClaudeToken -ClaudeHome $home1
+                        }
+                        finally { $script:ChatIsMac = $macWas }
+                        return [ordered]@{ token = $(if ($k1.Token) { [string]$k1.Token } else { $null }); why = $(if ($k1.Why) { [string]$k1.Why } else { $null }); auth = [bool]$k1.Auth }
                     }
                     'copilot' {
                         $dir = Join-Path $data 'gh'

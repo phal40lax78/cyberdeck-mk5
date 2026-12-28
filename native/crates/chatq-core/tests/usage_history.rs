@@ -11,7 +11,7 @@ mod common;
 use chatq_core::time::{Flavour, Instant, Zone};
 use chatq_core::usagehist::{Query, format_count, usage_history_in};
 use chrono::{DateTime, FixedOffset, Utc};
-use common::{Case, Report};
+use common::{Case, Report, SEP};
 use serde_json::{Value, json};
 use std::fs;
 use std::path::PathBuf;
@@ -52,13 +52,13 @@ impl Data {
         let dir = root.join("data");
         fs::create_dir_all(&dir).expect("the case folder makes");
         Data {
-            dir: dir.to_string_lossy().replace('/', "\\"),
+            dir: dir.to_string_lossy().replace(['\\', '/'], SEP),
         }
     }
 
     fn path(&self, s: &str) -> PathBuf {
         match s.strip_prefix("@/") {
-            Some(rest) => PathBuf::from(format!("{}\\{}", self.dir, rest.replace('/', "\\"))),
+            Some(rest) => PathBuf::from(format!("{}{SEP}{}", self.dir, rest.replace('/', SEP))),
             None => PathBuf::from(s),
         }
     }

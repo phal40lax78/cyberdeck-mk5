@@ -9,9 +9,10 @@
 //! file has no mark, as 5.1 reads it), and what is kept goes back exactly as
 //! it lay, with the file's own byte-order mark or none.
 //!
-//! Only the claude and codex roots are known here: a line under any other
-//! root (copilot's, gemini's, antigravity's) is kept for the shell's own sync to decide,
-//! where PowerShell would drop a gemini chat's and look into a copilot one's.
+//! Only the roots of the providers this writer reads are known here (claude,
+//! codex, gemini, copilotcli): a line under any other root (VS Code Copilot's,
+//! Antigravity's) is kept for the shell's own sync to decide, where PowerShell
+//! would look into a Copilot chat's and drop an Antigravity one's.
 //! The ghost watch ([Start-ChatGhostWatch](src/shell.ps1)) is a shell's state
 //! and is no business of a sync in the console.
 
@@ -83,6 +84,9 @@ fn under(path: &str, root: &str) -> bool {
 enum Prov {
     Claude,
     Codex,
+    /// gemini and copilotcli: no `IsEmpty`, so a file that is there ends its
+    /// line
+    NoStub,
 }
 
 /// The text of `kept` as the file holds it: the mark if it had one, every
@@ -114,13 +118,15 @@ fn remove(path: &Path) {
 
 /// Clear-ChatTombstones: a line is dropped for no tab, a stamp that is no
 /// time, an age over 7 days, or a file that has real content now; a stub
-/// under the claude or codex root is deleted, its line kept. Returns how
+/// under the claude or codex root is deleted, its line kept. `no_stub` is the
+/// gemini and copilotcli roots, under which no chat is a stub. Returns how
 /// many chats were taken back. The file is rewritten only when its lines
 /// changed, and deleted when none is left.
 pub(super) fn clear(
     tomb: &Path,
     claude_root: &Path,
     codex_root: &Path,
+    no_stub: [&Path; 2],
     now: Instant,
     zone: Zone,
     fl: Flavour,
@@ -134,6 +140,7 @@ pub(super) fn clear(
     let bom = bytes.starts_with(BOM);
     let body = if bom { &bytes[BOM.len()..] } else { &bytes[..] };
     let (claude_root, codex_root) = (claude_root.to_string_lossy(), codex_root.to_string_lossy());
+    let no_stub = no_stub.map(|r| r.to_string_lossy());
     let cutoff = zone.wall(now) - Duration::days(DAYS);
     let mut kept: Vec<&[u8]> = Vec::new();
     let mut took = 0;
@@ -159,6 +166,8 @@ pub(super) fn clear(
                 Some(Prov::Claude)
             } else if under(path, &codex_root) {
                 Some(Prov::Codex)
+            } else if no_stub.iter().any(|r| under(path, r)) {
+                Some(Prov::NoStub)
             } else {
                 None
             };
@@ -170,6 +179,7 @@ pub(super) fn clear(
                 let stub = match prov {
                     Prov::Claude => claude::is_empty(p, len, fl),
                     Prov::Codex => codex::is_empty(p, len, fl),
+                    Prov::NoStub => false,
                 };
                 if stub {
                     remove(p);
@@ -291,6 +301,10 @@ mod tests {
             &sb.root.join("data").join("rewritten.txt"),
             &sb.claude.join("projects"),
             &sb.codex.join("sessions"),
+            [
+                &sb.homes().gemini.join("tmp"),
+                &sb.homes().copilot.join("session-state"),
+            ],
             now(),
             zone(),
             Flavour::Desktop,
@@ -385,16 +399,16 @@ mod tests {
     #[test]
     fn a_line_under_another_root_is_kept_and_the_ansi_bytes_stay() {
         let sb = Sandbox::new("tomb-other");
+        // a VS Code Copilot chat: its root is not known here
         let other = sb
             .root
-            .join("gemini")
-            .join("tmp")
-            .join("p")
-            .join("chats")
-            .join("s.jsonl");
-        sb.put(&other, "{\"type\":\"user\"}");
+            .join("workspaceStorage")
+            .join("w")
+            .join("chatSessions")
+            .join("s.json");
+        sb.put(&other, "{\"requests\":[]}");
         // chatrm writes a line for an Antigravity chat it deleted through
-        // agy (1.6.8); it is kept as the gemini one is
+        // agy (1.6.8); it is kept as the Copilot one is
         let agy = sb
             .root
             .join("antigravity-cli")
@@ -418,6 +432,29 @@ mod tests {
         assert!(other.exists() && agy.exists());
         // nothing changed: the same bytes
         assert_eq!(std::fs::read(tomb(&sb)).expect("kept"), bytes);
+    }
+
+    #[test]
+    fn a_gemini_or_copilot_cli_chat_that_is_there_ends_its_line() {
+        let sb = Sandbox::new("tomb-nostub");
+        let gemini = sb.homes().gemini.join("tmp").join("p").join("chats");
+        let copilot = sb.homes().copilot.join("session-state");
+        let (g, c) = (
+            gemini.join("session-a.jsonl"),
+            copilot.join(ID).join("events.jsonl"),
+        );
+        // nothing a claude or codex stub test would call a chat: still left
+        sb.put(&g, "{}\n");
+        sb.put(&c, "{}\n");
+        let gone = gemini.join("session-b.jsonl");
+        let text = [line(1, &g), line(1, &c), line(1, &gone)].join("\r\n");
+        sb.put(&tomb(&sb), &format!("{text}\r\n"));
+        assert_eq!(run(&sb), 0);
+        assert!(g.exists() && c.exists());
+        assert_eq!(
+            std::fs::read_to_string(tomb(&sb)).expect("kept"),
+            format!("{}\r\n", line(1, &gone))
+        );
     }
 
     /// A stub with a Korean name under the claude root, its line as 5.1's

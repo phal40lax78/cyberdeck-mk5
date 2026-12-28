@@ -1,5 +1,5 @@
 {
-  "about": "Get-ChatqWatcherLaunch (src/watcher.ps1), PowerShell branch: {psExe, script, logDir, claude, codex, and antigravity and copilotcli when the case has them} -> {exe, args, command}; args end with -EncodedCommand base64(UTF-16LE(command)). claude, codex, antigravity and copilotcli are CHATQ_CLAUDE, CHATQ_CODEX, CHATQ_ANTIGRAVITY and CHATQ_COPILOTCLI, null for unset, the last two absent when unset; the log file is Join-Path logDir watcher.log, as Windows PowerShell joins",
+  "about": "The cases with outbox: true are Get-ChatqOutboxLaunch (src/phone.ps1) instead, {script, logDir, env} -> {exe, args, command}, env the variables that go along; only pwsh begins the command with the PSModulePath of Windows PowerShell. The rest: Get-ChatqWatcherLaunch (src/watcher.ps1), PowerShell branch: {psExe, script, logDir, claude, codex, and antigravity and copilotcli when the case has them} -> {exe, args, command}; args end with -EncodedCommand base64(UTF-16LE(command)). claude, codex, antigravity and copilotcli are CHATQ_CLAUDE, CHATQ_CODEX, CHATQ_ANTIGRAVITY and CHATQ_COPILOTCLI, null for unset, the last two absent when unset; the log file is Join-Path logDir watcher.log, as Windows PowerShell joins",
   "cases": [
     {
       "name": "plain",
@@ -914,6 +914,132 @@
           "JABlAG4AdgA6AEMASABBAFQAUQBfAFcAQQBUAEMASABFAFIAPQAnADEAJwA7ACAAJABlAG4AdgA6AEMASABBAFQAUQBfAEMATwBQAEkATABPAFQAQwBMAEkAPQAnAEMAOgBcAGkAdAAnACcAcwBcAGMAbwBwAGkAbABvAHQALgBjAG0AZAAnADsAIAB0AHIAeQAgAHsAIAAuACAAJwBDADoAXAB0AG8AbwBsAHMAXABjAGgAYQB0AHEAXABDAGgAYQB0AC0AUwBlAHMAcwBpAG8AbgAtAEEAZwBlAG4AdAAtAE0AawA1AC4AcABzADEAJwAgAH0AIABjAGEAdABjAGgAIAB7ACAAdAByAHkAIAB7ACAAWwB2AG8AaQBkAF0AWwBJAE8ALgBEAGkAcgBlAGMAdABvAHIAeQBdADoAOgBDAHIAZQBhAHQAZQBEAGkAcgBlAGMAdABvAHIAeQAoACcAQwA6AFwAdABvAG8AbABzAFwAYwBoAGEAdABxAFwAZABhAHQAYQBcAGwAbwBnAHMAJwApADsAIABbAEkATwAuAEYAaQBsAGUAXQA6ADoAQQBwAHAAZQBuAGQAQQBsAGwAVABlAHgAdAAoACcAQwA6AFwAdABvAG8AbABzAFwAYwBoAGEAdABxAFwAZABhAHQAYQBcAGwAbwBnAHMAXAB3AGEAdABjAGgAZQByAC4AbABvAGcAJwAsACAAKABHAGUAdAAtAEQAYQB0AGUAKQAuAFQAbwBTAHQAcgBpAG4AZwAoACcAbwAnACkAIAArACAAJwAgACAAdABoAGUAIAB3AGEAdABjAGgAZQByACAAZABpAGQAIABuAG8AdAAgAGwAbwBhAGQAOgAgACcAIAArACAAJABfAC4ARQB4AGMAZQBwAHQAaQBvAG4ALgBNAGUAcwBzAGEAZwBlACAAKwAgAFsAYwBoAGEAcgBdADEAMAApACAAfQAgAGMAYQB0AGMAaAAgAHsAfQA7ACAAZQB4AGkAdAAgADEAIAB9ADsAIABSAGUAbQBvAHYAZQAtAEkAdABlAG0AIAAtAEwAaQB0AGUAcgBhAGwAUABhAHQAaAAgACcAZQBuAHYAOgBQAFMARQB4AGUAYwB1AHQAaQBvAG4AUABvAGwAaQBjAHkAUAByAGUAZgBlAHIAZQBuAGMAZQAnACAALQBFAEEAIABTAGkAbABlAG4AdABsAHkAQwBvAG4AdABpAG4AdQBlADsAIABJAG4AdgBvAGsAZQAtAEMAaABhAHQAcQBXAGEAdABjAGgATABvAG8AcAA="
         ],
         "command": "$env:CHATQ_WATCHER='1'; $env:CHATQ_COPILOTCLI='C:\\it''s\\copilot.cmd'; try { . 'C:\\tools\\chatq\\Chat-Session-Agent-Mk5.ps1' } catch { try { [void][IO.Directory]::CreateDirectory('C:\\tools\\chatq\\data\\logs'); [IO.File]::AppendAllText('C:\\tools\\chatq\\data\\logs\\watcher.log', (Get-Date).ToString('o') + '  the watcher did not load: ' + $_.Exception.Message + [char]10) } catch {}; exit 1 }; Remove-Item -LiteralPath 'env:PSExecutionPolicyPreference' -EA SilentlyContinue; Invoke-ChatqWatchLoop"
+      }
+    },
+    {
+      "name": "outbox sender",
+      "input": {
+        "outbox": true,
+        "psExe": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+        "script": "C:\\tools\\chatq\\Chat-Session-Agent-Mk5.ps1",
+        "logDir": "C:\\tools\\chatq\\data\\logs",
+        "env": {}
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "exe": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+          "args": [
+            "-NoProfile",
+            "-NonInteractive",
+            "-ExecutionPolicy",
+            "Bypass",
+            "-WindowStyle",
+            "Hidden",
+            "-EncodedCommand",
+            "JABlAG4AdgA6AEMASABBAFQAUQBfAE8AVgBFAFIATABBAFkAPQAnADEAJwA7ACAAdAByAHkAIAB7ACAALgAgACcAQwA6AFwAdABvAG8AbABzAFwAYwBoAGEAdABxAFwAQwBoAGEAdAAtAFMAZQBzAHMAaQBvAG4ALQBBAGcAZQBuAHQALQBNAGsANQAuAHAAcwAxACcAOwAgAFIAZQBtAG8AdgBlAC0ASQB0AGUAbQAgAC0ATABpAHQAZQByAGEAbABQAGEAdABoACAAJwBlAG4AdgA6AFAAUwBFAHgAZQBjAHUAdABpAG8AbgBQAG8AbABpAGMAeQBQAHIAZQBmAGUAcgBlAG4AYwBlACcALAAgACcAZQBuAHYAOgBDAEgAQQBUAFEAXwBPAFYARQBSAEwAQQBZACcAIAAtAEUAQQAgAFMAaQBsAGUAbgB0AGwAeQBDAG8AbgB0AGkAbgB1AGUAOwAgACQAbgB1AGwAbAAgAD0AIABTAGUAbgBkAC0AQwBoAGEAdABxAE8AdQB0AGIAbwB4ACAAfQAgAGMAYQB0AGMAaAAgAHsAIAB0AHIAeQAgAHsAIABbAHYAbwBpAGQAXQBbAEkATwAuAEQAaQByAGUAYwB0AG8AcgB5AF0AOgA6AEMAcgBlAGEAdABlAEQAaQByAGUAYwB0AG8AcgB5ACgAJwBDADoAXAB0AG8AbwBsAHMAXABjAGgAYQB0AHEAXABkAGEAdABhAFwAbABvAGcAcwAnACkAOwAgAFsASQBPAC4ARgBpAGwAZQBdADoAOgBBAHAAcABlAG4AZABBAGwAbABUAGUAeAB0ACgAJwBDADoAXAB0AG8AbwBsAHMAXABjAGgAYQB0AHEAXABkAGEAdABhAFwAbABvAGcAcwBcAG8AdQB0AGIAbwB4AC4AbABvAGcAJwAsACAAKABHAGUAdAAtAEQAYQB0AGUAKQAuAFQAbwBTAHQAcgBpAG4AZwAoACcAbwAnACkAIAArACAAJwAgACAAdABoAGUAIABzAGUAbgBkAGUAcgAgAGYAYQBpAGwAZQBkADoAIAAnACAAKwAgACQAXwAuAEUAeABjAGUAcAB0AGkAbwBuAC4ATQBlAHMAcwBhAGcAZQAgACsAIABbAGMAaABhAHIAXQAxADAAKQAgAH0AIABjAGEAdABjAGgAIAB7AH0AIAB9AA=="
+          ],
+          "command": "$env:CHATQ_OVERLAY='1'; try { . 'C:\\tools\\chatq\\Chat-Session-Agent-Mk5.ps1'; Remove-Item -LiteralPath 'env:PSExecutionPolicyPreference', 'env:CHATQ_OVERLAY' -EA SilentlyContinue; $null = Send-ChatqOutbox } catch { try { [void][IO.Directory]::CreateDirectory('C:\\tools\\chatq\\data\\logs'); [IO.File]::AppendAllText('C:\\tools\\chatq\\data\\logs\\outbox.log', (Get-Date).ToString('o') + '  the sender failed: ' + $_.Exception.Message + [char]10) } catch {} }"
+        },
+        "Core": {
+          "exe": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+          "args": [
+            "-NoProfile",
+            "-NonInteractive",
+            "-ExecutionPolicy",
+            "Bypass",
+            "-WindowStyle",
+            "Hidden",
+            "-EncodedCommand",
+            "JABlAG4AdgA6AFAAUwBNAG8AZAB1AGwAZQBQAGEAdABoACAAPQAgAFsARQBuAHYAaQByAG8AbgBtAGUAbgB0AF0AOgA6AEcAZQB0AEYAbwBsAGQAZQByAFAAYQB0AGgAKAAnAE0AeQBEAG8AYwB1AG0AZQBuAHQAcwAnACkAIAArACAAJwBcAFcAaQBuAGQAbwB3AHMAUABvAHcAZQByAFMAaABlAGwAbABcAE0AbwBkAHUAbABlAHMAOwAnACAAKwAgACQAZQBuAHYAOgBQAHIAbwBnAHIAYQBtAEYAaQBsAGUAcwAgACsAIAAnAFwAVwBpAG4AZABvAHcAcwBQAG8AdwBlAHIAUwBoAGUAbABsAFwATQBvAGQAdQBsAGUAcwA7ACcAIAArACAAJABQAFMASABPAE0ARQAgACsAIAAnAFwATQBvAGQAdQBsAGUAcwA7ACcAIAArACAAWwBFAG4AdgBpAHIAbwBuAG0AZQBuAHQAXQA6ADoARwBlAHQARQBuAHYAaQByAG8AbgBtAGUAbgB0AFYAYQByAGkAYQBiAGwAZQAoACcAUABTAE0AbwBkAHUAbABlAFAAYQB0AGgAJwAsACAAJwBNAGEAYwBoAGkAbgBlACcAKQA7ACAAJABlAG4AdgA6AEMASABBAFQAUQBfAE8AVgBFAFIATABBAFkAPQAnADEAJwA7ACAAdAByAHkAIAB7ACAALgAgACcAQwA6AFwAdABvAG8AbABzAFwAYwBoAGEAdABxAFwAQwBoAGEAdAAtAFMAZQBzAHMAaQBvAG4ALQBBAGcAZQBuAHQALQBNAGsANQAuAHAAcwAxACcAOwAgAFIAZQBtAG8AdgBlAC0ASQB0AGUAbQAgAC0ATABpAHQAZQByAGEAbABQAGEAdABoACAAJwBlAG4AdgA6AFAAUwBFAHgAZQBjAHUAdABpAG8AbgBQAG8AbABpAGMAeQBQAHIAZQBmAGUAcgBlAG4AYwBlACcALAAgACcAZQBuAHYAOgBDAEgAQQBUAFEAXwBPAFYARQBSAEwAQQBZACcAIAAtAEUAQQAgAFMAaQBsAGUAbgB0AGwAeQBDAG8AbgB0AGkAbgB1AGUAOwAgACQAbgB1AGwAbAAgAD0AIABTAGUAbgBkAC0AQwBoAGEAdABxAE8AdQB0AGIAbwB4ACAAfQAgAGMAYQB0AGMAaAAgAHsAIAB0AHIAeQAgAHsAIABbAHYAbwBpAGQAXQBbAEkATwAuAEQAaQByAGUAYwB0AG8AcgB5AF0AOgA6AEMAcgBlAGEAdABlAEQAaQByAGUAYwB0AG8AcgB5ACgAJwBDADoAXAB0AG8AbwBsAHMAXABjAGgAYQB0AHEAXABkAGEAdABhAFwAbABvAGcAcwAnACkAOwAgAFsASQBPAC4ARgBpAGwAZQBdADoAOgBBAHAAcABlAG4AZABBAGwAbABUAGUAeAB0ACgAJwBDADoAXAB0AG8AbwBsAHMAXABjAGgAYQB0AHEAXABkAGEAdABhAFwAbABvAGcAcwBcAG8AdQB0AGIAbwB4AC4AbABvAGcAJwAsACAAKABHAGUAdAAtAEQAYQB0AGUAKQAuAFQAbwBTAHQAcgBpAG4AZwAoACcAbwAnACkAIAArACAAJwAgACAAdABoAGUAIABzAGUAbgBkAGUAcgAgAGYAYQBpAGwAZQBkADoAIAAnACAAKwAgACQAXwAuAEUAeABjAGUAcAB0AGkAbwBuAC4ATQBlAHMAcwBhAGcAZQAgACsAIABbAGMAaABhAHIAXQAxADAAKQAgAH0AIABjAGEAdABjAGgAIAB7AH0AIAB9AA=="
+          ],
+          "command": "$env:PSModulePath = [Environment]::GetFolderPath('MyDocuments') + '\\WindowsPowerShell\\Modules;' + $env:ProgramFiles + '\\WindowsPowerShell\\Modules;' + $PSHOME + '\\Modules;' + [Environment]::GetEnvironmentVariable('PSModulePath', 'Machine'); $env:CHATQ_OVERLAY='1'; try { . 'C:\\tools\\chatq\\Chat-Session-Agent-Mk5.ps1'; Remove-Item -LiteralPath 'env:PSExecutionPolicyPreference', 'env:CHATQ_OVERLAY' -EA SilentlyContinue; $null = Send-ChatqOutbox } catch { try { [void][IO.Directory]::CreateDirectory('C:\\tools\\chatq\\data\\logs'); [IO.File]::AppendAllText('C:\\tools\\chatq\\data\\logs\\outbox.log', (Get-Date).ToString('o') + '  the sender failed: ' + $_.Exception.Message + [char]10) } catch {} }"
+        }
+      }
+    },
+    {
+      "name": "outbox sender, everything carried",
+      "input": {
+        "outbox": true,
+        "psExe": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+        "script": "C:\\tools\\chatq\\Chat-Session-Agent-Mk5.ps1",
+        "logDir": "C:\\tools\\chatq\\data\\logs",
+        "env": {
+          "CLAUDE_CONFIG_DIR": "D:\\claude",
+          "CODEX_HOME": "D:\\codex",
+          "CHATQ_CLAUDE": "C:\\npm\\claude.cmd",
+          "CHATQ_CODEX": "C:\\npm\\codex.cmd",
+          "CHATQ_GH": "C:\\gh\\gh.exe"
+        }
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "exe": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+          "args": [
+            "-NoProfile",
+            "-NonInteractive",
+            "-ExecutionPolicy",
+            "Bypass",
+            "-WindowStyle",
+            "Hidden",
+            "-EncodedCommand",
+            "JABlAG4AdgA6AEMASABBAFQAUQBfAE8AVgBFAFIATABBAFkAPQAnADEAJwA7ACAAJABlAG4AdgA6AEMATABBAFUARABFAF8AQwBPAE4ARgBJAEcAXwBEAEkAUgA9ACcARAA6AFwAYwBsAGEAdQBkAGUAJwA7ACAAJABlAG4AdgA6AEMATwBEAEUAWABfAEgATwBNAEUAPQAnAEQAOgBcAGMAbwBkAGUAeAAnADsAIAAkAGUAbgB2ADoAQwBIAEEAVABRAF8AQwBMAEEAVQBEAEUAPQAnAEMAOgBcAG4AcABtAFwAYwBsAGEAdQBkAGUALgBjAG0AZAAnADsAIAAkAGUAbgB2ADoAQwBIAEEAVABRAF8AQwBPAEQARQBYAD0AJwBDADoAXABuAHAAbQBcAGMAbwBkAGUAeAAuAGMAbQBkACcAOwAgACQAZQBuAHYAOgBDAEgAQQBUAFEAXwBHAEgAPQAnAEMAOgBcAGcAaABcAGcAaAAuAGUAeABlACcAOwAgAHQAcgB5ACAAewAgAC4AIAAnAEMAOgBcAHQAbwBvAGwAcwBcAGMAaABhAHQAcQBcAEMAaABhAHQALQBTAGUAcwBzAGkAbwBuAC0AQQBnAGUAbgB0AC0ATQBrADUALgBwAHMAMQAnADsAIABSAGUAbQBvAHYAZQAtAEkAdABlAG0AIAAtAEwAaQB0AGUAcgBhAGwAUABhAHQAaAAgACcAZQBuAHYAOgBQAFMARQB4AGUAYwB1AHQAaQBvAG4AUABvAGwAaQBjAHkAUAByAGUAZgBlAHIAZQBuAGMAZQAnACwAIAAnAGUAbgB2ADoAQwBIAEEAVABRAF8ATwBWAEUAUgBMAEEAWQAnACAALQBFAEEAIABTAGkAbABlAG4AdABsAHkAQwBvAG4AdABpAG4AdQBlADsAIAAkAG4AdQBsAGwAIAA9ACAAUwBlAG4AZAAtAEMAaABhAHQAcQBPAHUAdABiAG8AeAAgAH0AIABjAGEAdABjAGgAIAB7ACAAdAByAHkAIAB7ACAAWwB2AG8AaQBkAF0AWwBJAE8ALgBEAGkAcgBlAGMAdABvAHIAeQBdADoAOgBDAHIAZQBhAHQAZQBEAGkAcgBlAGMAdABvAHIAeQAoACcAQwA6AFwAdABvAG8AbABzAFwAYwBoAGEAdABxAFwAZABhAHQAYQBcAGwAbwBnAHMAJwApADsAIABbAEkATwAuAEYAaQBsAGUAXQA6ADoAQQBwAHAAZQBuAGQAQQBsAGwAVABlAHgAdAAoACcAQwA6AFwAdABvAG8AbABzAFwAYwBoAGEAdABxAFwAZABhAHQAYQBcAGwAbwBnAHMAXABvAHUAdABiAG8AeAAuAGwAbwBnACcALAAgACgARwBlAHQALQBEAGEAdABlACkALgBUAG8AUwB0AHIAaQBuAGcAKAAnAG8AJwApACAAKwAgACcAIAAgAHQAaABlACAAcwBlAG4AZABlAHIAIABmAGEAaQBsAGUAZAA6ACAAJwAgACsAIAAkAF8ALgBFAHgAYwBlAHAAdABpAG8AbgAuAE0AZQBzAHMAYQBnAGUAIAArACAAWwBjAGgAYQByAF0AMQAwACkAIAB9ACAAYwBhAHQAYwBoACAAewB9ACAAfQA="
+          ],
+          "command": "$env:CHATQ_OVERLAY='1'; $env:CLAUDE_CONFIG_DIR='D:\\claude'; $env:CODEX_HOME='D:\\codex'; $env:CHATQ_CLAUDE='C:\\npm\\claude.cmd'; $env:CHATQ_CODEX='C:\\npm\\codex.cmd'; $env:CHATQ_GH='C:\\gh\\gh.exe'; try { . 'C:\\tools\\chatq\\Chat-Session-Agent-Mk5.ps1'; Remove-Item -LiteralPath 'env:PSExecutionPolicyPreference', 'env:CHATQ_OVERLAY' -EA SilentlyContinue; $null = Send-ChatqOutbox } catch { try { [void][IO.Directory]::CreateDirectory('C:\\tools\\chatq\\data\\logs'); [IO.File]::AppendAllText('C:\\tools\\chatq\\data\\logs\\outbox.log', (Get-Date).ToString('o') + '  the sender failed: ' + $_.Exception.Message + [char]10) } catch {} }"
+        },
+        "Core": {
+          "exe": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+          "args": [
+            "-NoProfile",
+            "-NonInteractive",
+            "-ExecutionPolicy",
+            "Bypass",
+            "-WindowStyle",
+            "Hidden",
+            "-EncodedCommand",
+            "JABlAG4AdgA6AFAAUwBNAG8AZAB1AGwAZQBQAGEAdABoACAAPQAgAFsARQBuAHYAaQByAG8AbgBtAGUAbgB0AF0AOgA6AEcAZQB0AEYAbwBsAGQAZQByAFAAYQB0AGgAKAAnAE0AeQBEAG8AYwB1AG0AZQBuAHQAcwAnACkAIAArACAAJwBcAFcAaQBuAGQAbwB3AHMAUABvAHcAZQByAFMAaABlAGwAbABcAE0AbwBkAHUAbABlAHMAOwAnACAAKwAgACQAZQBuAHYAOgBQAHIAbwBnAHIAYQBtAEYAaQBsAGUAcwAgACsAIAAnAFwAVwBpAG4AZABvAHcAcwBQAG8AdwBlAHIAUwBoAGUAbABsAFwATQBvAGQAdQBsAGUAcwA7ACcAIAArACAAJABQAFMASABPAE0ARQAgACsAIAAnAFwATQBvAGQAdQBsAGUAcwA7ACcAIAArACAAWwBFAG4AdgBpAHIAbwBuAG0AZQBuAHQAXQA6ADoARwBlAHQARQBuAHYAaQByAG8AbgBtAGUAbgB0AFYAYQByAGkAYQBiAGwAZQAoACcAUABTAE0AbwBkAHUAbABlAFAAYQB0AGgAJwAsACAAJwBNAGEAYwBoAGkAbgBlACcAKQA7ACAAJABlAG4AdgA6AEMASABBAFQAUQBfAE8AVgBFAFIATABBAFkAPQAnADEAJwA7ACAAJABlAG4AdgA6AEMATABBAFUARABFAF8AQwBPAE4ARgBJAEcAXwBEAEkAUgA9ACcARAA6AFwAYwBsAGEAdQBkAGUAJwA7ACAAJABlAG4AdgA6AEMATwBEAEUAWABfAEgATwBNAEUAPQAnAEQAOgBcAGMAbwBkAGUAeAAnADsAIAAkAGUAbgB2ADoAQwBIAEEAVABRAF8AQwBMAEEAVQBEAEUAPQAnAEMAOgBcAG4AcABtAFwAYwBsAGEAdQBkAGUALgBjAG0AZAAnADsAIAAkAGUAbgB2ADoAQwBIAEEAVABRAF8AQwBPAEQARQBYAD0AJwBDADoAXABuAHAAbQBcAGMAbwBkAGUAeAAuAGMAbQBkACcAOwAgACQAZQBuAHYAOgBDAEgAQQBUAFEAXwBHAEgAPQAnAEMAOgBcAGcAaABcAGcAaAAuAGUAeABlACcAOwAgAHQAcgB5ACAAewAgAC4AIAAnAEMAOgBcAHQAbwBvAGwAcwBcAGMAaABhAHQAcQBcAEMAaABhAHQALQBTAGUAcwBzAGkAbwBuAC0AQQBnAGUAbgB0AC0ATQBrADUALgBwAHMAMQAnADsAIABSAGUAbQBvAHYAZQAtAEkAdABlAG0AIAAtAEwAaQB0AGUAcgBhAGwAUABhAHQAaAAgACcAZQBuAHYAOgBQAFMARQB4AGUAYwB1AHQAaQBvAG4AUABvAGwAaQBjAHkAUAByAGUAZgBlAHIAZQBuAGMAZQAnACwAIAAnAGUAbgB2ADoAQwBIAEEAVABRAF8ATwBWAEUAUgBMAEEAWQAnACAALQBFAEEAIABTAGkAbABlAG4AdABsAHkAQwBvAG4AdABpAG4AdQBlADsAIAAkAG4AdQBsAGwAIAA9ACAAUwBlAG4AZAAtAEMAaABhAHQAcQBPAHUAdABiAG8AeAAgAH0AIABjAGEAdABjAGgAIAB7ACAAdAByAHkAIAB7ACAAWwB2AG8AaQBkAF0AWwBJAE8ALgBEAGkAcgBlAGMAdABvAHIAeQBdADoAOgBDAHIAZQBhAHQAZQBEAGkAcgBlAGMAdABvAHIAeQAoACcAQwA6AFwAdABvAG8AbABzAFwAYwBoAGEAdABxAFwAZABhAHQAYQBcAGwAbwBnAHMAJwApADsAIABbAEkATwAuAEYAaQBsAGUAXQA6ADoAQQBwAHAAZQBuAGQAQQBsAGwAVABlAHgAdAAoACcAQwA6AFwAdABvAG8AbABzAFwAYwBoAGEAdABxAFwAZABhAHQAYQBcAGwAbwBnAHMAXABvAHUAdABiAG8AeAAuAGwAbwBnACcALAAgACgARwBlAHQALQBEAGEAdABlACkALgBUAG8AUwB0AHIAaQBuAGcAKAAnAG8AJwApACAAKwAgACcAIAAgAHQAaABlACAAcwBlAG4AZABlAHIAIABmAGEAaQBsAGUAZAA6ACAAJwAgACsAIAAkAF8ALgBFAHgAYwBlAHAAdABpAG8AbgAuAE0AZQBzAHMAYQBnAGUAIAArACAAWwBjAGgAYQByAF0AMQAwACkAIAB9ACAAYwBhAHQAYwBoACAAewB9ACAAfQA="
+          ],
+          "command": "$env:PSModulePath = [Environment]::GetFolderPath('MyDocuments') + '\\WindowsPowerShell\\Modules;' + $env:ProgramFiles + '\\WindowsPowerShell\\Modules;' + $PSHOME + '\\Modules;' + [Environment]::GetEnvironmentVariable('PSModulePath', 'Machine'); $env:CHATQ_OVERLAY='1'; $env:CLAUDE_CONFIG_DIR='D:\\claude'; $env:CODEX_HOME='D:\\codex'; $env:CHATQ_CLAUDE='C:\\npm\\claude.cmd'; $env:CHATQ_CODEX='C:\\npm\\codex.cmd'; $env:CHATQ_GH='C:\\gh\\gh.exe'; try { . 'C:\\tools\\chatq\\Chat-Session-Agent-Mk5.ps1'; Remove-Item -LiteralPath 'env:PSExecutionPolicyPreference', 'env:CHATQ_OVERLAY' -EA SilentlyContinue; $null = Send-ChatqOutbox } catch { try { [void][IO.Directory]::CreateDirectory('C:\\tools\\chatq\\data\\logs'); [IO.File]::AppendAllText('C:\\tools\\chatq\\data\\logs\\outbox.log', (Get-Date).ToString('o') + '  the sender failed: ' + $_.Exception.Message + [char]10) } catch {} }"
+        }
+      }
+    },
+    {
+      "name": "outbox sender, quotes and hangul",
+      "input": {
+        "outbox": true,
+        "psExe": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+        "script": "C:\\it's\\chat.ps1",
+        "logDir": "C:\\\uc0ac\\data\\logs",
+        "env": {"CODEX_HOME": "C:\\it's\\codex"}
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "exe": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+          "args": [
+            "-NoProfile",
+            "-NonInteractive",
+            "-ExecutionPolicy",
+            "Bypass",
+            "-WindowStyle",
+            "Hidden",
+            "-EncodedCommand",
+            "JABlAG4AdgA6AEMASABBAFQAUQBfAE8AVgBFAFIATABBAFkAPQAnADEAJwA7ACAAJABlAG4AdgA6AEMATwBEAEUAWABfAEgATwBNAEUAPQAnAEMAOgBcAGkAdAAnACcAcwBcAGMAbwBkAGUAeAAnADsAIAB0AHIAeQAgAHsAIAAuACAAJwBDADoAXABpAHQAJwAnAHMAXABjAGgAYQB0AC4AcABzADEAJwA7ACAAUgBlAG0AbwB2AGUALQBJAHQAZQBtACAALQBMAGkAdABlAHIAYQBsAFAAYQB0AGgAIAAnAGUAbgB2ADoAUABTAEUAeABlAGMAdQB0AGkAbwBuAFAAbwBsAGkAYwB5AFAAcgBlAGYAZQByAGUAbgBjAGUAJwAsACAAJwBlAG4AdgA6AEMASABBAFQAUQBfAE8AVgBFAFIATABBAFkAJwAgAC0ARQBBACAAUwBpAGwAZQBuAHQAbAB5AEMAbwBuAHQAaQBuAHUAZQA7ACAAJABuAHUAbABsACAAPQAgAFMAZQBuAGQALQBDAGgAYQB0AHEATwB1AHQAYgBvAHgAIAB9ACAAYwBhAHQAYwBoACAAewAgAHQAcgB5ACAAewAgAFsAdgBvAGkAZABdAFsASQBPAC4ARABpAHIAZQBjAHQAbwByAHkAXQA6ADoAQwByAGUAYQB0AGUARABpAHIAZQBjAHQAbwByAHkAKAAnAEMAOgBcAKzAXABkAGEAdABhAFwAbABvAGcAcwAnACkAOwAgAFsASQBPAC4ARgBpAGwAZQBdADoAOgBBAHAAcABlAG4AZABBAGwAbABUAGUAeAB0ACgAJwBDADoAXACswFwAZABhAHQAYQBcAGwAbwBnAHMAXABvAHUAdABiAG8AeAAuAGwAbwBnACcALAAgACgARwBlAHQALQBEAGEAdABlACkALgBUAG8AUwB0AHIAaQBuAGcAKAAnAG8AJwApACAAKwAgACcAIAAgAHQAaABlACAAcwBlAG4AZABlAHIAIABmAGEAaQBsAGUAZAA6ACAAJwAgACsAIAAkAF8ALgBFAHgAYwBlAHAAdABpAG8AbgAuAE0AZQBzAHMAYQBnAGUAIAArACAAWwBjAGgAYQByAF0AMQAwACkAIAB9ACAAYwBhAHQAYwBoACAAewB9ACAAfQA="
+          ],
+          "command": "$env:CHATQ_OVERLAY='1'; $env:CODEX_HOME='C:\\it''s\\codex'; try { . 'C:\\it''s\\chat.ps1'; Remove-Item -LiteralPath 'env:PSExecutionPolicyPreference', 'env:CHATQ_OVERLAY' -EA SilentlyContinue; $null = Send-ChatqOutbox } catch { try { [void][IO.Directory]::CreateDirectory('C:\\\uc0ac\\data\\logs'); [IO.File]::AppendAllText('C:\\\uc0ac\\data\\logs\\outbox.log', (Get-Date).ToString('o') + '  the sender failed: ' + $_.Exception.Message + [char]10) } catch {} }"
+        },
+        "Core": {
+          "exe": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+          "args": [
+            "-NoProfile",
+            "-NonInteractive",
+            "-ExecutionPolicy",
+            "Bypass",
+            "-WindowStyle",
+            "Hidden",
+            "-EncodedCommand",
+            "JABlAG4AdgA6AFAAUwBNAG8AZAB1AGwAZQBQAGEAdABoACAAPQAgAFsARQBuAHYAaQByAG8AbgBtAGUAbgB0AF0AOgA6AEcAZQB0AEYAbwBsAGQAZQByAFAAYQB0AGgAKAAnAE0AeQBEAG8AYwB1AG0AZQBuAHQAcwAnACkAIAArACAAJwBcAFcAaQBuAGQAbwB3AHMAUABvAHcAZQByAFMAaABlAGwAbABcAE0AbwBkAHUAbABlAHMAOwAnACAAKwAgACQAZQBuAHYAOgBQAHIAbwBnAHIAYQBtAEYAaQBsAGUAcwAgACsAIAAnAFwAVwBpAG4AZABvAHcAcwBQAG8AdwBlAHIAUwBoAGUAbABsAFwATQBvAGQAdQBsAGUAcwA7ACcAIAArACAAJABQAFMASABPAE0ARQAgACsAIAAnAFwATQBvAGQAdQBsAGUAcwA7ACcAIAArACAAWwBFAG4AdgBpAHIAbwBuAG0AZQBuAHQAXQA6ADoARwBlAHQARQBuAHYAaQByAG8AbgBtAGUAbgB0AFYAYQByAGkAYQBiAGwAZQAoACcAUABTAE0AbwBkAHUAbABlAFAAYQB0AGgAJwAsACAAJwBNAGEAYwBoAGkAbgBlACcAKQA7ACAAJABlAG4AdgA6AEMASABBAFQAUQBfAE8AVgBFAFIATABBAFkAPQAnADEAJwA7ACAAJABlAG4AdgA6AEMATwBEAEUAWABfAEgATwBNAEUAPQAnAEMAOgBcAGkAdAAnACcAcwBcAGMAbwBkAGUAeAAnADsAIAB0AHIAeQAgAHsAIAAuACAAJwBDADoAXABpAHQAJwAnAHMAXABjAGgAYQB0AC4AcABzADEAJwA7ACAAUgBlAG0AbwB2AGUALQBJAHQAZQBtACAALQBMAGkAdABlAHIAYQBsAFAAYQB0AGgAIAAnAGUAbgB2ADoAUABTAEUAeABlAGMAdQB0AGkAbwBuAFAAbwBsAGkAYwB5AFAAcgBlAGYAZQByAGUAbgBjAGUAJwAsACAAJwBlAG4AdgA6AEMASABBAFQAUQBfAE8AVgBFAFIATABBAFkAJwAgAC0ARQBBACAAUwBpAGwAZQBuAHQAbAB5AEMAbwBuAHQAaQBuAHUAZQA7ACAAJABuAHUAbABsACAAPQAgAFMAZQBuAGQALQBDAGgAYQB0AHEATwB1AHQAYgBvAHgAIAB9ACAAYwBhAHQAYwBoACAAewAgAHQAcgB5ACAAewAgAFsAdgBvAGkAZABdAFsASQBPAC4ARABpAHIAZQBjAHQAbwByAHkAXQA6ADoAQwByAGUAYQB0AGUARABpAHIAZQBjAHQAbwByAHkAKAAnAEMAOgBcAKzAXABkAGEAdABhAFwAbABvAGcAcwAnACkAOwAgAFsASQBPAC4ARgBpAGwAZQBdADoAOgBBAHAAcABlAG4AZABBAGwAbABUAGUAeAB0ACgAJwBDADoAXACswFwAZABhAHQAYQBcAGwAbwBnAHMAXABvAHUAdABiAG8AeAAuAGwAbwBnACcALAAgACgARwBlAHQALQBEAGEAdABlACkALgBUAG8AUwB0AHIAaQBuAGcAKAAnAG8AJwApACAAKwAgACcAIAAgAHQAaABlACAAcwBlAG4AZABlAHIAIABmAGEAaQBsAGUAZAA6ACAAJwAgACsAIAAkAF8ALgBFAHgAYwBlAHAAdABpAG8AbgAuAE0AZQBzAHMAYQBnAGUAIAArACAAWwBjAGgAYQByAF0AMQAwACkAIAB9ACAAYwBhAHQAYwBoACAAewB9ACAAfQA="
+          ],
+          "command": "$env:PSModulePath = [Environment]::GetFolderPath('MyDocuments') + '\\WindowsPowerShell\\Modules;' + $env:ProgramFiles + '\\WindowsPowerShell\\Modules;' + $PSHOME + '\\Modules;' + [Environment]::GetEnvironmentVariable('PSModulePath', 'Machine'); $env:CHATQ_OVERLAY='1'; $env:CODEX_HOME='C:\\it''s\\codex'; try { . 'C:\\it''s\\chat.ps1'; Remove-Item -LiteralPath 'env:PSExecutionPolicyPreference', 'env:CHATQ_OVERLAY' -EA SilentlyContinue; $null = Send-ChatqOutbox } catch { try { [void][IO.Directory]::CreateDirectory('C:\\\uc0ac\\data\\logs'); [IO.File]::AppendAllText('C:\\\uc0ac\\data\\logs\\outbox.log', (Get-Date).ToString('o') + '  the sender failed: ' + $_.Exception.Message + [char]10) } catch {} }"
+        }
       }
     }
   ]

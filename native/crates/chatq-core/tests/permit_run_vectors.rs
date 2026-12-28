@@ -162,6 +162,7 @@ fn env_of(v: &Value, documents: String) -> BridgeEnv {
         local_app_data: opt_str(&v["LOCALAPPDATA"]),
         program_files: opt_str(&v["ProgramFiles"]),
         documents,
+        host: None,
     }
 }
 

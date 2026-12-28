@@ -199,10 +199,18 @@ pub fn mtm() -> MainThreadMarker {
     MainThreadMarker::new().expect("the overlay's windows are the main thread's")
 }
 
+/// A test runs on a thread of its own, where AppKit may not be asked about
+/// windows or screens: there the screen is the one [screen_points] falls
+/// back to and there are no windows. The product's calls are the main
+/// thread's, and still panic off it.
+fn headless() -> bool {
+    cfg!(test) && MainThreadMarker::new().is_none()
+}
+
 /// The window behind a handle, if it is one of ours and still there: looked
 /// up, so a stale handle or another app's number is None, never followed.
 pub fn ns_window(h: HWND) -> Option<Retained<NSWindow>> {
-    if h.is_invalid() {
+    if h.is_invalid() || headless() {
         return None;
     }
     let all = NSApplication::sharedApplication(mtm()).windows();
@@ -214,6 +222,9 @@ pub fn ns_window(h: HWND) -> Option<Retained<NSWindow>> {
 /// Pixels a point: the main screen's until a window is asked about
 /// ([rescale]).
 pub fn scale() -> f64 {
+    if SCALE.get() == 0.0 && headless() {
+        SCALE.set(1.0);
+    }
     if SCALE.get() == 0.0 {
         let main = NSScreen::screens(mtm()).firstObject();
         SCALE.set(main.map_or(1.0, |s| s.backingScaleFactor()));
@@ -242,12 +253,14 @@ fn frame_points(r: NSRect) -> Points {
 /// Every screen, the main one first: the whole of it, and what the menu bar
 /// and the Dock leave.
 fn screen_points() -> Vec<(Points, Points)> {
-    let all: Vec<(Points, Points)> = NSScreen::screens(mtm())
-        .iter()
-        .map(|s| (frame_points(s.frame()), frame_points(s.visibleFrame())))
-        .collect();
-    if !all.is_empty() {
-        return all;
+    if !headless() {
+        let all: Vec<(Points, Points)> = NSScreen::screens(mtm())
+            .iter()
+            .map(|s| (frame_points(s.frame()), frame_points(s.visibleFrame())))
+            .collect();
+        if !all.is_empty() {
+            return all;
+        }
     }
     // no screen at all, a lid just shut: a common one, until the change
     // that brings one back is heard
@@ -424,10 +437,14 @@ pub fn hwnd_of(window: &winit::window::Window) -> HWND {
 /// window is still hidden.
 ///
 /// winit can only make a plain NSWindow, so its class is changed, as other
-/// overlays on winit's kin do. winit watches the window's appearance, and
-/// key-value observing itself works by changing the class: the watch is
-/// taken off first and put back on the panel, so winit's own removal of it
-/// later still finds it.
+/// overlays on winit's kin do. Key-value observing knows an observer by the
+/// class the object had as it was added, so one added before the change is
+/// not found after it. winit's observer of the window's appearance is taken
+/// off first and put back on the panel, so winit's own removal still finds
+/// it. AppKit observes the window too and removes that only as the window is
+/// freed, where it threw on a Mac (_windowLayerContext) and the app aborted:
+/// so the panel is never freed. Slint drops its windows only as the event
+/// loop quits (a hidden one stays), and close still takes it off the screen.
 pub fn make_overlay(h: HWND) {
     let Some(w) = ns_window(h) else {
         return;
@@ -461,6 +478,8 @@ pub fn make_overlay(h: HWND) {
         if !fits {
             return;
         }
+        // never freed (above): this count is not given back
+        std::mem::forget(w.clone());
         // the panel's own setters from here on (OverlayPanel)
         w.setStyleMask(w.styleMask());
         // the window server hears of a non-activating panel only as the
@@ -531,6 +550,9 @@ pub fn type_in(h: HWND, at: Option<RECT>) {
 /// window has it the app in front is still another one, so ours is asked
 /// first.
 pub fn foreground() -> HWND {
+    if headless() {
+        return HWND::default();
+    }
     let ours = NSApplication::sharedApplication(mtm()).windows();
     if let Some(w) = ours.iter().find(|w| w.isKeyWindow()) {
         return hwnd(&w);
@@ -581,6 +603,14 @@ pub fn cloak_until_painted(_h: HWND) {}
 
 /// Nothing: a window that lets clicks through is drawn as any other.
 pub fn layered_opaque(_h: HWND) {}
+
+/// A click-through window taking the pointer for a while, `on`, and letting
+/// it through again.
+pub fn take_pointer(h: HWND, on: bool) {
+    if let Some(w) = ns_window(h) {
+        w.setIgnoresMouseEvents(!on);
+    }
+}
 
 /// Only `keep` (window-relative) is the window, for clicks and for drawing
 /// alike: a mask on its layer, and Cocoa passes a click on what is clear on
@@ -664,6 +694,9 @@ pub fn reassert_topmost(h: HWND) {
 
 /// Our windows above `h`, the nearest first.
 pub fn above(h: HWND) -> Vec<HWND> {
+    if headless() {
+        return Vec::new();
+    }
     let app = NSApplication::sharedApplication(mtm());
     let order = NSWindow::windowNumbersWithOptions(NSWindowNumberListOptions(0), mtm());
     let mut over: Vec<HWND> = order
@@ -691,6 +724,9 @@ pub fn cursor_now() -> Option<(i32, i32)> {
 /// Where the pointer was when the event being handled was made: a press
 /// seen late, the pointer on since, is still at its own place here.
 pub fn message_pos() -> (i32, i32) {
+    if headless() {
+        return (0, 0);
+    }
     let event = NSApplication::sharedApplication(mtm()).currentEvent();
     let at = event.and_then(|e| {
         let w = e.window(mtm())?;

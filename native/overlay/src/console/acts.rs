@@ -1,6 +1,6 @@
-// What the buttons of the chat list do (K20, K21, K22, K25, K26), by the id
+// What the buttons of the chat list do (K20, K21, K22, K25), by the id
 // the window's `act` callback gives (view.rs): continue:<key>, dont:<key>,
-// open:<key>, delete:<key> (<key> is the list line's own, `cutoff:<id>`,
+// open:<key> (<key> is the list line's own, `cutoff:<id>`,
 // `session:<id>`, `recent:<id>`), dontjob:<job id>, and the Cut off header's
 // continue-all and leave. A drive line `click <id>` presses the same. The
 // queue's own buttons (job:<id>, remove:<id>, jobact:...) land here too
@@ -19,8 +19,10 @@
 //                           also where a native open that cannot answer goes;
 //                           `opened <key> <code>` to the host for a snapshot
 //                           row, the words on the status line for all
-//   Delete                  two clicks, then in this process through
-//                           remove::answer (D16), else the `delete` step
+//
+// No button and no key here deletes a chat: this is the queue's window, and a
+// chat's bin where a job's stands was clicked for the job's. The panel, the
+// boards and chatrm delete chats.
 //
 // Test seams: CHATQ_CONSOLE_OPEN=<file> takes the open's command line instead
 // of starting it (its child ends at once, with CHATQ_CONSOLE_OPEN_EXIT, 0 if
@@ -33,41 +35,27 @@ use std::time::{Duration, Instant};
 use chatq_core::fsx;
 use chatq_core::jobs::{find_exact, get_jobs};
 use chatq_core::jobstore::{Removed, remove_job};
-use chatq_core::step::Answer;
 use chatq_core::time::Flavour;
 use chatq_overlay_collect::actions::ActEnv;
 use chatq_overlay_collect::autochip::{auto_when, first_auto_job};
 use chatq_overlay_collect::chip::{ChipIn, Step};
-use chatq_overlay_collect::host::act::{Acted, AnySpawn, acted_of};
 use chatq_overlay_collect::host::events::Say;
 use chatq_overlay_collect::host::says::open_say;
-use chatq_overlay_collect::ostep::{self, Stepper};
-use chatq_overlay_collect::remove::{self, RemoveEnv, RemoveSeams};
 use chatq_overlay_collect::types::Env;
-use serde_json::{Value, json};
+use serde_json::Value;
 use slint::{Timer, TimerMode};
 
-use super::model::remove_step::{RemoveStep, remove_step};
 use super::view::ChatRow;
-use super::{Answered, worker};
-use super::{Shell, list, sys, wire, with_shell};
+use super::{Answered, Shell, wire, with_shell};
 use crate::model::{self as nv, auto_title, eq, get, s};
 use crate::{open, open_native, selflog};
 
-/// How long a Delete asks "sure?" (Test-ChatOverlayDeleteArmed's 4 s); the
-/// step adds its own 2 s of slack for a late timer, and the tick clears the ask
-/// at 4.
-const ARM_MS: i64 = 4000;
 /// How long an open's child is waited for, as the panel waits (opening.rs).
 const OPEN_WAIT: Duration = Duration::from_secs(60);
 /// How long the host may take to answer a Continue before a second click
 /// is let through.
 const CONTINUE_WAIT: Duration = Duration::from_secs(20);
-/// The `delete` step's time, and its lane: apart from the index sync's, whose
-/// files a second stepper in the process would otherwise meet.
-const STEP_MAX: Duration = Duration::from_secs(120);
-const STEP_LANE: u32 = 1 << 20;
-/// How often an open's child and a delete's step are looked at.
+/// How often an open's child is looked at.
 const POLL: Duration = Duration::from_millis(100);
 
 /// An open's child: the native worker's steps, PowerShell, or the test's
@@ -133,18 +121,9 @@ struct Opening {
     title: String,
 }
 
-struct Deleting {
-    /// a `delete` step is running, not the host's own code on a thread
-    stepped: bool,
-}
-
 /// What the buttons keep between clicks.
 pub(super) struct ActState {
-    /// the line whose Delete asked "sure?", and when
-    arm: Option<(String, Instant)>,
     opening: Option<Opening>,
-    deleting: Option<Deleting>,
-    step: Option<Stepper<AnySpawn, Acted>>,
     /// a Continue sent, the host not yet heard from
     continuing: Option<Instant>,
     timer: Timer,
@@ -153,10 +132,7 @@ pub(super) struct ActState {
 impl ActState {
     pub fn new() -> ActState {
         ActState {
-            arm: None,
             opening: None,
-            deleting: None,
-            step: None,
             continuing: None,
             timer: Timer::default(),
         }
@@ -218,30 +194,6 @@ pub(super) fn leave_verb(ask: &Value) -> Option<String> {
     (!joined.is_empty() && joined.len() <= VERB_MAX).then(|| format!("ask-leave {joined}"))
 }
 
-/// What a delete says: the `said` event [remove::answer] made of it
-/// ([Get-ChatOverlayDeleteSay](src/overlay-host.ps1)), its words and tone.
-pub(super) fn deleted_words(a: &Acted) -> (String, &'static str) {
-    let said = a
-        .say
-        .iter()
-        .find(|e| e.get("kind").and_then(Value::as_str) == Some("said"));
-    match said {
-        Some(e) => (
-            e.get("text")
-                .and_then(Value::as_str)
-                .unwrap_or("")
-                .to_string(),
-            if e.get("tone").and_then(Value::as_str) == Some("warn") {
-                "warn"
-            } else {
-                "dim"
-            },
-        ),
-        None if a.done => ("Deleted.".into(), "dim"),
-        None => ("Nothing deleted.".into(), "warn"),
-    }
-}
-
 impl Shell {
     /// Wired once, with the list.
     pub(super) fn wire_acts(&self) {
@@ -249,25 +201,6 @@ impl Shell {
             let id = id.to_string();
             with_shell(move |s| s.act(&id));
         });
-        self.ui.on_chat_delete(|| with_shell(|s| s.chat_delete()));
-    }
-
-    /// The line whose Delete asks "sure?", for the list to draw.
-    pub(super) fn armed_key(&self) -> Option<String> {
-        self.acts.borrow().arm.as_ref().map(|(k, _)| k.clone())
-    }
-
-    /// An ask not answered in time goes back to its face, once a second;
-    /// the list drawn right after shows it.
-    pub(super) fn arm_expire(&self) {
-        let mut st = self.acts.borrow_mut();
-        if st
-            .arm
-            .as_ref()
-            .is_some_and(|(_, t)| t.elapsed().as_millis() as i64 >= ARM_MS)
-        {
-            st.arm = None;
-        }
     }
 
     pub(super) fn act(&self, id: &str) {
@@ -296,7 +229,6 @@ impl Shell {
             "editsave" => self.job_save(),
             "boxsend" => self.box_send(),
             "open" => self.open_row(key),
-            "delete" => self.delete_click(key),
             // the new chat's form: a heading's +, Browse, its choices, Send
             // (compose.rs)
             // (a staged file's x is stage.rs's)
@@ -619,12 +551,11 @@ impl Shell {
         wire::send_verb(&format!("opened {row_key} {how}"));
     }
 
-    /// Every POLL while an open's child or a delete's step runs.
+    /// Every POLL while an open's child runs.
     fn acts_poll(&self) {
         self.open_poll();
-        self.step_poll();
         let st = self.acts.borrow();
-        if st.opening.is_none() && !st.deleting.as_ref().is_some_and(|d| d.stepped) {
+        if st.opening.is_none() {
             st.timer.stop();
         }
     }
@@ -695,66 +626,6 @@ impl Shell {
         }
     }
 
-    // ---- K26: Delete -------------------------------------------------------
-
-    /// `Invoke-ChatOverlayDeleteChip`: the first click
-    /// asks, a second within 4 s deletes, and the second half of a
-    /// double-click is no answer ([model::remove_step](remove_step)).
-    fn delete_click(&self, key: &str) -> Answered {
-        let f = match self.found(key) {
-            Ok(f) => f,
-            Err(a) => return a,
-        };
-        // the line offers Delete as the list drew it: Claude's, and not one
-        // that works or waits (a click by a drive line is not held to the hover)
-        if !self.delete_offered(key) {
-            return self.answer(
-                "not while this chat works or waits on you, or while a terminal or a queued prompt has it open",
-                "warn",
-            );
-        }
-        let since = {
-            let st = self.acts.borrow();
-            st.arm
-                .as_ref()
-                .filter(|(k, _)| k == key)
-                .map_or(-1, |(_, t)| t.elapsed().as_millis() as i64)
-        };
-        match remove_step(since, ARM_MS) {
-            RemoveStep::Ask | RemoveStep::Stale => {
-                self.acts.borrow_mut().arm = Some((key.to_string(), Instant::now()));
-                selflog::line(&format!("console: delete {key} asks"));
-                self.chats_now();
-                Answered::Shown
-            }
-            RemoveStep::Double => Answered::Quiet("the second half of a double-click"),
-            RemoveStep::Remove => {
-                self.acts.borrow_mut().arm = None;
-                self.chats_now();
-                self.delete_run(&f)
-            }
-        }
-    }
-
-    /// Delete in the chat list: what a click on the bin of the line the
-    /// cursor stands on does, through the same act, so the ask, its 4 s and
-    /// its words are the click's. A line with no bin takes no key.
-    pub(super) fn chat_delete(&self) {
-        let key = self.list.borrow().cursor.clone();
-        if !key.is_empty() && self.delete_offered(&key) {
-            self.act(&format!("delete:{key}"));
-        }
-    }
-
-    /// Whether the list drew a Delete on the line `key`.
-    fn delete_offered(&self, key: &str) -> bool {
-        let st = self.list.borrow();
-        st.built
-            .entries
-            .iter()
-            .any(|e| e.key == key && !e.del.is_empty())
-    }
-
     fn claude_home(&self) -> PathBuf {
         let feed = self.feed.borrow();
         feed.raw()
@@ -766,151 +637,16 @@ impl Shell {
     }
 
     /// Whether something is under way that the host must not restart over,
-    /// said in the word back (4.5): a delete (its step or its thread), the
-    /// index's sync, or a send's, or a job button's step
+    /// said in the word back (4.5): the index's sync, a send's or a job button's step
     /// (send.rs), or the folder dialog being up (compose.rs, 4.6).
     pub(super) fn under_way_now(&self) {
-        let on = self.acts.borrow().deleting.is_some()
-            || self.list.borrow().syncing()
-            || self.send.borrow().busy()
-            || self.dialog_up();
+        let on = self.list.borrow().syncing() || self.send.borrow().busy() || self.dialog_up();
         wire::set_under_way(on);
     }
 
-    /// The delete done: by the host's own code on a thread of its own
-    /// ([remove::answer] can wait 4 s for a window's tab to close), or by the
-    /// step where a queued prompt holds the chat ([remove::needs_step]).
-    fn delete_run(&self, f: &Found) -> Answered {
-        if self.acts.borrow().deleting.is_some() {
-            return self.answer("a moment", "dim");
-        }
-        let env = Env::real(Flavour::Desktop);
-        let home = self.claude_home();
-        let verb = format!("delete {}", s(&f.row, "key"));
-        let queue_dir = self.paths.core.queue_dir();
-        let stepped = remove::needs_step(&queue_dir, Flavour::Desktop, &f.id);
-        self.acts.borrow_mut().deleting = Some(Deleting { stepped });
-        self.under_way_now();
-        self.say(
-            &format!("deleting '{}' - a moment", nv::auto_title(&f.title, 40)),
-            "dim",
-        );
-        if stepped {
-            self.delete_step(&verb, &f.row, &home);
-            return Answered::Begun;
-        }
-        let data = self.paths.data();
-        let (row, zone) = (f.row.clone(), env.zone);
-        worker::then(
-            "console-delete",
-            move || {
-                let renv = RemoveEnv {
-                    queue_dir,
-                    ..RemoveEnv::new(&data, home, Flavour::Desktop, zone)
-                };
-                remove::answer(&verb, Some(&row), &renv, &RemoveSeams::real(), &mut |l| {
-                    selflog::line(&format!("console: {l}"))
-                })
-            },
-            |s, r| s.delete_ended(r),
-        );
-        Answered::Begun
-    }
-
-    /// The step `delete`, as the host runs it where its own code may not: in
-    /// Windows PowerShell 5.1.
-    fn delete_step(&self, verb: &str, row: &Value, home: &Path) {
-        let started = {
-            let mut st = self.acts.borrow_mut();
-            if st.step.is_none() {
-                let pid = std::process::id();
-                for gone in ostep::sweep(&self.paths, pid, sys::process_alive) {
-                    selflog::line(&format!("console: swept {}", gone.display()));
-                }
-                st.step = Some(
-                    Stepper::with(
-                        AnySpawn::os(),
-                        &list::powershell_51(),
-                        env!("CARGO_PKG_VERSION"),
-                        pid,
-                        STEP_MAX,
-                        acted_of,
-                    )
-                    .lane(STEP_LANE, 1),
-                );
-            }
-            let args = json!({ "verb": verb, "row": row, "claudeHome": home.to_string_lossy() });
-            st.step
-                .as_mut()
-                .map(|s| s.start(&self.paths, "delete", args, Instant::now()))
-        };
-        match started {
-            Some(Ok(())) => {
-                selflog::line("console: delete: a step (a queued prompt holds the chat)");
-                self.acts
-                    .borrow()
-                    .timer
-                    .start(TimerMode::Repeated, POLL, || with_shell(|s| s.acts_poll()));
-            }
-            Some(Err(e)) => self.delete_said(Err(e)),
-            None => self.delete_said(Err("no step".into())),
-        }
-    }
-
-    /// The delete's step, once it has ended.
-    fn step_poll(&self) {
-        let done = {
-            let mut st = self.acts.borrow_mut();
-            if !st.deleting.as_ref().is_some_and(|d| d.stepped) {
-                return;
-            }
-            st.step.as_mut().and_then(|s| s.poll(Flavour::Desktop))
-        };
-        let Some(d) = done else { return };
-        selflog::line(&format!(
-            "console: delete step ended after {} ms, exit {}",
-            d.ms, d.code
-        ));
-        let r = match (d.killed, d.answer) {
-            (None, Answer::Ok(a)) => Ok(a),
-            (Some(why), _) => Err(format!("the helper step was killed ({why})")),
-            (None, a) => Err(format!(
-                "the helper step {}",
-                a.reason().unwrap_or_default()
-            )),
-        };
-        self.delete_said(r);
-    }
-
-    /// The delete's thread ended.
-    fn delete_ended(&self, r: Result<Result<Acted, String>, worker::Failed>) {
-        match r {
-            Ok(r) => self.delete_said(r),
-            Err(f) => self.delete_over(&f.said("Nothing deleted"), "warn"),
-        }
-    }
-
-    /// No delete is under way any more, and these are its words.
-    fn delete_over(&self, text: &str, tone: &str) {
-        self.acts.borrow_mut().deleting = None;
-        self.under_way_now();
-        self.say(text, tone);
-        self.chats_now();
-    }
-
-    /// What the delete came to, on the status line; the list made again (the
-    /// chat leaves it with the snapshot's next pass and the index's next read).
-    fn delete_said(&self, r: Result<Acted, String>) {
-        let (text, tone) = match r {
-            Ok(a) => deleted_words(&a),
-            Err(e) => (format!("Nothing deleted - {e}"), "warn"),
-        };
-        self.delete_over(&text, tone);
-    }
-
-    /// What `text row-acts`, `text head-acts` and `text delete-arm` say: the
+    /// What `text row-acts`, `text head-acts` and `text row-tips` say: the
     /// buttons of each line by their words and the tip Continue has (K54),
-    /// tab-separated; the Cut off header's two tips; the line asking "sure?".
+    /// tab-separated; the Cut off header's two tips; each line's tooltips.
     pub(super) fn acts_text(&self, id: &str) -> Option<String> {
         let st = self.list.borrow();
         Some(match id {
@@ -918,8 +654,8 @@ impl Shell {
                 .built
                 .entries
                 .iter()
-                .filter(|e| !e.go.is_empty() || !e.open.is_empty() || !e.del.is_empty())
-                .map(|e| format!("{}\t{}\t{}\t{}\t{}", e.key, e.go, e.open, e.del, e.tip))
+                .filter(|e| !e.go.is_empty() || !e.open.is_empty())
+                .map(|e| format!("{}\t{}\t{}\t{}", e.key, e.go, e.open, e.tip))
                 .collect::<Vec<_>>()
                 .join("\n"),
             "head-acts" => st
@@ -932,7 +668,7 @@ impl Shell {
                 .join("\n"),
             // what the window holds as each line's tooltips, not what the
             // list made, the chats cut off in the queue's rows and heading: key, Continue's or Don't continue's, Open's,
-            // Delete's, a header's Continue all and Leave them
+            // a header's Continue all and Leave them
             "row-tips" => {
                 use slint::Model;
                 let cuts = self.queue.borrow().rows_model.clone();
@@ -946,7 +682,6 @@ impl Shell {
                     key: r.id,
                     go_tip: r.go_tip,
                     open_tip: r.open_tip,
-                    del_tip: r.del_tip,
                     ..ChatRow::default()
                 });
                 let queue = std::iter::once(head).chain(cuts);
@@ -954,22 +689,18 @@ impl Shell {
                 queue
                     .chain(st.model.iter())
                     .filter(|r| {
-                        [&r.go_tip, &r.open_tip, &r.del_tip, &r.all_tip, &r.leave_tip]
+                        [&r.go_tip, &r.open_tip, &r.all_tip, &r.leave_tip]
                             .iter()
                             .any(|t| !t.is_empty())
                     })
                     .map(|r| {
                         format!(
-                            "{}\t{}\t{}\t{}\t{}\t{}",
-                            r.key, r.go_tip, r.open_tip, r.del_tip, r.all_tip, r.leave_tip
+                            "{}\t{}\t{}\t{}\t{}",
+                            r.key, r.go_tip, r.open_tip, r.all_tip, r.leave_tip
                         )
                     })
                     .collect::<Vec<_>>()
                     .join("\n")
-            }
-            "delete-arm" => {
-                drop(st);
-                self.armed_key().unwrap_or_default()
             }
             _ => return None,
         })
@@ -980,6 +711,7 @@ impl Shell {
 mod tests {
     use super::*;
     use chatq_overlay_collect::host::verbs::verb_arg;
+    use serde_json::json;
 
     fn ids(a: &[&str]) -> Vec<String> {
         a.iter().map(|s| s.to_string()).collect()
@@ -1068,13 +800,14 @@ mod tests {
         assert_eq!(Kid::Native(rx).look(), Look::Ended(41));
     }
 
-    /// Delete on the chat list is a click on the bin of the line the cursor
-    /// stands on: the same ask, and none at all on a line with no bin.
+    /// Nothing in the queue's window deletes a chat: the old act's id does
+    /// nothing to a chat found or to one cut off, clicked twice or not, and the
+    /// Delete key none on a cut-off chat's row.
     #[test]
-    fn the_delete_key_asks_as_the_bins_click_does_and_a_line_without_one_takes_none() {
+    fn no_act_and_no_key_here_deletes_a_chat() {
         use crate::console::chats::{self, Ctx};
         const GUID: &str = "11111111-2222-3333-4444-555555555555";
-        let dir = crate::scratch::scratch("console", "act-delete-key");
+        let dir = crate::scratch::scratch("console", "act-no-delete");
         let args = crate::console::Args {
             data: dir.join("data"),
             host_pid: 0,
@@ -1096,74 +829,46 @@ mod tests {
                 "cwd": "C:\\work", "chat": "vscode", "where": "vscode",
                 "unread": false, "resetsAt": now + 5_400_000 })
         };
-        let rows = [row("o1", "busy"), row(GUID, "idle")];
-        let hold = |cursor: &str| {
-            let built = chats::build(
-                &Ctx {
-                    rows: &rows,
-                    ask: None,
-                    rows_off: false,
-                    pool: &[],
-                    search: "",
-                    now_ms: now,
-                    loading: false,
-                    cut_only: false,
-                    armed: None,
-                    slots: 1,
-                },
-                &utc,
-            );
-            let mut st = shell.list.borrow_mut();
-            st.built = built;
-            st.cursor = cursor.to_string();
-        };
-        let busy = "session:o1";
-        let idle = format!("session:{GUID}");
-        // no cursor, or a line that offers no Delete: nothing, not even a word
-        shell.chat_delete();
-        hold(busy);
-        shell.chat_delete();
-        assert_eq!(
-            (shell.armed_key(), shell.ui.get_status().as_str()),
-            (None, "")
+        let mut cut = row(GUID, "cutoff");
+        cut["kind"] = json!("cutoff");
+        let rows = [row("i1", "idle"), cut];
+        let built = chats::build(
+            &Ctx {
+                rows: &rows,
+                ask: None,
+                rows_off: false,
+                pool: &[],
+                search: "",
+                now_ms: now,
+                loading: false,
+                cut_only: false,
+                slots: 1,
+            },
+            &utc,
         );
-        // the line that offers one: asked, as its bin's click asks
-        hold(&idle);
-        shell.chat_delete();
-        assert_eq!(shell.armed_key().as_deref(), Some(idle.as_str()));
+        let cut = format!("cutoff:{GUID}");
+        let e = built.entries.iter().find(|e| e.key == cut).unwrap();
+        let cuts = vec![crate::console::queue::cut_row(e, "C:\\work")];
+        shell.list.borrow_mut().built = built;
+        shell.cuts_now(cuts);
+        for key in ["session:i1", cut.as_str()] {
+            for what in ["delete", "remove"] {
+                let id = format!("{what}:{key}");
+                shell.act(&id);
+                std::thread::sleep(Duration::from_millis(450));
+                shell.act(&id);
+                let said = shell.ui.get_status().to_string();
+                if what == "delete" {
+                    assert_eq!(said, format!("no button {id}"));
+                } else {
+                    assert!(!said.to_lowercase().contains("delet"), "{id}: {said}");
+                }
+            }
+        }
+        shell.ui.set_status("".into());
+        shell.queue.borrow_mut().cursor = cut;
+        shell.queue_delete();
+        assert_eq!(shell.ui.get_status().as_str(), "");
         let _ = std::fs::remove_dir_all(&dir);
-    }
-
-    #[test]
-    fn a_delete_says_the_words_remove_made_of_it() {
-        let said = |text: &str, tone: &str| {
-            let mut m = serde_json::Map::new();
-            m.insert("kind".into(), json!("said"));
-            m.insert("text".into(), json!(text));
-            m.insert("tone".into(), json!(tone));
-            m
-        };
-        let done = Acted {
-            done: true,
-            say: vec![said("Deleted \"x\".", "dim")],
-            request: Value::Null,
-        };
-        assert_eq!(deleted_words(&done), ("Deleted \"x\".".into(), "dim"));
-        let kept = Acted {
-            done: false,
-            say: vec![said(
-                "\"x\" is working - delete it once it finishes.",
-                "warn",
-            )],
-            request: Value::Null,
-        };
-        assert_eq!(deleted_words(&kept).1, "warn");
-        let bare = |done| Acted {
-            done,
-            say: vec![],
-            request: Value::Null,
-        };
-        assert_eq!(deleted_words(&bare(true)), ("Deleted.".into(), "dim"));
-        assert_eq!(deleted_words(&bare(false)).1, "warn");
     }
 }

@@ -805,6 +805,18 @@ Check 'Send-ChatqRunStarted: title, mode, what and keep-out in the one started a
     $sjSent.Count -eq 2 -and $sjSent[0] -eq "started|Some chat $sjDot acceptEdits $sjDot do the thing | in VS Code|0|Some chat" -and
     $sjSent[1] -eq "started|Some chat $sjDot default $sjDot do the thing | in VS Code|0|Some chat") ($sjSent -join ' ## ')
 
+# Send-ChatqRunQuiet on its own; when it is sent is the timers vector's in-run rows
+$sjQuiet = [pscustomobject]@{ Job = [pscustomobject]@{ title = 'Some chat'; seq = 7 } }
+$sjSent.Clear()
+$sjLogFn = ${function:Write-ChatqWatchLog}
+${function:Send-ChatqAlert} = { param($Kind, $Text, $Level, $Job, [switch]$Quick) $sjSent.Add("$Kind|$Text|$Level|$($Job.title)|$Quick") }
+${function:Write-ChatqWatchLog} = { param($Text) $sjSent.Add($Text) }
+try { Send-ChatqRunQuiet $sjQuiet }
+finally { ${function:Send-ChatqAlert} = $sjAlertFn; ${function:Write-ChatqWatchLog} = $sjLogFn }
+Check 'Send-ChatqRunQuiet: one waiting alert about the job, quick, and a line in the watcher''s log' (
+    $sjSent.Count -eq 2 -and $sjSent[0] -eq "waiting|Some chat $sjDot quiet for 45 min, still running|1|Some chat|True" -and
+    $sjSent[1] -eq '#7 quiet for 45 min, still running') ($sjSent -join ' ## ')
+
 # A launch that refused (no CLI): nothing runs, and the end is the failure the launch named
 $sjFindFn = ${function:Find-ChatqExe}
 ${function:Find-ChatqExe} = { param($Provider) $null }
@@ -913,7 +925,7 @@ $sjFreeTick = if ($sjTick.Count -eq 1) { Get-TestFreeVariables $sjTick[0].Script
 $sjFreeLine = if ($sjLine.Count -eq 1) { Get-TestFreeVariables $sjLine[0].ScriptBlock } else { "found $($sjLine.Count)" }
 $sjFreeStarted = Get-TestFreeVariables (Get-Command Send-ChatqRunStarted).ScriptBlock.Ast
 Check 'the free variables of the tick, of OnLine and of Send-ChatqRunStarted are the allowed locals, nothing a function up the stack happens to hold' (
-    $sjFreeTick -eq 'beat,byStop,cancel,permitRun,Plan,W' -and $sjFreeLine -eq 'Plan,st' -and $sjFreeStarted -eq '') "tick [$sjFreeTick] line [$sjFreeLine] started [$sjFreeStarted]"
+    $sjFreeTick -eq 'beat,byStop,cancel,permitRun,Plan,quiet,W' -and $sjFreeLine -eq 'Plan,quiet,st' -and $sjFreeStarted -eq '') "tick [$sjFreeTick] line [$sjFreeLine] started [$sjFreeStarted]"
 
 # --- Antigravity: a run, and the hold on a chat another session has open --------
 # The fake CLI takes `-p <prompt> --conversation <id>` (tests/fake-agent.ps1) and
@@ -1085,3 +1097,18 @@ Check 'Block-ChatqLogin names Antigravity''s sign-in, not claude''s /login' ($ag
 foreach ($agX in $agJ, $agJ2, $agJ3, $agJ4) { $null = Remove-ChatqJob (Find-ChatqJob $agX.id -Exact) 'test' }
 Remove-Item -LiteralPath $agLock -Force -EA SilentlyContinue
 Remove-Item -LiteralPath $agRec -Recurse -Force -EA SilentlyContinue
+# off Windows the background watcher takes a session of its own (SPEC 2.7)
+$ssWin = $script:ChatqIsWindows
+$ssEnv = $env:CHATQ_WATCHER
+$ssSeen = [System.Collections.Generic.List[string]]::new()
+$script:ChatqSetSidSeam = { $ssSeen.Add("$($script:ChatqIsWindows)/$env:CHATQ_WATCHER") }
+try {
+    foreach ($ssCase in @($false, '1'), @($false, $null), @($true, '1')) {
+        $script:ChatqIsWindows = $ssCase[0]
+        $env:CHATQ_WATCHER = $ssCase[1]
+        Set-ChatqOwnSession
+    }
+}
+finally { $script:ChatqIsWindows = $ssWin; $env:CHATQ_WATCHER = $ssEnv; $script:ChatqSetSidSeam = $null }
+Check 'only the background watcher off Windows takes a session of its own' (($ssSeen -join ' ') -eq 'False/1') ($ssSeen -join ' ')
+Check 'the watch loop takes it as it starts' ((Get-Command Invoke-ChatqWatchLoop).Definition -match '(?m)^\s*Set-ChatqOwnSession\s*$') ''

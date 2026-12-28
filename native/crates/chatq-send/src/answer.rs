@@ -16,7 +16,7 @@ use crate::seal::aes_decrypt;
 use chatq_core::askhook::answers::{convert, other_text};
 use chatq_core::askhook::questions::Question;
 use chatq_core::json::{fix_lone_surrogates, get, ieq, to_ps_string, truthy};
-use chatq_core::live::registry::ps_double_text;
+pub use chatq_core::pairing::ts_double;
 use chatq_core::time::Flavour;
 use chatq_core::wire::{Sealed, b64url_decode, label_keys, open_sealed, prefix_matches};
 use serde_json::Value;
@@ -132,38 +132,28 @@ pub fn open_reply(
     })
 }
 
+/// A `chatq3c` message opened for chatqd to judge: its id and payload, `v` 3,
+/// or 1 for a `push` act (native/SPEC.md 2.13). The MAC first, the AES
+/// second. None for anything else, which is
+/// [Receive-ChatqCompose](src/phone-board.ps1)'s to refuse in its own words.
+pub fn open_compose(message: &str, master: Option<&[u8]>, fl: Flavour) -> Option<(String, Value)> {
+    let id = open_sealed(message, master, Sealed::Compose, fl).ok()?;
+    let parts: Vec<&str> = message.trim().split('.').collect();
+    let iv = <[u8; 16]>::try_from(b64url_decode(parts.get(2)?)?).ok()?;
+    let ct = b64url_decode(parts.get(3)?)?;
+    let keys = label_keys(master?, Sealed::Compose.label(), &id);
+    let plain = aes_decrypt(&keys.enc, &iv, &ct).ok()?;
+    let json = String::from_utf8(plain).ok()?;
+    let o: Value = serde_json::from_str(&fix_lone_surrogates(&json)).ok()?;
+    let v = to_ps_string(get(Some(&o), "v"));
+    let act = get(Some(&o), "act");
+    let ok = truthy(act) && (v == "3" || (v == "1" && to_ps_string(act) == "push"));
+    ok.then_some((id, o))
+}
+
 /// `[string]$x` of the field, as the answer file holds it.
 fn field(v: &Value, name: &str) -> String {
     to_ps_string(get(Some(v), name))
-}
-
-/// `$pl.ts -as [double]`: None where PowerShell gives $null. Only "NaN"
-/// converts to a NaN in 5.1; pwsh 7 takes any case, with a sign. The
-/// infinities land outside the window whichever way they are spelled.
-pub fn ts_double(v: Option<&Value>, fl: Flavour) -> Option<f64> {
-    match v {
-        None | Some(Value::Null) => Some(0.0),
-        Some(Value::Bool(b)) => Some(f64::from(u8::from(*b))),
-        Some(Value::Number(n)) => n.as_f64(),
-        Some(Value::String(s)) => {
-            let t = s.trim();
-            match t {
-                "" => Some(0.0),
-                "NaN" => Some(f64::NAN),
-                _ if fl == Flavour::Core
-                    && t.strip_prefix(['+', '-'])
-                        .unwrap_or(t)
-                        .eq_ignore_ascii_case("nan") =>
-                {
-                    Some(f64::NAN)
-                }
-                "Infinity" | "+Infinity" => Some(f64::INFINITY),
-                "-Infinity" => Some(f64::NEG_INFINITY),
-                t => ps_double_text(t),
-            }
-        }
-        Some(_) => None,
-    }
 }
 
 /// `$null -eq $ts -or $ts -lt $lo -or $ts -gt $hi`, over the request's

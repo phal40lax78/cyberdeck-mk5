@@ -10,8 +10,6 @@
 //! earlier request's `at` as the seconds before the clock, the keys in file
 //! order under `<order>`, and under `<hostPidsText>` how `hostPids` is written.
 
-#![cfg(windows)]
-
 mod common;
 
 use chatq_core::time::{Flavour, Instant, Zone, parse_stamp_in, stamp_in};
@@ -317,14 +315,7 @@ fn a_request_leaves_the_lock_free_and_no_earlier() {
     assert_eq!(v["home"], Value::Null);
     assert_eq!(v["busy"], Value::Null);
     assert_eq!(v["hostPids"], json!([]));
-    assert!(
-        fs::OpenOptions::new()
-            .write(true)
-            .create(true)
-            .truncate(false)
-            .open(dir.join("signal.lock"))
-            .is_ok()
-    );
+    assert!(chatq_core::fsx::try_lock(&dir.join("signal.lock")).is_ok());
 }
 
 /// A new chat's request: the keys in the order the extension's
@@ -373,15 +364,7 @@ fn a_new_chat_request_has_its_own_keys_and_carries_an_open() {
     ] {
         assert!(!o.contains_key(k), "{k}: {text}");
     }
-    assert!(
-        fs::OpenOptions::new()
-            .write(true)
-            .create(true)
-            .truncate(false)
-            .open(&lock)
-            .is_ok(),
-        "the lock is free"
-    );
+    assert!(chatq_core::fsx::try_lock(&lock).is_ok(), "the lock is free");
 
     // an open written after the first newchat is carried too: `earlier` keeps
     // the order the requests were written in (the open's stamp is older than

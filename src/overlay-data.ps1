@@ -2,7 +2,7 @@
 # in its turn, never on its own - see the list there.
 
 #region overlay: configuration -------------------------------------------------
-# chatoverlay: a small always-on-top panel with usage live at the top, then
+# cyberdeck: a small always-on-top panel with usage live at the top, then
 # every open Claude chat - project, title, newest prompt, and whether it is
 # working, waiting on you or idle - the queue under them, and the newest
 # chats not open under those. A collector with
@@ -36,6 +36,10 @@ $script:ChatOverlayStopWaitMs = 8000
 # apart), so longer is an exe that is not working; the margin is an antivirus
 # scan on a first run
 $script:ChatOverlayRustWatchMs = 15000
+# How long a start waits for the exe's own launcher (Start-ChatOverlayLauncher):
+# it ends as soon as the host holds the lock, and one that cannot do its work -
+# a stale exe with no --launch, a missing DLL - ends well inside this
+$script:ChatOverlayLauncherMs = 1000
 # A row's prompt line while its chat runs a command not yet written down.
 # Nothing on disk names it until it ends, so it is not guessed at.
 # Deferred: DEFERRED.md "Naming a command while it runs"
@@ -51,6 +55,9 @@ $script:ChatOverlaySpawn = $null
 # returns what stands for the process (HasExited, ExitCode, Id) or the
 # message of a start that failed
 $script:ChatOverlayRustSpawnSeam = $null
+# tests: a stand-in for the exe's launcher, given its exe and -Open; returns
+# Start-ChatOverlayLauncher's answer
+$script:ChatOverlayLauncherSeam = $null
 # set by every Start-ChatOverlayProcess: whether it started nothing for want of
 # chatq-overlay.exe for this version (Start-ChatOverlayAuto says off, not failed)
 $script:ChatOverlayNoExe = $false
@@ -184,8 +191,9 @@ function Get-ChatOverlayConfig {
         panel        = $(if ($panel -in 'ps', 'native') { $panel } else { 'native' })
         # whether config.json names the panel itself
         panelChosen  = [bool]($panel -in 'ps', 'native')
-        # rust (the default on Windows): chatq-overlay.exe the host; ps:
-        # macOS' only - Windows ignores it since 0.12.0
+        # rust (the default on Windows): chatq-overlay.exe the host, on a Mac
+        # only where asked for (Test-ChatOverlayMacRust); ps: the default and
+        # fallback there - Windows ignores it since 0.12.0
         # (Write-ChatOverlayPsHostNote); shadow: the Rust collector run beside
         # PowerShell's, ignored there too. Anything else reads as the
         # default.
@@ -214,7 +222,7 @@ function Set-ChatOverlayConfig {
 
 function Read-ChatOverlayState {
     # where the panel sits and how it was left - written by the panel, and by
-    # chatoverlay while it is not running. closedSignIn: closed by hand
+    # cyberdeck while it is not running. closedSignIn: closed by hand
     # during that sign-in (Set-ChatOverlayClosed). skin: the native panel's
     # Skin menu pick (App::skin_verb), kept through a save made here; no
     # key where none was picked. disguise, disguiseAt: its Panel view, on
@@ -267,7 +275,7 @@ function Get-ChatqSignInAt {
 
 function Set-ChatOverlayClosed {
     <#
-    A close made by hand - the panel's x, the tray's Quit, chatoverlay -Stop:
+    A close made by hand - the panel's x, the tray's Quit, cyberdeck -Stop:
     kept in overlay-state.json against this sign-in, so the auto start of the
     next shell or VS Code window leaves the overlay closed
     (Test-ChatOverlayClosedByHand). -State: the panel's own, saved with it;
@@ -741,7 +749,7 @@ function Start-ChatqUsageFetch {
     Ask Claude's usage endpoint without waiting for the answer: the Windows
     panel draws on the thread that asks, and a slow network must not freeze
     it. Complete-ChatqUsageFetch collects the answer on a later pass - or
-    waits for it, for chatoverlay -Print.
+    waits for it, for cyberdeck -Print.
     #>
     param([string]$ClaudeHome = $script:ChatClaudeHome)
     if ($script:ChatOverlayUsageSeam) { return @{ Done = (& $script:ChatOverlayUsageSeam) } }   # tests
@@ -1151,7 +1159,7 @@ function Update-ChatOverlayUsage {
 
 function Request-ChatOverlayUsageRefresh {
     <#
-    The refresh button, or chatoverlay -Refresh: ask the endpoint on this
+    The refresh button, or cyberdeck -Refresh: ask the endpoint on this
     pass, ask codex app-server and gh again, and read Claude Code's and
     Codex's own copies again. Not inside a
     wait the endpoint itself named - asking early only earns another
@@ -1644,7 +1652,7 @@ function Update-ChatOverlayBackground {
     end further on would take back what the part read says. Past -SliceMs
     on -Watch, the pass's clock, a pass reads one transcript and no more:
     the rest keep what their last reading said. -Whole reads each to its
-    end at once, for a caller no next pass follows - chatoverlay -Print,
+    end at once, for a caller no next pass follows - cyberdeck -Print,
     the phone board's scan.
     Returns session id -> @{ Count; Workflows; Agents; Shells; Since (epoch
     ms of the oldest start, or $null) }, for Get-ChatOverlayRows.
@@ -1944,19 +1952,19 @@ function Get-ChatForegroundPid {
 }
 
 # AllowSetForegroundWindow, called by the shell that asks for the console
-# (chatoverlay -Console): a type of its own, as only that shell needs it
+# (cyberdeck -Console): a type of its own, as only that shell needs it
 $script:ChatForegroundGrantCode = @'
 using System;
 using System.Runtime.InteropServices;
 
 public static class ChatForegroundGrant {
-    [DllImport("user32.dll")] static extern bool AllowSetForegroundWindow(uint pid); // allow-input-hijack - a right handed on, for the user's own chatoverlay -Console
+    [DllImport("user32.dll")] static extern bool AllowSetForegroundWindow(uint pid); // allow-input-hijack - a right handed on, for the user's own cyberdeck -Console
     public static bool Allow(int pid) { return AllowSetForegroundWindow((uint)pid); } // allow-input-hijack - as above
 }
 '@
 
 function Grant-ChatOverlayHostFront {
-    # chatoverlay -Console from a shell reaches the running overlay only as a
+    # cyberdeck -Console from a shell reaches the running overlay only as a
     # line in overlay-cmd, so nothing in the overlay held the user's last
     # input to hand the console's window the foreground, and the console came
     # up behind with its taskbar button flashing. The shell is the one the
@@ -2350,7 +2358,7 @@ function Update-ChatOverlayRecent {
     each chat's folder is still there is asked of what was kept as well, at
     most once in ChatOverlayFolderTtlSeconds a folder ($Ctx.Folders) and in
     the slice as a read is; one on another machine is never asked
-    (Test-ChatOverlayFolder). $Ctx.RecentWhole lifts the slice: chatoverlay
+    (Test-ChatOverlayFolder). $Ctx.RecentWhole lifts the slice: cyberdeck
     -Print's one pass lists the whole count. overlay.recent is how many; 0
     lists nothing.
     $Ctx.RecentPool (the Windows panel's) builds the most overlay.recent
@@ -3085,6 +3093,9 @@ function Get-ChatOverlayNotes {
     foreach ($l in @(Get-ChatField $Header 'leaks')) {
         if ($l) { $out.Add([pscustomobject]@{ text = (Format-ChatOverlayLeakText $l); tone = 'warn'; kind = 'leak' }) }
     }
+    # a status word not known, one note however many chats have one
+    $odd = @(Get-ChatField $Header 'unknownState' | Where-Object { $_ })
+    if ($odd.Count) { $out.Add([pscustomobject]@{ text = (Get-ChatqUnknownStatusText $odd) -join "`n"; tone = 'warn'; kind = 'state' }) }
     $cl = @($Header.usage | Where-Object { $_ -and $_.provider -eq 'Claude' })[0]
     if (-not $cl -and $Header.usageWhy) { $out.Add([pscustomobject]@{ text = "usage: $($Header.usageWhy)"; tone = 'dim' }) }
     if ($Header.watcher -eq 'stopped') { $out.Add([pscustomobject]@{ text = 'prompts queued, watcher stopped - chatqrun starts it'; tone = 'warn' }) }
@@ -3152,7 +3163,7 @@ function New-ChatOverlayContext {
         # magenta rows) is a part of; Ask what Get-ChatqResetAsk found this
         # pass; AskState the answered cut-offs and AskShown the announced
         # ones, each read when first needed. WantAsk: this host announces
-        # and acts on it (Windows, macOS) - never chatoverlay -Print. AskNews
+        # and acts on it (Windows, macOS) - never cyberdeck -Print. AskNews
         # and AskSaid wait for the host to show them, AskAnswer - an answer's
         # outcome a pass carried out - for it to follow; AskPhone holds keys
         # whose phone alert waits for you to be away; AskSavedKeys are those
@@ -3186,7 +3197,7 @@ function New-ChatOverlayContext {
         # with each chat process's parents (Update-ChatOverlayUnread) -
         # Windows only (WantUnread): in memory alone. Folders: whether each
         # Recent chat's folder is there, and when that was asked.
-        # RecentWhole: no slice on the Recent build - chatoverlay -Print's.
+        # RecentWhole: no slice on the Recent build - cyberdeck -Print's.
         # RecentPool: build 20 whatever overlay.recent says, the rest past it
         # in RecentMore - the Windows host's, which stretches into them.
         Recent = @(); RecentCache = @{}; RecentAt = $never; RecentSig = $null; RecentFiles = $null; RecentListAt = $never; WantRecent = $true
@@ -3225,7 +3236,7 @@ function Invoke-ChatOverlayCycle {
     it changed, and transcript reading stops when the pass has used its slice
     of time, leaving the rest for the next.
     -Sync waits for the usage endpoint; -Peek takes no commands and saves
-    nothing, so chatoverlay -Print never gets in a running overlay's way.
+    nothing, so cyberdeck -Print never gets in a running overlay's way.
     #>
     param($Ctx, [switch]$Sync, [switch]$Peek)
     $sw = [System.Diagnostics.Stopwatch]::StartNew()
@@ -3447,7 +3458,7 @@ function Invoke-ChatOverlayCycle {
         # (src/host-work.ps1): for the ask and the magenta rows. A reload
         # changes the chats' states, so this look runs at once after one.
         # Only a host's own pass keeps the notes in step (-Prune);
-        # chatoverlay -Print keeps none (-Once).
+        # cyberdeck -Print keeps none (-Once).
         if ($askAny -or $Ctx.Config.cutOff -or $crashWant) {
             $pending = @{}
             try {
@@ -3576,7 +3587,7 @@ function Invoke-ChatOverlayCycle {
             -Auto $Ctx.AutoStates -Background $bg -Tabs @($Ctx.Tabs) -SendAt $sendAt)
     # the newest chats not open, less any with a row of its own already -
     # not for the macOS panel, which draws none (Start-ChatOverlayMacHost);
-    # chatoverlay -Print lists them there too, from a context of its own
+    # cyberdeck -Print lists them there too, from a context of its own
     if (-not $Ctx.WantRecent) { $Ctx.Recent = @(); $Ctx.RecentMore = @() }
     else {
         try { Update-ChatOverlayRecent $Ctx (@($live | ForEach-Object { [string]$_.SessionId }) + @($rows | ForEach-Object { [string]$_.sessionId })) $now }
@@ -3673,6 +3684,10 @@ function Invoke-ChatOverlayCycle {
     if ($askDue -and $header.ask) { $header.ask | Add-Member -NotePropertyName deadline -NotePropertyValue ([int64](ConvertTo-ChatOverlayMs $askDue)) }
     # and the N the watcher runs with where it is more than one: how a Continue's chats go
     if ($header.ask) { $sl = Get-ChatqSlots; if ($sl -gt 1) { $header.ask | Add-Member -NotePropertyName slots -NotePropertyValue $sl } }
+    # the live chats whose status word this version does not know, for the
+    # note below; no field where there is none
+    $odd = @($alive | Where-Object { Get-ChatField $_ 'StatusWord' } | ForEach-Object { [pscustomobject]@{ word = $_.StatusWord; version = $_.Version } })
+    if ($odd.Count) { $header | Add-Member -NotePropertyName unknownState -NotePropertyValue $odd }
     $header.notes = @(Get-ChatOverlayNotes $header)
     # recent beside rows, not in them: the macOS panel and any older reader
     # draw rows alone, and pass it by. recentMore - the Windows panel's
@@ -4071,7 +4086,7 @@ function Format-ChatOverlayReset {
 
 # Deferred: DEFERRED.md "Row tiles on macOS, in -Print and on the phone's board"
 function Write-ChatOverlayPrint {
-    # chatoverlay -Print: one pass, drawn in the console. Linux's only view,
+    # cyberdeck -Print: one pass, drawn in the console. Linux's only view,
     # and the way to see what the panel would show. ASCII marks only - a
     # CP949 console draws the round ones two cells wide. A wait the endpoint
     # named, or a live figure a running overlay just got, holds here too.

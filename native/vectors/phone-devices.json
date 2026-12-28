@@ -1,0 +1,304 @@
+{
+  "about": "What ConvertFrom-ChatqJoinDevices (src/phone.ps1) makes of the body of a Join listDevices answer, mapped as the window's devices op maps it: code and error where Join did not list (both null else), and rows of id, name, model and type, the three groups last, or none on a refusal. The values are invented.",
+  "cases": [
+    {
+      "name": "two records",
+      "input": {
+        "body": "{\"success\":true,\"records\":[{\"deviceId\":\"aaaa1111\",\"deviceName\":\"Pixel 8\",\"deviceType\":1,\"model\":\"Pixel 8 Pro\"},{\"deviceId\":\"bbbb2222\",\"deviceName\":\"Tablet\",\"deviceType\":2,\"model\":\"Tab\"}]}"
+      },
+      "expect": {
+        "code": null,
+        "error": null,
+        "rows": [
+          {"id": "aaaa1111", "name": "Pixel 8", "model": "Pixel 8 Pro", "type": "1"},
+          {"id": "bbbb2222", "name": "Tablet", "model": "Tab", "type": "2"},
+          {"id": "group.phone", "name": "all phones", "model": "", "type": "group"},
+          {"id": "group.android", "name": "all Android", "model": "", "type": "group"},
+          {"id": "group.all", "name": "every device", "model": "", "type": "group"}
+        ]
+      }
+    },
+    {
+      "name": "no records",
+      "input": {"body": "{\"success\":true,\"records\":[]}"},
+      "expect": {
+        "code": null,
+        "error": null,
+        "rows": [
+          {"id": "group.phone", "name": "all phones", "model": "", "type": "group"},
+          {"id": "group.android", "name": "all Android", "model": "", "type": "group"},
+          {"id": "group.all", "name": "every device", "model": "", "type": "group"}
+        ]
+      }
+    },
+    {
+      "name": "records null",
+      "input": {"body": "{\"success\":true,\"records\":null}"},
+      "expect": {
+        "code": null,
+        "error": null,
+        "rows": [
+          {"id": "group.phone", "name": "all phones", "model": "", "type": "group"},
+          {"id": "group.android", "name": "all Android", "model": "", "type": "group"},
+          {"id": "group.all", "name": "every device", "model": "", "type": "group"}
+        ]
+      }
+    },
+    {
+      "name": "no records key",
+      "input": {"body": "{\"success\":true}"},
+      "expect": {
+        "code": null,
+        "error": null,
+        "rows": [
+          {"id": "group.phone", "name": "all phones", "model": "", "type": "group"},
+          {"id": "group.android", "name": "all Android", "model": "", "type": "group"},
+          {"id": "group.all", "name": "every device", "model": "", "type": "group"}
+        ]
+      }
+    },
+    {
+      "name": "one record, not in a list",
+      "input": {
+        "body": "{\"success\":true,\"records\":{\"deviceId\":\"aaaa1111\",\"deviceName\":\"Pixel 8\",\"deviceType\":1,\"model\":\"P\"}}"
+      },
+      "expect": {
+        "code": null,
+        "error": null,
+        "rows": [
+          {"id": "aaaa1111", "name": "Pixel 8", "model": "P", "type": "1"},
+          {"id": "group.phone", "name": "all phones", "model": "", "type": "group"},
+          {"id": "group.android", "name": "all Android", "model": "", "type": "group"},
+          {"id": "group.all", "name": "every device", "model": "", "type": "group"}
+        ]
+      }
+    },
+    {
+      "name": "a nameless device",
+      "input": {"body": "{\"success\":true,\"records\":[{\"deviceId\":\"cccc3333\"}]}"},
+      "expect": {
+        "code": null,
+        "error": null,
+        "rows": [
+          {"id": "cccc3333", "name": "", "model": "", "type": ""},
+          {"id": "group.phone", "name": "all phones", "model": "", "type": "group"},
+          {"id": "group.android", "name": "all Android", "model": "", "type": "group"},
+          {"id": "group.all", "name": "every device", "model": "", "type": "group"}
+        ]
+      }
+    },
+    {
+      "name": "records with no id are left out",
+      "input": {
+        "body": "{\"success\":true,\"records\":[null,{},{\"deviceName\":\"x\"},{\"deviceId\":\"\"},{\"deviceId\":null},{\"deviceId\":0},{\"deviceId\":false},{\"deviceId\":\"dddd4444\"}]}"
+      },
+      "expect": {
+        "code": null,
+        "error": null,
+        "rows": [
+          {"id": "dddd4444", "name": "", "model": "", "type": ""},
+          {"id": "group.phone", "name": "all phones", "model": "", "type": "group"},
+          {"id": "group.android", "name": "all Android", "model": "", "type": "group"},
+          {"id": "group.all", "name": "every device", "model": "", "type": "group"}
+        ]
+      }
+    },
+    {
+      "name": "a number for an id and a name, a text type",
+      "input": {
+        "body": "{\"success\":true,\"records\":[{\"deviceId\":12,\"deviceName\":34,\"deviceType\":\"phone\",\"model\":true}]}"
+      },
+      "expect": {
+        "code": null,
+        "error": null,
+        "rows": [
+          {"id": "12", "name": "34", "model": "True", "type": "phone"},
+          {"id": "group.phone", "name": "all phones", "model": "", "type": "group"},
+          {"id": "group.android", "name": "all Android", "model": "", "type": "group"},
+          {"id": "group.all", "name": "every device", "model": "", "type": "group"}
+        ]
+      }
+    },
+    {
+      "name": "names with other letters",
+      "input": {
+        "body": "{\"success\":true,\"records\":[{\"deviceId\":\"eeee5555\",\"deviceName\":\"\\uac24\\ub7ed\\uc2dc\",\"deviceType\":1,\"model\":\"\"}]}"
+      },
+      "expect": {
+        "code": null,
+        "error": null,
+        "rows": [
+          {"id": "eeee5555", "name": "\uac24\ub7ed\uc2dc", "model": "", "type": "1"},
+          {"id": "group.phone", "name": "all phones", "model": "", "type": "group"},
+          {"id": "group.android", "name": "all Android", "model": "", "type": "group"},
+          {"id": "group.all", "name": "every device", "model": "", "type": "group"}
+        ]
+      }
+    },
+    {
+      "name": "keys in other cases",
+      "input": {
+        "body": "{\"Success\":true,\"Records\":[{\"DEVICEID\":\"ffff6666\",\"devicename\":\"Phone\",\"DeviceType\":3,\"Model\":\"M\"}]}"
+      },
+      "expect": {
+        "code": null,
+        "error": null,
+        "rows": [
+          {"id": "ffff6666", "name": "Phone", "model": "M", "type": "3"},
+          {"id": "group.phone", "name": "all phones", "model": "", "type": "group"},
+          {"id": "group.android", "name": "all Android", "model": "", "type": "group"},
+          {"id": "group.all", "name": "every device", "model": "", "type": "group"}
+        ]
+      }
+    },
+    {
+      "name": "the key refused",
+      "input": {"body": "{\"success\":false,\"userAuthError\":true}"},
+      "expect": {"code": "join-refused", "error": "Join refused the API key", "rows": []}
+    },
+    {
+      "name": "the key refused wins over success",
+      "input": {"body": "{\"success\":true,\"userAuthError\":true,\"records\":[]}"},
+      "expect": {"code": "join-refused", "error": "Join refused the API key", "rows": []}
+    },
+    {
+      "name": "userAuthError false",
+      "input": {"body": "{\"success\":true,\"userAuthError\":false,\"records\":[]}"},
+      "expect": {
+        "code": null,
+        "error": null,
+        "rows": [
+          {"id": "group.phone", "name": "all phones", "model": "", "type": "group"},
+          {"id": "group.android", "name": "all Android", "model": "", "type": "group"},
+          {"id": "group.all", "name": "every device", "model": "", "type": "group"}
+        ]
+      }
+    },
+    {
+      "name": "not listed, with a message",
+      "input": {"body": "{\"success\":false,\"errorMessage\":\"quota used up\"}"},
+      "expect": {"code": "join-error", "error": "quota used up", "rows": []}
+    },
+    {
+      "name": "not listed, no message",
+      "input": {"body": "{\"success\":false}"},
+      "expect": {"code": "join-error", "error": "Join did not list the devices", "rows": []}
+    },
+    {
+      "name": "not listed, an empty message",
+      "input": {"body": "{\"success\":false,\"errorMessage\":\"\"}"},
+      "expect": {"code": "join-error", "error": "Join did not list the devices", "rows": []}
+    },
+    {
+      "name": "no success at all",
+      "input": {"body": "{\"records\":[{\"deviceId\":\"aaaa1111\"}]}"},
+      "expect": {"code": "join-error", "error": "Join did not list the devices", "rows": []}
+    },
+    {
+      "name": "success as a word",
+      "input": {"body": "{\"success\":\"false\",\"records\":[]}"},
+      "expect": {
+        "code": null,
+        "error": null,
+        "rows": [
+          {"id": "group.phone", "name": "all phones", "model": "", "type": "group"},
+          {"id": "group.android", "name": "all Android", "model": "", "type": "group"},
+          {"id": "group.all", "name": "every device", "model": "", "type": "group"}
+        ]
+      }
+    },
+    {
+      "name": "success zero",
+      "input": {"body": "{\"success\":0}"},
+      "expect": {"code": "join-error", "error": "Join did not list the devices", "rows": []}
+    },
+    {
+      "name": "a number for a message",
+      "input": {"body": "{\"success\":false,\"errorMessage\":403}"},
+      "expect": {"code": "join-error", "error": "403", "rows": []}
+    },
+    {
+      "name": "a text for userAuthError",
+      "input": {"body": "{\"success\":true,\"userAuthError\":\"false\",\"records\":[]}"},
+      "expect": {"code": "join-refused", "error": "Join refused the API key", "rows": []}
+    },
+    {
+      "name": "records that are a word",
+      "input": {"body": "{\"success\":true,\"records\":\"none\"}"},
+      "expect": {
+        "code": null,
+        "error": null,
+        "rows": [
+          {"id": "group.phone", "name": "all phones", "model": "", "type": "group"},
+          {"id": "group.android", "name": "all Android", "model": "", "type": "group"},
+          {"id": "group.all", "name": "every device", "model": "", "type": "group"}
+        ]
+      }
+    },
+    {
+      "name": "a byte order mark before the object",
+      "input": {"body": "\ufeff{\"success\":true,\"records\":[]}"},
+      "expect": {"code": "join-error", "error": "Join sent back something that is not JSON", "rows": []}
+    },
+    {
+      "name": "an empty body",
+      "input": {"body": ""},
+      "expect": {"code": "join-error", "error": "Join sent back nothing", "rows": []}
+    },
+    {
+      "name": "white space",
+      "input": {"body": "   "},
+      "expect": {"code": "join-error", "error": "Join sent back nothing", "rows": []}
+    },
+    {
+      "name": "null",
+      "input": {"body": "null"},
+      "expect": {"code": "join-error", "error": "Join sent back nothing", "rows": []}
+    },
+    {
+      "name": "false",
+      "input": {"body": "false"},
+      "expect": {"code": "join-error", "error": "Join sent back nothing", "rows": []}
+    },
+    {
+      "name": "zero",
+      "input": {"body": "0"},
+      "expect": {"code": "join-error", "error": "Join sent back nothing", "rows": []}
+    },
+    {
+      "name": "an empty string",
+      "input": {"body": "\"\""},
+      "expect": {"code": "join-error", "error": "Join sent back nothing", "rows": []}
+    },
+    {
+      "name": "an empty list",
+      "input": {"body": "[]"},
+      "expect": {"code": "join-error", "error": "Join sent back nothing", "rows": []}
+    },
+    {
+      "name": "an empty object",
+      "input": {"body": "{}"},
+      "expect": {"code": "join-error", "error": "Join did not list the devices", "rows": []}
+    },
+    {
+      "name": "a word",
+      "input": {"body": "\"sorry\""},
+      "expect": {"code": "join-error", "error": "Join did not list the devices", "rows": []}
+    },
+    {
+      "name": "a number",
+      "input": {"body": "5"},
+      "expect": {"code": "join-error", "error": "Join did not list the devices", "rows": []}
+    },
+    {
+      "name": "not JSON",
+      "input": {"body": "<html><body>Bad gateway</body></html>"},
+      "expect": {"code": "join-error", "error": "Join sent back something that is not JSON", "rows": []}
+    },
+    {
+      "name": "cut off",
+      "input": {"body": "{\"success\":true,\"records\":["},
+      "expect": {"code": "join-error", "error": "Join sent back something that is not JSON", "rows": []}
+    }
+  ]
+}

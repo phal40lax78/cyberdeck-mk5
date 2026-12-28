@@ -1,6 +1,8 @@
 //! `chatqd watch`: start-up and exit around the loop (SPEC 1.1, 4.1, 4.4).
 
 mod awake;
+mod boardact;
+mod boardlist;
 mod lane;
 #[path = "loop.rs"]
 mod looping;
@@ -122,6 +124,29 @@ impl Ctx {
     pub fn dlog(&self, text: &str) {
         let _ = add_log_line(&self.p.log_dir(), "chatqd.log", text, Utc::now());
     }
+}
+
+/// A watcher for a one-shot that rang the phone (`permit-hook`), as
+/// [Send-ChatqAlert](src/alerts.ps1) starts one, so that the answer is read:
+/// the decision and the command are a respawn's ([spawn::respawn]).
+#[cfg(windows)]
+pub(crate) fn start_watcher(root: &str, seams: Seams) {
+    let p = Paths::new(root);
+    let ps = chatq_core::askplugin::windows_ps(&std::env::var("SystemRoot").unwrap_or_default());
+    let ctx = Ctx {
+        args: Args {
+            root: root.to_string(),
+            script: p.loader().to_string_lossy().into_owned(),
+            ps: ps.clone(),
+            culture: None,
+        },
+        pid: std::process::id(),
+        fl: Flavour::from_exe(&ps),
+        culture: Culture::invariant(),
+        seams,
+        p,
+    };
+    spawn::respawn(&ctx);
 }
 
 /// Lock tries, and the pause between them: a watcher handing over lets go

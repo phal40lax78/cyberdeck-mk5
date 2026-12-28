@@ -15,6 +15,11 @@ use std::collections::hash_map::DefaultHasher;
 use std::fmt;
 use std::hash::{Hash, Hasher};
 
+use chatq_core::json::ieq;
+use chatq_core::phonechange::same_device;
+use chatq_core::phonesave::join_paste;
+use chatq_core::phonesetup::is_group;
+pub use chatq_core::phonesetup::{Row, device_list, split_join_device};
 use chatq_core::time::{Instant, Zone};
 use chrono::{DateTime, Duration};
 use serde_json::{Map, Value, json};
@@ -45,150 +50,6 @@ pub const ELAPSED_FROM_SECS: i64 = 3;
 // ---------------------------------------------------------------------------
 // the plain rules (5.3), each over plain values
 
-/// One of Join's lines of the device list: [Get-ChatqPhoneSetupDeviceList](src/phone-setup.ps1)'s
-/// `Rows`. `kind` is `type`.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct Row {
-    pub id: String,
-    pub name: String,
-    pub model: String,
-    pub kind: String,
-}
-
-impl Row {
-    fn new(id: &str, name: &str, model: &str, kind: &str) -> Row {
-        Row {
-            id: id.into(),
-            name: name.into(),
-            model: model.into(),
-            kind: kind.into(),
-        }
-    }
-
-    pub fn from_json(v: &Value) -> Row {
-        Row::new(
-            &jstr(v, "id"),
-            &jstr(v, "name"),
-            &jstr(v, "model"),
-            &jstr(v, "type"),
-        )
-    }
-
-    #[allow(dead_code)] // Save's op input and the tests use it
-    pub fn to_json(&self) -> Value {
-        json!({"id": self.id, "name": self.name, "model": self.model, "type": self.kind})
-    }
-
-    pub fn is_group(&self) -> bool {
-        is_group(&self.id)
-    }
-}
-
-/// PowerShell's `-eq` on strings: no regard for case.
-fn eq_ci(a: &str, b: &str) -> bool {
-    a == b || a.to_lowercase() == b.to_lowercase()
-}
-
-/// `$id -like 'group.*'`
-fn is_group(id: &str) -> bool {
-    id.get(..6)
-        .is_some_and(|p| p.eq_ignore_ascii_case("group."))
-}
-
-/// Join's fixed groups, as [Get-ChatqPhoneSetupGroups](src/phone-setup.ps1)
-/// lists them: offered before any lookup. The vector's `deviceList` rows end
-/// with them, so they are not read from anywhere.
-const GROUPS: [(&str, &str); 3] = [
-    ("group.phone", "all phones"),
-    ("group.android", "all Android"),
-    ("group.all", "every device"),
-];
-
-/// [ConvertFrom-ChatqJoinPaste](src/phone.ps1): a whole push URL is taken
-/// apart, anything else is the key.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct JoinPaste {
-    pub key: String,
-    pub device: Option<String>,
-    pub from_url: bool,
-}
-
-pub fn join_paste(text: &str) -> JoinPaste {
-    let t = text.trim();
-    match query_value(t, &["apikey"]) {
-        Some(key) => JoinPaste {
-            key,
-            device: query_value(t, &["deviceids", "deviceid", "devicenames"]).map(|d| unescape(&d)),
-            from_url: true,
-        },
-        None => JoinPaste {
-            key: t.to_string(),
-            device: None,
-            from_url: false,
-        },
-    }
-}
-
-/// The first `[?&]<name>=([^&\s]+)` of `t` for one of `names` (case-blind, as
-/// `-match` is), the value as it stands.
-fn query_value(t: &str, names: &[&str]) -> Option<String> {
-    let lower = t.to_lowercase();
-    // byte positions in `lower` are `t`'s when lowercasing keeps lengths, which
-    // it does for every character a URL carries; else fall back to a plain scan
-    if lower.len() != t.len() {
-        return None;
-    }
-    let bytes = lower.as_bytes();
-    let mut best: Option<(usize, String)> = None;
-    for name in names {
-        let pat = format!("{name}=");
-        let mut from = 0;
-        while let Some(p) = lower[from..].find(&pat) {
-            let at = from + p;
-            from = at + 1;
-            if at == 0 || !matches!(bytes[at - 1], b'?' | b'&') {
-                continue;
-            }
-            let v = &t[at + pat.len()..];
-            let end = v
-                .find(|c: char| c == '&' || c.is_whitespace())
-                .unwrap_or(v.len());
-            if end == 0 {
-                continue;
-            }
-            if best.as_ref().is_none_or(|(b, _)| at < *b) {
-                best = Some((at, v[..end].to_string()));
-            }
-            break;
-        }
-    }
-    best.map(|(_, v)| v)
-}
-
-/// `[uri]::UnescapeDataString`: %XX bytes decoded as UTF-8, a bad escape left.
-fn unescape(s: &str) -> String {
-    let b = s.as_bytes();
-    let mut out = Vec::with_capacity(b.len());
-    let mut i = 0;
-    while i < b.len() {
-        if b[i] == b'%'
-            && i + 2 < b.len()
-            && let (Some(h), Some(l)) = (hex(b[i + 1]), hex(b[i + 2]))
-        {
-            out.push(h * 16 + l);
-            i += 3;
-            continue;
-        }
-        out.push(b[i]);
-        i += 1;
-    }
-    String::from_utf8_lossy(&out).into_owned()
-}
-
-fn hex(c: u8) -> Option<u8> {
-    (c as char).to_digit(16).map(|d| d as u8)
-}
-
 /// [Format-ChatqPhoneSetupDevice](src/phone-setup.ps1): a device as the list
 /// shows it.
 pub fn device_row(id: &str, name: &str, model: &str) -> String {
@@ -198,87 +59,10 @@ pub fn device_row(id: &str, name: &str, model: &str) -> String {
     if name.is_empty() {
         return id.to_string();
     }
-    if !model.is_empty() && !eq_ci(model, name) {
+    if !model.is_empty() && !ieq(model, name) {
         return format!("{name}  \u{b7}  {model}");
     }
     name.to_string()
-}
-
-/// [Split-ChatqJoinDevice](src/phone-setup.ps1): a target or a comma list.
-pub fn split_join_device(s: &str) -> Vec<String> {
-    s.split(',')
-        .map(|p| p.trim().to_string())
-        .filter(|p| !p.is_empty())
-        .collect()
-}
-
-/// [Test-ChatqPhoneSetupSameDevice](src/phone-setup.ps1): are these ticks the
-/// saved devices, each by id or by name?
-pub fn same_device(device: &str, picked: &[(String, String)]) -> bool {
-    let saved = split_join_device(device);
-    if picked.len() != saved.len() {
-        return false;
-    }
-    saved.iter().all(|s| {
-        picked
-            .iter()
-            .any(|(id, name)| eq_ci(id, s) || (!name.is_empty() && eq_ci(name, s)))
-    })
-}
-
-/// [Get-ChatqPhoneSetupDeviceList](src/phone-setup.ps1): the rows, and the
-/// indexes to tick.
-pub fn device_list(
-    found: &[Row],
-    saved: &[String],
-    saved_names: &[String],
-    want: &str,
-    ticked: &[String],
-) -> (Vec<Row>, Vec<usize>) {
-    let mut list: Vec<Row> = found.iter().filter(|d| !d.id.is_empty()).cloned().collect();
-    for (id, name) in GROUPS {
-        if !list.iter().any(|r| eq_ci(&r.id, id)) {
-            list.push(Row::new(id, name, "", "group"));
-        }
-    }
-    let wants = split_join_device(want);
-    let mut at = 0;
-    for w in &wants {
-        if list.iter().any(|r| eq_ci(&r.id, w) || eq_ci(&r.name, w)) {
-            continue;
-        }
-        let name = match saved.iter().position(|s| s == w) {
-            Some(i) if saved_names.len() == saved.len() => saved_names[i].clone(),
-            _ => String::new(),
-        };
-        list.insert(at, Row::new(w, &name, "", ""));
-        at += 1;
-    }
-    let real: Vec<&Row> = list
-        .iter()
-        .filter(|r| !r.is_group() && !r.name.is_empty())
-        .collect();
-    let pick: Vec<String> = if !wants.is_empty() {
-        wants.clone()
-    } else if !ticked.is_empty() {
-        split_join_device(&ticked.join(","))
-    } else if !found.is_empty() && real.len() == 1 {
-        vec![real[0].id.clone()]
-    } else {
-        Vec::new()
-    };
-    let ticks = if pick.is_empty() {
-        Vec::new()
-    } else {
-        (0..list.len())
-            .filter(|&i| {
-                let r = &list[i];
-                pick.iter()
-                    .any(|p| eq_ci(&r.id, p) || (!r.name.is_empty() && eq_ci(&r.name, p)))
-            })
-            .collect()
-    };
-    (list, ticks)
 }
 
 /// [Select-ChatqPhoneSetupDevice](src/phone-setup.ps1): these and only these
@@ -291,7 +75,7 @@ pub fn select_device(rows: &[Row], ticks: &mut Vec<usize>, id: &str) {
     let hit = |r: &Row| {
         wants
             .iter()
-            .any(|w| eq_ci(&r.id, w) || (!r.name.is_empty() && eq_ci(&r.name, w)))
+            .any(|w| ieq(&r.id, w) || (!r.name.is_empty() && ieq(&r.name, w)))
     };
     if !rows.iter().any(hit) {
         return;
@@ -491,6 +275,8 @@ pub struct Was {
     pub trust_join: bool,
     pub permit: bool,
     pub permit_wait: i64,
+    /// permit.chats: approvals in the user's own chats (native/SPEC.md 5.5.9).
+    pub permit_chats: bool,
     pub ask: bool,
     pub full: bool,
     pub compose: bool,
@@ -559,6 +345,7 @@ impl Was {
             trust_join: jbool(f, "trustJoin", false),
             permit: jbool(f, "permit", false),
             permit_wait: f.get("permitWait").and_then(Value::as_i64).unwrap_or(10),
+            permit_chats: jbool(f, "permitChats", true),
             ask: jbool(f, "ask", true),
             full: jbool(f, "full", true),
             compose: jbool(f, "compose", true),
@@ -591,7 +378,8 @@ impl Was {
             "events": self.events, "quiet": self.quiet, "present": self.present,
             "live": self.live, "toast": self.toast, "replyOn": self.reply_on,
             "replyFresh": self.reply_fresh, "trustJoin": self.trust_join,
-            "permit": self.permit, "ask": self.ask, "full": self.full,
+            "permit": self.permit, "permitChats": self.permit_chats, "ask": self.ask,
+            "full": self.full,
             "compose": self.compose, "listen": self.listen, "tunnel": self.tunnel,
             "relay": self.relay, "hasTopic": self.has_topic, "hasToken": self.has_token, "server": self.server,
             "command": self.command, "commandLinks": self.command_links,
@@ -853,7 +641,6 @@ impl fmt::Debug for Input {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Field {
     Key,
-    Quiet,
     Topic,
     Server,
     Token,
@@ -870,12 +657,12 @@ pub enum Field {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Flag {
-    Present,
     Live,
     Toast,
     CommandLinks,
     TrustJoin,
     Permit,
+    PermitChats,
     Ask,
     Full,
     Compose,
@@ -972,10 +759,10 @@ pub fn home_of(id: &str) -> Option<Tab> {
         | "ForgetYes" | "ForgetKeep" | "ForgetAsk" | "QrImage" | "QrHint" | "Countdown"
         | "CandPanel" | "CandHint" | "PairNote" | "ListenerNote" | "MayPanel" | "PermitHint"
         | "TrustJoinBox" | "ListenBox" | "TunnelBox" => Tab::Replies,
-        "EventsPanel" | "SayPanel" | "SayNote" | "QuietBox" | "PresentBox" | "QuietHoursBox"
-        | "QuietFromBox" | "QuietToBox" | "UrgentPanel" | "UsageBox" | "UsageAtBox"
-        | "UsageAt2Box" | "UsageAt3Box" | "UsageAddBtn" | "UsageDrop1Btn" | "UsageDrop2Btn"
-        | "UsageDrop3Btn" | "TasksBox" | "TaskMinBox" | "AlsoPanel" => Tab::Alerts,
+        "EventsPanel" | "SayPanel" | "SayNote" | "AtPcPanel" | "QuietHoursBox" | "QuietFromBox"
+        | "QuietToBox" | "UrgentPanel" | "UsageBox" | "UsageAtBox" | "UsageAt2Box"
+        | "UsageAt3Box" | "UsageAddBtn" | "UsageDrop1Btn" | "UsageDrop2Btn" | "UsageDrop3Btn"
+        | "TasksBox" | "TaskMinBox" | "AlsoPanel" => Tab::Alerts,
         _ => return None,
     })
 }
@@ -985,7 +772,7 @@ fn refusal_field(code: &str) -> Option<&'static str> {
     Some(match code {
         "need-device" => "DevicePanel",
         "need-event" => "EventsPanel",
-        "bad-quiet" => "QuietBox",
+        "bad-quiet" => "AtPcPanel",
         "bad-usage" => "UsageAtBox",
         "bad-task-min" => "TaskMinBox",
         "bad-quiet-hours" => "QuietFromBox",
@@ -1057,6 +844,9 @@ pub enum Msg {
     Event(String, bool),
     Urgent(String, bool),
     Say(String, bool),
+    /// A pick of the "At this PC" box: `None` is `send`, else the quiet
+    /// minutes ([State::at_pc_choices]).
+    AtPc(Option<String>),
     Click(Button),
     Key(Key),
     /// The title bar's X, Alt+F4 (B3).
@@ -1115,6 +905,7 @@ pub struct Form {
     pub reply: bool,
     pub trust_join: bool,
     pub permit: bool,
+    pub permit_chats: bool,
     pub ask: bool,
     pub full: bool,
     pub compose: bool,
@@ -1135,6 +926,9 @@ pub struct Form {
 
 /// The most thresholds the "Usage at" row holds, and its boxes' drive ids.
 const USAGE_BOXES: usize = 3;
+
+/// The quiet minutes the "At this PC" box offers, besides `send`.
+const QUIET_MINUTES: [&str; 5] = ["1", "5", "10", "15", "30"];
 const USAGE_BOX_IDS: [&str; USAGE_BOXES] = ["UsageAtBox", "UsageAt2Box", "UsageAt3Box"];
 
 impl Form {
@@ -1289,6 +1083,17 @@ impl fmt::Debug for Qr {
     }
 }
 
+/// A save that answered with no fresh read: the next read fills the whole form
+/// and `was`, as the save's own would have, and then puts back what the save's
+/// answer had left in the boxes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct FullRead {
+    /// the questions box as ticked, for an install still to come
+    pub ask: Option<bool>,
+    /// `no-way` leaves the replies box ticked
+    pub reply_on: bool,
+}
+
 #[derive(Clone, Debug)]
 pub struct State {
     /// the zone the clock times are shown in
@@ -1312,6 +1117,8 @@ pub struct State {
     pub reading_first: bool,
     /// the next read, once it lands, moves the reply box to the file (B23)
     pub follow_reply_box: bool,
+    /// the next read, once it lands, is applied as a save's own
+    pub full_read: Option<FullRead>,
     pub status: Note,
     pub device_note: Note,
     pub test_note: Note,
@@ -1372,6 +1179,7 @@ impl State {
             first_retry: (0, None),
             reading_first: true,
             follow_reply_box: false,
+            full_read: None,
             status: Note::new("reading the settings...", Tone::Dim),
             device_note: Note::default(),
             test_note: Note::default(),
@@ -1446,6 +1254,7 @@ impl State {
             f.command_links.to_string(),
             f.trust_join.to_string(),
             f.permit.to_string(),
+            f.permit_chats.to_string(),
             format!("{}|{}|{}|{}", f.full, f.compose, f.listen, f.tunnel.trim()),
             relay_clean(&f.relay),
         ];
@@ -1497,6 +1306,7 @@ impl State {
             ]),
             join(&[
                 f.permit.to_string(),
+                f.permit_chats.to_string(),
                 f.full.to_string(),
                 f.compose.to_string(),
                 f.trust_join.to_string(),
@@ -1700,6 +1510,11 @@ impl State {
         self.form.reply
     }
 
+    /// As `permit_enabled`: only the phone's reply answers from away.
+    pub fn permit_chats_enabled(&self) -> bool {
+        self.form.reply
+    }
+
     pub fn ask_enabled(&self) -> bool {
         self.form.reply
     }
@@ -1707,6 +1522,30 @@ impl State {
     /// C5
     pub fn find_enabled(&self) -> bool {
         self.devices.lookup.is_none()
+    }
+
+    /// The "At this PC" box's choices, in order. `None` is `send`: alerts
+    /// reach the phone while you are at the PC too (phoneWhilePresent). `Some`
+    /// stays quiet for that many minutes after a key or the mouse
+    /// (quietMinutes). A number that is saved, or in the form, and is none of
+    /// those offered is one more choice, in its place
+    pub fn at_pc_choices(&self) -> Vec<Option<String>> {
+        let n = |s: &str| s.trim().parse::<i64>().unwrap_or(i64::MAX);
+        let mut all: Vec<String> = QUIET_MINUTES.map(str::to_string).into();
+        for v in [&self.was.quiet, &self.form.quiet] {
+            if !v.is_empty() && !all.contains(v) {
+                let at = all.iter().position(|m| n(m) > n(v));
+                all.insert(at.unwrap_or(all.len()), v.clone());
+            }
+        }
+        std::iter::once(None)
+            .chain(all.into_iter().map(Some))
+            .collect()
+    }
+
+    /// The choice in force.
+    pub fn at_pc(&self) -> Option<String> {
+        (!self.form.present).then(|| self.form.quiet.clone())
     }
 
     /// C27: the times, and C30's thresholds
@@ -1941,6 +1780,7 @@ impl State {
             reply: w.reply_on || w.reply_fresh,
             trust_join: w.trust_join || (fresh && w.reply_fresh),
             permit: w.permit,
+            permit_chats: w.permit_chats,
             ask: w.ask,
             full: w.full,
             compose: w.compose,
@@ -2076,7 +1916,7 @@ impl State {
                 let known = self.devices.rows.clone();
                 let missing = split_join_device(&dev)
                     .into_iter()
-                    .any(|w| !known.iter().any(|r| eq_ci(&r.id, &w) || eq_ci(&r.name, &w)));
+                    .any(|w| !known.iter().any(|r| ieq(&r.id, &w) || ieq(&r.name, &w)));
                 if missing {
                     self.set_devices(known, &dev);
                 } else {
@@ -2112,7 +1952,6 @@ impl State {
                 self.form.key = v;
                 self.key_changed(now, fx);
             }
-            Field::Quiet => self.form.quiet = v,
             Field::Topic => self.form.topic = v,
             Field::Server => self.form.server = v,
             Field::Token => self.form.token = v,
@@ -2136,12 +1975,12 @@ impl State {
     fn edit_flag(&mut self, f: Flag, on: bool) {
         let m = &mut self.form;
         match f {
-            Flag::Present => m.present = on,
             Flag::Live => m.live = on,
             Flag::Toast => m.toast = on,
             Flag::CommandLinks => m.command_links = on,
             Flag::TrustJoin => m.trust_join = on,
             Flag::Permit => m.permit = on,
+            Flag::PermitChats => m.permit_chats = on,
             Flag::Ask => m.ask = on,
             Flag::Full => m.full = on,
             Flag::Compose => m.compose = on,
@@ -2174,7 +2013,8 @@ impl State {
             "key": f.key, "hasKey": self.was.has_key, "devices": devices,
             "events": f.events, "quiet": f.quiet, "present": f.present, "live": f.live,
             "toast": f.toast, "replyOn": f.reply, "trustJoin": f.trust_join,
-            "permit": f.permit, "ask": f.ask, "topic": f.topic, "token": f.token,
+            "permit": f.permit, "permitChats": f.permit_chats, "ask": f.ask,
+            "topic": f.topic, "token": f.token,
             "hasTopic": self.was.has_topic, "server": f.server, "command": f.command,
             "commandLinks": f.command_links, "full": f.full, "compose": f.compose,
             "listen": f.listen, "tunnel": f.tunnel, "relay": relay_clean(&f.relay),
@@ -2215,6 +2055,8 @@ impl State {
         let mut job = Job::new(Op::Save, now);
         job.then = then;
         job.qr = qr;
+        // this save's answer says what the form is to show
+        self.full_read = None;
         let input = self.save_input(quiet, pair);
         self.start_job(job, input, now, fx);
     }
@@ -2283,6 +2125,12 @@ impl State {
                 }
                 self.focus(id, fx);
             }
+            // the settings may be saved: the files are looked at again, the
+            // boxes left as typed, and `was` stale, so Save sends the same
+            // changes once more
+            if ans.code.as_deref() == Some("doubt") {
+                self.read_after_job(now, fx);
+            }
             return;
         }
         if ans.flag("nothing") {
@@ -2327,6 +2175,14 @@ impl State {
         if no_way {
             self.form.reply = true;
         }
+        // saved, but the read after it failed
+        if ans.field("read").is_none() {
+            self.full_read = Some(FullRead {
+                ask: ask.as_ref().map(|a| a == "on"),
+                reply_on: no_way,
+            });
+            self.read_after_job(now, fx);
+        }
         if ask.is_some() && held {
             self.set_status(
                 "question hook: Save again once the phone is paired",
@@ -2369,7 +2225,11 @@ impl State {
     }
 
     fn test_done(&mut self, ans: Answer, now: Instant, fx: &mut Vec<Effect>) {
-        let (mut say, tone) = if let Some(e) = ans.unanswered().then(|| ans.text()) {
+        // a doubt: it may have gone, so never "not sent"
+        let doubt = ans.code.as_deref() == Some("doubt");
+        let (mut say, tone) = if doubt {
+            (ans.text(), Tone::Error)
+        } else if let Some(e) = ans.unanswered().then(|| ans.text()) {
             (format!("not sent: {e}"), Tone::Error)
         } else if ans.ok && ans.flag("sent") {
             ("sent - check your phone".to_string(), Tone::Ok)
@@ -2397,7 +2257,10 @@ impl State {
             } else {
                 ans.text()
             };
-            let mut text = if qr {
+            // a doubt says itself what may have happened
+            let mut text = if ans.code.as_deref() == Some("doubt") {
+                base
+            } else if qr {
                 format!("pairing not shown: {base}")
             } else if base.is_empty() {
                 "pairing not sent".to_string()
@@ -2470,7 +2333,13 @@ impl State {
                 _ if ans.code.is_some() && !ans.text().is_empty() => ans.text(),
                 _ => "it did not say why".to_string(),
             };
-            self.pair_note = Note::new(format!("not paired: {why}"), Tone::Error);
+            // no answer says nothing: the key may be saved already
+            let text = if ans.code.as_deref() == Some("ended") {
+                format!("{why} - the phone may be paired")
+            } else {
+                format!("not paired: {why}")
+            };
+            self.pair_note = Note::new(text, Tone::Error);
         } else {
             let label = ans
                 .field("label")
@@ -2499,6 +2368,10 @@ impl State {
 
     fn ask_done(&mut self, job: Job, ans: Answer, now: Instant, fx: &mut Vec<Effect>) {
         let wanted = job.arg == "on";
+        // the box follows the file from here on
+        if let Some(keep) = &mut self.full_read {
+            keep.ask = None;
+        }
         let file = ans.body.get("on").and_then(Value::as_bool);
         if let Some(now_on) = file {
             if self.form.ask == wanted {
@@ -2646,6 +2519,7 @@ impl State {
         self.read_in_flight = None;
         if gen_ >= self.read_gen {
             if !ans.ok {
+                self.full_read = None;
                 self.set_status(ans.text(), Tone::Warn);
                 self.first_read_failed(now);
             } else {
@@ -2658,6 +2532,15 @@ impl State {
                     self.first_focus_pending = true;
                     self.fire_first_focus(fx);
                 } else {
+                    if let Some(keep) = self.full_read.take() {
+                        self.apply_read(&form, &reply, true);
+                        if let Some(ask) = keep.ask {
+                            self.form.ask = ask;
+                        }
+                        if keep.reply_on {
+                            self.form.reply = true;
+                        }
+                    }
                     self.apply_reply_part(&form, &reply);
                 }
             }
@@ -2808,6 +2691,7 @@ impl State {
             && (now - at).num_seconds() >= READ_TIMEOUT_SECS
         {
             self.read_in_flight = None;
+            self.full_read = None;
             fx.push(Effect::KillOp(Op::Read));
             self.set_status(wording::say("read-timeout", ""), Tone::Warn);
             self.first_read_failed(now);
@@ -3070,6 +2954,12 @@ impl State {
             Msg::Say(e, on) => {
                 let all = self.was.say_events.clone();
                 Self::set_in_order(&mut self.form.say, &all, &e, on);
+            }
+            Msg::AtPc(choice) => {
+                // `send` puts the minutes back as they were saved, so a number
+                // picked and left again writes nothing
+                self.form.present = choice.is_none();
+                self.form.quiet = choice.unwrap_or_else(|| self.was.quiet.clone());
             }
             Msg::Key(Key::CtrlS) => self.begin_save(false, false, false, Then::Nothing, now, fx),
             Msg::Key(Key::EnterInKeyBox) => self.start_find(true, now, fx),
@@ -3763,15 +3653,79 @@ mod tests {
         assert!(s.find_enabled());
     }
 
+    /// The "At this PC" box writes what the typed minutes and the tick wrote:
+    /// for every choice, over each saved state, the whole input of the Save is
+    /// the one those two controls gave. Get-ChatqPhoneSetupChangeSet reads
+    /// `quiet` and `present` from it and writes each only where it differs
+    /// from `was`, so config.json is written as it was.
+    #[test]
+    fn at_this_pc_saves_what_the_box_and_the_tick_saved() {
+        for (has_key, quiet, present) in [
+            (true, "5", false),
+            (true, "5", true),
+            (true, "7", false),
+            (true, "0", true),
+            (false, "5", false),
+        ] {
+            let read = || {
+                let mut form = with(form_json(), "hasKey", json!(has_key));
+                form = with(form, "quiet", json!(quiet));
+                ready_with(with(form, "present", json!(present)), reply_json())
+            };
+            for choice in read().at_pc_choices() {
+                // as it was: the tick set, and the minutes typed in their box
+                let mut was = read();
+                was.form.present = choice.is_none();
+                if let Some(min) = &choice {
+                    was.form.quiet = min.clone();
+                }
+                let mut now = read();
+                update(&mut now, Msg::AtPc(choice.clone()), clock());
+                let at = format!("{has_key} {quiet} {present} {choice:?}");
+                assert_eq!(
+                    now.save_input(false, false),
+                    was.save_input(false, false),
+                    "{at}"
+                );
+                assert_eq!(now.save_enabled(), was.save_enabled(), "{at}");
+                assert_eq!(now.at_pc(), choice, "{at}");
+            }
+            // a number picked and left for `send` writes no quietMinutes
+            let mut s = read();
+            update(&mut s, Msg::AtPc(Some("30".into())), clock());
+            update(&mut s, Msg::AtPc(None), clock());
+            assert_eq!(s.save_input(false, false)["form"]["quiet"], quiet);
+        }
+    }
+
+    /// The box offers the set times, and a saved one of another number in its
+    /// place among them.
+    #[test]
+    fn at_this_pc_offers_the_saved_number_too() {
+        let choices = |quiet: &str| {
+            let form = with(form_json(), "quiet", json!(quiet));
+            let all = ready_with(form, reply_json()).at_pc_choices();
+            all.into_iter()
+                .map(|c| c.unwrap_or_else(|| "send".into()))
+                .collect::<Vec<_>>()
+                .join(" ")
+        };
+        assert_eq!(choices("5"), "send 1 5 10 15 30");
+        assert_eq!(choices("7"), "send 1 5 7 10 15 30");
+        assert_eq!(choices("0"), "send 0 1 5 10 15 30");
+        assert_eq!(choices("45"), "send 1 5 10 15 30 45");
+    }
+
     #[test]
     fn save_enabled_rule() {
         let mut s = ready();
         assert!(!s.save_enabled());
-        update(&mut s, Msg::Text(Field::Quiet, Typed("9".into())), clock());
+        update(&mut s, Msg::AtPc(Some("9".into())), clock());
         assert!(s.save_enabled());
-        update(&mut s, Msg::Text(Field::Quiet, Typed("5".into())), clock());
+        // back to `send`, which a first setup starts with
+        update(&mut s, Msg::AtPc(None), clock());
         assert!(!s.save_enabled());
-        update(&mut s, Msg::Flag(Flag::Present, false), clock());
+        update(&mut s, Msg::AtPc(Some("5".into())), clock());
         assert!(s.save_enabled());
         update(&mut s, Msg::Click(Button::Save), clock());
         assert!(!s.save_enabled(), "a job runs");
@@ -3780,7 +3734,7 @@ mod tests {
     #[test]
     fn ctrl_s_not_gated() {
         let mut s = ready();
-        update(&mut s, Msg::Flag(Flag::Present, false), clock());
+        update(&mut s, Msg::AtPc(Some("5".into())), clock());
         assert!(s.save_enabled());
         let fx = update(&mut s, Msg::Key(Key::CtrlS), clock());
         assert_eq!(run_ops(&fx)[0].0, Op::Save);
@@ -3805,6 +3759,21 @@ mod tests {
         );
         assert_eq!(input["was"]["quiet"], "5");
         assert_eq!(input["pair"], false);
+    }
+
+    /// permit.chats is on until cleared, and rides the save as `permitChats`,
+    /// in the form and in the baseline (native/SPEC.md 5.5.9).
+    #[test]
+    fn save_input_carries_permit_chats() {
+        let mut s = ready();
+        assert!(s.was.permit_chats && s.form.permit_chats);
+        assert!(!Was::from_json(&json!({"permitChats": false})).permit_chats);
+        update(&mut s, Msg::Flag(Flag::PermitChats, false), clock());
+        assert!(s.save_enabled());
+        let fx = update(&mut s, Msg::Click(Button::Save), clock());
+        let (_, input) = &run_ops(&fx)[0];
+        assert_eq!(input["form"]["permitChats"], false);
+        assert_eq!(input["was"]["permitChats"], true);
     }
 
     /// VS Code tasks' alerts ride the save as `tasks` and `taskMin`, in the
@@ -3986,7 +3955,7 @@ mod tests {
     #[test]
     fn save_result_words() {
         let mut s = ready();
-        update(&mut s, Msg::Flag(Flag::Present, false), clock());
+        update(&mut s, Msg::AtPc(Some("5".into())), clock());
         update(&mut s, Msg::Click(Button::Save), clock());
         let ans = Answer::good(json!({"nothing": false, "warn": null,
             "read": {"form": with(form_json(), "present", json!(true)), "reply": reply_json()},

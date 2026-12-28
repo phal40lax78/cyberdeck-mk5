@@ -10,6 +10,7 @@
 use crate::sys::procs::start_of;
 use crate::tail::{invariant_date, utc, zoned_dates};
 use crate::types::{CiMap, CiSet, OpenTab, OpenWindow, Pass, Proc, Seams};
+use chatq_core::fsx::list_dir;
 use chatq_core::json::{get, parse_dated_in, to_ps_string, truthy};
 use chatq_core::time::{Flavour, Zone};
 use chatq_core::utf8::read_text;
@@ -144,13 +145,14 @@ pub fn read_host_files(
     seams: &Seams,
 ) -> HostFilesRead {
     let mut out = HostFilesRead::default();
-    let Ok(list) = std::fs::read_dir(dir) else {
+    let Ok(list) = list_dir(dir) else {
         return out;
     };
     let mut seen = CiMap::new();
     let mut table: Option<Option<HashMap<u32, Proc>>> = None;
-    // the directory's own order, as Get-ChildItem's (NTFS: by name)
-    for ent in list.flatten() {
+    // in Get-ChildItem's order ([list_dir]): the first of a session id is the
+    // one kept
+    for ent in list {
         let path = ent.path();
         let is_file = ent
             .file_type()

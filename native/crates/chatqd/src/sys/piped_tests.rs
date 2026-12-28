@@ -116,6 +116,66 @@ mod unix {
     }
 
     #[test]
+    fn kill_tree_ends_a_grandchild_whose_parent_has_exited() {
+        let r = root("orphan");
+        let mark = r.join("grandchild.pid");
+        // the inner shell leaves the sleep behind and ends
+        let inner = r.join("inner.pid");
+        let script = format!(
+            "/bin/sh -c \"echo \\$\\$ > '{}'; sleep 30 & echo \\$! > '{}'\"; sleep 30",
+            inner.display(),
+            mark.display()
+        );
+        let mut p = start("/bin/sh", &["-c", script.as_str()], &r, None);
+        let until = Instant::now() + WAIT;
+        while fs::read_to_string(&mark).map_or(true, |s| s.trim().is_empty()) {
+            assert!(Instant::now() < until, "the grandchild never started");
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        let grandchild: u32 = fs::read_to_string(&mark).unwrap().trim().parse().unwrap();
+        // SAFETY: getpgid only reads.
+        let group = unsafe { libc::getpgid(grandchild as libc::pid_t) };
+        assert_eq!(group, p.child.pid() as libc::pid_t);
+        // gone before the kill: while it lives, the walk of descendants
+        // reaches the sleep through it and the group's signal proves nothing
+        let inner: u32 = fs::read_to_string(&inner).unwrap().trim().parse().unwrap();
+        let until = Instant::now() + WAIT;
+        while alive(inner) {
+            assert!(Instant::now() < until, "the inner shell never ended");
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        kill_tree(p.child.pid());
+        assert_eq!(p.child.wait(WAIT), Some(128 + 9));
+        let until = Instant::now() + WAIT;
+        while alive(grandchild) {
+            assert!(Instant::now() < until, "the grandchild outlived the kill");
+            std::thread::sleep(Duration::from_millis(50));
+        }
+    }
+
+    #[test]
+    fn a_launched_watcher_has_a_session_of_its_own() {
+        let r = root("session");
+        let dir = r.to_str().unwrap();
+        let args = ["5".to_string()];
+        let pid = launch(
+            Kind::Native,
+            "/bin/sleep",
+            &args,
+            dir,
+            dir,
+            false,
+            &mut |_| {},
+        )
+        .unwrap() as libc::pid_t;
+        // SAFETY: getsid only reads, and the signal goes to the sleep this
+        // test started.
+        let session = unsafe { libc::getsid(pid) };
+        unsafe { libc::kill(pid, libc::SIGKILL) };
+        assert_eq!(session, pid);
+    }
+
+    #[test]
     fn a_missing_exe_is_an_error() {
         let r = root("missing");
         let exe = r.join("no-such-exe");

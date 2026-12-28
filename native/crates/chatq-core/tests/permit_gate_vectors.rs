@@ -88,6 +88,8 @@ impl TickIo for Stubs {
     fn line(&mut self, rid: &str, _: &str, what: &str) {
         self.lines.push(format!("line {rid} {what}"));
     }
+    // chatqd's own, which PowerShell has no line for
+    fn settled(&mut self, _: &str, _: &str) {}
     fn waiting(&mut self, on: Option<(&str, Instant)>) -> Result<(), String> {
         if on.is_some() || self.waiting {
             self.lines.push("save".into());

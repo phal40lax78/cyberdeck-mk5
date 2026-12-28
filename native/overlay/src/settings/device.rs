@@ -10,6 +10,7 @@
 // until the op that takes it has answered well; it goes out on the child's
 // stdin alone, and nothing here writes or logs it.
 
+use std::collections::HashMap;
 use std::path::Path;
 
 use chatq_core::time::Flavour;
@@ -19,6 +20,7 @@ use serde_json::{Value, json};
 use zeroize::Zeroizing;
 
 use crate::device::addr::OtherAddr;
+use crate::device::config::logins;
 use crate::device::ops::PROTO;
 use crate::device::update;
 use crate::maint::pages::{Act, Choice, Kind, Row, Tone};
@@ -40,7 +42,8 @@ const RESTS: [u32; 5] = [0, 5, 10, 30, 60];
 const CODE_HINT: &str = "Plug the device into this PC by USB. Its screen shows a 6-digit code; tap the screen for a new one.";
 const CODE_HINT_PAIRED: &str = "Plug the device into this PC by USB. On it, hold the character, then tap PAIR OR ADD WIFI: it shows a 6-digit code.";
 const WIFI_HINT: &str = "2.4 GHz only. The password goes to the device over the cable, and this PC does not keep it. To pair and keep the WiFi the device has, leave both empty. The device keeps the last four and joins the one it finds.";
-const ADDR_HINT: &str = "The PC also tries this, for a device on another network: the Tailscale name of a computer there that forwards to it, or the device's own address if this PC has a route to it. Empty for none. The guide has the steps.";
+const ADDR_HINT: &str = "For a device on another network: the Tailscale name of a computer there, which the PC reaches the device through. That computer has to take SSH from this PC, or to forward to the device. Several go with commas between. An address of the device's own works where this PC has a route to it. The guide has the steps.";
+const LOGIN_HINT: &str = "The Windows user you are on that computer, which need not be the one you are here. Run whoami there: it is the part after the backslash.";
 const BUSY: &str = "Wait for the device to answer first.";
 
 /// What the page reads.
@@ -62,8 +65,10 @@ pub(crate) struct Seen {
     pub rest: u32,
     /// `auto`, `wifi` or `ble`
     pub carrier: String,
-    /// the other address to try, empty for none
+    /// the other addresses to try, empty for none
     pub addr: String,
+    /// the sign-in names saved, by computer
+    pub logins: HashMap<String, String>,
     /// data/device.json, null with none
     pub state: Value,
     /// `(id, name)` of each pack that loads
@@ -91,6 +96,10 @@ pub(crate) struct Device {
     addr: Option<String>,
     /// the `set` that is out is the address's
     saving_addr: bool,
+    /// a sign-in name as typed, by computer
+    logins: HashMap<String, String>,
+    /// the computer whose sign-in name the `set` that is out saves
+    saving_login: Option<String>,
     /// Forget was pressed and is asked about
     forgetting: bool,
     /// an op is out
@@ -151,10 +160,12 @@ impl Device {
             self.link(&mut out);
             self.look(&mut out);
             out.push(Row::head("Add WiFi, or pair again"));
-            out.push(Row::dim(CODE_HINT_PAIRED));
+            let hold = "2. Hold the character, tap PAIR OR ADD WIFI";
+            out.push(steps(hold, CODE_HINT_PAIRED));
         } else {
             out.push(Row::head("Pair"));
-            out.push(Row::dim(CODE_HINT));
+            let read = "2. Its screen shows a 6-digit code; tap the screen for a new one";
+            out.push(steps(read, CODE_HINT));
         }
         self.form(&mut out);
         out.push(Row::button("dev-check", "Check the cable", !self.busy));
@@ -195,38 +206,26 @@ impl Device {
             ..Row::head(&self.seen.name)
         });
         let (text, tone) = self.link_words();
-        out.push(Row::text(text).tone(tone));
-        let (d, l) = (&self.seen.state["device"], &self.seen.state["link"]);
-        let mut facts = Vec::new();
-        if let Some(fw) = d["fw"].as_str().filter(|f| !f.is_empty()) {
-            facts.push(format!("Firmware {fw}"));
+        // connected and nothing wrong: the mark and the address say it, and
+        // the words are their tip. Any other state keeps its words on view
+        let fine = tone == Tone::Ok;
+        if !fine {
+            out.push(Row::text(text).tone(tone));
         }
-        if self.up() {
-            if let Some(b) = d["battery"].as_i64() {
-                facts.push(format!("battery {b} %"));
-            }
-            if let Some(r) = l["rssi"].as_i64() {
-                facts.push(format!("signal {r} dBm"));
-            }
-            // forwarded: the kept ip is not where the session goes
-            if l["via"] == true {
-                let by = &self.seen.addr;
-                facts.extend((!by.is_empty()).then(|| format!("through {by}")));
-            } else if let Some(ip) = l["ip"].as_str().filter(|i| !i.is_empty()) {
-                facts.push(ip.to_string());
-            }
+        if let Some(facts) = self.facts(fine.then_some(text)) {
+            out.push(facts);
         }
-        if !facts.is_empty() {
-            out.push(Row::dim(&facts.join(", ")));
+        for (at, why) in self.tried() {
+            out.push(Row::text(&tried_words(at, why)).tone(Tone::Warn));
         }
-        if let Some(words) = self.update_words() {
-            out.push(Row::dim(&words));
+        if let Some(row) = self.update_row() {
+            out.push(row);
         }
         // here, under the bin, so the question is on view when it is pressed
         if self.forgetting {
             self.forget(out);
         }
-        let has = d["fw"].as_str().unwrap_or_default();
+        let has = self.seen.state["device"]["fw"].as_str().unwrap_or_default();
         if self.up() && update::newer(&self.seen.ships, has) {
             let text = format!("Update firmware to {}", self.seen.ships);
             let ble = self.seen.state["link"]["carrier"] == "ble";
@@ -237,6 +236,69 @@ impl Device {
             }
         }
         out.push(Row::gap());
+    }
+
+    /// What the device last said of itself: the link's mark and address while
+    /// it is connected (`said`, the words for that, then lead the tip), the
+    /// battery as a gauge and the version. Every figure is in the tip, the
+    /// signal there alone
+    fn facts(&self, said: Option<&str>) -> Option<Row> {
+        let (d, l) = (&self.seen.state["device"], &self.seen.state["link"]);
+        let mut row = Row::new(Kind::Facts, "");
+        let mut all = Vec::new();
+        if let Some(fw) = d["fw"].as_str().filter(|f| !f.is_empty()) {
+            all.push(format!("Firmware {fw}"));
+            row.detail = format!("v{fw}");
+        }
+        if self.up() {
+            if let Some(b) = d["battery"].as_i64() {
+                all.push(format!("battery {b} %"));
+                row.level = Some(b.clamp(0, 100) as u8);
+            }
+            if let Some(r) = l["rssi"].as_i64() {
+                all.push(format!("signal {r} dBm"));
+            }
+            // through a computer: the kept ip is not where the session goes
+            let by = l["via"].as_str().map(|by| format!("through {by}"));
+            let at = by.or_else(|| {
+                let ip = l["ip"].as_str().filter(|i| !i.is_empty());
+                ip.map(str::to_string)
+            });
+            if let Some(at) = &at {
+                all.push(at.clone());
+            }
+            if said.is_some() {
+                row.tone = Tone::Ok;
+                // over Bluetooth the address is the device's Bluetooth one
+                (row.icon, row.text) = if l["carrier"] == "ble" {
+                    let bt = l["bt"].as_str().filter(|b| !b.is_empty());
+                    ("bluetooth", bt.unwrap_or("Bluetooth").to_string())
+                } else {
+                    ("wifi", at.unwrap_or_else(|| "WiFi".into()))
+                };
+            }
+        }
+        if row.text.is_empty() && row.detail.is_empty() && row.level.is_none() {
+            return None;
+        }
+        let all = all.join(", ");
+        row.tip = match said {
+            Some(said) => format!("{said} {all}").trim_end().to_string(),
+            None => all,
+        };
+        Some(row)
+    }
+
+    /// The computers that did not bring the device, and why, while it is looked
+    /// for.
+    fn tried(&self) -> Vec<(&str, &str)> {
+        let link = &self.seen.state["link"];
+        if !self.seen.overlay || !self.seen.linked || link["state"] != "searching" {
+            return Vec::new();
+        }
+        let all = link["tried"].as_array().into_iter().flatten();
+        all.filter_map(|t| Some((t["at"].as_str()?, t["why"].as_str()?)))
+            .collect()
     }
 
     fn up(&self) -> bool {
@@ -250,7 +312,7 @@ impl Device {
     }
 
     /// How the update under way is, or what came of the last one.
-    fn update_words(&self) -> Option<String> {
+    fn update_row(&self) -> Option<Row> {
         let w = &self.seen.state["work"];
         let say = w["say"].as_str().unwrap_or_default();
         if !self.seen.linked || w["what"] != "update" || (say.is_empty() && !self.up()) {
@@ -259,12 +321,9 @@ impl Device {
         let fw = w["id"].as_str().unwrap_or_default();
         let (sent, total) = (w["sent"].as_u64()?, w["total"].as_u64()?);
         Some(match (say, total) {
-            ("", 0) => format!("Firmware {fw}: tap Install on the device."),
-            ("", _) => format!(
-                "Firmware {fw}: sending, {} %",
-                sent.min(total) * 100 / total
-            ),
-            (say, _) => format!("Firmware {fw}: {say}"),
+            ("", 0) => Row::dim(&format!("Firmware {fw}: tap Install on the device.")),
+            ("", _) => sending(&format!("Firmware {fw}"), sent, total),
+            (say, _) => Row::dim(&format!("Firmware {fw}: {say}")),
         })
     }
 
@@ -328,13 +387,18 @@ impl Device {
         // a panel-only build has the built-in skin alone
         if !self.panel_only {
             out.push(self.skin_row());
-            if let Some(words) = self.work_words() {
-                out.push(Row::dim(&words));
+            if let Some(row) = self.work_row() {
+                out.push(row);
             }
         }
         out.push(self.chatter_row());
         out.push(self.carrier_row());
         out.push(self.addr_row());
+        for (at, why) in self.tried() {
+            if why == "login" {
+                out.push(self.login_row(at));
+            }
+        }
         let mut rests = RESTS.to_vec();
         if !rests.contains(&self.seen.rest) {
             rests.push(self.seen.rest);
@@ -354,7 +418,7 @@ impl Device {
                     ..Choice::default()
                 })
                 .collect(),
-            ..Row::new(Kind::Choice, "Rest screen when idle for")
+            ..Row::new(Kind::Choice, "Rest after").tip("Rest screen when idle for")
         });
         out.push(Row::gap());
     }
@@ -377,7 +441,7 @@ impl Device {
                     ..Choice::default()
                 })
                 .collect(),
-            ..Row::new(Kind::Choice, "Chatter on the device")
+            ..Row::new(Kind::Choice, "Chatter").tip("Chatter on the device")
         }
     }
 
@@ -415,9 +479,29 @@ impl Device {
             value: value.into(),
             enabled: !self.busy,
             acts: vec![save],
-            ..Row::new(Kind::Field, "Another address to try")
+            ..Row::new(Kind::Field, "Address")
         }
-        .tip(ADDR_HINT)
+        .tip(&format!("Another address to try. {ADDR_HINT}"))
+    }
+
+    /// Asked for only where the computer refused the name SSH took.
+    fn login_row(&self, at: &str) -> Row {
+        let saved = self.seen.logins.get(at).map_or("", String::as_str);
+        let value = self.logins.get(at).map_or(saved, String::as_str);
+        let save = Act {
+            id: format!("dev-login-save:{at}"),
+            icon: "send",
+            tip: "Save and try".into(),
+            enabled: !self.busy && value.trim() != saved,
+        };
+        Row {
+            id: format!("dev-login:{at}"),
+            value: value.into(),
+            enabled: !self.busy,
+            acts: vec![save],
+            ..Row::new(Kind::Field, &format!("Sign-in name on {at}"))
+        }
+        .tip(LOGIN_HINT)
     }
 
     fn skin_row(&self) -> Row {
@@ -444,12 +528,12 @@ impl Device {
             id: "dev-skin".into(),
             acts: vec![again],
             choices,
-            ..Row::new(Kind::Choice, "Skin on the device")
+            ..Row::new(Kind::Choice, "Skin").tip("Skin on the device")
         }
     }
 
     /// How the pack on its way is, or what came of the last one.
-    fn work_words(&self) -> Option<String> {
+    fn work_row(&self) -> Option<Row> {
         let w = &self.seen.state["work"];
         if !self.seen.linked || w["what"] != "sync" {
             return None;
@@ -468,9 +552,9 @@ impl Device {
         }
         let (sent, total) = (w["sent"].as_u64()?, w["total"].as_u64()?);
         Some(match (say, total) {
-            ("", 0) => format!("{name}: getting it ready..."),
-            ("", _) => format!("{name}: sending, {} %", sent.min(total) * 100 / total),
-            (say, _) => format!("{name}: {say}"),
+            ("", 0) => Row::dim(&format!("{name}: getting it ready...")),
+            ("", _) => sending(name, sent, total),
+            (say, _) => Row::dim(&format!("{name}: {say}")),
         })
     }
 
@@ -482,7 +566,8 @@ impl Device {
             ..Row::new(Kind::Field, label)
         };
         out.push(field("dev-code", "Code on the device", &self.code));
-        out.push(field("dev-ssid", "WiFi name", &self.ssid).tip(WIFI_HINT));
+        let ssid = field("dev-ssid", "WiFi name", &self.ssid);
+        out.push(ssid.tip(WIFI_HINT));
         let mut pass = Row {
             secret: true,
             ..field("dev-pass", "WiFi password", &self.pass)
@@ -521,7 +606,11 @@ impl Device {
             "dev-ssid" => self.ssid = text.into(),
             "dev-pass" => self.pass = Zeroizing::new(text.into()),
             "dev-addr" => self.addr = Some(text.into()),
-            _ => {}
+            _ => {
+                if let Some(at) = id.strip_prefix("dev-login:") {
+                    self.logins.insert(at.into(), text.into());
+                }
+            }
         }
     }
 
@@ -553,6 +642,13 @@ impl Device {
                 let typed = self.addr.as_deref().unwrap_or_default().trim();
                 let ask = json!({"op": "set", "addr": typed});
                 self.saving_addr = true;
+                ask
+            }
+            _ if id.starts_with("dev-login-save:") && can(id) => {
+                let at = id.trim_start_matches("dev-login-save:");
+                let typed = self.logins.get(at).map_or("", |n| n.trim());
+                let ask = json!({"op": "set", "login": {"at": at, "name": typed}});
+                self.saving_login = Some(at.into());
                 ask
             }
             "dev-forget" => {
@@ -610,6 +706,7 @@ impl Device {
         self.busy = false;
         // `set` is the choices' op too: a pick leaves a typed address alone
         let addr = std::mem::take(&mut self.saving_addr);
+        let login = self.saving_login.take();
         let out = match out {
             Ok(o) => o,
             Err(why) => {
@@ -633,6 +730,11 @@ impl Device {
         }
         if v["ok"] == true && addr {
             self.addr = None;
+        }
+        if v["ok"] == true
+            && let Some(at) = login
+        {
+            self.logins.remove(&at);
         }
     }
 
@@ -658,6 +760,60 @@ impl Device {
             (false, false) => "It is ready to pair.",
         };
         format!("The device answers on {port}, firmware {fw}. {then}")
+    }
+}
+
+/// Why the computer `at` did not bring the device, by [relay::Why]'s word.
+/// The pairing in three numbered steps, each with its mark: the second is the
+/// one that differs on a paired device. `hint` is the whole of it in words.
+fn steps(second: &str, hint: &str) -> Row {
+    let step = |mark: &str, text: &str| Choice {
+        id: mark.into(),
+        text: text.into(),
+        ..Choice::default()
+    };
+    Row {
+        choices: vec![
+            step("usb", "1. Plug in USB"),
+            step("tap", second),
+            step("keyboard", "3. Type the 6 digits"),
+        ],
+        ..Row::new(Kind::Steps, "")
+    }
+    .tip(hint)
+}
+
+/// A transfer on its way: what it is, a bar and the percent; the sentence it
+/// stands for is the row's tip.
+fn sending(name: &str, sent: u64, total: u64) -> Row {
+    let percent = sent.min(total) * 100 / total;
+    Row {
+        level: Some(percent as u8),
+        ..Row::new(Kind::Progress, name)
+    }
+    .tip(&format!("{name}: sending, {percent} %"))
+}
+
+fn tried_words(at: &str, why: &str) -> String {
+    match why {
+        "name" => format!("{at}: Tailscale on this PC does not know it, or is off."),
+        "away" => format!("{at} does not answer. It may be off or asleep, or takes no SSH."),
+        "closed" => {
+            format!("{at} answers, but takes no SSH and forwards nothing. The guide has the steps.")
+        }
+        "login" => format!(
+            "{at} refuses this PC's sign-in. If you have another user name there, type it in Sign-in name below; else that computer does not have this PC's SSH key."
+        ),
+        "key" => format!(
+            "{at} shows another SSH key than before. If it was set up anew, the guide says how to take the new one."
+        ),
+        "barred" => format!("{at} lets this PC in, but its SSH passes nothing on."),
+        "device" => format!("{at} answers, but does not find the device on its network."),
+        "program" => {
+            "This PC has no SSH program. Windows has it under Optional features, as OpenSSH Client."
+                .into()
+        }
+        _ => format!("{at} did not bring the device. data/logs/device.log says why."),
     }
 }
 
@@ -704,9 +860,10 @@ pub(crate) fn read(data: &Path, packs: Vec<(String, String)>, ships: String, was
         },
         addr: block["addr"]
             .as_str()
-            .and_then(OtherAddr::parse)
-            .map(|other| other.to_string())
+            .and_then(OtherAddr::list)
+            .map(|all| OtherAddr::text(&all))
             .unwrap_or_default(),
+        logins: logins(block.get("logins")),
         state,
         packs,
         ships,
@@ -796,6 +953,7 @@ pub(crate) mod tests {
             rest: 10,
             carrier: "auto".into(),
             addr: String::new(),
+            logins: HashMap::new(),
             state,
             packs: vec![
                 ("default".into(), "Default".into()),
@@ -823,6 +981,17 @@ pub(crate) mod tests {
 
     fn has(d: &Device, words: &str) -> bool {
         d.rows().iter().any(|r| r.text.contains(words))
+    }
+
+    /// The row of what the device last said.
+    fn facts(d: &Device) -> Row {
+        let mut rows = d.rows().into_iter();
+        rows.find(|r| r.kind == Kind::Facts).expect("a facts row")
+    }
+
+    /// The row of a transfer on its way, if one is.
+    fn bar(d: &Device) -> Option<Row> {
+        d.rows().into_iter().find(|r| r.kind == Kind::Progress)
     }
 
     fn filled(mut d: Device) -> Device {
@@ -886,6 +1055,93 @@ pub(crate) mod tests {
         assert_eq!(row(&d, "dev-ssid").value, "home net");
     }
 
+    /// Connected and fine is a mark, the address, the battery and the version
+    /// in one row, with every figure and the words for it in the tip.
+    #[test]
+    fn a_connected_device_is_said_in_one_row_of_marks_and_figures() {
+        let mut d = Device::new(false);
+        d.take(seen(state("up", "")), Utc::now());
+        let said = facts(&d);
+        assert_eq!(
+            (said.icon, said.text.as_str(), said.tone),
+            ("wifi", "192.168.0.31", Tone::Ok)
+        );
+        assert_eq!((said.level, said.detail.as_str()), (Some(80), "v0.1.0"));
+        assert_eq!(
+            said.tip,
+            "Connected over WiFi. Firmware 0.1.0, battery 80 %, signal -52 dBm, 192.168.0.31"
+        );
+        // over Bluetooth it is the Bluetooth address that is being used
+        let mut s = seen(state("up", ""));
+        s.state["link"]["carrier"] = json!("ble");
+        s.state["link"]["bt"] = json!("AA:BB:CC:DD:EE:FF");
+        d.take(s, Utc::now());
+        let said = facts(&d);
+        assert_eq!(
+            (said.icon, said.text.as_str()),
+            ("bluetooth", "AA:BB:CC:DD:EE:FF")
+        );
+        // away: the version alone
+        d.take(seen(state("searching", "")), Utc::now());
+        let said = facts(&d);
+        assert_eq!((said.icon, said.text.as_str(), said.level), ("", "", None));
+        assert_eq!(said.detail, "v0.1.0");
+    }
+
+    /// The pairing is three numbered steps with their marks; the second is the
+    /// one a paired device does differently, and the whole is the tip.
+    #[test]
+    fn the_pairing_is_three_steps() {
+        let of = |d: &Device| {
+            let row = d.rows().into_iter().find(|r| r.kind == Kind::Steps);
+            let row = row.expect("the steps");
+            let steps = row.choices.iter();
+            let steps: Vec<(String, String)> =
+                steps.map(|c| (c.id.clone(), c.text.clone())).collect();
+            (steps, row.tip)
+        };
+        let step = |mark: &str, text: &str| (mark.to_string(), text.to_string());
+        for (d, second, hint) in [
+            (
+                Device::new(false),
+                "2. Its screen shows a 6-digit code; tap the screen for a new one",
+                CODE_HINT,
+            ),
+            (
+                paired(0),
+                "2. Hold the character, tap PAIR OR ADD WIFI",
+                CODE_HINT_PAIRED,
+            ),
+        ] {
+            let (steps, tip) = of(&d);
+            assert_eq!(
+                steps,
+                [
+                    step("usb", "1. Plug in USB"),
+                    step("tap", second),
+                    step("keyboard", "3. Type the 6 digits"),
+                ]
+            );
+            assert_eq!(tip, hint);
+        }
+    }
+
+    /// A label that is already a word has no mark beside it.
+    #[test]
+    fn no_labelled_row_has_a_mark() {
+        let mut login = Device::new(false);
+        let mut s = seen(state("searching", ""));
+        s.state["link"]["tried"] = json!([{"at": "other-pc", "why": "login"}]);
+        login.take(s, Utc::now());
+        for d in [Device::new(false), paired(0), login] {
+            for r in d.rows() {
+                if matches!(r.kind, Kind::Choice | Kind::Field | Kind::Tick) {
+                    assert_eq!((r.icon, &r.sign), ("", &None), "{}", r.text);
+                }
+            }
+        }
+    }
+
     #[test]
     fn a_paired_page_changes_the_wifi_only_with_a_name() {
         let mut d = paired(0);
@@ -909,7 +1165,11 @@ pub(crate) mod tests {
         let boxed = row(&d, "dev-addr");
         assert_eq!(
             (boxed.kind, boxed.value.as_str(), boxed.tip.as_str()),
-            (Kind::Field, "", ADDR_HINT)
+            (
+                Kind::Field,
+                "",
+                format!("Another address to try. {ADDR_HINT}").as_str()
+            )
         );
         assert_eq!(boxed.acts.len(), 1);
         let save = act(&d, "dev-addr-save");
@@ -950,13 +1210,61 @@ pub(crate) mod tests {
     fn a_forwarded_session_says_through_what_and_leaves_the_ip_out() {
         let mut d = Device::new(false);
         let mut s = seen(state("up", ""));
-        s.addr = "other-pc".into();
+        s.addr = "third-pc, other-pc".into();
         d.take(s.clone(), Utc::now());
         assert!(has(&d, "192.168.0.31") && !has(&d, "through"));
-        s.state["link"]["via"] = json!(true);
+        s.state["link"]["via"] = json!("other-pc");
         d.take(s, Utc::now());
-        assert!(has(&d, "signal -52 dBm, through other-pc"));
-        assert!(!has(&d, "192.168.0.31"));
+        let said = facts(&d);
+        assert_eq!(said.text, "through other-pc");
+        assert!(said.tip.ends_with("signal -52 dBm, through other-pc"));
+        assert!(!has(&d, "192.168.0.31") && !said.tip.contains("192.168.0.31"));
+    }
+
+    #[test]
+    fn a_refused_sign_in_is_asked_about_by_computer() {
+        let mut d = Device::new(false);
+        let mut s = seen(state("searching", ""));
+        s.state["link"]["tried"] =
+            json!([{"at": "third-pc", "why": "device"}, {"at": "other-pc", "why": "login"}]);
+        d.take(s.clone(), at("2026-12-23T10:00:05Z"));
+        assert!(has(&d, "third-pc answers, but does not find the device"));
+        assert!(has(&d, "other-pc refuses this PC's sign-in"));
+        assert!(!d.rows().iter().any(|r| r.id == "dev-login:third-pc"));
+        let boxed = row(&d, "dev-login:other-pc");
+        assert_eq!(
+            (
+                boxed.text.as_str(),
+                boxed.value.as_str(),
+                boxed.tip.as_str()
+            ),
+            ("Sign-in name on other-pc", "", LOGIN_HINT)
+        );
+        assert!(!act(&d, "dev-login-save:other-pc").enabled);
+        assert_eq!(d.press("dev-login-save:other-pc"), None);
+        d.edit("dev-login:other-pc", " me ");
+        assert_eq!(
+            d.press("dev-login-save:other-pc"),
+            Some(json!({"op": "set", "login": {"at": "other-pc", "name": "me"}}))
+        );
+        d.answered("set", Ok(json!({"ok": true, "say": "Saved."}).to_string()));
+        // saved and refused again: the box has what was saved
+        s.logins.insert("other-pc".into(), "me".into());
+        d.take(s.clone(), at("2026-12-23T10:00:06Z"));
+        assert_eq!(row(&d, "dev-login:other-pc").value, "me");
+        // connected: none of it
+        s.state["link"]["state"] = json!("up");
+        d.take(s, at("2026-12-23T10:00:07Z"));
+        assert!(!has(&d, "other-pc"));
+    }
+
+    #[test]
+    fn every_reason_a_computer_gives_has_words() {
+        use crate::device::relay::Why::*;
+        let other = tried_words("x", Other.word());
+        for why in [Name, Away, Closed, Login, Key, Barred, Device, Program] {
+            assert_ne!(tried_words("x", why.word()), other, "{why:?}");
+        }
     }
 
     /// What the WiFi boxes mean is their tip, not a line under them.
@@ -981,7 +1289,12 @@ pub(crate) mod tests {
             ("refused", "version", "firmware does not fit"),
         ] {
             d.take(seen(state(link, why)), now);
-            assert!(has(&d, words), "{link} {why}");
+            if link == "up" {
+                assert!(facts(&d).tip.starts_with(words) && !has(&d, words));
+                assert_eq!(facts(&d).icon, "wifi");
+            } else {
+                assert!(has(&d, words), "{link} {why}");
+            }
         }
         for (why, words) in [
             ("", "Connected over Bluetooth."),
@@ -995,7 +1308,15 @@ pub(crate) mod tests {
             let mut s = state("up", why);
             s["link"]["carrier"] = json!("ble");
             d.take(seen(s), now);
-            assert!(has(&d, words), "{why}");
+            if why.is_empty() {
+                assert!(facts(&d).tip.starts_with(words) && !has(&d, words));
+                assert_eq!(facts(&d).icon, "bluetooth");
+            } else {
+                // something to mend: the words stay on view, and no address
+                // stands for them
+                assert!(has(&d, words), "{why}");
+                assert_eq!((facts(&d).icon, facts(&d).text.as_str()), ("", ""));
+            }
         }
         // 61 s of searching
         assert!(d.take(seen(state("searching", "")), at("2026-12-23T10:01:01Z")));
@@ -1005,7 +1326,11 @@ pub(crate) mod tests {
         let mut s = seen(state("up", ""));
         s.linked = false;
         d.take(s.clone(), now);
-        assert!(has(&d, "The link is starting") && !has(&d, "battery"));
+        assert!(has(&d, "The link is starting"));
+        assert_eq!(
+            (facts(&d).level, facts(&d).detail.as_str()),
+            (None, "v0.1.0")
+        );
         // Send again is greyed, the dropdown beside it is not
         let skin = row(&d, "dev-skin");
         assert!(!skin.acts[0].enabled && skin.enabled);
@@ -1021,7 +1346,11 @@ pub(crate) mod tests {
     #[test]
     fn a_pack_on_its_way_shows_how_far_it_is() {
         let mut d = paired(0);
-        assert!(has(&d, "Fox: sending, 43 %"));
+        let said = |d: &Device| bar(d).map(|r| (r.text, r.level, r.tip));
+        assert_eq!(
+            said(&d),
+            Some(("Fox".into(), Some(43), "Fox: sending, 43 %".into()))
+        );
         let mut s = state("up", "");
         s["work"] = json!({"what": "sync", "id": "fox", "sent": 0, "total": 0, "say": ""});
         d.take(seen(s.clone()), Utc::now());
@@ -1033,7 +1362,7 @@ pub(crate) mod tests {
         let mut s = state("searching", "");
         s["work"] = json!({"what": "sync", "id": "fox", "sent": 430, "total": 1000, "say": ""});
         d.take(seen(s), Utc::now());
-        assert!(!has(&d, "Fox: "));
+        assert!(!has(&d, "Fox: ") && bar(&d).is_none());
         assert_eq!(d.press("dev-skin"), Some(json!({"op": "sync"})));
     }
 
@@ -1060,7 +1389,11 @@ pub(crate) mod tests {
         d.take(with("up", work(0, 0, "")), Utc::now());
         assert!(has(&d, "tap Install") && !row(&d, "dev-update").enabled);
         d.take(with("up", work(1, 4, "")), Utc::now());
-        assert!(has(&d, "Firmware 0.2.0: sending, 25 %"));
+        let sent = bar(&d).unwrap();
+        assert_eq!(
+            (sent.text.as_str(), sent.level, sent.tip.as_str()),
+            ("Firmware 0.2.0", Some(25), "Firmware 0.2.0: sending, 25 %")
+        );
         d.take(with("up", work(4, 4, "Not installed.")), Utc::now());
         assert!(has(&d, "Firmware 0.2.0: Not installed.") && row(&d, "dev-update").enabled);
         let mut s = with("up", work(4, 4, "Not installed."));
@@ -1134,7 +1467,7 @@ pub(crate) mod tests {
         assert!(
             rows[1..yes - 1]
                 .iter()
-                .all(|r| r.kind == Kind::Text && r.acts.is_empty())
+                .all(|r| matches!(r.kind, Kind::Text | Kind::Facts) && r.acts.is_empty())
         );
         assert!(yes < at("dev-skin") && yes <= 4, "{yes}");
         let keep = act(&d, "dev-forget-no");

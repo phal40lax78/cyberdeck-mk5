@@ -10,13 +10,13 @@
 //! What it judges by between ticks is the function's own `Seen` and `Open`
 //! ([crate::run::Seen], [crate::run::Open]), which chatqd holds for the run.
 
+use crate::fsx::list_dir;
 use crate::fsx::read_json;
 use crate::json::{get, to_ps_string, truthy};
 use crate::run::{Open, Seen};
 use crate::time::{Flavour, Instant};
 use serde_json::Value;
 use std::collections::BTreeMap;
-use std::fs;
 use std::io;
 use std::path::Path;
 use std::time::{Duration, SystemTime};
@@ -48,13 +48,13 @@ pub fn list(
     seen: &BTreeMap<String, Seen>,
     open: &BTreeMap<String, Open>,
 ) -> Option<Vec<Listed>> {
-    let rd = match fs::read_dir(dir) {
+    let rd = match list_dir(dir) {
         Ok(rd) => rd,
         Err(e) if e.kind() == io::ErrorKind::NotFound => return None,
         Err(_) => return Some(Vec::new()),
     };
     let mut out = Vec::new();
-    for e in rd.flatten() {
+    for e in rd {
         let name = e.file_name().to_string_lossy().into_owned();
         if name.len() <= SUFFIX.len() || !name.is_char_boundary(name.len() - SUFFIX.len()) {
             continue;
@@ -141,6 +141,7 @@ mod tests {
     use super::*;
     use chrono::{TimeZone, Utc};
     use serde_json::json;
+    use std::fs;
     use std::time::UNIX_EPOCH;
 
     fn t(secs: i64) -> Instant {

@@ -227,11 +227,11 @@ impl App {
 
     /// The row Character view's wheel turns on: only a new chat's open has
     /// one, on its "(new chat)" row (a chat's own row there draws none, its
-    /// state is on the chip).
+    /// state is on the chip). None on a folded list, which has no such row.
     pub(super) fn quest_wheel(&self) -> Option<&str> {
         self.opening
             .as_ref()
-            .filter(|o| o.new && !o.raised())
+            .filter(|o| o.new && !o.raised() && !self.st.collapsed)
             .map(|o| o.key.as_str())
     }
 

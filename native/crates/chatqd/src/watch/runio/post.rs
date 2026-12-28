@@ -77,9 +77,12 @@ impl RunWorld<'_> {
         let now = Utc::now();
         match permitrun::close_write(&ctx.p, ctx.fl, Zone::Local, now, run_id, dir) {
             Ok(moved) => {
-                for m in moved {
+                for m in &moved {
                     let line = permitrun::line(&m.rid, &self.seq, &m.tool, &m.state);
                     write_reply_log(&ctx.p.log_dir(), &line, now, Zone::Local);
+                }
+                for m in &moved {
+                    self.h.permit_ended(&m.rid, &m.state);
                 }
             }
             Err(e) => self.h.wlog(&format!("#{} permit: {e}", self.seq)),

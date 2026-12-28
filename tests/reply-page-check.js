@@ -17,7 +17,7 @@ const fs = require('fs');
 const path = require('path');
 const nodeCrypto = require('crypto');
 const zlib = require('zlib');
-const { markedBlock, codeOnly, fakeElement, fakeIndexedDb } = require(path.join(__dirname, 'page-kit.js'));
+const { markedBlock, codeOnly, fakeElement, fakeIndexedDb, marksOn } = require(path.join(__dirname, 'page-kit.js'));
 const webcrypto = globalThis.crypto || nodeCrypto.webcrypto;
 let failed = 0, total = 0;
 const check = (name, ok, detail) => {
@@ -645,17 +645,17 @@ const fragOf = (q) => '#' + Object.keys(q).filter((n) => q[n] !== undefined).map
         });
         check('every act of the notification\'s buttons (tests/fixtures/alert-buttons.json) is found among the page\'s choices for that alert, and chosenButton gives its label and its note: pick it, then Send',
             abFix.cases.length >= 15 && abMiss.length === 0 && abFix.cases.some((c) => c.acts.length === 0) &&
-            P.chosenButton(P.buttonsFor('needs input', 'claude', false, 'needs-input'), 'allow').note === 'Chosen on the notification - pick Allow edits & continue, then tap the button below.' &&
-            P.chosenButton(P.buttonsFor('needs input', 'claude', false, 'needs-input'), 'skip').note === 'Chosen on the notification - pick Skip, then tap the button below.', abMiss.join(' | '));
+            P.chosenButton(P.buttonsFor('needs input', 'claude', false, 'needs-input'), 'allow').note === 'Chosen on the notification - pick Allow edits & continue, then tap Send.' &&
+            P.chosenButton(P.buttonsFor('needs input', 'claude', false, 'needs-input'), 'skip').note === 'Chosen on the notification - pick Skip, then tap Send.', abMiss.join(' | '));
         const specNi = P.buttonsFor('needs input', 'claude', false, 'needs-input');
         check('chosenButton: the send act first, then the more ones; nothing chosen is no note; an act not offered says so, and marks nothing',
             P.chosenButton(P.buttonsFor('permission', 'claude', false, 'running', false, { u: nowT + 1000 }, nowT), 'permit').button.label === 'Allow once' &&
             P.chosenButton(specNi, '').button === null && P.chosenButton(specNi, '').note === '' &&
-            P.chosenButton(specNi, 'wake').button === null && P.chosenButton(specNi, 'wake').note === 'The notification\'s answer is not offered here now - pick one below.' &&
+            P.chosenButton(specNi, 'wake').button === null && P.chosenButton(specNi, 'wake').note === 'The notification\'s answer is not offered here now - pick one above.' &&
             // one act to send: no row to pick, so the note says tap it
             P.chosenButton(P.buttonsFor('usage', '', true, '', true), 'wake').note === 'Chosen on the notification - tap Send now to send it.' &&
             P.chosenButton(P.buttonsFor('permission', 'claude', false, 'running', false, null, nowT), 'refuse').note === 'Chosen on the notification - tap Deny to send it.' &&
-            P.chosenButton(P.buttonsFor('permission', 'claude', false, 'running', false, { u: nowT + 1000 }, nowT), 'permit').note === 'Chosen on the notification - pick Allow once, then tap the button below.' &&
+            P.chosenButton(P.buttonsFor('permission', 'claude', false, 'running', false, { u: nowT + 1000 }, nowT), 'permit').note === 'Chosen on the notification - pick Allow once, then tap Send.' &&
             P.chosenButton(P.buttonsFor('permission', 'claude', false, 'running', false, { u: nowT - 1 }, nowT), 'permit').button === null &&
             P.chosenButton(null, 'retry').button === null);
 
@@ -691,7 +691,20 @@ const fragOf = (q) => '#' + Object.keys(q).filter((n) => q[n] !== undefined).map
     check('the page is pure ASCII', /^[\x00-\x7f]*$/.test(html));
     check('no URL of its own: neither http:// nor https:// anywhere in it', !/https?:\/\//i.test(html));
     check('no <script src>: every script is inline', !/<script\b[^>]*\bsrc\s*=/i.test(html) && (html.match(/<script\b/gi) || []).length === 1);
-    check('no <link> but the empty data: icon', (html.match(/<link\b[^>]*>/gi) || []).every((l) => /\bhref\s*=\s*"data:/i.test(l)));
+    check('no <link> but the empty data: icon, the app manifest and its home-screen icon, both beside the page',
+        (html.match(/<link\b[^>]*>/gi) || []).join('') === '<link rel="icon" href="data:,"><link rel="manifest" href="app.webmanifest"><link rel="apple-touch-icon" href="icon-192.png">');
+    {
+        const docs = path.join(root, 'docs');
+        let man = null;
+        try { man = JSON.parse(fs.readFileSync(path.join(docs, 'app.webmanifest'), 'utf8')); } catch (e) { }
+        check('the manifest: chatq, standalone, start and scope relative (a project page sits under a subpath), the page\'s colour',
+            !!man && man.name === 'chatq' && man.display === 'standalone' && man.start_url === 'reply.html' && man.scope === './' && !('id' in man) &&
+            man.theme_color === '#f4f5f7' && man.background_color === '#f4f5f7');
+        const size = (f) => { try { const b = fs.readFileSync(path.join(docs, f)); return b.toString('latin1', 1, 4) === 'PNG' ? b.readUInt32BE(16) + 'x' + b.readUInt32BE(20) : ''; } catch (e) { return ''; } };
+        check('its icons are PNGs of the sizes it says: 192, 512 and a maskable 512',
+            !!man && man.icons.map((i) => i.src + ' ' + i.sizes + ' ' + (i.purpose || 'any')).join() ===
+            'icon-192.png 192x192 any,icon-512.png 512x512 any,icon-maskable-512.png 512x512 maskable' && man.icons.every((i) => size(i.src) === i.sizes));
+    }
     check('no <img>, <iframe>, <object>, <embed>, <base>, <form>, <use> or <image>', !/<(img|iframe|object|embed|base|form|audio|video|source|use|image)\b/i.test(html));
     const css = (html.match(/<style>([\s\S]*?)<\/style>/) || [])[1] || '';
     check('no CSS that loads: no url() but data:, no @import, no style="" to hide one in',
@@ -716,9 +729,8 @@ const fragOf = (q) => '#' + Object.keys(q).filter((n) => q[n] !== undefined).map
     const csp = (html.match(/<meta\s+http-equiv="Content-Security-Policy"\s+content="([^"]*)"/i) || [])[1] || '';
     const dirs = {};
     csp.split(';').map((d) => d.trim().split(/\s+/)).filter((d) => d[0]).forEach((d) => { dirs[d[0]] = d.slice(1).join(' '); });
-    check('the CSP meta: nothing by default, inline style and script only, connect to https only, images data: only',
-        dirs['default-src'] === "'none'" && dirs['style-src'] === "'unsafe-inline'" && dirs['script-src'] === "'unsafe-inline'" &&
-        dirs['connect-src'] === 'https:' && dirs['img-src'] === 'data:', csp);
+    check('the CSP meta: nothing by default, inline style and script only, connect to https only; of its own origin only icons, the manifest and the worker',
+        csp === "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https:; img-src data: 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'" && dirs['script-src'] === "'unsafe-inline'", csp);
     check('the referrer meta: no-referrer', /<meta\s+name="referrer"\s+content="no-referrer">/i.test(html));
     const fetches = html.match(/\bfetch\(/g) || [];
     const at = html.indexOf('fetch(');
@@ -746,10 +758,10 @@ const fragOf = (q) => '#' + Object.keys(q).filter((n) => q[n] !== undefined).map
         named.length > 0 && localActs.length === 1 && /var MESSAGE = \{ act: 'message', label: 'Send' \};/.test(html) &&
         named.filter((a) => a !== 'message').every((a) => ['prompt', 'retry', 'allow', 'skip', 'stop', 'status', 'ping', 'wake', 'permit', 'refuse', 'answer'].concat(boardActs).includes(a)) &&
         !/(sendAct|seal|compose|buildPayload)\([^)]*'message'/.test(html), named.join());
-    check('the key is kept in IndexedDB chatq / phone, imported as a key that will not export; localStorage chatq-phone only without it, beside the 429 count (a number) and the page\'s look',
+    check('the key is kept in IndexedDB chatq / phone, imported as a key that will not export; localStorage chatq-phone only without it, beside the 429 count (a number), the page\'s look and which pairing has notifications on',
         /var DB = 'chatq', DB_STORE = 'phone'/.test(html) && /indexedDB\.open\(DB, 1\)/.test(html) &&
         /importKey\('raw', d, \{ name: 'HMAC', hash: 'SHA-256' \}, false, \['sign'\]\)/.test(html) && !/importKey\('raw'[^)]*\btrue\b/.test(html) &&
-        /'chatq-phone'/.test(html) && (html.match(/localStorage\.setItem\(/g) || []).length === 4 && [...html.matchAll(/\blset\((?!k, v)(\w+)/g)].every((m) => m[1] === 'LOOK' || m[1] === 'LOOK_PC') && /localStorage\.setItem\(PHONE, P.phoneRecord/.test(html) &&
+        /'chatq-phone'/.test(html) && (html.match(/localStorage\.setItem\(/g) || []).length === 5 && /localStorage\.setItem\(PUSH, JSON\.stringify\(\{ p: pushId\(ph\), h: ph\.host \|\| '' \}\)\)/.test(html) && [...html.matchAll(/\blset\((?!k, v)(\w+)/g)].every((m) => m[1] === 'LOOK' || m[1] === 'LOOK_PC') && /localStorage\.setItem\(PHONE, P.phoneRecord/.test(html) &&
         /localStorage\.setItem\(LIMITED, String\(n\)\)/.test(html));
     check('no request event is told preventDefault inside a transaction: a failed write aborts, never completes as kept',
         !/tx\.onerror[^\n]*preventDefault/.test(html));
@@ -824,8 +836,9 @@ const fragOf = (q) => '#' + Object.keys(q).filter((n) => q[n] !== undefined).map
         // the answer's own wording: no button asks the PC for it, no second tap
         check('no "Ask the PC for it" button, no .asend, no "Tap again to ..." line for an act - the second tap is Forget\'s, Deny\'s and a replacing Pair\'s alone',
             !/\.asend|Ask the PC for it|Tap again to (skip|stop|allow)|Tap again - it will not continue|\.more button\[data-armed/.test(html) &&
-            /\.primary\[data-armed=\"1\"\]/.test(css) && /\.prow \.forget\[data-armed=\"1\"\]/.test(css) && !/Tap again to send it twice|Send again/.test(html));
-        const asking = css.match(/\[data-asking\][^{]*\{[^}]*\}/g) || [];
+            /\.key\[data-armed=\"1\"\] > \.disc/.test(css) && /\.prow \.forget\[data-armed=\"1\"\]/.test(css) && !/Tap again to send it twice|Send again/.test(html));
+        // (:not([data-asking]) is a rule for the page with no question: not one of these)
+        const asking = css.replace(/:not\(\[data-asking\]\)/g, '').match(/\[data-asking\][^{]*\{[^}]*\}/g) || [];
         check('while a question is asked, [data-asking] hides the box, the prefill line and the chosen line - never Send or the chat\'s Send - and the Skip/Stop rows stay',
             asking.length === 1 && /^\[data-asking\] \.compose, \[data-asking\] #prefill, \[data-asking\] #chosen\s*\{/.test(asking[0]) && !/#send|#cSend|#more/.test(asking.join()), asking.join(' | '));
         check('the chat view has no row for Status: its Status is the link beside the chat', !/#cActs \[data-act="status"\]/.test(css) && !/\.more[^{]*\{[^}]*--bad/.test(css));
@@ -840,8 +853,9 @@ const fragOf = (q) => '#' + Object.keys(q).filter((n) => q[n] !== undefined).map
             /\.chat \.status, \.chat \.status button \{\s*--edge: var\(--line\);\s*background-image:/.test(css) &&
             /\.chat \.status \{[^}]*border: 1px solid var\(--edge\)/.test(css) && /\.chat \.status\[data-kind="bad"\], \.chat \.status button \{ --edge: var\(--bad\); \}/.test(css) &&
             /\.chat \.status button \{ border-radius: 0; clip-path: var\(--cut\); \}/.test(css));
-        check('a checked row in the dark look sets background-color, not the shorthand: the corner tile\'s image stays on it',
-            /\.chat \.more button\[aria-checked="true"\] \{ border-color: var\(--accent\); background-color:/.test(css));
+        check('the picked bubble, the lit box and a lone Send are lit by one rule, every other bubble at rest',
+            /\.mine, \.more \.opt, \.key\.lone > \.kl \{\s*--t: 4px; --b-fill: var\(--rest-fill\); --b-edge: var\(--rest-edge\); --b-ink: var\(--rest-ink\);/.test(css) &&
+            /\.mrow\.lit \.mine, \.more \.opt\[aria-checked="true"\], [^{]*\{\s*--b-fill: var\(--mine-fill\); --b-edge: var\(--mine-edge\); --b-ink: var\(--mine-ink\);/.test(css));
         // a row (the board's, and the chat's quest head) is cut at two corners
         check('a row draws both its cuts\' edges with a tile each, and the transparent rows keep them (background-color, not the shorthand)',
             /\.row \{[^}]*background-image:\s*linear-gradient\(to top right[^;]*var\(--rline\)[^;]*,\s*linear-gradient\(to top right[^;]*var\(--rline\)[^;]*;[^}]*background-position: 100% 0, 0 100%; background-size: 7px 7px;/.test(css) &&
@@ -932,11 +946,21 @@ async function checkPermitLogic() {
     check('ACTS holds permit and refuse', P.ACTS.indexOf('permit') >= 0 && P.ACTS.indexOf('refuse') >= 0);
     const ps1 = fs.readFileSync(path.join(root, 'src', 'phone.ps1'), 'latin1');
     check('and each is an act the watcher has a case for (Invoke-ChatqReply)', P.ACTS.every((a) => ps1.indexOf("'" + a + "' {") >= 0), P.ACTS.filter((a) => ps1.indexOf("'" + a + "' {") < 0).join());
-    const pv = P.permitView(Object.assign({}, card, { c: 'Parser rewrite ' + HANGUL }), {}, now);
+    const pv = P.permitView(Object.assign({}, card, { c: 'Parser rewrite ' + HANGUL }), { provider: 'claude' }, now);
     check('the card shown: #12 and the chat, Allow this once?, the call, the tool and folder, Claude\'s words, the time left, the fine print',
         pv.state === 'open' && pv.kicker === '#12 Parser rewrite ' + HANGUL && pv.head === 'Allow this once?' && pv.what === 'git push' &&
         pv.where === 'Bash \u00b7 in parser' && pv.detail === 'Claude: Push' && /^answer by \d\d:\d\d - 12 min left$/.test(pv.left) &&
         pv.fine === 'Allow runs this one call. It changes nothing else the run may do.' && !pv.body, JSON.stringify(pv));
+    const asked = (p) => P.permitView(card, { provider: p }, now).detail + ' | ' + P.buttonsFor('permission', p, false, 'running', false, card, now).placeholder;
+    check('the asker is named by the request\'s provider',
+        asked('codex') === 'Codex: Push | A note for Codex, with Deny (optional)' && asked('copilotcli') === 'Copilot CLI: Push | A note for Copilot CLI, with Deny (optional)',
+        asked('codex') + ' / ' + asked('copilotcli'));
+    check('no provider, or one not known: nobody is named',
+        ['', undefined, 'gemini', 'constructor'].every((p) => asked(p) === 'It says: Push | A note with Deny (optional)'), asked(''));
+    const risks = (r) => P.permitView(Object.assign({}, card, r === undefined ? {} : { r }), {}, now).risk.join('|');
+    check('r: the words of its letters in their fixed order; a letter not known, no r or no string: none',
+        risks('odfi') === 'DELETES FILES|FORCE PUSH|INSTALLS|OUTSIDE PROJECT' && risks('zf') === 'FORCE PUSH' &&
+        risks(undefined) === '' && risks(7) === '' && pv.risk.length === 0, risks('odfi'));
     const px = P.permitView(Object.assign({}, card, { x: 1 }), {}, now);
     check('a card whose call is not all there (x): says so, and to deny what cannot be told', px.state === 'open' &&
         /^Not all of this call is shown - parts are hidden \(\*\*\*\) or cut\. If you cannot tell what it does, Deny\.$/.test(px.body), JSON.stringify(px));
@@ -992,6 +1016,8 @@ async function checkAnswerCrypto() {
 // reads, storage that outlives a reload as a tab's and a phone's do (the
 // phone's IndexedDB too), and a fetch that records what it was given and
 // answers as it is told - or holds its answer until released.
+// every look the page made was for this alert's own messages on the down topic
+const onlyLooks = (pg) => pg.gets.every((g) => { const u = new URL(g.url); return u.searchParams.get('poll') === '1' && !!u.searchParams.get('title'); });
 async function driveThePage() {
     const script = (html.match(/<script>([\s\S]*?)<\/script>/) || [])[1];
     const tags = [...html.matchAll(/<\w+\b([^>]*?)\bid="([^"]+)"([^>]*)>/g)];
@@ -1091,6 +1117,13 @@ async function driveThePage() {
         });
         doc.getElementById = (id) => doc.els[id] || null;
         doc.createElement = (tag) => el('', tag);
+        // opt.vis: a document that can be out of view, and says when it is
+        // seen again (page.see)
+        const docOn = {};
+        if (opt.vis) {
+            doc.visibilityState = opt.vis;
+            doc.addEventListener = (t, fn) => { (docOn[t] = docOn[t] || []).push(fn); };
+        }
         const loc = { hash, pathname: '/cyberdeck-mk5/reply.html', search: '' };
         const hist = { replaceState: (s, t, url) => { loc.hash = url.indexOf('#') >= 0 ? url.slice(url.indexOf('#')) : ''; } };
         const winOn = {};
@@ -1098,7 +1131,7 @@ async function driveThePage() {
         // posts: what a test tapped for; reads: the page's own act read (see
         // readOf); gets: looks at the down topic, answered from page.feed (a
         // title -> messages map), empty when it holds nothing
-        const posts = [], reads = [], gets = [], feed = new Map(), timers = [];
+        const posts = [], reads = [], gets = [], feed = new Map(opt.feed || []), timers = [];
         const page = { doc, loc, posts, reads, gets, feed, timers, answer: opt.answer || { ok: true, status: 200 }, release: null };
         const fakeFetch = (url, o) => {
             if (!(o && o.method === 'POST')) {
@@ -1120,15 +1153,28 @@ async function driveThePage() {
         win.indexedDB = idb;
         const names = ['document', 'window', 'location', 'history', 'sessionStorage', 'localStorage', 'indexedDB', 'navigator', 'fetch', 'crypto', 'TextEncoder',
             'btoa', 'atob', 'URL', 'Date', 'setTimeout', 'clearTimeout', 'AbortController'];
-        new Function(...names, script)(doc, win, loc, hist, storage(store), storage(local, { refuse: opt.refuseLocal }), idb, { userAgent: ANDROID_UA },
+        Object.assign(win, opt.win);
+        new Function(...names, script)(doc, win, loc, hist, storage(store), storage(local, { refuse: opt.refuseLocal }), idb, Object.assign({ userAgent: ANDROID_UA }, opt.nav),
             fakeFetch, webcrypto, TextEncoder, btoa, atob, URL, FakeDate, fakeSetTimeout, fakeClearTimeout, AbortController);
         page.$ = (id) => doc.els[id];
-        page.more = () => doc.els.more.kids;
+        // the acts' bubbles: Send stands among them beside the lit one, or alone
+        page.more = () => doc.els.more.kids.filter((b) => b !== doc.els.send);
         page.btn = (act) => page.more().find((b) => b.getAttribute('data-act') === act);
-        // the choice rows: their words, the act ticked, and a pick (a tap on a row, which sends nothing)
+        // the act bubbles: their words, the act ticked, and a pick (a tap on a bubble, which sends nothing).
+        // The message has no bubble: it is the pick when Send says so and none is ticked
         page.rows = () => page.more().map((b) => b.textContent);
-        page.ticked = () => page.more().filter((b) => b.getAttribute('aria-checked') === 'true').map((b) => b.getAttribute('data-act')).join();
-        page.pick = (act) => page.btn(act).fire('click');
+        page.ticked = () => page.more().filter((b) => b.getAttribute('aria-checked') === 'true').map((b) => b.getAttribute('data-act')).join() ||
+            (page.more().length && doc.els.send.getAttribute('data-act') === 'prompt' ? 'prompt' : '');
+        // the message is picked again by a tap in its box
+        page.pick = (act) => (act === 'prompt' ? doc.els.text : page.btn(act)).fire('click');
+        // where Send stands: at the box, by an act's bubble, alone as that bubble, or none seen
+        page.place = () => {
+            const send = doc.els.send, box = doc.els.more;
+            if (send.cls.has('none')) return 'none';
+            if (send.parentNode === doc.els.mrow) return 'box';
+            if (send.parentNode !== box) return 'gone';
+            return send.cls.has('lone') ? 'alone' : 'by ' + box.kids[box.kids.indexOf(send) - 1].getAttribute('data-act');
+        };
         // run the timers due by a delay filter, and what they start, until none is left
         page.run = async (due) => {
             for (let n = 0; n < 50; n++) {
@@ -1140,7 +1186,9 @@ async function driveThePage() {
             }
             await new Promise((r) => realSetTimeout(r, 25));
         };
+        page.see = (v) => { doc.visibilityState = v; (docOn.visibilitychange || []).forEach((fn) => fn()); };
         page.go = (h) => { loc.hash = h; (winOn.hashchange || []).forEach((fn) => fn()); };
+        page.fire = (t, ev) => { (winOn[t] || []).forEach((fn) => fn(ev)); };
         page.open = (i) => (posts[i] ? openMessage(posts[i].o.body, alertKeyOf(D, posts[i].o.body.split('.')[1])) : null);
         page.cardKind = () => (doc.els.card.hidden ? null : doc.els.card.getAttribute('data-kind'));
         // the page reads what the phone keeps before it shows anything
@@ -1235,8 +1283,8 @@ async function driveThePage() {
     const home = await load('');
     await waitFor(() => home.posts.length === 1);
     const ho = phoneD ? home.openCompose(0, phoneD) : null;
-    check('paired, and no link: the board - "chatq on <host>", and it asks the PC for itself, sealed with the kept key', home.board() && home.cardKind() === null &&
-        /chatq on DESKTOP-7/.test(home.$('bHost').textContent) && !!ho && ho.json.act === 'board' && home.posts[0].url === SERVER + '/chatq-newtopicnewtopicnewtopi' &&
+    check('paired, and no link: the board - headed by the PC\'s name, and it asks the PC for itself, sealed with the kept key', home.board() && home.cardKind() === null &&
+        home.$('bHost').textContent === 'DESKTOP-7' && !!ho && ho.json.act === 'board' && home.posts[0].url === SERVER + '/chatq-newtopicnewtopicnewtopi' &&
         home.$('bNote').hidden, home.$('bHost').textContent + ' / ' + (ho && ho.text));
     // an alert link now opens the form, the key derived from what was kept
     if (phoneD) {
@@ -1343,7 +1391,7 @@ async function driveThePage() {
             pOne.cardKind() === null && !pOne.$('permit').hidden && pOne.$('title').textContent === 'Allow this once?' && pOne.$('permitWhat').textContent === 'git push' &&
             /^chatq on LAPTOP \u00b7 /.test(pOne.$('meta').textContent) && /^To chatq on LAPTOP\./.test(pOne.$('fine').textContent));
         check('and nothing is picked there: Allow once and Deny are rows, neither ticked, Send off - nothing was sent, not even by the page itself',
-            pOne.rows().join() === 'Allow once,Deny' && pOne.ticked() === '' && pOne.$('send').disabled && pOne.posts.length === 0 && pOne.reads.length === 0 && pOne.gets.length === 0);
+            pOne.rows().join() === 'Allow once,Deny' && pOne.ticked() === '' && pOne.$('send').disabled && pOne.posts.length === 0 && pOne.reads.length === 0 && onlyLooks(pOne));
         // a note, so Deny goes at once: an empty box asks for a second tap
         type(pOne.$('text'), 'not now');
         pOne.pick('refuse');
@@ -1410,7 +1458,7 @@ async function driveThePage() {
         await waitFor(() => bare.board() && bare.posts.length === 1);
         const bo = bare.openCompose(0, repD);
         check('a tap on a PC: its board, asked with its key on its topic; Other PC offered',
-            bare.board() && /chatq on LAPTOP/.test(bare.$('bHost').textContent) && !!bo && bo.json.act === 'board' && bare.posts[0].url === SERVER + '/' + lapBoard.topic &&
+            bare.board() && bare.$('bHost').textContent === 'LAPTOP' && !!bo && bo.json.act === 'board' && bare.posts[0].url === SERVER + '/' + lapBoard.topic &&
             bare.openCompose(0, deskD) === null && !bare.$('bOther').hidden && bare.$('bBack').hidden, bare.$('bHost').textContent);
         bare.$('bOther').fire('click');
         await waitFor(() => bare.cardKind() === 'choose');
@@ -1419,7 +1467,7 @@ async function driveThePage() {
         await waitFor(() => bare.board() && bare.posts.length === 2);
         const bo2 = bare.openCompose(1, deskD);
         check('the other PC: asked with its own key on its own topic - never with the first one\'s',
-            /chatq on DESKTOP-7/.test(bare.$('bHost').textContent) && !!bo2 && bo2.json.act === 'board' && bare.posts[1].url === SERVER + '/' + desk.topic && bare.openCompose(1, repD) === null);
+            bare.$('bHost').textContent === 'DESKTOP-7' && !!bo2 && bo2.json.act === 'board' && bare.posts[1].url === SERVER + '/' + desk.topic && bare.openCompose(1, repD) === null);
         const bare2 = await load('');
         check('the choice was for one load: the next bare page asks which PC again', bare2.cardKind() === 'choose' && !bare2.board() && bare2.posts.length === 0);
         // the board opened from an alert is that alert's PC, and goes back to the alert, not to a chooser
@@ -1442,7 +1490,7 @@ async function driveThePage() {
         gone.fire('click');
         await waitFor(() => slots().length === 1 && bare2.board());
         check('Forget: a second deliberate tap deletes that PC alone - the other\'s record is the very one it was - and one PC left is the board, asked with its key',
-            slots().join() === 'phone' && kept() === deskRec && bare2.board() && /chatq on DESKTOP-7/.test(bare2.$('bHost').textContent) && bare2.$('bOther').hidden, [slots().join(), kept() === deskRec, bare2.board(), bare2.$('bHost').textContent, bare2.$('bOther').hidden].join(' / '));
+            slots().join() === 'phone' && kept() === deskRec && bare2.board() && bare2.$('bHost').textContent === 'DESKTOP-7' && bare2.$('bOther').hidden, [slots().join(), kept() === deskRec, bare2.board(), bare2.$('bHost').textContent, bare2.$('bOther').hidden].join(' / '));
         // Forget in the chooser of an alert that did not say which PC sent it: the one PC left is not assumed to be it
         dbs.get('chatq').stores.get('phone').set('phone:' + LAP, lapNew);
         store.clear();
@@ -1594,12 +1642,13 @@ async function driveThePage() {
         $('ev').textContent === 'needs input' && $('ev').getAttribute('data-ev') === 'needs input' && $('meta').textContent === 'claude');
     check('the box has the focus, Send is off while it is empty',
         pg.doc.activeElement === $('text') && $('send').disabled && $('send').textContent === 'Send' && !$('compose').hidden);
-    check('the choices, one row each in buttonsFor\'s order: My message first and ticked, then Allow edits & continue, Continue, Skip - a radiogroup "What to send" of radios, each with its act and label; Status is no row',
-        pg.rows().join('|') === 'My message|Allow edits & continue|Continue|Skip' && pg.ticked() === 'prompt' && !$('more').hidden &&
+    check('the choices: the message first and picked, with no bubble of its own and Send at its box; then a bubble each for Allow edits & continue, Continue, Skip in buttonsFor\'s order - a radiogroup "What to send" of radios, each with its act and label; Status is none',
+        pg.rows().join('|') === 'Allow edits & continue|Continue|Skip' && pg.ticked() === 'prompt' && !$('more').hidden &&
         $('more').getAttribute('role') === 'radiogroup' && $('more').getAttribute('aria-label') === 'What to send' &&
         pg.more().every((b) => b.getAttribute('role') === 'radio' && b.type === 'button' && ['true', 'false'].includes(b.getAttribute('aria-checked'))) &&
-        pg.more().map((b) => b.getAttribute('data-act')).join() === 'prompt,allow,retry,skip' &&
-        pg.more().map((b) => b.getAttribute('data-label')).join('|') === 'Send|Allow edits & continue|Continue|Skip' && !pg.btn('status'), pg.rows().join('|'));
+        pg.more().map((b) => b.getAttribute('data-act')).join() === 'allow,retry,skip' && pg.more().every((b) => b.getAttribute('aria-checked') === 'false') &&
+        pg.more().map((b) => b.getAttribute('data-label')).join('|') === 'Allow edits & continue|Continue|Skip' && !pg.btn('status') &&
+        pg.place() === 'box' && $('send').getAttribute('data-act') === 'prompt', pg.rows().join('|') + ' / ' + pg.place());
     check('Status is a link of its own, in one row with Other chats: shown, saying Status, on',
         !$('stat').hidden && $('stat').textContent === 'Status' && !$('stat').disabled && !$('toBoard').hidden &&
         /<div class="alinks">\s*<button id="toBoard" class="linkish" type="button">[^<]*<\/button>\s*<button id="stat" class="linkish" type="button"[^>]*>Status<\/button>\s*<\/div>/.test(html));
@@ -1614,6 +1663,7 @@ async function driveThePage() {
         $('count').getAttribute('data-state') === 'ok');
     $('send').fire('click');
     check('Send: busy at once, every button off - the choices, Status too', $('send').disabled && $('send').textContent === 'Sending\u2026' && pg.more().every((b) => b.disabled) && $('stat').disabled);
+    check('on Send, the turning arrow in place of the word, which it still says', marksOn($('send')) === 'again turn||true|Sending\u2026|Sending\u2026', marksOn($('send')));
     pg.pick('skip');
     check('and a tap on a row while busy picks nothing', pg.ticked() === 'prompt');
     await waitFor(() => pg.posts.length === 1 && $('status').getAttribute('data-kind') === 'ok');
@@ -1628,6 +1678,8 @@ async function driveThePage() {
     check('sent: said so, the text kept but greyed, and Send still says Send but is off - the same words cannot go twice', $('statusText').textContent === P.sentText({ act: 'prompt' }) &&
         $('text').cls.has('sent') && $('send').textContent === 'Send' && $('send').disabled && $('log').kids.length === 1 &&
         pg.ticked() === 'prompt' && !$('stat').disabled && $('stat').textContent === 'Status');
+    check('sent: a check and "the PC answers with a push", the whole sentence read out and in the tooltip',
+        marksOn($('statusText')) === 'done|the PC answers with a push|true|' + P.sentText({ act: 'prompt' }) + '|' + P.sentText({ act: 'prompt' }), marksOn($('statusText')));
     check('and the draft for this alert cleared', !store.has('chatq-draft:abcdefgh23'));
     $('send').fire('click');
     await new Promise((r) => realSetTimeout(r, 20));
@@ -1651,6 +1703,7 @@ async function driveThePage() {
     check('Status: one tap on its link sends it - busy at once, the pick and the box left alone', $('stat').disabled && $('stat').textContent === 'Sending\u2026' &&
         pg.ticked() === 'prompt' && $('text').value === 'something else');
     await waitFor(() => pg.posts.length === 3 && $('status').getAttribute('data-kind') === 'bad');
+    check('an error keeps its words in the box: no mark', marksOn($('statusText')) === '' && $('status').getAttribute('data-marks') === null && $('statusText').textContent === 'ntfy.sh answered 503.', marksOn($('statusText')));
     check('an error: said, and Try again offered; Status back on and saying Status, the pick where it was', $('statusText').textContent === 'ntfy.sh answered 503.' && !$('again').hidden &&
         !$('stat').disabled && $('stat').textContent === 'Status' && pg.ticked() === 'prompt' && $('send').textContent === 'Send' && !$('send').disabled);
     pg.answer = { ok: true, status: 200 };
@@ -1667,7 +1720,7 @@ async function driveThePage() {
     pg.answer = { throw: new TypeError('Failed to fetch') };
     pg.pick('retry');
     check('Continue picked: a tap on its row sends nothing, Send says Continue, on', pg.posts.length === 4 && pg.ticked() === 'retry' && $('send').textContent === 'Continue' && !$('send').disabled &&
-        pg.btn('retry').getAttribute('aria-checked') === 'true' && pg.btn('prompt').getAttribute('aria-checked') === 'false');
+        pg.btn('retry').getAttribute('aria-checked') === 'true' && pg.place() === 'by retry' && !$('mrow').cls.has('lit'));
     $('send').fire('click');
     await waitFor(() => pg.posts.length === 5 && $('status').getAttribute('data-kind') === 'bad');
     const pr = pg.gets.slice(gets0);
@@ -1710,6 +1763,8 @@ async function driveThePage() {
     $('send').fire('click');
     await waitFor(() => pg.posts.length === 10 && $('status').getAttribute('data-kind') === 'bad');
     check('a failed prompt: Send turns into Try again while the text is unchanged - the one Try again, none in the status box', $('send').textContent === 'Try again' && !$('send').disabled && $('again').hidden);
+    check('the disc a still arrow, and the line under the box says to tap it', pg.$('why').textContent === 'Tap the arrow to try again' && !pg.$('why').hidden && pg.$('why').getAttribute('data-kind') === null &&
+        pg.$('send').kids[1].kids[0].className === 'ic ic-again' && pg.place() === 'box' && pg.$('mrow').cls.has('lit'), pg.$('why').textContent);
     const draft = JSON.parse(store.get('chatq-draft:abcdefgh23') || 'null');
     check('the draft keeps the text and the sealed message, not known to have arrived', !!draft && draft.text === 'ship it' &&
         draft.sealed && draft.sealed.message === pg.posts[9].o.body);
@@ -1807,7 +1862,7 @@ async function driveThePage() {
     // Stop: the same, on a run that is going
     const stopPg = await load(frag({ e: 'started', j: 'running', a: 'stopaaaaaa' }));
     check('a started alert: My message and Stop as rows, Status as the link, the box says when it runs, the job state shown',
-        stopPg.rows().join('|') === 'My message|Stop' && stopPg.ticked() === 'prompt' && !stopPg.$('stat').hidden && /this run finishes/.test(stopPg.$('hint').textContent) &&
+        stopPg.rows().join('|') === 'Stop' && stopPg.ticked() === 'prompt' && !stopPg.$('stat').hidden && /this run finishes/.test(stopPg.$('hint').textContent) &&
         stopPg.$('meta').textContent === 'claude \u00b7 job running' && stopPg.reads.length === 0);
     stopPg.pick('stop');
     stopPg.$('send').fire('click');
@@ -1819,6 +1874,52 @@ async function driveThePage() {
     await new Promise((r) => realSetTimeout(r, 30));
     check('Stop: picked then Send sends it once; the taps after it send nothing - the pick is back on the prompt', stopPg.posts.length === 1 && !!stopPg.open(0) && stopPg.open(0).json.act === 'stop' &&
         stopPg.ticked() === 'prompt' && stopPg.$('send').disabled);
+
+    // Send's place: at the box for the message, by an act's bubble once one is
+    // picked, and back; the box lit only while the message is what goes
+    const pl = await load(frag({ a: 'placeaaaaa', c: 'P' }));
+    const lit = () => pl.$('mrow').cls.has('lit');
+    const unticked = () => pl.more().every((b) => b.getAttribute('aria-checked') === 'false');
+    check('the box empty: Send at it, off, the bubble at rest', pl.place() === 'box' && pl.$('send').disabled && !lit() && unticked());
+    type(pl.$('text'), 'go on');
+    check('typed: the box lit, Send on, its disc a plane and its word read out, not seen', lit() && !pl.$('send').disabled && pl.place() === 'box' &&
+        pl.$('send').textContent === 'Send' && pl.$('send').kids[0].className === 'sr' && pl.$('send').kids[1].className === 'disc' &&
+        pl.$('send').kids[1].getAttribute('aria-hidden') === 'true' && pl.$('send').kids[1].kids[0].className === 'ic ic-send');
+    pl.pick('skip');
+    await new Promise((r) => realSetTimeout(r, 20));
+    check('a tap on an act\'s bubble moves Send beside it, the box at rest - and sends nothing', pl.place() === 'by skip' && !lit() && pl.posts.length === 0 &&
+        pl.btn('skip').getAttribute('aria-checked') === 'true' && pl.more().filter((b) => b.getAttribute('aria-checked') === 'true').length === 1);
+    pl.$('text').fire('focus');
+    check('the box focused alone (a tab coming back does that) picks nothing', pl.place() === 'by skip');
+    pl.$('text').fire('click');
+    check('a tap in the box picks the message again: Send back at it, no bubble ticked', pl.place() === 'box' && pl.ticked() === 'prompt' && unticked() && lit() && pl.posts.length === 0);
+    pl.pick('retry');
+    type(pl.$('text'), 'go on then');
+    check('and so does typing', pl.place() === 'box' && pl.ticked() === 'prompt' && unticked() && pl.$('send').textContent === 'Send');
+    pl.answer = { hold: true };
+    pl.$('send').fire('click');
+    await waitFor(() => pl.posts.length === 1 && !!pl.release);
+    check('while it goes: the box still lit, the disc the turning arrow and off', lit() && pl.$('send').disabled && marksOn(pl.$('send')) === 'again turn||true|Sending\u2026|Sending\u2026', marksOn(pl.$('send')));
+    pl.answer = { ok: true, status: 200 };
+    pl.release({ ok: true, status: 200 });
+    await waitFor(() => pl.$('status').getAttribute('data-kind') === 'ok');
+    check('sent: the box at rest, Send still at it after the redraw', !lit() && pl.place() === 'box' && pl.$('send').disabled);
+    pl.pick('skip');
+    pl.$('send').fire('click');
+    await waitFor(() => pl.posts.length === 2 && pl.$('status').getAttribute('data-kind') === 'ok');
+    check('an act sent from beside its bubble: the bubbles are drawn again and Send is still in the page, back at the box', pl.place() === 'box' && pl.more().length === 3);
+
+    // one act alone, sent and failed: the bubble itself says Try again
+    const lone = await load(frag({ e: 'test', n: '', c: '', p: '', j: '', x: '1', a: 'loneaaaaaa' }));
+    const name = () => lone.$('send').kids.filter((k) => k.className === 'kl')[0];
+    check('the only act: Send is its bubble, the name seen, one button with the disc', lone.place() === 'alone' && name().textContent === 'Send a test reply' && lone.$('send').kids[1].className === 'disc' && lone.more().length === 0);
+    lone.answer = { hold: true };
+    lone.$('send').fire('click');
+    await waitFor(() => lone.posts.length === 1 && !!lone.release);
+    check('while it goes its bubble keeps the name, the turning arrow for a disc', name().getAttribute('data-t') === 'Send a test reply' && lone.$('send').textContent === 'Sending\u2026' && !!marksOn(lone.$('send')));
+    lone.release({ ok: false, status: 503 });
+    await waitFor(() => lone.$('status').getAttribute('data-kind') === 'bad');
+    check('failed: the bubble says Try again, a still arrow for a disc, and no line about tapping the arrow', name().textContent === 'Try again' && lone.$('send').kids[1].kids[0].className === 'ic ic-again' && lone.$('why').hidden);
 
     // a new link while a POST is out
     pg = await load(frag({ c: 'first' }));
@@ -1854,7 +1955,7 @@ async function driveThePage() {
         v1.cardKind() === 'old' && v1.$('cardCode').textContent === 'chatnotify -Pair' && v1.loc.hash === '' && ![...store.values()].some((v) => /k=/.test(v)));
     const test = await load(frag({ e: 'test', n: '', c: '', p: '', j: '', x: '1' }));
     check('a test alert: no box, no rows, no Status link - one Send, saying Send a test reply, on - and nothing asked for by itself (it is about no chat)',
-        test.$('compose').hidden && test.more().length === 0 && test.$('more').hidden && test.$('stat').hidden &&
+        test.$('compose').hidden && test.more().length === 0 && !test.$('more').hidden && test.place() === 'alone' && test.$('stat').hidden &&
         test.$('send').textContent === 'Send a test reply' && !test.$('send').disabled && test.$('title').textContent === 'chatq test' && test.reads.length === 0);
     test.$('send').fire('click');
     await waitFor(() => test.posts.length === 1 && test.$('status').getAttribute('data-kind') === 'ok');
@@ -1874,17 +1975,17 @@ async function driveThePage() {
     check('and Status sends a status, then nothing is picked again', !!o7 && o7.json.act === 'status' && jl.ticked() === '' && jl.$('send').disabled);
     const jb = await load(frag({ e: 'done', j: '', n: '', c: '', p: '', x: '1', a: 'nochatdone' }));
     check('done about no chat: Status is the lone Send - no rows, no link, the label Status, on',
-        jb.$('more').hidden && jb.more().length === 0 && jb.$('stat').hidden && jb.$('send').textContent === 'Status' && !jb.$('send').disabled && jb.$('send').getAttribute('data-act') === 'status');
+        !jb.$('more').hidden && jb.place() === 'alone' && jb.more().length === 0 && jb.$('stat').hidden && jb.$('send').textContent === 'Status' && !jb.$('send').disabled && jb.$('send').getAttribute('data-act') === 'status');
     jb.$('send').fire('click');
     await waitFor(() => jb.posts.length === 1 && jb.$('status').getAttribute('data-kind') === 'ok');
     check('and it sends the status', !!jb.open(0) && jb.open(0).json.act === 'status' && jb.posts.length === 1);
     const started = await load(frag({ e: 'started', j: 'running' }));
     check('a started alert: Stop and Status, the box says when it runs, the job state shown',
-        started.more().map((b) => b.getAttribute('data-act')).join() === 'prompt,stop' && !started.$('stat').hidden && /this run finishes/.test(started.$('hint').textContent) &&
+        started.more().map((b) => b.getAttribute('data-act')).join() === 'stop' && started.place() === 'box' && started.$('send').getAttribute('data-act') === 'prompt' && !started.$('stat').hidden && /this run finishes/.test(started.$('hint').textContent) &&
         started.$('meta').textContent === 'claude \u00b7 job running');
     const liveNi = await load(frag({ e: 'needs input', j: 'live' }));
     check('a chat run in VS Code (j=live), needing input: the box, Send alone - the prompt is the one choice, so no rows - and Status as the link, the answered-at-the-PC hint and "a chat you run"',
-        !liveNi.$('compose').hidden && liveNi.$('send').textContent === 'Send' && liveNi.$('more').hidden && liveNi.more().length === 0 && !liveNi.$('stat').hidden &&
+        !liveNi.$('compose').hidden && liveNi.$('send').textContent === 'Send' && liveNi.$('more').hidden && liveNi.more().length === 0 && liveNi.place() === 'box' && !liveNi.$('stat').hidden &&
         /not the answer: a new prompt, for after the PC answers/.test(liveNi.$('hint').textContent) && !/answer it/i.test(liveNi.$('text').placeholder) &&
         liveNi.$('meta').textContent === 'claude \u00b7 a chat you run',
         liveNi.rows().join() + ' | ' + liveNi.$('hint').textContent + ' | ' + liveNi.$('meta').textContent);
@@ -1928,7 +2029,7 @@ async function driveThePage() {
     check('text= with a broken escape: the alert opens, the box empty, no note', !preBad.$('app').hidden && preBad.$('text').value === '' && preBad.$('prefill').hidden);
     const preUsage = await load(frag({ e: 'usage', n: '', c: '', p: '', j: '', x: '1', w: '1', a: 'usagewakea' }));
     check('a usage alert with w=1: Send now alone (no rows), Status as the link, no box', preUsage.$('compose').hidden && preUsage.$('send').textContent === 'Send now' &&
-        preUsage.more().length === 0 && preUsage.$('more').hidden && !preUsage.$('stat').hidden && preUsage.$('send').getAttribute('data-act') === 'wake');
+        preUsage.more().length === 0 && !preUsage.$('more').hidden && preUsage.place() === 'alone' && !preUsage.$('stat').hidden && preUsage.$('send').getAttribute('data-act') === 'wake');
     preUsage.$('send').fire('click');
     await waitFor(() => preUsage.posts.length === 1 && preUsage.$('status').getAttribute('data-kind') === 'ok');
     const preWake = preUsage.open(0);
@@ -1958,16 +2059,22 @@ async function driveThePage() {
         pp.$('permitWhere').textContent === 'Bash \u00b7 in parser' && pp.$('permitDetail').textContent === 'Claude: Push the release' &&
         /^answer by \d\d:\d\d - 12 min left$/.test(pp.$('permitLeft').textContent) && pp.$('permitBody').hidden &&
         pp.$('permitFine').textContent === 'Allow runs this one call. It changes nothing else the run may do.', pp.$('title').textContent + ' | ' + pp.$('meta').textContent);
+    check('a card with no r draws no tag', pp.$('permitRisk').hidden && pp.$('permitRisk').children.length === 0);
+    const risky = await load(pfrag({}, Object.assign({}, pcard, { r: 'fd' })));
+    check('a risky one: its words as tags over the call',
+        !risky.$('permitRisk').hidden && risky.$('permitRisk').children.map((t) => t.textContent).join('|') === 'DELETES FILES|FORCE PUSH');
     check('the permission page: Allow once and Deny are the two rows, neither ticked - nothing is chosen for you - Send off, and why above it, Status as the link; no box yet, a note goes with Deny alone, and no keyboard over the request; the page asked for nothing',
         pp.rows().join('|') === 'Allow once|Deny' && pp.ticked() === '' && pp.$('send').disabled && pp.$('send').textContent === 'Send' && !pp.$('stat').hidden &&
         pp.$('compose').hidden && pp.doc.activeElement !== pp.$('text') && pp.$('why').textContent === 'Pick Allow or Deny' && !pp.$('why').hidden &&
-        pp.$('permit').getAttribute('data-state') === 'open' && pp.$('text').placeholder === 'A note for Claude, with Deny (optional)' && pp.posts.length === 0 && pp.reads.length === 0 && pp.gets.length === 0,
+        pp.$('permit').getAttribute('data-state') === 'open' && pp.$('text').placeholder === 'A note for Claude, with Deny (optional)' && pp.posts.length === 0 && pp.reads.length === 0 && onlyLooks(pp),
         pp.rows().join('|') + ' / ' + pp.ticked());
+    check('before a pick no disc is seen', pp.place() === 'none', pp.place());
     pp.$('send').fire('click');
     await new Promise((r) => realSetTimeout(r, 20));
     check('a tap on Send with nothing picked sends nothing, and asks for nothing', pp.posts.length === 0 && pp.$('send').getAttribute('data-armed') === null && pp.$('send').textContent === 'Send');
     type(pp.$('text'), 'a note nobody asked for');
     pp.pick('permit');
+    check('Allow once picked: Send beside its bubble', pp.place() === 'by permit', pp.place());
     check('Allow once picked: Send says so and is on, the box still away with the note in it (an Allow takes none) - a tap on the row sent nothing, and there is no second tap to ask for',
         pp.posts.length === 0 && pp.ticked() === 'permit' && !pp.$('send').disabled && pp.$('send').textContent === 'Allow once' && pp.$('send').getAttribute('data-armed') === null &&
         pp.$('compose').hidden && pp.$('why').hidden && pp.$('send').getAttribute('data-act') === 'permit');
@@ -2002,6 +2109,8 @@ async function driveThePage() {
     check('Deny, box empty: the first tap sends nothing - Send asks "Tap again to deny without a note", and the box has the focus',
         pe.posts.length === 0 && pe.$('send').getAttribute('data-armed') === '1' && pe.$('send').textContent === 'Tap again to deny without a note' && pe.doc.activeElement === pe.$('text'),
         pe.posts.length + ' / ' + pe.$('send').textContent);
+    check('asked: the disc beside Deny, red by its mark, and the words on the line in the bad colour', pe.place() === 'by refuse' && pe.$('why').textContent === 'Tap again to deny without a note' &&
+        !pe.$('why').hidden && pe.$('why').getAttribute('data-kind') === 'bad' && /\.key\[data-armed="1"\] > \.disc \{ background: var\(--bad\);/.test(html), pe.$('why').textContent);
     clock += 120;
     pe.$('send').fire('click');
     await new Promise((r) => realSetTimeout(r, 20));
@@ -2037,13 +2146,13 @@ async function driveThePage() {
     const plate = await load(pfrag({ a: 'permitcccc' }, Object.assign({}, pcard, { u: clock - 60000 })));
     check('past its deadline: "Too late", when the run went on, Status alone - no Allow, no box, no rows, no second link',
         plate.$('title').textContent === 'Too late' && /^At \d\d:\d\d the run went on without it\.$/.test(plate.$('permitBody').textContent) &&
-        plate.$('send').textContent === 'Status' && plate.more().length === 0 && plate.$('more').hidden && plate.$('stat').hidden && plate.$('compose').hidden && plate.$('permitWhat').hidden);
+        plate.$('send').textContent === 'Status' && plate.more().length === 0 && !plate.$('more').hidden && plate.place() === 'alone' && plate.$('stat').hidden && plate.$('compose').hidden && plate.$('permitWhat').hidden);
     const noCard = await load(frag({ a: 'permitdddd', e: 'permission', j: 'running' }));
     const otherKey = await load(pfrag({ a: 'permiteeee' }).replace(/r=[^&]*/, 'r=' + encodeURIComponent(sealCard(nodeCrypto.randomBytes(32), 'permiteeee', pcard))));
     const noAllow = (pg) => [pg.$('send')].concat(pg.more()).every((b) => b.getAttribute('data-act') !== 'permit');
     check('no card, or one sealed for another key: "Nothing to approve here", Deny as the one choice (no rows, Send saying Deny, on), Status as the link, and no Allow anywhere',
         [noCard, otherKey].every((pg) => pg.$('title').textContent === 'Nothing to approve here' && /sealed for another key/.test(pg.$('permitBody').textContent) &&
-            pg.$('send').getAttribute('data-act') === 'refuse' && pg.$('send').textContent === 'Deny' && !pg.$('send').disabled && pg.$('more').hidden && pg.more().length === 0 &&
+            pg.$('send').getAttribute('data-act') === 'refuse' && pg.$('send').textContent === 'Deny' && !pg.$('send').disabled && !pg.$('more').hidden && pg.place() === 'alone' && pg.more().length === 0 &&
             !pg.$('stat').hidden && noAllow(pg) && pg.$('permitWhat').hidden),
         noCard.$('title').textContent + ' / ' + otherKey.$('title').textContent);
     // the deadline passes while the page is open: its re-render leaves a list that is whole
@@ -2054,23 +2163,114 @@ async function driveThePage() {
         pp.$('permitLeft').getAttribute('data-soon') === null, soon.$('permitLeft').textContent);
     clock += 5000;
     await soon.run((ms) => ms === 1000);
+    check('the time left is drawn as the clock and "time \u00b7 left", the whole words read out',
+        /^queued\|\d\d:\d\d \u00b7 85 s\|true\|(answer by \d\d:\d\d - 85 s left)\|\1$/.test(marksOn(soon.$('permitLeft'))) &&
+        /^queued\|\d\d:\d\d \u00b7 12 min\|/.test(marksOn(pp.$('permitLeft'))), marksOn(soon.$('permitLeft')) + ' / ' + marksOn(pp.$('permitLeft')));
     check('and each second again', / - 85 s left$/.test(soon.$('permitLeft').textContent) && soon.ticked() === 'permit', soon.$('permitLeft').textContent);
     clock += 95000;
     await soon.run((ms) => ms === 1000);
     check('the deadline passed on the open page (permitTick): "Too late", the Allow row gone with its pick, Send is Status and nothing else, no stray link - and nothing was sent',
-        soon.$('title').textContent === 'Too late' && soon.more().length === 0 && soon.$('more').hidden && soon.$('send').textContent === 'Status' && soon.$('send').getAttribute('data-act') === 'status' &&
+        soon.$('title').textContent === 'Too late' && soon.more().length === 0 && !soon.$('more').hidden && soon.place() === 'alone' && soon.$('send').textContent === 'Status' && soon.$('send').getAttribute('data-act') === 'status' &&
         soon.$('stat').hidden && noAllow(soon) && soon.posts.length === 0, soon.$('title').textContent + ' / ' + soon.$('send').textContent);
+
+    // --- a permission request of a chat you run (j=live) ------------------------------
+    const lcard = Object.assign({}, pcard, { n: 0, c: 'Parser', u: clock + 12 * 60000 });
+    const lfrag = (aid, x, c) => frag(Object.assign({ a: aid, e: 'permission', n: '0', j: 'live', r: sealCard(D, aid, c || lcard) }, x));
+    const settledMsg = (aid, state, x) => ({ message: sealDown(D, aid, Object.assign({ v: 1, kind: 'settled', aid, state, at: iso(clock) }, x)) });
+    const nap = () => new Promise((r) => realSetTimeout(r, 40));
+    // the 10 s look that waits, if one does
+    const waiting10 = (pg) => pg.timers.filter((x) => !x.done && x.ms === 10000);
+    const look = async (pg) => { const t = waiting10(pg)[0]; if (t) { t.done = true; t.fn(); } await nap(); };
+    const lv = await load(lfrag('liveaaaaaa', {}));
+    await waitFor(() => lv.gets.length === 1 && waiting10(lv).length === 1);
+    check('a chat you run: the card with no #0, and a fine line of this chat - the PC\'s prompt works too, the first answer wins',
+        lv.$('title').textContent === 'Allow this once?' && lv.$('meta').textContent === 'Parser' && lv.doc.title.indexOf('#0') < 0 &&
+        lv.$('permitFine').textContent === 'Allow runs this one call. It changes nothing else this chat may do. The prompt on the PC works too - the first answer wins.' &&
+        lv.rows().join('|') === 'Allow once|Deny', lv.$('meta').textContent + ' | ' + lv.$('permitFine').textContent);
+    const asked = lv.gets[0] ? new URL(lv.gets[0].url) : null;
+    check('opened, it looks on the down topic for the alert\'s id, and again every 10 s',
+        !!asked && asked.searchParams.get('title') === 'liveaaaaaa' && asked.searchParams.get('poll') === '1' && waiting10(lv).length === 1);
+    await look(lv);
+    check('nothing there: the card as it was, and one more look waiting', lv.gets.length === 2 && waiting10(lv).length === 1 && lv.rows().join('|') === 'Allow once|Deny' && lv.$('status').hidden);
+    lv.probe = { throw: new TypeError('Failed to fetch') };
+    await look(lv);
+    check('a look that fails says nothing, and the next one still comes', lv.gets.length === 3 && waiting10(lv).length === 1 && lv.$('status').hidden && lv.$('title').textContent === 'Allow this once?');
+    lv.probe = null;
+    lv.pick('permit');
+    lv.$('send').fire('click');
+    await waitFor(() => lv.posts.length === 1 && lv.$('status').getAttribute('data-kind') === 'ok');
+    check('Allow sent: "Sent - the PC reads it within about 15 s."', lv.$('statusText').textContent === 'Sent - the PC reads it within about 15 s.', lv.$('statusText').textContent);
+    check('a "Sent" sentence with seconds in it keeps its words', marksOn(lv.$('statusText')) === '', marksOn(lv.$('statusText')));
+    lv.feed.set('liveaaaaaa', [settledMsg('liveaaaaaa', 'pc')]);
+    await look(lv);
+    const noButtons = (pg) => pg.more().length === 0 && pg.place() === 'alone' && pg.$('compose').hidden && pg.$('stat').hidden && pg.$('permitWhat').hidden &&
+        pg.$('send').getAttribute('data-act') === 'status';
+    check('settled at the PC, after all: "Answered at the PC", no Allow or Deny, and no more looks',
+        lv.$('title').textContent === 'Answered at the PC' && noButtons(lv) && waiting10(lv).length === 0 && lv.posts.length === 1, lv.$('title').textContent);
+    const saids = [['timeout', 'Too late - the prompt on the PC is still open'], ['gone', 'That chat has ended'], ['off', 'Approvals were switched off'], ['pc', 'Answered at the PC'],
+        ['back', 'You are back - the prompt is on the PC'], ['allowed', 'Allowed'], ['refused', 'Denied']];
+    const got = [];
+    for (let i = 0; i < saids.length; i++) {
+        const aid = 'liveset' + 'bcdefgh'[i] + 'aa';
+        const pg = await load(lfrag(aid, {}), { feed: [[aid, [settledMsg(aid, saids[i][0])]]] });
+        await waitFor(() => pg.$('title').textContent === saids[i][1]);
+        await nap();
+        got.push(pg.$('title').textContent === saids[i][1] && noButtons(pg) && pg.$('permitBody').hidden && waiting10(pg).length === 0 && pg.posts.length === 0);
+    }
+    check('already over as it is opened, each way it can be: says which, no Allow or Deny, no further look', got.every(Boolean), got.join());
+    const odd = await load(lfrag('livebadaaa', {}), { feed: [['livebadaaa', [settledMsg('livebadaaa', 'open'), settledMsg('livebadaaa', 'pc', { aid: 'liveothera' }),
+        { message: sealDown(nodeCrypto.randomBytes(32), 'livebadaaa', { v: 1, kind: 'settled', aid: 'livebadaaa', state: 'pc' }) }]]] });
+    await waitFor(() => odd.gets.length === 1 && waiting10(odd).length === 1);
+    check('a settled message of a state the page does not know, of another alert, or sealed with another key changes nothing', odd.rows().join('|') === 'Allow once|Deny' && odd.$('title').textContent === 'Allow this once?');
+    const bidi = await load(lfrag('livebidiaa', {}, Object.assign({}, lcard, { w: 'rm a\u202Etxt.b\u200B\n\u2066ls', d: 'x\u202Ey' })));
+    check('a call with hidden or reversing characters is shown with their codes, its lines kept',
+        bidi.$('permitWhat').textContent === 'rm a\\u202etxt.b\\u200b\n\\u2066ls' && bidi.$('permitDetail').textContent === 'Claude: x\\u202ey', bidi.$('permitWhat').textContent);
+    const bare = await load(frag({ a: 'livenocard', e: 'permission', n: '0', j: 'live' }), { feed: [['livenocard', [settledMsg('livenocard', 'gone')]]] });
+    await waitFor(() => bare.$('title').textContent === 'That chat has ended');
+    await nap();
+    check('no card that opens: a settled request takes the Deny away too', bare.$('title').textContent === 'That chat has ended' && noButtons(bare));
+    const unseen = await load(lfrag('livehidden', {}), { vis: 'hidden', feed: [['livehidden', [settledMsg('livehidden', 'pc')]]] });
+    await nap();
+    const before = unseen.gets.length;
+    unseen.see('visible');
+    await waitFor(() => unseen.$('title').textContent === 'Answered at the PC');
+    check('out of view it does not look; seen again, it does at once', before === 0 && unseen.gets.length === 1 && unseen.$('title').textContent === 'Answered at the PC', before + ' / ' + unseen.gets.length);
+    const ran = await load(lfrag('livelatera', {}, Object.assign({}, lcard, { u: clock + 90000 })));
+    await waitFor(() => waiting10(ran).length === 1);
+    clock += 100000;
+    await ran.run((ms) => ms === 1000);
+    check('its deadline passes: "Too late", the prompt on the PC is still open - not that a run went on',
+        ran.$('title').textContent === 'Too late' && /^At \d\d:\d\d the time to answer from here ran out\. The prompt on the PC is still open\.$/.test(ran.$('permitBody').textContent) &&
+        !/\brun\b/.test(ran.$('permitBody').textContent), ran.$('permitBody').textContent);
+    const looks = ran.gets.length;
+    await look(ran);
+    check('and once no longer open it stops looking', waiting10(ran).length === 0 && ran.gets.length <= looks + 1);
+    const queued = await load(pfrag({ a: 'permitrunn' }, Object.assign({}, pcard, { u: clock + 600000 })));
+    await nap();
+    check('a run\'s card looks too, and waits for the next look', queued.gets.length === 1 && waiting10(queued).length === 1 && queued.rows().join('|') === 'Allow once|Deny');
+    // answered on the desk device, or by nobody: a run has no prompt on the PC to speak of
+    const runSaids = [['allowed', 'Allowed'], ['refused', 'Denied'], ['timeout', 'Too late'], ['gone', 'That run is over']];
+    const runGot = [];
+    for (let i = 0; i < runSaids.length; i++) {
+        const aid = 'runset' + 'bcde'[i] + 'aaa';
+        const pg = await load(pfrag({ a: aid }, Object.assign({}, pcard, { u: clock + 600000 })), { feed: [[aid, [settledMsg(aid, runSaids[i][0])]]] });
+        await waitFor(() => pg.$('title').textContent === runSaids[i][1]);
+        await nap();
+        runGot.push(pg.$('title').textContent === runSaids[i][1] && noButtons(pg) && waiting10(pg).length === 0 && pg.posts.length === 0);
+    }
+    check('a run\'s request that ended elsewhere: says how, no Allow or Deny, no further look', runGot.every(Boolean), runGot.join());
+    clock -= 100000;
 
     // --- a button on the notification: marks one, never picks or sends ----------------
     // The mark is the chosen class; it selects nothing beyond the default, focuses
     // nothing and sends nothing: only a pick and then a tap on Send do
     const marked = (pg) => [pg.$('send')].concat(pg.more()).filter((b) => b.cls.has('chosen')).map((b) => b.getAttribute('data-act'));
     const onlyRead = (pg) => pg.reads.length <= 1 && pg.reads.every((r) => { const o = openMessage(r.o.body, alertKeyOf(D, r.o.body.split('.')[1])); return !!o && o.json.act === 'read'; });
-    const calm = (pg) => pg.posts.length === 0 && pg.gets.length === 0 && onlyRead(pg);
+    const calm = (pg) => pg.posts.length === 0 && onlyLooks(pg) && onlyRead(pg);
     const dDeny = await load(pfrag({ a: 'chosenaaaa', do: 'refuse' }));
     await new Promise((r) => realSetTimeout(r, 30));
     check('do=refuse on a permission request: Deny marked, the line says pick it, then Send; nothing ticked, Send off; nothing sent, nothing pressed, no focus on a row or on Send',
-        marked(dDeny).join() === 'refuse' && !dDeny.$('chosen').hidden && dDeny.$('chosen').textContent === 'Chosen on the notification - pick Deny, then tap the button below.' && dDeny.ticked() === '' &&
+        marked(dDeny).join() === 'refuse' && !dDeny.$('chosen').hidden && dDeny.$('chosen').textContent === 'Chosen on the notification - pick Deny, then tap Send.' && dDeny.ticked() === '' &&
         dDeny.$('send').disabled && dDeny.$('send').textContent === 'Send' && calm(dDeny) && dDeny.$('send').getAttribute('data-armed') !== '1' &&
         ![dDeny.btn('refuse'), dDeny.btn('permit'), dDeny.$('send')].includes(dDeny.doc.activeElement),
         marked(dDeny).join() + ' | ' + dDeny.$('chosen').textContent + ' | ' + dDeny.ticked());
@@ -2088,10 +2288,10 @@ async function driveThePage() {
     dDeny.go(pfrag({ a: 'chosenaaaa' }));
     await waitFor(() => marked(dDeny).length === 0);
     check('a second button in the same tab moves the mark to its answer (one marked, never two) and ticks nothing; a link without do= marks none',
-        dSecond === 'permit | Chosen on the notification - pick Allow once, then tap the button below.' && dSecondTick === '' && marked(dDeny).length === 0 && dDeny.$('chosen').hidden && dDeny.ticked() === '' && dDeny.posts.length === 0, dSecond);
+        dSecond === 'permit | Chosen on the notification - pick Allow once, then tap Send.' && dSecondTick === '' && marked(dDeny).length === 0 && dDeny.$('chosen').hidden && dDeny.ticked() === '' && dDeny.posts.length === 0, dSecond);
     const dAllow = await load(pfrag({ a: 'chosenbbbb', do: 'permit' }));
     check('do=permit: Allow once marked, the line says pick it, then Send; nothing ticked, Send off, nothing sent',
-        marked(dAllow).join() === 'permit' && dAllow.$('chosen').textContent === 'Chosen on the notification - pick Allow once, then tap the button below.' && calm(dAllow) && dAllow.ticked() === '' &&
+        marked(dAllow).join() === 'permit' && dAllow.$('chosen').textContent === 'Chosen on the notification - pick Allow once, then tap Send.' && calm(dAllow) && dAllow.ticked() === '' &&
         dAllow.$('send').disabled);
     dAllow.$('send').fire('click');
     await new Promise((r) => realSetTimeout(r, 20));
@@ -2103,11 +2303,11 @@ async function driveThePage() {
     check('and then the permit goes, once', !!dAllow.open(0) && dAllow.open(0).json.act === 'permit' && dAllow.posts.length === 1);
     const dLate = await load(pfrag({ a: 'chosencccc', do: 'permit' }, Object.assign({}, pcard, { u: clock - 60000 })));
     check('do=permit past the deadline: nothing marked, "not offered here now", nothing sent',
-        marked(dLate).length === 0 && !dLate.$('chosen').hidden && dLate.$('chosen').textContent === 'The notification\'s answer is not offered here now - pick one below.' && calm(dLate));
+        marked(dLate).length === 0 && !dLate.$('chosen').hidden && dLate.$('chosen').textContent === 'The notification\'s answer is not offered here now - pick one above.' && calm(dLate));
     const dNi = await load(frag({ a: 'chosendddd', do: 'skip' }));
     await new Promise((r) => realSetTimeout(r, 30));
     check('do=skip on a needs input: Skip marked, the line says pick it, then Send; the ticked row is the default, My message, not Skip - nothing sent, nothing focused',
-        marked(dNi).join() === 'skip' && dNi.$('chosen').textContent === 'Chosen on the notification - pick Skip, then tap the button below.' && !dNi.$('chosen').hidden && dNi.ticked() === 'prompt' &&
+        marked(dNi).join() === 'skip' && dNi.$('chosen').textContent === 'Chosen on the notification - pick Skip, then tap Send.' && !dNi.$('chosen').hidden && dNi.ticked() === 'prompt' &&
         dNi.btn('skip').getAttribute('aria-checked') === 'false' && calm(dNi) && dNi.doc.activeElement !== dNi.btn('skip') && dNi.doc.activeElement !== dNi.$('send'));
     dNi.$('send').fire('click');
     dNi.$('text').fire('keydown', { key: 'Enter', ctrlKey: true, preventDefault() { } });
@@ -2179,7 +2379,7 @@ async function driveThePage() {
     await qp.run((ms) => ms === 0);
     check('a question open on a needs input alert (f=1): My answer takes the prompt row\'s place, ticked and first; the prompt box is hidden; the PC was not asked',
         qp.rows().join('|') === 'My answer|Allow edits & continue|Continue|Skip' && qp.ticked() === 'answer' && qp.$('app').getAttribute('data-asking') !== null && qp.$('compose').hidden === false &&
-        qp.reads.length === 0 && qp.posts.length === 0 && !qp.more().some((b) => b.getAttribute('data-act') === 'prompt'), qp.rows().join('|') + ' / ' + qp.ticked());
+        qp.reads.length === 0 && qp.posts.length === 0 && !qp.more().some((b) => b.getAttribute('data-act') === 'prompt') && qp.place() === 'by answer', qp.rows().join('|') + ' / ' + qp.ticked());
     check('Send is off until every question has an answer, and says which has none', qp.$('send').disabled && qp.$('send').textContent === 'Send answer' && qp.$('why').textContent === '0 of 2 answered - question 1 has no answer', qp.$('why').textContent);
     const radios = inputsOf(qp, 'radio'), boxes = inputsOf(qp, 'checkbox');
     pickIn(radios[1]);
@@ -2194,7 +2394,7 @@ async function driveThePage() {
     check('one Send tap posts the answer, sealed for the alert: act answer, the rid and qh, what was picked - a second tap sent nothing',
         !!qo && qo.json.act === 'answer' && qo.json.rid === qrid && qo.json.qh === 'QUJDREVGR0hJSktMTU5PUA' && JSON.stringify(qo.json.a) === '[[1],[0]]' && qp.posts.length === 1, qo && JSON.stringify(qo.json));
     check('after it: the asking mark gone, the answer row leaves and the prompt row is back, ticked; Send off',
-        qp.$('app').getAttribute('data-asking') === null && qp.rows().join('|') === 'My message|Allow edits & continue|Continue|Skip' && qp.ticked() === 'prompt' && qp.$('send').disabled);
+        qp.$('app').getAttribute('data-asking') === null && qp.rows().join('|') === 'Allow edits & continue|Continue|Skip' && qp.ticked() === 'prompt' && qp.$('send').disabled && qp.place() === 'box');
     qp.$('send').fire('click');
     clock += 600;
     qp.$('send').fire('click');
@@ -2205,8 +2405,39 @@ async function driveThePage() {
     ql.feed.set('mnpq234567', [reply('mnpq234567', { ask: anAsk('rrrrrsssss') })]);
     await ql.run((ms) => ms === 0);
     check('a live chat\'s question: the answer is the only choice - no rows, Send says Send answer, off until answered, the stat link there',
-        ql.$('more').hidden && ql.more().length === 0 && ql.$('send').textContent === 'Send answer' && ql.$('send').getAttribute('data-act') === 'answer' && ql.$('send').disabled && !ql.$('stat').hidden,
+        !ql.$('more').hidden && ql.place() === 'alone' && ql.more().length === 0 && ql.$('send').textContent === 'Send answer' && ql.$('send').getAttribute('data-act') === 'answer' && ql.$('send').disabled && !ql.$('stat').hidden,
         ql.$('send').textContent + ' / ' + ql.rows().join('|'));
+    // a question that ended elsewhere: read-only, and the prompt is back
+    const askEnds = [['answered', 'Answered on the desk device.'], ['pc', 'Answered at the PC.'], ['gone', 'That chat has ended.'],
+        ['off', 'Answer it at the PC. To answer from the phone: chatnotify -Ask on.'], ['timeout', 'Answer it at the PC - the phone could answer until ']];
+    const askGot = [];
+    for (let i = 0; i < askEnds.length; i++) {
+        const aid = 'askend' + 'bcdef'[i] + 'aaa';
+        const pg = await load(frag({ a: aid, j: 'live', f: '1', o: nowS() }));
+        pg.feed.set(aid, [reply(aid, { ask: anAsk('askendaaa' + 'bcdef'[i]) }), settledMsg(aid, askEnds[i][0])]);
+        await pg.run((ms) => ms === 0);
+        const said = () => walk(pg.$('ask'), []).some((e) => String(e.textContent).indexOf(askEnds[i][1]) === 0);
+        await waitFor(said);
+        askGot.push(said() && inputsOf(pg).length === 0 && pg.$('app').getAttribute('data-asking') === null && pg.$('send').getAttribute('data-act') === 'prompt' &&
+            waiting10(pg).length === 0 && pg.posts.length === 0);
+    }
+    check('a question that ended elsewhere, each way it can: says how, nothing left to pick, the prompt back, no further look', askGot.every(Boolean), askGot.join());
+    // nothing yet, then the end: a look that finds nothing is followed by another
+    const qLate = await load(frag({ a: 'asklateaaa', j: 'live', f: '1', o: nowS() }));
+    qLate.feed.set('asklateaaa', [reply('asklateaaa', { ask: anAsk('asklateaab') })]);
+    await qLate.run((ms) => ms === 0);
+    await waitFor(() => waiting10(qLate).length === 1);
+    const lateOpen = waiting10(qLate).length === 1 && inputsOf(qLate).length > 0;
+    qLate.feed.get('asklateaaa').push(settledMsg('asklateaaa', 'pc'));
+    await qLate.run((ms) => ms === 10000);
+    await waitFor(() => inputsOf(qLate).length === 0);
+    check('a question still open: looked at again 10 s on, and closed once the PC says it ended', lateOpen && inputsOf(qLate).length === 0 && waiting10(qLate).length === 0);
+    const qOld = await load(frag({ a: 'askoldaaaa', j: 'live', f: '1', o: nowS() }));
+    qOld.feed.set('askoldaaaa', [settledMsg('askoldaaaa', 'pc', { at: iso(clock - 60000) }), reply('askoldaaaa', { ask: anAsk('askoldaaab') })]);
+    await qOld.run((ms) => ms === 0);
+    await waitFor(() => waiting10(qOld).length === 1);
+    check('one from before the question was asked is about another: still open, and one more look waits',
+        inputsOf(qOld).length > 0 && qOld.$('app').getAttribute('data-asking') !== null && waiting10(qOld).length === 1);
     // a failed answer: Try again goes again as the very same sealed message
     const qf = 'kmnp234567';
     const qe = await load(frag({ a: qf, f: '1', o: nowS() }));
@@ -2227,4 +2458,161 @@ async function driveThePage() {
 
     check('a reload of the tab shows the plain page: the kept fragment dropped do',
         !/do=/.test(store.get('chatq-reply') || ''), store.get('chatq-reply'));
+
+    // --- notifications from this page (Web Push) -------------------------------
+    // one pairing put straight into the database, and a browser's push parts
+    const nd = nodeCrypto.randomBytes(32);
+    const nkey = await C.phoneKey(new Uint8Array(nd));
+    const npaired = () => {
+        local.clear();
+        store.clear();
+        dbs.clear();
+        dbs.set('chatq', { version: 1, stores: new Map([['phone', new Map([['phone', P.storedRecord({ server: SERVER, topic: 'chatq-newtopicnewtopicnewtopi', host: 'DESKTOP-7' }, nkey, clock, codeOf(nd))]])]]) });
+    };
+    const bytes = (n, first) => Uint8Array.from({ length: n }, (_, i) => (i ? i & 255 : first)).buffer;
+    const pushEnv = (o) => {
+        o = o || {};
+        const env = { perm: o.perm || 'default', asked: 0, registered: [], made: [], dropped: [], sub: null };
+        const reg = {
+            pushManager: {
+                getSubscription: async () => env.sub,
+                subscribe: async (opt) => {
+                    env.made.push(opt);
+                    const endpoint = 'https://fcm.googleapis.com/fcm/send/e' + env.made.length;
+                    env.sub = { endpoint, getKey: (n) => (n === 'p256dh' ? bytes(65, 4) : bytes(16, 7)), unsubscribe: async () => { env.dropped.push(endpoint); env.sub = null; return true; } };
+                    return env.sub;
+                }
+            }
+        };
+        env.load = (hash) => load(hash || '', {
+            nav: Object.assign(o.noWorker ? {} : { serviceWorker: { register: async (u, x) => { env.registered.push([u, x]); if (o.broken) throw new Error('SecurityError'); return reg; }, ready: Promise.resolve(reg), getRegistration: async () => reg } }, o.nav),
+            win: {
+                PushManager: o.noWorker ? undefined : function () { }, isSecureContext: true,
+                Notification: o.noWorker ? undefined : { get permission() { return env.perm; }, requestPermission: async () => { env.asked++; env.perm = o.says || 'granted'; return env.perm; } },
+                matchMedia: (q) => ({ matches: !!o.standalone && /standalone/.test(q) })
+            }
+        });
+        return env;
+    };
+    // the line's words: its text, or those behind the bell, which only a screen reader gets
+    const said = (pg) => { const e = pg.$('bPushText'); return e.kids.length ? e.kids[1].textContent : e.textContent; };
+    const bell = (pg) => pg.$('bPushText').kids.map((k) => k.className + ':' + k.getAttribute('aria-hidden')).join() + ' ' + pg.$('bPushText').title;
+    const note = (pg) => (pg.$('bPushNote').hidden ? '' : pg.$('bPushNote').textContent);
+    const PRE = 'Notifications from this page: ';
+    // the push acts posted, opened as the PC opens them
+    const acts = (pg) => pg.posts.map((p, i) => pg.openCompose(i, nd)).filter((o) => o && o.json.act === 'push');
+    const sent = (pg, n) => waitFor(() => acts(pg).length >= n);
+    const answer = async (pg, x) => {
+        const o = acts(pg).pop();
+        pg.feed.set(o.cid, [{ message: sealDown(nd, o.cid, Object.assign({ v: 3, ref: o.cid, kind: 'push' }, x)) }]);
+        await pg.run((ms) => ms === 4000);
+    };
+    const KEY = b64url(Buffer.from(bytes(65, 4)));
+
+    npaired();
+    const none2 = pushEnv({ noWorker: true });
+    let np = await none2.load();
+    check('notifications, a browser without push: not supported here, no button, the board as it was',
+        np.board() && said(np) === PRE + 'not supported here' && np.$('bPushBtn').hidden && note(np) === '', said(np));
+    np = await pushEnv({ noWorker: true, nav: { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Version/18.0 Mobile Safari' } }).load();
+    check('on an iPhone in Safari: add it to the Home Screen first', /Home Screen first/.test(note(np)), note(np));
+    np = await pushEnv({ perm: 'denied' }).load();
+    check('refused in the browser: blocked in the browser, no button', said(np) === PRE + 'blocked in the browser' && np.$('bPushBtn').hidden, said(np));
+
+    let env = pushEnv();
+    np = await env.load();
+    check('off until asked: Turn on, and loading the board asks no permission, registers no worker, keeps no mark',
+        said(np) === PRE + 'off' && np.$('bPushBtn').textContent === 'Turn on' && !np.$('bPushBtn').hidden && env.asked === 0 && env.registered.length === 0 && !local.has('chatq-push'), said(np));
+    check('off is the bell alone to see, its words read out and the title', bell(np) === 'ic ic-bell:true,sr:null ' + PRE + 'off', bell(np));
+    np.$('bPushBtn').fire('click');
+    check('Turn on: the permission is asked inside the tap itself', env.asked === 1);
+    await sent(np, 1);
+    let a = acts(np)[0];
+    check('then the worker, sw.js beside the page, never taken from the HTTP cache; and the key asked for: v 1, act push, op key, nonce, ts',
+        env.registered.length === 1 && env.registered[0][0] === 'sw.js' && env.registered[0][1].updateViaCache === 'none' &&
+        !!a && Object.keys(a.json).join() === 'v,act,op,nonce,ts' && a.json.v === 1 && a.json.op === 'key', a && a.text);
+    check('meanwhile: waiting for the PC, in words, no button', np.$('bPushText').textContent === PRE + 'waiting for the PC' && np.$('bPushText').kids.length === 0 && np.$('bPushBtn').hidden, said(np));
+    await answer(np, { key: KEY });
+    await sent(np, 2);
+    a = acts(np)[1];
+    check('subscribed with that key, userVisibleOnly', env.made.length === 1 && env.made[0].userVisibleOnly === true && b64url(Buffer.from(env.made[0].applicationServerKey)) === KEY);
+    check('and the subscription posted sealed: endpoint, p256dh and auth base64url without padding, a device name',
+        !!a && Object.keys(a.json).join() === 'v,act,op,sub,name,nonce,ts' && a.json.op === 'sub' && Object.keys(a.json.sub).join() === 'endpoint,p256dh,auth' &&
+        a.json.sub.endpoint === 'https://fcm.googleapis.com/fcm/send/e1' && a.json.sub.p256dh === KEY && /^[A-Za-z0-9_-]{22}$/.test(a.json.sub.auth) &&
+        a.json.name === 'Android - Chrome 128' && np.posts.every((p) => p.o.body.indexOf('fcm.googleapis') < 0), a && a.text);
+    await answer(np, { on: true });
+    await waitFor(() => said(np) === PRE + 'on');
+    check('the PC takes it: on, Turn off, and one line that Join or ntfy would ring too',
+        np.$('bPushBtn').textContent === 'Turn off' && /Join or ntfy alerts for this phone can be turned off on the PC/.test(note(np)), note(np));
+    const np2 = await env.load();
+    await waitFor(() => said(np2) === PRE + 'on');
+    check('a reload: still on, nothing asked again', said(np2) === PRE + 'on' && env.asked === 1 && acts(np2).length === 0, said(np2));
+    np.$('bPushBtn').fire('click');
+    await sent(np, 3);
+    a = acts(np)[2];
+    check('Turn off: unsubscribed here, and the PC told which address', env.dropped.join() === 'https://fcm.googleapis.com/fcm/send/e1' &&
+        !!a && Object.keys(a.json).join() === 'v,act,op,endpoint,nonce,ts' && a.json.endpoint === 'https://fcm.googleapis.com/fcm/send/e1', a && a.text);
+    await answer(np, { on: false });
+    await waitFor(() => said(np) === PRE + 'off');
+    check('and off, the mark gone', said(np) === PRE + 'off' && !local.has('chatq-push') && note(np) === '', note(np));
+
+    env = pushEnv({ perm: 'granted' });
+    np = await env.load();
+    np.$('bPushBtn').fire('click');
+    await sent(np, 1);
+    await answer(np, { key: KEY });
+    await sent(np, 2);
+    await answer(np, { on: false, why: 'four phones have it already' });
+    await waitFor(() => said(np) === PRE + 'off');
+    check('the PC refuses: off, its words, and the subscription undone', note(np) === 'four phones have it already' && env.sub === null && env.dropped.length === 1 && !local.has('chatq-push'), note(np));
+
+    env = pushEnv({ perm: 'granted' });
+    np = await env.load();
+    np.$('bPushBtn').fire('click');
+    await sent(np, 1);
+    await answer(np, { key: KEY });
+    await sent(np, 2);
+    clock += 46000;
+    await np.run((ms) => ms === 4000);
+    await waitFor(() => said(np) === PRE + 'off');
+    check('no answer to the subscription: off, said, undone', /No answer from the PC/.test(note(np)) && env.sub === null && !local.has('chatq-push'), note(np));
+
+    env = pushEnv({ perm: 'granted' });
+    np = await env.load();
+    np.$('bPushBtn').fire('click');
+    await sent(np, 1);
+    await answer(np, { key: b64url(Buffer.from(bytes(64, 4))) });
+    await waitFor(() => said(np) === PRE + 'off');
+    check('a key that is not 65 bytes starting 4: nothing subscribed', env.made.length === 0 && /no usable key/.test(note(np)), note(np));
+
+    env = pushEnv({ broken: true });
+    np = await env.load();
+    np.$('bPushBtn').fire('click');
+    await waitFor(() => said(np) === PRE + 'off' && note(np) !== '');
+    check('a worker the browser will not start: said, nothing sent, the board still there', /worker/.test(note(np)) && acts(np).length === 0 && np.board(), note(np));
+
+    let prompted = 0, held = false;
+    np = await pushEnv().load();
+    check('no install line until the browser offers one', np.$('bInstall').hidden);
+    np.fire('beforeinstallprompt', { preventDefault() { held = true; }, prompt() { prompted++; } });
+    const offered = !np.$('bInstall').hidden;
+    np.$('bInstall').fire('click');
+    check('offered: one line, a tap asks the browser, then it goes', held && offered && prompted === 1 && np.$('bInstall').hidden);
+
+    local.clear();
+    store.clear();
+    dbs.clear();
+    np = await pushEnv({ standalone: true }).load();
+    check('the installed app, not paired: a place to paste the pairing link', np.cardKind() === 'unpaired' && !np.$('paste').hidden);
+    np.$('pasteLink').value = 'https://example.invalid/reply.html#v=2&a=abcdefgh23&e=done';
+    np.$('pasteGo').fire('click');
+    check('anything but a pairing link is turned down', np.$('cardStatusText').textContent === 'That is not a pairing link.' && np.loc.hash === '');
+    const pasted = pairFrag({});
+    np.$('pasteLink').value = 'https://example.invalid/reply.html' + pasted;
+    np.$('pasteGo').fire('click');
+    np.go(np.loc.hash);
+    await waitFor(() => np.cardKind() === 'pair');
+    check('a pasted pairing link opens as a tapped one: the card, Pair, nothing sent', np.loc.hash === pasted && np.$('paste').hidden && np.posts.length === 0);
+    np = await load('', {});
+    check('in a browser tab there is no paste box', np.cardKind() === 'unpaired' && np.$('paste').hidden);
 }

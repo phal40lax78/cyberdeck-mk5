@@ -2,7 +2,7 @@
 //! honours `spawn`, `capture`, `panic`, `clock`, `ntfyBase`, `statusUrl`,
 //! `connectForbidden`, `idleSeconds`, `alive`, `handoverOff`,
 //! `handoverWait`, `runTimeout`, `stDump`, `spawnFail`,
-//! `dieAt`, `permitWait`, `permitExe` and `parallel`; the steps get the file too, and any other name is theirs or a
+//! `dieAt`, `permitWait`, `permitExe`, `parallel` and `joinBase`; the steps get the file too, and any other name is theirs or a
 //! later milestone's.
 
 use crate::http::{self, Fail, loopback, url_host};
@@ -33,7 +33,7 @@ fn handover_wait(w: &Value) -> Waits {
 /// A GET under a deadline: [http::get_within], or the seam's refusal.
 pub type Get = fn(&str, Duration) -> Result<String, Fail>;
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct Seams {
     /// where launches are recorded instead of started, when `spawn` is on
     pub capture: Option<PathBuf>,
@@ -55,6 +55,9 @@ pub struct Seams {
     pub ntfy_base: Option<String>,
     /// an `ntfyBase` given and refused, for its chatqd.log line
     ntfy_refused: bool,
+    /// `joinBase`: where `chatqd phone devices` asks in place of Join, taken
+    /// only for a loopback host
+    pub join_base: Option<String>,
     /// `statusUrl`: where the status page is read from instead of
     /// `chatq_core::lane::STATUS_URL`, as `[string]` of the value: an
     /// `http(s)://` URL, or a file the lane reads (`ChatqStatusUrl`)
@@ -79,8 +82,8 @@ pub struct Seams {
     /// a name the object lacks keeps [Waits::default]'s, and the wait for a
     /// closing tab's processes to leave stays [chatq_core::handover::LEAVE_WAIT]
     pub handover_wait: Option<Waits>,
-    /// `runTimeout` (M5): a run's deadline in seconds in place of
-    /// [chatq_core::run::RUN_TIMEOUT], as native-step.ps1 sets
+    /// `runTimeout` (M5): a deadline in seconds for a run, which has none
+    /// ([chatq_core::run::RUN_TIMEOUT]), as native-step.ps1 sets
     /// `ChatqRunTimeoutSec` (`[int]` of the value)
     pub run_timeout: Option<Duration>,
     /// `stDump` (M5): each run's stream state is written to
@@ -164,6 +167,9 @@ impl Seams {
         let base = json::get(v, "ntfyBase").map(|b| json::to_ps_string(Some(b)));
         let ntfy_refused = base.as_deref().is_some_and(|b| !loopback(url_host(b)));
         let ntfy_base = base.filter(|_| !ntfy_refused);
+        let join_base = json::get(v, "joinBase")
+            .map(|b| json::to_ps_string(Some(b)))
+            .filter(|b| loopback(url_host(b)));
         Seams {
             capture,
             alert_capture,
@@ -172,6 +178,7 @@ impl Seams {
             clock,
             ntfy_base,
             ntfy_refused,
+            join_base,
             // `[string]$stepSeams.statusUrl`, as the step takes it
             status_url: json::get(v, "statusUrl").map(|u| json::to_ps_string(Some(u))),
             connect_forbidden: json::truthy(json::get(v, "connectForbidden")),
@@ -239,6 +246,9 @@ impl Seams {
         }
         if let Some(b) = &self.ntfy_base {
             out.push(format!("seam ntfyBase: the default reply server is {b}"));
+        }
+        if let Some(b) = &self.join_base {
+            out.push(format!("seam joinBase: Join's devices are asked of {b}"));
         }
         if self.ntfy_refused {
             out.push("seam ntfyBase refused: not a loopback host".into());

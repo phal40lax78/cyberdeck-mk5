@@ -20,6 +20,7 @@
 use serde_json::Value;
 
 use crate::art::{self, Xf};
+use crate::brief;
 use crate::clock::{self, Wall};
 use crate::hud;
 use crate::look::Look;
@@ -121,7 +122,14 @@ pub fn rows(inp: &Input) -> Vec<(Value, String)> {
         if !say.word.is_empty() {
             n["word"] = say.word.as_str().into();
         }
-        out.push((n, String::new()));
+        // drawn as a mark and what is left: the whole words are the tip
+        let mut tip = String::new();
+        if let Some((mark, words)) = brief::said_mark(&say.kind, &say.tone, &say.text) {
+            n["mark"] = mark.into();
+            n["brief"] = words.into();
+            tip = say.text.clone();
+        }
+        out.push((n, tip));
     }
     out
 }
@@ -136,6 +144,24 @@ fn line_text(row: &Value) -> String {
     } else {
         first.to_string()
     }
+}
+
+/// A snooze's title and time in `room`: a title too long gives way, not the
+/// time it wakes, which is what the line is for.
+fn short_title(m: &dyn Measure, text: String, room: f64) -> String {
+    let wide = |t: &str| m.size(t, TEXT, None, 1).0 > room;
+    let Some((title, until)) = text.rsplit_once(" \u{b7} ").filter(|_| wide(&text)) else {
+        return text;
+    };
+    let mut kept: Vec<char> = title.chars().collect();
+    while kept.pop().is_some() {
+        let head: String = kept.iter().collect();
+        let short = format!("{}\u{2026} \u{b7} {until}", head.trim_end());
+        if !wide(&short) {
+            return short;
+        }
+    }
+    text
 }
 
 /// The strip at `inp`: a line a notice, from the panel's left inset, the
@@ -153,7 +179,17 @@ pub fn build(inp: &Input, m: &dyn Measure) -> Notes {
         let y = i as f64 * (LINE_H + LINE_GAP);
         let tone = s(&row, "tone");
         let c = inp.look.argb(&tone);
-        let glyph = art::notice_glyph(&tone.to_ascii_lowercase());
+        // a mark for words takes the tone glyph's place, not a place beside it
+        let mark = s(&row, "mark");
+        let (glyph, stroke) = if mark.is_empty() {
+            (
+                art::notice_glyph(&tone.to_ascii_lowercase()),
+                art::NOTICE_STROKE,
+            )
+        } else {
+            let shape = art::mark(&mark).xf(Xf::scale(GLYPH / 10.0, 0.0, 0.0));
+            (shape, art::ICON_STROKE)
+        };
         let gy = y + (LINE_H - GLYPH) / 2.0;
         for (dx, dy) in hud::RING.iter().copied().chain([(0.0, 0.0)]) {
             let ink = if (dx, dy) == (0.0, 0.0) { c } else { shade(c) };
@@ -161,12 +197,19 @@ pub fn build(inp: &Input, m: &dyn Measure) -> Notes {
                 &glyph.xf(Xf::at(x + dx, gy + dy)),
                 0,
                 ink,
-                art::NOTICE_STROKE,
+                stroke,
                 true,
                 true,
             ));
         }
-        let text = line_text(&row);
+        let brief = s(&row, "brief");
+        let text = if brief.is_empty() {
+            line_text(&row)
+        } else if mark == "hold" {
+            short_title(m, brief, room)
+        } else {
+            brief
+        };
         let (tw, th) = m.size(&text, TEXT, None, 1);
         let tw = tw.min(room);
         let ink = inp.look.argb("text");
@@ -450,6 +493,49 @@ mod tests {
         scene::show(&scene_, n.prims);
         let rgb = scene::golden::render(&scene_, &win, w, h);
         scene::golden::check("notes-strip", w, h, &rgb);
+    }
+
+    /// A snooze, an archive and a delete as the strip says them: a mark in
+    /// the tone glyph's place, the whole words the line's tip.
+    #[test]
+    fn golden_notes_strip_said_marks() {
+        let s = json!({ "header": {}, "rows": [] });
+        let wall = |ms| utc(ms);
+        for (kind, text, words) in [
+            (
+                "snooze",
+                "snoozed 'Cast the blade' until 14:05",
+                "Cast the blade \u{b7} 14:05",
+            ),
+            ("archive", "Archived \"Cast the blade\".", "Cast the blade"),
+            ("delete", "Deleted \"Cast the blade\".", "Cast the blade"),
+        ] {
+            let (scene_, win) = scene::golden::scene();
+            let m = scene::Measurer::new(&scene_);
+            let say = Said {
+                kind: kind.into(),
+                tone: "dim".into(),
+                text: text.into(),
+                about: "a".into(),
+                word: String::new(),
+            };
+            let n = build(&input(&s, Some(&say), &wall), &m);
+            let drawn = texts(&n).remove(0);
+            if kind == "snooze" {
+                // the title cut to the panel, the time whole
+                assert!(drawn.starts_with("Cast") && drawn.ends_with(" \u{b7} 14:05"));
+                let room = panel::width() - 2.0 * panel::X0 - GLYPH - GLYPH_GAP;
+                assert!(m.size(&drawn, TEXT, None, 1).0 <= room, "{drawn}");
+            } else {
+                assert_eq!(drawn, words);
+            }
+            assert_eq!(n.items[0].tip, text);
+            assert_eq!(model::s(&n.items[0].row, "text"), text);
+            let (w, h) = (n.w as u32, n.h as u32);
+            scene::show(&scene_, n.prims);
+            let rgb = scene::golden::render(&scene_, &win, w, h);
+            scene::golden::check(&format!("notes-strip-{kind}"), w, h, &rgb);
+        }
     }
 
     /// The same with a permission request: its line first, in the waiting

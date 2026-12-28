@@ -5,6 +5,7 @@ to tests/fake-agent.ps1. The exit code is the number of failed checks.
     powershell -NoProfile -File tests\run-tests.ps1
     pwsh       -NoProfile -File tests/run-tests.ps1
     ... -Chatqd native\target\release\chatqd.exe
+    ... -Overlay native\overlay\target\debug\chatq-overlay.exe
 
 It builds a sandbox in tests/.sandbox - fake Claude and Codex homes whose chats
 are generated here with timestamps relative to now, so no fixture ever goes
@@ -13,13 +14,15 @@ so the sandbox gets its own), and dot-sources that copy. -Keep leaves the
 sandbox behind. -Chatqd stages that chatqd.exe in the sandbox's bin/, as an
 install has it, so every section runs with the native engine there to pick;
 without it the sandbox has none and every section is the PowerShell
-engine's (docs/m7-spec.md 10.5). The sandbox and the checks are in
+engine's (docs/m7-spec.md 10.5). -Overlay names a chatq-overlay.exe for
+index-sync-exe alone, which copies it to a folder of its own; without it
+that section says it skipped the real exe. The sandbox and the checks are in
 tests/sections/, listed below.
 
 This file is ASCII: Hangul is written as \uXXXX and decoded by U, because
 Windows PowerShell 5.1 reads a BOM-less script in the ANSI code page.
 #>
-param([switch]$Keep, [string]$Chatqd)
+param([switch]$Keep, [string]$Chatqd, [string]$Overlay)
 
 $ErrorActionPreference = 'Stop'
 # Read once, under a name no section uses. A path with no file there ends the
@@ -27,6 +30,10 @@ $ErrorActionPreference = 'Stop'
 $suiteChatqd = if ($PSBoundParameters.ContainsKey('Chatqd')) {
     if (-not $Chatqd -or -not (Test-Path -LiteralPath $Chatqd -PathType Leaf)) { throw "-Chatqd: no file at '$Chatqd'" }
     (Resolve-Path -LiteralPath $Chatqd).ProviderPath
+} else { $null }
+$suiteOverlay = if ($PSBoundParameters.ContainsKey('Overlay')) {
+    if (-not $Overlay -or -not (Test-Path -LiteralPath $Overlay -PathType Leaf)) { throw "-Overlay: no file at '$Overlay'" }
+    (Resolve-Path -LiteralPath $Overlay).ProviderPath
 } else { $null }
 # Every section's variables land in this one scope, and Windows PowerShell
 # 5.1 holds a scope to 4096 of them unless told otherwise - the suite passed
@@ -133,9 +140,14 @@ Set-StrictMode -Off
 # The sandbox, then every section, from tests/sections/ in this order: one
 # scope, as the one file had, so a later section uses what an earlier one
 # built - the sandbox's chats, the script it loaded, helpers and seams.
-$testSections = 'sandbox', 'bigrams', 'resolver', 'metadata', 'limits', 'classifier', 'overload', 'review-regressions', 'process-runner', 'codex-appserver', 'watcher', 'native', 'native-serial', 'native-step', 'overlay-step', 'overlay-act', 'job-core', 'new-chats', 'find-delete', 'agy-hub', 'codex-sidebar', 'lazy-shell', 'retries', 'model-order', 'attachments', 'handoff', 'alert-channels', 'usage', 'archive', 'reload-safety', 'background', 'status-alerts', 'overlay', 'overlay-host', 'reset-ask', 'show-fresh', 'hover-card', 'phone', 'phone-extras', 'permit', 'phone-board', 'ask', 'phone-setup-ops', 'auto-continue', 'host-work', 'reload-ask', 'handover', 'ultracode', 'public-split', 'runs', 'copilot-cli', 'deploy', 'versions'
+$testSections = 'sandbox', 'bigrams', 'resolver', 'metadata', 'limits', 'classifier', 'overload', 'review-regressions', 'process-runner', 'codex-appserver', 'watcher', 'native', 'native-serial', 'native-step', 'overlay-step', 'overlay-act', 'job-core', 'new-chats', 'find-delete', 'id-pick', 'no-ask', 'index-lock', 'index-sync-exe', 'job-exe', 'agy-hub', 'codex-sidebar', 'lazy-shell', 'retries', 'model-order', 'attachments', 'handoff', 'alert-channels', 'usage', 'archive', 'reload-safety', 'background', 'status-alerts', 'overlay', 'overlay-host', 'reset-ask', 'show-fresh', 'hover-card', 'phone', 'phone-extras', 'permit', 'phone-board', 'ask', 'phone-setup-ops', 'pair-exe', 'auto-continue', 'host-work', 'reload-ask', 'handover', 'ultracode', 'public-split', 'runs', 'copilot-cli', 'deploy', 'versions'
 # Each one's time goes out after it, so a slow or hung section shows by name.
 $suiteClock = [Diagnostics.Stopwatch]::StartNew()
+# Pairing by chatqd sends from the exe, past the seams the sections catch
+# sends in: PowerShell's for the whole run. Only section pair-exe lifts it,
+# with every send of the exe captured.
+$suitePairEngine = $env:CHATQ_ENGINE_PAIR
+$env:CHATQ_ENGINE_PAIR = 'ps'
 # Under -Chatqd, the sections after which the staged chatqd was no longer the
 # one picked: one that took it away would leave the rest passing on the
 # PowerShell engine. Asked of both choices: the hooks' looks at no strike and
@@ -163,4 +175,5 @@ Write-Host ("  [all: {0:n0} min]" -f $suiteClock.Elapsed.TotalMinutes) -Foregrou
 Write-Host "  $($script:Pass) passed, $($script:Fail) failed" -ForegroundColor $color
 # its own folder only: another run's, or extension-check.js's, may be in use
 if (-not $Keep) { Remove-Item -LiteralPath $sb -Recurse -Force -EA SilentlyContinue }
+$env:CHATQ_ENGINE_PAIR = $suitePairEngine
 exit $script:Fail

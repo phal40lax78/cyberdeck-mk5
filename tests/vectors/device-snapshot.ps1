@@ -229,7 +229,7 @@ function Get-NvDeviceSnapActs($Row) {
 }
 
 function New-NvDeviceSnapRow($Row) {
-    return [ordered]@{
+    $out = [ordered]@{
         k     = Get-NvDeviceSnapText (Get-NvDeviceSnapProp $Row 'key')
         kind  = Format-NvDeviceSnapCut (Get-NvDeviceSnapProp $Row 'kind') 16
         st    = Format-NvDeviceSnapCut (Get-NvDeviceSnapProp $Row 'status') 16
@@ -243,6 +243,9 @@ function New-NvDeviceSnapRow($Row) {
         ck    = Get-NvDeviceSnapClock $Row
         acts  = Get-NvDeviceSnapActs $Row
     }
+    # a row gone quiet (the host says so with a `quiet` block) is marked
+    if ($null -ne (Get-NvDeviceSnapProp $Row 'quiet')) { $out.q = 1 }
+    return $out
 }
 
 function New-NvDeviceSnap($File, [bool]$Stale, [string]$Mood) {
@@ -608,6 +611,14 @@ Register-NvVector -Name 'device-snapshot' -About 'The desk device''s snap (docs/
         (New-NvDeviceSnapRowIn ([ordered]@{ key = 'c:term'; kind = 'cutoff'; status = 'cutoff'; where = 'terminal' }))
     )
     [ordered]@{ name = 'mark: each where'; input = [ordered]@{ op = 'build'; file = (New-NvDeviceSnapFileIn $marks (New-NvDeviceSnapHeaderIn ([ordered]@{})) (New-NvDeviceSnapCountsIn ([ordered]@{}))) } }
+
+    # --- quiet
+    $quiets = @(
+        (New-NvDeviceSnapRowIn ([ordered]@{ key = 's:quiet'; status = 'busy'; quiet = [ordered]@{ since = 1765843000000; call = 'Bash cargo test'; at = 1765842900000 } }))
+        (New-NvDeviceSnapRowIn ([ordered]@{ key = 's:busy'; status = 'busy' }))
+        (New-NvDeviceSnapRowIn ([ordered]@{ key = 'j:quiet'; kind = 'job'; status = 'running'; quiet = [ordered]@{ since = 1765843000000; call = ''; at = $null } }))
+    )
+    [ordered]@{ name = 'quiet: a row gone quiet is marked, its sign the same'; input = [ordered]@{ op = 'build'; file = (New-NvDeviceSnapFileIn $quiets (New-NvDeviceSnapHeaderIn ([ordered]@{})) (New-NvDeviceSnapCountsIn ([ordered]@{}))) } }
 
     # --- the clock
     $t1 = 1765843100000

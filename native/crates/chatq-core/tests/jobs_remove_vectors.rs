@@ -83,7 +83,9 @@ fn make_state(data: &Path, input: &Value) {
     for f in input["files"].as_array().into_iter().flatten() {
         let path = under(data, f["path"].as_str().unwrap());
         fs::create_dir_all(path.parent().unwrap()).unwrap();
-        fs::write(&path, f["text"].as_str().unwrap().as_bytes()).unwrap();
+        let here = data.to_string_lossy().replace('\\', "/");
+        let text = f["text"].as_str().unwrap().replace("<data>", &here);
+        fs::write(&path, text).unwrap();
         if f["readOnly"] == true {
             let mut perm = fs::metadata(&path).unwrap().permissions();
             perm.set_readonly(true);
@@ -167,7 +169,19 @@ fn run(case: &Case, root: &Path, fl: Flavour) -> Value {
     let mut left = Vec::new();
     walk(Path::new(&p.data), Path::new(&p.data), &mut left);
     left.sort_by(|a, b| ordinal(a, b));
-    json!({ "removed": r == Removed::Ok, "left": left, "log": log_lines(&p) })
+    let marks: serde_json::Map<String, Value> = left
+        .iter()
+        .filter(|n| n.starts_with("auto/") && n.ends_with(".json"))
+        .map(|n| {
+            let t = fs::read_to_string(under(Path::new(&p.data), n)).unwrap();
+            (n.clone(), serde_json::from_str(&t).unwrap())
+        })
+        .collect();
+    let mut out = json!({ "removed": r == Removed::Ok, "left": left, "log": log_lines(&p) });
+    if !marks.is_empty() {
+        out["marks"] = marks.into();
+    }
+    out
 }
 
 #[test]
@@ -176,6 +190,11 @@ fn jobs_are_removed_as_powershell_removes_them() {
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/test-data/jobs_remove_vectors");
     let mut report = Report::new("jobs-remove.json");
     for (n, case) in common::load("jobs-remove").iter().enumerate() {
+        // a file open elsewhere is still deleted and read off Windows
+        let holds = case.input["hold"].as_array().is_some_and(|h| !h.is_empty());
+        if !cfg!(windows) && holds {
+            continue;
+        }
         for fl in case.flavours() {
             let answer = run(
                 case,

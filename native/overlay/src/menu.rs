@@ -575,8 +575,6 @@ mod tests {
             version: "0.11.32",
             hotkey_text: "Ctrl+Alt+Shift+O",
             hotkey_held: true,
-            next_text: "Ctrl+Alt+Shift+U",
-            next_held: true,
             skins: &packs,
             skin_on: "default",
             disguised: true,
@@ -600,13 +598,13 @@ mod tests {
 
     #[test]
     fn golden_menu_light() {
-        golden("menu-light", "light", "", Some(3));
+        golden("menu-light", "light", "", Some(2));
     }
 
     /// Character view's, the row under the pointer a red plate.
     #[test]
     fn golden_menu_hud() {
-        golden("menu-hud", "hud", "", Some(4));
+        golden("menu-hud", "hud", "", Some(3));
     }
 
     /// Skin's submenu as it opens: the packs as radios, the one on show

@@ -517,8 +517,8 @@ async function allowScripts(exe, log) {
 }
 
 const texts = {
-    ask: 'Cyberdeck Mk.5: add chatrm, chatq and chatoverlay to your PowerShell profile, so every new terminal has them? The profile is backed up first.',
-    askPolicy: (p) => 'Cyberdeck Mk.5: add chatrm, chatq and chatoverlay to your PowerShell profile, so every new terminal has them? ' +
+    ask: 'Cyberdeck Mk.5: add chatrm, chatq and cyberdeck to your PowerShell profile, so every new terminal has them? The profile is backed up first.',
+    askPolicy: (p) => 'Cyberdeck Mk.5: add chatrm, chatq and cyberdeck to your PowerShell profile, so every new terminal has them? ' +
         'PowerShell\'s execution policy is ' + p + ', which would stop that line, so Add also allows local scripts for your user (RemoteSigned). The profile is backed up first.',
     policyHave: (p) => 'Your PowerShell profile loads the chat commands, but PowerShell\'s execution policy is ' + p +
         ', so it never runs. Allow local scripts for your user (RemoteSigned)?',

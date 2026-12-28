@@ -23,7 +23,9 @@ function Get-ChatqLiveSessions {
             if ($null -ne $list) {
                 return @($list | ForEach-Object {
                         $ep = if ($_.PSObject.Properties['entrypoint']) { [string]$_.entrypoint } else { $null }
-                        [pscustomobject]@{ SessionId = $_.sessionId; Pid = $_.pid; Status = $_.status; Kind = $_.kind; WaitingFor = $_.waitingFor; ProcStart = $null; StartedAt = $_.startedAt; Entrypoint = $ep }
+                        $s = [pscustomobject]@{ SessionId = $_.sessionId; Pid = $_.pid; Status = $_.status; Kind = $_.kind; WaitingFor = $_.waitingFor; ProcStart = $null; StartedAt = $_.startedAt; Entrypoint = $ep; Version = [string](Get-ChatField $_ 'version'); StatusWord = '' }
+                        Set-ChatqStatusWord $s $_.status
+                        $s
                     })
             }
         }
@@ -33,17 +35,56 @@ function Get-ChatqLiveSessions {
     # something else - only a claude that started when the file says counts.
     $dir = Join-Path (Get-ChatqHomeDir 'claude' $ConfigDir) 'sessions'
     return @(Read-ChatqSessionRegistry $dir | Where-Object { Test-ChatqSessionAlive $_ } | ForEach-Object {
-            [pscustomobject]@{ SessionId = $_.SessionId; Pid = $_.Pid; Status = $_.Status; Kind = $_.Kind; WaitingFor = $_.WaitingFor; ProcStart = $_.ProcStart; StartedAt = $_.StartedAt; Entrypoint = $_.Entrypoint }
+            [pscustomobject]@{ SessionId = $_.SessionId; Pid = $_.Pid; Status = $_.Status; Kind = $_.Kind; WaitingFor = $_.WaitingFor; ProcStart = $_.ProcStart; StartedAt = $_.StartedAt; Entrypoint = $_.Entrypoint; Version = $_.Version; StatusWord = [string](Get-ChatField $_ 'StatusWord') }
         })
+}
+
+# The status words this version knows: busy, waiting and idle, which Claude
+# Code documents, and shell - at the prompt with a background shell still out -
+# which its own list has beside them (the VS Code extension 2.1.358; claude
+# agents --json says busy for it). Rust twin: STATUS_WORDS (registry.rs)
+$script:ChatqStatusWords = 'busy', 'waiting', 'idle', 'shell'
+
+function Set-ChatqStatusWord {
+    # A word outside them reads busy, so nothing takes a chat at some new work
+    # for one at rest; the word as written is kept beside it as StatusWord.
+    # Absent, empty and anything that is no string read as they did.
+    param($Entry, $Word)
+    if ($Word -isnot [string] -or -not $Word -or $Word -in $script:ChatqStatusWords) { return }
+    $Entry.Status = 'busy'
+    $Entry | Add-Member -NotePropertyName StatusWord -NotePropertyValue $Word -Force
+}
+
+function Get-ChatqUnknownStatusText {
+    # What the overlay's note and chatdoctor say of words not known: @(head,
+    # rest). -Found is @{ word; version } per live chat that has one; each
+    # word and version once, printable characters only, 24 of them. Rust twin:
+    # state_text (notes.rs)
+    param([object[]]$Found)
+    $words = [System.Collections.Generic.List[string]]::new()
+    $vers = [System.Collections.Generic.List[string]]::new()
+    foreach ($f in $Found) {
+        $w, $v = foreach ($x in $f.word, $f.version) {
+            $t = [string]$x -replace '[\p{C}\p{Zl}\p{Zp}]', ''
+            if ($t.Length -gt 24) { $t.Substring(0, 24) } else { $t }
+        }
+        if ($w -notin $words) { $words.Add($w) }
+        if ($v -and $v -notin $vers) { $vers.Add($v) }
+    }
+    $said = (@($words | ForEach-Object { "`"$_`"" })) -join ', '
+    $by = if ($vers.Count) { "Claude Code $($vers -join ', '). " } else { '' }
+    return @("Claude Code says a chat is ${said}: not known here",
+        "Taken as working, so nothing is sent into it by itself. ${by}Update Cyberdeck.")
 }
 
 function Read-ChatqSessionRegistry {
     <#
     Claude Code's own list of what runs: sessions/<pid>.json, one per process,
-    rewritten as its status moves between idle, busy and waiting. Only
-    <digits>.json is read. The <pid>.<hash>.key beside each one is that
-    session's messaging secret, and is never opened - nor is the file's
-    messagingSocketPath taken: only the fields below are.
+    rewritten as its status moves between idle, busy, waiting and shell (any
+    other word reads busy, Set-ChatqStatusWord). Only <digits>.json is read.
+    The <pid>.<hash>.key beside each one is that session's messaging secret,
+    and is never opened - nor is the file's messagingSocketPath taken: only
+    the fields below are.
     -Cache (a hashtable kept between calls) re-parses only a file whose length
     or write time moved, which is what lets the overlay list it every 2 s.
     It also carries StatusUpdatedAt across a rewrite that left the status
@@ -75,6 +116,7 @@ function Read-ChatqSessionRegistry {
             # the CLI's own version: the question hook asks for one it was tried on (src/ask.ps1)
             Version = [string](Get-ChatField $o 'version')
         }
+        Set-ChatqStatusWord $e (Get-ChatField $o 'status')
         # statusUpdatedAt moves on every write of the file, not only when the
         # status does - a limit reset rewrites them all at once, and every
         # chat's "busy 40m" would read "busy 0m". The same session still in

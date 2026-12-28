@@ -1,0 +1,1714 @@
+{
+  "about": "Invoke-ChatOverlayActStep live-alert (src/overlay-host.ps1): Test-ChatqLiveStoppedByHand and Send-ChatqLiveAlertFor (src/phone.ps1) over a data folder of the case's own, the clock 2026-10-15T05:00Z and the zone UTC. outbox: the files written; starts: senders started; log: overlay log lines; threw: the step threw",
+  "cases": [
+    {
+      "name": "done",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "sid": "s1",
+        "event": "done",
+        "jobId": null,
+        "entries": [{"Cwd": "C:\\work\\app", "Name": "app 1", "WaitingFor": null}],
+        "text": {
+          "path": "<d>\\t.jsonl",
+          "customTitle": "Fix the build",
+          "sidecar": null,
+          "aiTitle": null,
+          "first": null
+        },
+        "auto": null,
+        "claudeHome": "<default>",
+        "files": [
+          {
+            "path": "t.jsonl",
+            "text": "{\"type\":\"user\",\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T03:59:00.000Z\",\"cwd\":\"C:\\\\work\\\\app\",\"message\":{\"role\":\"user\",\"content\":\"go\"}}\n{\"type\":\"assistant\",\"uuid\":\"u2\",\"timestamp\":\"2026-10-15T04:00:00.000Z\",\"cwd\":\"C:\\\\work\\\\app\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Done. All green.\"}],\"stop_reason\":\"end_turn\"}}\n"
+          }
+        ]
+      },
+      "expect": {
+        "done": true,
+        "outcome": "sent",
+        "outbox": [
+          {
+            "v": 1,
+            "at": "2026-10-15T05:00:00.0000000Z",
+            "event": "done",
+            "text": "Fix the build \u00b7 finished \u00b7 \"Done. All green.\"",
+            "priority": 1,
+            "sessionId": "s1",
+            "title": "Fix the build",
+            "cwd": "C:\\work\\app",
+            "path": "<d>\\t.jsonl",
+            "home": null
+          }
+        ],
+        "starts": 1,
+        "log": [{"text": "phone: done alert for s1 (Fix the build) handed to the outbox", "always": true}]
+      }
+    },
+    {
+      "name": "done, it asks",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "sid": "s1",
+        "event": "done",
+        "jobId": null,
+        "entries": [{"Cwd": "C:\\work\\app", "Name": "app 1", "WaitingFor": null}],
+        "text": {
+          "path": "<d>\\t.jsonl",
+          "customTitle": "Fix the build",
+          "sidecar": null,
+          "aiTitle": null,
+          "first": null
+        },
+        "auto": null,
+        "claudeHome": "<default>",
+        "files": [
+          {
+            "path": "t.jsonl",
+            "text": "{\"type\":\"assistant\",\"uuid\":\"u2\",\"timestamp\":\"2026-10-15T04:00:00.000Z\",\"cwd\":\"C:\\\\work\\\\app\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Built.\\n\\nShip it now?\"}],\"stop_reason\":\"end_turn\"}}\n"
+          }
+        ]
+      },
+      "expect": {
+        "done": true,
+        "outcome": "sent",
+        "outbox": [
+          {
+            "v": 1,
+            "at": "2026-10-15T05:00:00.0000000Z",
+            "event": "done",
+            "text": "Fix the build \u00b7 finished \u00b7 asks: \"Built. / Ship it now?\"",
+            "priority": 1,
+            "sessionId": "s1",
+            "title": "Fix the build",
+            "cwd": "C:\\work\\app",
+            "path": "<d>\\t.jsonl",
+            "home": null
+          }
+        ],
+        "starts": 1,
+        "log": [{"text": "phone: done alert for s1 (Fix the build) handed to the outbox", "always": true}]
+      }
+    },
+    {
+      "name": "done, a reply of fences alone",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "sid": "s1",
+        "event": "done",
+        "jobId": null,
+        "entries": [{"Cwd": "C:\\work\\app", "Name": "app 1", "WaitingFor": null}],
+        "text": {
+          "path": "<d>\\t.jsonl",
+          "customTitle": "Fix the build",
+          "sidecar": null,
+          "aiTitle": null,
+          "first": null
+        },
+        "auto": null,
+        "claudeHome": "<default>",
+        "files": [
+          {
+            "path": "t.jsonl",
+            "text": "{\"type\":\"assistant\",\"uuid\":\"u2\",\"timestamp\":\"2026-10-15T04:00:00.000Z\",\"cwd\":\"C:\\\\work\\\\app\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"```x```\"}],\"stop_reason\":\"end_turn\"}}\n"
+          }
+        ]
+      },
+      "expect": {
+        "done": true,
+        "outcome": "sent",
+        "outbox": [
+          {
+            "v": 1,
+            "at": "2026-10-15T05:00:00.0000000Z",
+            "event": "done",
+            "text": "Fix the build \u00b7 finished",
+            "priority": 1,
+            "sessionId": "s1",
+            "title": "Fix the build",
+            "cwd": "C:\\work\\app",
+            "path": "<d>\\t.jsonl",
+            "home": null
+          }
+        ],
+        "starts": 1,
+        "log": [{"text": "phone: done alert for s1 (Fix the build) handed to the outbox", "always": true}]
+      }
+    },
+    {
+      "name": "done, Hangul and emoji across the cut",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "sid": "s1",
+        "event": "done",
+        "jobId": null,
+        "entries": [{"Cwd": "C:\\work\\app", "Name": "app 1", "WaitingFor": null}],
+        "text": {
+          "path": "<d>\\t.jsonl",
+          "customTitle": "Fix the build",
+          "sidecar": null,
+          "aiTitle": null,
+          "first": null
+        },
+        "auto": null,
+        "claudeHome": "<default>",
+        "files": [
+          {
+            "path": "t.jsonl",
+            "text": "{\"type\":\"assistant\",\"uuid\":\"u2\",\"timestamp\":\"2026-10-15T04:00:00.000Z\",\"cwd\":\"C:\\\\work\\\\app\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud55c\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\"}],\"stop_reason\":\"end_turn\"}}\n"
+          }
+        ]
+      },
+      "expect": {
+        "done": true,
+        "outcome": "sent",
+        "outbox": [
+          {
+            "v": 1,
+            "at": "2026-10-15T05:00:00.0000000Z",
+            "event": "done",
+            "text": "Fix the build \u00b7 finished \u00b7 \"\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud55c\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ufffd\u2026\"",
+            "priority": 1,
+            "sessionId": "s1",
+            "title": "Fix the build",
+            "cwd": "C:\\work\\app",
+            "path": "<d>\\t.jsonl",
+            "home": null
+          }
+        ],
+        "starts": 1,
+        "log": [{"text": "phone: done alert for s1 (Fix the build) handed to the outbox", "always": true}]
+      }
+    },
+    {
+      "name": "done, your own turn last",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "sid": "s1",
+        "event": "done",
+        "jobId": null,
+        "entries": [{"Cwd": "C:\\work\\app", "Name": "app 1", "WaitingFor": null}],
+        "text": {
+          "path": "<d>\\t.jsonl",
+          "customTitle": "Fix the build",
+          "sidecar": null,
+          "aiTitle": null,
+          "first": null
+        },
+        "auto": null,
+        "claudeHome": "<default>",
+        "files": [
+          {
+            "path": "t.jsonl",
+            "text": "{\"type\":\"user\",\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T03:59:00.000Z\",\"cwd\":\"C:\\\\work\\\\app\",\"message\":{\"role\":\"user\",\"content\":\"go\"}}\n"
+          }
+        ]
+      },
+      "expect": {
+        "done": true,
+        "outcome": "sent",
+        "outbox": [
+          {
+            "v": 1,
+            "at": "2026-10-15T05:00:00.0000000Z",
+            "event": "done",
+            "text": "Fix the build \u00b7 finished",
+            "priority": 1,
+            "sessionId": "s1",
+            "title": "Fix the build",
+            "cwd": "C:\\work\\app",
+            "path": "<d>\\t.jsonl",
+            "home": null
+          }
+        ],
+        "starts": 1,
+        "log": [{"text": "phone: done alert for s1 (Fix the build) handed to the outbox", "always": true}]
+      }
+    },
+    {
+      "name": "done, no transcript",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "sid": "s1",
+        "event": "done",
+        "jobId": null,
+        "entries": [{"Cwd": "C:\\work\\app", "Name": "app 1", "WaitingFor": null}],
+        "text": {
+          "path": null,
+          "customTitle": "Fix the build",
+          "sidecar": null,
+          "aiTitle": null,
+          "first": null
+        },
+        "auto": null,
+        "claudeHome": "<default>",
+        "files": []
+      },
+      "expect": {
+        "done": true,
+        "outcome": "sent",
+        "outbox": [
+          {
+            "v": 1,
+            "at": "2026-10-15T05:00:00.0000000Z",
+            "event": "done",
+            "text": "Fix the build \u00b7 finished",
+            "priority": 1,
+            "sessionId": "s1",
+            "title": "Fix the build",
+            "cwd": "C:\\work\\app",
+            "path": "",
+            "home": null
+          }
+        ],
+        "starts": 1,
+        "log": [{"text": "phone: done alert for s1 (Fix the build) handed to the outbox", "always": true}]
+      }
+    },
+    {
+      "name": "done, the transcript gone",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "sid": "s1",
+        "event": "done",
+        "jobId": null,
+        "entries": [{"Cwd": "C:\\work\\app", "Name": "app 1", "WaitingFor": null}],
+        "text": {
+          "path": "<d>\\t.jsonl",
+          "customTitle": "Fix the build",
+          "sidecar": null,
+          "aiTitle": null,
+          "first": null
+        },
+        "auto": null,
+        "claudeHome": "<default>",
+        "files": []
+      },
+      "expect": {
+        "done": true,
+        "outcome": "sent",
+        "outbox": [
+          {
+            "v": 1,
+            "at": "2026-10-15T05:00:00.0000000Z",
+            "event": "done",
+            "text": "Fix the build \u00b7 finished",
+            "priority": 1,
+            "sessionId": "s1",
+            "title": "Fix the build",
+            "cwd": "C:\\work\\app",
+            "path": "<d>\\t.jsonl",
+            "home": null
+          }
+        ],
+        "starts": 1,
+        "log": [{"text": "phone: done alert for s1 (Fix the build) handed to the outbox", "always": true}]
+      }
+    },
+    {
+      "name": "stopped",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "sid": "s1",
+        "event": "done",
+        "jobId": null,
+        "entries": [{"Cwd": "C:\\work\\app", "Name": "app 1", "WaitingFor": null}],
+        "text": {
+          "path": "<d>\\t.jsonl",
+          "customTitle": "Fix the build",
+          "sidecar": null,
+          "aiTitle": null,
+          "first": null
+        },
+        "auto": null,
+        "claudeHome": "<default>",
+        "files": [
+          {
+            "path": "t.jsonl",
+            "text": "{\"type\":\"assistant\",\"uuid\":\"u2\",\"timestamp\":\"2026-10-15T04:00:00.000Z\",\"cwd\":\"C:\\\\work\\\\app\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"x\"}],\"stop_reason\":\"end_turn\"}}\n{\"type\":\"user\",\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T03:59:00.000Z\",\"cwd\":\"C:\\\\work\\\\app\",\"message\":{\"role\":\"user\",\"content\":\"[Request interrupted by user]\"}}\n"
+          }
+        ]
+      },
+      "expect": {
+        "done": false,
+        "outcome": "stopped",
+        "outbox": [],
+        "starts": 0,
+        "log": [{"text": "phone: no done alert for s1 - you stopped it", "always": false}]
+      }
+    },
+    {
+      "name": "a side chat",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "sid": "s1",
+        "event": "done",
+        "jobId": null,
+        "entries": [{"Cwd": "C:\\work\\app", "Name": "app 1", "WaitingFor": null}],
+        "text": {
+          "path": "<d>\\t.jsonl",
+          "customTitle": "Fix the build",
+          "sidecar": null,
+          "aiTitle": null,
+          "first": null
+        },
+        "auto": null,
+        "claudeHome": "<default>",
+        "files": [{"path": "t.jsonl", "text": "{\"isSidechain\":true,\"type\":\"user\"}\n"}]
+      },
+      "expect": {"done": false, "outcome": "side", "outbox": [], "starts": 0, "log": []}
+    },
+    {
+      "name": "sidechain on a later line",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "sid": "s1",
+        "event": "done",
+        "jobId": null,
+        "entries": [{"Cwd": "C:\\work\\app", "Name": "app 1", "WaitingFor": null}],
+        "text": {
+          "path": "<d>\\t.jsonl",
+          "customTitle": "Fix the build",
+          "sidecar": null,
+          "aiTitle": null,
+          "first": null
+        },
+        "auto": null,
+        "claudeHome": "<default>",
+        "files": [{"path": "t.jsonl", "text": "{\"type\":\"user\"}\n{\"isSidechain\":true}\n"}]
+      },
+      "expect": {
+        "done": true,
+        "outcome": "sent",
+        "outbox": [
+          {
+            "v": 1,
+            "at": "2026-10-15T05:00:00.0000000Z",
+            "event": "done",
+            "text": "Fix the build \u00b7 finished",
+            "priority": 1,
+            "sessionId": "s1",
+            "title": "Fix the build",
+            "cwd": "C:\\work\\app",
+            "path": "<d>\\t.jsonl",
+            "home": null
+          }
+        ],
+        "starts": 1,
+        "log": [{"text": "phone: done alert for s1 (Fix the build) handed to the outbox", "always": true}]
+      }
+    },
+    {
+      "name": "needs input",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "sid": "s1",
+        "event": "needs input",
+        "jobId": null,
+        "entries": [{"Cwd": "C:\\work\\app\\", "Name": "app 1", "WaitingFor": " permission prompt "}],
+        "text": {
+          "path": "<d>\\t.jsonl",
+          "customTitle": "Fix the build",
+          "sidecar": null,
+          "aiTitle": null,
+          "first": null
+        },
+        "auto": null,
+        "claudeHome": "<default>",
+        "files": [
+          {
+            "path": "t.jsonl",
+            "text": "{\"type\":\"user\",\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T03:59:00.000Z\",\"cwd\":\"C:\\\\work\\\\app\",\"message\":{\"role\":\"user\",\"content\":\"go\"}}\n{\"type\":\"assistant\",\"uuid\":\"u2\",\"timestamp\":\"2026-10-15T04:00:00.000Z\",\"cwd\":\"C:\\\\work\\\\app\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Done. All green.\"}],\"stop_reason\":\"end_turn\"}}\n"
+          }
+        ]
+      },
+      "expect": {
+        "done": true,
+        "outcome": "sent",
+        "outbox": [
+          {
+            "v": 1,
+            "at": "2026-10-15T05:00:00.0000000Z",
+            "event": "needs input",
+            "text": "Fix the build \u00b7 waiting on you: permission prompt \u00b7 app",
+            "priority": 2,
+            "sessionId": "s1",
+            "title": "Fix the build",
+            "cwd": "C:\\work\\app\\",
+            "path": "<d>\\t.jsonl",
+            "home": null
+          }
+        ],
+        "starts": 1,
+        "log": [
+          {
+            "text": "phone: needs input alert for s1 (Fix the build) handed to the outbox",
+            "always": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "needs input, a tool",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "sid": "s1",
+        "event": "needs input",
+        "jobId": null,
+        "entries": [{"Cwd": "C:\\work\\app\\", "Name": "app 1", "WaitingFor": " permission prompt "}],
+        "text": {
+          "path": "<d>\\t.jsonl",
+          "customTitle": "Fix the build",
+          "sidecar": null,
+          "aiTitle": null,
+          "first": null
+        },
+        "auto": null,
+        "claudeHome": "<default>",
+        "files": [
+          {
+            "path": "t.jsonl",
+            "text": "{\"type\":\"assistant\",\"uuid\":\"u3\",\"timestamp\":\"2026-10-15T04:00:00.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_1\",\"name\":\"Bash\",\"input\":{}}],\"stop_reason\":\"tool_use\"}}\n"
+          }
+        ]
+      },
+      "expect": {
+        "done": true,
+        "outcome": "sent",
+        "outbox": [
+          {
+            "v": 1,
+            "at": "2026-10-15T05:00:00.0000000Z",
+            "event": "needs input",
+            "text": "Fix the build \u00b7 waiting on you: permission prompt (Bash) \u00b7 app",
+            "priority": 2,
+            "sessionId": "s1",
+            "title": "Fix the build",
+            "cwd": "C:\\work\\app\\",
+            "path": "<d>\\t.jsonl",
+            "home": null
+          }
+        ],
+        "starts": 1,
+        "log": [
+          {
+            "text": "phone: needs input alert for s1 (Fix the build) handed to the outbox",
+            "always": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "needs input, a question",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "sid": "s1",
+        "event": "needs input",
+        "jobId": null,
+        "entries": [{"Cwd": "C:\\work\\app", "Name": "app 1", "WaitingFor": null}],
+        "text": {
+          "path": "<d>\\t.jsonl",
+          "customTitle": "Fix the build",
+          "sidecar": null,
+          "aiTitle": null,
+          "first": null
+        },
+        "auto": null,
+        "claudeHome": "<default>",
+        "files": [
+          {
+            "path": "t.jsonl",
+            "text": "{\"type\":\"assistant\",\"uuid\":\"u3\",\"timestamp\":\"2026-10-15T04:00:00.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_1\",\"name\":\"Bash\",\"input\":{}}],\"stop_reason\":\"tool_use\"}}\n{\"type\":\"assistant\",\"uuid\":\"u3\",\"timestamp\":\"2026-10-15T04:00:00.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_1\",\"name\":\"AskUserQuestion\",\"input\":{}}],\"stop_reason\":\"tool_use\"}}\n"
+          }
+        ]
+      },
+      "expect": {
+        "done": true,
+        "outcome": "sent",
+        "outbox": [
+          {
+            "v": 1,
+            "at": "2026-10-15T05:00:00.0000000Z",
+            "event": "needs input",
+            "text": "Fix the build \u00b7 waiting on you: a question \u00b7 app",
+            "priority": 2,
+            "sessionId": "s1",
+            "title": "Fix the build",
+            "cwd": "C:\\work\\app",
+            "path": "<d>\\t.jsonl",
+            "home": null
+          }
+        ],
+        "starts": 1,
+        "log": [
+          {
+            "text": "phone: needs input alert for s1 (Fix the build) handed to the outbox",
+            "always": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "needs input, a plan",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "sid": "s1",
+        "event": "needs input",
+        "jobId": null,
+        "entries": [{"Cwd": "C:\\work\\app\\", "Name": "app 1", "WaitingFor": " permission prompt "}],
+        "text": {
+          "path": "<d>\\t.jsonl",
+          "customTitle": "Fix the build",
+          "sidecar": null,
+          "aiTitle": null,
+          "first": null
+        },
+        "auto": null,
+        "claudeHome": "<default>",
+        "files": [
+          {
+            "path": "t.jsonl",
+            "text": "{\"type\":\"assistant\",\"uuid\":\"u3\",\"timestamp\":\"2026-10-15T04:00:00.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_1\",\"name\":\"ExitPlanMode\",\"input\":{}}],\"stop_reason\":\"tool_use\"}}\n"
+          }
+        ]
+      },
+      "expect": {
+        "done": true,
+        "outcome": "sent",
+        "outbox": [
+          {
+            "v": 1,
+            "at": "2026-10-15T05:00:00.0000000Z",
+            "event": "needs input",
+            "text": "Fix the build \u00b7 waiting on you: permission prompt (the plan) \u00b7 app",
+            "priority": 2,
+            "sessionId": "s1",
+            "title": "Fix the build",
+            "cwd": "C:\\work\\app\\",
+            "path": "<d>\\t.jsonl",
+            "home": null
+          }
+        ],
+        "starts": 1,
+        "log": [
+          {
+            "text": "phone: needs input alert for s1 (Fix the build) handed to the outbox",
+            "always": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "needs input, nothing said, no cwd",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "sid": "s1",
+        "event": "needs input",
+        "jobId": null,
+        "entries": [{"Cwd": "", "Name": "", "WaitingFor": null}],
+        "text": {
+          "path": null,
+          "customTitle": "Fix the build",
+          "sidecar": null,
+          "aiTitle": null,
+          "first": null
+        },
+        "auto": null,
+        "claudeHome": "<default>",
+        "files": []
+      },
+      "expect": {
+        "done": true,
+        "outcome": "sent",
+        "outbox": [
+          {
+            "v": 1,
+            "at": "2026-10-15T05:00:00.0000000Z",
+            "event": "needs input",
+            "text": "Fix the build \u00b7 waiting on you",
+            "priority": 2,
+            "sessionId": "s1",
+            "title": "Fix the build",
+            "cwd": "",
+            "path": "",
+            "home": null
+          }
+        ],
+        "starts": 1,
+        "log": [
+          {
+            "text": "phone: needs input alert for s1 (Fix the build) handed to the outbox",
+            "always": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "limited with a job",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "sid": "s1",
+        "event": "limited",
+        "jobId": "j1",
+        "entries": [{"Cwd": "C:\\work\\app", "Name": "app 1", "WaitingFor": null}],
+        "text": {
+          "path": "<d>\\t.jsonl",
+          "customTitle": "Fix the build",
+          "sidecar": null,
+          "aiTitle": null,
+          "first": null
+        },
+        "auto": null,
+        "claudeHome": "<default>",
+        "files": [
+          {
+            "path": "t.jsonl",
+            "text": "{\"type\":\"assistant\",\"uuid\":\"u4\",\"timestamp\":\"2026-10-15T04:00:00.000Z\",\"error\":\"rate_limit\",\"isApiErrorMessage\":true,\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"You've hit your session limit\"}]},\"quotaLimits\":{\"resetsAt\":1792047600}}\n"
+          }
+        ]
+      },
+      "expect": {
+        "done": true,
+        "outcome": "sent",
+        "outbox": [
+          {
+            "v": 1,
+            "at": "2026-10-15T05:00:00.0000000Z",
+            "event": "limited",
+            "text": "Fix the build \u00b7 stopped by the usage limit until 07:00",
+            "priority": 0,
+            "sessionId": "s1",
+            "title": "Fix the build",
+            "cwd": "C:\\work\\app",
+            "path": "<d>\\t.jsonl",
+            "home": null,
+            "jobId": "j1"
+          }
+        ],
+        "starts": 1,
+        "log": [
+          {
+            "text": "phone: limited alert for s1 (Fix the build) handed to the outbox",
+            "always": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "limited, auto armed",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "sid": "s1",
+        "event": "limited",
+        "jobId": "j1",
+        "entries": [{"Cwd": "C:\\work\\app", "Name": "app 1", "WaitingFor": null}],
+        "text": {
+          "path": "<d>\\t.jsonl",
+          "customTitle": "Fix the build",
+          "sidecar": null,
+          "aiTitle": null,
+          "first": null
+        },
+        "auto": {"state": "armed", "at": "07:00", "tag": "auto"},
+        "claudeHome": "<default>",
+        "files": [
+          {
+            "path": "t.jsonl",
+            "text": "{\"type\":\"assistant\",\"uuid\":\"u4\",\"timestamp\":\"2026-10-15T04:00:00.000Z\",\"error\":\"rate_limit\",\"isApiErrorMessage\":true,\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"You've hit your session limit\"}]},\"quotaLimits\":{\"resetsAt\":1792047600}}\n"
+          }
+        ]
+      },
+      "expect": {
+        "done": true,
+        "outcome": "sent",
+        "outbox": [
+          {
+            "v": 1,
+            "at": "2026-10-15T05:00:00.0000000Z",
+            "event": "limited",
+            "text": "Fix the build \u00b7 stopped by the usage limit \u00b7 auto-continues 07:00",
+            "priority": 0,
+            "sessionId": "s1",
+            "title": "Fix the build",
+            "cwd": "C:\\work\\app",
+            "path": "<d>\\t.jsonl",
+            "home": null,
+            "jobId": "j1"
+          }
+        ],
+        "starts": 1,
+        "log": [
+          {
+            "text": "phone: limited alert for s1 (Fix the build) handed to the outbox",
+            "always": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "limited, auto due",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "sid": "s1",
+        "event": "limited",
+        "jobId": null,
+        "entries": [{"Cwd": "C:\\work\\app", "Name": "app 1", "WaitingFor": null}],
+        "text": {
+          "path": "<d>\\t.jsonl",
+          "customTitle": "Fix the build",
+          "sidecar": null,
+          "aiTitle": null,
+          "first": null
+        },
+        "auto": {"state": "due", "at": "now", "tag": null},
+        "claudeHome": "<default>",
+        "files": [
+          {
+            "path": "t.jsonl",
+            "text": "{\"type\":\"assistant\",\"uuid\":\"u4\",\"timestamp\":\"2026-10-15T04:00:00.000Z\",\"error\":\"rate_limit\",\"isApiErrorMessage\":true,\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"You've hit your session limit\"}]},\"quotaLimits\":{\"resetsAt\":1792047600}}\n"
+          }
+        ]
+      },
+      "expect": {
+        "done": true,
+        "outcome": "sent",
+        "outbox": [
+          {
+            "v": 1,
+            "at": "2026-10-15T05:00:00.0000000Z",
+            "event": "limited",
+            "text": "Fix the build \u00b7 stopped by the usage limit \u00b7 auto-continues now",
+            "priority": 1,
+            "sessionId": "s1",
+            "title": "Fix the build",
+            "cwd": "C:\\work\\app",
+            "path": "<d>\\t.jsonl",
+            "home": null
+          }
+        ],
+        "starts": 1,
+        "log": [
+          {
+            "text": "phone: limited alert for s1 (Fix the build) handed to the outbox",
+            "always": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "limited, auto off with a tag",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "sid": "s1",
+        "event": "limited",
+        "jobId": null,
+        "entries": [{"Cwd": "C:\\work\\app", "Name": "app 1", "WaitingFor": null}],
+        "text": {
+          "path": "<d>\\t.jsonl",
+          "customTitle": "Fix the build",
+          "sidecar": null,
+          "aiTitle": null,
+          "first": null
+        },
+        "auto": {"state": "off", "at": null, "tag": "no auto: the mode"},
+        "claudeHome": "<default>",
+        "files": [
+          {
+            "path": "t.jsonl",
+            "text": "{\"type\":\"assistant\",\"uuid\":\"u4\",\"timestamp\":\"2026-10-15T04:00:00.000Z\",\"error\":\"rate_limit\",\"isApiErrorMessage\":true,\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"You've hit your session limit\"}]},\"quotaLimits\":{\"resetsAt\":1792047600}}\n"
+          }
+        ]
+      },
+      "expect": {
+        "done": true,
+        "outcome": "sent",
+        "outbox": [
+          {
+            "v": 1,
+            "at": "2026-10-15T05:00:00.0000000Z",
+            "event": "limited",
+            "text": "Fix the build \u00b7 stopped by the usage limit until 07:00 \u00b7 no auto: the mode",
+            "priority": 1,
+            "sessionId": "s1",
+            "title": "Fix the build",
+            "cwd": "C:\\work\\app",
+            "path": "<d>\\t.jsonl",
+            "home": null
+          }
+        ],
+        "starts": 1,
+        "log": [
+          {
+            "text": "phone: limited alert for s1 (Fix the build) handed to the outbox",
+            "always": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "limited, no reset",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "sid": "s1",
+        "event": "limited",
+        "jobId": null,
+        "entries": [{"Cwd": "C:\\work\\app", "Name": "app 1", "WaitingFor": null}],
+        "text": {
+          "path": "<d>\\t.jsonl",
+          "customTitle": "Fix the build",
+          "sidecar": null,
+          "aiTitle": null,
+          "first": null
+        },
+        "auto": null,
+        "claudeHome": "<default>",
+        "files": [
+          {
+            "path": "t.jsonl",
+            "text": "{\"type\":\"assistant\",\"uuid\":\"u4\",\"timestamp\":\"2026-10-15T04:00:00.000Z\",\"error\":\"rate_limit\",\"isApiErrorMessage\":true,\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"You've hit your session limit\"}]}}\n"
+          }
+        ]
+      },
+      "expect": {
+        "done": true,
+        "outcome": "sent",
+        "outbox": [
+          {
+            "v": 1,
+            "at": "2026-10-15T05:00:00.0000000Z",
+            "event": "limited",
+            "text": "Fix the build \u00b7 stopped by the usage limit",
+            "priority": 1,
+            "sessionId": "s1",
+            "title": "Fix the build",
+            "cwd": "C:\\work\\app",
+            "path": "<d>\\t.jsonl",
+            "home": null
+          }
+        ],
+        "starts": 1,
+        "log": [
+          {
+            "text": "phone: limited alert for s1 (Fix the build) handed to the outbox",
+            "always": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "done that the limit ended",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "sid": "s1",
+        "event": "done",
+        "jobId": null,
+        "entries": [{"Cwd": "C:\\work\\app", "Name": "app 1", "WaitingFor": null}],
+        "text": {
+          "path": "<d>\\t.jsonl",
+          "customTitle": "Fix the build",
+          "sidecar": null,
+          "aiTitle": null,
+          "first": null
+        },
+        "auto": null,
+        "claudeHome": "<default>",
+        "files": [
+          {
+            "path": "t.jsonl",
+            "text": "{\"type\":\"assistant\",\"uuid\":\"u4\",\"timestamp\":\"2026-10-15T04:00:00.000Z\",\"error\":\"rate_limit\",\"isApiErrorMessage\":true,\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"You've hit your session limit\"}]},\"quotaLimits\":{\"resetsAt\":1792047600}}\n"
+          }
+        ]
+      },
+      "expect": {
+        "done": true,
+        "outcome": "sent",
+        "outbox": [
+          {
+            "v": 1,
+            "at": "2026-10-15T05:00:00.0000000Z",
+            "event": "limited",
+            "text": "Fix the build \u00b7 stopped by the usage limit until 07:00",
+            "priority": 1,
+            "sessionId": "s1",
+            "title": "Fix the build",
+            "cwd": "C:\\work\\app",
+            "path": "<d>\\t.jsonl",
+            "home": null
+          }
+        ],
+        "starts": 1,
+        "log": [
+          {
+            "text": "phone: limited alert for s1 (Fix the build) handed to the outbox",
+            "always": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "done that the limit ended, limited not let through",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"},\"phoneEvents\":[\"done\"]}",
+        "sid": "s1",
+        "event": "done",
+        "jobId": null,
+        "entries": [{"Cwd": "C:\\work\\app", "Name": "app 1", "WaitingFor": null}],
+        "text": {
+          "path": "<d>\\t.jsonl",
+          "customTitle": "Fix the build",
+          "sidecar": null,
+          "aiTitle": null,
+          "first": null
+        },
+        "auto": null,
+        "claudeHome": "<default>",
+        "files": [
+          {
+            "path": "t.jsonl",
+            "text": "{\"type\":\"assistant\",\"uuid\":\"u4\",\"timestamp\":\"2026-10-15T04:00:00.000Z\",\"error\":\"rate_limit\",\"isApiErrorMessage\":true,\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"You've hit your session limit\"}]},\"quotaLimits\":{\"resetsAt\":1792047600}}\n"
+          }
+        ]
+      },
+      "expect": {
+        "done": true,
+        "outcome": "sent",
+        "outbox": [
+          {
+            "v": 1,
+            "at": "2026-10-15T05:00:00.0000000Z",
+            "event": "done",
+            "text": "Fix the build \u00b7 stopped by the usage limit until 07:00",
+            "priority": 1,
+            "sessionId": "s1",
+            "title": "Fix the build",
+            "cwd": "C:\\work\\app",
+            "path": "<d>\\t.jsonl",
+            "home": null
+          }
+        ],
+        "starts": 1,
+        "log": [{"text": "phone: done alert for s1 (Fix the build) handed to the outbox", "always": true}]
+      }
+    },
+    {
+      "name": "overloaded",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "sid": "s1",
+        "event": "done",
+        "jobId": null,
+        "entries": [{"Cwd": "C:\\work\\app", "Name": "app 1", "WaitingFor": null}],
+        "text": {
+          "path": "<d>\\t.jsonl",
+          "customTitle": "Fix the build",
+          "sidecar": null,
+          "aiTitle": null,
+          "first": null
+        },
+        "auto": null,
+        "claudeHome": "<default>",
+        "files": [
+          {
+            "path": "t.jsonl",
+            "text": "{\"type\":\"assistant\",\"uuid\":\"u5\",\"timestamp\":\"2026-10-15T04:00:00.000Z\",\"error\":\"server_error\",\"isApiErrorMessage\":true,\"apiErrorStatus\":529,\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"API Error: 529 Overloaded\"}]}}\n"
+          }
+        ]
+      },
+      "expect": {
+        "done": true,
+        "outcome": "sent",
+        "outbox": [
+          {
+            "v": 1,
+            "at": "2026-10-15T05:00:00.0000000Z",
+            "event": "done",
+            "text": "Fix the build \u00b7 stopped - Claude was overloaded",
+            "priority": 1,
+            "sessionId": "s1",
+            "title": "Fix the build",
+            "cwd": "C:\\work\\app",
+            "path": "<d>\\t.jsonl",
+            "home": null
+          }
+        ],
+        "starts": 1,
+        "log": [{"text": "phone: done alert for s1 (Fix the build) handed to the outbox", "always": true}]
+      }
+    },
+    {
+      "name": "overloaded, auto armed",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "sid": "s1",
+        "event": "done",
+        "jobId": null,
+        "entries": [{"Cwd": "C:\\work\\app", "Name": "app 1", "WaitingFor": null}],
+        "text": {
+          "path": "<d>\\t.jsonl",
+          "customTitle": "Fix the build",
+          "sidecar": null,
+          "aiTitle": null,
+          "first": null
+        },
+        "auto": {"state": "armed", "at": "05:10", "tag": null},
+        "claudeHome": "<default>",
+        "files": [
+          {
+            "path": "t.jsonl",
+            "text": "{\"type\":\"assistant\",\"uuid\":\"u5\",\"timestamp\":\"2026-10-15T04:00:00.000Z\",\"error\":\"server_error\",\"isApiErrorMessage\":true,\"apiErrorStatus\":529,\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"API Error: 529 Overloaded\"}]}}\n"
+          }
+        ]
+      },
+      "expect": {
+        "done": true,
+        "outcome": "sent",
+        "outbox": [
+          {
+            "v": 1,
+            "at": "2026-10-15T05:00:00.0000000Z",
+            "event": "done",
+            "text": "Fix the build \u00b7 stopped - Claude was overloaded \u00b7 auto-continues 05:10",
+            "priority": 1,
+            "sessionId": "s1",
+            "title": "Fix the build",
+            "cwd": "C:\\work\\app",
+            "path": "<d>\\t.jsonl",
+            "home": null
+          }
+        ],
+        "starts": 1,
+        "log": [{"text": "phone: done alert for s1 (Fix the build) handed to the outbox", "always": true}]
+      }
+    },
+    {
+      "name": "title from the sidecar",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "sid": "s1",
+        "event": "done",
+        "jobId": null,
+        "entries": [{"Cwd": "C:\\work\\app", "Name": "app 1", "WaitingFor": null}],
+        "text": {
+          "path": "<d>\\t.jsonl",
+          "customTitle": null,
+          "sidecar": "From the sidecar",
+          "aiTitle": "Ai",
+          "first": null
+        },
+        "auto": null,
+        "claudeHome": "<default>",
+        "files": [
+          {
+            "path": "t.jsonl",
+            "text": "{\"type\":\"user\",\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T03:59:00.000Z\",\"cwd\":\"C:\\\\work\\\\app\",\"message\":{\"role\":\"user\",\"content\":\"go\"}}\n{\"type\":\"assistant\",\"uuid\":\"u2\",\"timestamp\":\"2026-10-15T04:00:00.000Z\",\"cwd\":\"C:\\\\work\\\\app\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Done. All green.\"}],\"stop_reason\":\"end_turn\"}}\n"
+          }
+        ]
+      },
+      "expect": {
+        "done": true,
+        "outcome": "sent",
+        "outbox": [
+          {
+            "v": 1,
+            "at": "2026-10-15T05:00:00.0000000Z",
+            "event": "done",
+            "text": "From the sidecar \u00b7 finished \u00b7 \"Done. All green.\"",
+            "priority": 1,
+            "sessionId": "s1",
+            "title": "From the sidecar",
+            "cwd": "C:\\work\\app",
+            "path": "<d>\\t.jsonl",
+            "home": null
+          }
+        ],
+        "starts": 1,
+        "log": [
+          {
+            "text": "phone: done alert for s1 (From the sidecar) handed to the outbox",
+            "always": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "title from the AI",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "sid": "s1",
+        "event": "done",
+        "jobId": null,
+        "entries": [{"Cwd": "C:\\work\\app", "Name": "app 1", "WaitingFor": null}],
+        "text": {
+          "path": "<d>\\t.jsonl",
+          "customTitle": null,
+          "sidecar": null,
+          "aiTitle": "Ai title",
+          "first": null
+        },
+        "auto": null,
+        "claudeHome": "<default>",
+        "files": [
+          {
+            "path": "t.jsonl",
+            "text": "{\"type\":\"user\",\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T03:59:00.000Z\",\"cwd\":\"C:\\\\work\\\\app\",\"message\":{\"role\":\"user\",\"content\":\"go\"}}\n{\"type\":\"assistant\",\"uuid\":\"u2\",\"timestamp\":\"2026-10-15T04:00:00.000Z\",\"cwd\":\"C:\\\\work\\\\app\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Done. All green.\"}],\"stop_reason\":\"end_turn\"}}\n"
+          }
+        ]
+      },
+      "expect": {
+        "done": true,
+        "outcome": "sent",
+        "outbox": [
+          {
+            "v": 1,
+            "at": "2026-10-15T05:00:00.0000000Z",
+            "event": "done",
+            "text": "Ai title \u00b7 finished \u00b7 \"Done. All green.\"",
+            "priority": 1,
+            "sessionId": "s1",
+            "title": "Ai title",
+            "cwd": "C:\\work\\app",
+            "path": "<d>\\t.jsonl",
+            "home": null
+          }
+        ],
+        "starts": 1,
+        "log": [{"text": "phone: done alert for s1 (Ai title) handed to the outbox", "always": true}]
+      }
+    },
+    {
+      "name": "title from the tail records",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "sid": "s1",
+        "event": "done",
+        "jobId": null,
+        "entries": [{"Cwd": "C:\\work\\app", "Name": "app 1", "WaitingFor": null}],
+        "text": {
+          "path": "<d>\\t.jsonl",
+          "customTitle": null,
+          "sidecar": null,
+          "aiTitle": null,
+          "first": null
+        },
+        "auto": null,
+        "claudeHome": "<default>",
+        "files": [
+          {
+            "path": "t.jsonl",
+            "text": "{\"type\":\"assistant\",\"uuid\":\"u2\",\"timestamp\":\"2026-10-15T04:00:00.000Z\",\"cwd\":\"C:\\\\work\\\\app\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}],\"stop_reason\":\"end_turn\"}}\n{\"type\":\"ai-title\",\"aiTitle\":\"From the tail\",\"sessionId\":\"s1\"}\n"
+          }
+        ]
+      },
+      "expect": {
+        "done": true,
+        "outcome": "sent",
+        "outbox": [
+          {
+            "v": 1,
+            "at": "2026-10-15T05:00:00.0000000Z",
+            "event": "done",
+            "text": "From the tail \u00b7 finished \u00b7 \"ok\"",
+            "priority": 1,
+            "sessionId": "s1",
+            "title": "From the tail",
+            "cwd": "C:\\work\\app",
+            "path": "<d>\\t.jsonl",
+            "home": null
+          }
+        ],
+        "starts": 1,
+        "log": [{"text": "phone: done alert for s1 (From the tail) handed to the outbox", "always": true}]
+      }
+    },
+    {
+      "name": "the custom title of the tail over the AI's",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "sid": "s1",
+        "event": "done",
+        "jobId": null,
+        "entries": [{"Cwd": "C:\\work\\app", "Name": "app 1", "WaitingFor": null}],
+        "text": {
+          "path": "<d>\\t.jsonl",
+          "customTitle": null,
+          "sidecar": null,
+          "aiTitle": null,
+          "first": null
+        },
+        "auto": null,
+        "claudeHome": "<default>",
+        "files": [
+          {
+            "path": "t.jsonl",
+            "text": "{\"type\":\"custom-title\",\"customTitle\":\"Mine\",\"sessionId\":\"s1\"}\n{\"type\":\"ai-title\",\"aiTitle\":\"Theirs\",\"sessionId\":\"s1\"}\n{\"type\":\"assistant\",\"uuid\":\"u2\",\"timestamp\":\"2026-10-15T04:00:00.000Z\",\"cwd\":\"C:\\\\work\\\\app\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}],\"stop_reason\":\"end_turn\"}}\n"
+          }
+        ]
+      },
+      "expect": {
+        "done": true,
+        "outcome": "sent",
+        "outbox": [
+          {
+            "v": 1,
+            "at": "2026-10-15T05:00:00.0000000Z",
+            "event": "done",
+            "text": "Mine \u00b7 finished \u00b7 \"ok\"",
+            "priority": 1,
+            "sessionId": "s1",
+            "title": "Mine",
+            "cwd": "C:\\work\\app",
+            "path": "<d>\\t.jsonl",
+            "home": null
+          }
+        ],
+        "starts": 1,
+        "log": [{"text": "phone: done alert for s1 (Mine) handed to the outbox", "always": true}]
+      }
+    },
+    {
+      "name": "a held title over the first prompt",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "sid": "s1",
+        "event": "done",
+        "jobId": null,
+        "entries": [{"Cwd": "C:\\work\\app", "Name": "app 1", "WaitingFor": null}],
+        "text": {
+          "path": "<d>\\t.jsonl",
+          "customTitle": null,
+          "sidecar": null,
+          "aiTitle": null,
+          "first": "my secret prompt"
+        },
+        "auto": null,
+        "claudeHome": "<default>",
+        "files": [
+          {
+            "path": "t.jsonl",
+            "text": "{\"type\":\"assistant\",\"uuid\":\"u2\",\"timestamp\":\"2026-10-15T04:00:00.000Z\",\"cwd\":\"C:\\\\work\\\\app\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}],\"stop_reason\":\"end_turn\"}}\n"
+          },
+          {"path": "held-titles.json", "text": "{\"s1\":{\"title\":\"chat from the phone\"}}"}
+        ]
+      },
+      "expect": {
+        "done": true,
+        "outcome": "sent",
+        "outbox": [
+          {
+            "v": 1,
+            "at": "2026-10-15T05:00:00.0000000Z",
+            "event": "done",
+            "text": "chat from the phone \u00b7 finished \u00b7 \"ok\"",
+            "priority": 1,
+            "sessionId": "s1",
+            "title": "chat from the phone",
+            "cwd": "C:\\work\\app",
+            "path": "<d>\\t.jsonl",
+            "home": null
+          }
+        ],
+        "starts": 1,
+        "log": [
+          {
+            "text": "phone: done alert for s1 (chat from the phone) handed to the outbox",
+            "always": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "a job's held title",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "sid": "s1",
+        "event": "done",
+        "jobId": null,
+        "entries": [{"Cwd": "C:\\work\\app", "Name": "app 1", "WaitingFor": null}],
+        "text": {
+          "path": "<d>\\t.jsonl",
+          "customTitle": null,
+          "sidecar": null,
+          "aiTitle": null,
+          "first": "my secret prompt"
+        },
+        "auto": null,
+        "claudeHome": "<default>",
+        "files": [
+          {
+            "path": "t.jsonl",
+            "text": "{\"type\":\"assistant\",\"uuid\":\"u2\",\"timestamp\":\"2026-10-15T04:00:00.000Z\",\"cwd\":\"C:\\\\work\\\\app\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}],\"stop_reason\":\"end_turn\"}}\n"
+          },
+          {
+            "path": "queue/j9.json",
+            "text": "{\"id\":\"j9\",\"seq\":1,\"state\":\"done\",\"sessionId\":\"s1\",\"titleHeld\":true,\"title\":\"held by the job\",\"provider\":\"claude\"}"
+          }
+        ]
+      },
+      "expect": {
+        "done": true,
+        "outcome": "sent",
+        "outbox": [
+          {
+            "v": 1,
+            "at": "2026-10-15T05:00:00.0000000Z",
+            "event": "done",
+            "text": "held by the job \u00b7 finished \u00b7 \"ok\"",
+            "priority": 1,
+            "sessionId": "s1",
+            "title": "held by the job",
+            "cwd": "C:\\work\\app",
+            "path": "<d>\\t.jsonl",
+            "home": null
+          }
+        ],
+        "starts": 1,
+        "log": [
+          {
+            "text": "phone: done alert for s1 (held by the job) handed to the outbox",
+            "always": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "title from the first prompt",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "sid": "s1",
+        "event": "done",
+        "jobId": null,
+        "entries": [{"Cwd": "C:\\work\\app", "Name": "app 1", "WaitingFor": null}],
+        "text": {
+          "path": "<d>\\t.jsonl",
+          "customTitle": null,
+          "sidecar": null,
+          "aiTitle": null,
+          "first": "first\nprompt   here"
+        },
+        "auto": null,
+        "claudeHome": "<default>",
+        "files": [
+          {
+            "path": "t.jsonl",
+            "text": "{\"type\":\"user\",\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T03:59:00.000Z\",\"cwd\":\"C:\\\\work\\\\app\",\"message\":{\"role\":\"user\",\"content\":\"go\"}}\n{\"type\":\"assistant\",\"uuid\":\"u2\",\"timestamp\":\"2026-10-15T04:00:00.000Z\",\"cwd\":\"C:\\\\work\\\\app\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Done. All green.\"}],\"stop_reason\":\"end_turn\"}}\n"
+          }
+        ]
+      },
+      "expect": {
+        "done": true,
+        "outcome": "sent",
+        "outbox": [
+          {
+            "v": 1,
+            "at": "2026-10-15T05:00:00.0000000Z",
+            "event": "done",
+            "text": "first prompt here \u00b7 finished \u00b7 \"Done. All green.\"",
+            "priority": 1,
+            "sessionId": "s1",
+            "title": "first prompt here",
+            "cwd": "C:\\work\\app",
+            "path": "<d>\\t.jsonl",
+            "home": null
+          }
+        ],
+        "starts": 1,
+        "log": [
+          {
+            "text": "phone: done alert for s1 (first prompt here) handed to the outbox",
+            "always": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "title from the registry name",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "sid": "s1",
+        "event": "done",
+        "jobId": null,
+        "entries": [{"Cwd": "C:\\work\\app", "Name": "app 1", "WaitingFor": null}],
+        "text": {
+          "path": "<d>\\t.jsonl",
+          "customTitle": null,
+          "sidecar": null,
+          "aiTitle": null,
+          "first": null
+        },
+        "auto": null,
+        "claudeHome": "<default>",
+        "files": [
+          {
+            "path": "t.jsonl",
+            "text": "{\"type\":\"user\",\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T03:59:00.000Z\",\"cwd\":\"C:\\\\work\\\\app\",\"message\":{\"role\":\"user\",\"content\":\"go\"}}\n{\"type\":\"assistant\",\"uuid\":\"u2\",\"timestamp\":\"2026-10-15T04:00:00.000Z\",\"cwd\":\"C:\\\\work\\\\app\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Done. All green.\"}],\"stop_reason\":\"end_turn\"}}\n"
+          }
+        ]
+      },
+      "expect": {
+        "done": true,
+        "outcome": "sent",
+        "outbox": [
+          {
+            "v": 1,
+            "at": "2026-10-15T05:00:00.0000000Z",
+            "event": "done",
+            "text": "app 1 \u00b7 finished \u00b7 \"Done. All green.\"",
+            "priority": 1,
+            "sessionId": "s1",
+            "title": "app 1",
+            "cwd": "C:\\work\\app",
+            "path": "<d>\\t.jsonl",
+            "home": null
+          }
+        ],
+        "starts": 1,
+        "log": [{"text": "phone: done alert for s1 (app 1) handed to the outbox", "always": true}]
+      }
+    },
+    {
+      "name": "no title at all",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "sid": "s1",
+        "event": "done",
+        "jobId": null,
+        "entries": [{"Cwd": "", "Name": "", "WaitingFor": null}],
+        "text": {
+          "path": "<d>\\t.jsonl",
+          "customTitle": null,
+          "sidecar": null,
+          "aiTitle": null,
+          "first": null
+        },
+        "auto": null,
+        "claudeHome": "<default>",
+        "files": [
+          {
+            "path": "t.jsonl",
+            "text": "{\"type\":\"user\",\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T03:59:00.000Z\",\"cwd\":\"C:\\\\work\\\\app\",\"message\":{\"role\":\"user\",\"content\":\"go\"}}\n{\"type\":\"assistant\",\"uuid\":\"u2\",\"timestamp\":\"2026-10-15T04:00:00.000Z\",\"cwd\":\"C:\\\\work\\\\app\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Done. All green.\"}],\"stop_reason\":\"end_turn\"}}\n"
+          }
+        ]
+      },
+      "expect": {
+        "done": true,
+        "outcome": "sent",
+        "outbox": [
+          {
+            "v": 1,
+            "at": "2026-10-15T05:00:00.0000000Z",
+            "event": "done",
+            "text": "a chat \u00b7 finished \u00b7 \"Done. All green.\"",
+            "priority": 1,
+            "sessionId": "s1",
+            "title": "a chat",
+            "cwd": "",
+            "path": "<d>\\t.jsonl",
+            "home": null
+          }
+        ],
+        "starts": 1,
+        "log": [{"text": "phone: done alert for s1 (a chat) handed to the outbox", "always": true}]
+      }
+    },
+    {
+      "name": "a long title",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "sid": "s1",
+        "event": "done",
+        "jobId": null,
+        "entries": [{"Cwd": "C:\\work\\app", "Name": "app 1", "WaitingFor": null}],
+        "text": {
+          "path": "<d>\\t.jsonl",
+          "customTitle": "long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long ",
+          "sidecar": null,
+          "aiTitle": null,
+          "first": null
+        },
+        "auto": null,
+        "claudeHome": "<default>",
+        "files": [
+          {
+            "path": "t.jsonl",
+            "text": "{\"type\":\"user\",\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T03:59:00.000Z\",\"cwd\":\"C:\\\\work\\\\app\",\"message\":{\"role\":\"user\",\"content\":\"go\"}}\n{\"type\":\"assistant\",\"uuid\":\"u2\",\"timestamp\":\"2026-10-15T04:00:00.000Z\",\"cwd\":\"C:\\\\work\\\\app\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Done. All green.\"}],\"stop_reason\":\"end_turn\"}}\n"
+          }
+        ]
+      },
+      "expect": {
+        "done": true,
+        "outcome": "sent",
+        "outbox": [
+          {
+            "v": 1,
+            "at": "2026-10-15T05:00:00.0000000Z",
+            "event": "done",
+            "text": "long long long long long long long long long long long long... \u00b7 finished \u00b7 \"Done. All green.\"",
+            "priority": 1,
+            "sessionId": "s1",
+            "title": "long long long long long long long long long long long long...",
+            "cwd": "C:\\work\\app",
+            "path": "<d>\\t.jsonl",
+            "home": null
+          }
+        ],
+        "starts": 1,
+        "log": [
+          {
+            "text": "phone: done alert for s1 (long long long long long long long long long long long long...) handed to the outbox",
+            "always": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "found under the claude home",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "sid": "s1",
+        "event": "done",
+        "jobId": null,
+        "entries": [{"Cwd": "C:\\work\\app", "Name": "app 1", "WaitingFor": null}],
+        "text": null,
+        "auto": null,
+        "claudeHome": "<d>\\ch",
+        "files": [
+          {
+            "path": "ch/projects/C--work-app/s1.jsonl",
+            "text": "{\"type\":\"assistant\",\"uuid\":\"u2\",\"timestamp\":\"2026-10-15T04:00:00.000Z\",\"cwd\":\"C:\\\\work\\\\app\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Found.\"}],\"stop_reason\":\"end_turn\"}}\n"
+          }
+        ]
+      },
+      "expect": {
+        "done": true,
+        "outcome": "sent",
+        "outbox": [
+          {
+            "v": 1,
+            "at": "2026-10-15T05:00:00.0000000Z",
+            "event": "done",
+            "text": "app 1 \u00b7 finished \u00b7 \"Found.\"",
+            "priority": 1,
+            "sessionId": "s1",
+            "title": "app 1",
+            "cwd": "C:\\work\\app",
+            "path": "<d>\\ch\\projects\\C--work-app\\s1.jsonl",
+            "home": "<d>\\ch"
+          }
+        ],
+        "starts": 1,
+        "log": [{"text": "phone: done alert for s1 (app 1) handed to the outbox", "always": true}]
+      }
+    },
+    {
+      "name": "found in another project",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "sid": "s1",
+        "event": "done",
+        "jobId": null,
+        "entries": [{"Cwd": "C:\\work\\app", "Name": "app 1", "WaitingFor": null}],
+        "text": null,
+        "auto": null,
+        "claudeHome": "<d>\\ch",
+        "files": [
+          {
+            "path": "ch/projects/elsewhere/s1.jsonl",
+            "text": "{\"type\":\"assistant\",\"uuid\":\"u2\",\"timestamp\":\"2026-10-15T04:00:00.000Z\",\"cwd\":\"C:\\\\work\\\\app\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Found.\"}],\"stop_reason\":\"end_turn\"}}\n"
+          }
+        ]
+      },
+      "expect": {
+        "done": true,
+        "outcome": "sent",
+        "outbox": [
+          {
+            "v": 1,
+            "at": "2026-10-15T05:00:00.0000000Z",
+            "event": "done",
+            "text": "app 1 \u00b7 finished \u00b7 \"Found.\"",
+            "priority": 1,
+            "sessionId": "s1",
+            "title": "app 1",
+            "cwd": "C:\\work\\app",
+            "path": "<d>\\ch\\projects\\elsewhere\\s1.jsonl",
+            "home": "<d>\\ch"
+          }
+        ],
+        "starts": 1,
+        "log": [{"text": "phone: done alert for s1 (app 1) handed to the outbox", "always": true}]
+      }
+    },
+    {
+      "name": "the default home spelled out",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "sid": "s1",
+        "event": "done",
+        "jobId": null,
+        "entries": [{"Cwd": "C:\\work\\app", "Name": "app 1", "WaitingFor": null}],
+        "text": {
+          "path": "<d>\\t.jsonl",
+          "customTitle": "Fix the build",
+          "sidecar": null,
+          "aiTitle": null,
+          "first": null
+        },
+        "auto": null,
+        "claudeHome": "<default>\\",
+        "files": [
+          {
+            "path": "t.jsonl",
+            "text": "{\"type\":\"user\",\"uuid\":\"u1\",\"timestamp\":\"2026-10-15T03:59:00.000Z\",\"cwd\":\"C:\\\\work\\\\app\",\"message\":{\"role\":\"user\",\"content\":\"go\"}}\n{\"type\":\"assistant\",\"uuid\":\"u2\",\"timestamp\":\"2026-10-15T04:00:00.000Z\",\"cwd\":\"C:\\\\work\\\\app\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Done. All green.\"}],\"stop_reason\":\"end_turn\"}}\n"
+          }
+        ]
+      },
+      "expect": {
+        "done": true,
+        "outcome": "sent",
+        "outbox": [
+          {
+            "v": 1,
+            "at": "2026-10-15T05:00:00.0000000Z",
+            "event": "done",
+            "text": "Fix the build \u00b7 finished \u00b7 \"Done. All green.\"",
+            "priority": 1,
+            "sessionId": "s1",
+            "title": "Fix the build",
+            "cwd": "C:\\work\\app",
+            "path": "<d>\\t.jsonl",
+            "home": null
+          }
+        ],
+        "starts": 1,
+        "log": [{"text": "phone: done alert for s1 (Fix the build) handed to the outbox", "always": true}]
+      }
+    },
+    {
+      "name": "a turn that throws",
+      "input": {
+        "config": "{\"ntfy\":{\"topic\":\"t\"}}",
+        "sid": "s1",
+        "event": "done",
+        "jobId": null,
+        "entries": [{"Cwd": "C:\\work\\app", "Name": "app 1", "WaitingFor": null}],
+        "text": {
+          "path": "<d>\\t.jsonl",
+          "customTitle": "Fix the build",
+          "sidecar": null,
+          "aiTitle": null,
+          "first": null
+        },
+        "auto": null,
+        "claudeHome": "<default>",
+        "files": [
+          {
+            "path": "t.jsonl",
+            "text": "{\"type\":\"assistant\",\"uuid\":\"u4\",\"timestamp\":\"2026-10-15T04:00:00.000Z\",\"error\":\"rate_limit\",\"isApiErrorMessage\":true,\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"You've hit your session limit\"}]},\"quotaLimits\":{\"resetsAt\":\"abc\"}}\n"
+          }
+        ]
+      },
+      "expect": {"threw": true}
+    }
+  ]
+}

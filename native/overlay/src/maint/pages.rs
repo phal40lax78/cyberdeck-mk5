@@ -95,6 +95,16 @@ pub enum Kind {
     /// a heading that is pressed to show or hide the rows under it: `on` while
     /// they are shown, `detail` how many they are
     Fold,
+    /// what the desk device last said: `text` the link's address after its
+    /// mark `icon`, `level` the battery, `detail` the version
+    Facts,
+    /// a transfer on its way: `text` its name, `level` the percent sent
+    Progress,
+    /// numbered steps side by side: each choice's `id` is its mark's name
+    Steps,
+    /// figures side by side, each over its word: each choice's `text` is the
+    /// figure and its `id` the word. `text` and `tip` say them in a sentence
+    Figures,
     /// the names of a table's columns: `text`, `value` and `detail`
     Cols,
     /// a row of a table: a tick, then `text`, `value` and `detail` in their
@@ -133,6 +143,24 @@ pub enum Tone {
     Warn,
     Error,
     Ok,
+    /// fainter than dim: a mark of what nothing can be done about
+    Faint,
+}
+
+/// A mark that says what some of a row's words would.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Sign {
+    /// its name in `Icons.named`
+    pub mark: &'static str,
+    pub tone: Tone,
+    /// the words it stands for, its tooltip; "" where they are on screen
+    /// after it
+    pub tip: String,
+    /// what comes after it: the second of two values
+    pub after: String,
+    /// a row with no icon button keeps the place of one, so the marks of a
+    /// list stand in one column
+    pub column: bool,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -170,6 +198,15 @@ pub struct Row {
     /// a Kind::Radio row's picture, before its words; an empty one keeps the
     /// place, so the words of the rows line up
     pub face: Option<Arc<Art>>,
+    /// the mark before the row's words, by its name in `Icons.named`; "" for
+    /// none
+    pub icon: &'static str,
+    /// a Kind::Facts row's battery and a Kind::Progress row's percent
+    pub level: Option<u8>,
+    /// the tooltip of `icon`: the words it stands for
+    pub icon_tip: &'static str,
+    /// a mark after the row's `detail`; in a field, before its box
+    pub sign: Option<Sign>,
 }
 
 impl Row {
@@ -215,6 +252,43 @@ impl Row {
 
     pub(crate) fn id(mut self, id: &str) -> Row {
         self.id = id.to_string();
+        self
+    }
+
+    pub(crate) fn icon(mut self, icon: &'static str) -> Row {
+        self.icon = icon;
+        self
+    }
+
+    pub(crate) fn icon_tip(mut self, tip: &'static str) -> Row {
+        self.icon_tip = tip;
+        self
+    }
+
+    /// The mark `mark` that stands for `tip`.
+    pub(crate) fn sign(mut self, mark: &'static str, tone: Tone, tip: &str) -> Row {
+        self.sign = Some(Sign {
+            mark,
+            tone,
+            tip: tip.to_string(),
+            ..Sign::default()
+        });
+        self
+    }
+
+    /// What comes after the row's sign.
+    pub(crate) fn after(mut self, words: &str) -> Row {
+        if let Some(s) = &mut self.sign {
+            s.after = words.to_string();
+        }
+        self
+    }
+
+    /// The sign stands where those of the rows with an icon button do.
+    pub(crate) fn column(mut self) -> Row {
+        if let Some(s) = &mut self.sign {
+            s.column = true;
+        }
         self
     }
 
@@ -509,6 +583,8 @@ pub struct State {
     pub writing: bool,
     /// the last progress line, or what the window is waiting for
     pub status: String,
+    /// the last progress line that counted, for the footer's bar
+    step: Option<Step>,
     pub export: Export,
     pub import: Import,
     pub history: history::History,
@@ -557,6 +633,7 @@ impl State {
             page,
             writing: false,
             status: String::new(),
+            step: None,
             export: Export {
                 tools,
                 privacy: c.privacy.iter().cloned().collect(),
@@ -1031,6 +1108,7 @@ impl State {
         let line = &ev.line;
         if !super::out::is_outcome(line) {
             self.status = progress_words(line);
+            self.step = step_of(line);
             return Vec::new();
         }
         let outcome = s(line, "outcome");
@@ -1199,6 +1277,12 @@ impl State {
         // one still to be shown is not put out by an answer that has none
         self.look = look.or(self.look);
         fx
+    }
+
+    /// The counted step the status line now says, if it says one: whatever
+    /// else is written there puts the bar away.
+    pub fn progress(&self) -> Option<&Step> {
+        self.step.as_ref().filter(|s| s.said == self.status)
     }
 
     // ---- the page's rows ---------------------------------------------------
@@ -1405,11 +1489,8 @@ impl State {
             r.push(Row::gap());
             r.push(Row::head("Projects whose folder is not here"));
             for (old, new) in &fields {
-                r.push(Row::field(
-                    &format!("map:{old}"),
-                    &format!("{old}  maps to"),
-                    new,
-                ));
+                let field = Row::field(&format!("map:{old}"), old, new);
+                r.push(field.sign("arrow", Tone::Dim, "maps to"));
             }
             r.push(
                 Row::button(
@@ -1443,12 +1524,13 @@ impl State {
             ));
         }
         for m in list(p, "maps") {
-            r.push(Row::dim(&format!(
-                "Project {} moves to {} ({})",
-                s(m, "key"),
-                s(m, "to"),
-                s(m, "by")
-            )));
+            let (key, to, by) = (s(m, "key"), s(m, "to"), s(m, "by"));
+            let said = format!("Project {key} moves to {to} ({by})");
+            r.push(
+                Row::dim(&format!("Project {key}"))
+                    .sign("arrow", Tone::Dim, &said)
+                    .after(&format!("{to} ({by})")),
+            );
         }
         let cm = &p["chatManager"];
         if cm["installed"] == false {
@@ -1465,7 +1547,13 @@ impl State {
                     &format!("Chat Manager setting {}", s(k, "key")),
                     k.get("pick").and_then(Value::as_bool).unwrap_or(false),
                 )
-                .detail(&format!("here {}, zip {}", k["here"], k["zip"])),
+                .detail(&k["here"].to_string())
+                .sign(
+                    "arrow",
+                    Tone::Dim,
+                    &format!("here {}, zip {}", k["here"], k["zip"]),
+                )
+                .after(&k["zip"].to_string()),
             );
         }
         // the two checklists, as the Export part has them
@@ -1725,16 +1813,30 @@ fn export_plan_rows(p: &Value, include: &BTreeSet<String>) -> Vec<Row> {
 fn import_result_rows(done: &Value, writing: bool) -> Vec<Row> {
     let ok = s(done, "outcome") == "imported";
     let f = &done["files"];
+    let (new, replaced, merged, kept) = (n(f, "new"), n(f, "replace"), n(f, "merge"), n(f, "kept"));
+    let said =
+        format!("{new} new, {replaced} replaced, {merged} merged, {kept} kept as they were.");
+    let counts = [
+        ("new", new),
+        ("replaced", replaced),
+        ("merged", merged),
+        ("kept", kept),
+    ];
     let mut r = vec![
         Row::gap(),
         Row::head(if ok { "Imported" } else { "Imported, partly" }).id(IMPORT_DONE),
-        Row::text(&format!(
-            "{} new, {} replaced, {} merged, {} kept as they were.",
-            n(f, "new"),
-            n(f, "replace"),
-            n(f, "merge"),
-            n(f, "kept")
-        ))
+        Row {
+            choices: counts
+                .into_iter()
+                .map(|(word, figure)| Choice {
+                    id: word.to_string(),
+                    text: figure.to_string(),
+                    ..Choice::default()
+                })
+                .collect(),
+            ..Row::new(Kind::Figures, &said)
+        }
+        .tip(&said)
         .tone(if ok { Tone::Ok } else { Tone::Warn }),
     ];
     for t in list(done, "said") {
@@ -1794,6 +1896,29 @@ fn undo_result_rows(u: &Value) -> Vec<Row> {
         ],
         _ => vec![Row::gap(), Row::text(s(u, "error")).tone(Tone::Error)],
     }
+}
+
+/// A step that counts: the footer draws a bar beside its words.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Step {
+    /// the status line it stands for
+    said: String,
+    /// the line without its count
+    pub words: String,
+    pub percent: u8,
+}
+
+fn step_of(line: &Value) -> Option<Step> {
+    let of = n(line, "of");
+    if s(line, "kind") == "note" || of == 0 {
+        return None;
+    }
+    let words = format!("{} {}", s(line, "step"), s(line, "item"));
+    Some(Step {
+        said: progress_words(line),
+        words: words.trim_end().to_string(),
+        percent: (n(line, "done").saturating_mul(100) / of).min(100) as u8,
+    })
 }
 
 /// A progress line as the status line says it.
@@ -1900,6 +2025,12 @@ mod tests {
 
     fn event(tag: Tag, line: Value) -> Event {
         Event { tag, line }
+    }
+
+    /// A row's sign as `(mark, tone, the words it stands for, what follows)`.
+    fn sign(r: &Row) -> (&str, Tone, &str, &str) {
+        let s = r.sign.as_ref().unwrap_or_else(|| panic!("no sign: {r:?}"));
+        (s.mark, s.tone, s.tip.as_str(), s.after.as_str())
     }
 
     fn texts(rows: &[Row]) -> Vec<String> {
@@ -2011,7 +2142,9 @@ mod tests {
         // the project whose folder is not here, with a maps-to field
         let map = row(&rows, r"map:C:\old\proj");
         assert_eq!(map.kind, Kind::Field);
-        assert!(map.text.contains("maps to"), "{map:?}");
+        // the old folder, then the arrow that says "maps to", then the box
+        assert_eq!(map.text, r"C:\old\proj");
+        assert_eq!(sign(map), ("arrow", Tone::Dim, "maps to", ""));
         assert!(all.contains("Projects whose folder is not here"), "{all}");
         // Import is on, and writes
         let imp = row(&rows, "import");
@@ -2637,9 +2770,14 @@ mod tests {
             .find(|r| r.text == history::SYNCED_LINE)
             .expect("the warning");
         assert_eq!(warn.tone, Tone::Warn);
-        assert!(has_text(&rows, r"Folder: C:\Users\u\OneDrive\chats"));
+        // the folder alone, after its mark, whose tooltip is the word
+        let folder = rows
+            .iter()
+            .find(|r| r.text == r"C:\Users\u\OneDrive\chats")
+            .expect("the folder");
+        assert_eq!((folder.icon, folder.icon_tip), ("folder", "Folder"));
         // the words beside the folder are there either way
-        assert!(rows.iter().any(|r| r.tip == history::FOLDER_LINE));
+        assert_eq!(folder.tip, history::FOLDER_LINE);
         // back on a folder that is not synced, no warning
         st.on_event(&event(
             Tag::HistorySet,
@@ -2729,12 +2867,20 @@ mod tests {
         assert!(at("cut") < at("Lost one") && at("Lost one") < at("Old one"));
         // project, date, size and state
         let lost = &rows[at("Lost one")];
-        assert_eq!(lost.detail, "app  2026-12-10  4.0 KB  only in the backup");
+        assert_eq!(lost.detail, "app  2026-12-10  4.0 KB");
+        assert_eq!(sign(lost), ("box", Tone::Warn, "only in the backup", ""));
         // a chat with no title is its id, and with no folder its project key
+        assert_eq!(rows[at("cut")].detail, "c---web  2026-12-11  5.0 KB");
         assert_eq!(
-            rows[at("cut")].detail,
-            "c---web  2026-12-11  5.0 KB  shorter in Claude"
+            sign(&rows[at("cut")]),
+            ("cut", Tone::Warn, "shorter in Claude", "")
         );
+        assert_eq!(
+            sign(&rows[at("Old one")]),
+            ("done", Tone::Dim, "in Claude", "")
+        );
+        // the marks stand in one column, with a Restore beside them or not
+        assert!(rows[at("Old one")].sign.as_ref().is_some_and(|s| s.column));
         // Restore on the two that are not whole in Claude; Restore all once
         assert_eq!(lost.acts[0].id, "restore:lost");
         assert_eq!(lost.acts[0].icon, "undo");
@@ -2744,10 +2890,11 @@ mod tests {
         // the choices and the last pass are said
         assert!(pick(&rows, "hist-daily").unwrap().on);
         assert!(!pick(&rows, "hist-fh").unwrap().on);
-        assert!(has_text(
-            &rows,
-            "Last pass: 2026-12-11 11:00, 3 files copied (2.0 KB)."
-        ));
+        let last = rows
+            .iter()
+            .find(|r| r.text == "Last pass: 2026-12-11 11:00, 3 files copied (2.0 KB).")
+            .expect("the last pass");
+        assert_eq!((last.icon, last.tone), ("", Tone::Ok));
         // a custom folder has the way back
         assert!(act(&rows, "hist-default").is_some());
         // an empty mirror says how it fills
@@ -2761,6 +2908,36 @@ mod tests {
             json!({"outcome": "refused", "error": "backup.json is of a newer Chat Manager"}),
         ));
         assert!(has_text(&st.rows(), "newer Chat Manager"));
+    }
+
+    /// A state is a mark with its words as the tooltip; a state the page has
+    /// no mark for keeps its words.
+    #[test]
+    fn a_chats_state_is_a_mark_whose_tooltip_is_its_words() {
+        use crate::maint::backup::restore;
+        let mut st = history_state("hist-marks");
+        let chat = |state: &str| {
+            json!({"provider": "claude", "id": state, "key": "k", "title": state,
+                   "bytes": 1, "modified": "2026-12-01T10:00:00Z", "state": state})
+        };
+        let states = [
+            (restore::IN_CLAUDE, "done", Tone::Dim),
+            (restore::IN_CODEX, "done", Tone::Dim),
+            (restore::ONLY_BACKUP, "box", Tone::Warn),
+            (restore::SHORTER, "cut", Tone::Warn),
+            (restore::NOT_RESTORABLE, "failed", Tone::Faint),
+        ];
+        let mut chats: Vec<Value> = states.iter().map(|(s, _, _)| chat(s)).collect();
+        chats.push(chat("somewhere else"));
+        st.on_event(&listed(Value::Array(chats)));
+        let rows = st.rows();
+        let of = |title: &str| rows.iter().find(|r| r.text == title).unwrap();
+        for (state, mark, tone) in states {
+            assert_eq!(sign(of(state)), (mark, tone, state, ""));
+            assert!(!of(state).detail.contains(state), "{state}");
+        }
+        let odd = of("somewhere else");
+        assert!(odd.sign.is_none() && odd.detail.ends_with("  somewhere else"));
     }
 
     #[test]
@@ -2969,10 +3146,17 @@ mod tests {
         let (mut st, d) = state("hist-archived", &args(Page::History, None));
         st.history.sync_roots = Vec::new();
         let rows = st.rows();
-        assert!(has_text(&rows, "Archived chats"));
-        assert!(has_text(&rows, "chatq\\archive"));
-        assert!(has_text(&rows, "copy its folder into data\\archive"));
-        assert!(has_text(&rows, "chatrestore"));
+        // the whole how-to behind the heading's mark, its first sentence shown
+        let head = rows.iter().find(|r| r.text == "Archived chats").unwrap();
+        assert_eq!(
+            (head.kind, head.icon, head.icon_tip),
+            (Kind::Head, "info", history::ARCHIVED_LINE)
+        );
+        for words in ["copy its folder into data\\archive", "chatrestore"] {
+            assert!(head.icon_tip.contains(words), "{words}");
+            assert!(!has_text(&rows, words), "{words}");
+        }
+        assert!(has_text(&rows, "chatq\\archive folder, not in this list."));
         // no data/archive yet: only the mirror is opened
         assert_eq!(st.press("hist-open").len(), 1);
         fs::create_dir_all(d.join("archive")).unwrap();
@@ -3021,7 +3205,10 @@ mod tests {
         .unwrap();
         let st = State::new(&args(Page::History, None), &setup, "x", None, "2026-12-12");
         let rows = st.rows();
-        assert!(has_text(&rows, r"Folder: E:\Backups\chats"));
+        assert!(
+            rows.iter()
+                .any(|r| r.icon == "folder" && r.text == r"E:\Backups\chats")
+        );
         assert!(pick(&rows, "hist-daily").unwrap().on && pick(&rows, "hist-fh").unwrap().on);
         assert!(has_text(
             &rows,
@@ -3130,6 +3317,23 @@ mod tests {
             cells.iter().map(|r| &r.id).collect::<Vec<_>>(),
             all.iter().collect::<Vec<_>>()
         );
+        // "not installed" is a dim cross under *Now*, the word its tooltip
+        let ask = row(&rows, "chk:chatq-ask");
+        assert_eq!(ask.value, "not installed");
+        assert_eq!(sign(ask), ("failed", Tone::Dim, "not installed", ""));
+        assert!(row(&rows, "chk:advertising-id").sign.is_none());
+        // and "installed" the done mark
+        let mut st2 = check_state("chk-installed");
+        st2.start();
+        st2.on_event(&checked(json!([
+            {"id": "chatq-ask", "text": "Chat Manager's Claude Code plugin",
+             "state": "as chosen", "now": "installed", "wanted": "w", "apply": false},
+        ])));
+        let rows2 = st2.rows();
+        assert_eq!(
+            sign(row(&rows2, "chk:chatq-ask")),
+            ("done", Tone::Dim, "installed", "")
+        );
         // what is not as chosen stands out, and nothing else does
         let ad = row(&rows, "chk:advertising-id");
         assert_eq!(
@@ -3227,7 +3431,12 @@ mod tests {
         assert!(matches!(jobs(&fx).as_slice(), [Job::CheckRun]));
         let rows = st.rows();
         assert!(has_text(&rows, "Applied"));
-        assert!(has_text(&rows, "advertising-id: done"));
+        // a done item is its id after the done mark
+        let done = rows.iter().find(|r| r.text == "advertising-id").unwrap();
+        assert_eq!(
+            (done.icon, done.icon_tip, done.tone),
+            ("done", "done", Tone::Ok)
+        );
         assert!(has_text(
             &rows,
             r"The old values are kept in C:\t\data\backups\apply-1."
@@ -3270,7 +3479,8 @@ mod tests {
             .iter()
             .find(|r| r.text == "location: not applied (UAC declined)")
             .unwrap();
-        assert_eq!(bad.tone, Tone::Error);
+        // a failure is said in words, with no mark beside them
+        assert_eq!((bad.icon, bad.tone), ("", Tone::Error));
         // a refusal is said, and the list is read again
         let fx = st.on_event(&event(
             Tag::ApplyRun,
@@ -3439,6 +3649,97 @@ mod tests {
         ));
     }
 
+    #[test]
+    fn the_import_result_counts_its_files_as_four_figures() {
+        let done = json!({"outcome": "partly", "privacy": [], "failed": [],
+            "files": {"new": 3, "replace": 1, "merge": 0, "kept": 12}});
+        let rows = import_result_rows(&done, false);
+        let r = rows.iter().find(|r| r.kind == Kind::Figures).unwrap();
+        let figures: Vec<_> = r
+            .choices
+            .iter()
+            .map(|c| (c.id.as_str(), c.text.as_str()))
+            .collect();
+        assert_eq!(
+            figures,
+            [
+                ("new", "3"),
+                ("replaced", "1"),
+                ("merged", "0"),
+                ("kept", "12")
+            ]
+        );
+        // the sentence is still the row's words, and its tooltip
+        let said = "3 new, 1 replaced, 0 merged, 12 kept as they were.";
+        assert_eq!((r.text.as_str(), r.tip.as_str()), (said, said));
+        assert_eq!(r.tone, Tone::Warn);
+    }
+
+    /// A project moved and a setting that differs are two values with an arrow
+    /// between them, the sentence in its tooltip.
+    #[test]
+    fn a_move_and_a_setting_are_two_values_with_an_arrow_between_them() {
+        let (mut st, _) = state("import-arrows", &args(Page::Import, None));
+        st.on_event(&event(
+            Tag::ImportPlan,
+            json!({"outcome": "plan", "planId": "p", "blockers": [], "missing": [],
+                   "groups": [], "files": [], "installs": [], "privacy": [],
+                   "maps": [{"key": "C--old", "to": r"C:\new", "by": "name"}],
+                   "chatManager": {"installed": true, "keys": [
+                       {"key": "theme", "here": "dark", "zip": "light", "pick": false}]}}),
+        ));
+        let rows = st.rows();
+        let moved = rows.iter().find(|r| r.text == "Project C--old").unwrap();
+        assert_eq!(
+            sign(moved),
+            (
+                "arrow",
+                Tone::Dim,
+                r"Project C--old moves to C:\new (name)",
+                r"C:\new (name)"
+            )
+        );
+        let key = row(&rows, "pick:c:theme");
+        assert_eq!(key.detail, "\"dark\"");
+        assert_eq!(
+            sign(key),
+            (
+                "arrow",
+                Tone::Dim,
+                "here \"dark\", zip \"light\"",
+                "\"light\""
+            )
+        );
+    }
+
+    /// A counted step has a bar beside its words, until the status line says
+    /// something else.
+    #[test]
+    fn a_counted_step_has_a_bar_until_the_status_says_something_else() {
+        let (mut st, _) = state("step-bar", &args(Page::Export, None));
+        assert!(st.progress().is_none());
+        st.on_event(&event(
+            Tag::ExportPlan,
+            json!({"kind": "step", "step": "zip", "item": "claude/skills", "done": 3, "of": 12}),
+        ));
+        assert_eq!(st.status, "zip claude/skills: 3 of 12");
+        let step = st.progress().unwrap();
+        assert_eq!(
+            (step.words.as_str(), step.percent),
+            ("zip claude/skills", 25)
+        );
+        st.status = "Applying...".into();
+        assert!(st.progress().is_none());
+        // a note and a step that counts nothing keep their words alone
+        for line in [
+            json!({"kind": "note", "text": "a note"}),
+            json!({"kind": "step", "step": "zip", "done": 0, "of": 0}),
+        ] {
+            st.on_event(&event(Tag::ExportPlan, line));
+            assert!(st.progress().is_none(), "{}", st.status);
+        }
+    }
+
     // ---- the Setup page -----------------------------------------------------
 
     fn setup_state(name: &str) -> State {
@@ -3569,10 +3870,8 @@ mod tests {
             .iter()
             .find(|r| r.text == "a@m  -  enabled; installed 1.0")
             .unwrap();
-        assert_eq!(
-            (first.detail.as_str(), first.tone),
-            ("local, in effect", Tone::Normal)
-        );
+        // in effect says nothing: the scope alone
+        assert_eq!((first.detail.as_str(), first.tone), ("local", Tone::Normal));
         let over = rows.iter().find(|r| r.text == "a@m  -  disabled").unwrap();
         assert_eq!(
             (over.detail.as_str(), over.tone),
@@ -3585,6 +3884,7 @@ mod tests {
             (deny.detail.as_str(), deny.tone),
             ("managed, deny wins", Tone::Warn)
         );
+        assert!(rows.iter().all(|r| r.sign.is_none() && r.icon.is_empty()));
         assert!(
             rows.iter()
                 .any(|r| r.kind == Kind::Text && r.text == "also in deny")
@@ -4104,8 +4404,8 @@ mod tests {
         );
         assert_eq!(
             row(&rows, "su-sw:0").detail,
-            "user, in effect",
-            "scope and state at its right"
+            "user",
+            "the scope at its right"
         );
         // the project's plugin has no tick: a plain row
         assert!(
@@ -4378,6 +4678,38 @@ mod tests {
         }
         assert!(has_text(&st.rows(), "Switch Stop on"));
         assert!(switch_line(&st.rows()));
+    }
+
+    /// Every state but *in effect* keeps its words, with no mark beside them.
+    #[test]
+    fn a_setup_rows_state_is_said_in_words_alone() {
+        let mut st = setup_state("setup-states");
+        st.start();
+        st.pick("setup:hooks");
+        let states = [
+            "off",
+            "silenced by policy",
+            "deny wins",
+            "overridden by managed",
+            "in effect",
+        ];
+        let rows: Vec<Value> = states
+            .iter()
+            .map(|state| vrow(state, "", "user", "", state, ""))
+            .collect();
+        st.on_event(&viewed("hooks", None, Value::Array(rows)));
+        let rows = st.rows();
+        for state in states {
+            let r = rows.iter().find(|r| r.text == state).unwrap();
+            let said = match state {
+                "in effect" => "user".to_string(),
+                _ => format!("user, {state}"),
+            };
+            assert_eq!(
+                (r.detail.as_str(), r.icon, &r.sign),
+                (said.as_str(), "", &None)
+            );
+        }
     }
 
     fn switch_line(rows: &[Row]) -> bool {

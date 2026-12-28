@@ -202,6 +202,15 @@ pub fn verdict(id_raw: &str, deny: Option<&str>, fl: Flavour) -> String {
     )
 }
 
+/// What Claude reads for a call the user denied, with their note.
+pub fn denied_say(note: Option<&str>) -> String {
+    let mut say = "The user denied this. Do not retry it.".to_string();
+    if let Some(n) = note.filter(|n| !n.is_empty()) {
+        say.push_str(&format!(" Their note: \"{n}\""));
+    }
+    say
+}
+
 /// [Get-ChatqPermitDigest](src/permit.ps1): what binds an answer to one
 /// request, the base64url of the first 16 bytes of SHA-256 over the request
 /// id, the tool and its input as Claude sent it.
@@ -453,22 +462,17 @@ fn look(
         && Some(stamp) != p.ans_stamp
     {
         p.ans_stamp = Some(stamp);
-        let denied = "The user denied this. Do not retry it.";
         match host.answer(&p.rid, p)? {
             Some(Heard::Allow) => {
                 l.allow = true;
                 l.mark = Some("allowed");
             }
             Some(Heard::Refuse(note)) => {
-                let mut say = denied.to_string();
-                if let Some(n) = note.filter(|n| !n.is_empty()) {
-                    say.push_str(&format!(" Their note: \"{n}\""));
-                }
-                l.say = Some(say);
+                l.say = Some(denied_say(note.as_deref()));
                 l.mark = Some("refused");
             }
             Some(Heard::RefuseUnverified) => {
-                l.say = Some(denied.into());
+                l.say = Some(denied_say(None));
                 l.mark = Some("refused");
             }
             Some(Heard::Wait(why)) => fx.push(Effect::Log(format!(

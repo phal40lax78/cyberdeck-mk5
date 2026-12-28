@@ -36,6 +36,9 @@ thread_local! {
 }
 
 /// The face Slint draws `family` ('' the scene's Segoe UI) at `weight` in.
+/// One the system lacks (Segoe UI on a Mac) Slint draws in its collection's
+/// sans-serif, then its system face, and so the outlines come from those: a
+/// guessed name would not be the face the letters were measured in.
 fn find(family: &str, weight: i32) -> Option<Face> {
     let name = if family.is_empty() {
         "Segoe UI"
@@ -43,7 +46,17 @@ fn find(family: &str, weight: i32) -> Option<Face> {
         family
     };
     let mut collection = slint::fontique_011::shared_collection();
-    let fam = collection.family_by_name(name)?;
+    let fam = collection.family_by_name(name).or_else(|| {
+        [
+            fontique::GenericFamily::SansSerif,
+            fontique::GenericFamily::SystemUi,
+        ]
+        .into_iter()
+        .find_map(|generic| {
+            let id = collection.generic_families(generic).next()?;
+            collection.family(id)
+        })
+    })?;
     let (width, style, weight) = (
         fontique::FontWidth::NORMAL,
         fontique::FontStyle::Normal,
@@ -138,7 +151,7 @@ pub fn letters(family: &str, weight: i32, size: f64, text: &str) -> Option<(f64,
             continue;
         }
         // a letter the face lacks (Hangul in the hud face) is taken from
-        // the first face Windows falls back to that has it; its place along
+        // the first face of FALLBACKS that has it; its place along
         // the line is Slint's own measure (visor::bend_text)
         let letter = outline(&key, size, ch).or_else(|| {
             FALLBACKS
@@ -150,14 +163,39 @@ pub fn letters(family: &str, weight: i32, size: f64, text: &str) -> Option<(f64,
     Some((ascent, out))
 }
 
+/// How far a text's box stands above its capitals' top in the face drawn
+/// for `family` at `weight`, per unit of its size: the ascent less the
+/// capitals. None for a face that does not say its capitals' height.
+#[cfg_attr(windows, allow(dead_code))]
+pub fn cap_drop(family: &str, weight: i32) -> Option<f64> {
+    with_font(&(family.to_string(), weight), |font, loc| {
+        let m = font.metrics(Size::new(100.0), &loc);
+        Some(f64::from(m.ascent - m.cap_height?) / 100.0)
+    })
+}
+
 /// The faces Windows draws a letter in when the text's own face lacks it:
 /// Korean, Japanese, Chinese, then symbols. Not emoji: their colour faces
 /// and joined sequences need shaping this per-letter outline does not do.
+#[cfg(windows)]
 const FALLBACKS: &[&str] = &[
     "Malgun Gothic",
     "Yu Gothic",
     "Microsoft YaHei",
     "Segoe UI Symbol",
+];
+
+/// A Mac's: the scene's own face first ('', what stands in for Segoe UI),
+/// as Slint tries it before a script's face. Not PingFang: fontique cannot
+/// draw its outlines, and takes Heiti in its place.
+#[cfg(not(windows))]
+const FALLBACKS: &[&str] = &[
+    "",
+    "Apple SD Gothic Neo",
+    "Hiragino Sans",
+    "Hiragino Sans GB",
+    "Heiti TC",
+    "Apple Symbols",
 ];
 
 /// Marks that draw nothing: variation selectors, zero-width space, joiners
@@ -224,6 +262,15 @@ mod tests {
     // run can start on one thread only
     #[test]
     fn missing_letters_take_fallbacks() {
+        // the off-screen platform first: on a Mac the backend the font
+        // collection would start belongs to the main thread
+        let _scene = crate::scene::golden::scene();
+        // a face the system lacks is outlined in the one Slint draws then
+        let (_, l) = letters("chatq no such face", 400, 20.0, "Ab").expect("outlined");
+        assert!(l.iter().all(|x| !x.is_empty()));
+        // and the capitals' drop is read from a face's own metrics
+        let drop = cap_drop("Rajdhani", 600).expect("Rajdhani's metrics");
+        assert!((0.05..0.6).contains(&drop), "{drop}");
         // the hud face lacks Hangul; the line still comes back whole
         let (_, l) = letters("", 400, 20.0, "암호화 키 Excel").expect("outlined");
         assert_eq!(l.len(), 11);

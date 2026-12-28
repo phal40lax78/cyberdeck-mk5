@@ -3,7 +3,7 @@
 //! function over a scripted world. SystemEnv is the real one.
 
 use crate::command::{self, CommandPlan};
-use crate::{idle, toast};
+use crate::toast;
 use chatq_core::fsx;
 use chatq_core::paths::Paths;
 use chatq_core::time::{Flavour, Instant, Zone};
@@ -52,8 +52,8 @@ pub trait Env {
     fn reply_server(&self) -> Option<String> {
         None
     }
-    /// [Get-ChatqAskView](src/phone-down.ps1) (D9): chatqd has none
-    // Deferred: DEFERRED.md "The ask view in native alerts"
+    /// [Get-ChatqAskView](src/ask.ps1) of a needs input alert's own chat
+    /// (D9): chatqd's reads it; None for a sender that has no such alert
     fn ask_view(&self, _job: &Value) -> Option<Value> {
         None
     }
@@ -64,6 +64,7 @@ pub trait Env {
 /// watcher's lock for `watcher_alive`, and nothing for `start_watcher` (the
 /// CLI and the host give theirs).
 pub struct SystemEnv {
+    paths: Paths,
     lock: PathBuf,
     fl: Flavour,
 }
@@ -73,9 +74,20 @@ impl SystemEnv {
     /// the command's environment names as it does.
     pub fn new(paths: &Paths, fl: Flavour) -> SystemEnv {
         SystemEnv {
+            paths: paths.clone(),
             lock: paths.lock(),
             fl,
         }
+    }
+
+    /// The data folder and the PowerShell the caller is, for a wrapper that
+    /// reads more than this does.
+    pub fn paths(&self) -> &Paths {
+        &self.paths
+    }
+
+    pub fn flavour(&self) -> Flavour {
+        self.fl
     }
 }
 
@@ -93,7 +105,7 @@ impl Env for SystemEnv {
     }
 
     fn idle_seconds(&self) -> Option<f64> {
-        idle::seconds(self.fl)
+        chatq_core::idle::seconds(self.fl)
     }
 
     fn random(&self, buf: &mut [u8]) {

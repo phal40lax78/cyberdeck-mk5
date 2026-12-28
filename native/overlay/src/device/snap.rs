@@ -141,7 +141,7 @@ fn mark(row: &Value) -> &'static str {
 
 fn row(r: &Value) -> Value {
     let clock = model::row_clock(r);
-    json!({
+    let mut out = json!({
         "k": model::s(r, "key"),
         "kind": word(r, "kind", WORD),
         "st": word(r, "status", WORD),
@@ -154,7 +154,12 @@ fn row(r: &Value) -> Value {
         "mk": mark(r),
         "ck": { "from": clock.from, "to": clock.to },
         "acts": acts(r),
-    })
+    });
+    // gone quiet: the work sign takes a '?'
+    if model::quiet(r).is_some() {
+        out["q"] = json!(1);
+    }
+    out
 }
 
 /// The gauges the panel shows, by its own rule: a provider with a row open,
@@ -499,6 +504,18 @@ mod tests {
             got.push(f.due(now, MOOD).unwrap_or(Value::Null));
         }
         assert_eq!(&Value::Array(got), &expect["snaps"], "{name}");
+    }
+
+    /// The box's text is cut to what the glass holds: a stopped watcher is in
+    /// what is left of it, whatever note came first.
+    #[test]
+    fn a_stopped_watcher_leads_the_bang_on_the_device() {
+        let file = json!({"header": {"notes": [
+            {"kind": "state", "tone": "warn", "text": "n".repeat(90)},
+            {"kind": "", "tone": "warn", "text": "watcher stopped"}]}});
+        let v = build(&file, false, MOOD);
+        assert_eq!(text(&v["notes"][0], "w"), "WATCHER");
+        assert!(text(&v["notes"][0], "t").starts_with("watcher stopped, nnn"));
     }
 
     #[test]

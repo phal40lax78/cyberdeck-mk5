@@ -50,7 +50,7 @@
 //   click <id>              an element's press, through the `press(id)` its
 //                           TouchArea calls: the list's buttons
 //                           (acts.rs): continue:<key>, dont:<key>, open:<key>,
-//                           delete:<key> (<key> is a list line's key),
+//                           (<key> is a list line's key),
 //                           dontjob:<job id>, continue-all, leave; and the
 //                           queue's (queue.rs): job:<job id> (a job picked),
 //                           remove:<job id>, cancel:<job id> (both ask
@@ -141,9 +141,9 @@
 //                           acts (open|held), rows (the snapshot's),
 //                           paints; the buttons' (acts.rs): row-acts (a line a
 //                           line with a button, tab-separated: key, go, open,
-//                           delete, the tip), head-acts (the Cut off header's
+//                           the tip), head-acts (the Cut off header's
 //                           tips: key, Continue all's, Leave them's),
-//                           delete-arm (the line asking "sure?"); send.rs's:
+//                           and row-tips; send.rs's:
 //                           send (the last send: native or step, queued or
 //                           refused, its job's id, tab-separated); the queue's
 //                           (queue.rs): jobs (a line a job, tab-separated: id,
@@ -264,7 +264,7 @@ use slint::winit_030::{EventResult, WinitWindowAccessor, winit};
 use slint::{CloseRequestResponse, ComponentHandle, Timer, TimerMode};
 
 use crate::look::Look;
-use crate::{kit, open, selflog, ui, vstheme, win32};
+use crate::{brief, kit, open, selflog, ui, vstheme, win32};
 use drive::Drive;
 use feed::Feed;
 
@@ -407,6 +407,17 @@ enum Answered {
 
 thread_local! {
     static SHELL: RefCell<Option<Rc<Shell>>> = const { RefCell::new(None) };
+}
+
+/// The foot line: the words, and the marks that say them in their place
+/// where the words are a known brief form (brief::foot_mark).
+fn put_status(ui: &view::ConsoleWindow, text: &str, tone: &str) {
+    let (mark, words, files) = brief::foot_mark(tone, text).unwrap_or_default();
+    ui.set_status(text.into());
+    ui.set_status_tone(tone.into());
+    ui.set_status_mark(mark.into());
+    ui.set_status_words(words.into());
+    ui.set_status_files(files.into());
 }
 
 /// Runs `f` on the shell, if there is one: a line that comes after the end
@@ -760,8 +771,7 @@ impl Shell {
     }
 
     fn set_status(&self, text: &str, tone: &str) {
-        self.ui.set_status(text.into());
-        self.ui.set_status_tone(tone.into());
+        put_status(&self.ui, text, tone);
     }
 
     /// [Shell::say] as a click's whole answer.
@@ -1009,10 +1019,13 @@ pub fn main(args: Args) -> i32 {
     spawn_stdin();
 
     slint::run_event_loop_until_quit().expect("the console's event loop");
+    // these two place a crash on the way out (app.rs, run)
+    selflog::line("console: event loop returned");
     // the window's size was kept in Shell::end, before it went
     let why = shell.why.get().unwrap_or("back");
     SHELL.with(|c| c.borrow_mut().take());
     drop(shell);
+    selflog::line("console: app dropped");
     wire::stop(why);
     0
 }

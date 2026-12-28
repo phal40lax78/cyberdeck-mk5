@@ -4,6 +4,10 @@
 //! found ([code::find_code]), against Windows PowerShell 5.1's answers. The
 //! port replays the Desktop answer alone (the open's child is
 //! powershell.exe), so pwsh 7's is not asked.
+//!
+//! Off Windows a find case's paths have this system's separators and its PATH
+//! is split on `:`, as [find_code] splits it there. The cases whose answer is
+//! an installer's place are left out: those places are Windows'.
 
 mod common;
 
@@ -33,12 +37,17 @@ fn find(input: &Value, i: usize) -> Value {
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     for f in input["files"].as_array().unwrap() {
-        let p = dir.join(f.as_str().unwrap());
+        let p = dir.join(common::native(f.as_str().unwrap()));
         fs::create_dir_all(p.parent().unwrap()).unwrap();
         fs::write(&p, "x").unwrap();
     }
     let d = dir.to_string_lossy().into_owned();
-    let fill = |s: &str| s.replace("{D}", &d);
+    let fill = |s: &str| common::native_template(s, false).replace("{D}", &d);
+    let mut path = fill(text(input, "path"));
+    if !cfg!(windows) {
+        // no case's folder holds a `;`, so each is between two entries
+        path = path.replace(';', ":");
+    }
     let w = Where {
         chatq_code: fill(text(input, "chatqCode")),
         running: input["running"]
@@ -47,7 +56,7 @@ fn find(input: &Value, i: usize) -> Value {
             .iter()
             .map(|e| fill(e.as_str().unwrap()))
             .collect(),
-        path: fill(text(input, "path")),
+        path,
         pathext: fill(text(input, "pathext")),
         local_app_data: fill(text(input, "localAppData")),
         program_files: fill(text(input, "programFiles")),
@@ -84,9 +93,17 @@ fn overlay_code_vectors() {
                     None => Value::Null,
                 }
             }
-            // its paths are Windows' (; and \), so it runs there alone
-            "find" if cfg!(windows) => find(input, i),
-            "find" => continue,
+            // the installers' places hold `\` inside one joined name
+            "find"
+                if !cfg!(windows)
+                    && case
+                        .expect(Flavour::Desktop)
+                        .as_str()
+                        .is_some_and(|w| w.contains("Microsoft VS Code")) =>
+            {
+                continue;
+            }
+            "find" => find(input, i),
             k => panic!("no kind '{k}'"),
         };
         r.check(case, Flavour::Desktop, &got);

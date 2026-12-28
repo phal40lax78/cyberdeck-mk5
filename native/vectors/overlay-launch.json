@@ -1,0 +1,309 @@
+{
+  "about": "The overlay's launcher: the exe of the loader's version (Get-ChatOverlayPanelExe), the host's words (Get-ChatOverlayRustArgs), the watch of a start (Wait-ChatOverlayRustStart) and the line a failed one logs (Watch-ChatOverlayRustStart). host/launch.rs ports them.",
+  "cases": [
+    {
+      "name": "the version's exe",
+      "input": {
+        "kind": "exe",
+        "root": "root",
+        "files": ["bin/1.2.3/x86_64-pc-windows-msvc/chatq-overlay.exe"],
+        "dirs": [],
+        "loader": "$script:ChatVersion = '1.2.3'\r\n",
+        "running": "1.2.3"
+      },
+      "expect": "bin/1.2.3/x86_64-pc-windows-msvc/chatq-overlay.exe"
+    },
+    {
+      "name": "only another version's",
+      "input": {
+        "kind": "exe",
+        "root": "root",
+        "files": ["bin/1.2.2/x86_64-pc-windows-msvc/chatq-overlay.exe"],
+        "dirs": [],
+        "loader": "$script:ChatVersion = '1.2.3'\r\n",
+        "running": "1.2.3"
+      },
+      "expect": ""
+    },
+    {
+      "name": "only bin/current",
+      "input": {
+        "kind": "exe",
+        "root": "root",
+        "files": ["bin/current/x86_64-pc-windows-msvc/chatq-overlay.exe"],
+        "dirs": [],
+        "loader": "$script:ChatVersion = '1.2.3'\r\n",
+        "running": "1.2.3"
+      },
+      "expect": ""
+    },
+    {
+      "name": "only a checkout's own build",
+      "input": {
+        "kind": "exe",
+        "root": "root",
+        "files": ["native/overlay/target/release/chatq-overlay.exe"],
+        "dirs": [],
+        "loader": "$script:ChatVersion = '1.2.3'\r\n",
+        "running": "1.2.3"
+      },
+      "expect": ""
+    },
+    {
+      "name": "a folder of the exe name",
+      "input": {
+        "kind": "exe",
+        "root": "root",
+        "files": [],
+        "dirs": ["bin/1.2.3/x86_64-pc-windows-msvc/chatq-overlay.exe"],
+        "loader": "$script:ChatVersion = '1.2.3'\r\n",
+        "running": "1.2.3"
+      },
+      "expect": ""
+    },
+    {
+      "name": "Hangul in the root",
+      "input": {
+        "kind": "exe",
+        "root": "r\ud55c\uae00",
+        "files": ["bin/1.2.3/x86_64-pc-windows-msvc/chatq-overlay.exe"],
+        "dirs": [],
+        "loader": "$script:ChatVersion = '1.2.3'\r\n",
+        "running": "1.2.3"
+      },
+      "expect": "bin/1.2.3/x86_64-pc-windows-msvc/chatq-overlay.exe"
+    },
+    {
+      "name": "a space and [1] in the root",
+      "input": {
+        "kind": "exe",
+        "root": "ro ot [1]",
+        "files": ["bin/1.2.3/x86_64-pc-windows-msvc/chatq-overlay.exe"],
+        "dirs": [],
+        "loader": "$script:ChatVersion = '1.2.3'\r\n",
+        "running": "1.2.3"
+      },
+      "expect": "bin/1.2.3/x86_64-pc-windows-msvc/chatq-overlay.exe"
+    },
+    {
+      "name": "the loader newer than the one running",
+      "input": {
+        "kind": "exe",
+        "root": "root",
+        "files": [
+          "bin/1.2.3/x86_64-pc-windows-msvc/chatq-overlay.exe",
+          "bin/1.3.0/x86_64-pc-windows-msvc/chatq-overlay.exe"
+        ],
+        "dirs": [],
+        "loader": "$script:ChatVersion = '1.3.0'\r\n",
+        "running": "1.2.3"
+      },
+      "expect": "bin/1.3.0/x86_64-pc-windows-msvc/chatq-overlay.exe"
+    },
+    {
+      "name": "the loader older than the one running",
+      "input": {
+        "kind": "exe",
+        "root": "root",
+        "files": [
+          "bin/1.2.3/x86_64-pc-windows-msvc/chatq-overlay.exe",
+          "bin/1.1.0/x86_64-pc-windows-msvc/chatq-overlay.exe"
+        ],
+        "dirs": [],
+        "loader": "$script:ChatVersion = '1.1.0'\r\n",
+        "running": "1.2.3"
+      },
+      "expect": "bin/1.1.0/x86_64-pc-windows-msvc/chatq-overlay.exe"
+    },
+    {
+      "name": "a loader with no version line",
+      "input": {
+        "kind": "handover",
+        "root": "root",
+        "files": ["bin/1.2.3/x86_64-pc-windows-msvc/chatq-overlay.exe"],
+        "dirs": [],
+        "loader": "# nothing here\r\n",
+        "running": "1.2.3"
+      },
+      "expect": "bin/1.2.3/x86_64-pc-windows-msvc/chatq-overlay.exe"
+    },
+    {
+      "name": "no loader",
+      "input": {
+        "kind": "handover",
+        "root": "root",
+        "files": ["bin/1.2.3/x86_64-pc-windows-msvc/chatq-overlay.exe"],
+        "dirs": [],
+        "loader": null,
+        "running": "1.2.3"
+      },
+      "expect": "bin/1.2.3/x86_64-pc-windows-msvc/chatq-overlay.exe"
+    },
+    {
+      "name": "no console",
+      "input": {"kind": "args", "data": "C:\\tool\\data", "open": ""},
+      "expect": ["--host", "C:\\tool\\data"]
+    },
+    {
+      "name": "the console",
+      "input": {"kind": "args", "data": "C:\\tool\\data", "open": "console"},
+      "expect": ["--host", "C:\\tool\\data", "--open", "console"]
+    },
+    {
+      "name": "a space in the data folder",
+      "input": {"kind": "args", "data": "C:\\my tool\\data", "open": "console"},
+      "expect": ["--host", "C:\\my tool\\data", "--open", "console"]
+    },
+    {
+      "name": "Hangul in the data folder",
+      "input": {"kind": "args", "data": "C:\\\ud55c\uae00\\data", "open": ""},
+      "expect": ["--host", "C:\\\ud55c\uae00\\data"]
+    },
+    {
+      "name": "a trailing backslash",
+      "input": {"kind": "args", "data": "C:\\my tool\\data\\", "open": "console"},
+      "expect": ["--host", "C:\\my tool\\data", "--open", "console"]
+    },
+    {
+      "name": "the lock held",
+      "input": {"kind": "wait", "exited": false, "code": 0, "held": true, "starts": null, "ms": 10000},
+      "expect": {"why": "", "killed": false}
+    },
+    {
+      "name": "the lock held though it exited 3",
+      "input": {"kind": "wait", "exited": true, "code": 3, "held": true, "starts": null, "ms": 10000},
+      "expect": {"why": "", "killed": false}
+    },
+    {
+      "name": "exit 0",
+      "input": {"kind": "wait", "exited": true, "code": 0, "held": false, "starts": null, "ms": 10000},
+      "expect": {"why": "", "killed": false}
+    },
+    {
+      "name": "exit 3",
+      "input": {"kind": "wait", "exited": true, "code": 3, "held": false, "starts": null, "ms": 10000},
+      "expect": {"why": "it exited (3) before it took the lock", "killed": false}
+    },
+    {
+      "name": "a missing DLL",
+      "input": {
+        "kind": "wait",
+        "exited": true,
+        "code": -1073741515,
+        "held": false,
+        "starts": null,
+        "ms": 10000
+      },
+      "expect": {"why": "it exited (-1073741515) before it took the lock", "killed": false}
+    },
+    {
+      "name": "its pid in the starts",
+      "input": {
+        "kind": "wait",
+        "exited": true,
+        "code": 7,
+        "held": false,
+        "starts": "{\"starts\":[{\"pid\":4242,\"version\":\"x\",\"at\":0,\"clean\":false}]}",
+        "ms": 10000
+      },
+      "expect": {"why": "", "killed": false}
+    },
+    {
+      "name": "its pid as text",
+      "input": {
+        "kind": "wait",
+        "exited": true,
+        "code": 7,
+        "held": false,
+        "starts": "{\"starts\":[{\"pid\":\"4242\"}]}",
+        "ms": 10000
+      },
+      "expect": {"why": "", "killed": false}
+    },
+    {
+      "name": "its pid among others",
+      "input": {
+        "kind": "wait",
+        "exited": true,
+        "code": 7,
+        "held": false,
+        "starts": "{\"starts\":[{\"pid\":1},{\"pid\":4242,\"version\":\"x\",\"at\":0,\"clean\":false},{\"pid\":9}]}",
+        "ms": 10000
+      },
+      "expect": {"why": "", "killed": false}
+    },
+    {
+      "name": "one start, no list",
+      "input": {
+        "kind": "wait",
+        "exited": true,
+        "code": 7,
+        "held": false,
+        "starts": "{\"starts\":{\"pid\":4242,\"version\":\"x\",\"at\":0,\"clean\":false}}",
+        "ms": 10000
+      },
+      "expect": {"why": "", "killed": false}
+    },
+    {
+      "name": "another's pid",
+      "input": {
+        "kind": "wait",
+        "exited": true,
+        "code": 7,
+        "held": false,
+        "starts": "{\"starts\":[{\"pid\":4243}]}",
+        "ms": 10000
+      },
+      "expect": {"why": "it exited (7) before it took the lock", "killed": false}
+    },
+    {
+      "name": "starts not JSON",
+      "input": {"kind": "wait", "exited": true, "code": 7, "held": false, "starts": "{not json", "ms": 10000},
+      "expect": {"why": "it exited (7) before it took the lock", "killed": false}
+    },
+    {
+      "name": "a file with no starts",
+      "input": {
+        "kind": "wait",
+        "exited": true,
+        "code": 7,
+        "held": false,
+        "starts": "{\"other\":1}",
+        "ms": 10000
+      },
+      "expect": {"why": "it exited (7) before it took the lock", "killed": false}
+    },
+    {
+      "name": "a bad row beside a good one",
+      "input": {
+        "kind": "wait",
+        "exited": true,
+        "code": 7,
+        "held": false,
+        "starts": "{\"starts\":[{\"pid\":\"x\",\"at\":\"y\"},{\"pid\":4242,\"version\":\"x\",\"at\":0,\"clean\":false}]}",
+        "ms": 10000
+      },
+      "expect": {"why": "", "killed": false}
+    },
+    {
+      "name": "no lock in 0.3 s",
+      "input": {"kind": "wait", "exited": false, "code": 0, "held": false, "starts": null, "ms": 300},
+      "expect": {"why": "it took no lock in 0.3 s", "killed": true}
+    },
+    {
+      "name": "no lock in 1 s",
+      "input": {"kind": "wait", "exited": false, "code": 0, "held": false, "starts": null, "ms": 1000},
+      "expect": {"why": "it took no lock in 1 s", "killed": true}
+    },
+    {
+      "name": "the line of an early exit",
+      "input": {"kind": "line", "exited": true, "code": 3, "held": false, "starts": null, "ms": 10000},
+      "expect": "the Rust host did not start (it exited (3) before it took the lock) - cyberdeck tries again"
+    },
+    {
+      "name": "the line of a timeout",
+      "input": {"kind": "line", "exited": false, "code": 0, "held": false, "starts": null, "ms": 300},
+      "expect": "the Rust host did not start (it took no lock in 0.3 s) - cyberdeck tries again"
+    }
+  ]
+}

@@ -17,6 +17,45 @@ use std::fmt::Display;
 use std::fs;
 use std::path::PathBuf;
 
+/// The vectors hold Windows paths. Off Windows a harness makes its files,
+/// and reads the answers back, with the separator the product itself joins
+/// with: a `\` there is part of a file's name.
+pub const SEP: &str = if cfg!(windows) { "\\" } else { "/" };
+
+/// `t` with each `from` of the paths under a root's stand-in (`{D}`, `{d}`,
+/// `{G}`) made `to`, the rest of the text as it was. `from` is the whole
+/// separator: two backslashes in a line of JSON, where one starts an escape.
+pub fn swap_seps(t: &str, from: &str, to: &str) -> String {
+    let ends = |c: char| "\\/\"'\r\n\t,;:|<>".contains(c);
+    let mut out = String::new();
+    let mut rest = t;
+    while let Some(at) = ["{D}", "{d}", "{G}"]
+        .iter()
+        .filter_map(|s| rest.find(s))
+        .min()
+    {
+        out.push_str(&rest[..at + 3]);
+        rest = &rest[at + 3..];
+        while let Some(after) = rest.strip_prefix(from) {
+            let n = after.find(ends).unwrap_or(after.len());
+            out.push_str(to);
+            out.push_str(&after[..n]);
+            rest = &after[n..];
+        }
+    }
+    out.push_str(rest);
+    out
+}
+
+/// An answer's paths under the stand-ins back in the vector's separators.
+pub fn vector_paths(t: String) -> String {
+    if cfg!(windows) {
+        t
+    } else {
+        swap_seps(&t, "/", r"\")
+    }
+}
+
 /// native/vectors/
 pub fn dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../vectors")

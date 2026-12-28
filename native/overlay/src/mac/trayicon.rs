@@ -99,13 +99,19 @@ pub struct Tray {
 
 impl Tray {
     /// The item comes with the first set. None off the main thread, where
-    /// neither crate works.
+    /// neither crate works - but in a test, which is never on it, a tray
+    /// with no hotkeys and no item, for what the app does when it has one.
     pub fn new() -> Option<Tray> {
-        MainThreadMarker::new()?;
-        wire();
-        let manager = GlobalHotKeyManager::new()
-            .map_err(|e| selflog::line(&format!("tray: no hotkeys: {e}")))
-            .ok();
+        let manager = if MainThreadMarker::new().is_some() {
+            wire();
+            GlobalHotKeyManager::new()
+                .map_err(|e| selflog::line(&format!("tray: no hotkeys: {e}")))
+                .ok()
+        } else if cfg!(test) {
+            None
+        } else {
+            return None;
+        };
         Some(Tray {
             manager,
             icon: None,

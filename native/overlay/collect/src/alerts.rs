@@ -7,7 +7,7 @@
 //!
 //! The alert itself - the stopped-by-hand and side-chat checks, its title
 //! and words, Send-ChatqLiveAlert - is PowerShell's: the Rust host sends a
-//! candidate through its `live-alert` step ([crate::host::act::alert_job]).
+//! candidate through its `live-alert` job ([crate::host::act::alert_job]).
 //! A candidate is settled and its time kept as a sent alert's is; one the
 //! step did not send has its time taken back ([unsend]); one whose step
 //! gave no answer is offered again 3 minutes on ([retry]). Two deliberate
@@ -18,9 +18,11 @@
 
 use crate::paths::OverlayPaths;
 use crate::types::{AutoState, BgInfo, CiMap, Entry, Env, JobView, TextEntry};
+use chatq_core::askhook::leftovers;
 use chatq_core::fsx::read_json;
 use chatq_core::jobs::{find_exact, get_jobs};
 use chatq_core::json::{eq_str, get, ieq, to_ps_string, truthy};
+use chatq_core::permitlive;
 use chatq_core::runstate::SHELL_WAIT_MINUTES;
 use chatq_core::time::Flavour;
 use chrono::{Duration, NaiveDateTime};
@@ -223,6 +225,23 @@ fn needs_you(path: Option<&Path>, env: &Env) -> bool {
         })
 }
 
+/// The chats with a permission request of their own that waits
+/// ([permitlive::session_waits], for all of them in one read of the folder;
+/// none where there is no folder).
+fn chats_asking(dir: &Path, now: NaiveDateTime, env: &Env) -> CiMap<()> {
+    let mut out = CiMap::new();
+    if !dir.is_dir() {
+        return out;
+    }
+    let now = env.zone.instant_of(&now);
+    for (_, r) in leftovers::read_requests(dir, env.fl) {
+        if permitlive::rings(&r) && permitlive::is_open(&r, dir, now, env.fl, env.zone) {
+            out.insert(to_ps_string(get(Some(&r), "session")), ());
+        }
+    }
+    out
+}
+
 /// One pass at `now` (Get-Date), `mono` the config's 10 s clock, `idle`
 /// Get-ChatqIdleSeconds: the candidates, by session id. What PowerShell
 /// logs goes to `logs`.
@@ -341,10 +360,22 @@ pub fn update(
     };
     let mut away = None;
     let mut seen_jobs = None;
+    let mut asking = None;
     let mut out = Vec::new();
     for (sid, _) in states.iter() {
         let m = seen.get_mut(sid).expect("noted above");
         if !m.armed || m.settled {
+            continue;
+        }
+        // its permission request waits: the hook's own push says so. The 20 s
+        // count from the request's end, so a wait that outlives it is still
+        // told; the chat reads as waiting for some seconds after the answer
+        if ieq(&m.state, "waiting")
+            && asking
+                .get_or_insert_with(|| chats_asking(&paths.core.permit_live_dir(), now, env))
+                .contains_key(sid)
+        {
+            m.since = now;
             continue;
         }
         let held = (now - m.since).num_milliseconds() as f64 / 1000.0;

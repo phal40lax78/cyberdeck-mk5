@@ -1167,7 +1167,7 @@ $sc['cutoff-card-hud.1'] = @{ What = 'before the reset - the gauge at 100 % drai
         Check $id ($g2 -and $r2 -gt $r1) "the percentage dropping fills the bar again: $r2 red pixels at 30 % against the flat drained $r1 at 100 % (42 % had $r0)"
         Remove-Frames @($g0, $g1, $g2, $g3, $c1)
         $null = Stop-LiveOverlay $ov
-        Hand $id 'by eye: the red gauge, the magenta rows and the usage card''s words ("5h 100% resets 13:00", in Panel view where the card is the open one) against the goldens; the tray tooltip - the run has no tray; a real subscription limit; covered: collect/tests/cutoff.rs, usage.rs, goldens card-hud-cutoff and card-usage-*, tests/sections/limits.ps1 and reset-ask.ps1, clock.rs tooltip tests'
+        Hand $id 'by eye: the red gauge, the magenta rows and the usage card''s rows (5h 100% and the reset mark with 13:00, in Panel view where the card is the open one) against the goldens; the tray tooltip - the run has no tray; a real subscription limit; covered: collect/tests/cutoff.rs, usage.rs, goldens card-hud-cutoff and card-usage-*, tests/sections/limits.ps1 and reset-ask.ps1, clock.rs tooltip tests'
     } }
 
 # =====================================================================================
@@ -1323,7 +1323,7 @@ $sc['hover-card.5'] = @{ What = 'the light look with the panel at the screen''s 
             } else { Check $id $false "$name : the panel and the card have windows (panel $([bool]$p), card $([bool]$c))" }
             $null = Stop-LiveOverlay $ov
         }
-        Hand $id 'by eye: the bubble''s tail pointing at the middle of its row, no seam between the tail and the body, the trim unbroken, and the other monitor scale; covered: goldens card-chat-left-light, card-chat-compact-right, card-usage-above-light (cargo test goldens)'
+        Hand $id 'by eye: the bubble''s tail pointing at the middle of its row, no seam between the tail and the body, the trim unbroken, and the other monitor scale; covered: goldens card-chat-left-light, card-chat-compact-right, card-usage-others-light (cargo test goldens)'
     } }
 
 $sc['hover-card.6'] = @{ What = 'a chat whose foreground Agent runs a Bash call that asks - note what the row and the card say; no check exists (the transcript''s record shape is the host''s)'; Run = {

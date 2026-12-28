@@ -118,7 +118,7 @@ function Invoke-ChatAgyHubRun {
     $sentPath = Get-ChatAgyHubSentPath $Id
     Remove-Item -LiteralPath $sentPath -Force -EA SilentlyContinue
     try {
-        # the user's own turn in the sidebar: wait it out (the run's 4 h timeout and cancel bound it)
+        # the user's own turn in the sidebar: wait it out (only the run's cancel ends the wait)
         $t = & $get
         while ((& $statusOf $t) -ne $idle) { & $pause; $t = & $get }
         $before = @(& $stepsOf $t).Count

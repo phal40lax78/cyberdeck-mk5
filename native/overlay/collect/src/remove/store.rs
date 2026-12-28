@@ -22,8 +22,17 @@ pub use chatq_core::live::index::{Record, csv_records};
 /// again with Export-Csv, which is the same text for what it wrote itself -
 /// and with no row left the file is empty, as pwsh 7 leaves it. Whatever
 /// cannot be read or written is no error: the index is rebuilt by the next
-/// sync.
+/// sync. data/index.lock is held from the read to the write, so a sync's
+/// save does not come between them; not had in 3 s, the row goes all the
+/// same.
+///
+/// Deferred: DEFERRED.md "The chat index's lock is a best effort"
 pub fn drop_index_row(index: &Path, path: &Path) {
+    // no index, no row, and no data folder made for the lock
+    if !index.is_file() {
+        return;
+    }
+    let _lock = fsx::lock_for(&index.with_file_name(crate::index::LOCK), LOCK_FOR);
     let Ok(bytes) = fs::read(index) else { return };
     let Ok(text) = String::from_utf8(bytes) else {
         return;

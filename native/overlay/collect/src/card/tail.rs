@@ -114,6 +114,8 @@ pub struct Step {
     pub arg: String,
     pub label: String,
     pub at: Option<i64>,
+    /// the call's own time limit, ms: Claude's `timeout` input
+    pub timeout: Option<i64>,
 }
 
 /// The newest todo list: `@{ Done; Count; Active; Items }`.
@@ -140,6 +142,12 @@ pub struct CardTail {
     pub steps: Vec<Step>,
     pub calls: Vec<Step>,
     pub open: Option<Step>,
+    /// every call still open, the newest first, so [Self::open] is its last
+    /// (Rust only, for [crate::quiet]; no card says it)
+    pub opens: Vec<Step>,
+    /// the lines read hold the bound of the open batch: all of it is in
+    /// [Self::opens] (Rust only, for [crate::quiet])
+    pub bounded: bool,
     pub reply: Option<String>,
     pub reply_at: Option<i64>,
     pub prompt: Option<String>,
@@ -254,6 +262,28 @@ pub fn read_card_tail(
     fl: Flavour,
     zone: Zone,
 ) -> io::Result<CardTail> {
+    read_tail(path, size, false, fl, zone)
+}
+
+/// [read_card_tail] of a window of `size` bytes, for [crate::quiet]'s open
+/// calls. `sidechain`: the file is a sub-agent's, whose every line is one.
+pub fn read_open_calls(
+    path: &Path,
+    size: usize,
+    sidechain: bool,
+    fl: Flavour,
+    zone: Zone,
+) -> io::Result<CardTail> {
+    read_tail(path, Some(size), sidechain, fl, zone)
+}
+
+fn read_tail(
+    path: &Path,
+    size: Option<usize>,
+    sidechain: bool,
+    fl: Flavour,
+    zone: Zone,
+) -> io::Result<CardTail> {
     // -Grown, or no -Size given: once a pass grew, the next ones do
     let mut grown = size.is_none();
     let mut size = size.unwrap_or(FIRST);
@@ -291,7 +321,7 @@ pub fn read_card_tail(
             }
             return Ok(out);
         }
-        let talk = scan(&t, stop, &starts, fl, zone, &mut out);
+        let talk = scan(&t, stop, &starts, sidechain, fl, zone, &mut out);
         if grown && talk < TALK && n < length && size < MOST {
             size = (size * 4).min(MOST);
             grown = true;
@@ -664,6 +694,7 @@ fn scan(
     t: &str,
     stop: usize,
     starts: &[u64],
+    sidechain: bool,
     fl: Flavour,
     zone: Zone,
     out: &mut CardTail,
@@ -695,6 +726,7 @@ fn scan(
         }
     }
     let mut s = Scan::new(t, fl, zone, out);
+    s.sidechain = sidechain;
     let last = lines_back(&mut s, stop, TALK);
     let Scan {
         out,
@@ -706,8 +738,11 @@ fn scan(
         said,
         turn,
         cli,
+        front,
+        turn_started,
         ..
     } = s;
+    out.bounded = !front || turn_started || stop == 0;
     out.edge = Edge {
         at: offset_of(starts, t, last.unwrap_or(stop)),
         said,
@@ -800,6 +835,10 @@ struct Scan<'a> {
     keep_calls: bool,
     /// a line of another CLI's was met ([cli::read])
     cli: bool,
+    /// a line that says a turn started was met (Codex, Copilot CLI)
+    turn_started: bool,
+    /// the sidechain's lines are the chat read: a sub-agent's file
+    sidechain: bool,
 }
 
 impl<'a> Scan<'a> {
@@ -821,6 +860,8 @@ impl<'a> Scan<'a> {
             compacts: Vec::new(),
             keep_calls: true,
             cli: false,
+            turn_started: false,
+            sidechain: false,
         }
     }
 
@@ -856,6 +897,7 @@ impl Scan<'_> {
             // is met last and kept, the first one started; the
             // rest still unanswered stay calls in the stream
             if open {
+                self.out.opens.push(st.clone());
                 self.out.open = Some(st);
             }
         }
@@ -911,6 +953,7 @@ impl Scan<'_> {
                         arg,
                         label: String::new(),
                         at,
+                        timeout: None,
                     };
                     self.keep_call(st, step, call, open);
                 }
@@ -927,11 +970,17 @@ impl Scan<'_> {
     fn line(&mut self, s: usize, end: usize) -> bool {
         let t = self.t;
         let fl = self.fl;
-        if end == s || t[s..end16(t, s, end, 200)].contains("\"isSidechain\":true") {
+        if end == s
+            || (!self.sidechain && t[s..end16(t, s, end, 200)].contains("\"isSidechain\":true"))
+        {
             return false;
         }
         let head = end16(t, s, end, 600);
         let h = &t[s..head];
+        self.turn_started |= h.starts_with("{\"type\":\"assistant.turn_start\"")
+            || (h.starts_with("{\"timestamp\":")
+                && (h.contains("\"type\":\"task_started\"")
+                    || h.contains("\"type\":\"turn_context\"")));
         if let Some(l) = cli::read(h, &t[s..end], fl, self.zone) {
             self.cli_line(l);
             return true;
@@ -991,7 +1040,14 @@ impl Scan<'_> {
                     if label.is_empty() && input.len() < end - j {
                         label = tool_label(&cut_from(t, j, end, 65_536), fl);
                     }
+                    // an input's own key: one inside a string is escaped
+                    let timeout = open.then(|| {
+                        let whole = cut_from(t, j, end, 65_536);
+                        let v = &whole[whole.find("\"timeout\":")? + 10..];
+                        v[..v.find(|c: char| !c.is_ascii_digit())?].parse().ok()
+                    });
                     let st = Step {
+                        timeout: timeout.flatten(),
                         arg: tool_arg(&m[2], &input, fl),
                         label,
                         name: m[2].to_string(),

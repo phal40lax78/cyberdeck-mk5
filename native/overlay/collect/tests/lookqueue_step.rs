@@ -68,13 +68,8 @@ struct Names {
 
 impl Names {
     fn new(data: &Path, fl: Flavour) -> Names {
-        let raw = data.to_string_lossy().replace('/', "\\");
-        let mut it = raw.chars();
-        let first = it.next().expect("a path");
-        let rest: String = it.collect();
-        let up = format!("{}{rest}", first.to_ascii_uppercase());
-        let low = format!("{}{rest}", first.to_ascii_lowercase());
-        let slug = slug_in(&format!("{up}\\proj"), fl);
+        let (up, low) = common::two_cases(&common::native(&data.to_string_lossy()));
+        let slug = slug_in(&format!("{up}{}proj", common::SEP), fl);
         Names { up, low, slug }
     }
 
@@ -89,16 +84,19 @@ impl Names {
         } else {
             (self.up.clone(), self.low.clone())
         };
-        t.replace("{D}", &up)
+        common::native_template(t, json)
+            .replace("{D}", &up)
             .replace("{d}", &low)
             .replace("{G}", &self.slug)
     }
 
     /// Convert-NvLookBack
     fn back(&self, t: &str) -> String {
-        t.replace(&self.up, "{D}")
-            .replace(&self.low, "{d}")
-            .replace(&self.slug, "{G}")
+        common::vector_paths(
+            t.replace(&self.up, "{D}")
+                .replace(&self.low, "{d}")
+                .replace(&self.slug, "{G}"),
+        )
     }
 
     /// ConvertTo-NvLookNorm: a value read back, its paths made {D}.

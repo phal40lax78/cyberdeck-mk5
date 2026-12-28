@@ -397,7 +397,7 @@
         {
           "id": "delete",
           "label": "delete",
-          "tip": "Delete this chat for good, as chatrm does - click once more to be sure.",
+          "tip": "Delete this chat, as chatrm does - click once more to be sure.",
           "disabled": false
         }
       ]
@@ -485,7 +485,7 @@
         {
           "id": "delete",
           "label": "delete",
-          "tip": "Delete this chat for good, as chatrm does - click once more to be sure.",
+          "tip": "Delete this chat, as chatrm does - click once more to be sure.",
           "disabled": false
         }
       ]
@@ -515,7 +515,7 @@
         {
           "id": "delete",
           "label": "delete",
-          "tip": "Delete this chat for good, as chatrm does - click once more to be sure.",
+          "tip": "Delete this chat, as chatrm does - click once more to be sure.",
           "disabled": false
         }
       ]
@@ -551,7 +551,7 @@
         {
           "id": "delete",
           "label": "delete",
-          "tip": "Delete this chat for good, as chatrm does - click once more to be sure.",
+          "tip": "Delete this chat, as chatrm does - click once more to be sure.",
           "disabled": false
         }
       ]
@@ -608,7 +608,7 @@
         {
           "id": "delete",
           "label": "delete",
-          "tip": "Delete this chat for good, as chatrm does - click once more to be sure.",
+          "tip": "Delete this chat, as chatrm does - click once more to be sure.",
           "disabled": false
         }
       ]
@@ -657,7 +657,7 @@
         {
           "id": "delete",
           "label": "delete",
-          "tip": "Delete this chat for good, as chatrm does - click once more to be sure.",
+          "tip": "Delete this chat, as chatrm does - click once more to be sure.",
           "disabled": false
         }
       ]
@@ -1575,10 +1575,9 @@
         "size": [337, 150],
         "screen": {"X": 0, "Y": 0, "Width": 1920, "Height": 1040},
         "gap": 5,
-        "push": 0,
-        "below": false
+        "push": 0
       },
-      "expect": {"X": 405, "Y": 200, "Left": false, "Below": false, "Above": false, "TipX": 0}
+      "expect": {"X": 405, "Y": 200, "Left": false}
     },
     {
       "name": "cardPlace left of the panel, past the chip",
@@ -1589,10 +1588,9 @@
         "size": [337, 150],
         "screen": {"X": 0, "Y": 0, "Width": 1920, "Height": 1040},
         "gap": 5,
-        "push": 84,
-        "below": false
+        "push": 84
       },
-      "expect": {"X": 1074, "Y": 200, "Left": true, "Below": false, "Above": false, "TipX": 0}
+      "expect": {"X": 1074, "Y": 200, "Left": true}
     },
     {
       "name": "cardPlace held up off the screen's foot",
@@ -1603,10 +1601,9 @@
         "size": [337, 150],
         "screen": {"X": 0, "Y": 0, "Width": 1920, "Height": 1040},
         "gap": 5,
-        "push": 0,
-        "below": false
+        "push": 0
       },
-      "expect": {"X": 405, "Y": 890, "Left": false, "Below": false, "Above": false, "TipX": 0}
+      "expect": {"X": 405, "Y": 890, "Left": false}
     },
     {
       "name": "cardPlace held on the screen's right",
@@ -1617,80 +1614,9 @@
         "size": [337, 150],
         "screen": {"X": 0, "Y": 0, "Width": 1920, "Height": 1040},
         "gap": 5,
-        "push": 0,
-        "below": false
+        "push": 0
       },
-      "expect": {"X": 1583, "Y": 200, "Left": false, "Below": false, "Above": false, "TipX": 0}
-    },
-    {
-      "name": "cardPlace under a gauge",
-      "input": {
-        "kind": "cardPlace",
-        "panel": [100, 50, 300, 600],
-        "row": [120, 60, 280, 10],
-        "size": [337, 120],
-        "screen": {"X": 0, "Y": 0, "Width": 1920, "Height": 1040},
-        "gap": 5,
-        "push": 0,
-        "below": true
-      },
-      "expect": {"X": 92, "Y": 75, "Left": false, "Below": true, "Above": false, "TipX": 168}
-    },
-    {
-      "name": "cardPlace over a gauge at the foot",
-      "input": {
-        "kind": "cardPlace",
-        "panel": [100, 50, 300, 600],
-        "row": [120, 950, 280, 10],
-        "size": [337, 120],
-        "screen": {"X": 0, "Y": 0, "Width": 1920, "Height": 1040},
-        "gap": 5,
-        "push": 0,
-        "below": true
-      },
-      "expect": {"X": 92, "Y": 825, "Left": false, "Below": true, "Above": true, "TipX": 168}
-    },
-    {
-      "name": "cardPlace under a gauge at the right",
-      "input": {
-        "kind": "cardPlace",
-        "panel": [100, 50, 300, 600],
-        "row": [1800, 60, 100, 10],
-        "size": [337, 120],
-        "screen": {"X": 0, "Y": 0, "Width": 1920, "Height": 1040},
-        "gap": 5,
-        "push": 0,
-        "below": true
-      },
-      "expect": {"X": 1583, "Y": 75, "Left": false, "Below": true, "Above": false, "TipX": 267}
-    },
-    {
-      "name": "cardPlace a tip on a half rounds to even",
-      "input": {
-        "kind": "cardPlace",
-        "panel": [100, 50, 300, 600],
-        "row": [100, 60, 281, 10],
-        "size": [337, 120],
-        "screen": {"X": 0, "Y": 0, "Width": 1920, "Height": 1040},
-        "gap": 5,
-        "push": 0,
-        "below": true
-      },
-      "expect": {"X": 72, "Y": 75, "Left": false, "Below": true, "Above": false, "TipX": 168}
-    },
-    {
-      "name": "cardPlace no room either side of a gauge",
-      "input": {
-        "kind": "cardPlace",
-        "panel": [100, 50, 300, 600],
-        "row": [120, 100, 280, 10],
-        "size": [337, 1000],
-        "screen": {"X": 0, "Y": 0, "Width": 1920, "Height": 1040},
-        "gap": 5,
-        "push": 0,
-        "below": true
-      },
-      "expect": {"X": 92, "Y": 40, "Left": false, "Below": true, "Above": false, "TipX": 168}
+      "expect": {"X": 1583, "Y": 200, "Left": false}
     },
     {
       "name": "deleteArmed another row",

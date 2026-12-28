@@ -193,9 +193,14 @@ pub struct Entry {
     /// `Cwd`
     #[serde(alias = "Cwd")]
     pub cwd: String,
-    /// `Status`: `waiting`, `busy`, `idle` or anything, case kept
+    /// `Status`: `waiting`, `busy`, `idle`, `shell` or empty, case kept; a
+    /// word none of them reads `busy` ([Entry::status_word])
     #[serde(alias = "Status")]
     pub status: String,
+    /// `StatusWord`: the registry's own word where this version does not know
+    /// it, else empty
+    #[serde(alias = "StatusWord")]
+    pub status_word: String,
     /// `WaitingFor`: raw, a string or an object
     #[serde(alias = "WaitingFor")]
     pub waiting_for: Option<Value>,

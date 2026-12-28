@@ -160,7 +160,7 @@ fn frame_panel() {
     let mid = at[1] + at[3] / 2.0;
     let pad = 28.0;
     let card_y = pad + (mid - 60.0).max(0.0);
-    let (face, _) = card::face(&c, look("dark"), 1.0, true, false, pad + mid - card_y);
+    let (face, _) = card::face(&c, look("dark"), 1.0, true, pad + mid - card_y);
     let px = pad + card::WIDTH + 6.0;
     let w = px + b.width + pad;
     let h = (pad + b.height).max(card_y + c.height) + pad;
@@ -198,6 +198,7 @@ fn frame_character() {
             opacity: 1.0,
             fx: &crate::bars::Fx::default(),
             scale: 1.0,
+            open: false,
         },
         &m,
     );
@@ -259,6 +260,7 @@ fn frame_character() {
         label: String::new(),
         status: false,
         text: "Round once at the total, or keep the line rounding?".into(),
+        mark: None,
         warn: false,
         picker: Some(&picker),
         timer: None,

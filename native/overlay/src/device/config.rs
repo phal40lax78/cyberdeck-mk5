@@ -1,6 +1,6 @@
 // The `device` block of data/config.json as the link reads it
 // (docs/desk-device-spec.md 5.5): `on`, `id`, `key`, `carrier`, `skin`,
-// `chatter`, `rest` and `addr`, and nothing else.
+// `chatter`, `rest`, `addr` and `logins`, and nothing else.
 //
 // `answerKey` is never named here, so a fault in parsing the network's bytes
 // can never reach it (design decision D14: the link has no use for the key
@@ -11,6 +11,8 @@
 // hex of a DPAPI blob (this user, no entropy) over the UTF-16LE bytes of the
 // key's b64url text, which decodes to exactly 32 bytes.
 
+use std::collections::HashMap;
+
 use chatq_core::time::Flavour;
 use chatq_core::wire::b64url_decode;
 use chatq_overlay_collect::paths::OverlayPaths;
@@ -18,6 +20,7 @@ use serde_json::Value;
 use zeroize::Zeroizing;
 
 use super::addr::OtherAddr;
+use super::relay;
 use super::seal::Key;
 use crate::pick::Chatter;
 use crate::skin;
@@ -45,8 +48,11 @@ pub struct DeviceCfg {
     pub chatter: Option<Chatter>,
     /// minutes of rest, 0 to 120; 0 means never
     pub rest: u32,
-    /// one more address to try ([OtherAddr])
-    pub addr: Option<OtherAddr>,
+    /// more addresses to try ([OtherAddr])
+    pub addr: Vec<OtherAddr>,
+    /// the user's sign-in name on a computer of `addr`, where SSH's own guess
+    /// is not it
+    pub logins: HashMap<String, String>,
 }
 
 impl DeviceCfg {
@@ -154,8 +160,19 @@ pub fn from_value(
             .and_then(Value::as_i64)
             .filter(|r| (0..=120).contains(r))
             .map_or(10, |r| r as u32),
-        addr: text("addr").and_then(OtherAddr::parse),
+        addr: text("addr").and_then(OtherAddr::list).unwrap_or_default(),
+        logins: logins(get("logins")),
     }
+}
+
+/// `{"<computer>": "<name>"}`, without the names SSH would not take.
+pub fn logins(v: Option<&Value>) -> HashMap<String, String> {
+    v.and_then(Value::as_object)
+        .into_iter()
+        .flatten()
+        .filter_map(|(at, name)| Some((at.clone(), name.as_str()?.to_string())))
+        .filter(|(_, name)| relay::valid_login(name))
+        .collect()
 }
 
 /// The b64url text of a key, which must decode to exactly 32 bytes.
@@ -251,16 +268,17 @@ mod tests {
         let read = |v: Value| from_value(Some(&block(json!({ "addr": v }))), &plain).addr;
         assert_eq!(
             read(json!("192.168.0.31")),
-            Some(OtherAddr::Ip([192, 168, 0, 31].into()))
+            [OtherAddr::Ip([192, 168, 0, 31].into())]
         );
         assert_eq!(
             read(json!("100.64.0.7")),
-            Some(OtherAddr::Ip([100, 64, 0, 7].into()))
+            [OtherAddr::Ip([100, 64, 0, 7].into())]
         );
         assert_eq!(
             read(json!("Other-PC.example.ts.net")),
-            Some(OtherAddr::Name("other-pc.example.ts.net".into()))
+            [OtherAddr::Name("other-pc.example.ts.net".into())]
         );
+        assert_eq!(read(json!("other-pc, third-pc")).len(), 2);
         for junk in [
             json!("8.8.8.8"),
             json!("chatq-abcde.local"),
@@ -269,9 +287,17 @@ mod tests {
             json!(5),
             json!(null),
         ] {
-            assert_eq!(read(junk.clone()), None, "{junk}");
+            assert!(read(junk.clone()).is_empty(), "{junk}");
         }
-        assert_eq!(from_value(Some(&block(json!({}))), &plain).addr, None);
+        assert!(from_value(Some(&block(json!({}))), &plain).addr.is_empty());
+    }
+
+    #[test]
+    fn a_login_is_kept_by_computer_and_only_if_ssh_takes_it() {
+        let read = |v: Value| from_value(Some(&block(json!({ "logins": v }))), &plain).logins;
+        let got = read(json!({"other-pc": "me", "third-pc": "-oX=y", "fourth-pc": 5}));
+        assert_eq!(got, HashMap::from([("other-pc".into(), "me".into())]));
+        assert!(read(json!("me")).is_empty());
     }
 
     #[test]

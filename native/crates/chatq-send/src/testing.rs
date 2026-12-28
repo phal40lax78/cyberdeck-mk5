@@ -56,7 +56,12 @@ type Scripted1 = (Option<String>, Result<Reply, String>);
 pub struct Scripted {
     script: RefCell<VecDeque<Scripted1>>,
     calls: RefCell<Vec<Call>>,
+    /// run with each request's URL, for what happens while a send is out
+    pub on_send: RefCell<Option<Hook>>,
 }
+
+/// What a test does in the middle of a flow.
+pub type Hook = Box<dyn Fn(&str)>;
 
 impl Scripted {
     /// The next request whose URL contains `filter` is answered with `body`.
@@ -106,6 +111,9 @@ impl Transport for Scripted {
             body: r.body.to_vec(),
             timeout: r.timeout,
         });
+        if let Some(f) = self.on_send.borrow().as_ref() {
+            f(r.url);
+        }
         let mut s = self.script.borrow_mut();
         let at = s
             .iter()
@@ -135,6 +143,8 @@ pub struct Fake {
     pub starts: Cell<u32>,
     pub ask: RefCell<Option<Value>>,
     pub reply_server: RefCell<Option<String>>,
+    /// run once, at the next random bytes asked
+    pub on_random: RefCell<Option<Box<dyn FnOnce()>>>,
     counter: Cell<u8>,
 }
 
@@ -156,6 +166,7 @@ impl Default for Fake {
             starts: Cell::new(0),
             ask: RefCell::default(),
             reply_server: RefCell::default(),
+            on_random: RefCell::default(),
             counter: Cell::new(1),
         }
     }
@@ -179,6 +190,10 @@ impl Env for Fake {
     }
 
     fn random(&self, buf: &mut [u8]) {
+        let once = self.on_random.borrow_mut().take();
+        if let Some(f) = once {
+            f();
+        }
         for b in buf {
             *b = self.counter.get();
             self.counter.set(self.counter.get().wrapping_add(1));

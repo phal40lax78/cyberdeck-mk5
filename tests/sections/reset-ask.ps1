@@ -124,7 +124,7 @@ $acOffLine = "  auto-continue: off - chats the limit cuts off are only marked; c
 $acAskLine = '  auto-continue: ask - once the limit is over, the overlay says how many chats it cut off, and continues them if you say so'
 Check 'chatq -AutoContinue off, then ask: kept and said; ask with no overlay running says nothing asks until one does' (
     $acOffCfg -eq 'off' -and ($acOffSaid -join '|') -eq $acOffLine -and $acAskCfg -eq 'ask' -and
-    ($acAskSaid -join '|') -eq "$acAskLine|    nothing asks while no overlay runs - chatoverlay starts it") "$($acOffSaid -join '|') / $($acAskSaid -join '|')"
+    ($acAskSaid -join '|') -eq "$acAskLine|    nothing asks while no overlay runs - cyberdeck starts it") "$($acOffSaid -join '|') / $($acAskSaid -join '|')"
 $ovLock = [System.IO.File]::Open($script:ChatOverlayLockPath, 'OpenOrCreate', 'ReadWrite', 'None')
 try { $acRunSaid = @(chatq -AutoContinue off 6>&1 | ForEach-Object { "$_" }); $acCmds = [System.IO.File]::ReadAllText($script:ChatOverlayCmdPath) } finally { $ovLock.Dispose() }
 Remove-Item -LiteralPath $script:ChatOverlayCmdPath -Force -EA SilentlyContinue
@@ -201,6 +201,12 @@ Check 'Invoke-ChatqContinueChats: a continue job a chat, one not found named in 
     (@($ic1.Fails) -join '|') -eq 'Ghost chat: not found' -and -not @($ic1.Had).Count -and -not @($ic2.Queued).Count -and (@($ic2.Had) -join ',') -eq "$raC1,$raC2" -and
     -not @($ic2.Fails).Count -and $script:RaSpawns -eq 0) "$(@($ic1.Queued).Count) $(@($ic1.Fails) -join '|') / $(@($ic2.Had) -join ',') / $($script:RaSpawns)"
 foreach ($j in @($ic1.Queued)) { $null = Remove-ChatqJob (Find-ChatqJob $j.id) 'test' }
+$raMarks = @(Get-ChildItem -LiteralPath $script:ChatqAutoDir -Filter '*.json' -EA SilentlyContinue | ForEach-Object { Read-ChatqJson $_.FullName })
+Check 'a waiting continue removed marks its cut-off answered, whoever queued it: auto-continue does not queue it again' (
+    $raMarks.Count -eq 2 -and (@($raMarks | ForEach-Object { $_.sessionId } | Sort-Object) -join ',') -eq (@($raC1, $raC2 | Sort-Object) -join ',') -and
+    -not @($raMarks | Where-Object { $_.answer -ne 'continue' -or $_.source -ne 'test' }).Count) "$($raMarks | ConvertTo-Json -Compress)"
+# gone again: the ask below starts with nothing answered
+Remove-Item -LiteralPath $script:ChatqAutoDir -Recurse -Force -EA SilentlyContinue
 # the answer, UI-free, as the chip, the tray, the console and the macOS menu give it
 $ctxC = New-ChatOverlayContext
 $ctxC.Ask = Get-ChatqResetAsk -CutOff @($rc1, $rc2, $rGh) -Held @{} -Asked @{} -Jobs @()
@@ -310,7 +316,7 @@ Check 'announced once: not again on the next pass, nor by an overlay started aga
     $null -eq $cxA.AskNews -and $cxB.Ask.Count -eq 4 -and $null -eq $cxB.AskNews -and @(& $raLog | Where-Object { $_ -like '*ask: 4 cut-off chats can continue*' }).Count -eq 1)
 $shownN = (& $shownOf).Count
 $prOut = (@(Write-ChatOverlayPrint 6>&1 | ForEach-Object { "$_" }) -join '')
-Check 'chatoverlay -Print shows the ask''s note, and when 5h resets after its percent - and announces nothing' (
+Check 'cyberdeck -Print shows the ask''s note, and when 5h resets after its percent - and announces nothing' (
     $prOut -like "*limit over at $raHm - 4 chats it cut off can continue*" -and $prOut -like "*5h 42% resets $(& $raAt $raUse5h)*" -and (& $shownOf).Count -eq $shownN) $prOut
 Get-ChildItem -LiteralPath $script:ChatqAutoDir -Filter '*.shown' -File | Remove-Item -Force
 $cxP = New-RaAskContext
@@ -318,7 +324,7 @@ $snP = Invoke-ChatOverlayCycle $cxP -Peek
 $cxN = New-ChatOverlayContext
 Send-ChatOverlayCommand 'ask-go'
 $null = Invoke-ChatOverlayCycle $cxN
-Check 'a -Peek pass, or a context that does not show it (chatoverlay -Print''s), finds the ask but never announces it, marks it shown, or acts on an answer' (
+Check 'a -Peek pass, or a context that does not show it (cyberdeck -Print''s), finds the ask but never announces it, marks it shown, or acts on an answer' (
     $cxP.Ask.Count -eq 4 -and $snP.header.ask.count -eq 4 -and $null -eq $cxP.AskNews -and $cxN.Ask.Count -eq 4 -and $null -eq $cxN.AskNews -and (& $shownOf).Count -eq 0 -and
     -not @(Get-ChatqJobs | Where-Object { $_.sessionId -in $raK1, $raKV, $raKN, $raKW }).Count -and -not @($cxN.Commands | Where-Object { $_.verb -like 'ask-*' }).Count) "$($cxP.AskNews) $($cxN.AskNews) $((& $shownOf).Count)"
 $cxR = New-RaAskContext

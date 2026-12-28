@@ -34,6 +34,8 @@ pub struct Models {
     events: Rc<VecModel<Tk>>,
     urgent: Rc<VecModel<Tk>>,
     also: Rc<VecModel<Tk>>,
+    atpc: Rc<VecModel<Tk>>,
+    marks: Rc<VecModel<f32>>,
     cands: Rc<VecModel<Cd>>,
     cand_rev: std::cell::Cell<Option<u32>>,
     /// the code's rows (hashed) and the pixels a module has: the picture is
@@ -51,6 +53,8 @@ impl Models {
             events: Rc::default(),
             urgent: Rc::default(),
             also: Rc::default(),
+            atpc: Rc::default(),
+            marks: Rc::default(),
             cands: Rc::default(),
             cand_rev: std::cell::Cell::new(None),
             qr_key: std::cell::Cell::new(None),
@@ -61,6 +65,8 @@ impl Models {
         p.set_events(ModelRc::from(m.events.clone()));
         p.set_urgent(ModelRc::from(m.urgent.clone()));
         p.set_also(ModelRc::from(m.also.clone()));
+        p.set_atpc(ModelRc::from(m.atpc.clone()));
+        p.set_usage_marks(ModelRc::from(m.marks.clone()));
         p.set_cands(ModelRc::from(m.cands.clone()));
         m
     }
@@ -141,12 +147,19 @@ fn picked(rows: &[Tk], short: &[&str]) -> Dd {
     }
 }
 
-/// The short words of the "Phone may" rows, in row order (Permit, Ask, Full,
-/// Compose), and the order the flags are in.
-pub const MAY_SHORT: [&str; 4] = ["tool calls", "questions", "whole answer", "queue"];
-pub const MAY_FLAGS: [model::Flag; 4] = [
+/// The short words of the "Phone may" rows, in row order (Permit, Ask,
+/// PermitChats, Full, Compose), and the order the flags are in.
+pub const MAY_SHORT: [&str; 5] = [
+    "tool calls",
+    "questions",
+    "my chats",
+    "whole answer",
+    "queue",
+];
+pub const MAY_FLAGS: [model::Flag; 5] = [
     model::Flag::Permit,
     model::Flag::Ask,
+    model::Flag::PermitChats,
     model::Flag::Full,
     model::Flag::Compose,
 ];
@@ -157,7 +170,8 @@ pub const ALSO_FLAGS: [model::Flag; 3] =
     [model::Flag::Live, model::Flag::Reset, model::Flag::Toast];
 
 /// The "Phone may" rows: each keeps its label, tooltip, flag and enable of
-/// the tick it was (Permit and Ask follow the reply box, C18 and C20).
+/// the tick it was (Permit, Ask and PermitChats follow the reply box, C18 and
+/// C20).
 fn may_rows(s: &State) -> Vec<Tk> {
     let f = &s.form;
     let idle = !s.reading_first;
@@ -180,6 +194,12 @@ fn may_rows(s: &State) -> Vec<Tk> {
             "This lets the phone answer for you in a chat. Safer with the reply page served from a site of your own - the README says how. A question in a chat you run yourself shows on the phone with its choices. First answer counts, phone or PC. Adds a small Claude Code plugin.".into(),
             f.ask,
             s.ask_enabled(),
+        ),
+        row(
+            "Approve tool calls in your own chats",
+            "Allow on the phone runs a command on this PC. A permission prompt in a chat you run yourself, in VS Code or a terminal, shows on the phone too; the prompt on the PC stays and the first answer wins. Adds a small Claude Code plugin.".into(),
+            f.permit_chats,
+            s.permit_chats_enabled(),
         ),
         row(
             "Show Claude's whole answer on the phone",
@@ -236,6 +256,59 @@ fn event_tip(ev: &str) -> String {
     }
 }
 
+/// A box's time as the part of the day it is at, -1 when it is not one: read as
+/// loosely as a Save takes it (7:00 as 07:00, ConvertTo-ChatqClock -Loose).
+fn day_at(text: &str) -> f32 {
+    let time = || {
+        let (h, m) = text.trim().split_once(':')?;
+        let digits = |s: &str| s.bytes().all(|b| b.is_ascii_digit());
+        if !matches!(h.len(), 1 | 2) || m.len() != 2 || !digits(h) || !digits(m) {
+            return None;
+        }
+        let (h, m): (u32, u32) = (h.parse().ok()?, m.parse().ok()?);
+        (h < 24 && m < 60).then_some(h * 60 + m)
+    };
+    time().map_or(-1.0, |min| min as f32 / 1440.0)
+}
+
+/// The "Usage at" boxes' thresholds as parts of a full window: each box that
+/// holds a percent a Save takes, 1 to 99.
+fn usage_marks(boxes: &[String]) -> Vec<f32> {
+    boxes
+        .iter()
+        .filter_map(|b| b.trim().parse::<u8>().ok())
+        .filter(|p| (1..=99).contains(p))
+        .map(|p| f32::from(p) / 100.0)
+        .collect()
+}
+
+/// The "At this PC" rows ([model::State::at_pc_choices]), the one in force on.
+fn at_pc_rows(s: &State) -> Vec<Tk> {
+    let now = s.at_pc();
+    let idle = !s.reading_first;
+    s.at_pc_choices()
+        .into_iter()
+        .map(|c| {
+            let (text, tip) = match &c {
+                None => (
+                    "send".to_string(),
+                    "Send even while I use this PC: it goes to the phone as soon as it happens. A window still reloads only once you are away.",
+                ),
+                Some(min) => (
+                    format!("quiet for {min} min"),
+                    "Keyboard or mouse used this recently means you are here: the phone stays quiet. 0 always sends.",
+                ),
+            };
+            Tk {
+                text: text.into(),
+                tip: tip.into(),
+                on: c == now,
+                enabled: idle,
+            }
+        })
+        .collect()
+}
+
 /// Everything the window shows, from the model's state at `now`.
 pub fn sync(ui: &SettingsWindow, m: &Models, s: &State, now: Instant) {
     let p = ui.global::<PhoneUi>();
@@ -266,7 +339,6 @@ pub fn sync(ui: &SettingsWindow, m: &Models, s: &State, now: Instant) {
     p.set_retry_enabled(s.retry_enabled());
 
     put(p.get_key_text(), &f.key, |t| p.set_key_text(t));
-    put(p.get_quiet_text(), &f.quiet, |t| p.set_quiet_text(t));
     put(p.get_topic_text(), &f.topic, |t| p.set_topic_text(t));
     put(p.get_server_text(), &f.server, |t| p.set_server_text(t));
     put(p.get_token_text(), &f.token, |t| p.set_token_text(t));
@@ -294,7 +366,6 @@ pub fn sync(ui: &SettingsWindow, m: &Models, s: &State, now: Instant) {
     p.set_token_ghost(s.token_ghost().0.into());
     p.set_server_ghost(s.server_ghost().0.into());
 
-    p.set_present(f.present);
     p.set_command_links(f.command_links);
     p.set_reply(f.reply);
     p.set_trust_join(f.trust_join);
@@ -302,6 +373,12 @@ pub fn sync(ui: &SettingsWindow, m: &Models, s: &State, now: Instant) {
     p.set_usage(f.usage);
     p.set_tasks(f.tasks);
     p.set_quiet_hours(f.quiet_hours);
+    p.set_quiet_from_at(day_at(&f.from));
+    p.set_quiet_to_at(day_at(&f.to));
+    diff(&m.marks, usage_marks(&boxes));
+    let at_pc = at_pc_rows(s);
+    p.set_atpc_dd(dd(&at_pc));
+    diff(&m.atpc, at_pc);
 
     let rows: Vec<Tk> = s
         .devices
@@ -627,7 +704,7 @@ mod tests {
                 .enabled
         );
         assert!(!ui.global::<PhoneUi>().get_save_on());
-        // Permit and Ask follow the reply box (C18, C20)
+        // Permit, Ask and PermitChats follow the reply box (C18, C20)
         let enabled = |i: usize| {
             ui.global::<PhoneUi>()
                 .get_may()
@@ -636,14 +713,14 @@ mod tests {
                 .enabled
         };
         assert!(
-            !enabled(0) && !enabled(1),
-            "Permit and Ask need the reply box"
+            !enabled(0) && !enabled(1) && !enabled(2),
+            "Permit, Ask and PermitChats need the reply box"
         );
-        assert!(enabled(2) && enabled(3), "Full and Compose do not");
+        assert!(enabled(3) && enabled(4), "Full and Compose do not");
         update(&mut s, Msg::Flag(model::Flag::Reply, true), now);
         update(&mut s, Msg::Flag(model::Flag::QuietHours, true), now);
         sync(&ui, &models, &s, now);
-        assert!(enabled(0) && enabled(1));
+        assert!(enabled(0) && enabled(1) && enabled(2));
         assert!(ui.global::<PhoneUi>().get_times_on());
         assert!(
             ui.global::<PhoneUi>()
@@ -812,7 +889,7 @@ mod tests {
     fn golden_phone_bar() {
         let mut s = paired();
         let now = chrono::Utc::now();
-        update(&mut s, Msg::Flag(model::Flag::Present, true), now);
+        update(&mut s, Msg::AtPc(None), now);
         update(&mut s, Msg::CloseAsked, now);
         assert!(s.bar);
         golden("golden_phone_bar", true, &s);
@@ -836,7 +913,7 @@ mod tests {
                 let mut s = on(paired(), tab);
                 let now = chrono::Utc::now();
                 if bar {
-                    update(&mut s, Msg::Flag(model::Flag::Present, true), now);
+                    update(&mut s, Msg::AtPc(None), now);
                     update(&mut s, Msg::CloseAsked, now);
                     s.tab = tab;
                 }
@@ -967,6 +1044,54 @@ mod tests {
         golden("golden_phone_usage_three_dark", true, &s);
     }
 
+    fn note(text: &str) -> model::Note {
+        model::Note {
+            text: text.into(),
+            tone: model::Tone::Ok,
+        }
+    }
+
+    /// A save that went through, with quiet hours over midnight, three usage
+    /// thresholds and a quiet time that is none of the set ones: `saved 14:05` in
+    /// words alone, both bars and the box's own choice.
+    #[test]
+    fn golden_phone_saved_dark() {
+        let mut s = on(paired(), model::Tab::Alerts);
+        s.form.quiet_hours = true;
+        (s.form.from, s.form.to) = ("22:00".into(), "07:00".into());
+        s.form.usage = true;
+        s.form.usage_at = "75, 90, 95".into();
+        (s.form.present, s.form.quiet) = (false, "7".into());
+        s.status = note("saved 14:05");
+        golden("golden_phone_saved_dark", true, &s);
+    }
+
+    /// The "At this PC" box open: `send`, the set times, the saved one ticked.
+    #[test]
+    fn golden_phone_at_pc_open_dark() {
+        golden_open(
+            "golden_phone_at_pc_open_dark",
+            true,
+            &on(paired(), model::Tab::Alerts),
+            "atpc",
+        );
+    }
+
+    /// The bars' parts: a time as its part of the day, read as a Save takes
+    /// it, and each threshold that is a percent.
+    #[test]
+    fn the_bars_read_the_boxes() {
+        assert_eq!(day_at("00:00"), 0.0);
+        assert_eq!(day_at(" 06:00 "), 0.25);
+        assert_eq!(day_at("7:00"), day_at("07:00"));
+        assert_eq!(day_at("18:00"), 0.75);
+        for bad in ["", "24:00", "12:60", "12", "12:5", "+1:00", "ab:cd"] {
+            assert_eq!(day_at(bad), -1.0, "{bad:?}");
+        }
+        let boxes = ["75", "", "100", "0", "9x", "90"].map(String::from);
+        assert_eq!(usage_marks(&boxes), [0.75, 0.9]);
+    }
+
     /// The dots of the strip: an unsaved change on Replies, a field in error
     /// on Alerts (a refused Save), the Connections tab shown.
     #[test]
@@ -974,11 +1099,7 @@ mod tests {
         let mut s = paired();
         let now = chrono::Utc::now();
         update(&mut s, Msg::Flag(model::Flag::Full, false), now);
-        update(
-            &mut s,
-            Msg::Text(model::Field::Quiet, model::Typed("abc".into())),
-            now,
-        );
+        update(&mut s, Msg::AtPc(Some("1".into())), now);
         update(&mut s, Msg::Click(model::Button::Save), now);
         update(
             &mut s,
@@ -1148,8 +1269,8 @@ mod tests {
         golden_open("golden_phone_urgent_open_dark", true, &s, "urgent");
     }
 
-    /// "Phone may" with its four rows, the third unticked (Replies on, so
-    /// Permit and Ask are live), and "Also alert on".
+    /// "Phone may" with its five rows, the third unticked (Replies on, so
+    /// Permit, Ask and PermitChats are live), and "Also alert on".
     #[test]
     fn golden_phone_may_open_dark() {
         golden_open(
@@ -1453,7 +1574,7 @@ mod tests {
         assert_eq!(ui.global::<PhoneUi>().get_say_dd().summary, "none");
         assert_eq!(
             ui.global::<PhoneUi>().get_may_dd().summary,
-            "questions, whole answer, queue",
+            "questions, my chats, whole answer, queue",
             "permit is off in the form"
         );
         assert_eq!(
@@ -1484,6 +1605,7 @@ mod tests {
             [
                 ("Approve tool calls from the phone", "This lets the phone make a command run on this PC. Safer with the reply page served from a site of your own - the README says how. Off: a run that needs a permission stops as needs input. Allow once or Deny on the phone; a run waits 10 min."),
                 ("Answer Claude's questions from the phone", "This lets the phone answer for you in a chat. Safer with the reply page served from a site of your own - the README says how. A question in a chat you run yourself shows on the phone with its choices. First answer counts, phone or PC. Adds a small Claude Code plugin."),
+                ("Approve tool calls in your own chats", "Allow on the phone runs a command on this PC. A permission prompt in a chat you run yourself, in VS Code or a terminal, shows on the phone too; the prompt on the PC stays and the first answer wins. Adds a small Claude Code plugin."),
                 ("Show Claude's whole answer on the phone", "With done, needs input, failed and limited: the reply page shows the whole answer, not the alert's excerpt. Sealed; ntfy.sh keeps it 12 hours (3 for a long one)."),
                 ("Let the phone queue to any chat, or start one", "The reply page opened from a bookmark shows the overlay's board: queue to any chat, act on the queue, start a chat in a folder chatq knows."),
             ]
@@ -1515,12 +1637,13 @@ mod tests {
     }
 
     /// "Phone may" and "Also alert on" say `nothing` with nothing ticked, and
-    /// the four (three) short words when all are.
+    /// the five (three) short words when all are.
     #[test]
     fn the_may_and_also_summaries() {
         let mut s = paired();
         s.form.permit = true;
         s.form.ask = true;
+        s.form.permit_chats = true;
         s.form.full = true;
         s.form.compose = true;
         s.form.live = true;
@@ -1528,7 +1651,7 @@ mod tests {
         s.form.toast = true;
         assert_eq!(
             picked(&may_rows(&s), &MAY_SHORT).summary,
-            "tool calls, questions, whole answer, queue"
+            "tool calls, questions, my chats, whole answer, queue"
         );
         assert_eq!(
             picked(&also_rows(&s), &ALSO_SHORT).summary,
@@ -1536,6 +1659,7 @@ mod tests {
         );
         s.form.permit = false;
         s.form.ask = false;
+        s.form.permit_chats = false;
         s.form.compose = false;
         assert_eq!(picked(&may_rows(&s), &MAY_SHORT).summary, "whole answer");
         s.form.full = false;
@@ -1544,11 +1668,11 @@ mod tests {
         s.form.reset = false;
         s.form.toast = false;
         assert_eq!(picked(&also_rows(&s), &ALSO_SHORT).summary, "nothing");
-        // the rows' enables: Permit and Ask follow the reply box
+        // the rows' enables: Permit, Ask and PermitChats follow the reply box
         s.form.reply = false;
         let rows = may_rows(&s);
-        assert!(!rows[0].enabled && !rows[1].enabled);
-        assert!(rows[2].enabled && rows[3].enabled);
+        assert!(!rows[0].enabled && !rows[1].enabled && !rows[2].enabled);
+        assert!(rows[3].enabled && rows[4].enabled);
         assert!(picked(&rows, &MAY_SHORT).enabled, "two rows are live");
         // the flags are in row order
         assert_eq!(MAY_FLAGS.len(), may_rows(&s).len());

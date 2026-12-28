@@ -25,9 +25,10 @@ pub struct Tip {
 }
 
 impl Tip {
-    /// One hidden panel; App makes it on the main thread.
+    /// One hidden panel; App makes it on the main thread. None off it, as
+    /// in a test.
     pub fn new(_owner: HWND) -> Option<Tip> {
-        let mtm: MainThreadMarker = win32::mtm();
+        let mtm = MainThreadMarker::new()?;
         // non-activating, so showing it takes no focus from the app in front
         let panel = NSPanel::initWithContentRect_styleMask_backing_defer(
             NSPanel::alloc(mtm),

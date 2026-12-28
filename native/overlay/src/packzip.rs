@@ -19,7 +19,7 @@
 use std::borrow::Cow;
 use std::fs::{File, OpenOptions};
 use std::io::{self, Read, Seek, SeekFrom, Write};
-use std::path::{Path, PathBuf};
+use std::path::{MAIN_SEPARATOR, MAIN_SEPARATOR_STR, Path, PathBuf};
 use std::time::Duration;
 
 use chatq_core::zipname::DEVICES;
@@ -187,9 +187,14 @@ fn split() -> Fail {
     help("This .zip is split into parts. Join it into one .zip first.".into())
 }
 
-/// A path as the texts show it, `\` between folders.
+/// A path as the texts show it, this system's separator between folders.
 fn show(p: &Path) -> String {
-    p.display().to_string().replace('/', "\\")
+    let text = p.display().to_string();
+    if cfg!(windows) {
+        text.replace('/', "\\")
+    } else {
+        text
+    }
 }
 
 fn write_fail(skins: &Path, e: &io::Error) -> Fail {
@@ -452,9 +457,9 @@ fn put(dir: &Path, name: &str, bytes: &[u8]) -> io::Result<()> {
 }
 
 /// What a pack folder holds that a pack does not (a link, a `.git`, a
-/// draft, a video, a README): the paths, `\`-joined, a folder shown with
-/// a trailing `\` and not walked. Only the top-level moods and stills are
-/// walked; links are never followed.
+/// draft, a video, a README): the paths, joined by this system's separator,
+/// a folder shown with a trailing one and not walked. Only the top-level
+/// moods and stills are walked; links are never followed.
 fn extras(dir: &Path, rel: &str, out: &mut Vec<String>) -> io::Result<()> {
     let mut names = std::fs::read_dir(dir)?
         .map(|e| e.map(|e| e.file_name()))
@@ -470,9 +475,9 @@ fn extras(dir: &Path, rel: &str, out: &mut Vec<String>) -> io::Result<()> {
             if rel.is_empty()
                 && (name.eq_ignore_ascii_case("moods") || name.eq_ignore_ascii_case("stills"))
             {
-                extras(&dir.join(&n), &format!("{shown}\\"), out)?;
+                extras(&dir.join(&n), &format!("{shown}{MAIN_SEPARATOR}"), out)?;
             } else {
-                out.push(format!("{shown}\\"));
+                out.push(format!("{shown}{MAIN_SEPARATOR}"));
             }
         } else {
             let key = shown.replace('\\', "/");
@@ -643,10 +648,9 @@ pub fn import(
     let shown = |i: usize| clean(&lossy(&norms[i]), 120);
     let root = match roots.as_slice() {
         [] => {
-            return Err(help(
-                "No skin.json in this .zip. A pack's .zip holds skin.json, with moods\\ beside it."
-                    .into(),
-            ));
+            return Err(help(format!(
+                "No skin.json in this .zip. A pack's .zip holds skin.json, with moods{MAIN_SEPARATOR} beside it."
+            )));
         }
         [(_, root)] => *root,
         [(a, _), (b, _), ..] => {
@@ -815,7 +819,7 @@ pub fn import(
     // copy: never replaced.
     // Deferred: DEFERRED.md "Skin pack zips: no import under another id"
     let target = skins.join(&id);
-    let target_shown = format!("{skins_shown}\\{id}");
+    let target_shown = format!("{skins_shown}{MAIN_SEPARATOR}{id}");
     let exists = match std::fs::symlink_metadata(&target) {
         Err(e) if e.kind() == io::ErrorKind::NotFound => false,
         Err(e) => return Err(write_fail(&skins, &e)),
@@ -893,7 +897,7 @@ pub fn import(
                     replace_fail(&e)
                 } else {
                     no(format!(
-                        "Could not replace {target_shown}: {e}. The old pack is in {skins_shown}\\.replaced\\{backup}."
+                        "Could not replace {target_shown}: {e}. The old pack is in {skins_shown}{MAIN_SEPARATOR}.replaced{MAIN_SEPARATOR}{backup}."
                     ))
                 });
             }
@@ -1128,9 +1132,9 @@ pub fn export(data: &Path, id: &str, zip: &Path) -> Result<Exported, Fail> {
             }
             let read_fail = |e: io::Error| {
                 no(format!(
-                    "Could not read {}\\{id}\\{}: {e}",
+                    "Could not read {}{MAIN_SEPARATOR}{id}{MAIN_SEPARATOR}{}: {e}",
                     show(&skins),
-                    n.replace('/', "\\")
+                    n.replace('/', MAIN_SEPARATOR_STR)
                 ))
             };
             match std::fs::symlink_metadata(&p) {
@@ -1700,8 +1704,13 @@ mod tests {
                     }
                 }
             }
+            // the file writes Windows' `\`; the text takes this system's
+            // separator
             if let Some(e) = want["error"].as_str() {
-                want["error"] = json!(e.replace("{skins}", &show(&skins)));
+                want["error"] = json!(
+                    e.replace('\\', MAIN_SEPARATOR_STR)
+                        .replace("{skins}", &show(&skins))
+                );
             }
             let keys: Vec<String> = want.as_object().unwrap().keys().cloned().collect();
             got.as_object_mut().unwrap().retain(|k, _| keys.contains(k));
@@ -2460,7 +2469,7 @@ mod tests {
         assert_eq!(
             text,
             format!(
-                "{skins}\\mini holds .git\\, README.md, drafts\\ and 2 more, which a pack does not hold, so it looks like an author's working folder. Import will not replace it: rename or move that folder, then import again."
+                "{skins}{MAIN_SEPARATOR}mini holds .git{MAIN_SEPARATOR}, README.md, drafts{MAIN_SEPARATOR} and 2 more, which a pack does not hold, so it looks like an author's working folder. Import will not replace it: rename or move that folder, then import again."
             )
         );
         assert!(!help);

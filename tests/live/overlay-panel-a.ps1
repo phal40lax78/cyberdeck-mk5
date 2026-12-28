@@ -31,7 +31,7 @@ panel-drag-lockstep S58.3           every window of the overlay moves together
 panel-click-through S58.4           the body takes clicks (styles, hit test)
 open-chip           S30.11          the chip on a terminal-held chat opens nothing
 panel-edge-resize   S33.7/8/22      edges, Rows, maxRows against Recent
-chip-delay          S33.18          the chip's rest and chatoverlay -ChipDelay
+chip-delay          S33.18          the chip's rest and cyberdeck -ChipDelay
 delete-chip         S33.35          swipe, bin, IN USE refusal, the file gone
 open-tabs-rows      S33.39          open-tabs/<pid>.json fixtures to rows
 
@@ -679,9 +679,9 @@ $sc['panel-edge-resize.3'] = @{ What = 'S33.8: the menu Rows step resizes the pa
         $u = Get-LiveUi $ov
         $st = Get-PaStage $ov $wv
         Check $id ($ok -and [int]$u.drawn.maxRows -eq 12 -and $u.drawn.rows -eq 12 -and $st.H -gt $h3) "menu rows:12: config.json maxRows 12, $($u.drawn.rows) rows drawn, the stage $h3 -> $($st.H) px"
-        $r = Invoke-PaPs $rig 'rows30' 'chatoverlay -Rows 30'
+        $r = Invoke-PaPs $rig 'rows30' 'cyberdeck -Rows 30'
         $ok = Wait-PaFor $ov { [int](Get-PaConfig $rig).overlay.maxRows -eq 30 } 8000 -NoSnap
-        Check $id ($ok) "chatoverlay -Rows 30: config.json maxRows $((Get-PaConfig $rig).overlay.maxRows) ($($r.Out.Trim() -replace '\s+', ' '))"
+        Check $id ($ok) "cyberdeck -Rows 30: config.json maxRows $((Get-PaConfig $rig).overlay.maxRows) ($($r.Out.Trim() -replace '\s+', ' '))"
         $null = Wait-PaFor $ov { [int](Get-LiveUi $ov).drawn.maxRows -eq 30 } 15000 -NoSnap
         $null = Wait-LiveMs $ov 2500
         $u = Get-LiveUi $ov
@@ -689,8 +689,8 @@ $sc['panel-edge-resize.3'] = @{ What = 'S33.8: the menu Rows step resizes the pa
         $work = [PaWin]::Work()
         Check $id ([int]$u.drawn.maxRows -eq 30 -and $u.drawn.rows -lt 30 -and $u.drawn.rows -ge 12 -and ($st.Y + $st.H) -le $work[3]) "at 30 rows on a $($work[3]) px screen: $($u.drawn.rows) rows fit, the stage ends at $($st.Y + $st.H) (work bottom $($work[3]))"
         $bm = Save-LiveCapture $st.Hwnd (Join-Path $rig.Sb.Shots 'rows30.png'); $bm.Dispose()
-        $rb = Invoke-PaPs $rig 'rows99' 'chatoverlay -Rows 99'
-        Check $id ($rb.Out -match 'takes 1 to 30' -and [int](Get-PaConfig $rig).overlay.maxRows -eq 30) "chatoverlay -Rows 99 says '$($rb.Out.Trim())' and keeps 30"
+        $rb = Invoke-PaPs $rig 'rows99' 'cyberdeck -Rows 99'
+        Check $id ($rb.Out -match 'takes 1 to 30' -and [int](Get-PaConfig $rig).overlay.maxRows -eq 30) "cyberdeck -Rows 99 says '$($rb.Out.Trim())' and keeps 30"
         $null = Send-LiveDrive $ov 'move 0 500' -SettleMs 1500
         $u = Get-LiveUi $ov
         $st = Get-PaStage $ov $wv
@@ -742,20 +742,20 @@ $sc['chip-delay.1'] = @{ What = 'S33.18: the open chip comes after the configure
         Hand $id 'S33.18 by hand: the feel of ~0.5 s under a real pointer'
         $null = Stop-LiveOverlay $ov } }
 
-$sc['chip-delay.2'] = @{ What = 'S33.18: chatoverlay -ChipDelay 1500 reaches config.json and the running host with no restart; 50 says the range'; Run = {
+$sc['chip-delay.2'] = @{ What = 'S33.18: cyberdeck -ChipDelay 1500 reaches config.json and the running host with no restart; 50 says the range'; Run = {
         $id = 'chip-delay.2'
         $rig = New-PaRig 'delay-ps'
         $null = New-PaChat $rig 'delay chat' 'delayp' 30
         $ov = Start-PaHost $rig @{ disguise = $true }
         $null = Wait-PaFor $ov { (Get-PaSnap $rig) } 20000 -NoSnap
         $hostPid = $ov.Pid
-        $r = Invoke-PaPs $rig 'delay1500' 'chatoverlay -ChipDelay 1500'
+        $r = Invoke-PaPs $rig 'delay1500' 'cyberdeck -ChipDelay 1500'
         $ok = Wait-PaFor $ov { [int](Get-PaConfig $rig).overlay.chipDelayMs -eq 1500 } 8000 -NoSnap
-        Check $id $ok "chatoverlay -ChipDelay 1500: config.json chipDelayMs $((Get-PaConfig $rig).overlay.chipDelayMs); it said '$($r.Out.Trim() -replace '\s+', ' ')'"
+        Check $id $ok "cyberdeck -ChipDelay 1500: config.json chipDelayMs $((Get-PaConfig $rig).overlay.chipDelayMs); it said '$($r.Out.Trim() -replace '\s+', ' ')'"
         $ok = Wait-PaFor $ov { [int](Get-PaSnap $rig).config.chipDelayMs -eq 1500 } 15000 -NoSnap
         Check $id ($ok -and -not $ov.Process.HasExited -and $ov.Process.Id -eq $hostPid) "the running host (pid $hostPid) put chipDelayMs $((Get-PaSnap $rig).config.chipDelayMs) in its snapshot without a restart"
-        $rb = Invoke-PaPs $rig 'delay50' 'chatoverlay -ChipDelay 50'
-        Check $id ($rb.Out -match 'takes 100 to 3000' -and [int](Get-PaConfig $rig).overlay.chipDelayMs -eq 1500) "chatoverlay -ChipDelay 50 says '$($rb.Out.Trim() -replace '\s+', ' ')' and keeps 1500"
+        $rb = Invoke-PaPs $rig 'delay50' 'cyberdeck -ChipDelay 50'
+        Check $id ($rb.Out -match 'takes 100 to 3000' -and [int](Get-PaConfig $rig).overlay.chipDelayMs -eq 1500) "cyberdeck -ChipDelay 50 says '$($rb.Out.Trim() -replace '\s+', ' ')' and keeps 1500"
         Remove-PaRig $rig } }
 
 # S33.35: a chat deleted from the panel

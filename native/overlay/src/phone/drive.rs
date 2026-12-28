@@ -177,9 +177,8 @@ pub fn parse(line: &str) -> Result<Drive, String> {
 
 /// The boxes: (id, secret). A secret box and the command give `filled` or
 /// `empty`, never their text.
-const BOXES: [(&str, bool); 14] = [
+const BOXES: [(&str, bool); 13] = [
     ("KeyBox", true),
-    ("QuietBox", false),
     ("NtfyTopicBox", true),
     ("NtfyServerBox", false),
     ("NtfyTokenBox", true),
@@ -196,11 +195,10 @@ const BOXES: [(&str, bool); 14] = [
 
 /// The tick boxes: (id, the view's flag id).
 ///
-/// The eight that are left of the fourteen (and VS Code tasks'): the rows of "Phone may" (Permit,
-/// Ask, Full, Compose) and of "Also alert on" (Live, Reset, Toast) are rows of
+/// The seven that are left of the fourteen (and VS Code tasks'): the rows of "Phone may" (Permit,
+/// Ask, PermitChats, Full, Compose) and of "Also alert on" (Live, Reset, Toast) are rows of
 /// `MayPanel` and `AlsoPanel` now, driven as the events list's are.
-pub const FLAGS: [(&str, &str); 8] = [
-    ("PresentBox", "Present"),
+pub const FLAGS: [(&str, &str); 7] = [
     ("CommandLinksBox", "CommandLinks"),
     ("TrustJoinBox", "TrustJoin"),
     ("ListenBox", "Listen"),
@@ -211,13 +209,15 @@ pub const FLAGS: [(&str, &str); 8] = [
 ];
 
 /// The lists: (id, the view's list id).
-pub const LISTS: [(&str, &str); 6] = [
+pub const LISTS: [(&str, &str); 7] = [
     ("DevicePanel", "devices"),
     ("SayPanel", "say"),
     ("MayPanel", "may"),
     ("EventsPanel", "events"),
     ("UrgentPanel", "urgent"),
     ("AlsoPanel", "also"),
+    // "At this PC": a list too, of which one row is on
+    ("AtPcPanel", "atpc"),
 ];
 
 /// The tab buttons: (id, the tab it shows).
@@ -339,7 +339,6 @@ fn usage_drop_index(id: &str) -> i32 {
 
 fn flag_on(ui: &PhoneUi<'_>, flag: &str) -> Option<bool> {
     Some(match flag {
-        "Present" => ui.get_present(),
         "CommandLinks" => ui.get_command_links(),
         "TrustJoin" => ui.get_trust_join(),
         "Listen" => ui.get_listen(),
@@ -373,6 +372,7 @@ pub fn row_state(ui: &PhoneUi<'_>, list: &str, i: usize) -> Option<(bool, bool)>
         "events" => ui.get_events().row_data(i),
         "urgent" => ui.get_urgent().row_data(i),
         "also" => ui.get_also().row_data(i),
+        "atpc" => ui.get_atpc().row_data(i),
         _ => None,
     }?;
     // a list on a tab not shown cannot be reached: its rows read as off
@@ -389,7 +389,6 @@ pub fn set_box(ui: &PhoneUi<'_>, id: &str, text: &str) -> bool {
     let t: SharedString = text.into();
     match id {
         "KeyBox" => ui.set_key_text(t),
-        "QuietBox" => ui.set_quiet_text(t),
         "NtfyTopicBox" => ui.set_topic_text(t),
         "NtfyServerBox" => ui.set_server_text(t),
         "NtfyTokenBox" => ui.set_token_text(t),
@@ -426,7 +425,6 @@ fn box_text(ui: &PhoneUi<'_>, id: &str) -> Option<String> {
     Some(
         match id {
             "KeyBox" => ui.get_key_text(),
-            "QuietBox" => ui.get_quiet_text(),
             "NtfyTopicBox" => ui.get_topic_text(),
             "NtfyServerBox" => ui.get_server_text(),
             "NtfyTokenBox" => ui.get_token_text(),
@@ -474,6 +472,7 @@ fn list_rows(ui: &PhoneUi<'_>, list: &str) -> Option<String> {
         "events" => ui.get_events().iter().collect(),
         "urgent" => ui.get_urgent().iter().collect(),
         "also" => ui.get_also().iter().collect(),
+        "atpc" => ui.get_atpc().iter().collect(),
         _ => return None,
     };
     Some(
@@ -868,8 +867,8 @@ mod tests {
         let mut s = read_state();
         update(&mut s, Msg::Click(Button::Tab(Tab::Alerts)), now);
         sync(&ui, &models, &s, now);
-        assert_eq!(BOXES.len(), 14);
-        assert_eq!(FLAGS.len(), 8);
+        assert_eq!(BOXES.len(), 13);
+        assert_eq!(FLAGS.len(), 7);
         // one box: no x, no second or third box, the + is there
         assert_eq!(
             text_of(&ui.global::<PhoneUi>(), "UsageAtBox").unwrap(),
@@ -1098,7 +1097,8 @@ mod tests {
             "PairBtn",
             "MayPanel",
             "MayPanel:2",
-            "PresentBox",
+            "AtPcPanel",
+            "AtPcPanel:0",
             "EventsPanel",
             "EventsPanel:0",
             "AlsoPanel:1",
@@ -1113,7 +1113,7 @@ mod tests {
             );
         }
         assert_eq!(
-            tick_state(&ui.global::<PhoneUi>(), "PresentBox"),
+            row_state(&ui.global::<PhoneUi>(), "atpc", 0),
             Some((false, false))
         );
         assert_eq!(
@@ -1147,7 +1147,7 @@ mod tests {
             "off\nenabled"
         );
         assert!(
-            text_of(&ui.global::<PhoneUi>(), "MayPanel:2")
+            text_of(&ui.global::<PhoneUi>(), "MayPanel:3")
                 .unwrap()
                 .starts_with("on")
         );
@@ -1196,8 +1196,12 @@ mod tests {
             "hidden"
         );
         assert_eq!(
-            text_of(&ui.global::<PhoneUi>(), "PresentBox").unwrap(),
+            text_of(&ui.global::<PhoneUi>(), "AtPcPanel:0").unwrap(),
             "off\nenabled"
+        );
+        assert_eq!(
+            text_of(&ui.global::<PhoneUi>(), "AtPcPanel").unwrap(),
+            "off enabled\tsend\noff enabled\tquiet for 1 min\non enabled\tquiet for 5 min\noff enabled\tquiet for 10 min\noff enabled\tquiet for 15 min\noff enabled\tquiet for 30 min"
         );
         assert_eq!(
             text_of(&ui.global::<PhoneUi>(), "AlsoPanel").unwrap(),
@@ -1311,11 +1315,7 @@ mod tests {
         let models = Models::new(&ui);
         let now = chrono::Utc::now();
         let mut s = read_state();
-        update(
-            &mut s,
-            Msg::Flag(crate::phone::model::Flag::Present, true),
-            now,
-        );
+        update(&mut s, Msg::AtPc(None), now);
         sync(&ui, &models, &s, now);
         assert_eq!(
             text_of(&ui.global::<PhoneUi>(), "SaveBtn").unwrap(),

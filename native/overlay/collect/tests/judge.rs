@@ -44,6 +44,7 @@ fn env_of(fl: Flavour, zone: Zone) -> Env {
 
 fn seams() -> Seams {
     Seams {
+        sender: std::sync::Arc::new(|_, _| Ok(())),
         clock: Box::new(Utc::now),
         // every entry of the cases says when it started
         procs: Box::new(|| Some(Vec::<Proc>::new())),

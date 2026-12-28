@@ -6,6 +6,7 @@
 //! [Select-ChatInProject](src/chatrm.ps1)'s [in_project]) and the files in
 //! them ([project_files], [Get-ChatProjectFiles](src/chatrm.ps1)).
 
+use crate::fsx::list_dir;
 use crate::json::ieq;
 use crate::live::index::{IndexRow, index_rows};
 use crate::paths::{Paths, folder_key, join};
@@ -80,8 +81,9 @@ pub fn find_transcript_in(
             return Some(PathBuf::from(p));
         }
     }
-    let rd = std::fs::read_dir(&root).ok()?;
-    for d in rd.flatten() {
+    // the first folder that has it wins, so in Get-ChildItem's order
+    let rd = list_dir(Path::new(&root)).ok()?;
+    for d in rd {
         // Get-ChildItem -Directory: directories (links to one too), never
         // a hidden or system one without -Force
         let Ok(md) = d.metadata() else { continue };

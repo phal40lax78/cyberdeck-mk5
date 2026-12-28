@@ -138,14 +138,7 @@ pub fn pick_tag(d: &[u8], aid: &str) -> Option<String> {
     )
 }
 
-/// [New-ChatqRandomName](src/phone.ps1) over the bytes it was given: one
-/// letter of `[a-z2-7]` per byte.
-pub fn random_name(random: &[u8]) -> String {
-    random
-        .iter()
-        .map(|b| ABC[usize::from(b % 32)] as char)
-        .collect()
-}
+pub use chatq_core::random::random_name;
 
 /// The checks every sealed message is opened with, up to the plaintext, in
 /// [Open-ChatqSealed](src/phone-down.ps1)'s order: the parts and prefix, the

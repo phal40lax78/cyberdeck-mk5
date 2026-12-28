@@ -10,11 +10,13 @@
 // in main.rs's `fn main`, which an integration test cannot reach: the bin has
 // no lib, and `CARGO_BIN_EXE_*` exists only for integration tests.
 
+use std::collections::HashMap;
 use std::io::Read;
 use std::net::{SocketAddr, TcpStream};
 use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
 use std::sync::mpsc::{Receiver, channel};
+use std::sync::{Arc, Mutex};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
@@ -25,10 +27,12 @@ use chatq_overlay_collect::paths::OverlayPaths;
 use serde_json::{Value, json};
 use zeroize::Zeroizing;
 
+use super::addr::OtherAddr;
 use super::config::{Carrier, DeviceCfg};
 use super::fake::{FIRMWARE, Fake, FakeCable, FakeOpts, small_skin};
 use super::link::{self, Opts, Timing};
-use super::{Stop, ops, pack, req, testkit, update};
+use super::relay::{self, Relay, Why};
+use super::{Stop, ops, pack, req, tcp, testkit, update};
 
 const KEY: [u8; 32] = [7; 32];
 const ID: &str = "abcdefghij";
@@ -42,7 +46,8 @@ fn cfg(key: [u8; 32]) -> DeviceCfg {
         skin: "follow".into(),
         chatter: None,
         rest: 10,
-        addr: None,
+        addr: Vec::new(),
+        logins: HashMap::new(),
     }
 }
 
@@ -66,11 +71,22 @@ struct Running {
 
 impl Running {
     fn start(paths: &OverlayPaths, addr: SocketAddr, key: [u8; 32], timing: Timing) -> Running {
+        Running::with(paths, addr, cfg(key), None, timing)
+    }
+
+    fn with(
+        paths: &OverlayPaths,
+        addr: SocketAddr,
+        cfg: DeviceCfg,
+        ssh: Option<relay::Caller>,
+        timing: Timing,
+    ) -> Running {
         let stop = Stop::default();
         let opts = Opts {
             paths: paths.clone(),
-            cfg: cfg(key),
+            cfg,
             test_addr: Some(addr),
+            ssh,
             timing,
             host: "TESTPC".into(),
             fl: Flavour::Desktop,
@@ -131,6 +147,31 @@ fn wait_until(within: Duration, mut ok: impl FnMut() -> bool) -> bool {
             return true;
         }
         if Instant::now() >= until {
+            return false;
+        }
+        thread::sleep(Duration::from_millis(10));
+    }
+}
+
+/// [wait_until] for a whole pack: its 367 chunks take as long as the machine
+/// makes them, so what fails is `so_far` standing still for `stall`, or 5 min
+/// in all, which only a pack sent over and over takes.
+fn wait_moving(
+    stall: Duration,
+    mut so_far: impl FnMut() -> usize,
+    mut ok: impl FnMut() -> bool,
+) -> bool {
+    let end = Instant::now() + Duration::from_secs(300);
+    let (mut most, mut moved) = (0, Instant::now());
+    loop {
+        if ok() {
+            return true;
+        }
+        let now = so_far();
+        if now > most {
+            (most, moved) = (now, Instant::now());
+        }
+        if moved.elapsed() >= stall || Instant::now() >= end {
             return false;
         }
         thread::sleep(Duration::from_millis(10));
@@ -244,6 +285,88 @@ fn a_device_that_is_not_paired_leaves_the_link_searching_with_no_reason() {
         (Some("searching"), Some(""))
     );
     assert_eq!(fake.readies(), 0);
+    link.finish();
+}
+
+// ---- through another computer's SSH
+
+/// A port nothing listens on: the direct dial's.
+fn closed_port() -> SocketAddr {
+    let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    l.local_addr().unwrap()
+}
+
+#[test]
+fn a_computer_that_forwards_nothing_is_gone_through_by_ssh() {
+    let fake = Fake::start(FakeOpts::new(KEY));
+    let (_, paths) = folder("ssh-up");
+    write_overlay(&paths, 1, "Fix the login");
+    let to = fake.addr();
+    let calls = Arc::new(Mutex::new(Vec::new()));
+    let seen = calls.clone();
+    // the first takes no sign-in, the second has the device
+    let ssh: relay::Caller = Arc::new(move |c| {
+        seen.lock().unwrap().push(c.clone());
+        if c.computer == "100.64.0.7" {
+            return Err(Why::Login);
+        }
+        Ok(Relay::bare(tcp::dial(to, s(2)).unwrap()))
+    });
+    let mut c = cfg(KEY);
+    c.addr = OtherAddr::list("100.64.0.7, 192.168.0.40, 100.64.0.8").unwrap();
+    c.logins.insert("100.64.0.8".into(), "me".into());
+    let link = Running::with(&paths, closed_port(), c, Some(ssh), Timing::REAL);
+    assert!(
+        wait_until(s(6), || device_json(&paths)["link"]["state"] == "up"),
+        "{}",
+        device_json(&paths)
+    );
+    let d = device_json(&paths);
+    assert_eq!(d["link"]["via"], "100.64.0.8");
+    assert_eq!(d["link"].get("tried"), None);
+    // the device's address on the other network is not kept
+    assert_eq!(d["link"]["ip"], "");
+    link.finish();
+    // an address of this PC's own network is no computer to sign in to
+    let calls = calls.lock().unwrap();
+    let of: Vec<_> = calls
+        .iter()
+        .map(|c| (c.computer.as_str(), c.login.as_deref()))
+        .collect();
+    assert_eq!(of, [("100.64.0.7", None), ("100.64.0.8", Some("me"))]);
+    assert_eq!(calls[1].device, "chatq-abcde.local");
+}
+
+#[test]
+fn a_refused_sign_in_is_said_and_waits_for_a_change() {
+    let (_, paths) = folder("ssh-login");
+    let calls = Arc::new(Mutex::new(Vec::new()));
+    let seen = calls.clone();
+    let ssh: relay::Caller = Arc::new(move |c| {
+        seen.lock().unwrap().push(c.login.clone());
+        Err(Why::Login)
+    });
+    let mut c = cfg(KEY);
+    c.addr = OtherAddr::list("100.64.0.7").unwrap();
+    let mut timing = Timing::REAL;
+    timing.pace.first = Duration::from_millis(100);
+    write_config(&paths, true);
+    let link = Running::with(&paths, closed_port(), c, Some(ssh), timing);
+    let tried = json!([{"at": "100.64.0.7", "why": "login"}]);
+    assert!(wait_until(s(5), || device_json(&paths)["link"]["tried"] == tried));
+    // some rounds later it is still said, and was not asked again
+    thread::sleep(s(1));
+    assert_eq!(device_json(&paths)["link"]["tried"], tried);
+    assert_eq!(calls.lock().unwrap().len(), 1);
+    // a sign-in name saved: tried at once, with it
+    let got = op(
+        &paths,
+        json!({"op": "set", "addr": "100.64.0.7", "login": {"at": "100.64.0.7", "name": "me"}}),
+    );
+    assert_eq!(got["ok"], true, "{got}");
+    req::put(&paths, "set").unwrap();
+    assert!(wait_until(s(5), || calls.lock().unwrap().len() == 2));
+    assert_eq!(calls.lock().unwrap()[1].as_deref(), Some("me"));
     link.finish();
 }
 
@@ -801,6 +924,9 @@ fn src(data: &std::path::Path, id: &str) -> String {
     pack::src_of(data, id).expect("its src")
 }
 
+/// A small pack's size: it fits where two of the 40 000 byte ones went.
+const SMALL: usize = 20_000;
+
 /// A cache file for `mine` of `size` bytes and more, which the link sends as it
 /// is: the header, the `src` and the hash, which is all that is looked at.
 fn padded_cache(data: &std::path::Path, paths: &OverlayPaths, size: usize) {
@@ -816,13 +942,23 @@ fn padded_cache(data: &std::path::Path, paths: &OverlayPaths, size: usize) {
     std::fs::write(paths.device_pack().join("mine.cqs"), b).expect("the cache");
 }
 
+/// A ready cache for `mine` where no pack is encoded (wic is Windows'). On
+/// Windows there is none: the link converts the skin itself and keeps it, and
+/// the tests that call this are the ones that see it do so.
+fn ready_cache(data: &std::path::Path, paths: &OverlayPaths) {
+    if !cfg!(windows) {
+        padded_cache(data, paths, SMALL);
+    }
+}
+
 #[test]
 fn a_pack_is_offered_waits_for_file_go_and_arrives_whole() {
     let fake = Fake::start(FakeOpts {
         hold: true,
         ..FakeOpts::new(KEY)
     });
-    let (_, paths) = skinned("m3-send");
+    let (data, paths) = skinned("m3-send");
+    ready_cache(&data, &paths);
     let link = Running::start(&paths, fake.addr(), KEY, Timing::REAL);
     let offer = fake.wait_for("file", s(10)).expect("an offer");
     let cached = std::fs::read(paths.device_pack().join("mine.cqs")).expect("the cache");
@@ -870,10 +1006,15 @@ fn a_snap_goes_while_a_pack_does() {
     let (data, paths) = skinned("m3-snap");
     padded_cache(&data, &paths, 1_500_000);
     let link = Running::start(&paths, fake.addr(), KEY, Timing::REAL);
+    let began = Instant::now();
     assert!(wait_until(s(10), || count(&fake, "chunk") > 0));
     write_overlay(&paths, 2, "Meanwhile");
     assert!(
-        wait_until(s(30), || count(&fake, "file-end") == 1),
+        wait_moving(
+            s(10),
+            || count(&fake, "chunk"),
+            || count(&fake, "file-end") == 1
+        ),
         "{} chunks",
         count(&fake, "chunk")
     );
@@ -883,14 +1024,61 @@ fn a_snap_goes_while_a_pack_does() {
         .position(|v| v["t"] == "snap" && v["rows"][0]["t"] == "Meanwhile");
     let end = got.iter().position(|v| v["t"] == "file-end");
     assert!(snap.is_some() && snap < end, "snap {snap:?}, end {end:?}");
+    // a Mac has had 6 here: the chunks and the time say how fast they went
+    assert_eq!(
+        fake.readies(),
+        1,
+        "{} chunks in {:?}",
+        count(&fake, "chunk"),
+        began.elapsed()
+    );
+    link.finish();
+}
+
+/// A device that reads nothing for 8 s, over the 5 s a write once had, and
+/// goes on: a Mac's loopback did so to a slow fake, a slow Wi-Fi may.
+#[test]
+fn a_device_that_stops_reading_for_a_while_keeps_its_session() {
+    let fake = Fake::start(FakeOpts {
+        nap: Some((20, s(8))),
+        ..FakeOpts::new(KEY)
+    });
+    let (data, paths) = skinned("m3-nap");
+    padded_cache(&data, &paths, 6_000_000);
+    let link = Running::start(&paths, fake.addr(), KEY, Timing::REAL);
+    assert!(
+        wait_until(s(60), || count(&fake, "file-end") == 1),
+        "{} chunks, {} readies",
+        count(&fake, "chunk"),
+        fake.readies()
+    );
     assert_eq!(fake.readies(), 1);
+    link.finish();
+}
+
+/// A device that stops reading for good is let go of, and dialled again.
+#[test]
+fn a_device_that_stops_reading_is_dropped() {
+    let fake = Fake::start(FakeOpts {
+        nap: Some((20, s(120))),
+        ..FakeOpts::new(KEY)
+    });
+    let (data, paths) = skinned("m3-stuck");
+    padded_cache(&data, &paths, 6_000_000);
+    let link = Running::start(&paths, fake.addr(), KEY, Timing::REAL);
+    assert!(wait_until(s(10), || count(&fake, "chunk") >= 20));
+    let stuck = Instant::now();
+    assert!(wait_until(s(40), || fake.readies() == 2), "still held");
+    // the write's limit and the dial after it
+    assert!(stuck.elapsed() > s(10), "{:?}", stuck.elapsed());
     link.finish();
 }
 
 #[test]
 fn a_sync_request_is_taken_shown_in_device_json_and_removed() {
     let fake = Fake::start(FakeOpts::new(KEY));
-    let (_, paths) = skinned("m3-sync");
+    let (data, paths) = skinned("m3-sync");
+    ready_cache(&data, &paths);
     let _held = chatq_core::fsx::try_lock(&paths.device_lock()).expect("device.lock");
     let link = Running::start(&paths, fake.addr(), KEY, Timing::REAL);
     assert!(wait_until(s(10), || fake.stored("mine").is_some()));
@@ -918,7 +1106,8 @@ fn a_pack_goes_by_itself_once_an_hour_and_sync_forces_it() {
         spoil: true,
         ..FakeOpts::new(KEY)
     });
-    let (_, paths) = skinned("m3-hour");
+    let (data, paths) = skinned("m3-hour");
+    ready_cache(&data, &paths);
     let _held = chatq_core::fsx::try_lock(&paths.device_lock()).expect("device.lock");
     let link = Running::start(&paths, fake.addr(), KEY, Timing::REAL);
     let said = |paths: &OverlayPaths| device_json(paths)["work"]["say"].clone();
@@ -970,6 +1159,7 @@ fn room_is_made_oldest_first_and_never_of_the_pack_on_show() {
     small_skin(&data, "old");
     small_skin(&data, "mine");
     wear(&paths, "old");
+    ready_cache(&data, &paths);
     write_overlay(&paths, 1, "x");
     let held = |id: &str, src: &str| (id.to_string(), src.to_string(), 40_000);
     let fake = Fake::start(FakeOpts {
@@ -1015,7 +1205,8 @@ fn a_pack_with_no_room_left_for_it_is_not_sent() {
         free: 30_000,
         ..FakeOpts::new(KEY)
     });
-    let (_, paths) = skinned("m3-full");
+    let (data, paths) = skinned("m3-full");
+    ready_cache(&data, &paths);
     let link = Running::start(&paths, fake.addr(), KEY, Timing::REAL);
     assert!(
         wait_until(s(10), || device_json(&paths)["work"]["say"]
@@ -1159,6 +1350,7 @@ fn a_skin_that_follows_notices_the_overlays_change() {
     let fake = Fake::start(FakeOpts::new(KEY));
     let (data, paths) = folder("m3-follow");
     small_skin(&data, "mine");
+    ready_cache(&data, &paths);
     write_overlay(&paths, 1, "x");
     let link = Running::start(&paths, fake.addr(), KEY, Timing::REAL);
     assert_eq!(fake.wait_for("cfg", s(5)).expect("cfg")["skin"], "default");
@@ -1527,7 +1719,11 @@ fn cards_go_while_a_pack_does() {
     assert!(wait_until(s(10), || count(&fake, "chunk") > 0));
     testkit::permit(&data);
     assert!(
-        wait_until(s(30), || count(&fake, "file-end") == 1),
+        wait_moving(
+            s(10),
+            || count(&fake, "chunk"),
+            || count(&fake, "file-end") == 1
+        ),
         "{} chunks",
         count(&fake, "chunk")
     );

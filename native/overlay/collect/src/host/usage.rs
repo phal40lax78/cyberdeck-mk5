@@ -13,21 +13,24 @@
 //! Update-ChatOverlayUsage takes its fetch's. A provider that is slow,
 //! fails or panics is its own failure alone. One ask at a time: a provider
 //! due while another's ask is out waits for it, where PowerShell's four
-//! fetches are each their own; a refresh that waits so turns the icon and
-//! says "asking..." from the moment it is taken, its 30 s counted from its
-//! ask's start. The ask is stopped with the host ([Net::stop]): no ask
-//! outlives it. No PowerShell step runs for it.
+//! fetches are each their own. Only where Claude's ask may wait on a Mac's
+//! Keychain is it a part of its own, and while it alone is out the others
+//! are asked as they come due ([Net::free]). A refresh that waits turns the
+//! icon and says "asking..." from the moment it is taken, its 30 s counted
+//! from its ask's start. The ask is stopped with the host ([Net::stop]), and
+//! by its watchdog ([Net::end_by]). No PowerShell step runs for it.
 //!
 //! Its figures go to the pass as PowerShell's snapshot would have them
 //! ([Shown]): the live entries and each line's status, `usageWhy`,
-//! `liveHold`, `ui.spin`. The host never opens `.credentials.json`: after a
-//! refusal for the login, its write time alone says Claude Code renewed it
-//! ([crate::sys::write_ticks]); only the fetch thread reads the token.
+//! `liveHold`, `keychainHeld`, `ui.spin`. The host never opens
+//! `.credentials.json`: after a refusal for the login, its write time alone
+//! says Claude Code renewed it ([crate::sys::write_ticks]); only the fetch
+//! thread reads the token.
 
 use crate::queue::prop;
 use crate::types::CiMap;
 use crate::usage::{Adopted, Figure, UsageCache, UsageWindow, status, to_entry};
-use crate::usage_fetch::{self, Fetch, Homes, Limits, Want};
+use crate::usage_fetch::{self, Fetch, Homes, Limits, Want, claude};
 use chatq_core::json::{eq_str, to_ps_string, truthy};
 use chatq_core::paths::folder_key;
 use chatq_core::time::Zone;
@@ -64,7 +67,7 @@ impl Cfg {
         }
     }
 
-    /// None asked: the Mac's, and a host with no steps to ask in.
+    /// None asked: a host with no net lane.
     pub fn off(self) -> Cfg {
         Cfg {
             live: false,
@@ -99,6 +102,10 @@ pub struct Claude {
     pub auth_stamp: i64,
     pub sent_stamp: i64,
     pub out: bool,
+    /// what holds the Keychain's asks ([claude::Latch]), lifted here
+    pub keychain: claude::Latch,
+    /// `liveUsage` was off at the last pass
+    pub was_off: bool,
 }
 
 /// The state Codex's asks and Antigravity's share - Codex's `CodexLive`,
@@ -228,6 +235,8 @@ pub struct Shown {
     pub adopted: Adopted,
     pub why: Value,
     pub hold: Value,
+    /// `header.keychainHeld`: what holds a Mac's Keychain asks, or Null
+    pub keychain: Value,
     pub spin: bool,
     pub service: Value,
     pub tokens: Option<Value>,
@@ -354,6 +363,7 @@ impl UsageAsk {
     /// read again, gh, codex app-server and agy asked again (their
     /// backoffs lifted) unless asked in the last 20 s, and the endpoint
     /// asked on this pass - not inside a wait it named, nor twice in 20 s.
+    /// A Keychain that refused, or was not answered, is asked again.
     pub fn request(&mut self, now: NaiveDateTime, cfg: Cfg, cache: &mut UsageCache) {
         cache.cache_at = None;
         cache.codex_at = None;
@@ -365,6 +375,7 @@ impl UsageAsk {
         self.codex.lane.request(now);
         self.antigravity.request(now);
         let c = &mut self.claude;
+        c.keychain.clear();
         let kind = if !cfg.live {
             "off"
         } else if c.out {
@@ -392,9 +403,14 @@ impl UsageAsk {
     /// A refusal for the login lifted once `cred`, the login's write time,
     /// moved: Claude Code renewed it. Every pass, an ask out or not, ahead
     /// of [UsageAsk::due]: with no ask out it also keeps the time the ask
-    /// due sends on this pass goes with.
+    /// due sends on this pass goes with. `liveUsage` turned on again also
+    /// has such a Keychain asked again.
     pub fn relogin(&mut self, now: NaiveDateTime, cfg: Cfg, cred: impl Fn() -> i64) {
         let c = &mut self.claude;
+        if cfg.live && c.was_off {
+            c.keychain.clear();
+        }
+        c.was_off = !cfg.live;
         if cfg.live && c.auth_stamp != 0 && cred() != c.auth_stamp {
             c.auth_stamp = 0;
             c.hold_until = Some(now);
@@ -620,7 +636,9 @@ impl UsageAsk {
     pub fn note(&self, now: NaiveDateTime, zone: Zone) -> Option<String> {
         let r = self.refresh.as_ref()?;
         if r.kind == "asked" && r.done.is_none() {
-            // an ask ends in 15 s at most, answered or not
+            // an ask ends in 15 s at most, answered or not (on a Mac a
+            // Keychain dialog may hold it longer: the words then go, the
+            // icon turns on)
             return (now - r.at < Duration::seconds(30)).then(|| "asking...".into());
         }
         if now - r.done.unwrap_or(r.at) >= Duration::seconds(10) {
@@ -723,6 +741,11 @@ impl UsageAsk {
             adopted: a,
             why: why.map_or(Value::Null, Value::from),
             hold,
+            keychain: c
+                .keychain
+                .word()
+                .filter(|_| cfg.live)
+                .map_or(Value::Null, Value::from),
             spin: self.spin(now),
             service: Value::Null,
             tokens: None,
@@ -731,8 +754,9 @@ impl UsageAsk {
 
     /// Restore-ChatOverlayUsage, at the host's start: the last snapshot's
     /// live figures - Codex's only where asked under `cx_home` - each as
-    /// if asked then, and a wait the endpoint named that is still ahead
-    /// of `now_ms` (the real clock's), with its why.
+    /// if asked then, a wait the endpoint named that is still ahead
+    /// of `now_ms` (the real clock's), with its why, and a Keychain that
+    /// refused or was not answered: a restart is no refresh.
     /// Deferred: DEFERRED.md "An Antigravity usage figure after a restart"
     pub fn restore(
         &mut self,
@@ -804,6 +828,9 @@ impl UsageAsk {
         if !cfg.live {
             return;
         }
+        if let Some(w) = prop(h, "keychainHeld").and_then(Value::as_str) {
+            self.claude.keychain.hold_word(w);
+        }
         if let Some(f) = live_of("Claude").and_then(|u| figure(u, true)) {
             self.claude.tried_at = Some(zone.wall(f.at));
             self.claude.live = Some(f);
@@ -839,69 +866,128 @@ pub struct NetKit {
 /// The net lane: one ask at a time, on a thread of its own, so the loop
 /// never waits on a network or a child process. Its answer is the fetch's
 /// ([usage_fetch::ask]), each asked provider on its own thread to its own
-/// deadline.
+/// deadline. Where Claude's ask may wait on a Keychain dialog
+/// ([Fetch::keychain_wait]), it goes as a part of its own, so the others
+/// are not held behind it.
 pub struct Net {
     kit: NetKit,
-    asked: Ask,
-    out: Option<mpsc::Receiver<Value>>,
+    /// the parts of the ask still out, and what each was for
+    out: Vec<(Ask, mpsc::Receiver<Value>)>,
     stop: Arc<AtomicBool>,
 }
+
+/// How long an ask told to stop is given to end its `security`.
+pub const END_GRACE: std::time::Duration = std::time::Duration::from_millis(500);
 
 impl Net {
     pub fn new(kit: &NetKit) -> Net {
         Net {
             kit: kit.clone(),
-            asked: Ask::default(),
-            out: None,
+            out: Vec::new(),
             stop: Arc::new(AtomicBool::new(false)),
         }
     }
 
     /// No ask out.
     pub fn idle(&self) -> bool {
-        self.out.is_none()
+        self.out.is_empty()
     }
 
-    /// `ask` started, the homes it runs under: Err with why it did not
-    /// start, as each asked provider's failure.
-    pub fn start(&mut self, ask: Ask, claude_home: &str, cx_home: &str) -> Result<(), String> {
-        let (tx, rx) = mpsc::channel();
-        let (kit, stop) = (self.kit.clone(), self.stop.clone());
-        let want = Want {
-            claude: ask.claude,
-            copilot: ask.copilot,
-            codex: ask.codex,
-            antigravity: ask.antigravity,
+    /// Whether a new ask may start: none is out, or only Claude's where it
+    /// may be behind a Keychain dialog. [UsageAsk::due] asks Claude no
+    /// second time while its ask is out.
+    pub fn free(&self) -> bool {
+        let claude_alone = |a: &Ask| a.claude && !(a.copilot || a.codex || a.antigravity);
+        self.idle()
+            || !self.kit.fetch.keychain_wait().is_zero()
+                && self.out.iter().all(|(a, _)| claude_alone(a))
+    }
+
+    /// The flag that stops the asks, the caller's: the watchdog, which ends
+    /// the process with nothing dropped, sets it.
+    pub fn end_by(&mut self, stop: Arc<AtomicBool>) {
+        self.stop = stop;
+    }
+
+    /// `ask` started, the homes it runs under: Err with what did not start
+    /// and why, as each of those providers' failure. A part already started
+    /// stays out.
+    pub fn start(
+        &mut self,
+        ask: Ask,
+        claude_home: &str,
+        cx_home: &str,
+    ) -> Result<(), (Ask, String)> {
+        self.start_with(ask, claude_home, cx_home, |body| {
+            std::thread::Builder::new()
+                .name("usage".into())
+                .spawn(body)
+                .map(drop)
+        })
+    }
+
+    /// [Net::start], each part's thread the caller's to make.
+    fn start_with(
+        &mut self,
+        ask: Ask,
+        claude_home: &str,
+        cx_home: &str,
+        mut spawn: impl FnMut(Box<dyn FnOnce() + Send>) -> std::io::Result<()>,
+    ) -> Result<(), (Ask, String)> {
+        let others = Ask {
+            claude: false,
+            ..ask
+        };
+        let parts = if ask.claude && others.any() && !self.kit.fetch.keychain_wait().is_zero() {
+            let claude = Ask {
+                claude: true,
+                ..Ask::default()
+            };
+            vec![claude, others]
+        } else {
+            vec![ask]
         };
         let homes = Homes {
             claude: claude_home.to_string(),
             codex: cx_home.to_string(),
         };
-        std::thread::Builder::new()
-            .name("usage".into())
-            .spawn(move || {
+        for (i, part) in parts.into_iter().enumerate() {
+            let (tx, rx) = mpsc::channel();
+            let (kit, stop, homes) = (self.kit.clone(), self.stop.clone(), homes.clone());
+            let want = Want {
+                claude: part.claude,
+                copilot: part.copilot,
+                codex: part.codex,
+                antigravity: part.antigravity,
+            };
+            spawn(Box::new(move || {
                 let _ = tx.send(usage_fetch::ask(
                     &kit.fetch, want, &homes, kit.limits, &stop,
                 ));
-            })
-            .map_err(|e| format!("the usage fetch did not start: {e}"))?;
-        self.asked = ask;
-        self.out = Some(rx);
+            }))
+            .map_err(|e| {
+                let unstarted = if i == 0 { ask } else { part };
+                (unstarted, format!("the usage fetch did not start: {e}"))
+            })?;
+            self.out.push((part, rx));
+        }
         Ok(())
     }
 
-    /// The ask that ended since the last look: what it was for and its
-    /// answer, or why it gave none.
+    /// An ask, or a part of one, that ended since the last look: what it was
+    /// for and its answer, or why it gave none.
     pub fn poll(&mut self) -> Option<(Ask, Result<Value, String>)> {
-        let got = match self.out.as_ref()?.try_recv() {
-            Ok(v) => Ok(v),
-            Err(mpsc::TryRecvError::Empty) => return None,
-            Err(mpsc::TryRecvError::Disconnected) => {
-                Err("the usage fetch ended without an answer".to_string())
-            }
-        };
-        self.out = None;
-        Some((std::mem::take(&mut self.asked), got))
+        let (i, got) = self.out.iter().enumerate().find_map(|(i, (_, rx))| {
+            let got = match rx.try_recv() {
+                Ok(v) => Ok(v),
+                Err(mpsc::TryRecvError::Empty) => return None,
+                Err(mpsc::TryRecvError::Disconnected) => {
+                    Err("the usage fetch ended without an answer".to_string())
+                }
+            };
+            Some((i, got))
+        })?;
+        Some((self.out.remove(i).0, got))
     }
 
     /// The host's end: an ask still out told to stop - a `gh` or codex
@@ -909,7 +995,14 @@ impl Net {
     /// dropped: no state outlives the host but overlay.json.
     pub fn stop(&mut self) {
         self.stop.store(true, Ordering::Relaxed);
-        self.out = None;
+        // the process may end at once: the Keychain's read, which nothing
+        // else would end, is waited for
+        if !self.kit.fetch.keychain_wait().is_zero() {
+            for (_, rx) in self.out.iter().filter(|(a, _)| a.claude) {
+                let _ = rx.recv_timeout(END_GRACE);
+            }
+        }
+        self.out.clear();
     }
 }
 
@@ -939,6 +1032,287 @@ mod tests {
         json!({ "claude": { "ok": true, "status": 200, "why": null, "auth": false,
                 "windows": [{ "label": "5h", "percent": p, "resetsAt": null, "severity": "" }] },
                 "copilot": null, "codex": null, "antigravity": null })
+    }
+
+    #[test]
+    fn a_held_keychain_is_asked_again_after_a_refresh_or_live_turned_back_on() {
+        let off = Cfg { live: false, ..ON };
+        let mut u = UsageAsk::default();
+        // a latch of its own, not the process's
+        u.claude.keychain = claude::Latch(Box::leak(Box::default()));
+        let l = u.claude.keychain;
+        let now = at("2026-10-20 12:00:00");
+        for held in [claude::Held::Refused, claude::Held::Unanswered] {
+            l.hold(held);
+            u.relogin(now, ON, || 0);
+            u.relogin(now, ON, || 0);
+            assert_eq!(l.held(), Some(held), "liveUsage stayed on");
+            u.relogin(now, off, || 0);
+            assert_eq!(l.held(), Some(held));
+            u.relogin(now, ON, || 0);
+            assert_eq!(l.held(), None, "off, then on");
+            l.hold(held);
+            u.request(now, ON, &mut UsageCache::default());
+            assert_eq!(l.held(), None, "a refresh");
+        }
+    }
+
+    #[test]
+    fn a_held_keychain_outlasts_a_restart() {
+        let zone = Zone::Local;
+        let now = at("2026-10-20 12:00:00");
+        let new = || {
+            let mut u = UsageAsk::default();
+            u.claude.keychain = claude::Latch(Box::leak(Box::default()));
+            u
+        };
+        for held in [claude::Held::Refused, claude::Held::Unanswered] {
+            let before = new();
+            before.claude.keychain.hold(held);
+            let said = before.shown(now, ON, zone).keychain;
+            let snap = json!({ "header": { "keychainHeld": said } });
+            let mut u = new();
+            u.restore(Some(&snap), ON, "", 0, zone);
+            assert_eq!(u.claude.keychain.held(), Some(held));
+            // liveUsage off: nothing said, so nothing to take back
+            let off = Cfg { live: false, ..ON };
+            assert_eq!(before.shown(now, off, zone).keychain, Value::Null);
+        }
+        // none held: none said, none taken
+        let said = new().shown(now, ON, zone).keychain;
+        assert_eq!(said, Value::Null);
+        let mut u = new();
+        u.restore(Some(&json!({ "header": { "x": 1 } })), ON, "", 0, zone);
+        assert_eq!(u.claude.keychain.held(), None);
+    }
+
+    /// Claude's fetch waits for its gate, as behind a Keychain dialog that
+    /// may be waited on for `wait`.
+    struct Gated {
+        gate: std::sync::Mutex<mpsc::Receiver<()>>,
+        wait: std::time::Duration,
+    }
+
+    impl Fetch for Gated {
+        fn claude(&self, _: &str, _: &usage_fetch::Ctx) -> Value {
+            let _ = self.gate.lock().unwrap().recv();
+            answer(1.0)["claude"].clone()
+        }
+
+        fn copilot(&self, _: &usage_fetch::Ctx) -> Value {
+            usage_fetch::fail_copilot("made-up", true)
+        }
+
+        fn codex(&self, _: &str, _: &usage_fetch::Ctx) -> Value {
+            usage_fetch::fail_codex("made-up", true)
+        }
+
+        fn antigravity(&self, _: &usage_fetch::Ctx) -> Value {
+            usage_fetch::fail_antigravity("made-up", true)
+        }
+
+        fn keychain_wait(&self) -> std::time::Duration {
+            self.wait
+        }
+    }
+
+    fn next(n: &mut Net) -> (Ask, Value) {
+        let t = std::time::Instant::now();
+        loop {
+            if let Some((ask, got)) = n.poll() {
+                return (ask, got.expect("an answer"));
+            }
+            assert!(t.elapsed().as_secs() < 30, "no answer");
+            std::thread::yield_now();
+        }
+    }
+
+    #[test]
+    fn a_keychain_dialog_does_not_hold_the_others_answers_back() {
+        let all = Ask {
+            claude: true,
+            copilot: true,
+            codex: true,
+            antigravity: true,
+        };
+        let net = |wait| {
+            let (open, gate) = mpsc::channel();
+            let kit = NetKit {
+                fetch: Arc::new(Gated {
+                    gate: std::sync::Mutex::new(gate),
+                    wait,
+                }),
+                limits: Limits {
+                    claude: std::time::Duration::from_secs(60),
+                    ..Limits::REAL
+                },
+            };
+            let mut n = Net::new(&kit);
+            n.start(all, "", "").expect("started");
+            (n, open)
+        };
+        // a Mac: the others first, the lane still Claude's, then Claude
+        let (mut n, open) = net(std::time::Duration::from_secs(120));
+        let (ask, got) = next(&mut n);
+        assert_eq!(
+            ask,
+            Ask {
+                claude: false,
+                ..all
+            }
+        );
+        assert_eq!(got["claude"], Value::Null);
+        assert_eq!(got["codex"]["why"], "made-up");
+        assert!(!n.idle() && n.poll().is_none());
+        open.send(()).unwrap();
+        let (ask, got) = next(&mut n);
+        assert!(ask.claude && !ask.codex && n.idle());
+        assert_eq!(got["claude"]["ok"], true);
+        // no Keychain: one ask, one answer, once Claude's is in
+        let (mut n, open) = net(std::time::Duration::ZERO);
+        assert!(n.poll().is_none());
+        open.send(()).unwrap();
+        let (ask, got) = next(&mut n);
+        assert!(ask == all && n.idle());
+        assert_eq!(got["claude"]["ok"], true);
+        assert_eq!(got["codex"]["why"], "made-up");
+    }
+
+    fn gated(wait: std::time::Duration) -> (Net, mpsc::Sender<()>) {
+        let (open, gate) = mpsc::channel();
+        let kit = NetKit {
+            fetch: Arc::new(Gated {
+                gate: std::sync::Mutex::new(gate),
+                wait,
+            }),
+            limits: Limits {
+                claude: std::time::Duration::from_secs(60),
+                ..Limits::REAL
+            },
+        };
+        (Net::new(&kit), open)
+    }
+
+    #[test]
+    fn behind_a_keychain_dialog_another_ask_starts_and_no_second_claude() {
+        let claude = Ask {
+            claude: true,
+            ..Ask::default()
+        };
+        let codex = Ask {
+            codex: true,
+            ..Ask::default()
+        };
+        let (mut n, open) = gated(std::time::Duration::from_secs(120));
+        n.start(claude, "", "").expect("started");
+        assert!(n.free(), "Claude's alone may be behind a dialog");
+        n.start(codex, "", "").expect("started");
+        assert!(!n.free(), "Codex's is out now");
+        assert_eq!(next(&mut n).0, codex);
+        assert!(n.free() && !n.idle());
+        open.send(()).unwrap();
+        assert_eq!(next(&mut n).0, claude);
+        assert!(n.idle());
+        // no Keychain: one ask at a time
+        let (mut n, open) = gated(std::time::Duration::ZERO);
+        n.start(claude, "", "").expect("started");
+        assert!(!n.free());
+        open.send(()).unwrap();
+        next(&mut n);
+    }
+
+    #[test]
+    fn a_part_that_does_not_start_leaves_the_one_that_did() {
+        let all = Ask {
+            claude: true,
+            copilot: true,
+            codex: true,
+            antigravity: true,
+        };
+        let claude = Ask {
+            claude: true,
+            ..Ask::default()
+        };
+        let others = Ask {
+            claude: false,
+            ..all
+        };
+        let (mut n, open) = gated(std::time::Duration::from_secs(120));
+        let mut first = true;
+        let got = n.start_with(all, "", "", |body| {
+            if std::mem::take(&mut first) {
+                std::thread::spawn(body);
+                Ok(())
+            } else {
+                Err(std::io::Error::other("no thread"))
+            }
+        });
+        assert_eq!(got.expect_err("the second part").0, others);
+        assert!(!n.idle(), "Claude's is still out");
+        open.send(()).unwrap();
+        assert_eq!(next(&mut n).0, claude);
+        // the first that does not start: the whole ask
+        let (mut n, _open) = gated(std::time::Duration::from_secs(120));
+        let got = n.start_with(all, "", "", |_| Err(std::io::Error::other("no thread")));
+        assert_eq!(got.expect_err("none").0, all);
+        assert!(n.idle());
+    }
+
+    /// Claude's fetch ends only once told to stop, and takes a moment over
+    /// it, as ending a child does.
+    struct Held(Arc<AtomicBool>);
+
+    impl Fetch for Held {
+        fn claude(&self, _: &str, ctx: &usage_fetch::Ctx) -> Value {
+            while !ctx.stopped() {
+                std::thread::sleep(std::time::Duration::from_millis(5));
+            }
+            std::thread::sleep(std::time::Duration::from_millis(100));
+            self.0.store(true, Ordering::Relaxed);
+            answer(1.0)["claude"].clone()
+        }
+
+        fn copilot(&self, _: &usage_fetch::Ctx) -> Value {
+            Value::Null
+        }
+
+        fn codex(&self, _: &str, _: &usage_fetch::Ctx) -> Value {
+            Value::Null
+        }
+
+        fn antigravity(&self, _: &usage_fetch::Ctx) -> Value {
+            Value::Null
+        }
+
+        fn keychain_wait(&self) -> std::time::Duration {
+            std::time::Duration::from_secs(120)
+        }
+    }
+
+    #[test]
+    fn a_stop_waits_for_the_keychains_read_to_end() {
+        let ended: Arc<AtomicBool> = Arc::default();
+        let kit = NetKit {
+            fetch: Arc::new(Held(ended.clone())),
+            limits: Limits::REAL,
+        };
+        let mut n = Net::new(&kit);
+        let claude = Ask {
+            claude: true,
+            ..Ask::default()
+        };
+        n.start(claude, "", "").expect("started");
+        n.stop();
+        assert!(ended.load(Ordering::Relaxed), "the read was left running");
+        // the watchdog's flag, with nothing dropped
+        ended.store(false, Ordering::Relaxed);
+        let flag: Arc<AtomicBool> = Arc::default();
+        let mut n = Net::new(&kit);
+        n.end_by(flag.clone());
+        n.start(claude, "", "").expect("started");
+        flag.store(true, Ordering::Relaxed);
+        next(&mut n);
+        assert!(ended.load(Ordering::Relaxed));
     }
 
     #[test]

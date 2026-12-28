@@ -998,6 +998,30 @@ fn shells_under_a_chat_are_counted_by_the_seam_else_from_the_table() {
     assert_eq!(table.shell_children(&[10]), want);
 }
 
+/// A queued job waits for a chat whose status word this version does not
+/// know, as for a busy one.
+#[test]
+fn a_status_word_not_known_defers_the_job() {
+    let w = world("statusword");
+    w.session(10, "compacting", "claude-vscode");
+    let seams = LiveSeams {
+        alive_entry: Some(Box::new(|_| true)),
+        ..LiveSeams::default()
+    };
+    let live = w.live().with_seams(seams);
+    let entries = live.live_sessions(&w.home()).unwrap();
+    assert_eq!(
+        (entries[0].status.as_str(), entries[0].status_word.as_str()),
+        ("busy", "compacting")
+    );
+    let job = json!({ "provider": "claude", "sessionId": SID, "path": "" });
+    let now = at("2026-01-01T01:00:00Z");
+    assert_eq!(
+        live.live_action(&job, &entries, now).action,
+        prelive::Act::Defer
+    );
+}
+
 #[test]
 fn what_a_chat_is_to_do_follows_who_holds_it_and_what_it_has_out() {
     let w = world("action");

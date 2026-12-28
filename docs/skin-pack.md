@@ -569,7 +569,7 @@ what the user just did and must not vanish.
 - At start and on Settings > Skin > Refresh the overlay reads
   `data/skins/*/skin.json`; `data` is the folder `chatq-overlay.exe <data folder>`
   is given (the same one the Brain uses as `data/brain/`).
-- Right-click menu (tray and panel): `Skin > Default, My Pack, ...`, the pack pick alone, for a quick switch. The rest is the Skin page of the Settings window (`Settings...` in the same menu): `Show lines in Panel view and folded`, `Character size`, `HUD size`, `Open folder`, `Refresh`, `Import pack...`, each pack's `Export pack` and `Remove pack`, and the packs to download.
+- Right-click menu (tray and panel): `Skin > Default, My Pack, ...`, the pack pick alone, for a quick switch. The rest is the Skin page of the Settings window (`Settings...` in the same menu): `Show lines in Panel view`, `Character size`, `HUD size`, `Open folder`, `Refresh`, `Import pack...`, each pack's `Export pack` and `Remove pack`, and the packs to download.
   The list is `name` per valid manifest, sorted, `Default` first. A tick on
   the one on show.
 - The choice is `skin: "<id>"` in `data/overlay-state.json`, next to lock,
@@ -638,9 +638,9 @@ line, seven moods, the full closed set, so no fallback fires), and plain lines: 
 no conversations, no roast: those sections are absent and the engine is
 silent for them. Its `stills/tray.png` is the shard
 (drawn from code by `skins/tools/make_chip.py`), the tray logo: a
-red circuit blade leaning a little right, with a thick dark outline, gold
-contacts across its top, a steel plate with a cyan slot over its lower
-right, in a dark cradle edged in cyan. It sits left, clear of the state
+cyan circuit blade leaning a little right, with a thick dark outline, gold
+contacts across its top, a yellow plate with a green slot over its lower
+right, in a dark cradle edged in green. It sits left, clear of the state
 dot, and reads at 16 px. It is the extension's icon with fewer parts; that
 one is a picture, scaled from `skins/tools/icon-master.png`. The still is
 compiled in with `include_bytes!` so the exe runs
@@ -998,9 +998,9 @@ Four pieces, each pure where it can be and tested with vectors in
    ([speech.rs](../native/overlay/src/speech.rs),
    [hud.rs](../native/overlay/src/hud.rs); 0.11.10 put it under the tile
    panel's mascot, which 0.11.11 took out): the `voice` as its `Name:`,
-   in section 1's Character view `colours`; in Panel view or folded, the
+   in section 1's Character view `colours`; in Panel view, folded or not, the
    tile panel says it in the strip above it: a line, or with Settings → Skin → Show
-   lines in Panel view and folded on, a card beside the panel with the
+   lines in Panel view on, a card beside the panel with the
    turn in words only, no voice name - in Panel view too the picked
    skin's, though it wears the built-in. The line is split at its line
    breaks, one part a box, typed at 18 ms a character (Character view's

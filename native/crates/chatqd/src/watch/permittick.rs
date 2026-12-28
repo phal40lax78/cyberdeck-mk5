@@ -11,7 +11,9 @@ use chatq_core::permitcard::{card_json, permit_excerpt, push_text};
 use chatq_core::permitgate::Listed;
 use chatq_core::permitrun::{self, Ready};
 use chatq_core::permittick::{TickIo, TickRun};
+use chatq_core::provider::Cli;
 use chatq_core::replystate::{Permit, use_state};
+use chatq_core::risk::{self, risk};
 use chatq_core::run::{Open, Seen};
 use chatq_core::runlaunch::ExeFound;
 use chatq_core::state::WatchState;
@@ -79,6 +81,9 @@ impl TickIo for Asks<'_, '_> {
         let cwd = text_of(&self.job, "cwd");
         let shown = permit_excerpt(&tool, input.as_ref(), &cwd, ctx.fl, &network_path);
         let words = push_text(&tool, &self.job, until, Zone::Local, &ctx.culture);
+        let cli = Cli::of(&text_of(&self.job, "provider"));
+        let places = risk::places();
+        let labels = risk(cli, &tool, input.as_ref(), &cwd, &places, &network_path);
         let alert = Alert {
             job: Some(self.job.clone()),
             loud: true,
@@ -87,7 +92,9 @@ impl TickIo for Asks<'_, '_> {
             toast_text: Some(format!(
                 "{words} (answer on the phone or in the Queue window)"
             )),
-            card: Some(card_json(&tool, &shown, &self.job, digest, until, ctx.fl)),
+            card: Some(card_json(
+                &tool, &shown, labels, &self.job, digest, until, ctx.fl,
+            )),
             permit: Some(Permit {
                 run: Some(text("run")),
                 rid: Some(rid),
@@ -107,6 +114,9 @@ impl TickIo for Asks<'_, '_> {
             .sending(Some(&tag), Some(self.w), |s, carry| s.send(carry, &alert))?;
         if let Some(why) = out.reply_skipped {
             ctx.dlog(&format!("{tag}: no reply link - {why}"));
+        }
+        if out.pushed {
+            self.live.permits_pushed.insert(text("rid"));
         }
         match (out.sent, out.last_aid) {
             (true, Some(aid)) => Ok(aid),
@@ -129,6 +139,10 @@ impl TickIo for Asks<'_, '_> {
     fn line(&mut self, rid: &str, tool: &str, what: &str) {
         let text = permitrun::line(rid, &self.seq(), tool, what);
         write_reply_log(&self.live.ctx.p.log_dir(), &text, Utc::now(), Zone::Local);
+    }
+
+    fn settled(&mut self, rid: &str, state: &str) {
+        self.live.permit_ended(rid, state);
     }
 
     fn waiting(&mut self, on: Option<(&str, Instant)>) -> Result<(), String> {

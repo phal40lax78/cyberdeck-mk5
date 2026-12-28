@@ -472,6 +472,46 @@ $fh = [System.IO.File]::Open($pLock, 'Open', 'Read', 'Read')
 try { chatrm 'Locked open chat' -Force -NoWait *> $null } finally { $fh.Dispose() }
 Check 'a locked transcript keeps its leftovers' ((Test-Path -LiteralPath $pLock) -and (Test-Path -LiteralPath $lockHist))
 
+# into the Recycle Bin, by the overlay's exe: a stand-in, so nothing is put in
+# the real one. The transcript is asked for first and alone, then what it
+# leaves; 1 is a file still held, any other failure deletes as without an exe
+$rbWas = @{ Exe = ${function:Get-ChatRecycleExe}; Run = ${function:Invoke-ChatqProcess} }
+$script:RbAsked = @()
+$script:RbCode = 0
+try {
+    Set-Item function:Get-ChatRecycleExe { 'C:\x\chatq-overlay.exe' }
+    Set-Item function:Invoke-ChatqProcess {
+        param([string]$Exe, [string[]]$ArgList, [int]$TimeoutSec, [scriptblock]$OnLine)
+        # chatrm asks claude for its agents by this function too: no part of this
+        if ($ArgList[0] -ne '--recycle') { return [pscustomobject]@{ ExitCode = 1; Stopped = $null } }
+        $script:RbAsked += , $ArgList
+        if ($script:RbCode -eq 0) { $ArgList | Select-Object -Skip 1 | ForEach-Object { Remove-Item -LiteralPath $_ -Recurse -Force } }
+        [pscustomobject]@{ ExitCode = $script:RbCode; Stopped = $null }
+    }
+    $rbBad = @()
+    foreach ($c in @(0, $false, 2), @(1, $true, 1), @(101, $false, 1)) {
+        $script:RbCode = $c[0]
+        $script:RbAsked = @()
+        $rbId = [guid]::NewGuid().ToString()
+        $rbPath = New-FakeChat $projA $rbId "Recycle probe $($c[0])" 1 @('bin me')
+        $rbHist = Join-Path $claudeHome "file-history\$rbId"
+        $null = New-Item -ItemType Directory -Path $rbHist -Force
+        $rbOut = (chatrm $rbId -Force -NoWait *>&1 | Out-String)
+        $rbFirst = @($script:RbAsked[0])
+        if ((Test-Path -LiteralPath $rbPath) -ne $c[1] -or (Test-Path -LiteralPath $rbHist) -ne $c[1] -or ($rbOut -like '*LOCKED*') -ne $c[1] -or
+            $script:RbAsked.Count -ne $c[2] -or $rbFirst.Count -ne 2 -or $rbFirst[0] -ne '--recycle' -or $rbFirst[1] -ne $rbPath -or
+            ($c[2] -eq 2 -and @($script:RbAsked[1]) -notcontains $rbHist)) {
+            $rbBad += "exit $($c[0]): asked $(@($script:RbAsked | ForEach-Object { $_ -join ' ' }) -join ' | ') / $rbOut"
+        }
+        Remove-Item -LiteralPath $rbPath, $rbHist -Recurse -Force -EA SilentlyContinue
+    }
+    Check 'chatrm asks the exe for the Recycle Bin, transcript first, then the leftovers; 1 is LOCKED and keeps all, an exe that fails deletes as before' (-not $rbBad) ($rbBad -join ' || ')
+}
+finally {
+    Set-Item function:Get-ChatRecycleExe $rbWas.Exe
+    Set-Item function:Invoke-ChatqProcess $rbWas.Run
+}
+
 # the overlay's delete chip: one chat by its id, kept while it works or a
 # terminal has it, and said in one sentence either way
 $idRm = 'e1e1e1e1-0000-4000-8000-0000000000e1'
@@ -886,7 +926,7 @@ Copy-SuiteBin $sb2
 # would put a real panel on the screen - the shell-start path still runs
 $null = New-Item -ItemType Directory -Path (Join-Path $sb2 'data') -Force
 [System.IO.File]::WriteAllText((Join-Path $sb2 'data\config.json'), '{"overlay":{"autoStart":false}}', $utf8)
-$probe2 = "Remove-Item env:CHATQ_WATCHER, env:CHATQ_ALLPARTS -EA SilentlyContinue; Set-StrictMode -Version Latest; `$ErrorActionPreference = 'Stop'; try { . '$(Join-Path $sb2 'Chat-Session-Agent-Mk5.ps1')'; Set-Location -LiteralPath '$projA'; chatfind Doomed *> `$null; chatindex *> `$null; `$r = & `$script:ChatTitleCompleter 'chatrm' 'Target' 'Pars' `$null @{}; chatqlist *> `$null; chat *> `$null; chatoverlay -Print *> `$null; 'ok' } catch { 'threw: ' + `$_.Exception.Message + ' ' + `$_.InvocationInfo.PositionMessage }"
+$probe2 = "Remove-Item env:CHATQ_WATCHER, env:CHATQ_ALLPARTS -EA SilentlyContinue; Set-StrictMode -Version Latest; `$ErrorActionPreference = 'Stop'; try { . '$(Join-Path $sb2 'Chat-Session-Agent-Mk5.ps1')'; Set-Location -LiteralPath '$projA'; chatfind Doomed *> `$null; chatindex *> `$null; `$r = & `$script:ChatTitleCompleter 'chatrm' 'Target' 'Pars' `$null @{}; chatqlist *> `$null; chat *> `$null; cyberdeck -Print *> `$null; 'ok' } catch { 'threw: ' + `$_.Exception.Message + ' ' + `$_.InvocationInfo.PositionMessage }"
 $strict2 = (& $exe -NoProfile -NonInteractive -Command $probe2 | Select-Object -Last 1)
 Check 'loads and runs under StrictMode as a normal shell does' ($strict2 -eq 'ok') $strict2
 # the script copied without its src/: it names what is missing and defines
@@ -951,7 +991,7 @@ Check 'a shell''s load leaves out the Mac''s part: every call into it from the r
     $gtHeadless.Count -eq 1 -and -not $gtReach.ContainsKey('Start-ChatOverlayHeadlessHost') -and
     $gtHeadlessCmd -like '*Watch-ChatOverlayRustStart $p -UiExe*' -and $gtHeadlessCmd -notlike '*CHATQ_ALLPARTS=''1''*') "$($gtParts.Count) / $gtBridges / loose $($gtLoose -join ',') / top $($gtTop -join ',')"
 # and the load itself, in a process of its own: a shell's without them, but
-# with chatoverlay (and charlie, its alias) and chatconsole - which start or
+# with cyberdeck (and charlie, its alias) and chatconsole - which start or
 # tell the overlay's own process - and the console's folders the phone's
 # board reads; the same with CHATQ_OVERLAY, the guard of every process the
 # overlay starts and of the question hook, but for the Mac host's stand-in;
@@ -962,13 +1002,13 @@ $gtLoad = {
 Remove-Item env:CHATQ_OVERLAY, env:CHATQ_ALLPARTS -EA SilentlyContinue
 $Set
 . '$(Join-Path $sb 'tool\Chat-Session-Agent-Mk5.ps1')'
-((@('Start-ChatOverlayHost', 'Start-ChatOverlayMacHost', 'chatoverlay', 'chatconsole', 'Get-ChatOverlayLaunch', 'Write-ChatOverlayPrint') | ForEach-Object { [int][bool](Get-Command `$_ -CommandType Function -EA SilentlyContinue) }) -join '') + '|' + [bool]`$script:ChatConsoleStatePath + '|' + [bool](Get-Command charlie -CommandType Alias -EA SilentlyContinue)
+((@('Start-ChatOverlayHost', 'Start-ChatOverlayMacHost', 'cyberdeck', 'chatconsole', 'Get-ChatOverlayLaunch', 'Write-ChatOverlayPrint') | ForEach-Object { [int][bool](Get-Command `$_ -CommandType Function -EA SilentlyContinue) }) -join '') + '|' + [bool]`$script:ChatConsoleStatePath + '|' + [bool](Get-Command charlie -CommandType Alias -EA SilentlyContinue)
 "@
 }
 $gtPlain = & $gtLoad ''
 $gtOverlay = & $gtLoad "`$env:CHATQ_OVERLAY = '1'"
 $gtAll = & $gtLoad "`$env:CHATQ_ALLPARTS = '1'"
-Check 'a shell''s load: the Mac''s part left out, chatoverlay, chatconsole and the console''s folders kept - with CHATQ_OVERLAY too, but for a stand-in of the Mac host; CHATQ_ALLPARTS loads it' (
+Check 'a shell''s load: the Mac''s part left out, cyberdeck, chatconsole and the console''s folders kept - with CHATQ_OVERLAY too, but for a stand-in of the Mac host; CHATQ_ALLPARTS loads it' (
     $gtPlain -eq '101111|True|True' -and $gtOverlay -eq '111111|True|True' -and $gtAll -eq '111111|True|True') "$gtPlain $gtOverlay $gtAll"
 # A role's load - the permission bridge's, the question hook's - is the
 # parts its entry reaches: every function it calls, on through theirs, and
@@ -1385,7 +1425,7 @@ Check 'service status: maintenance is a dim item, an unknown status word no badg
 $svD = { param($l) @($l | ForEach-Object { "$($_.Tag)|$($_.Text)|$($_.Hint)" }) -join ' ; ' }
 Check 'chatdoctor: the service status line - not watched, off and not read yet are ok; could not be read is a warn that names the log; all operational is ok; an incident is a warn with the link under it; maintenance is ok' (
     $svGot.noneDoc.Count -eq 1 -and $svGot.noneDoc[0].Tag -eq 'ok' -and $svGot.noneDoc[0].Text -like 'service status: not watched*' -and
-    $svGot.offDoc.Count -eq 1 -and $svGot.offDoc[0].Tag -eq 'ok' -and $svGot.offDoc[0].Text -like 'service status: off*chatoverlay -ServiceStatus on*' -and
+    $svGot.offDoc.Count -eq 1 -and $svGot.offDoc[0].Tag -eq 'ok' -and $svGot.offDoc[0].Text -like 'service status: off*cyberdeck -ServiceStatus on*' -and
     $svGot.unreadDoc.Count -eq 1 -and $svGot.unreadDoc[0].Tag -eq 'ok' -and $svGot.unreadDoc[0].Text -like 'service status: not read yet*' -and
     $svGot.failDoc.Count -eq 1 -and $svGot.failDoc[0].Tag -eq 'warn' -and $svGot.failDoc[0].Text -like 'service status: could not be read - status.claude.com: HTTP 503' -and $svGot.failDoc[0].Hint -like '*overlay.log*' -and
     $svGot.okDoc.Count -eq 1 -and $svGot.okDoc[0].Tag -eq 'ok' -and $svGot.okDoc[0].Text -like 'service status: all operational, checked ??:??' -and

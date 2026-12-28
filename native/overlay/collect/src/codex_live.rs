@@ -16,6 +16,7 @@ use crate::live_chats::{
 };
 use crate::tabs::due;
 use crate::types::{CiSet, Entry, Env, JobView, Pass, Row, Seams};
+use chatq_core::fsx::list_dir;
 use chatq_core::fsx::write_held;
 use chatq_core::json::{eq_str, get};
 use chatq_core::time::{Flavour, Instant, Zone};
@@ -240,6 +241,15 @@ impl CodexState {
             .any(|c| c.stopped && c.sid.eq_ignore_ascii_case(sid))
     }
 
+    /// The open chats in VS Code, whose sidebar takes a job of theirs.
+    pub fn in_vscode(&self) -> CiSet {
+        let mut ids = CiSet::new();
+        for c in self.chats.iter().filter(|c| !c.exec && c.place == "vscode") {
+            ids.insert(c.sid.clone(), ());
+        }
+        ids
+    }
+
     /// The open chats as [crate::unread::update_unread] takes them.
     pub fn entries(&self) -> Vec<Entry> {
         self.chats
@@ -341,7 +351,8 @@ fn newest_day(st: &mut CodexState, ids: &HashSet<String>, home: &Path) {
         };
         dir.push(last);
     }
-    for f in std::fs::read_dir(&dir).into_iter().flatten().flatten() {
+    // the last listed of one thread's two rollouts stands
+    for f in list_dir(&dir).into_iter().flatten() {
         let name = f.file_name();
         let name = name.to_string_lossy();
         let id = ids.iter().find(|id| {

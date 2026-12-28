@@ -22,6 +22,7 @@
 //! says.
 
 use crate::board::prompt_stats;
+use crate::fsx::list_dir;
 use crate::gates::lane;
 use crate::handover::{self, Handed};
 use crate::jobs::set_prop;
@@ -436,9 +437,9 @@ fn int_field(v: &Value) -> Option<i32> {
 /// FILETIME, None for one that does not run.
 pub fn agy_hub(home: &str, start_of: &dyn Fn(u32) -> Option<u64>) -> Option<AgyHub> {
     const EPOCH: u64 = 11_644_473_600;
-    let mut files: Vec<(u64, std::path::PathBuf)> = std::fs::read_dir(join(home, "daemon"))
+    let mut files: Vec<(u64, std::path::PathBuf)> = list_dir(Path::new(&join(home, "daemon")))
         .ok()?
-        .filter_map(|e| e.ok())
+        .into_iter()
         .filter(|e| {
             let n = e.file_name().to_string_lossy().to_ascii_lowercase();
             n.starts_with("hub_") && n.ends_with(".json") && e.path().is_file()

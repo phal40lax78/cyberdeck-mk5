@@ -6,6 +6,7 @@
 *.cmd text eol=crlf
 *.md text eol=lf
 *.jsonl text eol=lf
+*.sh text eol=lf
 LICENSE text eol=lf
 
 # The frozen reference copies (maintenance-spec 9) keep their bytes on any checkout;

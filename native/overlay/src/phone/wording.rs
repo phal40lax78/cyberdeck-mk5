@@ -19,13 +19,17 @@ pub fn say(code: &str, text: &str) -> String {
         "ended" => "it ended without saying how it went".into(),
         "no-script" => "the helper script src/phone-setup-ops.ps1 is not there - install or update Mk.5 again; data/logs/phone-setup.log has the path".into(),
         "fault" => format!("something went wrong: {text}"),
+        // `chatqd pair` or `phone` ended with no word on what it did: ops.rs words it
+        // for the op, with no switch name
+        "doubt" => text.to_string(),
         "read-timeout" => {
             "the settings could not be read - PowerShell gave no answer in 30 s".into()
         }
         // the change set's refusals: the texts the WPF window had
         "need-device" => "Tick at least one device.".into(),
         "need-event" => "Tick at least one event.".into(),
-        "bad-quiet" => "Quiet minutes: a whole number from 0 to 1440.".into(),
+        // the backend says "Quiet minutes", a box this window does not have
+        "bad-quiet" => "At this PC: the saved time is not 0 to 1440 minutes - pick one.".into(),
         "ntfy-no-topic" => "ntfy: a server or token needs the topic too.".into(),
         "ntfy-https" => "ntfy server: https only, like https://ntfy.sh".into(),
         "bad-usage" => "Usage: up to three whole percents from 1 to 99.".into(),
@@ -90,6 +94,28 @@ pub fn say(code: &str, text: &str) -> String {
             "replies from the phone are off, so runs deny as before - tick Reply from the phone"
                 .into()
         }
+        "permit-chats-no-chatqd" => {
+            "approvals in your own chats need the native engine, which is not in use here - not switched on"
+                .into()
+        }
+        "permit-chats-no-pair" => {
+            "no phone is paired, so your chats' prompts only show at the PC - Pair phone pairs one"
+                .into()
+        }
+        "permit-chats-reply-off" => {
+            "replies from the phone are off, so your chats' prompts only show at the PC - tick Reply from the phone"
+                .into()
+        }
+        "permit-hook-kept" | "permit-plugin-kept" => {
+            let body = text
+                .strip_suffix("; chatnotify -PermitChats off again")
+                .unwrap_or(text);
+            format!("{body}; tick and untick it, then Save again")
+        }
+        "permit-in-off" => {
+            let body = text.split_once(" start with ").map_or(text, |(b, _)| b);
+            format!("{body} start once Approve tool calls in your own chats is ticked")
+        }
         "say-no-join" => "reading aloud is Join's - paste a Join key first".into(),
         _ => text.to_string(),
     }
@@ -103,6 +129,7 @@ pub const CODES: &[&str] = &[
     "ended",
     "no-script",
     "fault",
+    "doubt",
     "read-timeout",
     "need-device",
     "need-event",
@@ -143,6 +170,15 @@ pub const CODES: &[&str] = &[
     "ask-plugin-kept",
     "permit-no-pair",
     "permit-reply-off",
+    "permit-chats-no-chatqd",
+    "permit-chats-no-pair",
+    "permit-chats-reply-off",
+    "permit-hook-kept",
+    "permit-plugin-kept",
+    "permit-in-off",
+    "permit-in-no-chatqd",
+    "permit-in-kept",
+    "permit-in-copilot",
     "say-no-join",
 ];
 
@@ -158,7 +194,7 @@ pub fn known(code: &str) -> bool {
 pub fn is_unanswered(code: &str) -> bool {
     matches!(
         code,
-        "spawn" | "load" | "ended" | "no-script" | "fault" | "read-timeout"
+        "spawn" | "load" | "ended" | "no-script" | "fault" | "read-timeout" | "doubt"
     )
 }
 
@@ -299,6 +335,10 @@ mod tests {
                 | "bad-code"
                 | "replaced"
                 | "config-save"
+                | "doubt"
+                | "permit-in-no-chatqd"
+                | "permit-in-kept"
+                | "permit-in-copilot"
         )
     }
 

@@ -71,8 +71,63 @@ export global Icons {
     out property <string> info: "M 9.2 5 A 4.2 4.2 0 1 1 0.8 5 A 4.2 4.2 0 1 1 9.2 5 Z M 5 4.6 L 5 7.2 M 5 2.8 L 5 2.9";
     out property <string> open: "M 4 2 L 1.5 2 L 1.5 8.5 L 8 8.5 L 8 6 M 5.8 1.2 L 8.8 1.2 L 8.8 4.2 M 8.8 1.2 L 4.6 5.4";
     out property <string> edit: "M 6.8 1.4 L 8.6 3.2 L 3.5 8.3 L 1.2 8.8 L 1.7 6.5 Z M 5.6 2.6 L 7.4 4.4";
-    // a row's icon by the name Rust gives it (maint/pages.rs Act); an
-    // unknown name draws the refresh turn
+    // the marks that stand for words, `art::mark`'s strings, held to them by a
+    // test: strokes only, round caps, 1.2px at 11 to 14 px. `failed` is the
+    // cross above and `again` the refresh turn (named)
+    // marks:begin
+    // two commits on a line, a third joining it
+    out property <string> branch: "M 3.9 2.2 A 1.3 1.3 0 1 1 1.3 2.2 A 1.3 1.3 0 1 1 3.9 2.2 Z M 3.9 7.8 A 1.3 1.3 0 1 1 1.3 7.8 A 1.3 1.3 0 1 1 3.9 7.8 Z M 8.7 2.9 A 1.3 1.3 0 1 1 6.1 2.9 A 1.3 1.3 0 1 1 8.7 2.9 Z M 2.6 3.5 L 2.6 6.5 M 7.4 4.2 Q 7.4 6.3 2.9 6.4";
+    // one commit on no branch
+    out property <string> detached: "M 7 5 A 2 2 0 1 1 3 5 A 2 2 0 1 1 7 5 Z M 5 0.8 L 5 3 M 5 7 L 5 9.2";
+    // three lines, the last short
+    out property <string> context: "M 1.2 2.2 L 8.8 2.2 M 1.2 5 L 8.8 5 M 1.2 7.8 L 5.8 7.8";
+    // two arrows squeezing a line
+    out property <string> compact: "M 1.4 5 L 8.6 5 M 5 0.7 L 5 3.2 M 3.2 1.6 L 5 3.3 L 6.8 1.6 M 5 9.3 L 5 6.8 M 3.2 8.4 L 5 6.7 L 6.8 8.4";
+    // a speech box
+    out property <string> waiting: "M 1 1.5 L 9 1.5 L 9 7 L 4.8 7 L 2.4 9.2 L 2.4 7 L 1 7 Z";
+    // a ring with a slash
+    out property <string> cut: "M 8.9 5 A 3.9 3.9 0 1 1 1.1 5 A 3.9 3.9 0 1 1 8.9 5 Z M 2.25 7.75 L 7.75 2.25";
+    // a filled disc, its rings close enough to leave no gap
+    out property <string> unread: "M 7.4 5 A 2.4 2.4 0 1 1 2.6 5 A 2.4 2.4 0 1 1 7.4 5 Z M 6.6 5 A 1.6 1.6 0 1 1 3.4 5 A 1.6 1.6 0 1 1 6.6 5 Z M 5.8 5 A 0.8 0.8 0 1 1 4.2 5 A 0.8 0.8 0 1 1 5.8 5 Z M 5 5 L 5.1 5";
+    // a play triangle
+    out property <string> run: "M 2.5 1.4 L 8.6 5 L 2.5 8.6 Z";
+    // an hourglass
+    out property <string> hold: "M 2 1 L 8 1 M 2 9 L 8 9 M 2.8 1 Q 2.8 3.2 5 5 Q 7.2 6.8 7.2 9 M 7.2 1 Q 7.2 3.2 5 5 Q 2.8 6.8 2.8 9";
+    // a clock
+    out property <string> queued: "M 8.9 5 A 3.9 3.9 0 1 1 1.1 5 A 3.9 3.9 0 1 1 8.9 5 Z M 5 2.8 L 5 5 L 6.8 6.1";
+    // a tick
+    out property <string> done: "M 1.4 5.4 L 3.9 7.9 L 8.6 2.4";
+    // a processor and its pins: the model
+    out property <string> chip: "M 2.4 2.4 L 7.6 2.4 L 7.6 7.6 L 2.4 7.6 Z M 3.8 0.7 L 3.8 2.4 M 6.2 0.7 L 6.2 2.4 M 3.8 7.6 L 3.8 9.3 M 6.2 7.6 L 6.2 9.3 M 0.7 3.8 L 2.4 3.8 M 0.7 6.2 L 2.4 6.2 M 7.6 3.8 L 9.3 3.8 M 7.6 6.2 L 9.3 6.2";
+    // a paperclip, leaning: files
+    out property <string> clip: "M 8.12 5.57 L 5.95 7.74 A 2.61 2.61 0 0 1 2.26 4.05 L 4.55 1.75 A 1.8 1.8 0 0 1 7.1 4.3 L 4.87 6.53 A 0.9 0.9 0 0 1 3.6 5.25 L 5.57 3.28";
+    // a shield: the mode, its permissions
+    out property <string> shield: "M 5 0.8 L 8.6 2.1 L 8.6 4.8 Q 8.6 7.7 5 9.2 Q 1.4 7.7 1.4 4.8 L 1.4 2.1 Z";
+    // a keyboard: keys and a space bar
+    out property <string> keyboard: "M 0.7 2.2 L 9.3 2.2 L 9.3 7.8 L 0.7 7.8 Z M 2.6 4 L 2.7 4 M 4.2 4 L 4.3 4 M 5.8 4 L 5.9 4 M 7.4 4 L 7.5 4 M 3 6 L 7 6";
+    // a crescent: the folded panel's idle chats
+    out property <string> moon: "M 5.8 1 A 4.1 4.1 0 1 0 9 6.6 A 3.4 3.4 0 0 1 5.8 1 Z";
+    // two arcs over a dot
+    out property <string> wifi: "M 0.9 3.8 Q 5 0.2 9.1 3.8 M 2.8 6 Q 5 4 7.2 6 M 5 8.3 L 5.1 8.3";
+    // its rune
+    out property <string> bluetooth: "M 2.4 3 L 7.4 7 L 5 9.2 L 5 0.8 L 7.4 3 L 2.4 7";
+    // a plug and its lead
+    out property <string> usb: "M 3.3 3.4 L 3.3 0.8 L 6.7 0.8 L 6.7 3.4 M 2.2 3.4 L 7.8 3.4 L 7.8 5.6 Q 7.8 7.2 6.2 7.2 L 3.8 7.2 Q 2.2 7.2 2.2 5.6 Z M 5 7.2 L 5 9.3";
+    // a screen with a finger's ring
+    out property <string> tap: "M 1.2 2.4 Q 1.2 1 2.6 1 L 7.4 1 Q 8.8 1 8.8 2.4 L 8.8 7.6 Q 8.8 9 7.4 9 L 2.6 9 Q 1.2 9 1.2 7.6 Z M 6.8 5 A 1.8 1.8 0 1 1 3.2 5 A 1.8 1.8 0 1 1 6.8 5 Z";
+    // a cell's outline; the caller fills x 1.8 to 7.2, y 3.7 to 6.3
+    out property <string> battery: "M 0.7 2.6 L 8.3 2.6 L 8.3 7.4 L 0.7 7.4 Z M 9.4 4.1 L 9.4 5.9";
+    // an archive box
+    out property <string> box: "M 0.9 1.4 L 9.1 1.4 L 9.1 3.6 L 0.9 3.6 Z M 1.7 3.6 L 1.7 8.8 L 8.3 8.8 L 8.3 3.6 M 3.8 5.6 L 6.2 5.6";
+    // a sheet, its corner cut: a count of files
+    out property <string> page: "M 2.2 1 L 6 1 L 8 3 L 8 9 L 2.2 9 Z";
+    // a screen on its stand
+    out property <string> monitor: "M 0.8 1.4 L 9.2 1.4 L 9.2 6.8 L 0.8 6.8 Z M 5 6.8 L 5 8.8 M 2.8 8.9 L 7.2 8.9";
+    // from one value to another
+    out property <string> arrow: "M 0.9 5 L 9 5 M 5.8 1.9 L 9 5 L 5.8 8.1";
+    // marks:end
+    // a row's icon by the name Rust gives it (maint/pages.rs Act), and every
+    // mark by art::mark's; an unknown name draws the refresh turn
     public pure function named(name: string) -> string {
         if (name == "export") { return self.export; }
         if (name == "get") { return self.get; }
@@ -87,11 +142,125 @@ export global Icons {
         if (name == "info") { return self.info; }
         if (name == "open") { return self.open; }
         if (name == "edit") { return self.edit; }
+        if (name == "branch") { return self.branch; }
+        if (name == "detached") { return self.detached; }
+        if (name == "context") { return self.context; }
+        if (name == "compact") { return self.compact; }
+        if (name == "waiting") { return self.waiting; }
+        if (name == "cut") { return self.cut; }
+        if (name == "unread") { return self.unread; }
+        if (name == "run") { return self.run; }
+        if (name == "hold") { return self.hold; }
+        if (name == "queued") { return self.queued; }
+        if (name == "done") { return self.done; }
+        if (name == "chip") { return self.chip; }
+        if (name == "clip") { return self.clip; }
+        if (name == "shield") { return self.shield; }
+        if (name == "keyboard") { return self.keyboard; }
+        if (name == "moon") { return self.moon; }
+        if (name == "wifi") { return self.wifi; }
+        if (name == "bluetooth") { return self.bluetooth; }
+        if (name == "usb") { return self.usb; }
+        if (name == "tap") { return self.tap; }
+        if (name == "battery") { return self.battery; }
+        if (name == "box") { return self.box; }
+        if (name == "page") { return self.page; }
+        if (name == "monitor") { return self.monitor; }
+        if (name == "arrow") { return self.arrow; }
+        if (name == "failed" || name == "cross") { return self.cross; }
         return self.refresh;
     }
     out property <string> close: "M0.5,0.5 L8.5,8.5 M8.5,0.5 L0.5,8.5";
     // the overlay bar's gear, `art::button_raw("gear")`, filled around its hole
     out property <string> gear: "M 6 2 L 5.75 0.72 L 5.25 0.72 L 5 2 L 3.38 2.67 L 2.3 1.94 L 1.94 2.3 L 2.67 3.38 L 2 5 L 0.72 5.25 L 0.72 5.75 L 2 6 L 2.67 7.62 L 1.94 8.7 L 2.3 9.06 L 3.38 8.33 L 5 9 L 5.25 10.28 L 5.75 10.28 L 6 9 L 7.62 8.33 L 8.7 9.06 L 9.06 8.7 L 8.33 7.62 L 9 6 L 10.28 5.75 L 10.28 5.25 L 9 5 L 8.33 3.38 L 9.06 2.3 L 8.7 1.94 L 7.62 2.67 Z M 8.2 5.5 A 2.7 2.7 0 0 1 2.8 5.5 A 2.7 2.7 0 0 1 8.2 5.5 Z";
+}
+
+// a mark in a row, 14 px; `name` is `Icons.named`'s
+component RowIcon inherits Rectangle {
+    in property <string> name;
+    in property <color> ink: Pal.text;
+    width: 14px;
+    min-height: 14px;
+    Path {
+        x: 0px;
+        y: (parent.height - self.height) / 2;
+        width: 14px;
+        height: 14px;
+        viewbox-width: 10;
+        viewbox-height: 10;
+        commands: Icons.named(root.name);
+        stroke: root.ink;
+        stroke-width: 1.2px;
+        stroke-line-cap: round;
+        stroke-line-join: round;
+        fill: transparent;
+    }
+}
+
+// a battery's charge: the cell's outline, filled from the left inside it (x 1.8
+// to 7.2 and y 3.7 to 6.3 of the mark's box, `art::mark("battery")`)
+component Gauge inherits Rectangle {
+    in property <int> level;
+    width: 18px;
+    min-height: 18px;
+    Rectangle {
+        width: 18px;
+        height: 18px;
+        y: (parent.height - self.height) / 2;
+        Path {
+            width: 18px;
+            height: 18px;
+            viewbox-width: 10;
+            viewbox-height: 10;
+            commands: Icons.battery;
+            stroke: Pal.text;
+            stroke-width: 1.2px;
+            stroke-line-cap: round;
+            stroke-line-join: round;
+            fill: transparent;
+        }
+        Rectangle {
+            x: 3.24px;
+            y: 6.66px;
+            width: 9.72px * max(0, min(100, root.level)) / 100;
+            height: 4.68px;
+            background: Pal.text;
+        }
+    }
+}
+
+// a mark beside a row's words, on their first line or (`mid`) the row's middle,
+// with the words it stands for as its tooltip
+component Mark inherits VerticalLayout {
+    in property <string> name;
+    in property <color> ink: Pal.text;
+    in property <string> tip;
+    in property <bool> mid;
+    alignment: root.mid ? center : start;
+    Tipped {
+        width: 14px;
+        height: 16px;
+        tip: root.tip;
+        RowIcon {
+            height: 16px;
+            name: root.name;
+            ink: root.ink;
+        }
+    }
+}
+
+// how far a counted step has come: a transfer's row and the footer's
+export component Meter inherits Rectangle {
+    in property <int> level;
+    height: 6px;
+    border-radius: 3px;
+    background: Pal.line;
+    Rectangle {
+        x: 0px;
+        width: parent.width * max(0, min(100, root.level)) / 100;
+        border-radius: 3px;
+        background: Pal.accent;
+    }
 }
 
 // Button and Primary of the XAML: a flat button, the primary one filled
@@ -502,6 +671,9 @@ export struct RowAct {
 export component Head inherits VerticalLayout {
     in property <string> text;
     in property <string> hint;
+    // a mark after the words, its tooltip the text it stands for
+    in property <string> mark;
+    in property <string> mark-tip;
     in property <string> tip;
     in property <length> before: 0px;
     in property <length> size: 13px;
@@ -519,6 +691,12 @@ export component Head inherits VerticalLayout {
             wrap: word-wrap;
             vertical-alignment: center;
             Tipped { tip: root.tip; }
+        }
+        if root.mark != "" : Mark {
+            name: root.mark;
+            ink: Pal.dim;
+            tip: root.mark-tip;
+            mid: true;
         }
         if root.hint != "" : Text {
             horizontal-stretch: 0;
@@ -753,7 +931,8 @@ export component Tabs inherits Rectangle {
 }
 
 // one row of a page: `kind` is text, head, part, fold, tick, radio, field,
-// button, gap, choice, slider, cols or cells; `id` is what a press, a tick or
+// button, gap, choice, slider, cols, cells, facts, progress, steps or figures;
+// `id` is what a press, a tick or
 // an edit tells Rust. A choice row is a dropdown showing `value`, a slider row
 // a slider over its choices with the knob at `at`; both have their choices'
 // ids beside them. A fold is a head whose rows are shown while `on`, `detail`
@@ -785,6 +964,21 @@ export struct Line {
     wide: bool,
     // the stop a slider's knob is at
     at: int,
+    // the mark before a text row's words or after a head's ("" for none); a
+    // facts row's link mark
+    icon: string,
+    // a facts row's battery and a progress row's percent; -1 for none
+    level: int,
+    // the tooltip of `icon`
+    icon-tip: string,
+    // a mark that stands for some of the row's words ("" for none), its tone
+    // and those words; `after` what comes after it, and `column` keeps an
+    // icon button's place in a row that has none
+    sign: string,
+    sign-tone: string,
+    sign-tip: string,
+    after: string,
+    column: bool,
 }
 
 // the label of a row with a control after it, the row's tip over it
@@ -893,6 +1087,8 @@ export component LineView inherits VerticalLayout {
     if root.r.kind == "head" : Head {
         text: root.r.text;
         tip: root.r.tip;
+        mark: root.r.icon;
+        mark-tip: root.r.icon-tip;
         acts: root.r.acts;
         press(id) => { root.press(id); }
     }
@@ -983,13 +1179,35 @@ export component LineView inherits VerticalLayout {
                 TouchArea { clicked => { cell-box.flip(); } }
             }
         }
-        Cell { share: 3; text: root.r.value; color: Pal.tone(root.r.tone); }
+        if root.r.sign == "" : Cell { share: 3; text: root.r.value; color: Pal.tone(root.r.tone); }
+        // as wide as a cell, which asks for no width of its own
+        if root.r.sign != "" : Rectangle {
+            horizontal-stretch: 3;
+            min-width: 0px;
+            preferred-width: 0px;
+            Mark {
+                x: 0px;
+                width: 14px;
+                name: root.r.sign;
+                ink: Pal.tone(root.r.sign-tone);
+                tip: root.r.sign-tip;
+            }
+        }
         Cell { share: 3; text: root.r.detail; color: Pal.dim; }
     }
     if root.r.kind == "text" : HorizontalLayout {
         spacing: 10px;
+        // two values and a mark between them read from the left: the first
+        // takes its own width, the second the rest
+        property <bool> pair: root.r.sign != "" && root.r.detail == "" && root.r.after != "" && !root.r.column;
+        if root.r.icon != "" : Mark {
+            name: root.r.icon;
+            ink: Pal.tone(root.r.tone);
+            tip: root.r.icon-tip;
+            mid: root.r.acts.length > 0;
+        }
         Text {
-            horizontal-stretch: 1;
+            horizontal-stretch: parent.pair ? 0 : 1;
             text: root.r.text;
             color: Pal.tone(root.r.tone);
             font-size: 12px;
@@ -1006,12 +1224,139 @@ export component LineView inherits VerticalLayout {
             wrap: word-wrap;
             vertical-alignment: root.r.acts.length > 0 ? center : top;
         }
+        if root.r.sign != "" : Mark {
+            name: root.r.sign;
+            ink: Pal.tone(root.r.sign-tone);
+            tip: root.r.sign-tip;
+            mid: root.r.acts.length > 0;
+        }
+        if root.r.after != "" : Text {
+            horizontal-stretch: parent.pair ? 1 : 0;
+            max-width: parent.pair ? 100000px : 320px;
+            text: root.r.after;
+            color: parent.pair ? Pal.tone(root.r.tone) : Pal.dim;
+            font-size: 12px;
+            wrap: word-wrap;
+            vertical-alignment: root.r.acts.length > 0 ? center : top;
+        }
+        if root.r.column && root.r.acts.length == 0 : Rectangle { width: 26px; }
         for a in root.r.acts : Button {
             icon: Icons.named(a.icon);
             tip: a.tip;
             enabled: a.enabled;
             clicked => { root.press(a.id); }
         }
+    }
+    // what the desk device last said: the link's mark and address, the
+    // battery and the version, every figure in the tooltip
+    if root.r.kind == "facts" : Rectangle {
+        HorizontalLayout {
+            alignment: start;
+            spacing: 16px;
+            if root.r.text != "" : HorizontalLayout {
+                spacing: 6px;
+                RowIcon {
+                    name: root.r.icon;
+                    ink: Pal.tone(root.r.tone);
+                }
+                Text {
+                    text: root.r.text;
+                    color: Pal.tone(root.r.tone);
+                    font-size: 12px;
+                    vertical-alignment: center;
+                }
+            }
+            if root.r.level >= 0 : HorizontalLayout {
+                spacing: 5px;
+                Gauge { level: root.r.level; }
+                Text {
+                    text: root.r.level + "%";
+                    color: Pal.text;
+                    font-size: 12px;
+                    vertical-alignment: center;
+                }
+            }
+            if root.r.detail != "" : Text {
+                text: root.r.detail;
+                color: Pal.dim;
+                font-size: 12px;
+                vertical-alignment: center;
+            }
+        }
+        Tipped { tip: root.r.tip; }
+    }
+    // a skin or a firmware on its way: its name, a bar and the figure
+    if root.r.kind == "progress" : Rectangle {
+        HorizontalLayout {
+            // under the labels, the bar where a row's control is
+            spacing: 8px;
+            Text {
+                width: 168px;
+                text: root.r.text;
+                color: Pal.dim;
+                font-size: 12px;
+                overflow: elide;
+                vertical-alignment: center;
+            }
+            VerticalLayout {
+                alignment: center;
+                horizontal-stretch: 1;
+                Meter { level: root.r.level; }
+            }
+            Text {
+                min-width: 34px;
+                text: root.r.level + "%";
+                color: Pal.text;
+                font-size: 12px;
+                horizontal-alignment: right;
+                vertical-alignment: center;
+            }
+        }
+        Tipped { tip: root.r.tip; }
+    }
+    // numbered steps side by side, each with its mark (`ids`)
+    if root.r.kind == "steps" : Rectangle {
+        HorizontalLayout {
+            spacing: 18px;
+            for c[i] in root.r.choices : HorizontalLayout {
+                spacing: 6px;
+                // the second step is the long one: it alone takes the room
+                // left and wraps, the short ones stay on one line
+                horizontal-stretch: i == 1 ? 1 : 0;
+                RowIcon { name: root.r.ids[i]; }
+                Text {
+                    text: c.text;
+                    color: Pal.text;
+                    font-size: 12px;
+                    wrap: i == 1 ? word-wrap : no-wrap;
+                    vertical-alignment: center;
+                }
+            }
+        }
+        Tipped { tip: root.r.tip; }
+    }
+    // counts side by side, each over its word (`ids`)
+    if root.r.kind == "figures" : Rectangle {
+        HorizontalLayout {
+            alignment: start;
+            spacing: 24px;
+            for c[i] in root.r.choices : VerticalLayout {
+                Text {
+                    text: c.text;
+                    color: Pal.tone(root.r.tone);
+                    font-size: 18px;
+                    font-weight: 600;
+                    horizontal-alignment: center;
+                }
+                Text {
+                    text: root.r.ids[i];
+                    color: Pal.dim;
+                    font-size: 11.5px;
+                    horizontal-alignment: center;
+                }
+            }
+        }
+        Tipped { tip: root.r.tip; }
     }
     if root.r.kind == "tick" : HorizontalLayout {
         // beside a 26 px icon the row's words and its box are centred
@@ -1041,6 +1386,21 @@ export component LineView inherits VerticalLayout {
             horizontal-stretch: 0;
             max-width: 320px;
             text: root.r.detail;
+            color: Pal.dim;
+            font-size: 12px;
+            wrap: word-wrap;
+            vertical-alignment: parent.tall ? center : top;
+        }
+        if root.r.sign != "" : Mark {
+            name: root.r.sign;
+            ink: Pal.tone(root.r.sign-tone);
+            tip: root.r.sign-tip;
+            mid: parent.tall;
+        }
+        if root.r.after != "" : Text {
+            horizontal-stretch: 0;
+            max-width: 320px;
+            text: root.r.after;
             color: Pal.dim;
             font-size: 12px;
             wrap: word-wrap;
@@ -1161,6 +1521,12 @@ export component LineView inherits VerticalLayout {
             wrap: word-wrap;
             vertical-alignment: center;
             Tipped { tip: root.r.tip; }
+        }
+        if root.r.sign != "" : Mark {
+            name: root.r.sign;
+            ink: Pal.tone(root.r.sign-tone);
+            tip: root.r.sign-tip;
+            mid: true;
         }
         Field {
             // typing ends the binding of `text`, so a box the page empties (a

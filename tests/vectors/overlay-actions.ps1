@@ -15,9 +15,9 @@
 # - answered: `answered-jobs` (Find-ChatqJob -Exact, Complete-ChatqJob)
 # - ask: `ask-answer` leave (Complete-ChatqResetAsk, Save-ChatqAskAnswer) and
 #   a stale answer, `ask-watch` (Wait-ChatOverlayAskWatcher), and `startup`
-#   where no reply standing is wanted (Start-ChatqReplyStanding false,
-#   Show-ChatOverlayAutoNotice). A continue, a timer's answer and a reply
-#   standing stay the step's and are not here.
+#   (Start-ChatqReplyStanding, Request-ChatqWatcher when it stands,
+#   Show-ChatOverlayAutoNotice). A continue and a timer's answer are
+#   tests/vectors/overlay-ask-answer.ps1's: not here.
 #   A watcher gone with a job queued is started again (Start-
 #   ChatqWatcherProcess): a case with a `spawn` list runs under the step's own
 #   seam, $script:ChatqSpawn, which records each launch (engine, exe, args,
@@ -145,6 +145,27 @@ function Get-NvActFiles([string]$Dir) {
     }
     # data/auto, where the ask's answers are marked: only where there is one
     if ($markers) { $o['markers'] = $markers }
+    return $o
+}
+
+function Get-NvActStanding([string]$Dir) {
+    # what a start leaves of the reply standing: data/replies.json and the
+    # wake. `since` is the real clock's (UtcNow, which the pinned one does
+    # not move) less a minute: said as such where it is
+    $o = [ordered]@{}
+    $p = Join-Path $Dir 'replies.json'
+    if (Test-Path -LiteralPath $p) {
+        $text = [IO.File]::ReadAllText($p, $script:NvUtf8)
+        $want = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds() - 60
+        $text = [regex]::Replace($text, '("since"\s*:\s*)(\d{6,})', {
+                param($m)
+                if ([Math]::Abs([long]$m.Groups[2].Value - $want) -lt 30) { $m.Groups[1].Value + '"<now-60>"' } else { $m.Value }
+            })
+        try { $o['replies'] = ConvertTo-NvActNorm (Read-NvJson $text) $Dir $true }
+        catch { $o['replies'] = $text }
+    }
+    $w = Join-Path $Dir 'wake'
+    if (Test-Path -LiteralPath $w) { $o['wake'] = [IO.File]::ReadAllText($w).Trim() }
     return $o
 }
 
@@ -445,6 +466,28 @@ Register-NvVector -Name 'overlay-actions' -About 'The panel''s settings, the chi
     & $mc 'ask-watch: a watcher up' 'ask' ([ordered]@{ op = 'ask-watch'; alive = $true; spawned = $false; lock = 'watcher.lock'; real = $true })
     & $mc 'ask-watch: a request, nothing queued' 'ask' ([ordered]@{ op = 'ask-watch'; alive = $false; spawned = $true })
     & $mc 'ask-watch: a watcher that was up, nothing queued' 'ask' ([ordered]@{ op = 'ask-watch'; alive = $true; spawned = $false })
+    # --- startup: the reply standing ------------------------------------------------------
+    # every case that stands holds watcher.lock or has a `spawn` list: none
+    # starts a real watcher
+    $on = '{"reply":{"on":true,"topic":"t","key":"k","listen":"always"}}'
+    $st = { param($n, $f) $c = [ordered]@{ op = 'startup'; config = $on }; foreach ($k in $f.Keys) { $c[$k] = $f[$k] }; & $mc $n 'ask' $c }
+    $rf = { param($t) [ordered]@{ path = 'replies.json'; text = $t } }
+    $up = [ordered]@{ lock = 'watcher.lock'; real = $true }
+    $sp = { param($n, $f) $c = [ordered]@{ spawn = @('ok'); ps = 'C:\fake\ps\powershell.exe' }; foreach ($k in $f.Keys) { $c[$k] = $f[$k] }; & $st $n $c }
+    $su = { param($n, $f) $c = [ordered]@{}; foreach ($k in $up.Keys) { $c[$k] = $up[$k] }; foreach ($k in $f.Keys) { $c[$k] = $f[$k] }; & $st $n $c }
+    & $sp 'startup standing: no replies.json, no watcher: started' ([ordered]@{})
+    & $sp 'startup standing: the watcher does not start, standing all the same' ([ordered]@{ spawn = @('false') })
+    & $su 'startup standing: a watcher up, the poke alone' ([ordered]@{})
+    & $su 'startup standing: standing already' ([ordered]@{ files = @(& $rf '{"standing":true,"since":100,"lastId":"abc","openUntil":null}') })
+    & $su 'startup standing: not standing, the window past' ([ordered]@{ files = @(& $rf '{"standing":false,"since":100,"lastId":"abc","openUntil":"2020-01-01T00:00:00.0000000Z"}') })
+    & $su 'startup standing: not standing, a window still open' ([ordered]@{ files = @(& $rf '{"standing":false,"since":100,"lastId":"abc","openUntil":"2099-01-01T00:00:00.0000000Z"}') })
+    & $su 'startup standing: listen in another case' ([ordered]@{ config = '{"reply":{"on":true,"topic":"t","key":"k","listen":"ALWAYS"}}' })
+    foreach ($v in @('1', '"true"', '"TRUE"', '2', '"yes"', 'false')) {
+        & $su "startup standing: on is $v" ([ordered]@{ config = '{"reply":{"on":' + $v + ',"topic":"t","key":"k","listen":"always"}}' })
+    }
+    & $su 'startup standing: replies.json that will not read' ([ordered]@{ files = @(& $rf '{not json') })
+    & $st 'startup standing: replies.lock held' ([ordered]@{ lock = 'replies.lock'; real = $true })
+
     $q1 = Get-NvActJob 'j1' 1 'queued'
     $gone = [ordered]@{ op = 'ask-watch'; alive = $true; spawned = $false; jobs = @($q1); ps = 'C:\fake\ps\powershell.exe' }
     $mg = { param($n, $f) $c = [ordered]@{}; foreach ($k in $gone.Keys) { $c[$k] = $gone[$k] }; foreach ($k in $f.Keys) { $c[$k] = $f[$k] }; & $mc $n 'ask' $c }
@@ -509,6 +552,10 @@ Register-NvVector -Name 'overlay-actions' -About 'The panel''s settings, the chi
                 }
                 $f = Get-NvActFiles $dir
                 foreach ($k in $f.Keys) { $o[$k] = $f[$k] }
+                if ($op -ceq 'startup') {
+                    $s = Get-NvActStanding $dir
+                    foreach ($k in $s.Keys) { $o[$k] = $s[$k] }
+                }
                 if (Get-NvHas $In 'spawn') {
                     $o['spawns'] = @($spawns)
                     $n = Get-NvActNative $dir

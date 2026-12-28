@@ -558,7 +558,7 @@ Check 'a queued run: background tasks off, the Bash tool''s timeouts an hour and
     $envH -match '(?m)^BASH_DEFAULT_TIMEOUT_MS=1800000$' -and $envH -match '(?m)^CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=3600000$') $envH
 Check 'one the watcher''s own environment sets is left as it is; the rest still given' (
     $h12.state -eq 'done' -and $envH2 -match '(?m)^BASH_MAX_TIMEOUT_MS=5000$' -and $envH2 -match '(?m)^CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1$') $envH2
-# the 4 h deadline after a turn that ended well: done, and said
+# a deadline after a turn that ended well: done, and said
 $stD = New-ChatqRunState
 $stD.Result = [pscustomobject]@{ type = 'result'; subtype = 'success'; is_error = $false; result = 'All green.'; num_turns = 3 }
 $oD = Get-ChatqClaudeOutcome $stD ([pscustomobject]@{ ExitCode = -1; StdErr = ''; Stopped = 'timeout' }) 'auto'

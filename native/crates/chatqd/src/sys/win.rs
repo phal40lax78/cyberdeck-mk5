@@ -20,7 +20,6 @@ use windows::Win32::System::Pipes::CreatePipe;
 use windows::Win32::System::Power::{ES_CONTINUOUS, ES_SYSTEM_REQUIRED, SetThreadExecutionState};
 #[cfg(test)]
 use windows::Win32::System::ProcessStatus::{GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS};
-use windows::Win32::System::SystemInformation::GetTickCount;
 use windows::Win32::System::Threading::{
     CREATE_BREAKAWAY_FROM_JOB, CREATE_NEW_CONSOLE, CREATE_NO_WINDOW, CREATE_SUSPENDED,
     CREATE_UNICODE_ENVIRONMENT, CreateProcessW, DeleteProcThreadAttributeList,
@@ -31,7 +30,6 @@ use windows::Win32::System::Threading::{
     ResumeThread, STARTF_USESHOWWINDOW, STARTF_USESTDHANDLES, STARTUPINFOEXW, STARTUPINFOW,
     TerminateProcess, UpdateProcThreadAttribute, WaitForSingleObject,
 };
-use windows::Win32::UI::Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO};
 use windows::Win32::UI::WindowsAndMessaging::{MSG, PM_NOREMOVE, PeekMessageW, SW_HIDE};
 use windows::core::{BOOL, HSTRING, PCWSTR, PWSTR};
 
@@ -46,24 +44,6 @@ pub fn peek_message() {
     let mut msg = MSG::default();
     // SAFETY: msg is a valid out pointer; no window is named.
     let _ = unsafe { PeekMessageW(&mut msg, None, 0, 0, PM_NOREMOVE) };
-}
-
-/// [Get-ChatqIdleSeconds](src/alerts.ps1): the seconds since the last
-/// keyboard or mouse input in this login session (`GetLastInputInfo`), the
-/// subtraction unsigned so it holds past 49.7 days of uptime. None where the
-/// call fails. Only asks; it injects nothing.
-pub fn idle_seconds(_fl: Flavour) -> Option<f64> {
-    let mut li = LASTINPUTINFO {
-        cbSize: std::mem::size_of::<LASTINPUTINFO>() as u32,
-        dwTime: 0,
-    };
-    // SAFETY: li is a valid LASTINPUTINFO with its size set.
-    if !unsafe { GetLastInputInfo(&mut li) }.as_bool() {
-        return None;
-    }
-    // SAFETY: no arguments, no pointers.
-    let now = unsafe { GetTickCount() };
-    Some(f64::from(now.wrapping_sub(li.dwTime)) / 1000.0)
 }
 
 /// `SetThreadExecutionState`: `ES_CONTINUOUS|ES_SYSTEM_REQUIRED`, or
@@ -557,6 +537,9 @@ pub fn spawn_logged(line: &str, cwd: &str, env: &[String], log: &Path) -> io::Re
         pid: pi.dwProcessId,
     })
 }
+
+/// A Mac's: a Windows watcher is started hidden, on a console of its own.
+pub fn own_session() {}
 
 /// Is chatqd in a job object? A supervisor that is not has left its session's
 /// (or never had one), so the session's tree kill cannot reach it.

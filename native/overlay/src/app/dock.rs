@@ -2,7 +2,7 @@
 // starts and stops as the panel says. The panel owns whether it is open
 // (overlay-state.json's `queue`), says so to the host as it changes, and
 // keeps the column's window flush beside itself. The column is up only while
-// the panel is shown and unfolded.
+// the panel is shown, and not folded to Panel view's strip.
 
 use super::{App, QUESTS};
 use crate::controls;
@@ -75,9 +75,9 @@ fn work_for(by: Rect, last: Rect, at: impl FnOnce(i32, i32) -> Rect) -> Rect {
 }
 
 impl App {
-    /// Whether the column is up: open, and the panel shown and not folded.
+    /// Whether the column is up: open, the panel shown and not the strip.
     pub(super) fn queue_up(&self) -> bool {
-        self.st.queue && self.shown && !self.st.collapsed
+        self.st.queue && self.shown && !self.strip()
     }
 
     /// The column's state for the bar's button.
@@ -148,7 +148,7 @@ impl App {
     }
 
     /// The host told as the column comes and goes with the panel: a hide, a
-    /// fold and a full screen take it, and their end brings it back without
+    /// fold to the strip and a full screen take it, and their end brings it back without
     /// the keyboard, as a start does with it remembered open.
     pub(super) fn queue_sync(&mut self) {
         let up = self.queue_up();
@@ -173,9 +173,10 @@ impl App {
         }
     }
 
-    /// The queue opened, or brought forward, by the user: the panel unhidden
-    /// and unfolded for it, the keyboard its own, and at the chat of
-    /// `session` where one is given the first message waiting for it picked.
+    /// The queue opened, or brought forward, by the user: the panel unhidden,
+    /// and unfolded off the strip for it, the keyboard its own, and at the
+    /// chat of `session` where one is given the first message waiting for it
+    /// picked.
     pub(super) fn queue_open(&mut self, session: Option<&str>) {
         // closed while the panel comes back, so its return says nothing:
         // the `queue-show` below is the one word
@@ -183,7 +184,7 @@ impl App {
         if self.st.hidden || self.full_hidden {
             self.set_hidden(false);
         }
-        if self.st.collapsed {
+        if self.strip() {
             self.set_collapsed(false);
         }
         self.st.queue = true;
@@ -354,11 +355,23 @@ mod tests {
         a.shown = true;
         a.queue_sync();
         assert_eq!(took(&a), ["queue-quiet"]);
-        // folded
+        // folded to Panel view's strip
+        a.st.disguise = Some(0);
         a.set_collapsed(true);
         assert_eq!(took(&a), ["queue-hide"]);
         a.set_collapsed(false);
         assert_eq!(took(&a), ["queue-quiet"]);
+        // folded in Character view: only its quest list, so the column stays
+        a.st.disguise = None;
+        a.set_collapsed(true);
+        assert!(took(&a).is_empty());
+        // folded, a switch of the view takes it and brings it back
+        a.disguise("on");
+        assert_eq!(took(&a), ["queue-hide"]);
+        a.disguise("off");
+        assert_eq!(took(&a), ["queue-quiet"]);
+        a.set_collapsed(false);
+        assert!(took(&a).is_empty());
         // a full screen
         a.drive = Some(a.data.join("drive"));
         a.fake_full = Some(2);
@@ -437,6 +450,7 @@ mod tests {
         let mut a = shown("queue-host");
         a.shown = false;
         a.st.hidden = true;
+        a.st.disguise = Some(0);
         a.st.collapsed = true;
         a.act("queue on", true);
         assert!(!a.st.hidden && !a.st.collapsed && a.st.queue);
@@ -446,6 +460,12 @@ mod tests {
         assert_eq!(took(&a), ["queue-hide"]);
         a.act("queue off", true);
         assert_eq!(took(&a), ["queue-hide"]);
+        // Character view folded has the panel up: the fold stays
+        a.st.disguise = None;
+        a.st.collapsed = true;
+        a.act("queue on", true);
+        assert!(a.st.collapsed && a.st.queue);
+        assert_eq!(took(&a), ["queue-show"]);
     }
 
     /// While the panel is closing by hand the host takes the close back: the
@@ -495,8 +515,10 @@ mod tests {
         a.queue_stray();
         a.queue_stray();
         assert_eq!(took(&a), ["queue-hide"]);
-        // open but folded: not wanted now, and the unfold brings it back
+        // open but folded to the strip: not wanted now, and the unfold brings
+        // it back
         let mut a = shown("queue-stray-folded");
+        a.st.disguise = Some(0);
         a.st.queue = true;
         a.st.collapsed = true;
         a.host.console_win = 77;
@@ -520,6 +542,7 @@ mod tests {
     #[test]
     fn a_fold_keeps_the_column_open_while_the_console_goes() {
         let mut a = shown("queue-fold-gone");
+        a.st.disguise = Some(0);
         a.st.queue = true;
         a.queue_sync();
         a.set_collapsed(true);

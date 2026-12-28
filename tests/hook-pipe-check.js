@@ -216,6 +216,46 @@ const lines = (s) => s.split('\n').filter((l) => l.length);
             o.code !== 2 && o.out === '', `exit ${o.code}, stdout ${JSON.stringify(o.out)}`);
     }
 
+    // the checkpoint hook's native part, as askplugin writes it (native/SPEC.md 5.5.3), over an
+    // armed window under a root of its own and the same marker fallback
+    {
+        const root = path.join(scratch, 'ck');
+        const data = path.join(root, 'data');
+        fs.mkdirSync(path.join(data, 'checkpoint'), { recursive: true });
+        const now = Math.floor(Date.now() / 1000);
+        fs.writeFileSync(path.join(data, 'config.json'), '{"usage":{"checkpoint":90}}');
+        fs.writeFileSync(path.join(data, 'checkpoint', 'gate'), '0 -\n');
+        fs.writeFileSync(path.join(data, 'overlay.json'), JSON.stringify({
+            header: { usage: [{ provider: 'claude', at: now * 1000, windows: [{ label: '5h', percent: 91, resetsAt: (now + 7200) * 1000 }] }] },
+        }));
+        const env = { ...process.env };
+        delete env.CLAUDE_CONFIG_DIR;
+        const run = (exePath) => spawnSync(bash, ['-c',
+            `[ -x ${sq(fwd(exePath))} ] && /usr/bin/timeout 5 ${sq(fwd(exePath))} checkpoint-hook --root ${sq(fwd(root))} ` +
+            `--session 0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0 --sub 0 2>/dev/null && exit 0; exec printf fallback`],
+            { env, encoding: 'utf8', windowsHide: true, timeout: 15000 });
+        const a = run(exe);
+        check('checkpoint-hook through bash, a window over the line: exit 0, one line that tells the chat',
+            a.status === 0 && lines(a.stdout).length === 1 && a.stdout.includes('additionalContext'),
+            `exit ${a.status}, stdout ${JSON.stringify(a.stdout)}`);
+        const b = run(exe);
+        check('checkpoint-hook through bash, the same window again: exit 0, stdout empty',
+            b.status === 0 && b.stdout === '', `exit ${b.status}, stdout ${JSON.stringify(b.stdout)}`);
+        const c = run(path.join(scratch, 'gone', 'chatqd.exe'));
+        check('checkpoint-hook, the exe missing: the line behind it runs',
+            c.status === 0 && c.stdout === 'fallback', `exit ${c.status}, stdout ${JSON.stringify(c.stdout)}`);
+        // the bound ends the real GUI-subsystem exe: ask-hook holds on an open stdin
+        const held = path.join(scratch, 'held');
+        const o = start(bash, ['-c', `/usr/bin/timeout 2 ${sq(fwd(exe))} ask-hook --root ${sq(fwd(held))}`]);
+        await timeout(o, 15000);
+        const left = spawnSync('powershell', ['-NoProfile', '-Command',
+            `@(Get-CimInstance Win32_Process -Filter "Name='chatqd.exe'" | ? { $_.CommandLine -like '*pipe-check*held*' }).Count`],
+            { encoding: 'utf8', windowsHide: true }).stdout.trim();
+        check('timeout ends the exe: exit 124 and no chatqd left', o.code === 124 && left === '0',
+            `exit ${o.code}, left ${left}`);
+        o.p.stdin.end();
+    }
+
     console.log(`${total - failed}/${total} passed`);
     process.exit(failed);
 })();

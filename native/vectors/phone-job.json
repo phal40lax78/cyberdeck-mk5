@@ -1,0 +1,2132 @@
+{
+  "about": "New-ChatqPhoneJob (src/phone-board.ps1) for a prompt, down to the job New-ChatqJob writes: text (or {unit, n}), the row, what Get-ChatqJobInfo says of the chat (info), reply.maxMode (cap), the old job's mode and ownIfLower, the jobs already in the queue, home (absent: the environment's; null: the default one) and the environment's config dirs. The answer: refused, or the job's mode, home, rule, kind, title, sandbox and prompt (promptUnits: its UTF-16 length, where long) and the words about the mode. Rust: phonejob",
+  "cases": [
+    {
+      "name": "a prompt",
+      "input": {
+        "text": "fix it",
+        "row": {
+          "id": "0a1b2c3d-0000-4000-8000-000000000001",
+          "provider": "claude",
+          "title": "Fix the build"
+        },
+        "info": {"cwd": "C:\\work\\app", "mode": null, "sandbox": null},
+        "cap": "keep",
+        "mode": "",
+        "ownIfLower": false,
+        "queued": [],
+        "env": {}
+      },
+      "expect": {
+        "mode": null,
+        "home": null,
+        "rule": "phone",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "sandbox": null,
+        "note": "",
+        "prompt": "fix it"
+      }
+    },
+    {
+      "name": "empty",
+      "input": {
+        "text": "",
+        "row": {
+          "id": "0a1b2c3d-0000-4000-8000-000000000001",
+          "provider": "claude",
+          "title": "Fix the build"
+        },
+        "info": {"cwd": "C:\\work\\app", "mode": null, "sandbox": null},
+        "cap": "keep",
+        "mode": "",
+        "ownIfLower": false,
+        "queued": [],
+        "env": {}
+      },
+      "expect": {"refused": true}
+    },
+    {
+      "name": "spaces and line ends only",
+      "input": {
+        "text": "  \r\n \t ",
+        "row": {
+          "id": "0a1b2c3d-0000-4000-8000-000000000001",
+          "provider": "claude",
+          "title": "Fix the build"
+        },
+        "info": {"cwd": "C:\\work\\app", "mode": null, "sandbox": null},
+        "cap": "keep",
+        "mode": "",
+        "ownIfLower": false,
+        "queued": [],
+        "env": {}
+      },
+      "expect": {"refused": true}
+    },
+    {
+      "name": "8000 characters",
+      "input": {
+        "text": {"unit": "x", "n": 8000},
+        "row": {
+          "id": "0a1b2c3d-0000-4000-8000-000000000001",
+          "provider": "claude",
+          "title": "Fix the build"
+        },
+        "info": {"cwd": "C:\\work\\app", "mode": null, "sandbox": null},
+        "cap": "keep",
+        "mode": "",
+        "ownIfLower": false,
+        "queued": [],
+        "env": {}
+      },
+      "expect": {
+        "mode": null,
+        "home": null,
+        "rule": "phone",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "sandbox": null,
+        "note": "",
+        "promptUnits": 8000
+      }
+    },
+    {
+      "name": "8001 characters",
+      "input": {
+        "text": {"unit": "x", "n": 8001},
+        "row": {
+          "id": "0a1b2c3d-0000-4000-8000-000000000001",
+          "provider": "claude",
+          "title": "Fix the build"
+        },
+        "info": {"cwd": "C:\\work\\app", "mode": null, "sandbox": null},
+        "cap": "keep",
+        "mode": "",
+        "ownIfLower": false,
+        "queued": [],
+        "env": {}
+      },
+      "expect": {"refused": true}
+    },
+    {
+      "name": "8000 units outside the BMP",
+      "input": {
+        "text": {"unit": "astral", "n": 4000},
+        "row": {
+          "id": "0a1b2c3d-0000-4000-8000-000000000001",
+          "provider": "claude",
+          "title": "Fix the build"
+        },
+        "info": {"cwd": "C:\\work\\app", "mode": null, "sandbox": null},
+        "cap": "keep",
+        "mode": "",
+        "ownIfLower": false,
+        "queued": [],
+        "env": {}
+      },
+      "expect": {
+        "mode": null,
+        "home": null,
+        "rule": "phone",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "sandbox": null,
+        "note": "",
+        "promptUnits": 8000
+      }
+    },
+    {
+      "name": "8002 units outside the BMP",
+      "input": {
+        "text": {"unit": "astral", "n": 4001},
+        "row": {
+          "id": "0a1b2c3d-0000-4000-8000-000000000001",
+          "provider": "claude",
+          "title": "Fix the build"
+        },
+        "info": {"cwd": "C:\\work\\app", "mode": null, "sandbox": null},
+        "cap": "keep",
+        "mode": "",
+        "ownIfLower": false,
+        "queued": [],
+        "env": {}
+      },
+      "expect": {"refused": true}
+    },
+    {
+      "name": "spaces around it",
+      "input": {
+        "text": "  fix it  ",
+        "row": {
+          "id": "0a1b2c3d-0000-4000-8000-000000000001",
+          "provider": "claude",
+          "title": "Fix the build"
+        },
+        "info": {"cwd": "C:\\work\\app", "mode": null, "sandbox": null},
+        "cap": "keep",
+        "mode": "",
+        "ownIfLower": false,
+        "queued": [],
+        "env": {}
+      },
+      "expect": {
+        "mode": null,
+        "home": null,
+        "rule": "phone",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "sandbox": null,
+        "note": "",
+        "prompt": "fix it"
+      }
+    },
+    {
+      "name": "a link",
+      "input": {
+        "text": "see [the log](C:\\work\\app\\build.log)",
+        "row": {
+          "id": "0a1b2c3d-0000-4000-8000-000000000001",
+          "provider": "claude",
+          "title": "Fix the build"
+        },
+        "info": {"cwd": "C:\\work\\app", "mode": null, "sandbox": null},
+        "cap": "keep",
+        "mode": "",
+        "ownIfLower": false,
+        "queued": [],
+        "env": {}
+      },
+      "expect": {
+        "mode": null,
+        "home": null,
+        "rule": "phone",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "sandbox": null,
+        "note": "",
+        "prompt": "see [the log]\\(C:\\work\\app\\build.log)"
+      }
+    },
+    {
+      "name": "the same words queued",
+      "input": {
+        "text": "fix it",
+        "row": {
+          "id": "0a1b2c3d-0000-4000-8000-000000000001",
+          "provider": "claude",
+          "title": "Fix the build"
+        },
+        "info": {"cwd": "C:\\work\\app", "mode": null, "sandbox": null},
+        "cap": "keep",
+        "mode": "",
+        "ownIfLower": false,
+        "queued": [
+          {
+            "id": "20261015-100000-ab12",
+            "seq": 4,
+            "state": "queued",
+            "kind": "prompt",
+            "provider": "claude",
+            "sessionId": "0a1b2c3d-0000-4000-8000-000000000001",
+            "prompt": "fix it"
+          }
+        ],
+        "env": {}
+      },
+      "expect": {"refused": true}
+    },
+    {
+      "name": "the same words running",
+      "input": {
+        "text": "fix it",
+        "row": {
+          "id": "0a1b2c3d-0000-4000-8000-000000000001",
+          "provider": "claude",
+          "title": "Fix the build"
+        },
+        "info": {"cwd": "C:\\work\\app", "mode": null, "sandbox": null},
+        "cap": "keep",
+        "mode": "",
+        "ownIfLower": false,
+        "queued": [
+          {
+            "id": "20261015-100000-ab12",
+            "seq": 4,
+            "state": "running",
+            "kind": "prompt",
+            "provider": "claude",
+            "sessionId": "0a1b2c3d-0000-4000-8000-000000000001",
+            "prompt": "fix it"
+          }
+        ],
+        "env": {}
+      },
+      "expect": {"refused": true}
+    },
+    {
+      "name": "the same words, run",
+      "input": {
+        "text": "fix it",
+        "row": {
+          "id": "0a1b2c3d-0000-4000-8000-000000000001",
+          "provider": "claude",
+          "title": "Fix the build"
+        },
+        "info": {"cwd": "C:\\work\\app", "mode": null, "sandbox": null},
+        "cap": "keep",
+        "mode": "",
+        "ownIfLower": false,
+        "queued": [
+          {
+            "id": "20261015-100000-ab12",
+            "seq": 4,
+            "state": "done",
+            "kind": "prompt",
+            "provider": "claude",
+            "sessionId": "0a1b2c3d-0000-4000-8000-000000000001",
+            "prompt": "fix it"
+          }
+        ],
+        "env": {}
+      },
+      "expect": {
+        "mode": null,
+        "home": null,
+        "rule": "phone",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "sandbox": null,
+        "note": "",
+        "prompt": "fix it"
+      }
+    },
+    {
+      "name": "the same words in a continue",
+      "input": {
+        "text": "fix it",
+        "row": {
+          "id": "0a1b2c3d-0000-4000-8000-000000000001",
+          "provider": "claude",
+          "title": "Fix the build"
+        },
+        "info": {"cwd": "C:\\work\\app", "mode": null, "sandbox": null},
+        "cap": "keep",
+        "mode": "",
+        "ownIfLower": false,
+        "queued": [
+          {
+            "id": "20261015-100000-ab12",
+            "seq": 4,
+            "state": "queued",
+            "kind": "continue",
+            "provider": "claude",
+            "sessionId": "0a1b2c3d-0000-4000-8000-000000000001",
+            "prompt": "fix it"
+          }
+        ],
+        "env": {}
+      },
+      "expect": {
+        "mode": null,
+        "home": null,
+        "rule": "phone",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "sandbox": null,
+        "note": "",
+        "prompt": "fix it"
+      }
+    },
+    {
+      "name": "the same words for another chat",
+      "input": {
+        "text": "fix it",
+        "row": {
+          "id": "0a1b2c3d-0000-4000-8000-000000000001",
+          "provider": "claude",
+          "title": "Fix the build"
+        },
+        "info": {"cwd": "C:\\work\\app", "mode": null, "sandbox": null},
+        "cap": "keep",
+        "mode": "",
+        "ownIfLower": false,
+        "queued": [
+          {
+            "id": "20261015-100000-ab12",
+            "seq": 4,
+            "state": "queued",
+            "kind": "prompt",
+            "provider": "claude",
+            "sessionId": "s-2",
+            "prompt": "fix it"
+          }
+        ],
+        "env": {}
+      },
+      "expect": {
+        "mode": null,
+        "home": null,
+        "rule": "phone",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "sandbox": null,
+        "note": "",
+        "prompt": "fix it"
+      }
+    },
+    {
+      "name": "the same words for another tool",
+      "input": {
+        "text": "fix it",
+        "row": {
+          "id": "0a1b2c3d-0000-4000-8000-000000000001",
+          "provider": "claude",
+          "title": "Fix the build"
+        },
+        "info": {"cwd": "C:\\work\\app", "mode": null, "sandbox": null},
+        "cap": "keep",
+        "mode": "",
+        "ownIfLower": false,
+        "queued": [
+          {
+            "id": "20261015-100000-ab12",
+            "seq": 4,
+            "state": "queued",
+            "kind": "prompt",
+            "provider": "codex",
+            "sessionId": "0a1b2c3d-0000-4000-8000-000000000001",
+            "prompt": "fix it"
+          }
+        ],
+        "env": {}
+      },
+      "expect": {
+        "mode": null,
+        "home": null,
+        "rule": "phone",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "sandbox": null,
+        "note": "",
+        "prompt": "fix it"
+      }
+    },
+    {
+      "name": "the words but for their case",
+      "input": {
+        "text": "fix it",
+        "row": {
+          "id": "0a1b2c3d-0000-4000-8000-000000000001",
+          "provider": "claude",
+          "title": "Fix the build"
+        },
+        "info": {"cwd": "C:\\work\\app", "mode": null, "sandbox": null},
+        "cap": "keep",
+        "mode": "",
+        "ownIfLower": false,
+        "queued": [
+          {
+            "id": "20261015-100000-ab12",
+            "seq": 4,
+            "state": "queued",
+            "kind": "prompt",
+            "provider": "claude",
+            "sessionId": "0a1b2c3d-0000-4000-8000-000000000001",
+            "prompt": "Fix it"
+          }
+        ],
+        "env": {}
+      },
+      "expect": {
+        "mode": null,
+        "home": null,
+        "rule": "phone",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "sandbox": null,
+        "note": "",
+        "prompt": "fix it"
+      }
+    },
+    {
+      "name": "the same words with spaces around them",
+      "input": {
+        "text": " fix it\n",
+        "row": {
+          "id": "0a1b2c3d-0000-4000-8000-000000000001",
+          "provider": "claude",
+          "title": "Fix the build"
+        },
+        "info": {"cwd": "C:\\work\\app", "mode": null, "sandbox": null},
+        "cap": "keep",
+        "mode": "",
+        "ownIfLower": false,
+        "queued": [
+          {
+            "id": "20261015-100000-ab12",
+            "seq": 4,
+            "state": "queued",
+            "kind": "prompt",
+            "provider": "claude",
+            "sessionId": "0a1b2c3d-0000-4000-8000-000000000001",
+            "prompt": "fix it"
+          }
+        ],
+        "env": {}
+      },
+      "expect": {"refused": true}
+    },
+    {
+      "name": "a chat that will not read",
+      "input": {
+        "text": "fix it",
+        "row": {
+          "id": "0a1b2c3d-0000-4000-8000-000000000001",
+          "provider": "claude",
+          "title": "Fix the build"
+        },
+        "info": {"cwd": null, "error": "the folder is gone"},
+        "cap": "keep",
+        "mode": "",
+        "ownIfLower": false,
+        "queued": [],
+        "env": {}
+      },
+      "expect": {"refused": true}
+    },
+    {
+      "name": "a tool that takes no prompt",
+      "input": {
+        "text": "fix it",
+        "row": {
+          "id": "0a1b2c3d-0000-4000-8000-000000000001",
+          "provider": "gemini",
+          "title": "Fix the build"
+        },
+        "info": {"cwd": "C:\\work\\app", "mode": null, "sandbox": null},
+        "cap": "keep",
+        "mode": "",
+        "ownIfLower": false,
+        "queued": [],
+        "env": {}
+      },
+      "expect": {"refused": true}
+    },
+    {
+      "name": "cap keep, the chat in no mode",
+      "input": {
+        "text": "fix it",
+        "row": {
+          "id": "0a1b2c3d-0000-4000-8000-000000000001",
+          "provider": "claude",
+          "title": "Fix the build"
+        },
+        "info": {"cwd": "C:\\work\\app", "mode": null, "sandbox": null},
+        "cap": "keep",
+        "mode": "",
+        "ownIfLower": false,
+        "queued": [],
+        "env": {}
+      },
+      "expect": {
+        "mode": null,
+        "home": null,
+        "rule": "phone",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "sandbox": null,
+        "note": "",
+        "prompt": "fix it"
+      }
+    },
+    {
+      "name": "cap keep, the chat in plan",
+      "input": {
+        "text": "fix it",
+        "row": {
+          "id": "0a1b2c3d-0000-4000-8000-000000000001",
+          "provider": "claude",
+          "title": "Fix the build"
+        },
+        "info": {"cwd": "C:\\work\\app", "mode": "plan", "sandbox": null},
+        "cap": "keep",
+        "mode": "",
+        "ownIfLower": false,
+        "queued": [],
+        "env": {}
+      },
+      "expect": {
+        "mode": null,
+        "home": null,
+        "rule": "phone",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "sandbox": null,
+        "note": "",
+        "prompt": "fix it"
+      }
+    },
+    {
+      "name": "cap keep, the chat in acceptEdits",
+      "input": {
+        "text": "fix it",
+        "row": {
+          "id": "0a1b2c3d-0000-4000-8000-000000000001",
+          "provider": "claude",
+          "title": "Fix the build"
+        },
+        "info": {"cwd": "C:\\work\\app", "mode": "acceptEdits", "sandbox": null},
+        "cap": "keep",
+        "mode": "",
+        "ownIfLower": false,
+        "queued": [],
+        "env": {}
+      },
+      "expect": {
+        "mode": null,
+        "home": null,
+        "rule": "phone",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "sandbox": null,
+        "note": "",
+        "prompt": "fix it"
+      }
+    },
+    {
+      "name": "cap keep, the chat in bypassPermissions",
+      "input": {
+        "text": "fix it",
+        "row": {
+          "id": "0a1b2c3d-0000-4000-8000-000000000001",
+          "provider": "claude",
+          "title": "Fix the build"
+        },
+        "info": {"cwd": "C:\\work\\app", "mode": "bypassPermissions", "sandbox": null},
+        "cap": "keep",
+        "mode": "",
+        "ownIfLower": false,
+        "queued": [],
+        "env": {}
+      },
+      "expect": {
+        "mode": null,
+        "home": null,
+        "rule": "phone",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "sandbox": null,
+        "note": "",
+        "prompt": "fix it"
+      }
+    },
+    {
+      "name": "cap plan, the chat in no mode",
+      "input": {
+        "text": "fix it",
+        "row": {
+          "id": "0a1b2c3d-0000-4000-8000-000000000001",
+          "provider": "claude",
+          "title": "Fix the build"
+        },
+        "info": {"cwd": "C:\\work\\app", "mode": null, "sandbox": null},
+        "cap": "plan",
+        "mode": "",
+        "ownIfLower": false,
+        "queued": [],
+        "env": {}
+      },
+      "expect": {
+        "mode": "plan",
+        "home": null,
+        "rule": "phone",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "sandbox": null,
+        "note": " - runs in plan, the phone's limit",
+        "prompt": "fix it"
+      }
+    },
+    {
+      "name": "cap plan, the chat in plan",
+      "input": {
+        "text": "fix it",
+        "row": {
+          "id": "0a1b2c3d-0000-4000-8000-000000000001",
+          "provider": "claude",
+          "title": "Fix the build"
+        },
+        "info": {"cwd": "C:\\work\\app", "mode": "plan", "sandbox": null},
+        "cap": "plan",
+        "mode": "",
+        "ownIfLower": false,
+        "queued": [],
+        "env": {}
+      },
+      "expect": {
+        "mode": null,
+        "home": null,
+        "rule": "phone",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "sandbox": null,
+        "note": "",
+        "prompt": "fix it"
+      }
+    },
+    {
+      "name": "cap plan, the chat in acceptEdits",
+      "input": {
+        "text": "fix it",
+        "row": {
+          "id": "0a1b2c3d-0000-4000-8000-000000000001",
+          "provider": "claude",
+          "title": "Fix the build"
+        },
+        "info": {"cwd": "C:\\work\\app", "mode": "acceptEdits", "sandbox": null},
+        "cap": "plan",
+        "mode": "",
+        "ownIfLower": false,
+        "queued": [],
+        "env": {}
+      },
+      "expect": {
+        "mode": "plan",
+        "home": null,
+        "rule": "phone",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "sandbox": null,
+        "note": " - runs in plan, the phone's limit",
+        "prompt": "fix it"
+      }
+    },
+    {
+      "name": "cap plan, the chat in bypassPermissions",
+      "input": {
+        "text": "fix it",
+        "row": {
+          "id": "0a1b2c3d-0000-4000-8000-000000000001",
+          "provider": "claude",
+          "title": "Fix the build"
+        },
+        "info": {"cwd": "C:\\work\\app", "mode": "bypassPermissions", "sandbox": null},
+        "cap": "plan",
+        "mode": "",
+        "ownIfLower": false,
+        "queued": [],
+        "env": {}
+      },
+      "expect": {
+        "mode": "plan",
+        "home": null,
+        "rule": "phone",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "sandbox": null,
+        "note": " - runs in plan, the phone's limit",
+        "prompt": "fix it"
+      }
+    },
+    {
+      "name": "cap default, the chat in no mode",
+      "input": {
+        "text": "fix it",
+        "row": {
+          "id": "0a1b2c3d-0000-4000-8000-000000000001",
+          "provider": "claude",
+          "title": "Fix the build"
+        },
+        "info": {"cwd": "C:\\work\\app", "mode": null, "sandbox": null},
+        "cap": "default",
+        "mode": "",
+        "ownIfLower": false,
+        "queued": [],
+        "env": {}
+      },
+      "expect": {
+        "mode": null,
+        "home": null,
+        "rule": "phone",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "sandbox": null,
+        "note": "",
+        "prompt": "fix it"
+      }
+    },
+    {
+      "name": "cap default, the chat in plan",
+      "input": {
+        "text": "fix it",
+        "row": {
+          "id": "0a1b2c3d-0000-4000-8000-000000000001",
+          "provider": "claude",
+          "title": "Fix the build"
+        },
+        "info": {"cwd": "C:\\work\\app", "mode": "plan", "sandbox": null},
+        "cap": "default",
+        "mode": "",
+        "ownIfLower": false,
+        "queued": [],
+        "env": {}
+      },
+      "expect": {
+        "mode": null,
+        "home": null,
+        "rule": "phone",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "sandbox": null,
+        "note": "",
+        "prompt": "fix it"
+      }
+    },
+    {
+      "name": "cap default, the chat in acceptEdits",
+      "input": {
+        "text": "fix it",
+        "row": {
+          "id": "0a1b2c3d-0000-4000-8000-000000000001",
+          "provider": "claude",
+          "title": "Fix the build"
+        },
+        "info": {"cwd": "C:\\work\\app", "mode": "acceptEdits", "sandbox": null},
+        "cap": "default",
+        "mode": "",
+        "ownIfLower": false,
+        "queued": [],
+        "env": {}
+      },
+      "expect": {
+        "mode": "default",
+        "home": null,
+        "rule": "phone",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "sandbox": null,
+        "note": " - runs in default, the phone's limit",
+        "prompt": "fix it"
+      }
+    },
+    {
+      "name": "cap default, the chat in bypassPermissions",
+      "input": {
+        "text": "fix it",
+        "row": {
+          "id": "0a1b2c3d-0000-4000-8000-000000000001",
+          "provider": "claude",
+          "title": "Fix the build"
+        },
+        "info": {"cwd": "C:\\work\\app", "mode": "bypassPermissions", "sandbox": null},
+        "cap": "default",
+        "mode": "",
+        "ownIfLower": false,
+        "queued": [],
+        "env": {}
+      },
+      "expect": {
+        "mode": "default",
+        "home": null,
+        "rule": "phone",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "sandbox": null,
+        "note": " - runs in default, the phone's limit",
+        "prompt": "fix it"
+      }
+    },
+    {
+      "name": "cap acceptEdits, the chat in no mode",
+      "input": {
+        "text": "fix it",
+        "row": {
+          "id": "0a1b2c3d-0000-4000-8000-000000000001",
+          "provider": "claude",
+          "title": "Fix the build"
+        },
+        "info": {"cwd": "C:\\work\\app", "mode": null, "sandbox": null},
+        "cap": "acceptEdits",
+        "mode": "",
+        "ownIfLower": false,
+        "queued": [],
+        "env": {}
+      },
+      "expect": {
+        "mode": null,
+        "home": null,
+        "rule": "phone",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "sandbox": null,
+        "note": "",
+        "prompt": "fix it"
+      }
+    },
+    {
+      "name": "cap acceptEdits, the chat in plan",
+      "input": {
+        "text": "fix it",
+        "row": {
+          "id": "0a1b2c3d-0000-4000-8000-000000000001",
+          "provider": "claude",
+          "title": "Fix the build"
+        },
+        "info": {"cwd": "C:\\work\\app", "mode": "plan", "sandbox": null},
+        "cap": "acceptEdits",
+        "mode": "",
+        "ownIfLower": false,
+        "queued": [],
+        "env": {}
+      },
+      "expect": {
+        "mode": null,
+        "home": null,
+        "rule": "phone",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "sandbox": null,
+        "note": "",
+        "prompt": "fix it"
+      }
+    },
+    {
+      "name": "cap acceptEdits, the chat in acceptEdits",
+      "input": {
+        "text": "fix it",
+        "row": {
+          "id": "0a1b2c3d-0000-4000-8000-000000000001",
+          "provider": "claude",
+          "title": "Fix the build"
+        },
+        "info": {"cwd": "C:\\work\\app", "mode": "acceptEdits", "sandbox": null},
+        "cap": "acceptEdits",
+        "mode": "",
+        "ownIfLower": false,
+        "queued": [],
+        "env": {}
+      },
+      "expect": {
+        "mode": null,
+        "home": null,
+        "rule": "phone",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "sandbox": null,
+        "note": "",
+        "prompt": "fix it"
+      }
+    },
+    {
+      "name": "cap acceptEdits, the chat in bypassPermissions",
+      "input": {
+        "text": "fix it",
+        "row": {
+          "id": "0a1b2c3d-0000-4000-8000-000000000001",
+          "provider": "claude",
+          "title": "Fix the build"
+        },
+        "info": {"cwd": "C:\\work\\app", "mode": "bypassPermissions", "sandbox": null},
+        "cap": "acceptEdits",
+        "mode": "",
+        "ownIfLower": false,
+        "queued": [],
+        "env": {}
+      },
+      "expect": {
+        "mode": "acceptEdits",
+        "home": null,
+        "rule": "phone",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "sandbox": null,
+        "note": " - runs in acceptEdits, the phone's limit",
+        "prompt": "fix it"
+      }
+    },
+    {
+      "name": "cap bypassPermissions, the chat in no mode",
+      "input": {
+        "text": "fix it",
+        "row": {
+          "id": "0a1b2c3d-0000-4000-8000-000000000001",
+          "provider": "claude",
+          "title": "Fix the build"
+        },
+        "info": {"cwd": "C:\\work\\app", "mode": null, "sandbox": null},
+        "cap": "bypassPermissions",
+        "mode": "",
+        "ownIfLower": false,
+        "queued": [],
+        "env": {}
+      },
+      "expect": {
+        "mode": null,
+        "home": null,
+        "rule": "phone",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "sandbox": null,
+        "note": "",
+        "prompt": "fix it"
+      }
+    },
+    {
+      "name": "cap bypassPermissions, the chat in plan",
+      "input": {
+        "text": "fix it",
+        "row": {
+          "id": "0a1b2c3d-0000-4000-8000-000000000001",
+          "provider": "claude",
+          "title": "Fix the build"
+        },
+        "info": {"cwd": "C:\\work\\app", "mode": "plan", "sandbox": null},
+        "cap": "bypassPermissions",
+        "mode": "",
+        "ownIfLower": false,
+        "queued": [],
+        "env": {}
+      },
+      "expect": {
+        "mode": null,
+        "home": null,
+        "rule": "phone",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "sandbox": null,
+        "note": "",
+        "prompt": "fix it"
+      }
+    },
+    {
+      "name": "cap bypassPermissions, the chat in acceptEdits",
+      "input": {
+        "text": "fix it",
+        "row": {
+          "id": "0a1b2c3d-0000-4000-8000-000000000001",
+          "provider": "claude",
+          "title": "Fix the build"
+        },
+        "info": {"cwd": "C:\\work\\app", "mode": "acceptEdits", "sandbox": null},
+        "cap": "bypassPermissions",
+        "mode": "",
+        "ownIfLower": false,
+        "queued": [],
+        "env": {}
+      },
+      "expect": {
+        "mode": null,
+        "home": null,
+        "rule": "phone",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "sandbox": null,
+        "note": "",
+        "prompt": "fix it"
+      }
+    },
+    {
+      "name": "cap bypassPermissions, the chat in bypassPermissions",
+      "input": {
+        "text": "fix it",
+        "row": {
+          "id": "0a1b2c3d-0000-4000-8000-000000000001",
+          "provider": "claude",
+          "title": "Fix the build"
+        },
+        "info": {"cwd": "C:\\work\\app", "mode": "bypassPermissions", "sandbox": null},
+        "cap": "bypassPermissions",
+        "mode": "",
+        "ownIfLower": false,
+        "queued": [],
+        "env": {}
+      },
+      "expect": {
+        "mode": null,
+        "home": null,
+        "rule": "phone",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "sandbox": null,
+        "note": "",
+        "prompt": "fix it"
+      }
+    },
+    {
+      "name": "no cap named",
+      "input": {
+        "text": "fix it",
+        "row": {
+          "id": "0a1b2c3d-0000-4000-8000-000000000001",
+          "provider": "claude",
+          "title": "Fix the build"
+        },
+        "info": {"cwd": "C:\\work\\app", "mode": "bypassPermissions", "sandbox": null},
+        "cap": "",
+        "mode": "",
+        "ownIfLower": false,
+        "queued": [],
+        "env": {}
+      },
+      "expect": {
+        "mode": null,
+        "home": null,
+        "rule": "phone",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "sandbox": null,
+        "note": "",
+        "prompt": "fix it"
+      }
+    },
+    {
+      "name": "the old job's mode",
+      "input": {
+        "text": "fix it",
+        "row": {
+          "id": "0a1b2c3d-0000-4000-8000-000000000001",
+          "provider": "claude",
+          "title": "Fix the build"
+        },
+        "info": {"cwd": "C:\\work\\app", "mode": "plan", "sandbox": null},
+        "cap": "keep",
+        "mode": "acceptEdits",
+        "ownIfLower": false,
+        "queued": [],
+        "env": {}
+      },
+      "expect": {
+        "mode": "acceptEdits",
+        "home": null,
+        "rule": "phone",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "sandbox": null,
+        "note": "",
+        "prompt": "fix it"
+      }
+    },
+    {
+      "name": "the chat's own, lower",
+      "input": {
+        "text": "fix it",
+        "row": {
+          "id": "0a1b2c3d-0000-4000-8000-000000000001",
+          "provider": "claude",
+          "title": "Fix the build"
+        },
+        "info": {"cwd": "C:\\work\\app", "mode": "plan", "sandbox": null},
+        "cap": "keep",
+        "mode": "acceptEdits",
+        "ownIfLower": true,
+        "queued": [],
+        "env": {}
+      },
+      "expect": {
+        "mode": "plan",
+        "home": null,
+        "rule": "phone",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "sandbox": null,
+        "note": " - runs in plan, the chat's own at the PC",
+        "prompt": "fix it"
+      }
+    },
+    {
+      "name": "the chat's own, higher",
+      "input": {
+        "text": "fix it",
+        "row": {
+          "id": "0a1b2c3d-0000-4000-8000-000000000001",
+          "provider": "claude",
+          "title": "Fix the build"
+        },
+        "info": {"cwd": "C:\\work\\app", "mode": "bypassPermissions", "sandbox": null},
+        "cap": "keep",
+        "mode": "plan",
+        "ownIfLower": true,
+        "queued": [],
+        "env": {}
+      },
+      "expect": {
+        "mode": "plan",
+        "home": null,
+        "rule": "phone",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "sandbox": null,
+        "note": "",
+        "prompt": "fix it"
+      }
+    },
+    {
+      "name": "the chat's own, none",
+      "input": {
+        "text": "fix it",
+        "row": {
+          "id": "0a1b2c3d-0000-4000-8000-000000000001",
+          "provider": "claude",
+          "title": "Fix the build"
+        },
+        "info": {"cwd": "C:\\work\\app", "mode": null, "sandbox": null},
+        "cap": "keep",
+        "mode": "acceptEdits",
+        "ownIfLower": true,
+        "queued": [],
+        "env": {}
+      },
+      "expect": {
+        "mode": null,
+        "home": null,
+        "rule": "phone",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "sandbox": null,
+        "note": " - runs in , the chat's own at the PC",
+        "prompt": "fix it"
+      }
+    },
+    {
+      "name": "the old job's mode over the cap",
+      "input": {
+        "text": "fix it",
+        "row": {
+          "id": "0a1b2c3d-0000-4000-8000-000000000001",
+          "provider": "claude",
+          "title": "Fix the build"
+        },
+        "info": {"cwd": "C:\\work\\app", "mode": null, "sandbox": null},
+        "cap": "acceptEdits",
+        "mode": "bypassPermissions",
+        "ownIfLower": false,
+        "queued": [],
+        "env": {}
+      },
+      "expect": {
+        "mode": "acceptEdits",
+        "home": null,
+        "rule": "phone",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "sandbox": null,
+        "note": " - runs in acceptEdits, the phone's limit",
+        "prompt": "fix it"
+      }
+    },
+    {
+      "name": "a mode off the ladder",
+      "input": {
+        "text": "fix it",
+        "row": {
+          "id": "0a1b2c3d-0000-4000-8000-000000000001",
+          "provider": "claude",
+          "title": "Fix the build"
+        },
+        "info": {"cwd": "C:\\work\\app", "mode": null, "sandbox": null},
+        "cap": "keep",
+        "mode": "sideways",
+        "ownIfLower": false,
+        "queued": [],
+        "env": {}
+      },
+      "expect": {
+        "mode": "sideways",
+        "home": null,
+        "rule": "phone",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "sandbox": null,
+        "note": "",
+        "prompt": "fix it"
+      }
+    },
+    {
+      "name": "a mode off the ladder, capped",
+      "input": {
+        "text": "fix it",
+        "row": {
+          "id": "0a1b2c3d-0000-4000-8000-000000000001",
+          "provider": "claude",
+          "title": "Fix the build"
+        },
+        "info": {"cwd": "C:\\work\\app", "mode": null, "sandbox": null},
+        "cap": "default",
+        "mode": "sideways",
+        "ownIfLower": false,
+        "queued": [],
+        "env": {}
+      },
+      "expect": {
+        "mode": "default",
+        "home": null,
+        "rule": "phone",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "sandbox": null,
+        "note": " - runs in default, the phone's limit",
+        "prompt": "fix it"
+      }
+    },
+    {
+      "name": "a sandbox word for a Claude chat",
+      "input": {
+        "text": "fix it",
+        "row": {
+          "id": "0a1b2c3d-0000-4000-8000-000000000001",
+          "provider": "claude",
+          "title": "Fix the build"
+        },
+        "info": {"cwd": "C:\\work\\app", "mode": null, "sandbox": null},
+        "cap": "keep",
+        "mode": "read-only",
+        "ownIfLower": false,
+        "queued": [],
+        "env": {}
+      },
+      "expect": {"refused": true}
+    },
+    {
+      "name": "Copilot CLI, cap keep",
+      "input": {
+        "text": "fix it",
+        "row": {
+          "id": "0a1b2c3d-0000-4000-8000-000000000001",
+          "provider": "copilotcli",
+          "title": "Fix the build"
+        },
+        "info": {"cwd": "C:\\work\\app", "mode": "bypassPermissions", "sandbox": null},
+        "cap": "keep",
+        "mode": "",
+        "ownIfLower": false,
+        "queued": [],
+        "env": {}
+      },
+      "expect": {
+        "mode": null,
+        "home": null,
+        "rule": "phone",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "sandbox": null,
+        "note": "",
+        "prompt": "fix it"
+      }
+    },
+    {
+      "name": "Copilot CLI, cap plan",
+      "input": {
+        "text": "fix it",
+        "row": {
+          "id": "0a1b2c3d-0000-4000-8000-000000000001",
+          "provider": "copilotcli",
+          "title": "Fix the build"
+        },
+        "info": {"cwd": "C:\\work\\app", "mode": "bypassPermissions", "sandbox": null},
+        "cap": "plan",
+        "mode": "",
+        "ownIfLower": false,
+        "queued": [],
+        "env": {}
+      },
+      "expect": {
+        "mode": "plan",
+        "home": null,
+        "rule": "phone",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "sandbox": null,
+        "note": " - runs in plan, the phone's limit",
+        "prompt": "fix it"
+      }
+    },
+    {
+      "name": "Copilot CLI, cap default",
+      "input": {
+        "text": "fix it",
+        "row": {
+          "id": "0a1b2c3d-0000-4000-8000-000000000001",
+          "provider": "copilotcli",
+          "title": "Fix the build"
+        },
+        "info": {"cwd": "C:\\work\\app", "mode": "bypassPermissions", "sandbox": null},
+        "cap": "default",
+        "mode": "",
+        "ownIfLower": false,
+        "queued": [],
+        "env": {}
+      },
+      "expect": {
+        "mode": "default",
+        "home": null,
+        "rule": "phone",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "sandbox": null,
+        "note": " - runs in default, the phone's limit",
+        "prompt": "fix it"
+      }
+    },
+    {
+      "name": "Copilot CLI, cap acceptEdits",
+      "input": {
+        "text": "fix it",
+        "row": {
+          "id": "0a1b2c3d-0000-4000-8000-000000000001",
+          "provider": "copilotcli",
+          "title": "Fix the build"
+        },
+        "info": {"cwd": "C:\\work\\app", "mode": "bypassPermissions", "sandbox": null},
+        "cap": "acceptEdits",
+        "mode": "",
+        "ownIfLower": false,
+        "queued": [],
+        "env": {}
+      },
+      "expect": {
+        "mode": "default",
+        "home": null,
+        "rule": "phone",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "sandbox": null,
+        "note": " - runs in default, the phone's limit",
+        "prompt": "fix it"
+      }
+    },
+    {
+      "name": "Antigravity, capped",
+      "input": {
+        "text": "fix it",
+        "row": {
+          "id": "0a1b2c3d-0000-4000-8000-000000000001",
+          "provider": "antigravity",
+          "title": "Fix the build"
+        },
+        "info": {"cwd": "C:\\work\\app", "mode": null, "sandbox": null},
+        "cap": "plan",
+        "mode": "",
+        "ownIfLower": false,
+        "queued": [],
+        "env": {}
+      },
+      "expect": {
+        "mode": "plan",
+        "home": null,
+        "rule": "phone",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "sandbox": null,
+        "note": " - runs in plan, the phone's limit",
+        "prompt": "fix it"
+      }
+    },
+    {
+      "name": "codex, cap keep, the chat in no sandbox",
+      "input": {
+        "text": "fix it",
+        "row": {
+          "id": "0a1b2c3d-0000-4000-8000-000000000001",
+          "provider": "codex",
+          "title": "Fix the build"
+        },
+        "info": {"cwd": "C:\\work\\app", "mode": null, "sandbox": null},
+        "cap": "keep",
+        "mode": "",
+        "ownIfLower": false,
+        "queued": [],
+        "env": {}
+      },
+      "expect": {
+        "mode": null,
+        "home": null,
+        "rule": "phone",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "sandbox": null,
+        "note": "",
+        "prompt": "fix it"
+      }
+    },
+    {
+      "name": "codex, cap keep, the chat in read-only",
+      "input": {
+        "text": "fix it",
+        "row": {
+          "id": "0a1b2c3d-0000-4000-8000-000000000001",
+          "provider": "codex",
+          "title": "Fix the build"
+        },
+        "info": {"cwd": "C:\\work\\app", "mode": null, "sandbox": "read-only"},
+        "cap": "keep",
+        "mode": "",
+        "ownIfLower": false,
+        "queued": [],
+        "env": {}
+      },
+      "expect": {
+        "mode": null,
+        "home": null,
+        "rule": "phone",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "sandbox": "read-only",
+        "note": "",
+        "prompt": "fix it"
+      }
+    },
+    {
+      "name": "codex, cap keep, the chat in workspace-write",
+      "input": {
+        "text": "fix it",
+        "row": {
+          "id": "0a1b2c3d-0000-4000-8000-000000000001",
+          "provider": "codex",
+          "title": "Fix the build"
+        },
+        "info": {"cwd": "C:\\work\\app", "mode": null, "sandbox": "workspace-write"},
+        "cap": "keep",
+        "mode": "",
+        "ownIfLower": false,
+        "queued": [],
+        "env": {}
+      },
+      "expect": {
+        "mode": null,
+        "home": null,
+        "rule": "phone",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "sandbox": "workspace-write",
+        "note": "",
+        "prompt": "fix it"
+      }
+    },
+    {
+      "name": "codex, cap keep, the chat in danger-full-access",
+      "input": {
+        "text": "fix it",
+        "row": {
+          "id": "0a1b2c3d-0000-4000-8000-000000000001",
+          "provider": "codex",
+          "title": "Fix the build"
+        },
+        "info": {"cwd": "C:\\work\\app", "mode": null, "sandbox": "danger-full-access"},
+        "cap": "keep",
+        "mode": "",
+        "ownIfLower": false,
+        "queued": [],
+        "env": {}
+      },
+      "expect": {
+        "mode": null,
+        "home": null,
+        "rule": "phone",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "sandbox": "danger-full-access",
+        "note": "",
+        "prompt": "fix it"
+      }
+    },
+    {
+      "name": "codex, cap plan, the chat in no sandbox",
+      "input": {
+        "text": "fix it",
+        "row": {
+          "id": "0a1b2c3d-0000-4000-8000-000000000001",
+          "provider": "codex",
+          "title": "Fix the build"
+        },
+        "info": {"cwd": "C:\\work\\app", "mode": null, "sandbox": null},
+        "cap": "plan",
+        "mode": "",
+        "ownIfLower": false,
+        "queued": [],
+        "env": {}
+      },
+      "expect": {
+        "mode": null,
+        "home": null,
+        "rule": "phone",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "sandbox": null,
+        "note": "",
+        "prompt": "fix it"
+      }
+    },
+    {
+      "name": "codex, cap plan, the chat in read-only",
+      "input": {
+        "text": "fix it",
+        "row": {
+          "id": "0a1b2c3d-0000-4000-8000-000000000001",
+          "provider": "codex",
+          "title": "Fix the build"
+        },
+        "info": {"cwd": "C:\\work\\app", "mode": null, "sandbox": "read-only"},
+        "cap": "plan",
+        "mode": "",
+        "ownIfLower": false,
+        "queued": [],
+        "env": {}
+      },
+      "expect": {
+        "mode": null,
+        "home": null,
+        "rule": "phone",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "sandbox": "read-only",
+        "note": "",
+        "prompt": "fix it"
+      }
+    },
+    {
+      "name": "codex, cap plan, the chat in workspace-write",
+      "input": {
+        "text": "fix it",
+        "row": {
+          "id": "0a1b2c3d-0000-4000-8000-000000000001",
+          "provider": "codex",
+          "title": "Fix the build"
+        },
+        "info": {"cwd": "C:\\work\\app", "mode": null, "sandbox": "workspace-write"},
+        "cap": "plan",
+        "mode": "",
+        "ownIfLower": false,
+        "queued": [],
+        "env": {}
+      },
+      "expect": {
+        "mode": null,
+        "home": null,
+        "rule": "phone",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "sandbox": "workspace-write",
+        "note": "",
+        "prompt": "fix it"
+      }
+    },
+    {
+      "name": "codex, cap plan, the chat in danger-full-access",
+      "input": {
+        "text": "fix it",
+        "row": {
+          "id": "0a1b2c3d-0000-4000-8000-000000000001",
+          "provider": "codex",
+          "title": "Fix the build"
+        },
+        "info": {"cwd": "C:\\work\\app", "mode": null, "sandbox": "danger-full-access"},
+        "cap": "plan",
+        "mode": "",
+        "ownIfLower": false,
+        "queued": [],
+        "env": {}
+      },
+      "expect": {
+        "mode": "workspace-write",
+        "home": null,
+        "rule": "phone",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "sandbox": "danger-full-access",
+        "note": " - runs in workspace-write, the phone's limit - and the chat keeps it for later jobs",
+        "prompt": "fix it"
+      }
+    },
+    {
+      "name": "codex, cap acceptEdits, the chat in no sandbox",
+      "input": {
+        "text": "fix it",
+        "row": {
+          "id": "0a1b2c3d-0000-4000-8000-000000000001",
+          "provider": "codex",
+          "title": "Fix the build"
+        },
+        "info": {"cwd": "C:\\work\\app", "mode": null, "sandbox": null},
+        "cap": "acceptEdits",
+        "mode": "",
+        "ownIfLower": false,
+        "queued": [],
+        "env": {}
+      },
+      "expect": {
+        "mode": null,
+        "home": null,
+        "rule": "phone",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "sandbox": null,
+        "note": "",
+        "prompt": "fix it"
+      }
+    },
+    {
+      "name": "codex, cap acceptEdits, the chat in read-only",
+      "input": {
+        "text": "fix it",
+        "row": {
+          "id": "0a1b2c3d-0000-4000-8000-000000000001",
+          "provider": "codex",
+          "title": "Fix the build"
+        },
+        "info": {"cwd": "C:\\work\\app", "mode": null, "sandbox": "read-only"},
+        "cap": "acceptEdits",
+        "mode": "",
+        "ownIfLower": false,
+        "queued": [],
+        "env": {}
+      },
+      "expect": {
+        "mode": null,
+        "home": null,
+        "rule": "phone",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "sandbox": "read-only",
+        "note": "",
+        "prompt": "fix it"
+      }
+    },
+    {
+      "name": "codex, cap acceptEdits, the chat in workspace-write",
+      "input": {
+        "text": "fix it",
+        "row": {
+          "id": "0a1b2c3d-0000-4000-8000-000000000001",
+          "provider": "codex",
+          "title": "Fix the build"
+        },
+        "info": {"cwd": "C:\\work\\app", "mode": null, "sandbox": "workspace-write"},
+        "cap": "acceptEdits",
+        "mode": "",
+        "ownIfLower": false,
+        "queued": [],
+        "env": {}
+      },
+      "expect": {
+        "mode": null,
+        "home": null,
+        "rule": "phone",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "sandbox": "workspace-write",
+        "note": "",
+        "prompt": "fix it"
+      }
+    },
+    {
+      "name": "codex, cap acceptEdits, the chat in danger-full-access",
+      "input": {
+        "text": "fix it",
+        "row": {
+          "id": "0a1b2c3d-0000-4000-8000-000000000001",
+          "provider": "codex",
+          "title": "Fix the build"
+        },
+        "info": {"cwd": "C:\\work\\app", "mode": null, "sandbox": "danger-full-access"},
+        "cap": "acceptEdits",
+        "mode": "",
+        "ownIfLower": false,
+        "queued": [],
+        "env": {}
+      },
+      "expect": {
+        "mode": "workspace-write",
+        "home": null,
+        "rule": "phone",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "sandbox": "danger-full-access",
+        "note": " - runs in workspace-write, the phone's limit - and the chat keeps it for later jobs",
+        "prompt": "fix it"
+      }
+    },
+    {
+      "name": "codex, the old job's sandbox",
+      "input": {
+        "text": "fix it",
+        "row": {
+          "id": "0a1b2c3d-0000-4000-8000-000000000001",
+          "provider": "codex",
+          "title": "Fix the build"
+        },
+        "info": {"cwd": "C:\\work\\app", "mode": null, "sandbox": "danger-full-access"},
+        "cap": "keep",
+        "mode": "read-only",
+        "ownIfLower": false,
+        "queued": [],
+        "env": {}
+      },
+      "expect": {
+        "mode": "read-only",
+        "home": null,
+        "rule": "phone",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "sandbox": "danger-full-access",
+        "note": "",
+        "prompt": "fix it"
+      }
+    },
+    {
+      "name": "codex, the chat's own, lower",
+      "input": {
+        "text": "fix it",
+        "row": {
+          "id": "0a1b2c3d-0000-4000-8000-000000000001",
+          "provider": "codex",
+          "title": "Fix the build"
+        },
+        "info": {"cwd": "C:\\work\\app", "mode": null, "sandbox": "read-only"},
+        "cap": "keep",
+        "mode": "danger-full-access",
+        "ownIfLower": true,
+        "queued": [],
+        "env": {}
+      },
+      "expect": {
+        "mode": "read-only",
+        "home": null,
+        "rule": "phone",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "sandbox": "read-only",
+        "note": " - runs in read-only, the chat's own at the PC",
+        "prompt": "fix it"
+      }
+    },
+    {
+      "name": "codex, the chat's own, higher",
+      "input": {
+        "text": "fix it",
+        "row": {
+          "id": "0a1b2c3d-0000-4000-8000-000000000001",
+          "provider": "codex",
+          "title": "Fix the build"
+        },
+        "info": {"cwd": "C:\\work\\app", "mode": null, "sandbox": "danger-full-access"},
+        "cap": "keep",
+        "mode": "read-only",
+        "ownIfLower": true,
+        "queued": [],
+        "env": {}
+      },
+      "expect": {
+        "mode": "read-only",
+        "home": null,
+        "rule": "phone",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "sandbox": "danger-full-access",
+        "note": "",
+        "prompt": "fix it"
+      }
+    },
+    {
+      "name": "codex, a wider pick capped",
+      "input": {
+        "text": "fix it",
+        "row": {
+          "id": "0a1b2c3d-0000-4000-8000-000000000001",
+          "provider": "codex",
+          "title": "Fix the build"
+        },
+        "info": {"cwd": "C:\\work\\app", "mode": null, "sandbox": "read-only"},
+        "cap": "acceptEdits",
+        "mode": "danger-full-access",
+        "ownIfLower": false,
+        "queued": [],
+        "env": {}
+      },
+      "expect": {
+        "mode": "workspace-write",
+        "home": null,
+        "rule": "phone",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "sandbox": "read-only",
+        "note": " - runs in workspace-write, the phone's limit - and the chat keeps it for later jobs",
+        "prompt": "fix it"
+      }
+    },
+    {
+      "name": "codex, a Claude mode stored",
+      "input": {
+        "text": "fix it",
+        "row": {
+          "id": "0a1b2c3d-0000-4000-8000-000000000001",
+          "provider": "codex",
+          "title": "Fix the build"
+        },
+        "info": {"cwd": "C:\\work\\app", "mode": null, "sandbox": "read-only"},
+        "cap": "keep",
+        "mode": "acceptEdits",
+        "ownIfLower": false,
+        "queued": [],
+        "env": {}
+      },
+      "expect": {
+        "mode": null,
+        "home": null,
+        "rule": "phone",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "sandbox": "read-only",
+        "note": "",
+        "prompt": "fix it"
+      }
+    },
+    {
+      "name": "home left out, claude",
+      "input": {
+        "text": "fix it",
+        "row": {
+          "id": "0a1b2c3d-0000-4000-8000-000000000001",
+          "provider": "claude",
+          "title": "Fix the build"
+        },
+        "info": {"cwd": "C:\\work\\app", "mode": null, "sandbox": null},
+        "cap": "keep",
+        "mode": "",
+        "ownIfLower": false,
+        "queued": [],
+        "env": {
+          "CLAUDE_CONFIG_DIR": "C:\\cfg\\claude",
+          "CODEX_HOME": "C:\\cfg\\codex",
+          "COPILOT_HOME": "C:\\cfg\\copilot"
+        }
+      },
+      "expect": {
+        "mode": null,
+        "home": "C:\\cfg\\claude",
+        "rule": "phone",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "sandbox": null,
+        "note": "",
+        "prompt": "fix it"
+      }
+    },
+    {
+      "name": "home left out, codex",
+      "input": {
+        "text": "fix it",
+        "row": {
+          "id": "0a1b2c3d-0000-4000-8000-000000000001",
+          "provider": "codex",
+          "title": "Fix the build"
+        },
+        "info": {"cwd": "C:\\work\\app", "mode": null, "sandbox": null},
+        "cap": "keep",
+        "mode": "",
+        "ownIfLower": false,
+        "queued": [],
+        "env": {
+          "CLAUDE_CONFIG_DIR": "C:\\cfg\\claude",
+          "CODEX_HOME": "C:\\cfg\\codex",
+          "COPILOT_HOME": "C:\\cfg\\copilot"
+        }
+      },
+      "expect": {
+        "mode": null,
+        "home": "C:\\cfg\\codex",
+        "rule": "phone",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "sandbox": null,
+        "note": "",
+        "prompt": "fix it"
+      }
+    },
+    {
+      "name": "home left out, copilotcli",
+      "input": {
+        "text": "fix it",
+        "row": {
+          "id": "0a1b2c3d-0000-4000-8000-000000000001",
+          "provider": "copilotcli",
+          "title": "Fix the build"
+        },
+        "info": {"cwd": "C:\\work\\app", "mode": null, "sandbox": null},
+        "cap": "keep",
+        "mode": "",
+        "ownIfLower": false,
+        "queued": [],
+        "env": {
+          "CLAUDE_CONFIG_DIR": "C:\\cfg\\claude",
+          "CODEX_HOME": "C:\\cfg\\codex",
+          "COPILOT_HOME": "C:\\cfg\\copilot"
+        }
+      },
+      "expect": {
+        "mode": null,
+        "home": "C:\\cfg\\copilot",
+        "rule": "phone",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "sandbox": null,
+        "note": "",
+        "prompt": "fix it"
+      }
+    },
+    {
+      "name": "home left out, antigravity",
+      "input": {
+        "text": "fix it",
+        "row": {
+          "id": "0a1b2c3d-0000-4000-8000-000000000001",
+          "provider": "antigravity",
+          "title": "Fix the build"
+        },
+        "info": {"cwd": "C:\\work\\app", "mode": null, "sandbox": null},
+        "cap": "keep",
+        "mode": "",
+        "ownIfLower": false,
+        "queued": [],
+        "env": {
+          "CLAUDE_CONFIG_DIR": "C:\\cfg\\claude",
+          "CODEX_HOME": "C:\\cfg\\codex",
+          "COPILOT_HOME": "C:\\cfg\\copilot"
+        }
+      },
+      "expect": {
+        "mode": null,
+        "home": null,
+        "rule": "phone",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "sandbox": null,
+        "note": "",
+        "prompt": "fix it"
+      }
+    },
+    {
+      "name": "home left out, nothing set",
+      "input": {
+        "text": "fix it",
+        "row": {
+          "id": "0a1b2c3d-0000-4000-8000-000000000001",
+          "provider": "claude",
+          "title": "Fix the build"
+        },
+        "info": {"cwd": "C:\\work\\app", "mode": null, "sandbox": null},
+        "cap": "keep",
+        "mode": "",
+        "ownIfLower": false,
+        "queued": [],
+        "env": {}
+      },
+      "expect": {
+        "mode": null,
+        "home": null,
+        "rule": "phone",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "sandbox": null,
+        "note": "",
+        "prompt": "fix it"
+      }
+    },
+    {
+      "name": "the default home, one set",
+      "input": {
+        "text": "fix it",
+        "row": {
+          "id": "0a1b2c3d-0000-4000-8000-000000000001",
+          "provider": "claude",
+          "title": "Fix the build"
+        },
+        "info": {"cwd": "C:\\work\\app", "mode": null, "sandbox": null},
+        "cap": "keep",
+        "mode": "",
+        "ownIfLower": false,
+        "queued": [],
+        "env": {
+          "CLAUDE_CONFIG_DIR": "C:\\cfg\\claude",
+          "CODEX_HOME": "C:\\cfg\\codex",
+          "COPILOT_HOME": "C:\\cfg\\copilot"
+        },
+        "home": null
+      },
+      "expect": {
+        "mode": null,
+        "home": null,
+        "rule": "phone",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "sandbox": null,
+        "note": "",
+        "prompt": "fix it"
+      }
+    },
+    {
+      "name": "a home given",
+      "input": {
+        "text": "fix it",
+        "row": {
+          "id": "0a1b2c3d-0000-4000-8000-000000000001",
+          "provider": "claude",
+          "title": "Fix the build"
+        },
+        "info": {"cwd": "C:\\work\\app", "mode": null, "sandbox": null},
+        "cap": "keep",
+        "mode": "",
+        "ownIfLower": false,
+        "queued": [],
+        "env": {
+          "CLAUDE_CONFIG_DIR": "C:\\cfg\\claude",
+          "CODEX_HOME": "C:\\cfg\\codex",
+          "COPILOT_HOME": "C:\\cfg\\copilot"
+        },
+        "home": "D:\\other"
+      },
+      "expect": {
+        "mode": null,
+        "home": "D:\\other",
+        "rule": "phone",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "sandbox": null,
+        "note": "",
+        "prompt": "fix it"
+      }
+    },
+    {
+      "name": "an empty home",
+      "input": {
+        "text": "fix it",
+        "row": {
+          "id": "0a1b2c3d-0000-4000-8000-000000000001",
+          "provider": "claude",
+          "title": "Fix the build"
+        },
+        "info": {"cwd": "C:\\work\\app", "mode": null, "sandbox": null},
+        "cap": "keep",
+        "mode": "",
+        "ownIfLower": false,
+        "queued": [],
+        "env": {
+          "CLAUDE_CONFIG_DIR": "C:\\cfg\\claude",
+          "CODEX_HOME": "C:\\cfg\\codex",
+          "COPILOT_HOME": "C:\\cfg\\copilot"
+        },
+        "home": ""
+      },
+      "expect": {
+        "mode": null,
+        "home": null,
+        "rule": "phone",
+        "kind": "prompt",
+        "title": "Fix the build",
+        "sandbox": null,
+        "note": "",
+        "prompt": "fix it"
+      }
+    }
+  ]
+}

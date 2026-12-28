@@ -560,6 +560,15 @@ Register-NvVector -Name 'overlay-rows' -About "The overlay's rows as Get-ChatOve
         )) {
         New-NvOverlayRowsCase 'notes' $p[0] $now $kst 'en-US' ([ordered]@{ header = $p[1] })
     }
+    # status words not known: one note, each word and version once
+    foreach ($p in @(
+            @('state, one word', [ordered]@{ unknownState = @([ordered]@{ word = 'compacting'; version = '2.1.400' }) }),
+            @('state, two words and no version', [ordered]@{ unknownState = @([ordered]@{ word = 'compacting'; version = '' }, [ordered]@{ word = 'Compacting'; version = '' }, [ordered]@{ word = 'paused'; version = '' }); next = '13:00' }),
+            @('state, a long word with marks', [ordered]@{ unknownState = @([ordered]@{ word = [regex]::Unescape('a\nb\u001b\u200b\u2028\ud83d\ude00') + ('x' * 40); version = "2.1`t.400" }, [ordered]@{ word = 'y'; version = '2.2' }); memory = $mem }),
+            @('state, none', [ordered]@{ unknownState = @() })
+        )) {
+        New-NvOverlayRowsCase 'notes' $p[0] $now $kst 'en-US' ([ordered]@{ header = $p[1] })
+    }
     New-NvOverlayRowsCase 'notes' 'everything (de-DE)' $now $kst 'de-DE' ([ordered]@{ header = [ordered]@{ usageWhy = 'asking'; next = '13:00'; memory = $mem; leaks = @($leak, $leak0); ask = $ask } })
     New-NvOverlayRowsCase 'notes' 'ask (Pacific)' $dst $pst 'en-US' ([ordered]@{ header = [ordered]@{ ask = [ordered]@{ count = 1; resetsAt = (Get-NvOverlayRowsMs '2026-11-01T09:30:00Z'); restart = 0 } } })
     # --- counts ---------------------------------------------------------------

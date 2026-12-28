@@ -45,9 +45,21 @@ fn flag(v: &Value, k: &str) -> bool {
     v.get(k).and_then(Value::as_bool) == Some(true)
 }
 
+fn minutes(v: &Value) -> FixedOffset {
+    FixedOffset::east_opt(v.as_i64().expect("minutes") as i32 * 60).expect("an offset")
+}
+
 fn zone(z: &Value) -> Zone {
-    let m = z["utcOffsetMinutes"].as_i64().expect("minutes") as i32;
-    Zone::Fixed(FixedOffset::east_opt(m * 60).expect("an offset"))
+    match z.get("change").and_then(Value::as_str) {
+        Some(at) => Zone::Change {
+            at: DateTime::parse_from_rfc3339(at)
+                .unwrap_or_else(|e| panic!("{at}: {e}"))
+                .to_utc(),
+            before: minutes(&z["before"]),
+            after: minutes(&z["after"]),
+        },
+        None => Zone::Fixed(minutes(&z["utcOffsetMinutes"])),
+    }
 }
 
 fn system_time(at: &str) -> SystemTime {
@@ -72,13 +84,8 @@ struct Names {
 
 impl Names {
     fn new(data: &Path, fl: Flavour) -> Names {
-        let raw = data.to_string_lossy().replace('/', "\\");
-        let mut it = raw.chars();
-        let first = it.next().expect("a path");
-        let rest: String = it.collect();
-        let up = format!("{}{rest}", first.to_ascii_uppercase());
-        let low = format!("{}{rest}", first.to_ascii_lowercase());
-        let slug = slug_in(&format!("{up}\\proj"), fl);
+        let (up, low) = common::two_cases(&common::native(&data.to_string_lossy()));
+        let slug = slug_in(&format!("{up}{}proj", common::SEP), fl);
         Names { up, low, slug }
     }
 
@@ -93,16 +100,19 @@ impl Names {
         } else {
             (self.up.clone(), self.low.clone())
         };
-        t.replace("{D}", &up)
+        common::native_template(t, json)
+            .replace("{D}", &up)
             .replace("{d}", &low)
             .replace("{G}", &self.slug)
     }
 
     /// Convert-NvJobrowBack
     fn back(&self, t: &str) -> String {
-        t.replace(&self.up, "{D}")
-            .replace(&self.low, "{d}")
-            .replace(&self.slug, "{G}")
+        common::vector_paths(
+            t.replace(&self.up, "{D}")
+                .replace(&self.low, "{d}")
+                .replace(&self.slug, "{G}"),
+        )
     }
 }
 

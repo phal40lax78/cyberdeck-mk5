@@ -75,7 +75,25 @@ pub fn disk(dir: &Path) -> Option<(f64, f64)> {
     Some((avail as f64, total as f64))
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "macos")]
+pub fn disk(dir: &Path) -> Option<(f64, f64)> {
+    use std::os::unix::ffi::OsStrExt;
+    let dir = std::ffi::CString::new(dir.as_os_str().as_bytes()).ok()?;
+    let mut s = std::mem::MaybeUninit::<libc::statvfs>::zeroed();
+    // SAFETY: dir is NUL-terminated and outlives the call; s is plain
+    // integers, so zeroed is valid, and it is read only after a 0 return.
+    let s = unsafe {
+        if libc::statvfs(dir.as_ptr(), s.as_mut_ptr()) != 0 {
+            return None;
+        }
+        s.assume_init()
+    };
+    // f_bavail: what one who is not root may write
+    let size = s.f_frsize as f64;
+    Some((f64::from(s.f_bavail) * size, f64::from(s.f_blocks) * size))
+}
+
+#[cfg(not(any(windows, target_os = "macos")))]
 pub fn disk(_dir: &Path) -> Option<(f64, f64)> {
     None
 }

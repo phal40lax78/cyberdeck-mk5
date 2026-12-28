@@ -278,7 +278,8 @@ function Get-ChatqPhoneSetupChangeSet {
     keyed like chatnotify's own switches, from plain values. -Form the
     controls now and -Was what the file had, as the setup op's
     `read` gives them (4.4: hasKey, device, deviceName, devices, events,
-    quiet, present, live, toast, replyOn, replyFresh, trustJoin, permit, ask,
+    quiet, present, live, toast, replyOn, replyFresh, trustJoin, permit,
+    permitChats, ask,
     hasTopic, server, command, commandLinks, and the board's and the extras'),
     -Form adding what was typed (key, topic, token), `devices` rows with
     `ticked`, and for the extras' Urgent and Say the ones that can be ticked
@@ -342,6 +343,12 @@ function Get-ChatqPhoneSetupChangeSet {
     if ($tj -ne [bool]$W.trustJoin) { $c.TrustJoin = $tj }
     $permit = [bool]$F.permit
     if ($permit -ne [bool]$W.permit) { $c.Permit = if ($permit) { 'on' } else { 'off' } }
+    # approvals in your own chats; a window of an older build sends no box,
+    # which is not the box cleared
+    if ($F.ContainsKey('permitChats')) {
+        $chats = [bool]$F.permitChats
+        if ($chats -ne [bool]$W.permitChats) { $c.PermitChats = if ($chats) { 'on' } else { 'off' } }
+    }
     # Ask: Save takes it out again and runs it in the background, the install
     # being several claude plugin commands (the window runs it as the ask op)
     $ask = [bool]$F.ask
@@ -474,7 +481,7 @@ function Get-ChatqPhoneSetupRead {
         toast = [bool](-not ($Cfg.PSObject.Properties['toast'] -and $Cfg.toast -eq $false))
         replyOn = [bool]$rc.Wanted; replyFresh = [bool](-not $rc.Chosen)
         trustJoin = [bool]$rc.TrustJoin
-        permit = [bool]$pmc.On; permitWait = [int]$pmc.WaitMinutes
+        permit = [bool]$pmc.On; permitWait = [int]$pmc.WaitMinutes; permitChats = [bool]$pmc.Chats
         ask = [bool](Get-ChatqAskConfig $Cfg).On
         full = [bool]$rc.Full; compose = [bool]$rc.Compose; listen = [bool]($rc.Listen -eq 'always'); tunnel = [string]$rc.Tunnel; relay = [string]$rc.Relay
         hasTopic = [bool]((& $has $ntfy 'topic') -and $ntfy.topic.value)
@@ -497,7 +504,7 @@ function Get-ChatqPhoneSetupRead {
             [ordered]@{ id = [string]$_.Id; label = [string]$_.Label; code = [string]$_.Code; at = $(if ($_.At) { ([datetime]$_.At).ToString('o') } else { $null }) }
         })
     $reply = [ordered]@{
-        linkChannel = [bool](Test-ChatqLinkChannel $Cfg); phoneChannel = [bool](Test-ChatqPhoneChannel $Cfg)
+        linkChannel = [bool](Test-ChatqLinkChannel $Cfg -NoPush); phoneChannel = [bool](Test-ChatqPhoneChannel $Cfg)
         paired = [bool]$rc.Paired; pairId = $(if ($rc.PairId) { [string]$rc.PairId } else { $null })
         until = $(if ($rc.PairUntil) { ([datetime]$rc.PairUntil).ToString('o') } else { $null })
         trusted = [bool]$rc.PairTrusted; qr = [bool]$rc.PairQr
@@ -511,7 +518,9 @@ function Invoke-ChatqPhoneSetupOp {
     One op of the native setup window (docs/phone-setup-slint-spec.md 4): the
     object it sent, as a parsed JSON object or a hashtable, in; one hashtable
     out, ready for ConvertTo-Json: { ok; code; error; lines; ...the op's own
-    fields }. Never throws: a fault is { ok = $false; code = 'fault' }.
+    fields }. The window asks chatqd for pairing's six ops and comes here for
+    those only where chatqd does not take them (native/SPEC.md "The pair
+    verb"). Never throws: a fault is { ok = $false; code = 'fault' }.
     Every error and message is scrubbed of apikey=<value> before it leaves,
     and an ok = $false is appended to data/logs/phone-setup.log as
     "<op>: <code> - <error>". Dates are ISO strings, never a DateTime.

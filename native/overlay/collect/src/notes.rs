@@ -7,9 +7,11 @@
 
 use crate::types::{Env, Row, wall_of_ms};
 use crate::words::{clock_time, field, overlay_ms, ps_int, restart_cause, text};
-use chatq_core::json::{eq_str, get, truthy};
+use chatq_core::json::{eq_str, get, ieq, truthy};
 use chatq_core::time::{Instant, Zone};
+use regex::Regex;
 use serde_json::{Value, json};
+use std::sync::LazyLock;
 
 /// `@($x)`: an array's items, or a lone value as one.
 fn items(v: Option<&Value>) -> Vec<&Value> {
@@ -107,9 +109,43 @@ pub fn reload_text(r: &Value) -> String {
     t
 }
 
-/// Get-ChatOverlayNotes over the header, in its order: memory, leaks, the
-/// usage note (no kind), the watcher stopped or the next prompt, the error,
-/// the reset ask, the reloads. `now` is the ask's own Get-Date.
+/// [Get-ChatqUnknownStatusText](src/live-chats.ps1) over header.unknownState
+/// (`{word, version}` per live chat with a word not known), its two lines.
+fn state_text(found: &[&Value]) -> String {
+    static UNSEEN: LazyLock<Regex> = LazyLock::new(|| {
+        // past the BMP too: .NET sees each half of such a character as \p{C}
+        Regex::new(r"[\p{C}\p{Zl}\p{Zp}\x{10000}-\x{10FFFF}]").expect("regex")
+    });
+    let clean = |v: Option<&Value>| -> String {
+        UNSEEN.replace_all(&text(v), "").chars().take(24).collect()
+    };
+    let mut words: Vec<String> = Vec::new();
+    let mut vers: Vec<String> = Vec::new();
+    for f in found {
+        let w = clean(get(Some(f), "word"));
+        if !words.iter().any(|x| ieq(x, &w)) {
+            words.push(w);
+        }
+        let v = clean(get(Some(f), "version"));
+        if !v.is_empty() && !vers.iter().any(|x| ieq(x, &v)) {
+            vers.push(v);
+        }
+    }
+    let said: Vec<String> = words.iter().map(|w| format!("\"{w}\"")).collect();
+    let by = if vers.is_empty() {
+        String::new()
+    } else {
+        format!("Claude Code {}. ", vers.join(", "))
+    };
+    format!(
+        "Claude Code says a chat is {}: not known here\nTaken as working, so nothing is sent into it by itself. {by}Update Cyberdeck.",
+        said.join(", ")
+    )
+}
+
+/// Get-ChatOverlayNotes over the header, in its order: memory, leaks, a
+/// status word not known, the usage note (no kind), the watcher stopped or
+/// the next prompt, the error, the reset ask, the reloads. `now` is the ask's own Get-Date.
 pub fn notes(header: &Row, now: Instant, env: &Env) -> Vec<Value> {
     let mut out = Vec::new();
     let mem = field(header, "memory");
@@ -122,6 +158,13 @@ pub fn notes(header: &Row, now: Instant, env: &Env) -> Vec<Value> {
         if truthy(Some(l)) {
             out.push(json!({ "text": leak_text(l), "tone": "warn", "kind": "leak" }));
         }
+    }
+    let odd: Vec<&Value> = items(field(header, "unknownState"))
+        .into_iter()
+        .filter(|x| truthy(Some(x)))
+        .collect();
+    if !odd.is_empty() {
+        out.push(json!({ "text": state_text(&odd), "tone": "warn", "kind": "state" }));
     }
     let claude = items(field(header, "usage"))
         .into_iter()

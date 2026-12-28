@@ -158,9 +158,11 @@ fn answer(case: &Case, fl: Flavour) -> Value {
         "pairKey": pair_key.as_ref().map(|k| k.as_str()),
         "page": rc.page,
         "links": rc.links,
+        "compose": rc.compose,
         "full": rc.full,
         "fullMax": rc.full_max,
         "downPerDay": rc.down_per_day,
+        "newMode": rc.new_mode,
         "downTopic": rc.down_topic.as_ref().map(|s| s.as_str()),
     })
 }

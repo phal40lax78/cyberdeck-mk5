@@ -1,10 +1,10 @@
 //! The phone extras in the Rust host (SPEC 3.10 "The phone"): the usage
-//! heads-ups and the held summary's kick
-//! ([Update-ChatqPhoneExtras](src/phone-extras.ps1)), run in PowerShell
-//! as the `phone-extras` step on the act lane ([super::act::extras_job]).
-//! The PowerShell host runs them each pass, in its own process; a step
-//! each pass would start a PowerShell each second, so here they are looked
-//! at once a minute ([EVERY]), as the held kick is, and a step starts only
+//! heads-ups, the tasks' alerts and the held summary's kick
+//! ([Update-ChatqPhoneExtras](src/phone-extras.ps1)), done on the act lane
+//! ([super::act::extras_job], [crate::phonesteps::extras]; the
+//! `phone-extras` step only where [super::act::needs_step] says).
+//! The PowerShell host runs them each pass, in its own process; here they are
+//! looked at once a minute ([EVERY]), as the held kick is, and a job starts only
 //! when one of them has something to do ([Extras::due]), on config.json
 //! as the live alerts read it:
 //! - usage: a heads-up [Update-ChatqUsageAlerts](src/phone-extras.ps1)
@@ -31,7 +31,9 @@
 //! take its lock is not, where PowerShell tries again at the next pass.
 
 use crate::paths::OverlayPaths;
+use chatq_core::gates::unroll;
 use chatq_core::json::{get, ieq, to_ps_string, truthy};
+pub use chatq_core::phonesetup::thresholds;
 use chatq_core::time::{Instant as Wall, Zone};
 use serde_json::Value;
 use std::collections::HashSet;
@@ -106,58 +108,33 @@ fn task_waiting(dir: &Path) -> bool {
     })
 }
 
-/// config usage.at's thresholds, as ConvertTo-ChatqUsageThresholds reads
-/// them - one to three whole percents from 1 to 99, a list or a
-/// comma-separated text - ascending; else 90.
-pub fn thresholds(config: &Value) -> Vec<i64> {
-    // `if (... $Cfg.usage) { $Cfg.usage }` hands on a list of one as its item
-    let usage = match get(Some(config), "usage") {
-        Some(Value::Array(a)) if a.len() == 1 => a.first(),
-        other => other,
-    };
-    let at = get(usage, "at");
-    let Some(v) = at.filter(|v| !v.is_null()) else {
-        return vec![90];
-    };
-    let items: Vec<Value> = match v {
-        Value::Array(a) => a.clone(),
-        other => vec![other.clone()],
-    };
-    let parts: Vec<String> = items
-        .iter()
-        .flat_map(|i| {
-            to_ps_string(Some(i))
-                .split(',')
-                .map(|p| p.trim().to_string())
-                .collect::<Vec<_>>()
-        })
-        .filter(|p| !p.is_empty())
-        .collect();
-    if parts.is_empty() || parts.len() > 3 {
-        return vec![90];
-    }
-    let mut out = Vec::new();
-    for p in &parts {
-        if p.len() > 2 || !p.bytes().all(|b| b.is_ascii_digit()) {
-            return vec![90];
-        }
-        let n: i64 = p.parse().unwrap_or(0);
-        if !(1..=99).contains(&n) {
-            return vec![90];
-        }
-        if !out.contains(&n) {
-            out.push(n);
-        }
-    }
-    out.sort_unstable();
-    out
+/// One window Update-ChatqUsageAlerts would weigh: its figure, and the
+/// thresholds of `usage.at` it is at or past, ascending and never empty.
+pub struct Weighed {
+    pub provider: String,
+    pub label: String,
+    pub percent: i64,
+    /// `resetsAt`, epoch ms
+    pub resets_at: Option<f64>,
+    pub crossed: Vec<i64>,
 }
 
-/// The heads-ups Update-ChatqUsageAlerts would weigh, each by its key:
-/// provider, label, the highest threshold crossed and the reset's minute
-/// (`x` with none). None with the heads-ups off.
-fn heads_ups(usage: Option<&Value>, config: &Value, now_ms: i64) -> Vec<String> {
-    let off = get(get(Some(config), "usage"), "alerts") == Some(&Value::Bool(false));
+impl Weighed {
+    /// What names one window in a key: the reset's minute, `x` with none.
+    pub fn reset_key(&self) -> String {
+        self.resets_at.map_or_else(
+            || "x".to_string(),
+            |r| ((r / 60000.0).floor() as i64).to_string(),
+        )
+    }
+}
+
+/// The windows a heads-up is weighed for, the one reading of the snapshot's
+/// usage that the look ([Extras::due]) and the act
+/// ([crate::phonesteps::extras]) share. None with the heads-ups off.
+pub fn weigh(usage: Option<&Value>, config: &Value, now_ms: i64) -> Vec<Weighed> {
+    let block = unroll(get(Some(config), "usage"));
+    let off = get(block, "alerts") == Some(&Value::Bool(false));
     let Some(list) = usage.and_then(Value::as_array).filter(|_| !off) else {
         return Vec::new();
     };
@@ -198,20 +175,34 @@ fn heads_ups(usage: Option<&Value>, config: &Value, now_ms: i64) -> Vec<String> 
             if p >= 100.0 {
                 continue;
             }
-            let Some(top) = at.iter().rev().find(|t| p >= **t as f64) else {
+            let crossed: Vec<i64> = at.iter().copied().filter(|t| p >= *t as f64).collect();
+            if crossed.is_empty() {
                 continue;
-            };
-            let rk = get(Some(w), "resetsAt")
-                .and_then(Value::as_f64)
-                .filter(|r| *r != 0.0)
-                .map_or_else(
-                    || "x".to_string(),
-                    |r| ((r / 60000.0).floor() as i64).to_string(),
-                );
-            out.push(format!("{prov}|{label}|{top}|{rk}"));
+            }
+            out.push(Weighed {
+                provider: prov.clone(),
+                label,
+                percent: p as i64,
+                resets_at: get(Some(w), "resetsAt")
+                    .and_then(Value::as_f64)
+                    .filter(|r| *r != 0.0),
+                crossed,
+            });
         }
     }
     out
+}
+
+/// Each of [weigh]'s windows by the key [Extras::due] remembers it under:
+/// provider, label, the highest threshold crossed and the reset's minute.
+fn heads_ups(usage: Option<&Value>, config: &Value, now_ms: i64) -> Vec<String> {
+    weigh(usage, config, now_ms)
+        .iter()
+        .map(|w| {
+            let top = w.crossed.last().copied().unwrap_or(0);
+            format!("{}|{}|{top}|{}", w.provider, w.label, w.reset_key())
+        })
+        .collect()
 }
 
 #[cfg(test)]

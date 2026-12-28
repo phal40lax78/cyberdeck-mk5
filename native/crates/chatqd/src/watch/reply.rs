@@ -3,34 +3,68 @@
 //! fetches, triages and logs a batch of junk itself, and writes where
 //! polling got to. A batch with anything worth acting on is walked line by
 //! line: chatqd saves and acts on the replies it can take itself
-//! ([acts::route]); at the first message it cannot, the lines from the last
-//! save on go to one `reply` step, which acts on them as PowerShell would on
-//! a fetch of its own. A message chatqd has saved is never handed over, and
-//! one it hands over it has not saved.
+//! ([acts::route], a prompt, a retry, an allow, a read and a status only with
+//! their plan made first, [chatq_core::phonejob]), and the board's `push`, `send`,
+//! `continue` and `new`; at the first message it cannot, the lines from the
+//! last save on go
+//! to one `reply` step, which acts on them as PowerShell would on a fetch of
+//! its own. A message chatqd has saved is never handed over, and one it hands
+//! over it has not saved.
+//!
+//! A phone's answer to a pairing is chatqd's own too: opened here, judged and
+//! kept as a candidate, and after the batch paired at once where the pairing
+//! alert went through Join alone ([Reply::Trusted]).
 //!
 //! The topic is a secret: it is in the URL and in the `reply` step's `In`,
 //! and in no log line ([http::Fail] texts are fixed for that).
+//!
+//! The board's other acts chatqd takes are [super::boardact]'s.
 
-use super::Ctx;
+use super::boardact::{self, Composed};
+use super::looping::lanes_of;
 use super::step::Outcome;
+use super::{Ctx, probe};
 use crate::http::{self, Fail};
 use crate::seams::{Get, Seams};
+use chatq_core::askhook::config::max_mode;
+use chatq_core::autoscan;
+use chatq_core::board::Block;
 use chatq_core::config::read_config;
-use chatq_core::json::{get, to_ps_string};
+use chatq_core::configfile;
+use chatq_core::fsx::{is_fixed_drive, read_json_raw};
+use chatq_core::jobs::get_jobs;
+use chatq_core::json::{get, ieq, to_ps_string};
 use chatq_core::log::write_reply_log;
+use chatq_core::pairing;
+use chatq_core::phonejob::{
+    BoardPlan, NewAsk, ReplyPlan, RequeuePlan, plan_continue, plan_new_chat, plan_reply,
+    plan_requeue, plan_send,
+};
+use chatq_core::random::random_name;
 use chatq_core::replyacts::{self as acts, Act, Route};
 use chatq_core::replyconfig::{self, ReplyConfig};
 use chatq_core::replystate::{
-    self, AlertEntry, Error as StateError, Receive, ReplyState, is_kept_id,
+    self, Added, AlertEntry, Candidate, Error as StateError, Receive, ReplyState, is_kept_id,
 };
 use chatq_core::state::WatchState;
 use chatq_core::time::{Instant, Zone};
 use chatq_core::wire::{self, Feed, Kind, Line, Pass, Passed, PollCaches, Save};
-use chatq_send::answer::{open_reply, ts_double};
+use chatq_send::answer::{open_compose, open_reply, ts_double};
+use chatq_send::{Env, SystemEnv};
 use chrono::TimeDelta;
 use serde_json::{Value, json};
 use std::time::Duration;
 use zeroize::Zeroizing;
+
+/// What [Poller::take] makes of a reply before its save.
+enum Planned {
+    Prompt(Box<ReplyPlan>),
+    Requeue(Box<RequeuePlan>),
+    /// a `read` chatqd can send; [Phone::read](super::replyact) finds its job
+    Read,
+    /// a `status`, with the lanes its report names
+    Status(Vec<(String, Block)>),
+}
 
 /// The `reply` step's `-MaxMessages` as the loop's own poll has it
 /// (SPEC 3.6 "Ops"): [PollArgs::loop_poll].
@@ -168,6 +202,38 @@ pub enum Reply {
     Refused(String),
     /// taken: an act of chatqd's own
     Act(Box<Taken>),
+    /// taken: a `push` act, the compose message's id and payload
+    Push(String, Value),
+    /// taken: a prompt, the alert as the save left it and the job planned
+    /// for it
+    Prompt(Box<(AlertEntry, ReplyPlan)>),
+    /// a retry or an allow, planned before the save
+    Requeue(Box<(AlertEntry, RequeuePlan)>),
+    /// taken: a `read`, the alert's id and the alert
+    Read(Box<(String, AlertEntry)>),
+    /// taken: a `status`, the alert and the lanes
+    Status(Box<(AlertEntry, Vec<(String, Block)>)>),
+    /// taken: the board's `send`, `continue` or `new`
+    Send(Box<Sending>),
+    /// taken: another act of the board's ([super::boardact])
+    Board(Box<Composed>),
+    /// an answer to the pairing was taken in this batch: paired now, where
+    /// the pairing alert went through Join alone
+    Trusted,
+}
+
+/// A board's send, continue or new chat saved, and what is left of it. The
+/// plan holds the phone's text: no Debug.
+pub struct Sending {
+    /// the compose message's id, which the answer goes down under
+    pub cid: String,
+    /// the act as the phone sent it
+    pub act: String,
+    /// one of the day's down messages was there for the answer
+    pub budget: bool,
+    /// the sends ntfy.sh refused, as the message reported them
+    pub limited: Option<i64>,
+    pub plan: BoardPlan,
 }
 
 /// A reply [Receive-ChatqReply](src/phone.ps1) took, for one of chatqd's
@@ -186,11 +252,14 @@ pub struct Taken {
 }
 
 /// What became of one candidate of a batch.
-enum Took {
+pub(super) enum Took {
     /// not chatqd's, and nothing saved
     HandOver,
     /// the save failed: it comes back with the next poll
     Unsaved(StateError),
+    /// a refused pairing answer whose save failed: its junk line, when the
+    /// throttle gave one. It comes back too
+    Unmarked(Option<String>, StateError),
     /// saved: its nonce, the replies.log lines, and what is left to do
     Saved {
         nonce: String,
@@ -211,6 +280,28 @@ pub fn escape_data(s: &str) -> String {
         }
     }
     out
+}
+
+/// A replay: nothing to do, only polling to move past it.
+pub(super) fn replayed(ctx: &Ctx, rc: &ReplyConfig, id: &str, nonce: String, now: Instant) -> Took {
+    let hours = rc.hours.unwrap_or(0.0);
+    let _ = replystate::use_state(&ctx.p, hours, now, ctx.fl, Zone::Local, |s| {
+        if !is_kept_id(id) {
+            s.last_id = Some(id.to_string());
+        }
+    });
+    Took::Saved {
+        nonce,
+        lines: Vec::new(),
+        reply: None,
+    }
+}
+
+/// Can a pairing answer be opened and taken here: Windows' RSA, and a
+/// config.json that reads as written. Elsewhere it is the step's.
+fn opens_here(ctx: &Ctx) -> bool {
+    cfg!(windows)
+        && !read_json_raw(&ctx.p.config(), ctx.fl).is_some_and(|(_, t)| t.repaired || t.lossy)
 }
 
 /// Where the poll starts: `lastId`, else the state's `since` (0 is none, as
@@ -378,13 +469,34 @@ impl Poller {
     /// A batch with a message that checked out, line by line as
     /// [Invoke-ChatqReplyPoll](src/phone.ps1)'s loop goes. `w` is written
     /// only where a save was made, so what is handed over finds it as at the
-    /// first line no save covers (`mark`).
+    /// first line no save covers (`mark`). Where an answer to a pairing was
+    /// taken, the trusted pairing is tried once, after the batch.
     fn walk(
         &mut self,
         ctx: &Ctx,
         w: &mut WatchState,
-        (rc, text, mut caches): (&ReplyConfig, &str, PollCaches),
+        batch: (&ReplyConfig, &str, PollCaches),
         args: &PollArgs,
+        now: Instant,
+        fx: &mut dyn Effects,
+    ) -> u32 {
+        let mut pair_in = false;
+        let acted = self.walk_lines(ctx, w, batch, (args, &mut pair_in), now, fx);
+        // not inside the walk: a later message of the batch would be judged
+        // with a config that is stale by then
+        if pair_in && let Err(e) = fx.act(w, &Reply::Trusted) {
+            let line = format!("trusted pairing failed - {e}");
+            write_reply_log(&ctx.p.log_dir(), &line, now, Zone::Local);
+        }
+        acted
+    }
+
+    fn walk_lines(
+        &mut self,
+        ctx: &Ctx,
+        w: &mut WatchState,
+        (rc, text, mut caches): (&ReplyConfig, &str, PollCaches),
+        (args, pair_in): (&PollArgs, &mut bool),
         now: Instant,
         fx: &mut dyn Effects,
     ) -> u32 {
@@ -397,6 +509,8 @@ impl Poller {
         // the lines and junk since `mark`
         let mut log = Vec::new();
         let mut passed = Passed::default();
+        // the pairing's private key, opened at the first answer
+        let mut pair_key = None;
         for (i, line) in lines.iter().enumerate() {
             let Some(seen) = wire::look_line(line, &tc, &caches.handled, ctx.fl) else {
                 continue;
@@ -414,11 +528,43 @@ impl Poller {
                 );
                 continue;
             };
+            // a pairing answer is opened before it is counted: one that does
+            // not open is junk, as Test-ChatqReplyMessage has it
+            let mut answer = None;
+            if kind == Kind::Pair && opens_here(ctx) {
+                let key = pair_key.get_or_insert_with(|| {
+                    let cfg = read_config(&ctx.p.config(), ctx.fl);
+                    replyconfig::pair_key(&cfg, rc.pair_id.as_deref()).unwrap_or_default()
+                });
+                let pair_id = rc.pair_id.as_deref().unwrap_or("");
+                match pairing::open_answer(&message, key, pair_id) {
+                    Ok(payload) => answer = Some(payload),
+                    Err(why) => {
+                        log.extend(wire::write_junk(
+                            &mut caches.junk_log,
+                            "pairing",
+                            &format!("pairing {id} refused - {why}"),
+                            now,
+                            zone,
+                            &ctx.culture,
+                        ));
+                        passed.tags.push(format!("{}|{id}", tc.topic.as_str()));
+                        passed.id = Some(id);
+                        continue;
+                    }
+                }
+            }
             // the rest waits for the next poll: lastId stays before it
             if acted >= args.max_messages {
                 break;
             }
-            match self.take(ctx, w, rc, (&id, &message, kind), now) {
+            let took = match &answer {
+                Some(payload) => {
+                    self.take_pair(ctx, rc, (&id, payload), (&mut caches, pair_in), now)
+                }
+                None => self.take(ctx, w, rc, (&id, &message, kind), now),
+            };
+            match took {
                 Took::HandOver => {
                     return self.hand_over(ctx, w, &lines[mark..], acted, args, now, fx);
                 }
@@ -427,9 +573,20 @@ impl Poller {
                         say(l);
                     }
                     log.clear();
-                    say(&format!(
-                        "reply {id} not acted on - the reply state could not be saved: {e}"
-                    ));
+                    let what = match kind {
+                        Kind::Compose => format!("compose {id} not acted on"),
+                        Kind::Pair => format!("pairing {id} not taken"),
+                        Kind::Reply => format!("reply {id} not acted on"),
+                    };
+                    say(&format!("{what} - the reply state could not be saved: {e}"));
+                    unsaved = true;
+                    break;
+                }
+                Took::Unmarked(line, e) => {
+                    for l in log.drain(..).chain(line) {
+                        say(&l);
+                    }
+                    say(&format!("could not save where polling got to: {e}"));
                     unsaved = true;
                     break;
                 }
@@ -487,11 +644,26 @@ impl Poller {
         now: Instant,
     ) -> Took {
         let zone = Zone::Local;
-        // a compose or a pairing answer is PowerShell's
+        let master = rc.master.as_deref().map(Vec::as_slice);
+        if kind == Kind::Compose
+            && let Some((cid, payload)) = open_compose(message, master, ctx.fl)
+        {
+            let act = to_ps_string(get(Some(&payload), "act"));
+            if ieq(&act, "push") {
+                return self.take_push(ctx, w, rc, (id, cid, payload), now);
+            }
+            if ["send", "continue", "new"].iter().any(|a| ieq(&act, a)) {
+                return self.take_send(ctx, w, rc, (id, cid, payload), now);
+            }
+            if boardact::takes(&act) {
+                return self.take_act(ctx, w, rc, (id, message, cid, payload), now);
+            }
+        }
+        // any other compose is PowerShell's, and a pairing answer this
+        // computer or its config cannot take here
         if kind != Kind::Reply {
             return Took::HandOver;
         }
-        let master = rc.master.as_deref().map(Vec::as_slice);
         let (aid, payload) = match open_reply(message, master, ctx.fl) {
             Ok((aid, p)) => (aid, Ok(p)),
             Err(f) => match f.aid {
@@ -506,23 +678,26 @@ impl Poller {
         };
         let (nonce, name) = (field("nonce"), field("act"));
         let route = acts::route(&name);
-        if payload.is_ok() && !nonce.is_empty() && route == Route::HandOver {
-            return Took::HandOver;
-        }
         let hours = rc.hours.unwrap_or(0.0);
-        // a replay: nothing to do, only polling to move past it
         if !nonce.is_empty() && w.reply_seen(&nonce) {
-            let _ = replystate::use_state(&ctx.p, hours, now, ctx.fl, zone, |s| {
-                if !is_kept_id(id) {
-                    s.last_id = Some(id.to_string());
-                }
-            });
-            return Took::Saved {
-                nonce,
-                lines: Vec::new(),
-                reply: None,
-            };
+            return replayed(ctx, rc, id, nonce, now);
         }
+        // a prompt, a retry, an allow, a read and a status are planned before
+        // the save: without a plan it is the step's, unsaved, and the step
+        // answers it
+        let planned = matches!(
+            route,
+            Route::Prompt | Route::Requeue(_) | Route::Read | Route::Status
+        );
+        let plan = match &payload {
+            Ok(p) if planned && !nonce.is_empty() => {
+                match self.plan_of(ctx, &aid, p, (route, &name), now) {
+                    Some(plan) => Some(plan),
+                    None => return Took::HandOver,
+                }
+            }
+            _ => None,
+        };
         let m = Receive {
             id,
             aid: &aid,
@@ -554,8 +729,8 @@ impl Poller {
         } else if let (Some(entry), Ok(payload)) = (got.entry, payload) {
             // an alert taken has its entry and a payload
             lines.push(acts::reply_line(id, &entry, &name));
-            match route {
-                Route::Native(act) => Some(Reply::Act(Box::new(Taken {
+            match (route, plan) {
+                (Route::Native(act), _) => Some(Reply::Act(Box::new(Taken {
                     act,
                     name,
                     aid,
@@ -563,6 +738,10 @@ impl Poller {
                     payload,
                     raw: message.to_string(),
                 }))),
+                (_, Some(Planned::Prompt(plan))) => Some(Reply::Prompt(Box::new((entry, *plan)))),
+                (_, Some(Planned::Requeue(plan))) => Some(Reply::Requeue(Box::new((entry, *plan)))),
+                (_, Some(Planned::Read)) => Some(Reply::Read(Box::new((aid, entry)))),
+                (_, Some(Planned::Status(lanes))) => Some(Reply::Status(Box::new((entry, lanes)))),
                 _ => {
                     lines.push(acts::UNKNOWN_ACT.into());
                     None
@@ -575,6 +754,343 @@ impl Poller {
             nonce,
             lines,
             reply,
+        }
+    }
+
+    /// An opened answer to the pairing, as
+    /// [Receive-ChatqPairing](src/phone.ps1) takes it: judged, and kept as a
+    /// candidate in the one save that also moves polling past it. It pairs
+    /// nothing; `pair_in` is set where it waits to be confirmed.
+    fn take_pair(
+        &mut self,
+        ctx: &Ctx,
+        rc: &ReplyConfig,
+        (id, payload): (&str, &Value),
+        (caches, pair_in): (&mut PollCaches, &mut bool),
+        now: Instant,
+    ) -> Took {
+        let zone = Zone::Local;
+        let hours = rc.hours.unwrap_or(0.0);
+        let mark = |s: &mut ReplyState| {
+            s.last_id = Some(id.to_string());
+            s.last_polled_at = Some(now);
+        };
+        // a message triaged as a pairing answer has a pairing waiting
+        let (Some(pid), Some(until)) = (rc.pair_id.as_deref(), rc.pair_until) else {
+            return Took::HandOver;
+        };
+        let answer = match pairing::judge(payload, now, ctx.fl) {
+            Ok(a) => a,
+            Err(why) => {
+                let line = wire::write_junk(
+                    &mut caches.junk_log,
+                    "pairing answer",
+                    &format!("pairing {id} refused - {why}"),
+                    now,
+                    zone,
+                    &ctx.culture,
+                );
+                return match replystate::use_state(&ctx.p, hours, now, ctx.fl, zone, mark) {
+                    Ok(()) => Took::Saved {
+                        nonce: String::new(),
+                        lines: line.into_iter().collect(),
+                        reply: None,
+                    },
+                    Err(e @ StateError::PsOnly(_)) => {
+                        self.say_ps_only(ctx, &e);
+                        Took::HandOver
+                    }
+                    Err(e) => Took::Unmarked(line, e),
+                };
+            }
+        };
+        let d = match configfile::protect(&answer.d) {
+            Ok(d) => d,
+            Err(e) => return Took::Unsaved(StateError::Io(std::io::Error::other(e))),
+        };
+        let mut bytes = [0u8; 6];
+        SystemEnv::new(&ctx.p, ctx.fl).random(&mut bytes);
+        let candidate = Candidate {
+            id: random_name(&bytes),
+            pid: pid.to_string(),
+            d,
+            label: answer.label.clone(),
+            code: answer.code.clone(),
+            at: Some(now),
+            expires: Some(until),
+        };
+        let got = replystate::use_state(&ctx.p, hours, now, ctx.fl, zone, |s| {
+            mark(s);
+            s.add_candidate(candidate, &answer.d)
+        });
+        let added = match got {
+            Ok(added) => added,
+            Err(e @ StateError::PsOnly(_)) => {
+                self.say_ps_only(ctx, &e);
+                return Took::HandOver;
+            }
+            Err(e) => return Took::Unsaved(e),
+        };
+        let from = format!("pairing answer from {}", answer.label);
+        let code = &answer.code;
+        let line = match added {
+            Added::Added => format!("{from}, code {code}"),
+            Added::Again => format!("{from} again, code {code} - already waiting to be confirmed"),
+            Added::Full => format!(
+                "{from}, code {code}, refused - five answers are already waiting to be \
+                 confirmed (chatnotify -Pair starts a new pairing)"
+            ),
+        };
+        *pair_in |= added != Added::Full;
+        Took::Saved {
+            nonce: String::new(),
+            lines: vec![line],
+            reply: None,
+        }
+    }
+
+    /// What a plan is made of: the registry as it is now, read with no lock
+    /// held, and the phone's mode cap. None where the registry cannot be
+    /// read here.
+    pub(super) fn planning(&mut self, ctx: &Ctx) -> Option<(ReplyState, String, autoscan::Env)> {
+        let zone = Zone::Local;
+        let st = match replystate::read(&ctx.p.replies(), ctx.fl, zone) {
+            Ok(st) => st,
+            Err(e @ StateError::PsOnly(_)) => {
+                self.say_ps_only(ctx, &e);
+                return None;
+            }
+            Err(_) => return None,
+        };
+        let cap = max_mode(&read_config(&ctx.p.config(), ctx.fl));
+        let env = autoscan::Env {
+            fl: ctx.fl,
+            zone,
+            claude_home: probe::claude_home(ctx),
+        };
+        Some((st, cap, env))
+    }
+
+    /// [plan_reply] of the prompt `payload`, [plan_requeue] of the act `name`,
+    /// that a `read` is chatqd's to send, as each one is, or the lanes
+    /// of a `status` ([lanes_of]), for the alert `aid` as the registry has it
+    /// now. None too where the registry
+    /// cannot be read here or holds no such alert.
+    fn plan_of(
+        &mut self,
+        ctx: &Ctx,
+        aid: &str,
+        payload: &Value,
+        (route, name): (Route, &str),
+        now: Instant,
+    ) -> Option<Planned> {
+        let (st, cap, env) = self.planning(ctx)?;
+        let entry = st.alert(aid)?;
+        if let Route::Requeue(act) = route {
+            let plan = plan_requeue(&ctx.p, entry, act, name, &cap, &env, now);
+            return plan.map(Box::new).map(Planned::Requeue);
+        }
+        if route == Route::Status {
+            let jobs = get_jobs(&ctx.p.queue_dir(), env.fl, env.zone);
+            return lanes_of(ctx, &jobs, now).map(Planned::Status);
+        }
+        if route == Route::Read {
+            return Some(Planned::Read);
+        }
+        let var = |name: &str| std::env::var(name).ok();
+        plan_reply(&ctx.p, entry, payload, &cap, &env, &var, now)
+            .map(Box::new)
+            .map(Planned::Prompt)
+    }
+
+    /// [Poller::take] of the board's `send`, `continue` or `new`: planned
+    /// first, then the one save [Receive-ChatqCompose](src/phone-board.ps1)
+    /// makes. Without a plan, or where that save would refuse it, it is the
+    /// step's, unsaved, and the step says why. A replay this process has seen
+    /// is only moved past.
+    fn take_send(
+        &mut self,
+        ctx: &Ctx,
+        w: &WatchState,
+        rc: &ReplyConfig,
+        (id, cid, payload): (&str, String, Value),
+        now: Instant,
+    ) -> Took {
+        let field = |n: &str| to_ps_string(get(Some(&payload), n));
+        let (nonce, act, handle) = (field("nonce"), field("act"), field("h"));
+        if nonce.is_empty() {
+            return Took::HandOver;
+        }
+        if w.reply_seen(&nonce) {
+            return replayed(ctx, rc, id, nonce, now);
+        }
+        let plan = self.planning(ctx).and_then(|(st, cap, env)| {
+            let pick = st.pick(&handle)?;
+            if ieq(&act, "new") {
+                let ask = NewAsk {
+                    mode: &rc.new_mode,
+                    cap: &cap,
+                    culture: &ctx.culture,
+                    fixed: is_fixed_drive,
+                };
+                return plan_new_chat(&ctx.p, pick, &payload, &ask, &env, now).map(BoardPlan::New);
+            }
+            let var = |name: &str| std::env::var(name).ok();
+            if ieq(&act, "continue") {
+                let go = plan_continue(&ctx.p, pick, &cap, &env, &var, now)?;
+                return Some(BoardPlan::Continue(Box::new(go)));
+            }
+            let send = plan_send(&ctx.p, pick, &payload, &cap, &env, &var, now)?;
+            Some(BoardPlan::Send(Box::new(send)))
+        });
+        let Some(plan) = plan else {
+            return Took::HandOver;
+        };
+        let saved = match self.keep_compose(ctx, rc, (id, &payload), now) {
+            Ok(saved) => saved,
+            Err(took) => return *took,
+        };
+        Took::Saved {
+            nonce,
+            lines: saved.lines,
+            reply: Some(Reply::Send(Box::new(Sending {
+                cid,
+                act,
+                budget: saved.budget,
+                limited: saved.limited,
+                plan,
+            }))),
+        }
+    }
+
+    /// A compose message's id and payload when it is a `push` act.
+    fn push_of(
+        &self,
+        rc: &ReplyConfig,
+        message: &str,
+        fl: chatq_core::time::Flavour,
+    ) -> Option<(String, Value)> {
+        let master = rc.master.as_deref().map(Vec::as_slice);
+        open_compose(message, master, fl)
+            .filter(|(_, o)| ieq(&to_ps_string(get(Some(o), "act")), "push"))
+    }
+
+    /// [Poller::take] of a `push` act: its nonce spent and the save made. One
+    /// seen before, too old or one too many is passed over, a line for the
+    /// refusals that are not replays.
+    fn take_push(
+        &mut self,
+        ctx: &Ctx,
+        w: &WatchState,
+        rc: &ReplyConfig,
+        (id, cid, payload): (&str, String, Value),
+        now: Instant,
+    ) -> Took {
+        let zone = Zone::Local;
+        let field = |n: &str| to_ps_string(get(Some(&payload), n));
+        let (nonce, op) = (field("nonce"), field("op"));
+        let sent = ts_double(get(Some(&payload), "ts"), ctx.fl);
+        let hours = rc.hours.unwrap_or(0.0);
+        let replay = !nonce.is_empty() && w.reply_seen(&nonce);
+        let got = replystate::try_use_state(&ctx.p, hours, now, ctx.fl, zone, |s| {
+            let last = s.last_id.clone();
+            let taken = s.take_push(id, &nonce, sent, now);
+            // the relay's ids mean nothing to ntfy.sh
+            if is_kept_id(id) {
+                s.last_id = last;
+            }
+            Ok::<_, StateError>(taken)
+        });
+        let taken = match got {
+            Ok(taken) => taken,
+            Err(e @ StateError::PsOnly(_)) => {
+                self.say_ps_only(ctx, &e);
+                return Took::HandOver;
+            }
+            Err(e) => return Took::Unsaved(e),
+        };
+        let again = replay || matches!(&taken, Err(why) if why == "seen before");
+        let limited = acts::limited_count(&payload, ctx.fl)
+            .filter(|_| !again)
+            .map(acts::limited_line);
+        let (lines, reply) = match taken {
+            _ if replay => (Vec::new(), None),
+            Ok(()) => (
+                vec![format!("compose {id} - push {op}")],
+                Some(Reply::Push(cid, payload)),
+            ),
+            Err(why) if why == "seen before" => (Vec::new(), None),
+            Err(why) => (vec![format!("compose {id} refused - push - {why}")], None),
+        };
+        Took::Saved {
+            nonce,
+            lines: limited.into_iter().chain(lines).collect(),
+            reply,
+        }
+    }
+
+    /// The `push` acts among the lines a `reply` step is about to take, taken
+    /// here first: PowerShell then finds their nonces spent and passes them
+    /// over, where it would answer that push needs the native program.
+    fn pushes_in(
+        &mut self,
+        ctx: &Ctx,
+        w: &mut WatchState,
+        rc: &ReplyConfig,
+        rest: &[&str],
+        now: Instant,
+        fx: &mut dyn Effects,
+    ) {
+        let tc = rc.triage();
+        let caches = w.poll_caches();
+        for line in rest {
+            let Some(Line::Candidate {
+                id,
+                message,
+                kind: Kind::Compose,
+            }) = wire::look_line(line, &tc, &caches.handled, ctx.fl)
+            else {
+                continue;
+            };
+            let Some((cid, payload)) = self.push_of(rc, &message, ctx.fl) else {
+                continue;
+            };
+            let zone = Zone::Local;
+            let field = |n: &str| to_ps_string(get(Some(&payload), n));
+            let (nonce, op) = (field("nonce"), field("op"));
+            let sent = ts_double(get(Some(&payload), "ts"), ctx.fl);
+            let hours = rc.hours.unwrap_or(0.0);
+            // where polling got to is the step's to move, or nothing before
+            // this line would be looked at again after a step that failed
+            let taken = replystate::try_use_state(&ctx.p, hours, now, ctx.fl, zone, |s| {
+                let (last, at) = (s.last_id.clone(), s.last_polled_at);
+                let taken = s.take_push(&id, &nonce, sent, now);
+                (s.last_id, s.last_polled_at) = (last, at);
+                Ok::<_, StateError>(taken)
+            });
+            let Ok(taken) = taken else {
+                continue;
+            };
+            if w.reply_seen(&nonce) || matches!(&taken, Err(why) if why == "seen before") {
+                continue;
+            }
+            // a refused one too: the step finds its nonce spent and says nothing
+            if let Some(line) = acts::limited_count(&payload, ctx.fl).map(acts::limited_line) {
+                write_reply_log(&ctx.p.log_dir(), &line, now, zone);
+            }
+            if taken.is_err() {
+                continue;
+            }
+            write_reply_log(
+                &ctx.p.log_dir(),
+                &format!("compose {id} - push {op}"),
+                now,
+                zone,
+            );
+            w.add_reply_seen(&nonce);
+            if let Err(e) = fx.act(w, &Reply::Push(cid, payload)) {
+                write_reply_log(&ctx.p.log_dir(), &format!("push: error {e}"), now, zone);
+            }
         }
     }
 
@@ -591,6 +1107,8 @@ impl Poller {
         now: Instant,
         fx: &mut dyn Effects,
     ) -> u32 {
+        let rc = replyconfig::read(&read_config(&ctx.p.config(), ctx.fl), now, ctx.fl);
+        self.pushes_in(ctx, w, &rc, rest, now, fx);
         let more = json!({
             "text": rest.join("\n"),
             "maxMessages": args.max_messages.saturating_sub(acted),
@@ -746,7 +1264,7 @@ impl Poller {
 
     /// DEFERRED.md "The reply registry's reads left to PowerShell": said
     /// once in watcher.log.
-    fn say_ps_only(&mut self, ctx: &Ctx, e: &StateError) {
+    pub(super) fn say_ps_only(&mut self, ctx: &Ctx, e: &StateError) {
         if !self.ps_only_said {
             self.ps_only_said = true;
             ctx.wlog(&format!("{e} - PowerShell steps read the phone's replies"));

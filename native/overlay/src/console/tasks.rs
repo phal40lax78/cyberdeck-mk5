@@ -21,7 +21,7 @@ use serde_json::Value;
 use super::Answered;
 use super::Shell;
 use super::details::{Head, Line, btn, row as buttons};
-use super::model::job_status::overlay_when;
+use super::model::job_status::{Short, overlay_when};
 use super::queue::Row;
 use crate::hud::folder_key;
 use crate::model::{self as nv, eq, get, s};
@@ -77,6 +77,31 @@ fn words<Tz: TimeZone>(r: &Value, now: NaiveDateTime, zone: &Tz) -> (String, &'s
     (text, "running")
 }
 
+/// [words] as a row's mark and figure: held for your answer, starting or
+/// stopping, what it is queued after, since when it runs and what comes then.
+fn short<Tz: TimeZone>(r: &Value, now: NaiveDateTime, zone: &Tz) -> Short {
+    let detail = s(r, "detail");
+    let (mark, text) = if nv::task_held(r) {
+        ("waiting", detail)
+    } else if nv::t(r, "starting") || nv::t(r, "stopping") {
+        ("run", s(r, "stateWords"))
+    } else if !eq(&s(r, "status"), "running") {
+        ("queued", detail)
+    } else {
+        let since = get(r, "since")
+            .and_then(Value::as_i64)
+            .and_then(DateTime::from_timestamp_millis)
+            .map(|t| overlay_when(t.with_timezone(zone).naive_local(), now));
+        let text = match since {
+            Some(t) if !detail.is_empty() => format!("{t}, {detail}"),
+            Some(t) => t,
+            None => detail,
+        };
+        ("run", text)
+    };
+    Short { mark, text }
+}
+
 /// The tasks as rows of the queue list; `sel` the row picked. No bin: what
 /// can be done to one is under its details.
 pub(super) fn rows<Tz: TimeZone>(
@@ -99,6 +124,7 @@ pub(super) fn rows<Tz: TimeZone>(
                 project: s(r, "project"),
                 words,
                 tone,
+                short: short(r, now, zone),
                 ..Row::default()
             }
         })
@@ -115,6 +141,7 @@ pub(super) fn details<Tz: TimeZone>(r: &Value, now: NaiveDateTime, zone: &Tz) ->
         title: s(r, "title"),
         words,
         tone,
+        short: short(r, now, zone),
         ..Head::default()
     };
     let mut out = vec![Line::text(
@@ -387,6 +414,15 @@ mod tests {
                 ),
                 ("Install", "after Package", "queued", true),
             ]
+        );
+        // the same as a mark and a figure, the words its tooltip
+        let short: Vec<_> = r
+            .iter()
+            .map(|r| (r.short.mark, r.short.text.as_str()))
+            .collect();
+        assert_eq!(
+            short,
+            [("run", "12:04, then Install"), ("queued", "after Package")]
         );
         assert!(r.iter().all(|r| is_task(&r.id) && r.del_label.is_empty()));
     }

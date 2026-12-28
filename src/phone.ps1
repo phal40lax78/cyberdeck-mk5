@@ -40,7 +40,7 @@ $script:ChatqReplyPage ='https://phal40lax78.github.io/cyberdeck-mk5/reply.html'
 $script:ChatqReplyServer = 'https://ntfy.sh'
 # v is the start of the file's git hash (git hash-object extension/icon.png): a
 # phone keeps an icon by its address, so a new picture needs a new one
-$script:ChatqJoinIcon = 'https://raw.githubusercontent.com/phal40lax78/cyberdeck-mk5/main/extension/icon.png?v=00d8423a'
+$script:ChatqJoinIcon = 'https://raw.githubusercontent.com/phal40lax78/cyberdeck-mk5/main/extension/icon.png?v=663fd86c'
 # the events chatnotify -Events and the setup dialog can hold back from the
 # phone; 'test', 'reply' and 'pair' always go
 $script:ChatqPhoneEvents = @('started', 'needs input', 'done', 'failed', 'limited', 'overloaded', 'waiting')
@@ -492,7 +492,9 @@ function Set-ChatqNotifyConfig {
     The one way alert settings change - chatnotify and the setup dialog both
     come here. -Changes is a hashtable of what to change; a key left out is
     left alone:
-      Off           $true: Join, ntfy and the command off (nothing else is read)
+      Off           $true: Join, ntfy, the command and Web Push off (nothing
+                    else is read)
+      Push          'off': forget the phones Web Push goes to
       ApiKey        Join key, or a whole pasted push URL; '' is ignored
       Device        Join device id, group or name; or up to 5 ids and names,
                     an array or one comma-separated string
@@ -537,6 +539,12 @@ function Set-ChatqNotifyConfig {
                     prompt asks the phone (src/permit.ps1)
       PermitWait    1-25 minutes to answer one; PermitTools the tools the
                     phone may approve, or 'default'
+      PermitChats   $true/$false or 'on'/'off': a permission prompt in a chat
+                    you run yourself can be answered from the phone too -
+                    installs or removes chatq's hook, as Ask does (src/ask.ps1)
+      PermitIn      'codex', 'copilotcli' or both, or 'none': the same in those
+                    CLIs' chats while PermitChats is on, by a hook in each one's
+                    own file
       Ask           $true/$false or 'on'/'off': a question in a chat you run
                     yourself can be answered from the phone - installs or
                     removes chatq's hook, after the rest is saved (src/ask.ps1)
@@ -696,6 +704,7 @@ function Set-ChatqNotifyConfig {
         $save = { Save-ChatqConfig $cfg }
         if ($ch.ContainsKey('Off') -and $ch['Off']) {
             foreach ($k in 'join', 'ntfy', 'command') { if ($cfg.PSObject.Properties[$k]) { $cfg.PSObject.Properties.Remove($k) } }
+            $null = Clear-ChatqPushSubs $cfg
             & $save
             $changed = $true
             & $say 'phone alerts and the command off - they still go to data/logs/alerts.log (and the toast)' 'DarkGray'
@@ -739,6 +748,10 @@ function Set-ChatqNotifyConfig {
             }
         }
 
+        if ($ch.ContainsKey('Push') -and [string]$ch['Push'] -eq 'off') {
+            if (Clear-ChatqPushSubs $cfg) { $changed = $true; & $say 'push off - this PC sends to no browser now; turn it on again from the reply page' 'Green' }
+            else { & $say 'push was not on' 'DarkGray' }
+        }
         $ntfy = if ($ch.ContainsKey('Ntfy')) { [string]$ch['Ntfy'] } else { $null }
         $nServer = if ($ch.ContainsKey('NtfyServer')) { [string]$ch['NtfyServer'] } else { '' }
         $nToken = if ($ch.ContainsKey('NtfyToken')) { [string]$ch['NtfyToken'] } else { '' }
@@ -925,6 +938,12 @@ function Set-ChatqNotifyConfig {
         $cfg = Get-ChatqConfig
         $changed = $true
     }
+    if ($null -ne $permitCh.Chats -or $null -ne $permitCh.In) {
+        if ($null -ne $permitCh.Chats) { foreach ($m in @(Set-ChatqPermitChats $permitCh.Chats)) { & $say $m.Text $m.Color $m.Code } }
+        foreach ($m in @(Sync-ChatqPermitCliHooks)) { & $say $m.Text $m.Color $m.Code }
+        $cfg = Get-ChatqConfig
+        $changed = $true
+    }
     if ($reply -in 'on', 'off' -and ($flipped -or $reply -eq 'off')) {
         try { Reset-ChatqReplyCursor -Close:($reply -eq 'off') }
         catch { & $say "could not reset data/replies.json: $($_.Exception.Message)" 'Yellow' }
@@ -977,8 +996,10 @@ function Start-ChatqReplyPairing {
     it lets that phone pick its own key and send it back sealed to the public
     key. The watcher listens 15 minutes for the answer, and each answer
     waits as a candidate until one is confirmed by its code (see
-    Confirm-ChatqPairCandidate). Used by chatnotify -Pair (and -Reply renew,
-    and -Reply on with nothing paired) and by the setup dialog. Returns
+    Confirm-ChatqPairCandidate). Used by the setup window's helper, and by
+    chatnotify -Pair (and -Reply renew, and -Reply on with nothing paired),
+    each only where chatqd's `pair` does not do it (Start-ChatqPairing,
+    native/SPEC.md "The pair verb"). Returns
     @{ Error; Sent; Until; Trusted }; any Error means no pairing alert is
     out. Trusted: reply.trustJoin is on and the link went through Join
     alone, so the first answer pairs with no code (reply.pairing.joinOnly,
@@ -998,7 +1019,7 @@ function Start-ChatqReplyPairing {
     # Refused before anything changes: a push that cannot carry the link -
     # ntfy over plain http drops it - arrives as a notification that opens
     # nothing, while the phone paired before would already be cut off.
-    if (-not (Test-ChatqLinkChannel $cfg)) {
+    if (-not (Test-ChatqLinkChannel $cfg -NoPush)) {
         return (& $fail 'no phone channel can carry the pairing link - set up Join, ntfy on an https server, or a command given the link (chatnotify -CommandLinks on)' 'no-link-channel')
     }
     $joinPlan = [bool](-not $Qr -and (Get-ChatqReplyConfig $cfg).TrustJoin -and ((@(Get-ChatqPairChannels $cfg)) -join ',') -ceq 'join')
@@ -1062,6 +1083,8 @@ function Start-ChatqReplyPairing {
             Set-ChatqProp $rp 'pairing' $pobj
             Set-ChatqProp $rp 'on' $true
             Set-ChatqProp $cfg 'reply' $rp
+            # a pairing afresh: the old phone's push goes with its key
+            $null = Clear-ChatqPushSubs $cfg
             Save-ChatqConfig $cfg
         }
         finally { Unlock-ChatqConfig }
@@ -1143,9 +1166,11 @@ function Start-ChatqReplyPairing {
 function Test-ChatqLinkChannel {
     # Can any phone channel carry a link a tap opens? Join always can; ntfy
     # only over https (Send-ChatqNtfy leaves the link out otherwise); your
-    # command when it is given the link (Test-ChatqCommandLinks).
-    param($Cfg)
+    # command when it is given the link (Test-ChatqCommandLinks); Web Push
+    # can too, but not the pairing link (-NoPush): pairing drops its phones.
+    param($Cfg, [switch]$NoPush)
     if (-not $Cfg) { $Cfg = Get-ChatqConfig }
+    if (-not $NoPush -and (Test-ChatqPushReady $Cfg)) { return $true }
     if ($Cfg.PSObject.Properties['join'] -and $Cfg.join -and $Cfg.join.apiKey -and $Cfg.join.device) { return $true }
     if (Test-ChatqCommandLinks $Cfg) { return $true }
     if ($Cfg.PSObject.Properties['ntfy'] -and $Cfg.ntfy -and $Cfg.ntfy.topic) {
@@ -1170,11 +1195,11 @@ function Get-ChatqPairChannels {
 }
 
 function Test-ChatqPhoneChannel {
-    # Is any phone channel set up at all: Join, ntfy, or your command when
+    # Is any phone channel set up at all: Join, ntfy, Web Push, or your command when
     # it carries the reply link and so goes where they go (Send-ChatqAlert)
     param($Cfg)
     if (-not $Cfg) { $Cfg = Get-ChatqConfig }
-    return [bool](($Cfg.PSObject.Properties['join'] -and $Cfg.join) -or ($Cfg.PSObject.Properties['ntfy'] -and $Cfg.ntfy) -or (Test-ChatqCommandLinks $Cfg))
+    return [bool](($Cfg.PSObject.Properties['join'] -and $Cfg.join) -or ($Cfg.PSObject.Properties['ntfy'] -and $Cfg.ntfy) -or (Test-ChatqPushReady $Cfg) -or (Test-ChatqCommandLinks $Cfg))
 }
 
 function Get-ChatqPairKey {
@@ -1224,8 +1249,10 @@ function Receive-ChatqPairing {
     $age = if ($null -ne $ts) { ([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() - $ts) / 1000 } else { $null }
     $fail = if ($null -eq $d -or $d.Length -ne 32) { 'the key is not 32 bytes' }
     elseif ($null -eq $age) { 'no time in it' }
-    elseif ($age -gt 1200) { "sent $([int]$age) s ago" }
-    elseif ($age -lt -1200) { "$([int](-$age)) s ahead" }
+    # -as, not a cast: an age past [int] (a ts of 1e300) threw, and the
+    # message was never marked - it is refused with no number, as chatqd does
+    elseif ($age -gt 1200) { "sent $($age -as [int]) s ago" }
+    elseif ($age -lt -1200) { "$((-$age) -as [int]) s ahead" }
     if ($fail) { Write-ChatqReplyJunk 'pairing answer' "pairing $Id refused - $fail"; return (& $mark) }
     # a label for status lines: no control or format characters (a bidi
     # override would make a stranger's label read as yours), 40 at most
@@ -1441,23 +1468,23 @@ function Stop-ChatqReplyPairing {
     replies.json - and the reply window shut when no phone is paired
     (nothing can be answered: the old key went when the pairing started).
     A phone that is paired stays. Never throws. Returns @{ Error; Code; Was },
-    Was true when a pairing was waiting.
+    Was true when a pairing was waiting. The replies.json half is done even
+    with no pairing in config.json: a run that ended between the two saves
+    left it undone, and only asking again finishes it.
     #>
     Set-StrictMode -Off
     $res = { param($e, $c, $w) [pscustomobject]@{ Error = $e; Code = $c; Was = $w } }
     $was = $false
     $paired = $false
-    $had = $false
     try {
         Lock-ChatqConfig
         try {
             $cfg = Get-ChatqConfig
             $rp = if ($cfg.PSObject.Properties['reply']) { $cfg.reply } else { $null }
+            $paired = [bool]($rp -and $rp.PSObject.Properties['key'])
             if ($rp -and $rp.PSObject.Properties['pairing']) {
-                $had = $true
                 $x = if ($rp.pairing) { ConvertTo-ChatqDate $rp.pairing.expires } else { $null }
                 $was = [bool]($rp.pairing -and $rp.pairing.id -and $x -and $x -gt (Get-Date))
-                $paired = [bool]$rp.PSObject.Properties['key']
                 $rp.PSObject.Properties.Remove('pairing')
                 Save-ChatqConfig $cfg
             }
@@ -1465,7 +1492,6 @@ function Stop-ChatqReplyPairing {
         finally { Unlock-ChatqConfig }
     }
     catch { return (& $res "could not save config.json: $($_.Exception.Message)" 'config-save' $false) }
-    if (-not $had) { return (& $res $null $null $false) }
     try {
         $null = Use-ChatqReplyState {
             param($s)
@@ -1487,7 +1513,9 @@ function Remove-ChatqReplyPhone {
     also ends listening all the time: with no phone there is nothing to hear;
     reply.listen stays as set, and Confirm-ChatqPairCandidate starts it again
     for the next phone). Never throws. Returns @{ Error; Code; Was }, Was
-    true when a phone was paired.
+    true when a phone was paired. The replies.json half is done even with
+    nothing left to remove from config.json: a run that ended between the
+    two saves left it undone, and only asking again finishes it.
     #>
     Set-StrictMode -Off
     $res = { param($e, $c, $w) [pscustomobject]@{ Error = $e; Code = $c; Was = $w } }
@@ -1503,13 +1531,13 @@ function Remove-ChatqReplyPhone {
                 foreach ($k in 'key', 'phone', 'pairedAt', 'pairedRelay', 'pairing') {
                     if ($rp.PSObject.Properties[$k]) { $rp.PSObject.Properties.Remove($k); $removed = $true }
                 }
+                if (Clear-ChatqPushSubs $cfg) { $removed = $true }
                 if ($removed) { Save-ChatqConfig $cfg }
             }
         }
         finally { Unlock-ChatqConfig }
     }
     catch { return (& $res "could not save config.json: $($_.Exception.Message)" 'config-save' $false) }
-    if (-not $removed) { return (& $res $null $null $false) }
     # the answers waiting on a pairing hold the phones' protected keys:
     # Reset-ChatqReplyCursor leaves them, so they go here, as Cancel does
     try {
@@ -3290,7 +3318,7 @@ function Get-ChatqLiveAlertStatusText {
     if (-not $script:ChatqIsWindows) { return 'on - but only the Windows overlay sends them' }
     # An overlay on older code is no longer a case to name here: it restarts
     # on what is on disk within a minute or so (Test-ChatOverlayCodeChanged).
-    $run = if (-not (Test-ChatqLockHeld $script:ChatOverlayLockPath)) { ' - the overlay is not running, so none go now (chatoverlay)' } else { '' }
+    $run = if (-not (Test-ChatqLockHeld $script:ChatOverlayLockPath)) { ' - the overlay is not running, so none go now (cyberdeck)' } else { '' }
     $when = if ($wp) { 'even while you use this PC' } else { "while you are away $qm min" }
     return "on - waiting on you or finished, $when$run"
 }
@@ -3539,6 +3567,11 @@ function Update-ChatqLiveAlerts {
         foreach ($sid in @($states.Keys)) {
             $m = $seen[$sid]
             if (-not $m.Armed -or $m.Settled) { continue }
+            # a permission prompt held for the phone: its hook's push says it
+            # (native/SPEC.md 5.5.9). The 20 s count from the request's end, so
+            # a wait that outlives it is still told; the chat reads as waiting
+            # for some seconds after the answer
+            if ($m.State -eq 'waiting' -and (Test-ChatqPermitLiveWaits $sid $Now)) { $m.Since = $Now; continue }
             $held = ($Now - $m.Since).TotalSeconds
             # its background work is still out: the chat goes on when that
             # reports back, so it is not done yet. The wait counts from the
@@ -3662,6 +3695,8 @@ function Send-ChatqLiveAlertFor {
     $Seen, the chat's memory in $Ctx.PhoneSeen when given, is settled at
     the side check and once the title is known, and its Last[$Event] set
     to $Now then - where Update-ChatqLiveAlerts always set them.
+    The overlay's host does the same itself (phonesteps::live_alert,
+    native/overlay/collect/src/phonesteps.rs).
     #>
     param($Ctx, [string]$Sid, [string]$Event, [object[]]$Entries, $AutoJob, [hashtable]$Seen, [datetime]$Now = (Get-Date))
     $sid = $Sid
@@ -3729,7 +3764,8 @@ function Send-ChatqResetAskAlert {
     phoneEvents letting limited through, and you away. Returns 'wait' while
     you are at the PC (the caller keeps the keys and asks again), 'off' when
     it is not to go or could not, 'sent' once handed to the outbox. Never
-    throws.
+    throws. The overlay's host does this itself (phonesteps::ask_phone,
+    native/overlay/collect/src/phonesteps.rs).
     #>
     param($Ctx, $Ask, [string[]]$Keys, [datetime]$Now = (Get-Date))
     try {
@@ -3765,7 +3801,8 @@ function Send-ChatqLiveAlert {
     its lock held means it looks at the folder again before it leaves. The
     overlay's window thread waits on nothing the network does. Returns the
     file's path. $script:ChatqLiveSendSeam (tests) gets the alert in place
-    of the process.
+    of the process. The overlay's host writes the same file
+    (chatq_core::outbox::write, native/crates/chatq-core/src/outbox.rs).
     #>
     param($Alert)
     $g = { param($n) Get-ChatField $Alert $n }
@@ -3804,7 +3841,9 @@ function Get-ChatqOutboxLaunch {
     pwsh's, which lists pwsh's modules ahead of Windows PowerShell's, and the
     first cmdlet from one of those - ConvertTo-SecureString, which every saved
     secret goes through - fails to load there. A failure to load lands in
-    data/logs/outbox.log.
+    data/logs/outbox.log. The overlay's host encodes the same command
+    (launch::ps_outbox_command, native/crates/chatq-core/src/launch.rs),
+    for where its own sender, chatqd outbox, is not the one.
     #>
     param([string]$Path = $script:ChatqScriptPath)
     $q = { param($s) "'" + [System.Management.Automation.Language.CodeGeneration]::EscapeSingleQuotedStringContent([string]$s) + "'" }
@@ -3834,7 +3873,8 @@ function Get-ChatqOutboxLaunch {
 
 function Start-ChatqOutboxSender {
     # the hidden process Get-ChatqOutboxLaunch describes; $false when it
-    # could not be started, which the log says
+    # could not be started, which the log says. The overlay's host starts it
+    # itself (outbox::kick, native/overlay/collect/src/outbox.rs)
     $l = Get-ChatqOutboxLaunch
     $sp = @{ FilePath = $l.Exe; ArgumentList = $l.Args }
     if ($script:ChatqIsWindows) { $sp['WindowStyle'] = 'Hidden' }
@@ -3855,6 +3895,7 @@ function Send-ChatqOutboxFile {
     # One alert off the outbox: sent through Send-ChatqAlert as about its
     # chat (ConvertTo-ChatqLiveJob), or dropped unsent when it is older than
     # -MaxAgeMinutes or no alert at all; deleted either way. $true when sent.
+    # chatqd outbox does the same (native/crates/chatq-send/src/outbox.rs)
     param([string]$Path, [int]$MaxAgeMinutes = 30)
     $name = Split-Path $Path -Leaf
     $a = Read-ChatqJson $Path
@@ -3897,7 +3938,8 @@ function Send-ChatqOutbox {
     is let go: a file written just before that, by an overlay that still saw
     the lock held, is taken too (the lock again, or left to the sender that
     has it by then). A sender that cannot have the lock leaves at once.
-    Returns how many were sent.
+    Returns how many were sent. Its Rust twin is send_all
+    (native/crates/chatq-send/src/outbox.rs).
     #>
     param([int]$MaxAgeMinutes = 30)
     # quiet hours over with alerts held: the summary first - the overlay

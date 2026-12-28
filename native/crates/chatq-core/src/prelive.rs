@@ -19,7 +19,8 @@
 //! The idle chat's judgement (Stop-ChatIdleProcess `-JudgeOnly`) and its stop
 //! are `live::stop` through `RunLive::stop_idle`, with no port here; the
 //! background reads are `live::background`'s. Get-ChatqMovedOn and
-//! Set-ChatqBehindAsk are no pre-run call: the phone's.
+//! Set-ChatqBehindAsk are no pre-run call: the phone's, in
+//! [movedon](crate::movedon) and [phonejob](crate::phonejob).
 //! Vector: native/vectors/run-live.json.
 
 use crate::json::{get, ieq, to_ps_string, truthy};

@@ -17,6 +17,7 @@ use crate::card::words::limit_text;
 use crate::tail::{net_trim, squash};
 use crate::types::{CiMap, Env};
 use crate::words::model_words;
+use chatq_core::fsx::list_dir;
 use chatq_core::live::background::{file_time, wall_of};
 use chatq_core::time::{Flavour, Instant};
 use chrono::{DateTime, NaiveDateTime, Utc};
@@ -129,14 +130,14 @@ impl Foreground {
         now: Instant,
         env: &Env,
     ) -> Vec<Daemon> {
-        let Ok(entries) = fs::read_dir(dir.join("subagents")) else {
+        let Ok(entries) = list_dir(&dir.join("subagents")) else {
             return Vec::new();
         };
         if self.seen.len() > 4096 {
             self.seen.clear();
         }
         let mut out = Vec::new();
-        for e in entries.flatten() {
+        for e in entries {
             let name = e.file_name().to_string_lossy().into_owned();
             let Some(id) = name
                 .strip_prefix("agent-")
@@ -316,9 +317,9 @@ fn named(main: &Path, agents: &Path, id: &str) -> Option<String> {
     ];
     // else a command one of the chat's agents started, the newest first
     let name = start_name(main, id, &own).or_else(|| {
-        let mut logs: Vec<_> = fs::read_dir(agents)
+        let mut logs: Vec<_> = list_dir(agents)
             .ok()?
-            .flatten()
+            .into_iter()
             .map(|e| e.path())
             .filter(|p| p.extension().is_some_and(|x| x == "jsonl"))
             .filter_map(|p| Some((file_time(&p)?.1, p)))

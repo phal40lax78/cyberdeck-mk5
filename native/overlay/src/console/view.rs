@@ -124,6 +124,9 @@ slint::slint! {
         project: string,
         words: string,
         tone: string,
+        // `words` as a mark and a short figure (chats.rs); no mark, the words
+        mark: string,
+        short: string,
         clock: string,
         status: string,
         unread: bool,
@@ -131,15 +134,13 @@ slint::slint! {
         // header's Continue all and Leave them
         go-label: string,
         open-label: string,
-        del-label: string,
         head-all: bool,
         head-leave: bool,
         // the buttons' tooltips, "" for none (K54): Continue's or Don't
-        // continue's, Open's or Watch's, Delete's, a header's Continue all
+        // continue's, Open's or Watch's, a header's Continue all
         // and Leave them
         go-tip: string,
         open-tip: string,
-        del-tip: string,
         all-tip: string,
         leave-tip: string,
         // the line the keys stand on while the list has them (K55)
@@ -158,6 +159,10 @@ slint::slint! {
         first: string,
         words: string,
         tone: string,
+        // `words` as a mark and a figure, and whether the job starts a chat
+        mark: string,
+        short: string,
+        fresh: bool,
         selected: bool,
         empty: bool,
         cursor: bool,
@@ -187,6 +192,8 @@ slint::slint! {
         id: string,
         off: bool,
         tip: string,
+        // the mark drawn for the label (`Icons.named`), "" for the words
+        icon: string,
     }
 
     // the box's top line (details.rs `Head`): the job's number, its title,
@@ -196,14 +203,24 @@ slint::slint! {
         title: string,
         words: string,
         tone: string,
+        mark: string,
+        short: string,
         bin: JobBtn,
     }
 
+    // a dropdown of a line: the mark that stands for its label, the label and
+    // its box's width; no label, none
+    export struct DdAt {
+        mark: string,
+        label: string,
+        width: float,
+    }
+
     // one line of the details (details.rs): text in a tone and size, or,
-    // with a b1, a line of up to three buttons, or - `chips` - a dropdown,
-    // its label in `text` and its list the window's `run-*` of its `slot`
-    // (1 to 3; a model in the row would be a new one on every redraw, which
-    // would shut a list that is open). Every line is one height.
+    // with a b1, a line of up to three buttons, or - `chips` - up to three
+    // dropdowns, their lists the window's `run-*` of `slot` (1 to 3) and the
+    // slots after it (a model in the row would be a new one on every redraw,
+    // which would shut a list that is open). Every line is one height.
     export struct DetailRow {
         text: string,
         tone: string,
@@ -212,6 +229,16 @@ slint::slint! {
         whole: bool,
         chips: bool,
         slot: int,
+        // before the text a mark or a dot in a tone, at the right end words
+        // and their mark, and what the pointer's rest says
+        mark: string,
+        dot: string,
+        right: string,
+        right-mark: string,
+        tip: string,
+        d1: DdAt,
+        d2: DdAt,
+        d3: DdAt,
         b1: JobBtn,
         b2: JobBtn,
         b3: JobBtn,
@@ -319,14 +346,59 @@ slint::slint! {
         }
     }
 
+    // a mark of `Icons` in the 11 px a line's text has
+    component Sign inherits Path {
+        in property <string> mark;
+        width: 11px;
+        height: 11px;
+        viewbox-width: 10;
+        viewbox-height: 10;
+        commands: Icons.named(root.mark);
+        stroke-width: 1.2px;
+        stroke-line-cap: round;
+        stroke-line-join: round;
+        fill: transparent;
+    }
+
+    // Where a row stands, at its right end: the state's mark and a short figure
+    // in the state's tone, the whole words its tooltip. A state with no mark
+    // says its words.
+    component Stands inherits Tipped {
+        in property <string> mark;
+        in property <string> short;
+        in property <string> words;
+        in property <color> tone;
+        in property <length> font-size: 11px;
+        // what it takes of a line with room for all of it
+        out property <length> want: label.preferred-width + (root.mark == "" ? 0px : root.short == "" ? 11px : 15px);
+        tip: root.words;
+        if root.mark != "" : Sign {
+            x: 0px;
+            y: (parent.height - self.height) / 2;
+            mark: root.mark;
+            stroke: root.tone;
+        }
+        label := Text {
+            x: root.mark == "" ? 0px : 15px;
+            width: max(0px, parent.width - self.x);
+            height: parent.height;
+            text: root.mark == "" ? root.words : root.short;
+            color: root.tone;
+            font-size: root.font-size;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+
     // A line of the list as New-ChatConsoleChatItem draws it: the tile (where
     // the chat runs is not drawn yet - its clock, in its state's colour) or,
     // for a Recent chat, a faint dot; project and title; the unread dot and
     // what the state says at the right. Every line of
     // a kind is one height, which is what lets the list draw only those in
-    // view. A chat's buttons come up under the pointer, on the line's right
-    // over its words: the line has no room for them at rest, and the pick is
-    // what a click anywhere else on it does. A header's are always there.
+    // view. A chat's buttons come up under the pointer, at the line's right
+    // end, its words moving left of them so their tooltip stays in reach: the
+    // line has no room for them at rest, and the pick is what a click anywhere
+    // else on it does. A header's are always there.
     // `act` carries the button's id, <what>:<line's key> (acts.rs).
     component ChatLine inherits Rectangle {
         in property <ChatRow> r;
@@ -334,13 +406,13 @@ slint::slint! {
         in property <bool> focused;
         callback pick(string);
         callback act(string);
-        // a button of the line, by its name (go, open, del, leave, all),
+        // a button of the line, by its name (go, open, leave, all),
         // where it is and the tip it holds; and the pointer leaving the
         // line, whose buttons go with it
         callback seen(string, length, length, length, length, string);
         callback gone();
         // the pointer is on the line and it has buttons to show
-        property <bool> strip: area.has-hover && (r.go-label != "" || r.open-label != "" || r.del-label != "");
+        property <bool> strip: area.has-hover && (r.go-label != "" || r.open-label != "");
         height: r.kind == "head" ? 26px : r.kind == "empty" ? 28px : 24px;
         border-radius: 4px;
         border-width: (root.focused && r.cursor) ? 1px : 0px;
@@ -390,95 +462,90 @@ slint::slint! {
             font-size: 12px;
             vertical-alignment: center;
         }
-        if r.kind == "chat" || r.kind == "recent" : Rectangle {
-            HorizontalLayout {
-                padding-left: 7px;
-                padding-right: 6px;
-                spacing: 8px;
-                if r.kind == "chat" : VerticalLayout {
-                    alignment: center;
-                    Rectangle {
-                        width: 40px;
-                        height: 16px;
-                        border-radius: 3px;
-                        background: Status.tone(r.status);
-                        Text {
-                            text: r.clock;
-                            color: Pal.on-accent;
-                            font-size: 10px;
-                            font-weight: 700;
-                            horizontal-alignment: center;
-                            vertical-alignment: center;
-                        }
-                    }
-                }
-                if r.kind == "recent" : VerticalLayout {
-                    alignment: center;
-                    Rectangle {
-                        width: 8px;
-                        height: 8px;
-                        border-radius: 4px;
-                        background: Status.tone("recent");
-                    }
-                }
-                if r.project != "" : Text {
-                    text: r.project;
-                    color: Status.project;
-                    font-size: 12px;
-                    font-weight: 700;
-                    vertical-alignment: center;
-                    overflow: elide;
-                    max-width: 90px;
-                }
-                Text {
-                    text: r.title;
-                    color: r.kind == "recent" ? Pal.dim : Pal.text;
-                    font-size: 12px;
-                    vertical-alignment: center;
-                    overflow: elide;
-                    horizontal-stretch: 1;
-                }
-                if r.unread : VerticalLayout {
-                    alignment: center;
-                    Rectangle {
-                        width: 7px;
-                        height: 7px;
-                        border-radius: 3.5px;
-                        background: Pal.accent;
-                    }
-                }
-                if r.words != "" : Text {
-                    // under the buttons a long one would show its first letters
-                    visible: !root.strip;
-                    text: r.words;
-                    color: Status.tone(r.tone);
-                    font-size: 11px;
-                    vertical-alignment: center;
-                    horizontal-alignment: right;
-                    overflow: elide;
-                    max-width: min(110px, root.width * 0.3);
-                }
-            }
-        }
         area := TouchArea {
             enabled: r.kind == "chat" || r.kind == "recent";
             mouse-cursor: pointer;
             clicked => { root.pick(r.key); }
             changed has-hover => { if (!self.has-hover) { root.gone(); } }
+            if r.kind == "chat" || r.kind == "recent" : Rectangle {
+                HorizontalLayout {
+                    padding-left: 7px;
+                    padding-right: root.strip ? bar.width + 4px : 6px;
+                    spacing: 8px;
+                    if r.kind == "chat" : VerticalLayout {
+                        alignment: center;
+                        Rectangle {
+                            width: 40px;
+                            height: 16px;
+                            border-radius: 3px;
+                            background: Status.tone(r.status);
+                            Text {
+                                text: r.clock;
+                                color: Pal.on-accent;
+                                font-size: 10px;
+                                font-weight: 700;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+                        }
+                    }
+                    if r.kind == "recent" : VerticalLayout {
+                        alignment: center;
+                        Rectangle {
+                            width: 8px;
+                            height: 8px;
+                            border-radius: 4px;
+                            background: Status.tone("recent");
+                        }
+                    }
+                    if r.project != "" : Text {
+                        text: r.project;
+                        color: Status.project;
+                        font-size: 12px;
+                        font-weight: 700;
+                        vertical-alignment: center;
+                        overflow: elide;
+                        max-width: 90px;
+                    }
+                    Text {
+                        text: r.title;
+                        color: r.kind == "recent" ? Pal.dim : Pal.text;
+                        font-size: 12px;
+                        vertical-alignment: center;
+                        overflow: elide;
+                        horizontal-stretch: 1;
+                    }
+                    if r.unread : VerticalLayout {
+                        alignment: center;
+                        Rectangle {
+                            width: 7px;
+                            height: 7px;
+                            border-radius: 3.5px;
+                            background: Pal.accent;
+                        }
+                    }
+                    if r.words != "" : Stands {
+                        mark: r.mark;
+                        short: r.short;
+                        words: r.words;
+                        tone: Status.tone(r.tone);
+                        width: min(self.want, 110px, root.width * 0.3);
+                    }
+                }
+            }
             // inside the area, so the pointer over a button is still over the line
-            if root.strip : VerticalLayout {
+            VerticalLayout {
                 alignment: center;
                 HorizontalLayout {
                     alignment: end;
-                    // the strip hides the words under it, as a line's own
-                    // buttons do not leave half a word beside them
-                    Rectangle {
+                    // as wide as the buttons it shows, none without them
+                    bar := Rectangle {
                         background: Pal.panel;
                         HorizontalLayout {
-                            padding-left: 6px;
-                            padding-right: 4px;
+                            padding-left: root.strip ? 6px : 0px;
+                            padding-right: root.strip ? 4px : 0px;
                             spacing: 3px;
-                            if r.go-label != "" : RowButton {
+                            if root.strip && r.go-label != "" : RowButton {
                                 label: r.go-label;
                                 tip: r.go-tip;
                                 icon: r.go-label == "Continue" ? Marks.one : Marks.leave;
@@ -486,19 +553,11 @@ slint::slint! {
                                 seen(x, y, w, h, t) => { root.seen("go", x, y, w, h, t); }
                                 clicked => { root.act((r.go-label == "Continue" ? "continue:" : "dont:") + r.key); }
                             }
-                            if r.open-label != "" : RowButton {
+                            if root.strip && r.open-label != "" : RowButton {
                                 label: r.open-label;
                                 tip: r.open-tip;
                                 seen(x, y, w, h, t) => { root.seen("open", x, y, w, h, t); }
                                 clicked => { root.act("open:" + r.key); }
-                            }
-                            if r.del-label != "" : RowButton {
-                                label: r.del-label;
-                                tip: r.del-tip;
-                                seen(x, y, w, h, t) => { root.seen("del", x, y, w, h, t); }
-                                bin: true;
-                                hot: r.del-label == "sure?";
-                                clicked => { root.act("delete:" + r.key); }
                             }
                         }
                     }
@@ -513,9 +572,11 @@ slint::slint! {
         in property <string> label;
         in property <bool> off;
         in property <bool> on;
+        // a mark drawn for the label, "" for the words
+        in property <string> icon;
         callback clicked();
         height: 18px;
-        width: label-text.preferred-width + 12px;
+        width: root.icon != "" ? 24px : label-text.preferred-width + 12px;
         border-radius: 3px;
         border-width: 1px;
         border-color: root.on ? Pal.accent : Pal.edge;
@@ -525,11 +586,18 @@ slint::slint! {
             background: (area.has-hover && !root.off) ? Pal.hover : transparent;
         }
         label-text := Text {
+            visible: root.icon == "";
             text: root.label;
             color: Pal.text;
             font-size: 11px;
             horizontal-alignment: center;
             vertical-alignment: center;
+        }
+        if root.icon != "" : Sign {
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            mark: root.icon;
+            stroke: Pal.text;
         }
         area := TouchArea {
             enabled: !root.off;
@@ -604,17 +672,17 @@ slint::slint! {
         }
     }
 
-    // A job of the queue as the console's list draws it: "#7", its title, the
-    // first line of its prompt, and at the right where it stands in that
-    // state's colour. The picked one is on the selection's wash. A chat cut
+    // A job of the queue as the console's list draws it: "#7", a plus for a new
+    // chat, its title, the first line of its prompt, and at the right where it
+    // stands, a mark and a figure in that state's colour with the words their
+    // tooltip. The picked one is on the selection's wash. A chat cut
     // off is a line of it too, with no number. A project's heading is the
     // panel's divider: the name faint, a hairline to the right end, and a +
     // there, always, which opens the window's `head-menu`.
     // A line's buttons - a job's bin, a chat's Continue, Open and bin - come up
-    // under the pointer at the right, over its words, and stay while the bin
-    // asks "sure?" (the Delete key asks with no pointer there); a click on one
-    // picks nothing. The words go while the buttons are there: they run long,
-    // and a bin alone over their end would leave them cut off beside it.
+    // under the pointer at the right end, its words moving left of them, and
+    // stay while the bin asks "sure?" (the Delete key asks with no pointer
+    // there); a click on one picks nothing.
     component QueueLine inherits Rectangle {
         in property <QueueRow> r;
         // the list has the keys: the line they stand on is outlined (K55)
@@ -660,70 +728,79 @@ slint::slint! {
                 clicked => { root.plus(self.absolute-position.x + self.width, self.absolute-position.y + self.height); }
             }
         }
-        // placed by hand: the words at the right have what the title does not
-        // need, and 40% of the line where both run long; the title what is
-        // left, the prompt's first line what the title leaves
-        if !r.empty && !r.head : Rectangle {
-            seq-t := Text {
-                x: 6px;
-                height: parent.height;
-                text: r.seq;
-                color: Pal.faint;
-                font-size: 12px;
-                vertical-alignment: center;
-            }
-            words-t := Text {
-                width: min(self.preferred-width, max((parent.width - 12px) * 0.4, parent.width - 64px - title-t.preferred-width));
-                x: parent.width - 6px - self.width;
-                height: parent.height;
-                visible: !root.strip;
-                text: r.words;
-                color: Status.tone(r.tone);
-                font-size: 11px;
-                vertical-alignment: center;
-                horizontal-alignment: right;
-                overflow: elide;
-            }
-            title-t := Text {
-                x: 50px;
-                width: min(self.preferred-width, max(0px, words-t.x - 8px - self.x));
-                height: parent.height;
-                text: r.title;
-                color: Pal.text;
-                font-size: 12px;
-                vertical-alignment: center;
-                overflow: elide;
-            }
-            first-t := Text {
-                x: title-t.x + title-t.width + 8px;
-                width: max(0px, words-t.x - 8px - self.x);
-                height: parent.height;
-                visible: self.width > 24px;
-                text: r.first;
-                color: Pal.dim;
-                font-size: 11.5px;
-                vertical-alignment: center;
-                overflow: elide;
-            }
-        }
         area := TouchArea {
             enabled: !r.empty && !r.head;
             visible: !r.empty && !r.head;
             mouse-cursor: pointer;
             clicked => { root.pick(r.id); }
             changed has-hover => { if (!self.has-hover) { root.gone(); } }
+            // placed by hand: the words at the right have what the title does not
+            // need, and 40% of the line where both run long; the title what is
+            // left, the prompt's first line what the title leaves
+            if !r.empty && !r.head : Rectangle {
+                seq-t := Text {
+                    x: 6px;
+                    height: parent.height;
+                    text: r.seq;
+                    color: Pal.faint;
+                    font-size: 12px;
+                    vertical-alignment: center;
+                }
+                if r.fresh : Tipped {
+                    x: 50px;
+                    width: 11px;
+                    tip: "new";
+                    Sign {
+                        y: (parent.height - self.height) / 2;
+                        mark: "plus";
+                        stroke: Pal.dim;
+                    }
+                }
+                words-t := Stands {
+                    // from the line's end, past the buttons while they are there
+                    property <length> end: root.strip ? bar.width + 4px : 6px;
+                    width: max(0px, min(self.want, max((parent.width - 12px) * 0.4, parent.width - 14px - title-t.x - title-t.preferred-width), parent.width - 58px - self.end));
+                    x: parent.width - self.end - self.width;
+                    mark: r.mark;
+                    short: r.short;
+                    words: r.words;
+                    tone: Status.tone(r.tone);
+                }
+                title-t := Text {
+                    x: r.fresh ? 65px : 50px;
+                    width: min(self.preferred-width, max(0px, words-t.x - 8px - self.x));
+                    height: parent.height;
+                    text: r.title;
+                    color: Pal.text;
+                    font-size: 12px;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+                first-t := Text {
+                    x: title-t.x + title-t.width + 8px;
+                    width: max(0px, words-t.x - 8px - self.x);
+                    height: parent.height;
+                    visible: self.width > 24px;
+                    text: r.first;
+                    color: Pal.dim;
+                    font-size: 11.5px;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+            }
             // inside the area, so the pointer over a button is still over the line
-            if root.strip : VerticalLayout {
+            VerticalLayout {
                 alignment: center;
                 HorizontalLayout {
                     alignment: end;
-                    Rectangle {
+                    // as wide as the buttons it shows, none without them
+                    bar := Rectangle {
                         background: Pal.panel;
                         HorizontalLayout {
-                            padding-left: 6px;
-                            padding-right: 4px;
+                            padding-left: root.strip ? 6px : 0px;
+                            padding-right: root.strip ? 4px : 0px;
                             spacing: 3px;
-                            if r.go-label != "" : RowButton {
+                            if root.strip && r.go-label != "" : RowButton {
                                 label: r.go-label;
                                 tip: r.go-tip;
                                 icon: r.go-label == "Continue" ? Marks.one : Marks.leave;
@@ -731,19 +808,19 @@ slint::slint! {
                                 seen(x, y, w, h, t) => { root.seen("go", x, y, w, h, t); }
                                 clicked => { root.act((r.go-label == "Continue" ? "continue:" : "dont:") + r.id); }
                             }
-                            if r.open-label != "" : RowButton {
+                            if root.strip && r.open-label != "" : RowButton {
                                 label: r.open-label;
                                 tip: r.open-tip;
                                 seen(x, y, w, h, t) => { root.seen("open", x, y, w, h, t); }
                                 clicked => { root.act("open:" + r.id); }
                             }
-                            if r.del-label != "" : RowButton {
+                            if root.strip && r.del-label != "" : RowButton {
                                 label: r.del-label;
                                 tip: r.del-tip;
                                 bin: true;
                                 hot: r.del-label == "sure?";
                                 seen(x, y, w, h, t) => { root.seen("del", x, y, w, h, t); }
-                                clicked => { root.act((r.cut ? "delete:" : "remove:") + r.id); }
+                                clicked => { root.act("remove:" + r.id); }
                             }
                         }
                     }
@@ -752,46 +829,96 @@ slint::slint! {
         }
     }
 
+    // one dropdown of a line: the mark that stands for its label, which the
+    // mark's tooltip says, and the box
+    component DdBox inherits HorizontalLayout {
+        in property <DdAt> at;
+        in property <[DdRow]> rows;
+        in property <[string]> ids;
+        in property <string> summary;
+        in property <length> win-h;
+        callback act(string);
+        // where the box is (`Tipped.seen`)
+        callback seen(length, length, length, length, string);
+        spacing: 4px;
+        Tipped {
+            width: 11px;
+            tip: root.at.label;
+            Sign {
+                y: (parent.height - self.height) / 2;
+                mark: root.at.mark;
+                stroke: Pal.dim;
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            // as tall as the details' buttons (18), in the line's 20
+            Pick {
+                width: root.at.width * 1px;
+                box-h: 18px;
+                radius: 3px;
+                font-size: 11px;
+                multi: false;
+                rows: root.rows;
+                summary: root.summary;
+                win-h: root.win-h;
+                seen(x, y, w, h, t) => { root.seen(x, y, w, h, t); }
+                // a row with no id says what is, and does nothing
+                chosen(i, on) => { if (root.ids[i] != "") { root.act(root.ids[i]); } }
+            }
+        }
+    }
+
     // A line of the details: its text, or its buttons. One height, which
     // is what lets the list draw only the lines in view.
     component DetailLine inherits Rectangle {
         in property <DetailRow> r;
-        // the dropdown of a `chips` line: its rows, the id each one
-        // presses and what its box says (the window's `run-*` of the line's slot)
-        in property <[DdRow]> dd-rows;
-        in property <[string]> dd-ids;
-        in property <string> dd-sum;
+        // the window's three dropdowns (`run-*`): each one's rows, the id each
+        // row presses and what its box says
+        in property <[DdRow]> rows-1;
+        in property <[DdRow]> rows-2;
+        in property <[DdRow]> rows-3;
+        in property <[string]> ids-1;
+        in property <[string]> ids-2;
+        in property <[string]> ids-3;
+        in property <string> sum-1;
+        in property <string> sum-2;
+        in property <string> sum-3;
         in property <length> win-h;
         callback act(string);
-        // where the box is (`Tipped.seen`)
-        callback dd-seen(length, length, length, length, string);
+        // where a slot's box is (`Tipped.seen`)
+        callback dd-seen(int, length, length, length, length, string);
         height: 20px;
+        // a line's first dropdown is its `slot`'s, the next ones the slots after
         if r.chips : HorizontalLayout {
-            spacing: 4px;
+            spacing: 8px;
             alignment: start;
-            Text {
-                text: r.text;
-                width: 52px;
-                color: Pal.dim;
-                font-size: 11.5px;
-                vertical-alignment: center;
+            DdBox {
+                at: r.d1;
+                rows: r.slot == 3 ? root.rows-3 : r.slot == 2 ? root.rows-2 : root.rows-1;
+                ids: r.slot == 3 ? root.ids-3 : r.slot == 2 ? root.ids-2 : root.ids-1;
+                summary: r.slot == 3 ? root.sum-3 : r.slot == 2 ? root.sum-2 : root.sum-1;
+                win-h: root.win-h;
+                seen(x, y, w, h, t) => { root.dd-seen(r.slot, x, y, w, h, t); }
+                act(id) => { root.act(id); }
             }
-            VerticalLayout {
-                alignment: center;
-                // as tall as the details' buttons (18), in the line's 20
-                Pick {
-                    width: 170px;
-                    box-h: 18px;
-                    radius: 3px;
-                    font-size: 11px;
-                    multi: false;
-                    rows: root.dd-rows;
-                    summary: root.dd-sum;
-                    win-h: root.win-h;
-                    seen(x, y, w, h, t) => { root.dd-seen(x, y, w, h, t); }
-                    // a row with no id says what is, and does nothing
-                    chosen(i, on) => { if (root.dd-ids[i] != "") { root.act(root.dd-ids[i]); } }
-                }
+            if r.d2.label != "" : DdBox {
+                at: r.d2;
+                rows: r.slot == 2 ? root.rows-3 : root.rows-2;
+                ids: r.slot == 2 ? root.ids-3 : root.ids-2;
+                summary: r.slot == 2 ? root.sum-3 : root.sum-2;
+                win-h: root.win-h;
+                seen(x, y, w, h, t) => { root.dd-seen(r.slot + 1, x, y, w, h, t); }
+                act(id) => { root.act(id); }
+            }
+            if r.d3.label != "" : DdBox {
+                at: r.d3;
+                rows: root.rows-3;
+                ids: root.ids-3;
+                summary: root.sum-3;
+                win-h: root.win-h;
+                seen(x, y, w, h, t) => { root.dd-seen(r.slot + 2, x, y, w, h, t); }
+                act(id) => { root.act(id); }
             }
         }
         // a call to be allowed: no end of it is left out, so a line with no
@@ -814,31 +941,83 @@ slint::slint! {
                 vertical-alignment: center;
             }
         }
-        if !r.chips && !r.whole && r.b1.label == "" : Text {
-            x: 2px;
-            width: parent.width - 4px;
-            text: r.text;
-            color: Status.tone(r.tone);
-            font-size: r.size * 1px;
-            font-weight: r.bold ? 700 : 400;
-            vertical-alignment: center;
-            overflow: elide;
+        if !r.chips && !r.whole && r.b1.label == "" : Tipped {
+            tip: r.tip;
+            if r.dot != "" : Rectangle {
+                x: 5px;
+                y: (parent.height - self.height) / 2;
+                width: 6px;
+                height: 6px;
+                border-radius: 3px;
+                background: Status.tone(r.dot);
+            }
+            if r.mark != "" : Sign {
+                x: 2px;
+                y: (parent.height - self.height) / 2;
+                mark: r.mark;
+                stroke: Status.tone(r.tone);
+            }
+            // the words at the line's end, none taking no room
+            end := Text {
+                width: min(self.preferred-width, parent.width * 0.5);
+                x: parent.width - 2px - self.width;
+                height: parent.height;
+                text: r.right;
+                color: Status.tone(r.tone);
+                font-size: r.size * 1px;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+            if r.right-mark != "" : Sign {
+                x: end.x - 15px;
+                y: (parent.height - self.height) / 2;
+                mark: r.right-mark;
+                stroke: Status.tone(r.tone);
+            }
+            Text {
+                x: r.mark != "" || r.dot != "" ? 17px : 2px;
+                width: max(0px, end.x - self.x - (r.right == "" ? 0px : r.right-mark == "" ? 8px : 23px));
+                height: parent.height;
+                text: r.text;
+                color: Status.tone(r.tone);
+                font-size: r.size * 1px;
+                font-weight: r.bold ? 700 : 400;
+                vertical-alignment: center;
+                overflow: elide;
+            }
         }
         if !r.chips && r.b1.label != "" : HorizontalLayout {
             spacing: 4px;
             alignment: start;
             VerticalLayout {
                 alignment: center;
-                JobButton { label: r.b1.label; off: r.b1.off; tip: r.b1.tip; clicked => { root.act(r.b1.id); } }
+                JobButton { label: r.b1.label; icon: r.b1.icon; off: r.b1.off; tip: r.b1.tip; clicked => { root.act(r.b1.id); } }
             }
             if r.b2.label != "" : VerticalLayout {
                 alignment: center;
-                JobButton { label: r.b2.label; off: r.b2.off; tip: r.b2.tip; clicked => { root.act(r.b2.id); } }
+                JobButton { label: r.b2.label; icon: r.b2.icon; off: r.b2.off; tip: r.b2.tip; clicked => { root.act(r.b2.id); } }
             }
             if r.b3.label != "" : VerticalLayout {
                 alignment: center;
-                JobButton { label: r.b3.label; off: r.b3.off; tip: r.b3.tip; clicked => { root.act(r.b3.id); } }
+                JobButton { label: r.b3.label; icon: r.b3.icon; off: r.b3.off; tip: r.b3.tip; clicked => { root.act(r.b3.id); } }
             }
+        }
+    }
+
+    // a count of the bottom line: its mark and the number
+    component Tally inherits HorizontalLayout {
+        in property <string> mark;
+        in property <int> n;
+        spacing: 3px;
+        VerticalLayout {
+            alignment: center;
+            Sign { mark: root.mark; stroke: Pal.dim; }
+        }
+        Text {
+            text: root.n;
+            color: Pal.dim;
+            font-size: 11.5px;
+            vertical-alignment: center;
         }
     }
 
@@ -922,9 +1101,18 @@ slint::slint! {
     export component ConsoleWindow inherits Window {
         // what the queue holds, at the right of the bottom line
         in property <string> counts-text;
+        // the same counts as figures, which the line draws beside their marks
+        in property <int> n-queued;
+        in property <int> n-running;
+        in property <int> n-cut;
         in property <string> status;
         // a palette name: dim, warn or error
         in property <string> status-tone: "dim";
+        // the marks that say `status` in its place (brief::foot_mark): the
+        // first, the words left beside it, and the files that went
+        in property <string> status-mark;
+        in property <string> status-words;
+        in property <string> status-files;
         in property <string> chats-note;
         // said at the foot while the status line has nothing (list.rs): the
         // watcher that is not running
@@ -1004,7 +1192,7 @@ slint::slint! {
         callback when-edited();
         callback pick-line(string);
         // a line's button, or a header's, by its id: continue:<key>, dont:<key>,
-        // open:<key>, delete:<key>, continue-all, leave (acts.rs); and the
+        // open:<key>, continue-all, leave (acts.rs); and the
         // queue's: job:<id>, remove:<id>, dontjob:<id>, jobact:... (queue.rs)
         callback act(string);
         // the search box, kept as typed, and the form's boxes: the
@@ -1098,7 +1286,6 @@ slint::slint! {
         callback chat-enter();
         // Delete in a list: what a click on the bin does (acts.rs, queue.rs);
         // not a key's repeat, which would answer the "sure?" by itself
-        callback chat-delete();
         callback queue-move(int);
         callback queue-enter();
         callback queue-delete();
@@ -1331,11 +1518,18 @@ slint::slint! {
                                         edited => { root.search-edited(); }
                                     }
                                 }
-                                Text {
+                                // the field's tooltip says what it looks in
+                                if root.search == "" : Sign {
                                     x: 7px;
-                                    width: parent.width - 14px;
+                                    y: (parent.height - self.height) / 2;
+                                    mark: "search";
+                                    stroke: Pal.faint;
+                                }
+                                Text {
+                                    x: 22px;
+                                    width: parent.width - 29px;
                                     visible: root.search == "";
-                                    text: "search - every word, in the title or the project";
+                                    text: "search";
                                     color: Pal.faint;
                                     font-size: 12px;
                                     vertical-alignment: center;
@@ -1384,7 +1578,6 @@ slint::slint! {
                                     if (e.text == Key.UpArrow) { root.chat-move(-1); return accept; }
                                     if (e.text == Key.DownArrow) { root.chat-move(1); return accept; }
                                     if (e.text == Key.Return || e.text == " ") { root.chat-enter(); return accept; }
-                                    if (e.text == Key.Delete) { if (!e.repeat) { root.chat-delete(); } return accept; }
                                     return reject;
                                 }
                                 chat-list := ListView {
@@ -1492,14 +1685,13 @@ slint::slint! {
                                     vertical-alignment: center;
                                     overflow: elide;
                                 }
-                                if root.box-head.words != "" : Text {
-                                    max-width: (root.width - 56px) * 0.5;
-                                    text: root.box-head.words;
-                                    color: Status.tone(root.box-head.tone);
+                                if root.box-head.words != "" : Stands {
+                                    width: min(self.want, (root.width - 56px) * 0.5);
+                                    mark: root.box-head.mark;
+                                    short: root.box-head.short;
+                                    words: root.box-head.words;
+                                    tone: Status.tone(root.box-head.tone);
                                     font-size: 11.5px;
-                                    vertical-alignment: center;
-                                    horizontal-alignment: right;
-                                    overflow: elide;
                                 }
                             }
                             // the gap before the bin goes with it
@@ -1883,11 +2075,17 @@ slint::slint! {
                                 changed gen => { self.content-y = 0px; }
                                 for r in root.detail-rows : DetailLine {
                                     r: r;
-                                    dd-rows: r.slot == 3 ? root.run-rows-3 : r.slot == 2 ? root.run-rows-2 : root.run-rows-1;
-                                    dd-ids: r.slot == 3 ? root.run-ids-3 : r.slot == 2 ? root.run-ids-2 : root.run-ids-1;
-                                    dd-sum: r.slot == 3 ? root.run-sum-3 : r.slot == 2 ? root.run-sum-2 : root.run-sum-1;
+                                    rows-1: root.run-rows-1;
+                                    rows-2: root.run-rows-2;
+                                    rows-3: root.run-rows-3;
+                                    ids-1: root.run-ids-1;
+                                    ids-2: root.run-ids-2;
+                                    ids-3: root.run-ids-3;
+                                    sum-1: root.run-sum-1;
+                                    sum-2: root.run-sum-2;
+                                    sum-3: root.run-sum-3;
                                     win-h: root.height;
-                                    dd-seen(x, y, w, h, t) => { root.zone-seen("run-box:" + r.slot, x, y, w, h, t); }
+                                    dd-seen(slot, x, y, w, h, t) => { root.zone-seen("run-box:" + slot, x, y, w, h, t); }
                                     act(id) => { root.press(id); }
                                 }
                             }
@@ -1896,18 +2094,74 @@ slint::slint! {
                 }
                 Rectangle {
                     height: 24px;
-                    counts-line := Text {
+                    // the queue's counts, a mark each, the words their tooltip
+                    counts-line := Tipped {
+                        width: tallies.preferred-width;
                         x: parent.width - 20px - self.width;
-                        text: root.counts-text;
-                        color: Pal.dim;
-                        font-size: 11.5px;
-                        height: parent.height;
-                        vertical-alignment: center;
+                        tip: root.counts-text;
+                        tallies := HorizontalLayout {
+                            spacing: 8px;
+                            if root.n-queued > 0 : Tally { mark: "queued"; n: root.n-queued; }
+                            if root.n-running > 0 : Tally { mark: "run"; n: root.n-running; }
+                            if root.n-cut > 0 : Tally { mark: "cut"; n: root.n-cut; }
+                        }
                     }
-                    Text {
+                    // the watcher: a dot, green while it runs, which the dot's
+                    // tooltip says; any other word of it stands beside the dot
+                    if root.status == "" && root.queue-note != "" : Tipped {
                         x: 12px;
-                        width: parent.width - 32px - (root.counts-text != "" ? counts-line.width + 12px : 0px);
-                        text: root.status != "" ? root.status : root.queue-note;
+                        width: 8px;
+                        height: parent.height;
+                        tip: root.queue-note;
+                        Rectangle {
+                            y: (parent.height - self.height) / 2;
+                            width: 8px;
+                            height: 8px;
+                            border-radius: 4px;
+                            background: root.queue-note == "watcher running" ? Status.busy : root.queue-note == "watcher idle" ? Pal.faint : Status.waiting;
+                        }
+                    }
+                    if root.status != "" && root.status-mark != "" : Tipped {
+                        x: 12px;
+                        width: min(said.preferred-width, parent.width - 32px - (root.counts-text != "" ? counts-line.width + 12px : 0px));
+                        height: parent.height;
+                        tip: root.status;
+                        accessible-role: text;
+                        accessible-label: root.status;
+                        said := HorizontalLayout {
+                            alignment: start;
+                            spacing: 4px;
+                            VerticalLayout {
+                                alignment: center;
+                                Sign { mark: root.status-mark; stroke: Pal.dim; }
+                            }
+                            if root.status-words != "" : Text {
+                                text: root.status-words;
+                                color: Pal.dim;
+                                font-size: 11.5px;
+                                vertical-alignment: center;
+                                overflow: elide;
+                            }
+                            if root.status-files != "" : HorizontalLayout {
+                                padding-left: 8px;
+                                spacing: 3px;
+                                VerticalLayout {
+                                    alignment: center;
+                                    Sign { mark: "page"; stroke: Pal.dim; }
+                                }
+                                Text {
+                                    text: root.status-files;
+                                    color: Pal.dim;
+                                    font-size: 11.5px;
+                                    vertical-alignment: center;
+                                }
+                            }
+                        }
+                    }
+                    if root.status == "" || root.status-mark == "" : Text {
+                        x: root.status != "" || root.queue-note == "" ? 12px : 26px;
+                        width: parent.width - self.x - 20px - (root.counts-text != "" ? counts-line.width + 12px : 0px);
+                        text: root.status != "" ? root.status : root.queue-note == "watcher running" ? "" : root.queue-note;
                         color: root.status == "" ? Pal.faint : root.status-tone == "error" ? Pal.error : root.status-tone == "warn" ? Pal.warn : Pal.dim;
                         font-size: 11.5px;
                         vertical-alignment: center;
@@ -2025,7 +2279,7 @@ pub fn paint(ui: &ConsoleWindow, look: &Look) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::console::model::header_text::header_text;
+    use crate::console::model::header_text::{header_text, queue_counts};
     use crate::{look, scene};
     use serde_json::json;
 
@@ -2038,6 +2292,15 @@ mod tests {
 
     /// The window as it opens: the counts line from the model's own port,
     /// `theme` chosen, painted in its look.
+    /// The bottom line's counts, as a snapshot sets them.
+    fn count_up(ui: &ConsoleWindow, counts: &serde_json::Value) {
+        ui.set_counts_text(header_text(&json!(null), counts).into());
+        let [queued, running, cut] = queue_counts(counts);
+        ui.set_n_queued(queued);
+        ui.set_n_running(running);
+        ui.set_n_cut(cut);
+    }
+
     fn opened(
         theme: &str,
     ) -> (
@@ -2046,7 +2309,7 @@ mod tests {
     ) {
         let (ui, win) = scene::golden::component(|| ConsoleWindow::new().unwrap());
         let counts = json!({"queued": 1, "running": 2, "cutOff": 3});
-        ui.set_counts_text(header_text(&json!(null), &counts).into());
+        count_up(&ui, &counts);
         ui.set_theme_name(theme.into());
         paint(&ui, look::look(theme));
         (ui, win)
@@ -2153,21 +2416,6 @@ mod tests {
         ConsoleWindow,
         std::rc::Rc<slint::platform::software_renderer::MinimalSoftwareWindow>,
     ) {
-        listed_armed(theme, rows, pool, search, loading, None)
-    }
-
-    /// [listed] with the line whose Delete asks "sure?".
-    fn listed_armed(
-        theme: &str,
-        rows: &[serde_json::Value],
-        pool: &[PoolChat],
-        search: &str,
-        loading: bool,
-        armed: Option<&str>,
-    ) -> (
-        ConsoleWindow,
-        std::rc::Rc<slint::platform::software_renderer::MinimalSoftwareWindow>,
-    ) {
         let (ui, win) = opened(theme);
         let ask = json!({ "count": 1, "resetsAt": NOW + 5_400_000, "restart": 0, "keys": ["c1"] });
         let b = chats::build(
@@ -2180,7 +2428,6 @@ mod tests {
                 now_ms: NOW,
                 loading,
                 cut_only: search.is_empty(),
-                armed,
                 slots: 1,
             },
             &utc,
@@ -2292,9 +2539,8 @@ mod tests {
 
     const GUID: &str = "11111111-2222-3333-4444-555555555555";
 
-    /// K20, K22, K25, K26: the pointer over a chat shows its buttons at
-    /// the right of the line - Continue, Open and Delete on a cut-off chat
-    /// with a folder; Open and the Delete that asks "sure?" on an idle one.
+    /// K20, K22, K25: the pointer over a chat shows its buttons at the right
+    /// of the line - Continue and Open on a cut-off chat with a folder.
     #[test]
     fn golden_console_chats_buttons_dark() {
         let mut rows = sessions();
@@ -2305,44 +2551,10 @@ mod tests {
         scene::golden::check("console_chats_buttons_dark", W, H, &rgb);
     }
 
-    #[test]
-    fn golden_console_chats_sure_dark() {
-        let mut rows = sessions();
-        rows[3]["sessionId"] = json!(GUID);
-        rows[3]["provider"] = json!("claude");
-        let key = format!("session:{GUID}");
-        let (ui, win) = listed_armed("dark", &rows, &[], "e", false, Some(&key));
-        let rgb = render_over(&ui, &win, 158.0, 183.0);
-        scene::golden::check("console_chats_sure_dark", W, H, &rgb);
-    }
-
-    /// The bin in the light look: at rest on a line that has the pointer
-    /// (the text's colour), and asked ("sure?" and the bin in the error's).
-    #[test]
-    fn golden_console_chats_bin_light() {
-        let mut rows = sessions();
-        rows[0]["sessionId"] = json!(GUID);
-        rows[0]["provider"] = json!("claude");
-        let (ui, win) = listed("light", &rows, &[], "e", false);
-        let rgb = render_over(&ui, &win, 158.0, 84.0);
-        scene::golden::check("console_chats_bin_light", W, H, &rgb);
-    }
-
-    #[test]
-    fn golden_console_chats_sure_light() {
-        let mut rows = sessions();
-        rows[3]["sessionId"] = json!(GUID);
-        rows[3]["provider"] = json!("claude");
-        let key = format!("session:{GUID}");
-        let (ui, win) = listed_armed("light", &rows, &[], "e", false, Some(&key));
-        let rgb = render_over(&ui, &win, 158.0, 183.0);
-        scene::golden::check("console_chats_sure_light", W, H, &rgb);
-    }
-
     // ---- the queue and the details (K40, K41, K49, K50) -------------------
 
     use crate::console::details::{self, Facts};
-    use crate::console::model::job_status::job_status;
+    use crate::console::model::job_status::{job_short, job_status};
     use crate::console::queue;
 
     fn kst() -> chrono::FixedOffset {
@@ -2474,10 +2686,18 @@ mod tests {
         theme: &str,
         sel: &str,
         shown: Option<(&serde_json::Value, &Facts)>,
-    ) -> (
-        ConsoleWindow,
-        std::rc::Rc<slint::platform::software_renderer::MinimalSoftwareWindow>,
-    ) {
+    ) -> (ConsoleWindow, Win) {
+        queued_at(W, theme, sel, shown)
+    }
+
+    /// `queued` for a window `width` wide: the box's lines wrap to it, and
+    /// its dropdowns share what rows they fit.
+    fn queued_at(
+        width: u32,
+        theme: &str,
+        sel: &str,
+        shown: Option<(&serde_json::Value, &Facts)>,
+    ) -> (ConsoleWindow, Win) {
         let (ui, win) = opened(theme);
         ui.set_status("".into());
         ui.set_queue_note("watcher running".into());
@@ -2486,13 +2706,14 @@ mod tests {
             .map(|(j, f)| {
                 let st = job_status(j, "", queue_now(), &kst());
                 let words = details::words(j);
-                ui.set_box_head(BoxHead::of(&details::head(j, &st, f, false)));
+                let short = job_short(j, "", queue_now(), &kst());
+                ui.set_box_head(BoxHead::of(&details::head(j, &st, short, f, false)));
                 ui.set_edit_shown(words.is_some());
                 if words == Some(details::Words::Prompt) {
                     ui.set_edit_saves(true);
                     ui.set_edit_text(firsts()[j["id"].as_str().unwrap()].as_str().into());
                 }
-                let cols = details::columns(W as f32);
+                let cols = details::columns(width as f32);
                 details::build(j, f, cols, queue_now(), &kst())
             })
             .unwrap_or_default();
@@ -2500,7 +2721,7 @@ mod tests {
         let runs = queue::Runs::new();
         runs.wire(&ui);
         let model = std::rc::Rc::new(VecModel::default());
-        runs.show(&ui, &model, &lines);
+        runs.show(&ui, &model, &lines, width as f32);
         ui.set_detail_rows(ModelRc::from(model));
         (ui, win)
     }
@@ -2527,6 +2748,36 @@ mod tests {
         scene::golden::check("console_queue_list_dark", W, H, &rgb);
     }
 
+    /// The foot line after a Send or a Remove: marks for the words, which
+    /// stay the line's tooltip.
+    #[test]
+    fn golden_console_queue_foot() {
+        for (name, theme, text) in [
+            ("queuing_dark", "dark", "queuing - a moment"),
+            (
+                "queued_dark",
+                "dark",
+                "queued #1 for 'Fix the build' with 1 file (1 KB): shot.png",
+            ),
+            (
+                "removed_dark",
+                "dark",
+                "removed #12 - the queued prompt; the chat itself stays",
+            ),
+            (
+                "queued_light",
+                "light",
+                "queued #1 for 'Fix the build' with 1 file (1 KB): shot.png",
+            ),
+        ] {
+            let (ui, win) = queued(theme, "j-q", None);
+            super::super::put_status(&ui, text, "dim");
+            assert_eq!(ui.get_status(), text);
+            let rgb = scene::golden::render(&ui, &win, W, H);
+            scene::golden::check(&format!("console_queue_foot_{name}"), W, H, &rgb);
+        }
+    }
+
     /// VS Code's tasks above the jobs, one picked: the whole window, its
     /// details and buttons in the sheet under them.
     #[test]
@@ -2551,7 +2802,7 @@ mod tests {
             tasks::details(tasks::find(&raw, "t:7:1").unwrap(), queue_now(), &kst());
         ui.set_box_head(BoxHead::of(&head));
         let model = std::rc::Rc::new(VecModel::default());
-        queue::Runs::new().show(&ui, &model, &lines);
+        queue::Runs::new().show(&ui, &model, &lines, W as f32);
         ui.set_detail_rows(ModelRc::from(model));
         let rgb = scene::golden::render(&ui, &win, W, H);
         scene::golden::check("console_queue_tasks_dark", W, H, &rgb);
@@ -2583,6 +2834,8 @@ mod tests {
                 &j,
                 &Facts {
                     files: "2 files (1.5 MB): shot.png, spec.pdf".into(),
+                    file_names: "shot.png, spec.pdf".into(),
+                    file_size: "1.5 MB".into(),
                     ..Facts::default()
                 },
             )),
@@ -2684,7 +2937,7 @@ mod tests {
             dont_tip: "Not after this reset".into(),
             ..Facts::default()
         };
-        let (ui, win) = queued("dark", "j-q", Some((&j, &f)));
+        let (ui, win) = queued_at(NARROW, "dark", "j-q", Some((&j, &f)));
         let rgb = scene::golden::render(&ui, &win, NARROW, H);
         scene::golden::check("console_narrow_dark", NARROW, H, &rgb);
     }
@@ -2706,13 +2959,26 @@ mod tests {
         use slint::Model;
         let inside = |x: f32, w: f32| x >= 0.0 && w > 4.0 && x + w <= NARROW as f32 - 20.0;
         let j = long_job();
-        let (ui, win) = queued("dark", "j-q", Some((&j, &Facts::default())));
+        let (ui, win) = queued_at(NARROW, "dark", "j-q", Some((&j, &Facts::default())));
+        let said = listen(&ui);
         scene::golden::render(&ui, &win, NARROW, H);
         // the pencil, the plane, the bin
         for i in 8..11 {
             let z = ui.get_zones().row_data(i).unwrap();
             assert!(inside(z.x, z.w), "zone {i}: {} + {}", z.x, z.w);
         }
+        // the dropdowns: When and Mode share a line, Model takes the next
+        win.set_size(slint::PhysicalSize::new(NARROW, H));
+        ui.show().unwrap();
+        settle_at(&win, NARROW);
+        let run = |i: i32| said.borrow()[&format!("run-box:{i}")].0;
+        for i in 1..4 {
+            let [x, _, w, _] = run(i);
+            assert!(inside(x, w), "run-box:{i}: {x} + {w}");
+        }
+        assert_eq!(run(2)[1], run(1)[1], "two on a line");
+        assert!(run(3)[1] > run(1)[1], "the third under them");
+        ui.hide().unwrap();
         let (ui, win) = compose_scene("dark");
         ui.set_when_choice("in".into());
         let said = listen(&ui);
@@ -2874,7 +3140,6 @@ mod tests {
                 now_ms: NOW,
                 loading: false,
                 cut_only: true,
-                armed: None,
                 slots: 1,
             },
             &utc,
@@ -2884,8 +3149,9 @@ mod tests {
     }
 
     /// Continue all and Leave them stand by the search box; a click on the
-    /// cut-off row picks its chat by the list's key, one on its bin asks for
-    /// the chat's delete, and a job's under it is still the job's.
+    /// cut-off row picks its chat by the list's key, it has no bin, and a
+    /// click where a job's bin stands presses nothing that is the chat's to
+    /// lose; a job's under it is still the job's.
     #[test]
     fn a_cut_off_row_and_the_buttons_for_all_press_the_chats_own_acts() {
         let (ui, win) = cut_queue();
@@ -2904,7 +3170,12 @@ mod tests {
         let row = ROW_Y - 22.0;
         click(&win, 150.0, row);
         settle(&win);
-        for b in ["go", "open", "del"] {
+        let bin = format!("row:cutoff:{GUID}:del");
+        assert!(
+            !said.borrow().contains_key(&bin),
+            "a cut-off chat has no bin"
+        );
+        for b in ["go", "open"] {
             let (x, y) = mid(&format!("row:cutoff:{GUID}:{b}"));
             assert!((y - row).abs() < 8.0, "{b} is on the row");
             click(&win, x, y);
@@ -2919,7 +3190,6 @@ mod tests {
                 format!("job:cutoff:{GUID}"),
                 format!("continue:cutoff:{GUID}"),
                 format!("open:cutoff:{GUID}"),
-                format!("delete:cutoff:{GUID}"),
                 "remove:j-q".into(),
             ]
         );
@@ -3320,6 +3590,14 @@ mod tests {
         use slint::ComponentHandle;
         let (ui, _win) = opened("dark");
         let icons = ui.global::<Icons>();
+        // the marks: each by its name, the property and `named` the one string
+        for name in crate::art::MARKS {
+            assert_eq!(
+                icons.invoke_named(name.into()).as_str(),
+                crate::art::mark(name).svg(),
+                "{name}"
+            );
+        }
         assert_eq!(
             icons.get_bin().as_str(),
             crate::art::bin_glyph().svg(),
@@ -3337,44 +3615,43 @@ mod tests {
         );
     }
 
-    /// Delete in a list is a click on its bin: with the chat list or the
-    /// queue holding the keys it is the list's callback (once, not by a
-    /// held key's repeat); with a text box holding them it edits the text.
+    /// Delete in the queue is a click on a row's bin: with the queue holding
+    /// the keys it is its callback (once, not by a held key's repeat); with the
+    /// chats a search found holding them it is nothing, and with a text box it
+    /// edits the text.
     #[test]
-    fn delete_goes_to_the_list_that_has_the_keys_and_not_to_a_text_box() {
+    fn delete_goes_to_the_queue_and_not_to_the_chats_or_a_text_box() {
         use slint::platform::{Key, WindowEvent};
         use std::cell::Cell;
         use std::rc::Rc;
         let (ui, win) = listed("dark", &sessions(), &[], "e", false);
         ui.set_is_new(true);
-        let chats = Rc::new(Cell::new(0));
         let queue = Rc::new(Cell::new(0));
-        let (c, q) = (chats.clone(), queue.clone());
-        ui.on_chat_delete(move || c.set(c.get() + 1));
+        let q = queue.clone();
         ui.on_queue_delete(move || q.set(q.get() + 1));
         live(&ui, &win);
         ui.invoke_focus_at(7);
         assert_eq!(ui.get_stop(), "chats");
         tap(&win, Key::Delete);
-        assert_eq!((chats.get(), queue.get()), (1, 0));
-        // a key held down repeats: that is no second answer
-        win.dispatch_event(WindowEvent::KeyPressRepeated {
-            text: Key::Delete.into(),
-        });
-        assert_eq!((chats.get(), queue.get()), (1, 0));
+        assert_eq!(queue.get(), 0);
         ui.set_search("".into());
         put_rows(&ui, job_rows("", ""), "");
         ui.invoke_focus_at(6);
         assert_eq!(ui.get_stop(), "queue");
         tap(&win, Key::Delete);
-        assert_eq!((chats.get(), queue.get()), (1, 1));
+        assert_eq!(queue.get(), 1);
+        // a key held down repeats: that is no second answer
+        win.dispatch_event(WindowEvent::KeyPressRepeated {
+            text: Key::Delete.into(),
+        });
+        assert_eq!(queue.get(), 1);
         // in the prompt it is the text's: the lists hear nothing
         ui.set_prompt("abc".into());
         ui.invoke_focus_prompt();
         assert_eq!(ui.get_stop(), "prompt");
         tap(&win, Key::Home);
         tap(&win, Key::Delete);
-        assert_eq!((chats.get(), queue.get()), (1, 1));
+        assert_eq!(queue.get(), 1);
         assert_eq!(ui.get_prompt(), "bc");
         ui.hide().unwrap();
     }
@@ -3600,16 +3877,8 @@ mod tests {
                 .map(|(_, t)| t.clone())
         };
         assert_eq!(tip("open").as_deref(), Some(row.open_tip.as_str()));
-        assert_eq!(tip("del").as_deref(), Some(row.del_tip.as_str()));
+        assert_eq!(tip("del"), None, "no chat has a bin here");
         assert!(row.open_tip.starts_with("Open this chat") || row.open_tip.starts_with("A queued"));
-        let (o, d) = (
-            said_now[&format!("row:{line}:open")].0,
-            said_now[&format!("row:{line}:del")].0,
-        );
-        assert!(
-            o[2] > 4.0 && d[2] > 4.0 && d[0] >= o[0] + o[2],
-            "Delete is right of Open"
-        );
         drop(said_now);
         // the pointer leaves the list: its buttons are let go, the header's stay
         win.dispatch_event(WindowEvent::PointerMoved {
@@ -3820,7 +4089,7 @@ mod tests {
         ];
         rows[0]["resetsAt"] = json!(NOW + 3 * 3_600_000);
         let counts = json!({"queued": 2, "running": 1, "cutOff": 1});
-        ui.set_counts_text(header_text(&json!(null), &counts).into());
+        count_up(&ui, &counts);
         let pool = recents();
         let b = chats::build(
             &Ctx {
@@ -3832,7 +4101,6 @@ mod tests {
                 now_ms: NOW,
                 loading: false,
                 cut_only: true,
-                armed: None,
                 slots: 1,
             },
             &utc,
@@ -4013,7 +4281,23 @@ mod tests {
         chord("z");
         let undone = ui.get_prompt().to_string();
         assert_ne!(undone, "x", "undo took the replacement back: {undone:?}");
-        chord("y");
+        // redo is Ctrl+Y on Windows alone, Ctrl+Shift+Z (Command on a Mac)
+        // elsewhere
+        if cfg!(windows) {
+            chord("y");
+        } else {
+            let shift = |down: bool| {
+                let text = Key::Shift.into();
+                win.dispatch_event(if down {
+                    WindowEvent::KeyPressed { text }
+                } else {
+                    WindowEvent::KeyReleased { text }
+                });
+            };
+            shift(true);
+            chord("z");
+            shift(false);
+        }
         assert_eq!(ui.get_prompt().as_str(), "x", "redo");
         ui.hide().unwrap();
     }
@@ -4277,8 +4561,8 @@ mod tests {
         settle(&win);
         let at = |n: &str| said.borrow().get(n).expect("a box").0;
         let (w, b, m) = (at("run-box:1"), at("run-box:2"), at("run-box:3"));
-        assert!(b[1] > w[1], "Mode's under When's");
-        assert!(m[1] > b[1], "Model's under Mode's");
+        assert_eq!((b[1], m[1]), (w[1], w[1]), "the three on one line");
+        assert!(b[0] > w[0] + w[2] && m[0] > b[0] + b[2], "in their order");
         click(&win, b[0] + b[2] / 2.0, b[1] + b[3] / 2.0);
         let (x, y) = list_row(b, 6, 3);
         click(&win, x, y);

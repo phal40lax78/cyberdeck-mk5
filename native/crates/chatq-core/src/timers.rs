@@ -46,6 +46,12 @@ pub const ASK_LANDED_SECONDS: i64 = 20;
 /// the state is saved this often (`$beat.At`).
 pub const HEARTBEAT_SECONDS: i64 = 60;
 
+/// The `$onTick` of [Invoke-ChatqJobProcess](src/watcher.ps1): a run with no
+/// progress for this long is said once, and goes on
+/// (`$script:ChatqRunQuietMinutes`). The longest silence of a healthy run
+/// measured (2026-12-26) was 34 minutes, a command's own default limit is 30.
+pub const RUN_QUIET_MINUTES: i64 = 45;
+
 /// The `$onTick` of [Invoke-ChatqJob](src/watcher.ps1): the reply poll while
 /// a permission request is open, in place of
 /// [crate::gates::RUN_POLL_SECONDS].
@@ -175,6 +181,12 @@ pub fn ask_landed_due(sent_at: Instant, now: Instant) -> bool {
 /// state due to be saved again ([HEARTBEAT_SECONDS])?
 pub fn heartbeat_due(saved_at: Instant, now: Instant) -> bool {
     now - saved_at >= TimeDelta::seconds(HEARTBEAT_SECONDS)
+}
+
+/// The `$onTick` of [Invoke-ChatqJobProcess](src/watcher.ps1): has the run
+/// made no progress for [RUN_QUIET_MINUTES]?
+pub fn run_quiet_due(progress_at: Instant, now: Instant) -> bool {
+    now - progress_at >= TimeDelta::minutes(RUN_QUIET_MINUTES)
 }
 
 /// [Wait-ChatqUntil](src/watcher.ps1): how long one call sleeps for, in

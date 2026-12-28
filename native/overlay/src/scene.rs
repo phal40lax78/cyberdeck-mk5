@@ -133,12 +133,17 @@ slint::slint! {
         default-font-family: "Segoe UI";
         default-font-size: 12px;
 
+        // a symbol run's face: a Mac has no Segoe UI Symbol, and left to
+        // the fallback a mark like the play one may come from the emoji
+        // face, whose colour bitmaps the software renderer draws as nothing
+        property <string> symbol-face: Platform.os == OperatingSystemType.macos ? "Apple Symbols" : "Segoe UI Symbol";
+
         measure := Text {
             visible: false;
             text: root.m-text;
             font-size: root.m-size;
             font-weight: root.m-weight;
-            font-family: root.m-symbol ? "Segoe UI Symbol" : root.m-family;
+            font-family: root.m-symbol ? root.symbol-face : root.m-family;
             letter-spacing: root.m-spacing;
             wrap: root.m-wrap ? TextWrap.word-wrap : TextWrap.no-wrap;
             width: root.m-width;
@@ -177,7 +182,7 @@ slint::slint! {
                 color: p.fill;
                 font-size: p.size;
                 font-weight: p.weight;
-                font-family: p.symbol ? "Segoe UI Symbol" : p.family;
+                font-family: p.symbol ? root.symbol-face : p.family;
                 letter-spacing: p.spacing;
                 horizontal-alignment: p.align == 1 ? TextHorizontalAlignment.center : p.align == 2 ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
                 vertical-alignment: TextVerticalAlignment.top;
@@ -438,6 +443,19 @@ pub fn path(
         join: i32::from(round_join),
         ..blank()
     })
+}
+
+/// `art::mark(name)` in the square `size` wide at (x, y), its lines `argb`.
+pub fn mark(name: &str, x: f64, y: f64, size: f64, argb: u32) -> Option<Prim> {
+    let shape = art::mark(name).xf(art::Xf::scale(size / 10.0, x, y));
+    path(&shape, 0, argb, art::ICON_STROKE, true, true)
+}
+
+/// `art::canon(name)`, Character view's solid mark, in the square `size` wide
+/// at (x, y), filled `argb`.
+pub fn canon(name: &str, x: f64, y: f64, size: f64, argb: u32) -> Option<Prim> {
+    let shape = art::canon(name).xf(art::Xf::scale(size / 10.0, x, y));
+    path(&shape, argb, 0, 0.0, false, false)
 }
 
 /// The cell `clip` ([x, y, w, h], the image's pixels) of `img`, drawn to
@@ -712,6 +730,14 @@ pub trait Measure {
     fn outlines(&self) -> bool {
         false
     }
+
+    /// How far a text's box in `font` stands above its capitals' top,
+    /// units. The HUD's face on Windows is Bahnschrift, whose ascent less
+    /// its capitals is 0.27 of the size; elsewhere the drawn face says
+    /// (Measurer).
+    fn cap_drop(&self, font: Font) -> f64 {
+        0.27 * font.size
+    }
 }
 
 type Key = (SharedString, i32, i32, bool, &'static str, i32, i32, i32);
@@ -731,6 +757,13 @@ impl Measurer {
 }
 
 impl Measure for Measurer {
+    // a Mac has no Bahnschrift, and its face's capitals stand elsewhere in
+    // the box: by Bahnschrift's number the banner's texts sat too high
+    #[cfg(not(windows))]
+    fn cap_drop(&self, font: Font) -> f64 {
+        crate::glyphs::cap_drop(font.family, font.weight).unwrap_or(0.27) * font.size
+    }
+
     fn size(&self, s: &str, font: Font, wrap: Option<f64>, lines: i32) -> (f64, f64) {
         let key: Key = (
             s.into(),
@@ -909,6 +942,39 @@ pub mod golden {
         PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("goldens")
     }
 
+    /// The goldens that draw no text, or in the bundled Rajdhani alone: the
+    /// same pixels on every system, so each has the one picture, which
+    /// Windows writes. Every other has a system face in it.
+    const SHARED: &[&str] = &[
+        "chip-open-ring",
+        "controls-bar",
+        "edges-hint-n",
+        "edges-hint-s-light",
+        "hud-bar",
+        "hud-boot-mid",
+        "hud-builtin",
+        "hud-flat-tears",
+        "hud-glitch",
+        "hud-loading-mid",
+        "hud-say-appear",
+        "hud-say-right",
+        "hud-say-talk-report",
+        "hud-say-visor",
+        "hud-stage-busy",
+    ];
+
+    /// Where `name`'s golden is for `os` (std::env::consts::OS), under
+    /// goldens/: Windows's stand in it, another system's own, its faces
+    /// being other ones, in a folder of its name.
+    fn kept_at(os: &str, name: &str) -> PathBuf {
+        let file = format!("{name}.png");
+        if os == "windows" || SHARED.contains(&name) {
+            file.into()
+        } else {
+            PathBuf::from(os).join(file)
+        }
+    }
+
     fn write(path: &PathBuf, w: u32, h: u32, rgb: &[u8]) {
         let f = std::fs::File::create(path).unwrap();
         let mut e = png::Encoder::new(std::io::BufWriter::new(f), w, h);
@@ -944,14 +1010,19 @@ pub mod golden {
         Some((info.width, info.height, buf))
     }
 
-    /// The picture against goldens/<name>.png: the same pixels, or a panic
-    /// with goldens/<name>.actual.png beside it to look at. CHATQ_GOLDENS
-    /// set to write writes the golden instead (TESTING.md says when).
+    /// The picture against this system's golden of `name` ([kept_at]): the
+    /// same pixels, or a panic with <name>.actual.png beside where the golden
+    /// is or would be, to look at. CHATQ_GOLDENS set to write writes the
+    /// golden instead (TESTING.md says when), but not a shared one off
+    /// Windows, which is there to show the two draw alike.
     pub fn check(name: &str, w: u32, h: u32, rgb: &[u8]) {
-        let want = dir().join(format!("{name}.png"));
-        let actual = dir().join(format!("{name}.actual.png"));
-        std::fs::create_dir_all(dir()).unwrap();
-        if std::env::var("CHATQ_GOLDENS").as_deref() == Ok("write") {
+        let os = std::env::consts::OS;
+        let want = dir().join(kept_at(os, name));
+        let actual = want.with_extension("actual.png");
+        std::fs::create_dir_all(want.parent().unwrap()).unwrap();
+        if std::env::var("CHATQ_GOLDENS").as_deref() == Ok("write")
+            && (os == "windows" || !SHARED.contains(&name))
+        {
             write(&want, w, h, rgb);
             let _ = std::fs::remove_file(&actual);
             return;
@@ -962,22 +1033,78 @@ pub mod golden {
             }
             got => {
                 write(&actual, w, h, rgb);
-                let differ = got.as_ref().map_or(0, |(_, _, g)| {
-                    g.chunks(3)
-                        .zip(rgb.chunks(3))
-                        .filter(|(a, b)| a != b)
-                        .count()
-                });
+                let why = match &got {
+                    None => format!("no golden for {os}"),
+                    Some((gw, gh, g)) if *gw == w && *gh == h => {
+                        let differ = g
+                            .chunks(3)
+                            .zip(rgb.chunks(3))
+                            .filter(|(a, b)| a != b)
+                            .count();
+                        format!("differs; {differ} pixels differ")
+                    }
+                    // rows of unequal pictures do not line up to count
+                    Some((gw, gh, _)) => format!("differs; {w}x{h} against {gw}x{gh}"),
+                };
                 panic!(
-                    "{name}: the picture is not its golden ({}; {differ} pixels differ) - see {}",
-                    if got.is_some() {
-                        "differs"
-                    } else {
-                        "no golden"
-                    },
+                    "{name}: the picture is not its golden ({why}) - see {}",
                     actual.display()
                 );
             }
+        }
+    }
+
+    #[test]
+    fn a_golden_with_a_systems_faces_is_that_systems_own() {
+        let at = |os, name| kept_at(os, name);
+        assert_eq!(at("windows", "panel-dark"), PathBuf::from("panel-dark.png"));
+        assert_eq!(
+            at("macos", "panel-dark"),
+            PathBuf::from("macos").join("panel-dark.png")
+        );
+        assert_eq!(at("macos", "hud-bar"), PathBuf::from("hud-bar.png"));
+        assert_eq!(
+            at("macos", "panel-dark").with_extension("actual.png"),
+            PathBuf::from("macos").join("panel-dark.actual.png")
+        );
+        // a shared name misspelt would be asked of each system's folder
+        for name in SHARED {
+            assert!(dir().join(kept_at("windows", name)).is_file(), "{name}");
+        }
+    }
+
+    /// The marks a card writes as text, and a text in each Han face's script,
+    /// paint something: a face that is missing, or one whose glyphs the
+    /// software renderer cannot draw, leaves the run blank with no box.
+    /// Simplified 队 was once drawn as nothing on Windows. Not emoji: their
+    /// colour faces are not drawn off Windows (FUTURE_WORK.md).
+    #[test]
+    fn the_symbol_marks_and_the_han_scripts_paint() {
+        use crate::scene::{self, Font};
+        let (ui, win) = self::scene();
+        crate::han_fallbacks();
+        let plain = Font::new(16.0);
+        let runs = [
+            ("\u{25B6}", plain.symbol()),
+            ("\u{25B8}", plain.symbol()),
+            ("\u{25BE}", plain.symbol()),
+            ("\u{961F}", plain),
+            ("\u{968A}", plain),
+            ("\u{304B}", plain),
+            ("\u{D55C}", plain),
+        ];
+        let paint = |s: &str, font| {
+            let run = scene::text(4.0, 4.0, 32.0, 28.0, s, 0xFFFF_FFFF, font, false, 0, 0);
+            scene::show(&ui, vec![run]);
+            render(&ui, &win, 40, 36)
+        };
+        let blank = paint("", plain);
+        for (s, font) in runs {
+            assert!(
+                paint(s, font) != blank,
+                "{:04X}",
+                s.chars().next().unwrap() as u32
+            );
         }
     }
 }
